@@ -2,13 +2,17 @@ package com.pafoid.skate.engine.assets.data.models.animations
 
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.joml.Matrix4f
 
 @Serializable
 data class SkeletonPose(
     val skeleton: Skeleton
 ) {
+    /** Runtime pose (ANI-35): not saved; rebuilt at the bind pose on load. */
+    @Transient
     val localTransforms: Array<@Contextual Matrix4f> = Array(skeleton.boneCount) { Matrix4f() }
+    @Transient
     val globalTransforms: Array<@Contextual Matrix4f> = Array(skeleton.boneCount) { Matrix4f() }
 
     init {
