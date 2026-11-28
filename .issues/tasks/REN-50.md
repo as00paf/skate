@@ -1,6 +1,6 @@
 id: REN-50
 title: Light, environment, render and sprite inspector gaps
-status: doing
+status: done
 priority: P1
 assignee: skate-render
 deps: 

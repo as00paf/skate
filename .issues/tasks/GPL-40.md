@@ -12,3 +12,4 @@ updated: 2026-11-28
 - Done when: The design `docs/design/GPL-40.md` is approved (slice GPL-40a done in round 41d; human, 2026-11-25, see its §11: one InputSampleSystem writes InputStateComponent from INP-11 actions; no migration, MainScene, Skater prefab and Showcase updated by hand; foot IK off by default until the walk is verified); the rewrite then lands in the slices of its §9 with tests, the Skater is fully editable in the inspector, and walking, riding and tricks behave as before.
 - Slice GPL-40b done in round 42b (InputSampleSystem is the sole writer of InputStateComponent; CharacterInputSampler deleted). Next: GPL-40c.
 - Round 43a: slice GPL-40c dispatched to skate-gameplay.
+- Slice GPL-40c done in round 43a (LocomotionComponent/LocomotionSystem/CharacterMotionSystem/MotionIntent; PlayerController and Locomotion inspectors, closes GPL-34). Human test of slices a-c next, then d.
