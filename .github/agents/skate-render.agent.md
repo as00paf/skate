@@ -62,7 +62,7 @@ cmd.exe /c gradlew.bat :test --tests "com.pafoid.skate.<package>.<TestClass>"
 cmd.exe /c gradlew.bat test
 ```
 
-(On native Windows: `.\gradlew.bat ...`.) Run the narrowest test selection first, then the full `test` before you report `DONE`.
+(On native Windows: `.\gradlew.bat ...`.) Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package (`:test --tests "...package.*"`). Before you report `DONE`, run your domain's packages plus `--tests "com.pafoid.skate.architecture.*"` (and the GPU tests when you touch rendering). Do not run the full suite: the lead runs it once per integration round and CI runs it on every PR. Run it yourself only when the lead asks, or when your change touches shared build files (`build.gradle.kts`, `settings.gradle`, `gradle/`).
 
 - `:test` is the root project. Without the `:` the `--tests` filter also runs in `tools:cli` and `tools:mcp`, matches nothing there and fails the build; their own tests run with `:tools:cli:test` / `:tools:mcp:test`.
 - `NoSuchMethodError` or `NoClassDefFoundError` in a test run right after a branch update means stale incremental classes: run `cmd.exe /c gradlew.bat :<module>:clean :<module>:test` before you investigate.

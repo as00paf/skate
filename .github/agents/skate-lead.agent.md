@@ -68,7 +68,7 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
    - `BLOCKED ... awaiting design approval`: Review `docs/design/<TASK-ID>.md`, then reply with approval or requested changes.
    - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
    - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
-4. **Integrate (worktree mode):** Merge finished `agents/<domain>` branches into the current feature branch one at a time. Run the full `cmd.exe /c gradlew.bat test` after each merge. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
+4. **Integrate (worktree mode):** Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full `cmd.exe /c gradlew.bat test` once for the round, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 
 ## Questions to the human (rule 11)

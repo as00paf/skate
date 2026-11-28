@@ -68,7 +68,7 @@ cmd.exe /c gradlew.bat :test --tests "com.pafoid.skate.<package>.<TestClass>"
 cmd.exe /c gradlew.bat test
 ```
 
-(On native Windows: `.\gradlew.bat ...`.) Run the narrowest test selection first, then the full `test` (also with `CI=true`) before you report `DONE`. GPU tests run locally with `SKATE_RHI=vulkan`.
+(On native Windows: `.\gradlew.bat ...`.) Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package. Before you report `DONE`, run the Vulkan/RHI packages (also with `CI=true`) plus `--tests "com.pafoid.skate.architecture.*"`. Do not run the full suite: the lead runs it once per integration round and CI runs it on every PR; run it only when the lead asks or you touch shared build files. GPU tests run locally with `SKATE_RHI=vulkan`.
 
 - `:test` is the root project. Without the `:` the `--tests` filter also runs in `tools:cli` and `tools:mcp`, matches nothing there and fails the build; their own tests run with `:tools:cli:test` / `:tools:mcp:test`.
 - `NoSuchMethodError` or `NoClassDefFoundError` in a test run right after a branch update means stale incremental classes: run `cmd.exe /c gradlew.bat :<module>:clean :<module>:test` before you investigate.
