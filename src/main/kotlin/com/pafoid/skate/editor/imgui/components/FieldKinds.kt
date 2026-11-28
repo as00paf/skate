@@ -46,7 +46,6 @@ sealed interface FieldKind {
         /** Saved fields hidden on purpose (`Class.field` to the reason); the guard test allows exactly these. */
         val NOT_EDITABLE: Map<String, String> = mapOf(
             "NetState.values" to "replicated network state, written by the network layer",
-            "SkeletonComponent.pose" to "bone matrices driven by the Animator; edited in the Animation Editor",
         )
 
         fun isHidden(owner: Class<*>, field: Field): Boolean = "${owner.simpleName}.${field.name}" in NOT_EDITABLE

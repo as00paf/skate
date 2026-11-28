@@ -44,6 +44,9 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ProjectAction
+import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.ui.UIButtonComponent
@@ -168,13 +171,43 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          */
         const val SEED_LABEL = "SeedLabel"
         const val SEED_SCRIPT = "ShowcaseSeed.kts"
-        private const val SEED_SCRIPT_RESOURCE = "/samples/showcase/$SEED_SCRIPT"
+
+        /**
+         * INP-11: the overlay label counting presses of [PING_ACTION], a project action (no code defines it) declared in
+         * the project's [ProjectActionSet.DEFAULT_PATH], and the script that fills the label.
+         */
+        const val INPUT_LABEL = "InputLabel"
+        const val INPUT_SCRIPT = "ShowcaseInput.kts"
+        const val PING_ACTION = "showcase.ping"
+        /** GLFW gamepad button Y (north face). */
+        private const val GAMEPAD_Y = 3
+        private const val KEY_P = 80
+
+        /** The showcase project's own input actions (INP-11): [PING_ACTION] on P and gamepad Y, in `gameplay`. */
+        fun inputActions(): ProjectActionSet = ProjectActionSet(
+            actions = listOf(
+                ProjectAction(
+                    id = PING_ACTION,
+                    name = "Ping",
+                    category = "Showcase",
+                    defaults = listOf(ActionBinding.Key(KEY_P), ActionBinding.GamepadButton(GAMEPAD_Y)),
+                ),
+            ),
+        )
 
         /** Writes the showcase's scripts into [assetsDir]`/Scripts`. */
         fun writeScripts(assetsDir: File) {
             val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-            val source = FeatureShowcase::class.java.getResourceAsStream(SEED_SCRIPT_RESOURCE) ?: error("Missing resource $SEED_SCRIPT_RESOURCE")
-            source.use { input -> File(dir, SEED_SCRIPT).outputStream().use { input.copyTo(it) } }
+            listOf(SEED_SCRIPT, INPUT_SCRIPT).forEach { name ->
+                val resource = "/samples/showcase/$name"
+                val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
+                source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
+            }
+        }
+
+        /** Writes [inputActions] to [ProjectActionSet.DEFAULT_PATH] under [projectDir]. */
+        fun writeInputActions(projectDir: File) {
+            File(projectDir, ProjectActionSet.DEFAULT_PATH).apply { parentFile.mkdirs() }.writeText(inputActions().toJson())
         }
 
         /** GUI-13: the minimap (bottom left), the button that opens the full map, and the full map's canvas. */
@@ -213,7 +246,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         )
 
         /** String keys the overlay uses; they live in the bundled game and editor string tables. */
-        val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.seed") +
+        val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.seed", "showcase.input") +
             AREAS.map { "showcase.area.${it.key}" } +
             listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
             AREAS.map { "showcase.map.${it.key}" }
@@ -277,6 +310,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         // Tests build the scene without a project folder; the script reference is still there.
         if (assets.isNotBlank() && File(assets).isDirectory) writeScripts(File(assets))
         add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
+        add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
         return scene
     }
 
@@ -599,6 +633,9 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             // Filled in Play by the seed script; "?" until then.
             addChild(uiNode(SEED_LABEL, 1f, 0f, -20f, 172f, 520f, 36f)
                 .addComponent(UITextComponent("showcase.seed", listOf("?", "?"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
+            // INP-11: counts presses of the project action PING_ACTION (input script).
+            addChild(uiNode(INPUT_LABEL, 1f, 0f, -20f, 216f, 520f, 36f)
+                .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
         })
 
         // Widget samples, placed from the panel's bottom-right corner.
