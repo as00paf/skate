@@ -1,10 +1,10 @@
 id: AUD-15
 title: Water audio fields on WaterComponent (splash and ambience editable in the inspector)
-status: blocked
+status: done
 priority: P1
 assignee: skate-audio
 deps: AUD-13, EDT-90
-note: waiting for REN-52 water inspector Audio section
+note: 
 created: 2026-11-28
 updated: 2026-11-28
 ---
