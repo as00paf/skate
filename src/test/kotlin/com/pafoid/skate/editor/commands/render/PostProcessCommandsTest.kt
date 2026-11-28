@@ -122,4 +122,18 @@ class PostProcessCommandsTest {
         assertTrue(scene.isDirty)
         verify(exactly = 2) { undo.executeCommand(any()) }
     }
+
+    @Test
+    fun SceneCommand_UndoAndRedo_MarkTheSceneUnsaved() {
+        // EDT-120 review: undo and redo change the scene file too, not only the first execute.
+        val scene = Scene("s")
+        val command = SetScenePostProcessCommand(scene, null, PostProcessOverrides())
+        command.execute()
+        scene.isDirty = false
+        command.undo()
+        assertTrue(scene.isDirty, "undo")
+        scene.isDirty = false
+        command.execute()
+        assertTrue(scene.isDirty, "redo")
+    }
 }

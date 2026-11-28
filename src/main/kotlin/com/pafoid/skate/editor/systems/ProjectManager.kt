@@ -37,6 +37,8 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.templates.ProjectCreator
 import org.joml.Vector2i
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessProfile
 import java.io.File
 
 /** Scenes decoded off the main thread (EDT-56); [failed] lists the files that could not be read, with the reason. */
@@ -47,6 +49,8 @@ class PreparedProject(val project: Project, val scenes: DecodedScenes)
 
 class ProjectManager(
     private val engine: Engine,
+    /** Where the open project's post-processing defaults live at runtime (REN-45 §3.3); tests pass their own. */
+    private val postProcessConfig: PostProcessConfig = PostProcessConfig.shared,
 ) {
     private val engineAssetCopier = EngineAssetCopier()
     private val projectCreator = ProjectCreator(engine.serializer, engineAssetCopier)
@@ -63,7 +67,31 @@ class ProjectManager(
     var lastError: String? = null
         private set
 
+    /**
+     * True when the open project has changes not yet written to its file (EDT-120: post-processing defaults edited in
+     * the editor). [saveProject] clears it; the close prompt lists the project while it is set.
+     */
+    @Volatile
+    var isProjectDirty: Boolean = false
+
     private var assetRegistry: AssetRegistry? = null
+
+    init {
+        // EDT-120: edits of the defaults (Post-Processing window, render graph stage toggles, their undo) go back
+        // into the open project, which then has unsaved changes. Setting them on open is not an edit: same profile.
+        postProcessConfig.addDefaultsListener { profile ->
+            val project = currentProject ?: return@addDefaultsListener
+            if (project.postProcess == profile) return@addDefaultsListener
+            project.postProcess = profile
+            isProjectDirty = true
+        }
+    }
+
+    /** Loads [project]'s post-processing defaults into the runtime config (editor and exported game alike). */
+    private fun applyPostProcessDefaults(project: Project) {
+        postProcessConfig.projectDefaults = project.postProcess
+        isProjectDirty = false
+    }
 
     /** Registry rooted at the current project folder (not scanned), or null when no project is open. */
     fun assetRegistry(): AssetRegistry? {
@@ -92,6 +120,7 @@ class ProjectManager(
 
             val project = projectCreator.finish(projectDir, name, settings, engine.prefabsGenerator).getOrThrow()
             currentProject = project
+            applyPostProcessDefaults(project)
             Physics3DFactory.defaultBackend = project.physicsBackend
             engine.random.reseed(RandomService.resolve(project.randomSeed))
             eventSystem.publish(EngineAction.ApplyMappings(project.gameplaySettings.inputMappings))
@@ -183,6 +212,7 @@ class ProjectManager(
         if (hasProject()) closeProject()
 
         currentProject = project
+        applyPostProcessDefaults(project)
         Physics3DFactory.defaultBackend = project.physicsBackend
         // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
         engine.random.reseed(RandomService.resolve(project.randomSeed))
@@ -260,6 +290,9 @@ class ProjectManager(
         engine.systemManager.resetSystemCaches()
 
         currentProject = null
+        // After clearing the project, so the listener does not write the reset into it.
+        postProcessConfig.projectDefaults = PostProcessProfile()
+        isProjectDirty = false
         Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE
@@ -314,6 +347,7 @@ class ProjectManager(
         logger.logEditor("Saving project: ${project.name}")
         try {
             File(project.projectPath).writeText(engine.serializer.encodeFile(FileKind.PROJECT, project))
+            isProjectDirty = false
             eventSystem.publish(ProjectEvent.Saved(project))
         } catch (e: Exception) {
             return fail("Could not write ${project.projectPath}: ${e.message ?: e.javaClass.simpleName}")
