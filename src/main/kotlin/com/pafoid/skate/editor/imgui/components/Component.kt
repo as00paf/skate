@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.physics3d.LayerMask
 import imgui.ImGui
 import imgui.flag.ImGuiDataType
 import imgui.type.ImDouble
@@ -102,7 +103,9 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                 Int::class.java -> {
                     if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
                         val typedValue = value as Int
-                        field.set(this, MImGui.dragInt(localizedName, typedValue, FieldRange.of(field)).let { FieldRange.of(field).clamp(it) })
+                        if (field.isAnnotationPresent(LayerMask::class.java)) {
+                            field.set(this, LayerMaskField.draw(engine.stringManager, localizedName, name, typedValue))
+                        } else field.set(this, MImGui.dragInt(localizedName, typedValue, FieldRange.of(field)).let { FieldRange.of(field).clamp(it) })
                     }
                 }
 
