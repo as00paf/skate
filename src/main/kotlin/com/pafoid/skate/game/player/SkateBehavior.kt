@@ -35,7 +35,9 @@ import com.pafoid.skate.engine.gameplay.CharacterBehaviors
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.CharacterMotion
-import com.pafoid.skate.engine.gameplay.LocomotionBehavior
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.gameplay.LocomotionStep
+import com.pafoid.skate.engine.gameplay.WalksWithLocomotion
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
@@ -101,13 +103,17 @@ class SkateContext(var config: SkateControllerConfig) {
 }
 
 /**
- * Skateboarding behavior. While not [mounted] the character walks with the generic [LocomotionBehavior];
+ * Skateboarding behavior. While not [mounted] the character walks with the generic [LocomotionStep] on its
+ * [locomotion] component (the entity's own `LocomotionComponent`, handed over by the motion system; GPL-40c);
  * mounted, it runs the skate state machine driven by [SkateControllerConfig].
  */
 class SkateBehavior(
     val config: SkateControllerConfig,
-    private val onFoot: LocomotionBehavior = LocomotionBehavior(config.onFoot),
-) : CharacterBehavior, Mountable {
+) : CharacterBehavior, Mountable, WalksWithLocomotion {
+
+    /** On-foot tuning and state; a standalone copy of [SkateControllerConfig.onFoot] until a component is bound. */
+    override var locomotion: LocomotionComponent = LocomotionComponent.of(config.onFoot)
+    private val onFoot = LocomotionStep()
 
     private val context = SkateContext(config)
     private val trickInput = SkateTrickInput()
@@ -163,9 +169,7 @@ class SkateBehavior(
     /** Current manual balance in degrees (positive = nose up too far). Stick forward corrects it. */
     val manualAngle: Float get() = context.manualAngle
 
-    override val look get() = config.onFoot.look
-
-    override val state: String get() = if (mounted) machine.current.name else onFoot.state
+    override val state: String get() = if (mounted) machine.current.name else locomotion.state.name
 
     override val mountTargetName: String get() = config.mount.targetName
     override val cameraPreset: CameraPreset
@@ -216,7 +220,7 @@ class SkateBehavior(
         spinning = false
         combo.reset()
         if (mounted) machine.force(SkateState.IDLE, context)
-        onFoot.respawn()
+        onFoot.respawn(locomotion)
     }
 
     override fun update(input: CharacterInput, dt: Float): CharacterMotion {
@@ -237,7 +241,7 @@ class SkateBehavior(
     }
 
     private fun step(input: CharacterInput, intent: SkateIntent, dt: Float): CharacterMotion {
-        if (!mounted) return onFoot.update(input, dt)
+        if (!mounted) return onFoot.update(locomotion, input, dt)
 
         fill(input, intent, dt)
         context.ollie = false

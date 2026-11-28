@@ -60,8 +60,6 @@ interface CharacterBehavior {
     /** `*.skeleton.json` with this character's sockets and equip slots (GPL-24 §6.1); blank = built-in humanoid. */
     val skeletonConfig: String get() = ""
 
-    /** How strongly look input turns this character's camera (applied by `InputSampleSystem`). */
-    val look: LookTuning get() = LookTuning()
 
     fun update(input: CharacterInput, dt: Float): CharacterMotion
 
@@ -87,7 +85,19 @@ interface CharacterBehavior {
     fun respawn() {}
 }
 
-/** Registry of behaviors by id so engine components can reference game-specific logic by name. */
+/**
+ * A behavior that walks with the entity's own `LocomotionComponent` while it does not drive the character itself
+ * (GPL-40c): the motion system hands it the component every frame, so the on-foot tuning and state are the
+ * component's, editable in the inspector.
+ */
+interface WalksWithLocomotion {
+    var locomotion: com.pafoid.skate.engine.ecs.components.LocomotionComponent
+}
+
+/**
+ * Registry of game behaviors by id (the skater until GPL-40e). On-foot movement is no behavior any more: a
+ * `PlayerController` with a blank id walks with its `LocomotionComponent` through `LocomotionSystem`.
+ */
 object CharacterBehaviors {
 
     fun interface Factory {
@@ -97,22 +107,22 @@ object CharacterBehaviors {
     private val logger = Logger.getLogger("CharacterBehaviors")
     private val factories = ConcurrentHashMap<String, Factory>()
 
-    init {
-        register(LocomotionBehavior.ID) { path -> LocomotionBehavior(CharacterConfigs.load(path) { LocomotionConfig() }) }
-    }
-
     fun register(id: String, factory: Factory) {
         factories[id] = factory
     }
 
     fun isRegistered(id: String) = factories.containsKey(id)
 
-    /** Creates the behavior for [id]; falls back to on-foot locomotion when the id is unknown. */
-    fun create(id: String, configPath: String): CharacterBehavior {
+    /** Registered ids, sorted (the inspector's behavior dropdown). */
+    val ids: List<String> get() = factories.keys.sorted()
+
+    /** The behavior for [id]; null for a blank id (on-foot locomotion only) or an unknown one (reported). */
+    fun create(id: String, configPath: String): CharacterBehavior? {
+        if (id.isBlank()) return null
         val factory = factories[id]
         if (factory == null) {
-            logger.warning("Unknown character behavior '$id', falling back to '${LocomotionBehavior.ID}'")
-            return factories.getValue(LocomotionBehavior.ID).create(configPath)
+            logger.warning("Unknown character behavior '$id': the player walks with its LocomotionComponent only")
+            return null
         }
         return factory.create(configPath)
     }
