@@ -18,6 +18,8 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
@@ -156,6 +158,9 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         private const val SPHERE_MODEL_RADIUS = 0.7f
 
         fun crateName(suffix: String) = "[Nature] Crate$suffix"
+
+        /** PHY-38: a breakable crate whose inspector shows every DestructibleComponent field. */
+        const val DESTRUCTIBLE = "[Physics] Destructible"
 
         const val NETCODE_SERVER = "[Netcode] Server"
         const val NETCODE_PREDICTED = "[Netcode] Predicted"
@@ -421,6 +426,11 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(RigidBody3D(2f)).addComponent(CapsuleCollider3D(0.7f, 0.01f)))
         add(prefabs.spawn(PrefabType.CRATE, at("physics", 2f, 0f, 2f)).labelled("Physics"))
         add(prefabs.spawn(PrefabType.BARREL, at("physics", -2f, 0f, -2f)).labelled("Physics"))
+        add(mesh(DESTRUCTIBLE, EngineDefaults.Models.CUBE, at("physics", 0.5f, 0.4f, -2.5f), Vector3f(0.4f),
+            Material(baseColor = Vector4f(0.65f, 0.45f, 0.25f, 1f)))
+            .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
+            .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = 50f, impactThreshold = 100f,
+                maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood")))
         colliderKinds()
     }
 

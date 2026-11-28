@@ -126,6 +126,15 @@ class FeatureShowcaseTest {
     }
 
     @Test
+    fun `physics area has a destructible crate for the inspector`() {
+        val crate = scene.children.single { it.name == FeatureShowcase.DESTRUCTIBLE }
+        val d = crate.getComponent<com.pafoid.skate.engine.ecs.components.DestructibleComponent>()!!
+        assertEquals(com.pafoid.skate.engine.ecs.components.DestructionMode.SHATTER, d.mode)
+        assertTrue(d.maxRuntimePieces in 4..16 && d.integrity > 0f && !d.broken)
+        assertNotNull(crate.getComponent<RigidBody3D>())
+    }
+
+    @Test
     fun `prefab library pieces come from the prefab catalog`() {
         val pieces = scene.children.filter { it.name.startsWith("[Prefabs] ") && it.name != "[Prefabs] Area" }
         assertEquals(FeatureShowcase.PREFAB_PIECES.size, pieces.size)
