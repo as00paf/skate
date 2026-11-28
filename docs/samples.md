@@ -90,7 +90,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | REN-25 | Editor grid | **Editor**: scene `GridLines` |
 | REN-26 | Ambient light setting, default `Sun` | **Showcase** `Shadows` (`Sun`), scene `EnvironmentComponent` |
 | REN-27 | Environment reflections | **Showcase** `Materials` (`Mirror`, gold spheres) |
-| REN-29 (part 1), REN-35, PHY-16, ECS-16, AUD-12, AUD-13 | Water, wind-driven waves, buoyancy, water ambience | **Showcase** `Nature` (pool, floating props, Cycle wind) |
+| REN-29 (part 1), REN-35, PHY-16, ECS-16, AUD-12, AUD-13, AUD-15 | Water, wind-driven waves, buoyancy, water ambience | **Showcase** `Nature` (pool, floating props, Cycle wind) |
 | REN-29 (part 2) | Grass, trees, bushes | **missing**: REN-29 task 13b |
 | REN-34, REN-36, REN-37, REN-42, REN-43, ECS-17, ECS-19, PHY-15, PHY-26, PHY-27, AST-36, AST-38 | Terrain, biomes, scatter (grey rocks), streaming, heightfield collider | **missing**: TLG-23 item 3 (Terrain area) |
 | REN-31 | Project shader overrides and hot reload | **Editor** |
