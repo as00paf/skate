@@ -97,7 +97,10 @@ class SceneFrame(
         lightingUniformsLoader.loadCameraPosition(program, cameraPosition)
         lightBuffer.bind(program)
         lightingUniformsLoader.loadLightingUniforms(program, sun, environment, shadows)
-        environmentProbe?.bind(program) ?: program.uploadInt(Uniforms.ENV_ENABLED, 0)
+        environmentProbe?.bind(program) ?: run {
+            program.uploadInt(Uniforms.ENV_ENABLED, 0)
+            EnvironmentProbe.uploadSamplerUnits(program)
+        }
     }
 
     /** Picks the local lights shading a draw of [model] at [transform] and uploads them to [program]. */
