@@ -34,7 +34,7 @@ A task body has `- Do:` (concrete steps) and `- Done when:` (verifiable acceptan
 
 **Rules for agents**
 
-1. Only work on tasks in **your domain** (the ID prefix). If you need a change in another domain, report it to `skate-lead` instead of making it. Exception: the lead may assign a task to another agent explicitly (`[~] @agent` on that task, e.g. EDT tasks spread across agents from round 16); the assignee owns it, follows the target domain's conventions, and the domain owner reviews.
+1. Only work on tasks in **your domain** (the ID prefix). You may change another domain's files when the change belongs to your own domain's feature (human, 2026-11-28: e.g. `skate-render` working on the Render Graph panel instead of `skate-editor`, or a registration an architecture guard requires); follow that domain's conventions and list those files in your DONE line so the lead can have the owner review them. Any other change in another domain: report it to `skate-lead` (one `NEEDS <PREFIX>` line per prefix) instead of making it. Also: the lead may assign a task to another agent explicitly (`[~] @agent` on that task, e.g. EDT tasks spread across agents from round 16); the assignee owns it, follows the target domain's conventions, and the domain owner reviews.
 2. Pick the highest-priority task from `issues ready <PREFIX>`. Before you start, read the code under the domain's paths.
 3. Start every rewrite (`REWRITE` in the title) with a short design note in `docs/design/<task-id>.md`. Ask the lead for approval before you write code.
 4. Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/` (engine ↛ editor, physics via factory, UI mutations through `Command` + service layer).

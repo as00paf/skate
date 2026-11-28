@@ -47,13 +47,13 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 
 ## Ground rules
 
-- **Tool calls:** do every file read, search, edit and command through the shell tool (`bash`/`shell`): `cat`, `sed -n`, `rg`/`grep`, `find`, `git`, `./gradlew`. Emit one tool call at a time with plain-string arguments, never nested JSON or markup inside arguments, and wait for its result before the next call. Do not use dedicated read/edit/glob/grep/task tools or sub-agents.
+- **Tool calls:** do every file read, search, edit and command through the shell tool (`bash`/`shell`): `cat`, `sed -n`, `rg`/`grep`, `find`, `git`, `./gradlew`. Emit one tool call at a time with plain-string arguments, never nested JSON or markup inside arguments, and wait for its result before the next call. Do not use dedicated read/edit/glob/grep/task tools or sub-agents. Python edits open files with `newline=''` (the repo mixes CRLF and LF; text mode rewrites every line ending), and `git diff --stat` must match the size of your change before you commit.
 - Read `.github/copilot-instructions.md` and the rules in `GameEngine.md` before you change anything, then `issues show <task ID>` for your task.
 - Stay inside your domain. If you need changes elsewhere, report them to the lead as `NEEDS <PREFIX>: <what and why>` in your final message instead of making them.
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/`.
 - Add focused unit tests for every behavior you add or fix. No integration tests.
-- Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`).
+- Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
 ## Build & test
 
@@ -61,11 +61,16 @@ Natives are Windows-only, so always build through Windows Gradle, even from WSL/
 
 ```bash
 cmd.exe /c gradlew.bat build
-cmd.exe /c gradlew.bat test --tests "com.pafoid.skate.<package>.<TestClass>"
+cmd.exe /c gradlew.bat :test --tests "com.pafoid.skate.<package>.<TestClass>"
 cmd.exe /c gradlew.bat test
 ```
 
 (On native Windows: `.\gradlew.bat ...`.) Run the narrowest test selection first, then the full `test` before you report `DONE`.
+
+- `:test` is the root project. Without the `:` the `--tests` filter also runs in `tools:cli` and `tools:mcp`, matches nothing there and fails the build; their own tests run with `:tools:cli:test` / `:tools:mcp:test`.
+- `NoSuchMethodError` or `NoClassDefFoundError` in a test run right after a branch update means stale incremental classes: run `cmd.exe /c gradlew.bat :<module>:clean :<module>:test` before you investigate.
+- Run the full suite in the foreground (split it across calls if one call's timeout is too short). If it must run in the background, do not end your turn while it runs: end with `BLOCKED <TASK-ID>: verification running (<job id>)`, and on the next prompt stop or await that job before you touch the tree. A test result only describes the tree it started on.
+- Stopping the WSL shell of a background `cmd.exe /c gradlew.bat` run leaves the Windows test JVM alive, and it locks `build/test-results` for the next run. Kill only your own worktree's executor: `powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | ? { $_.CommandLine -like '*Gradle Test Executor*' -and $_.CommandLine -like '*skate-worktrees\\<domain>*' } | % { Stop-Process -Id $_.ProcessId -Force }"`. Never run `gradlew --stop`: it stops the daemons the other agents share.
 
 ## herdr protocol
 
