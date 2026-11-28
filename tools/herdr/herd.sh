@@ -11,6 +11,8 @@
 #   --worktrees              One git worktree + herdr workspace per domain agent
 #                            (branch agents/<domain>) instead of tabs in one workspace
 #   --no-lead                Don't start the skate-lead orchestrator
+#   --no-auto                Copilot only: don't add --autopilot --allow-all (default adds them so
+#                            agents never block on approval dialogs)
 #   --no-start               Create the layout only; don't launch agents
 #   --workspace LABEL        herdr workspace label to use/create (default: skate)
 #   -- ARGS...               Extra arguments passed to every agent CLI
@@ -22,6 +24,7 @@ kind=copilot
 worktrees=0
 lead=1
 start=1
+auto=1
 ws_label=skate
 domains=()
 extra=()
@@ -32,8 +35,9 @@ while (($#)); do
     --worktrees) worktrees=1; shift ;;
     --no-lead) lead=0; shift ;;
     --no-start) start=0; shift ;;
+    --no-auto) auto=0; shift ;;
     --workspace) ws_label="$2"; shift 2 ;;
-    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --) shift; extra=("$@"); break ;;
     all) domains=("${ALL_DOMAINS[@]}"); shift ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
@@ -53,7 +57,7 @@ case "$kind" in
   *)    cli="$kind" ;;
 esac
 
-for bin in herdr jq git "$cli"; do
+for bin in herdr jq git issues "$cli"; do
   command -v "$bin" >/dev/null || { echo "missing required command: $bin" >&2; exit 1; }
 done
 herdr status server >/dev/null 2>&1 || { echo "herdr server is not running (run 'herdr' first)" >&2; exit 1; }
@@ -100,6 +104,10 @@ worktree_pane() { # domain -> pane id (root pane of the worktree workspace)
     out="$(herdr worktree open --cwd "$repo" --branch "agents/$d" --label "skate-$d" --no-focus)"
   fi
   wsid="$(jq -r '.result.workspace.workspace_id' <<<"$out")"
+  # Copilot shows a blocking "trust this folder" prompt for unknown directories.
+  if [[ "$kind" == copilot ]] && ! grep -qF "\"$path\"" "$HOME/.copilot/config.json" 2>/dev/null; then
+    echo "  warning: $path is not in ~/.copilot/config.json trustedFolders; the agent may block on a trust prompt" >&2
+  fi
   herdr pane list --workspace "$wsid" | jq -r '.result.panes[0].pane_id'
 }
 
@@ -112,6 +120,8 @@ start_agent() { # name pane
     # local model server (e.g. LM Studio), Claude Code would send its requests there instead.
     herdr pane run "$pane" "unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY ANTHROPIC_MODEL" >/dev/null
   fi
+  # Agents in worktrees must read the lead's live task tracker, not their branch's copy of .issues/.
+  herdr pane run "$pane" "export ISSUES_DIR='$repo'" >/dev/null
   if [[ "$kind" == copilot || "$kind" == claude || "$kind" == kiro ]]; then
     args+=(--agent "$name")
   else
@@ -119,6 +129,9 @@ start_agent() { # name pane
     # and use a private server so the shared background service doesn't ignore that env.
     args+=(--standalone)
     herdr pane run "$pane" "export OPENCODE_CONFIG_CONTENT='{\"default_agent\":\"$name\"}'" >/dev/null
+  fi
+  if [[ "$kind" == copilot ]] && ((auto)); then
+    args+=(--autopilot --allow-all --max-autopilot-continues 50)
   fi
   args+=("${extra[@]}")
   for i in 1 2 3 4 5 6 7 8 9 10; do # a fresh shell is busy until its first prompt
@@ -170,7 +183,7 @@ done
 cat <<MSG
 
 Dispatch work through the lead, or directly:
-  herdr agent prompt skate-lead "Plan the next round from GameEngine.md and dispatch ready P0 tasks."
-  herdr agent prompt skate-render "Work on REN-01 from GameEngine.md." --wait
+  herdr agent prompt skate-lead "Plan the next round from issues ready and dispatch ready P0 tasks."
+  herdr agent prompt skate-render "Work on REN-01 (issues show REN-01)." --wait
   herdr agent read skate-render --source recent-unwrapped --lines 120
 MSG

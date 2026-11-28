@@ -1,0 +1,13 @@
+id: GPL-40
+title: REWRITE Player and skater control in the standard ECS way (design first)
+status: doing
+priority: P0
+assignee: skate-gameplay
+deps: EDT-107, EDT-108
+note: 
+created: 2026-11-28
+updated: 2026-11-28
+---
+- Do: (human, 2026-11-25): player/skater control is not ECS-standard today (PlayerController holds config, behavior, ground state and foot IK; PlayerMotionSystem drives it). Write `docs/design/GPL-40.md`: split into small data components and systems (input state, motion/intent, ground and character state, skate state, foot IK, camera follow); systems read and write components, no behaviour object with hidden state, everything serialized and shown in the inspector. InputStateComponent is part of the refactor (who writes it, who reads it, how the project input actions of INP-11 feed it). Include migration of saved scenes and prefabs and the MainScene and Feature Showcase impact. Folds in GPL-34 and ANI-34. Needs human approval before code.
+- Done when: The design `docs/design/GPL-40.md` is approved (slice GPL-40a done in round 41d; human, 2026-11-25, see its §11: one InputSampleSystem writes InputStateComponent from INP-11 actions; no migration, MainScene, Skater prefab and Showcase updated by hand; foot IK off by default until the walk is verified); the rewrite then lands in the slices of its §9 with tests, the Skater is fully editable in the inspector, and walking, riding and tricks behave as before.
+- Slice GPL-40b done in round 42b (InputSampleSystem is the sole writer of InputStateComponent; CharacterInputSampler deleted). Next: GPL-40c.
