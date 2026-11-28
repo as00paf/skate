@@ -26,6 +26,13 @@ class ProjectActions(
     /** Ids of the actions defined by code (engine, presets, game), which project actions may not reuse. */
     fun codeIds(): Set<String> = map.definitions().filter { it.origin != ActionOrigin.PROJECT }.mapTo(HashSet()) { it.id }
 
+    /**
+     * True when the last [load] named a path that could not be read (not there yet, or the project or pack was not
+     * mounted when the mappings arrived). Cleared by any later [apply]; see `InputSystem` for the retry.
+     */
+    var loadPending: Boolean = false
+        private set
+
     /** Reads [path] (null or missing: no project actions) and applies it. A file that does not parse is reported. */
     fun load(path: String?) {
         val text = path?.let(readText)
@@ -35,9 +42,11 @@ class ProjectActions(
                 .getOrNull()
         }
         apply(set ?: ProjectActionSet())
+        loadPending = path != null && text == null
     }
 
     fun apply(set: ProjectActionSet) {
+        loadPending = false
         val codeDefinitions = map.definitions().filter { it.origin != ActionOrigin.PROJECT }
         val validation = set.validate(
             codeIds = codeDefinitions.mapTo(HashSet()) { it.id },

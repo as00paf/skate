@@ -49,6 +49,24 @@ import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
 import java.nio.IntBuffer
 
+/**
+ * A model decoded on a worker (AST-47): the imported scene plus every material texture already decoded by STB, so
+ * [AssimpLoader.buildModel] on the main thread only creates VAOs and GPU textures. Hand it to `buildModel` or
+ * [AssimpLoader.releaseDecoded], exactly once.
+ */
+interface DecodedModel {
+    val path: String
+}
+
+class AssimpDecodedModel internal constructor(
+    override val path: String,
+    internal val scene: AIScene,
+    internal val textures: MutableMap<String, TextureData>,
+) : DecodedModel {
+    /** Keys of the material textures decoded with the scene (`Embedded::<model>::<index>` or a file path). */
+    val textureKeys: Set<String> get() = textures.keys
+}
+
 class AssimpLoader(
     private val textureLoader: TextureLoader,
     private val vaoLoader: VAOLoader,
@@ -67,6 +85,12 @@ class AssimpLoader(
          * of comments (the engine's `rail.obj`) failed with "No suitable reader found … $$$___magic___$$$." and an
          * exported game crashed at start-up.
          */
+        /** Every texture type [processMesh] reads, so [decodeModel] decodes the same set. */
+        private val MATERIAL_TEXTURE_TYPES = intArrayOf(
+            aiTextureType_DIFFUSE, aiTextureType_BASE_COLOR, aiTextureType_NORMALS, aiTextureType_METALNESS,
+            aiTextureType_UNKNOWN, aiTextureType_AMBIENT_OCCLUSION, aiTextureType_LIGHTMAP, aiTextureType_EMISSIVE,
+        )
+
         fun formatHint(path: String): String =
             path.substringAfterLast('/').substringAfterLast('\\').substringAfterLast('.', "").lowercase()
 
@@ -103,12 +127,48 @@ class AssimpLoader(
         aiImportFile(filePath, IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading model: " + aiGetErrorString())
 
-    /** Must be called on the GL thread (creates VAOs and textures). Releases the imported scene. */
-    fun buildModel(scene: AIScene, filePath: String): `3dModel` = try {
-        loadModel(scene, filePath)
-    } finally {
-        org.lwjgl.assimp.Assimp.aiReleaseImport(scene)
+    /**
+     * Thread-safe, CPU only (AST-47): imports [filePath] and STB-decodes every material texture it uses (embedded or
+     * next to the model). Pass the result to [buildModel] on the GL thread, or to [releaseDecoded].
+     */
+    fun decodeModel(filePath: String): AssimpDecodedModel {
+        val scene = importScene(filePath)
+        val textures = HashMap<String, TextureData>()
+        try {
+            val materials = scene.mMaterials()
+            if (materials != null) for (m in 0 until scene.mNumMaterials()) {
+                val material = AIMaterial.create(materials.get(m))
+                for (type in MATERIAL_TEXTURE_TYPES) {
+                    val ref = materialTextureRef(material, type) ?: continue
+                    val key = textureKey(ref, filePath)
+                    if (key !in textures) textures[key] = decodeMaterialTexture(scene, ref, key)
+                }
+            }
+        } catch (e: Throwable) {
+            textures.values.forEach(textureLoader::discard)
+            aiReleaseImport(scene)
+            throw e
+        }
+        return AssimpDecodedModel(filePath, scene, textures)
     }
+
+    /** Must be called on the GL thread: uploads the [decodeModel] result. Releases it, also on failure. */
+    fun buildModel(decoded: AssimpDecodedModel, filePath: String = decoded.path): `3dModel` = try {
+        loadModel(decoded.scene, filePath, decoded.textures)
+    } finally {
+        decoded.textures.values.forEach(textureLoader::discard)
+        decoded.textures.clear()
+    }
+
+    /** Frees a [decodeModel] result that will not be built. */
+    fun releaseDecoded(decoded: AssimpDecodedModel) {
+        decoded.textures.values.forEach(textureLoader::discard)
+        decoded.textures.clear()
+        aiReleaseImport(decoded.scene)
+    }
+
+    /** Must be called on the GL thread (creates VAOs and textures). Releases the imported scene once. */
+    fun buildModel(scene: AIScene, filePath: String): `3dModel` = loadModel(scene, filePath)
 
     fun releaseScene(scene: AIScene) = org.lwjgl.assimp.Assimp.aiReleaseImport(scene)
 
@@ -118,9 +178,17 @@ class AssimpLoader(
         return loadModel(scene, filePath)
     }
 
-    fun loadModel(scene: AIScene, filePath: String = "*packed"): `3dModel` {
+    /** Builds the model on the GL thread and releases [scene] (also on failure). */
+    fun loadModel(scene: AIScene, filePath: String = "*packed"): `3dModel` = loadModel(scene, filePath, HashMap())
+
+    private fun loadModel(scene: AIScene, filePath: String, predecoded: MutableMap<String, TextureData>): `3dModel` = try {
+        buildFromScene(scene, filePath, MaterialTextures(predecoded))
+    } finally {
+        aiReleaseImport(scene)
+    }
+
+    private fun buildFromScene(scene: AIScene, filePath: String, embeddedTextures: MaterialTextures): `3dModel` {
         val meshParts = mutableListOf<MeshPart>()
-        val embeddedTextures = mutableMapOf<String, Texture>()
 
         // Collect Bone Information
         val boneNames = mutableListOf<String>()
@@ -176,7 +244,6 @@ class AssimpLoader(
 
         val skeleton = if (rootBone != null) Skeleton(rootBone, boneNames.size) else null
 
-        aiReleaseImport(scene)
         return `3dModel`(mesh = meshParts, skeleton = skeleton, path = filePath)
     }
 
@@ -209,7 +276,7 @@ class AssimpLoader(
         scene: AIScene,
         parentTransform: Matrix4f,
         meshParts: MutableList<MeshPart>,
-        embeddedTextures: MutableMap<String, Texture>,
+        embeddedTextures: MaterialTextures,
         filePath: String,
         boneInfoMap: Map<String, BoneInfo>,
     ) {
@@ -234,7 +301,7 @@ class AssimpLoader(
         mesh: AIMesh,
         scene: AIScene,
         transform: Matrix4f,
-        embeddedTextures: MutableMap<String, Texture>,
+        embeddedTextures: MaterialTextures,
         filePath: String,
         boneInfoMap: Map<String, BoneInfo>
     ): MeshPart {
@@ -413,37 +480,48 @@ class AssimpLoader(
         material: AIMaterial,
         type: Int,
         modelPath: String,
-        embeddedTextures: MutableMap<String, Texture>
+        embeddedTextures: MaterialTextures
     ): Texture? {
+        val ref = materialTextureRef(material, type) ?: return null
+        val key = textureKey(ref, modelPath)
+        return embeddedTextures.loaded.getOrPut(key) {
+            // Decoded on a worker by decodeModel (AST-47): only the upload is left; otherwise decode here.
+            val data = embeddedTextures.predecoded.remove(key) ?: decodeMaterialTexture(scene, ref, key)
+            textureLoader.upload(data)
+        }
+    }
+
+    /** The texture reference of [type] in [material] (`*N` for an embedded one), or null. */
+    private fun materialTextureRef(material: AIMaterial, type: Int): String? {
         val path = AIString.calloc()
-        val result = aiGetMaterialTexture(material, type, 0, path, null as IntBuffer?, null, null, null, null, null)
-        if (result != aiReturn_SUCCESS) {
+        try {
+            val result = aiGetMaterialTexture(material, type, 0, path, null as IntBuffer?, null, null, null, null, null)
+            if (result != aiReturn_SUCCESS) return null
+            return path.dataString().ifEmpty { null }
+        } finally {
             path.free()
-            return null
         }
-        
-        val p = path.dataString()
-        path.free()
-        if (p.isEmpty()) return null
-        
-        return if (p.startsWith("*")) {
-            val index = p.substring(1).toInt()
-            val texs = scene.mTextures() ?: return null
-            val tex = AITexture.create(texs.get(index))
-            val texturePath = "Embedded::$modelPath::$index"
-            
-            if (!embeddedTextures.containsKey(texturePath)) {
-                val originalBuffer = MemoryUtil.memByteBuffer(tex.pcData().address(), tex.mWidth())
-                val copy = ByteBuffer.allocateDirect(originalBuffer.remaining())
-                copy.put(originalBuffer)
-                copy.flip()
-                embeddedTextures[texturePath] = textureLoader.loadFromBuffer(copy)
-            }
-            embeddedTextures[texturePath]
-        } else {
-            // glTF/OBJ texture URIs are relative to the model file, not the working directory (AST-22)
-            val file = GltfReferences.texturePath(modelPath, p)
-            embeddedTextures.getOrPut(file) { textureLoader.loadFromFile(file) }
-        }
+    }
+
+    // glTF/OBJ texture URIs are relative to the model file, not the working directory (AST-22)
+    private fun textureKey(ref: String, modelPath: String): String =
+        if (ref.startsWith("*")) "Embedded::$modelPath::${ref.substring(1)}" else GltfReferences.texturePath(modelPath, ref)
+
+    /** Thread-safe STB decode of a material texture; [key] is the file path for a non-embedded one. */
+    private fun decodeMaterialTexture(scene: AIScene, ref: String, key: String): TextureData {
+        if (!ref.startsWith("*")) return textureLoader.decodeFromFile(key)
+        val index = ref.substring(1).toInt()
+        val texs = scene.mTextures() ?: throw IllegalStateException("Missing embedded texture $ref in $key")
+        val tex = AITexture.create(texs.get(index))
+        val originalBuffer = MemoryUtil.memByteBuffer(tex.pcData().address(), tex.mWidth())
+        val copy = ByteBuffer.allocateDirect(originalBuffer.remaining())
+        copy.put(originalBuffer)
+        copy.flip()
+        return textureLoader.decodeFromMemory(copy)
+    }
+
+    /** Textures uploaded while one model builds, and the ones [decodeModel] decoded for it. */
+    private class MaterialTextures(val predecoded: MutableMap<String, TextureData>) {
+        val loaded = HashMap<String, Texture>()
     }
 }

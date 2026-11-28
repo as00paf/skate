@@ -33,6 +33,10 @@ data class Animator(
     @Transient var previousAnimation: Animation? = null,
     @Transient
     var currentTime: Float = 0f,
+    /**
+     * Whether the selected clip plays. Saved on purpose (ANI-35): it is the authored "plays on load" flag of objects
+     * such as the default animated characters; the inspector shows it read-only.
+     */
     var isPlaying: Boolean = false,
     @Transient
     var blendTime: Float = 0f,
