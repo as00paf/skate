@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Component
@@ -56,6 +57,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is ReverbZone -> this.imgui(engine)
         is AudioComponent -> this.imgui(engine)
         is Animator -> this.imgui(engine)
+        is SkeletonComponent -> this.imgui(engine)
         is ParticleEmitter -> this.imgui(engine)
         is TerrainComponent -> this.imgui(engine)
         is WaterComponent -> this.imgui(engine)
@@ -70,7 +72,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     DirectionalLightComponent::class.java, PointLightComponent::class.java, SpotLightComponent::class.java,
     Transform::class.java, RenderComponent::class.java, SpriteRenderer::class.java, CameraComponent::class.java,
     ScriptComponent::class.java, JointComponent::class.java, ReverbZone::class.java, AudioComponent::class.java,
-    Animator::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java,
+    Animator::class.java, SkeletonComponent::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java,
     EnvironmentComponent::class.java,
 )
 

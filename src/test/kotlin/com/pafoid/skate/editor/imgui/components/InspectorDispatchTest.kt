@@ -13,7 +13,7 @@ class InspectorDispatchTest {
     private val dir = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components")
 
     /** Older inspectors left unwired on purpose (direct mutation / TODOs); wire them through commands before removing. */
-    private val legacyUnwired = setOf("DayNightCycleComponent", "SkeletonComponent")
+    private val legacyUnwired = setOf("DayNightCycleComponent")
 
     /** Not components, or the dispatcher itself. */
     private val notComponents = setOf("Component", "GameObject")
