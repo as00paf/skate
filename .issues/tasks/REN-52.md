@@ -1,6 +1,6 @@
 id: REN-52
 title: WaterComponent ambience and splash fields
-status: doing
+status: done
 priority: P1
 assignee: skate-render
 deps: ECS-29
