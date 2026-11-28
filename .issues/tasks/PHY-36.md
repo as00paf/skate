@@ -1,6 +1,6 @@
 id: PHY-36
 title: Collider and RigidBody inspector keys and layer widget
-status: doing
+status: done
 priority: P1
 assignee: skate-physics
 deps: 
