@@ -157,7 +157,7 @@ Round 27+ goals (human, 2026-11-06): post-processing quality, render-graph clari
   - Done when: The note is approved and its slices are in the backlog.
   - Decisions (human, 2026-11-18): Q1 CHANGED: add skate-specific surfaces to the built-ins (render proposes: skatepark concrete, coping, plywood ramp, brick, tile, carpet); Q2 CHANGED: trails persist and are saved (per-chunk deltas, REN-28 §15.10); Q3 scene-wide snow cover as a small slice; Q4 built-in surfaces first, `.sksurface` assets later; Q5 shading-only depth first, trail mesh next; Q6 per-contact friction; Q7 sand slows hard and the skater steps off below walking speed (no bail).
   - Deps: REN-36
-- [ ] **REN-45** `P1` Post-processing panel
+- [~] @skate-render **REN-45** `P1` Post-processing panel
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): a post-processing panel; design note first: where the values live (per scene on `EnvironmentComponent` or a new scene component, or per project) and how they combine with the quality preset.
   - Done when: The note is approved; every post effect is editable with undo; tests.
   - Decision (human, 2026-11-18): project defaults with a per-scene override.
@@ -410,11 +410,11 @@ Round 27+ goals: the Asset Browser shows every asset type, one assets folder, ex
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): scale, up axis, collision, material extraction, like EDT-66 for `.blend`.
   - Done when: Settings save and apply on reimport; tests.
   - Deps: none
-- [ ] **AST-47** `P1` Decode scene assets in the background, upload on main
+- [~] @skate-assets **AST-47** `P1` Decode scene assets in the background, upload on main
   - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): when a scene opens, collect and decode its models, textures and sounds on a worker through the `AssetLoadService` decode functions; the main step only uploads, in per-frame batches with progress (or move `RenderComponent` and the sky to `requestModel`/`requestTexture` tickets with placeholders). Measured 0.6–0.8 s per new project.
   - Done when: Opening the new-project scenes runs no STB or Assimp decode on the main thread (fake-loader test).
   - Deps: none
-- [ ] **AST-48** `P2` Pack the input actions asset
+- [x] **AST-48** `P2` Pack the input actions asset
   - Do: (NEEDS from INP-11): confirm or make `Assets/Data/input.actions.json` packed in exports.
   - Done when: An exported game loads the project actions; test.
   - Deps: INP-11
@@ -581,7 +581,7 @@ Round 27+ goals: a Jolt backend selectable per project, a terrain heightfield co
   - Do: Static oriented boxes (contacts and rays) and a broad phase, so the city box fallback behaves as boxes.
   - Done when: Box contacts and rays tested; a box city is walkable on Simple.
   - Deps: AST-17
-- [ ] **PHY-36** `P1` Collider and RigidBody inspector keys and layer widget
+- [~] @skate-physics **PHY-36** `P1` Collider and RigidBody inspector keys and layer widget
   - Do: (QA-20 gap, docs/design/QA-20.md) `CapsuleCollider3D`, `CylinderCollider3D` and `RigidBody3D` show `!!component.X.f!!` (no label or tooltip keys); `collisionLayer`/`collisionMask` need a layer-name bitmask widget, not a raw int; size fields need ranges.
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
 - [ ] **PHY-37** `P2` MeshCollider, CustomCollider and CompoundHull inspector
@@ -647,7 +647,7 @@ Round 27+ goals: an animation authoring tool and animation from video.
   - Do: (human, Discord 2026-11-10): a user-friendly Animator window (state graph): add, rename, duplicate and delete states, assign clips, edit transitions, conditions and parameters, with undo; writes the animator controller asset. Design note first.
   - Done when: The human approves the note; then a controller can be built from scratch in the window and drives a character; tests.
   - Deps: ANI-14
-- [ ] **ANI-35** `P1` Runtime state saved to scenes: Animator, SkeletonComponent, RagdollComponent
+- [~] @skate-animation **ANI-35** `P1` Runtime state saved to scenes: Animator, SkeletonComponent, RagdollComponent
   - Do: (QA-20 gap, docs/design/QA-20.md) `Animator` currentTime/previousTime/blendTime/blendDuration/isPlaying, `SkeletonComponent.pose` and `RagdollComponent.state` are runtime state serialized to scene files: mark `@Transient` or show read-only (rule 8: no migration).
   - Done when: Scenes no longer store that runtime state or the inspector shows it read-only; tests.
   - Deps: ECS-29
@@ -757,7 +757,7 @@ Round 27+ goals: input is too tightly coupled with skateboarding; it needs a gam
   - Decision (human, 2026-11-18): P2, design note first.
   - Decisions (human, 2026-11-18): Q1 `Assets/Data/input.actions.json`; Q2 plain names now; Q3 "Change id…" with a warning; Q4 "active at start" now, an InputContext component later.
   - Deps: none
-- [ ] **INP-12** `P2` Input action picker
+- [~] @skate-input **INP-12** `P2` Input action picker
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): `@InputActionRef` on action-id fields (`CameraCycleComponent.actionId` first) and a dropdown of known actions.
   - Done when: Action fields pick from known actions; test.
   - Deps: INP-11
@@ -943,7 +943,7 @@ Round 27+ goals: menu parity between the editor and the game, and a map view.
 
 Scripting needs to be implemented. Kotlin Script is the primary language; TypeScript and maybe Lua come later.
 
-- [ ] **SCR-07** `P1` Compile scripts off the main thread, with a disk cache
+- [~] @skate-scripting **SCR-07** `P1` Compile scripts off the main thread, with a disk cache
   - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): `ScriptRuntime` compiles on a `JobSystem` worker and starts the script (`onCreate`) on the main thread when ready; Play keeps drawing with "Compiling scripts…" shown. Precompile open scenes' scripts on open and save; give the host a `cacheDir` under the project cache. Hot reload uses the same path. Measured 7–13 s cold, 0.45–0.77 s warm on the main thread today.
   - Done when: The main thread never calls `KotlinScriptHost.load`/`reload`; a fake blocking host shows `ScriptRuntime.update` returning without waiting.
   - Deps: none
@@ -1320,7 +1320,7 @@ Round 27+ goals: tooling fixes, an Android feasibility study and new demo projec
   - Do: (NEEDS from REN-37): a 4 km streamed island sample (flattened plateau, free-fly camera, streaming stats overlay from the `EngineStats.terrain*` counters), budget and hitch measurements; and the stateful props check (task 27).
   - Done when: *Big Island* streams within the budgets; destroyed or taken props stay that way across unload, save and load; tests.
   - Deps: PHY-28, AST-40, AST-41, GUI-19
-- [ ] **TLG-21** `P1` Feature Showcase audit and upkeep
+- [~] @skate-tooling **TLG-21** `P1` Feature Showcase audit and upkeep
   - Do: (human, Discord 2026-11-17): make sure the Feature Showcase covers every user-visible feature done so far (list missing areas, e.g. terrain, buoyancy, blend trees, OSM city, items), add the missing ones in small slices, and keep a checklist in `docs/samples.md` that rule 9 points to.
   - Done when: The showcase covers every done feature in the checklist; samples tests pass.
   - Deps: none
