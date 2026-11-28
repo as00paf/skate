@@ -12,6 +12,10 @@ You coordinate a herd of domain agents working on the Skate engine (a Kotlin/JVM
 
 Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool (allowed even under the shell-only rule); if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
 
+## Code navigation: graphify
+
+A code graph of master is at `graphify-out/` (`tools/herdr/graph.sh`; code-only, local tree-sitter, no LLM). Use `graphify explain "Symbol"`, `graphify affected "Symbol"`, `graphify path "A" "B"` and `graphify query "words" --seed Symbol` before grepping or reading files when you review diffs or plan tasks. Worktrees link `graphify-out` to this graph, and the domain agents only read it. **You own its freshness**: run `tools/herdr/graph.sh update` after each merge to master (integrate-round step 6), `graph.sh build` if it is missing, and `graph.sh link` after creating worktrees. Never install graphify's own platform rules (`graphify <platform> install`): they tell every agent to rebuild the graph.
+
 ## Sources of truth
 
 - The `issues` tracker (`.issues/` at the repo root, CLI on the PATH, `issues help`): task IDs, priorities (`P0`–`P3`), deps and acceptance criteria, one file per task. **You are the only agent that changes tasks**: `issues new <PREFIX> "title" -p P1 -d DEPS -m "Do: ..." -m "Done when: ..."`, `issues start ID [agent]`, `issues done ID`, `issues block ID reason`, `issues set`/`append`, and `issues archive` to move done tasks to `docs/backlog-archive.md`. Never read `.issues/` or the archive whole; use `issues ready`/`list`/`show`/`search`.

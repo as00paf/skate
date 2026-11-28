@@ -54,3 +54,7 @@ Source root: `src/main/kotlin/com/pafoid/skate/`
 - Test names follow `Area_Behavior` style (e.g. `EngineLayering_...`).
 - Backlog: the `issues` CLI (`.issues/`, one file per task, IDs like `REN-01`): `issues show REN-01`, `issues ready REN`, `issues search text`. Never read `.issues/` or `docs/backlog-archive.md` whole. `GameEngine.md` holds the rules, ownership map and domain goals. `docs/roadmap.md` is the older high-level list.
 - Domain agents: `.github/agents/*.agent.md` (OpenCode copies in `.opencode/agents/` via `tools/herdr/sync-agents.sh`). Run the herd with `tools/herdr/herd.sh`; see `tools/herdr/README.md`.
+
+## Code navigation (graphify)
+
+- A code graph of master is at `graphify-out/` (built by `tools/herdr/graph.sh`). Before grepping or reading many files, run `graphify explain "Symbol"` (definition, callers, references), `graphify affected "Symbol"` (impact of a change) or `graphify path "A" "B"`, then read only the lines it names. It reflects master, not your branch's edits. Only the lead rebuilds it (`tools/herdr/graph.sh update`); agents never run `graphify update/extract/watch`.
