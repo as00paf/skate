@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.loaders.DecodedModel
+import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderHotReloader
@@ -33,7 +35,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 class AssetsManager(
     private val serializer: Serializer,
-    private val logger: LoggerService
+    private val logger: LoggerService,
+    /** Decodes and uploads files; null uses the STB/Assimp loaders (tests pass a fake, AST-47). */
+    codec: AssetCodec? = null,
 ) {
     val vaoLoader: VAOLoader = VAOLoader()
 
@@ -81,6 +85,12 @@ class AssetsManager(
     private val assimpLoader = AssimpLoader(textureLoader, vaoLoader)
     private val animationLoader = AnimationLoader()
     private val soundLoader = SoundLoader(logger)
+    private val codec: AssetCodec = codec ?: LoaderAssetCodec(textureLoader, assimpLoader, animationLoader)
+
+    // AST-47: decoded on a worker by prefetch, waiting for the main thread to upload them. Keyed like the caches.
+    private val prefetchedTextures = ConcurrentHashMap<String, Result<TextureData>>()
+    private val prefetchedModels = ConcurrentHashMap<String, Result<DecodedModel>>()
+    private val failedAnimations = ConcurrentHashMap<String, Throwable>()
 
     private val textures = ResourceCache<Texture> { textureLoader.delete(it) }
     private val models = ResourceCache<`3dModel`> { model -> model.mesh.forEach { vaoLoader.deleteVAO(it.vaoId) } }
@@ -132,14 +142,14 @@ class AssetsManager(
         val jobs = jobSystem ?: return
         jobs.runAsync {
             val data = try {
-                textureLoader.decodeFromFile(file.path)
+                codec.decodeTexture(file.path)
             } catch (e: Exception) {
                 jobs.runOnMain { reloadFailed(key, e) }
                 return@runAsync
             }
             jobs.runOnMain {
                 val texture = textures[key]
-                if (texture == null) textureLoader.discard(data) else {
+                if (texture == null) codec.discardTexture(data) else {
                     textureLoader.replace(texture, data)
                     eventSystem?.publish(AssetEvent.Reloaded(key))
                 }
@@ -150,17 +160,17 @@ class AssetsManager(
     private fun reloadModel(key: String, file: File) {
         val jobs = jobSystem ?: return
         jobs.runAsync {
-            val scene = try {
-                assimpLoader.importScene(file.path)
+            val decoded = try {
+                codec.decodeModel(file.path)
             } catch (e: Exception) {
                 jobs.runOnMain { reloadFailed(key, e) }
                 return@runAsync
             }
             jobs.runOnMain {
                 val model = models[key]
-                if (model == null) { assimpLoader.releaseScene(scene); return@runOnMain }
+                if (model == null) { codec.discardModel(decoded); return@runOnMain }
                 try {
-                    val fresh = assimpLoader.buildModel(scene, key)
+                    val fresh = codec.buildModel(decoded, key)
                     val old = model.mesh
                     model.mesh = fresh.mesh
                     model.skeleton = fresh.skeleton
@@ -199,10 +209,10 @@ class AssetsManager(
         return service().request(
             key = absolutePath,
             placeholder = placeholder,
-            decode = { textureLoader.decodeFromFile(absolutePath) },
-            upload = { textureLoader.upload(it) },
+            decode = { codec.decodeTexture(absolutePath) },
+            upload = { codec.uploadTexture(it) },
             dispose = { textureLoader.delete(it) },
-            discard = { textureLoader.discard(it) }
+            discard = { codec.discardTexture(it) }
         )
     }
 
@@ -214,14 +224,104 @@ class AssetsManager(
         return service().request(
             key = absolutePath,
             placeholder = placeholder,
-            decode = { assimpLoader.importScene(absolutePath) },
-            upload = { assimpLoader.buildModel(it, absolutePath) },
+            decode = { codec.decodeModel(absolutePath) },
+            upload = { codec.buildModel(it, absolutePath) },
             dispose = { model -> model.mesh.forEach { vaoLoader.deleteVAO(it.vaoId) } },
-            discard = { assimpLoader.releaseScene(it) }
+            discard = { codec.discardModel(it) }
         )
     }
 
     fun <T : Any> release(ticket: AssetTicket<T>) = service().release(ticket)
+
+    /**
+     * AST-47: decodes on the calling (worker) thread every texture, model and animation in [refs] that is not cached
+     * yet, so opening the scene on the main thread only uploads. References resolve with [resolver] (pass the paths
+     * of a project that is not open yet). Animations are cached directly (no GPU data); textures and models wait for
+     * [getTexture]/[loadModel] (or [uploadPrefetched]) on the main thread. A failed decode is kept and reported there,
+     * not retried. [onProgress] gets (done, total). Returns how many assets were decoded.
+     */
+    fun prefetch(
+        refs: SceneAssetRefs,
+        resolver: AssetPaths = paths,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): Int {
+        fun keyed(refs: Set<String>) = refs.map { resolver.localPath(it) }.associateBy { File(it).absolutePath }
+        val textureJobs = keyed(refs.textures).filterKeys { textures[it] == null && !prefetchedTextures.containsKey(it) }
+        val modelJobs = keyed(refs.models).filterKeys { models[it] == null && !prefetchedModels.containsKey(it) }
+        val animationJobs = keyed(refs.animations).filterKeys { animations[it] == null && !failedAnimations.containsKey(it) }
+        val total = textureJobs.size + modelJobs.size + animationJobs.size
+        var done = 0
+        fun step() = onProgress(++done, total)
+
+        for ((key, path) in textureJobs) {
+            val decoded = runCatching { codec.decodeTexture(path) }
+            if (prefetchedTextures.putIfAbsent(key, decoded) != null) decoded.onSuccess(codec::discardTexture)
+            step()
+        }
+        for (key in modelJobs.keys) {
+            val decoded = runCatching { codec.decodeModel(key) }
+            if (prefetchedModels.putIfAbsent(key, decoded) != null) decoded.onSuccess(codec::discardModel)
+            step()
+        }
+        for ((key, path) in animationJobs) {
+            if (File(path).isFile) {
+                runCatching { codec.decodeAnimation(path) }
+                    .onSuccess { if (animations[key] == null) animations[key] = it }
+                    .onFailure { failedAnimations[key] = it }
+            }
+            step()
+        }
+        return total
+    }
+
+    /** Decoded textures and models waiting for the main thread (failed decodes not counted). */
+    val prefetchedCount: Int
+        get() = prefetchedTextures.values.count { it.isSuccess } + prefetchedModels.values.count { it.isSuccess }
+
+    /**
+     * Main thread: uploads up to [maxItems] prefetched assets into the caches, for per-frame batches behind a loading
+     * screen. Failed decodes stay for [getTexture]/[loadModel] to report. Returns how many are left.
+     */
+    fun uploadPrefetched(maxItems: Int = Int.MAX_VALUE): Int {
+        var budget = maxItems
+        for (key in prefetchedTextures.filterValues { it.isSuccess }.keys) {
+            if (budget <= 0) break
+            val data = prefetchedTextures.remove(key)?.getOrNull() ?: continue
+            if (textures[key] != null) { codec.discardTexture(data); continue }
+            budget--
+            runCatching { codec.uploadTexture(data) }
+                .onSuccess { textures[key] = it }
+                .onFailure { logger.log("Failed to upload texture $key: ${it.message}", LogLevel.ERROR) }
+        }
+        for (key in prefetchedModels.filterValues { it.isSuccess }.keys) {
+            if (budget <= 0) break
+            val decoded = prefetchedModels.remove(key)?.getOrNull() ?: continue
+            if (models[key] != null) { codec.discardModel(decoded); continue }
+            budget--
+            runCatching { codec.buildModel(decoded, key) }
+                .onSuccess { models[key] = it }
+                .onFailure { logger.log("Failed to build model $key: ${it.message}", LogLevel.ERROR) }
+        }
+        return prefetchedCount
+    }
+
+    /** Frees every prefetched asset not uploaded yet (the scene did not open, or the project closed). */
+    fun discardPrefetched() {
+        prefetchedTextures.keys.toList().forEach { key -> prefetchedTextures.remove(key)?.onSuccess(codec::discardTexture) }
+        prefetchedModels.keys.toList().forEach { key -> prefetchedModels.remove(key)?.onSuccess(codec::discardModel) }
+        failedAnimations.clear()
+    }
+
+    /** The prefetched texture for [key], uploaded, or null when none was prefetched; throws a failed decode. */
+    private fun takePrefetchedTexture(key: String): Texture? =
+        prefetchedTextures.remove(key)?.getOrThrow()?.let(codec::uploadTexture)
+
+    private fun takePrefetchedModel(key: String): `3dModel`? =
+        prefetchedModels.remove(key)?.getOrThrow()?.let { codec.buildModel(it, key) }
+
+    private fun decodeTextureNow(path: String): Texture = codec.uploadTexture(codec.decodeTexture(path))
+
+    private fun decodeModelNow(key: String): `3dModel` = codec.buildModel(codec.decodeModel(key), key)
 
     fun initAssetsResolver(assetsAtlas: Atlas, binData: ByteArray, headerOffset: Int) {
         assetsResolver.initialize(assetsAtlas, binData, headerOffset)
@@ -262,7 +362,7 @@ class AssetsManager(
         textures[absolutePath]?.let { return it }
 
         val texture = try {
-            textureLoader.loadFromFile(path)
+            takePrefetchedTexture(absolutePath) ?: decodeTextureNow(path)
         } catch (e: Exception) {
             logger.log("Failed to load texture : $path. Error: ${e.message}. Loading default texture.", LogLevel.ERROR)
             getBundledTexture(Assets.Classpath.DEFAULT_TEXTURE)
@@ -288,13 +388,13 @@ class AssetsManager(
     fun loadTextureResult(path: String): AssetResult<Texture> = AssetResult.attempt(path) {
         @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
         val key = File(path).absolutePath
-        textures[key] ?: textureLoader.loadFromFile(path).also { textures[key] = it }
+        textures[key] ?: (takePrefetchedTexture(key) ?: decodeTextureNow(path)).also { textures[key] = it }
     }
 
     fun loadModelResult(path: String): AssetResult<`3dModel`> = AssetResult.attempt(path) {
         @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
         val key = File(path).absolutePath
-        models[key] ?: assimpLoader.loadModel(key).also { models[key] = it }
+        models[key] ?: (takePrefetchedModel(key) ?: decodeModelNow(key)).also { models[key] = it }
     }
 
     fun loadSoundResult(path: String): AssetResult<SoundBuffer> = AssetResult.attempt(path) {
@@ -314,6 +414,7 @@ class AssetsManager(
 
     /** Frees everything this manager owns. Call on shutdown or full project unload, on the GL/AL thread. */
     fun unloadAll() {
+        discardPrefetched()
         textures.clear(); models.clear(); sounds.clear(); animations.clear()
         shaders.disposeAll()
     }
@@ -435,7 +536,7 @@ class AssetsManager(
         models[absolutePath]?.let { return it }
         
         return try {
-            val model = assimpLoader.loadModel(absolutePath)
+            val model = takePrefetchedModel(absolutePath) ?: decodeModelNow(absolutePath)
             models[absolutePath] = model
             model
         } catch (e: Exception) {
@@ -461,7 +562,8 @@ class AssetsManager(
 
         animations[absolutePath]?.let { return it }
         return try {
-            val loadedAnimation = animationLoader.loadAnimations(path)[0]
+            failedAnimations.remove(absolutePath)?.let { throw it }
+            val loadedAnimation = codec.decodeAnimation(path)
             animations[absolutePath] = loadedAnimation
             loadedAnimation
         } catch (e: Exception) {

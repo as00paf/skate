@@ -1,6 +1,6 @@
 id: ANI-35
 title: Runtime state saved to scenes: Animator, SkeletonComponent, RagdollComponent
-status: doing
+status: done
 priority: P1
 assignee: skate-animation
 deps: ECS-29
