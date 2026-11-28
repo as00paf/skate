@@ -1,6 +1,6 @@
 id: AST-51
 title: Register PostProcessComponent for scene serialization
-status: doing
+status: done
 priority: P1
 assignee: skate-assets
 deps: REN-45
