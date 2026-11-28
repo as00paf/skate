@@ -1,6 +1,6 @@
 id: REN-55
 title: Showcase terrain mound casts a shadow but is invisible in the colour pass (no grass, no grey rocks)
-status: doing
+status: done
 priority: P1
 assignee: skate-render
 deps: 
