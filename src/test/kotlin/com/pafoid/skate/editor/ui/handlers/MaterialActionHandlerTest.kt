@@ -136,6 +136,23 @@ class MaterialActionHandlerTest {
     }
 
     @Test
+    fun Load_FromThePicker_SkipsTheDialog_AndRepickingTheLinkedFileIsANoOp() {
+        val file = File(dir, "Blue.skmat")
+        MaterialAsset.from(Material(baseColor = Vector4f(0f, 0f, 1f, 1f)), "Blue").save(file)
+        val rc = renderObject()
+        dialogs.openPath = null // the dialog would cancel: the picker path must be used
+        events.publish(MaterialAction.Load(rc, file.absolutePath))
+        assertEquals(Vector4f(0f, 0f, 1f, 1f), rc.material!!.baseColor)
+        assertEquals(file.absolutePath, rc.materialPath)
+
+        val loaded = rc.material
+        events.publish(MaterialAction.Load(rc, file.absolutePath))
+        assertSame(loaded, rc.material, "REN-50: the same file picked again changes nothing")
+        events.publish(UndoRedoAction.Undo)
+        assertNull(rc.materialPath, "one undo step for the pick")
+    }
+
+    @Test
     fun Load_InvalidFileIsLoggedAndChangesNothing() {
         val file = File(dir, "Broken.skmat").apply { writeText("{ not json") }
         val rc = renderObject()

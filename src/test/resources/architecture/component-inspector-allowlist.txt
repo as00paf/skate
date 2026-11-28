@@ -23,7 +23,6 @@ DestructibleComponent.broken  # PHY-38
 DestructibleComponent.fractureSeed  # PHY-38
 DestructibleComponent.fracturePoint  # PHY-38
 DestructibleComponent.fractureDepth  # PHY-38
-EnvironmentComponent.skyTexture  # REN-50
 EquipmentComponent.equipped  # GPL-42
 FreeFlyCameraComponent.speed  # GPL-41
 FreeFlyCameraComponent.fastMultiplier  # GPL-41
@@ -44,10 +43,8 @@ NetState.values  # NET-09
 NetworkIdentity.netId  # NET-09
 NetworkIdentity.ownerClientId  # NET-09
 PrefabInstance.overrides  # ECS-28
-RenderComponent.materialPath  # REN-50
 ScriptComponent.path  # SCR-11
 ScriptComponent.properties  # SCR-11
-SpriteRenderer.sprite  # REN-50
 StreamingFocus.physics  # ECS-27
 StreamingFocus.radiusScale  # ECS-27
 StreamingFocus.priority  # ECS-27
