@@ -166,10 +166,21 @@ class Engine {
         GLFW.glfwSetCharCallback(glfwWindow, inputProvider.keyListener::charCallback)
     }
 
+    /**
+     * The engine's [InputSystem] (ECS-26): project actions (INP-11) are read through [assetsManager], so they come from
+     * the project folder in the editor and from the pack in an exported game.
+     */
+    internal fun createInputSystem(): InputSystem = InputSystem(
+        inputProvider,
+        eventSystem,
+        readText = assetsManager::readText,
+        warn = { logger.log(it, LogLevel.WARN) },
+    )
+
     private fun initializeSystems() {
         val debugRenderer = renderer.renderResources.renderers.debug
         val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
-        val inputSystem = InputSystem(inputProvider, eventSystem)
+        val inputSystem = createInputSystem()
         // Generic character preset and the game's presets (INP-10); registered before any project loads its binding
         // profile. InputSampleSystem applies the presets again on scene load, for presets registered later.
         CharacterActions.register(inputSystem.actionMap)
