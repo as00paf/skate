@@ -1,6 +1,6 @@
 id: TLG-23
 title: Feature Showcase and MainScene: round 38–39 demos and water audio control
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: TLG-17, ECS-21, REN-43, EDT-90, GPL-27, ANI-19, AUD-15
