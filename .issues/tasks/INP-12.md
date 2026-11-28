@@ -1,6 +1,6 @@
 id: INP-12
 title: Input action picker
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: INP-11

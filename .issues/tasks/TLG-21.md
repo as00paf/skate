@@ -1,6 +1,6 @@
 id: TLG-21
 title: Feature Showcase audit and upkeep
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: 
