@@ -1,0 +1,11 @@
+# Code-only knowledge graph for agents (graphify extract . --code-only). Keep generated and data files out.
+build/
+**/build/
+.gradle/
+.issues/
+graphify-out/
+assets/
+src/main/resources/
+src/test/resources/
+docs/
+*.svg
