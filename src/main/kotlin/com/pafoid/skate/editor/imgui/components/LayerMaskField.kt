@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.CollisionLayers
@@ -24,9 +25,9 @@ object LayerMaskField {
         var result = mask
         MImGui.row(label, id) {
             if (ImGui.beginCombo("##layers", summary(strings, mask))) {
-                if (ImGui.smallButton(strings.getString("physics.layer.everything"))) result = ALL_LAYERS
+                if (strings.tipped(ImGui.smallButton(strings.getString("physics.layer.everything")), "physics.layer.everything")) result = ALL_LAYERS
                 ImGui.sameLine()
-                if (ImGui.smallButton(strings.getString("physics.layer.nothing"))) result = CollisionLayers.NONE
+                if (strings.tipped(ImGui.smallButton(strings.getString("physics.layer.nothing")), "physics.layer.nothing")) result = CollisionLayers.NONE
                 ImGui.separator()
                 for (layer in 0 until CollisionLayers.COUNT) {
                     val on = CollisionLayers.contains(result, layer)
