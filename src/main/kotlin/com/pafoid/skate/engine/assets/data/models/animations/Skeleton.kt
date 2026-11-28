@@ -1,12 +1,15 @@
 package com.pafoid.skate.engine.assets.data.models.animations
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
 class Skeleton(
     val rootBone: Bone,
     val boneCount: Int,
 ) {
+    /** Index lookup built from [rootBone]; not saved (it would duplicate every bone). */
+    @Transient
     val bones = arrayOfNulls<Bone>(boneCount)
 
     init {
