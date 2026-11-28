@@ -8,8 +8,6 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
 import com.pafoid.skate.engine.gameplay.CharacterInput
-import com.pafoid.skate.engine.gameplay.LocomotionBehavior
-import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -39,7 +37,10 @@ class SkateAnimationParametersTest {
 
     @Test
     fun AnimationParameters_PlainLocomotionPublishesNone() {
-        assertTrue(LocomotionBehavior(LocomotionConfig()).animationParameters.isEmpty())
+        // On-foot locomotion is no behavior since GPL-40c: a player without one gets no "written by the character" list.
+        val animator = com.pafoid.skate.engine.ecs.components.Animator()
+        com.pafoid.skate.engine.ecs.GameObject("Walker").addComponent(animator).addComponent(PlayerController())
+        assertTrue(CharacterAnimationDriver.writtenParameters(animator).isEmpty())
     }
 
     @Test

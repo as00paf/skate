@@ -1,0 +1,162 @@
+package com.pafoid.skate.engine.ecs.systems
+
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MotionIntent
+import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.gameplay.LocomotionState
+import com.pafoid.skate.engine.gameplay.ground.GroundInfo
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateGameplay
+import com.pafoid.skate.game.prefabs.Skater
+import io.mockk.every
+import io.mockk.mockk
+import org.joml.Quaternionf
+import org.joml.Vector3f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** GPL-40c: LocomotionSystem writes a MotionIntent from the LocomotionComponent; CharacterMotionSystem applies it. */
+class LocomotionSystemTest {
+
+    private class FakeHandle : IRigidBodyHandle {
+        val location = Vector3f()
+        val rotation = Quaternionf()
+        val impulses = mutableListOf<Vector3f>()
+        override val mass = 1f
+        override val linearDamping = 0f
+        override val angularDamping = 0f
+        override var friction = 0f
+        override var restitution = 0f
+        override var collisionLayer = 1
+        override var collisionMask = -1
+        override var isTrigger = false
+        override var isKinematic = false
+        override var linearVelocity = Vector3f()
+        override var angularVelocity = Vector3f()
+        override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {}
+        override fun setDamping(linear: Float, angular: Float) {}
+        override fun setAngularFactor(factor: Vector3f) {}
+        override fun applyCentralForce(force: Vector3f) {}
+        override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) { impulses += Vector3f(impulse) }
+        override fun applyTorqueImpulse(torque: Vector3f) {}
+        override fun applyForce(force: Vector3f, relPos: Vector3f) {}
+        override fun getLocation(out: Vector3f): Vector3f = out.set(location)
+        override fun setLocation(location: Vector3f) { this.location.set(location) }
+        override fun getRotation(out: Quaternionf): Quaternionf = out.set(rotation)
+        override fun setRotation(rotation: Quaternionf) { this.rotation.set(rotation) }
+    }
+
+    private val dt = 1f / 60f
+    private val scene = Scene("test").apply { isRunning = true }
+    private val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
+    private val chain = CharacterSystemsChain(cameras)
+
+    private fun character(controller: PlayerController = PlayerController(), locomotion: LocomotionComponent? = LocomotionComponent()): Pair<GameObject, FakeHandle> {
+        val handle = FakeHandle()
+        val go = GameObject("Walker")
+            .addComponent(Transform())
+            .addComponent(RigidBody3D(80f).apply { rawBody = handle })
+            .addComponent(InputStateComponent())
+            .addComponent(GroundStateComponent().apply { ground = GroundInfo(found = true, distance = 0f, grounded = true, walkable = true) })
+            .addComponent(controller)
+        locomotion?.let { go.addComponent(it) }
+        scene.addChild(go)
+        return go to handle
+    }
+
+    @Test
+    fun Walker_WithoutBehavior_WalksForwardThroughTheIntent() {
+        val (go, body) = character()
+        chain.init(scene)
+        val input = go.getComponent<InputStateComponent>()!!
+        input.moveDirection.set(0f, 0.4f)
+        repeat(60) { chain.update(dt) }
+
+        val locomotion = go.getComponent<LocomotionComponent>()!!
+        assertEquals(LocomotionState.WALK, locomotion.state)
+        assertEquals(locomotion.walkSpeed, locomotion.speed, 1e-3f)
+        assertTrue(body.linearVelocity.z < -2f, "walks toward the camera's forward (-Z): ${body.linearVelocity}")
+        assertFalse(go.getComponent<MotionIntent>()!!.pending, "the applier consumed the intent")
+    }
+
+    @Test
+    fun Walker_JumpAppliesTheImpulseOnceAfterTheWindUp() {
+        val (go, body) = character(locomotion = LocomotionComponent(takeOffTime = 0.1f, jumpImpulse = 123f))
+        chain.init(scene)
+        val input = go.getComponent<InputStateComponent>()!!
+        input.jumpPressed = true
+        chain.update(dt)
+        input.jumpPressed = false
+        repeat(20) { chain.update(dt) }
+        assertEquals(1, body.impulses.size)
+        assertEquals(123f, body.impulses[0].y)
+    }
+
+    @Test
+    fun TuningEdits_ApplyOnTheNextFrame() {
+        val (go, body) = character()
+        chain.init(scene)
+        val locomotion = go.getComponent<LocomotionComponent>()!!
+        locomotion.walkSpeed = 1f
+        locomotion.acceleration = 1000f
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        repeat(3) { chain.update(dt) }
+        assertEquals(1f, -body.linearVelocity.z, 1e-3f)
+    }
+
+    @Test
+    fun NoLocomotionComponent_NoBehavior_DoesNotMove() {
+        val (go, body) = character(locomotion = null)
+        chain.init(scene)
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        repeat(10) { chain.update(dt) }
+        assertEquals(0f, body.linearVelocity.length())
+    }
+
+    @Test
+    fun Skater_WalksWithItsOwnLocomotionComponent_AndLocomotionSystemLeavesItToTheBehavior() {
+        SkateGameplay.register()
+        val (go, body) = character(PlayerController(SkateBehavior.ID, Skater.CONFIG_PATH), LocomotionComponent(walkSpeed = 1.5f, acceleration = 1000f))
+        chain.init(scene)
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        repeat(5) { chain.update(dt) }
+
+        val locomotion = go.getComponent<LocomotionComponent>()!!
+        val behavior = go.getComponent<PlayerController>()!!.behavior as SkateBehavior
+        assertSame(locomotion, behavior.locomotion, "the behavior walks with the entity's component")
+        assertEquals(LocomotionState.WALK, locomotion.state)
+        assertEquals(1.5f, -body.linearVelocity.z, 1e-3f, "tuned on the component, not the config file")
+    }
+
+    @Test
+    fun Registration_LocomotionAndIntentAreComponentTypes() {
+        assertTrue(ComponentType.LOCOMOTION.instantiate() is LocomotionComponent)
+        assertTrue(ComponentType.MOTION_INTENT.instantiate() is MotionIntent)
+        assertEquals(ComponentType.LOCOMOTION, LocomotionComponent().type)
+        assertEquals(ComponentType.MOTION_INTENT, MotionIntent().type)
+    }
+
+    @Test
+    fun StoppedScene_DoesNothing() {
+        val (go, body) = character()
+        chain.init(scene)
+        scene.isRunning = false
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        chain.update(dt)
+        assertEquals(0f, body.linearVelocity.length())
+    }
+}
