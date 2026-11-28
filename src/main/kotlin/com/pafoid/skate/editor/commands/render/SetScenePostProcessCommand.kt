@@ -25,6 +25,8 @@ class SetScenePostProcessCommand(
     private fun current(): PostProcessComponent? = scene.components.firstOrNull { it is PostProcessComponent } as PostProcessComponent?
 
     private fun apply(state: PostProcessOverrides?) {
+        // Execute, undo and redo all change what the scene file holds (EDT-120 review).
+        scene.isDirty = true
         val existing = current()
         if (state == null) {
             if (existing != null) {

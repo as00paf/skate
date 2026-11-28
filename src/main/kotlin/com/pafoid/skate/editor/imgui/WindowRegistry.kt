@@ -60,7 +60,7 @@ class WindowRegistry(
         KeyBindingsWindow(engine, editor.settingsManager, engine.stringManager, projectManager),
         CommandHistoryWindow(engine, editor.undoRedoManager),
         RenderGraphWindow(engine),
-        PostProcessWindow(engine),
+        PostProcessWindow(engine, hasProject = projectManager::hasProject),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         ProjectSwitcherDialog(engine, editor.settingsManager),
