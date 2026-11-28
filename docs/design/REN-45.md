@@ -1,6 +1,7 @@
 # REN-45: Post-processing panel — design
 
-Status: **draft, rev 1, awaiting approval.**
+Status: **approved, rev 2** (human decisions 2026-11-28, §9). Rev 2 reworks the data model, the resolve step and the
+panel for per-field overrides (Q2) and makes the render graph stage toggles edit the saved profile (Q3).
 Source: EDT-106 audit (`docs/design/EDT-106.md`, §"PostProcessSettings": "no way to tune post-processing").
 Human decision already taken (2026-11-18): **project defaults with a per-scene override.** This note covers how
 that works, how it combines with the quality preset, and how the panel edits it with undo.
@@ -38,63 +39,69 @@ that works, how it combines with the quality preset, and how the panel edits it 
 
 ## 3. Data model
 
-### 3.1 `PostProcessProfile` (new, engine, serializable, immutable)
+All engine types live in `engine/render/post/` (pure, no GL).
 
-`engine/render/post/PostProcessProfile.kt`, a `@Serializable data class` with one nested group per effect:
+### 3.1 `PostProcessParam` (enum): one entry per editable value
+
+| Param | Effect | Kind | Range | Default |
+|---|---|---|---|---|
+| `SSAO_ENABLED` | SSAO | toggle | | off |
+| `SSAO_RADIUS` | SSAO | value | 0..8 | 1.5 |
+| `SSAO_INTENSITY` | SSAO | value | 0..1 | 0.8 |
+| `BLOOM_ENABLED` | Bloom | toggle | | on |
+| `BLOOM_INTENSITY` | Bloom | value | 0..5 | 0.05 |
+| `BLOOM_THRESHOLD` | Bloom | value | 0..10 | 1.0 |
+| `TONEMAPPING_ENABLED` | Tonemapping | toggle | | off |
+| `TONEMAPPING_EXPOSURE` | Tonemapping | value | 0.01..16 | 1.0 |
+| `GAMMA_ENABLED` | Gamma | toggle | | off |
+| `GAMMA_VALUE` | Gamma | value | 1..3 | 2.2 |
+| `FXAA_ENABLED` | FXAA | toggle | | on |
+| `FXAA_STRENGTH` | FXAA | value | 0..1 | 0.9 |
+
+Each entry knows its `PostEffect`, its kind, its range and its label key (`lbl.post_process.param.<name>`). The panel,
+the inspector, the clamps and the override set all iterate this one list, so a new parameter is one enum entry plus
+one profile field.
+
+### 3.2 `PostProcessProfile` (serializable, immutable)
+
+A flat `@Serializable data class` with one field per param (`ssaoEnabled`, `ssaoRadius`, ..., `fxaaStrength`).
+Defaults equal today's `PostProcessSettings` defaults, so nothing changes visually. Typed access by param
+(`getBoolean(p)`, `getFloat(p)`, `with(p, value)`), `clamped()` (ranges above) and `writeTo(PostProcessSettings)`.
+Immutable, so undo keeps before/after values. `ssrSteps` is not in the profile: it is a quality knob only.
+
+### 3.3 Project defaults: `PostProcessConfig`
+
+`PostProcessConfig` holds the runtime inputs: `projectDefaults: PostProcessProfile` and `quality:
+PostProcessQuality`. `PostProcessConfig.shared` is the instance the editor and the game use (same role as
+`ShadowSettings`), and the pass takes a config in its constructor so tests use their own. Listeners
+(`addDefaultsListener`) let the editor copy the defaults back into the project when they change.
+
+The saved copy is `Project.postProcess: PostProcessProfile = PostProcessProfile()` (EDT owns `Project.kt`): the
+editor sets `PostProcessConfig.shared.projectDefaults` on project load and writes changes back through the listener
+(marking the project dirty). The game sets it from the packed project in `GameMain`.
+
+### 3.4 Per-scene override: `PostProcessComponent` (`SceneComponent`), per field (Q2)
 
 ```kotlin
-@Serializable data class PostProcessProfile(
-    val ssao: SsaoParams = SsaoParams(),            // enabled=false, radius=1.5, intensity=0.8
-    val bloom: BloomParams = BloomParams(),         // enabled=true, intensity=0.05, threshold=1.0
-    val tonemapping: TonemapParams = TonemapParams(), // enabled=false, exposure=1.0
-    val gamma: GammaParams = GammaParams(),         // enabled=false, value=2.2
-    val fxaa: FxaaParams = FxaaParams(),            // enabled=true, strength=0.9
-)
-```
-
-- Defaults equal today's `PostProcessSettings` defaults, so a project with no saved profile looks the same as now.
-- Each group has a `clamped()` that applies the existing ranges (bloom 0..5, SSAO/FXAA 0..1, plus new ranges for
-  threshold 0..10, exposure 0.01..16, gamma 1..3, radius 0.1..8). The panel sliders use the same constants.
-- Immutable, so an undo command just keeps the before and after values (§5).
-- `ssrSteps` is **not** in the profile. It is a cost knob of the quality preset only.
-
-### 3.2 Project defaults
-
-`Project.postProcess: PostProcessProfile = PostProcessProfile()`. kotlinx defaults keep old project files loading
-unchanged. The engine never imports `Project`, so the editor and `GameMain` push it into an engine-side holder
-`PostProcessDefaults.profile` (same pattern as `ShadowSettings` / `MsaaSettings`).
-
-### 3.3 Per-scene override: `PostProcessComponent` (new `SceneComponent`)
-
-A new scene component rather than more fields on `EnvironmentComponent`: post-processing is a camera/image
-concern, not an environment one, and `EnvironmentComponent` already has 30 fields. The component is optional; a
-scene without it uses the project defaults.
-
-```kotlin
-@Serializable data class PostProcessComponent(
-    var overrideSsao: Boolean = false,        var ssao: SsaoParams = SsaoParams(),
-    var overrideBloom: Boolean = false,       var bloom: BloomParams = BloomParams(),
-    var overrideTonemapping: Boolean = false, var tonemapping: TonemapParams = TonemapParams(),
-    var overrideGamma: Boolean = false,       var gamma: GammaParams = GammaParams(),
-    var overrideFxaa: Boolean = false,        var fxaa: FxaaParams = FxaaParams(),
+@Serializable class PostProcessComponent(
+    var overrides: Set<PostProcessParam> = emptySet(),   // which params this scene overrides
+    var values: PostProcessProfile = PostProcessProfile(), // the scene's value for each overridden param
 ) : SceneComponent()
 ```
 
-**Override granularity is per effect** (recommended, Q2): ticking "Override" on Bloom makes the scene's whole bloom
-group replace the project's bloom group. When the box is ticked, the scene's group is seeded from the current
-project values, so ticking it changes nothing visually until a value is edited. Disabling the component
-(`enabled = false`) turns off every override.
+Only params in `overrides` are read from `values`; the rest come from the project. Ticking a param's override box
+seeds its scene value from the current project value (so ticking alone changes nothing on screen). Unticking keeps
+the stored value, so ticking again brings it back. A disabled component (`enabled = false`) overrides nothing.
 
-## 4. Resolve: project → scene → quality → view mask
+## 4. Resolve: project → scene → quality
 
-One pure function, `PostProcessResolver.resolve(defaults, scene, quality, viewMask, out: PostProcessSettings)`,
-writes into the pass's existing `PostProcessSettings` (no per-frame allocation):
+`PostProcessResolver.resolve(defaults, component, quality, out: PostProcessSettings)` runs at the start of
+`PostProcessPass.execute`. It writes into the pass's existing settings object, with no allocation:
 
-1. **Project defaults**: start from `PostProcessDefaults.profile`.
-2. **Scene override**: for each effect whose `overrideX` is true on an enabled `PostProcessComponent`, take the
-   scene's group.
-3. **Quality cap** (recommended, Q1): the quality preset only *gates* expensive effects and sets `ssrSteps`. It
-   never changes a parameter value.
+1. **Project defaults**: every param from `config.projectDefaults`.
+2. **Scene overrides**: each param in `component.overrides` (enabled component only) from `component.values`.
+   Steps 1+2 give the **authored** profile (`PostProcessResolver.authored(...)`).
+3. **Quality cap** (Q1): the preset only switches expensive effects off and sets SSR steps. It never changes a value.
 
    | Quality | SSAO | Bloom | FXAA | Tonemapping / gamma | `ssrSteps` |
    |---|---|---|---|---|---|
@@ -102,108 +109,118 @@ writes into the pass's existing `PostProcessSettings` (no per-frame allocation):
    | MEDIUM | off | as authored | as authored | as authored | 16 |
    | HIGH / ULTRA | as authored | as authored | as authored | as authored | 32 |
 
-   "as authored" = the resolved enable flag from steps 1-2. The cap can only switch effects **off**, never on.
-   Tonemapping and gamma are never gated: they are cheap, and turning them off changes the colours, not just the
-   quality. ULTRA's current bloom/SSAO bumps are dropped (they changed the look per machine). If more headroom is
-   wanted later, ULTRA can raise *cost* knobs (e.g. SSAO sample count) once the shader exposes one.
-4. **View mask** (editor only, recommended, Q3): the render graph window's stage toggles become a transient debug
-   mask (`PostProcessPass.viewMask`, not saved, not undoable through the scene). They can only hide an effect
-   that resolved on. This keeps EDT-54's "switch a stage off to compare" without letting it fight the saved values.
+   The cap only switches effects off, never on. ULTRA's old bloom/SSAO bumps are gone.
 
-The resolver runs once per frame in `PostProcessPass.execute` (a handful of field copies) or, if profiling shows
-it matters, only when a version counter on the inputs changes. `PostProcessQualityPreset.apply` is replaced by
-`PostProcessQualityCap` (step 3). `PostProcessPass.updateSettings`/`toggleEffect` are removed. Their callers
-(`GameMain`, tests) move to the holders. `RenderResourcesFactory`'s `ssrSteps` lambda keeps reading the
-resolved settings.
+`PostProcessQualityPreset.apply(quality, settings)` stays as a deprecated shim that only sets
+`PostProcessConfig.shared.quality`, so `GameMain` keeps working until its owner moves to the config. The water pass
+reads `config.ssrSteps`, so the SSR quality applies from the first frame.
 
-The panel shows the result of step 3 next to each effect: "Disabled by quality (Low)" when the cap turned off an
-authored effect, so the user knows why a ticked effect does not show.
+### 4.1 Render graph stage toggles edit the saved profile (Q3)
+
+The post-processing pass's stages (EDT-54) show and set the **authored** `*_ENABLED` value of the scene the pass last
+rendered:
+
+- `isStageEnabled` = the authored enable flag (steps 1+2), so the box shows what is saved even when the quality cap
+  hides the effect.
+- `setStageEnabled` writes where the value comes from: the scene's `PostProcessComponent.values` when that scene
+  overrides the param, otherwise `config.projectDefaults`. Same rule as the panel (§5.1).
+
+`SetRenderPassEnabledCommand` already has an `undo`. Because these toggles now change saved data, it has to become
+an undoable `Command` for stage toggles, and come off the `UndoCoverageGuardTest` execute-only list (EDT). The Render
+Graph help article's step 4 says the stage toggles are session-only and needs updating (EDT).
 
 ## 5. Editing and undo
 
-### 5.1 Panel
+### 5.1 Post-Processing window (Q4)
 
-A dockable **Post-Processing** window (recommended, Q4), opened from Window → Rendering. UI written by REN,
-reviewed by skate-editor, registered by EDT (`NEEDS EDT`).
+A dockable window (`window.post_process`, EDT-51 standard: icon, `beginWindow`, header with `?`, help articles in
+English and French). REN writes it, skate-editor reviews it and registers it in `WindowRegistry` (EDT).
 
 ```
- Post-Processing                                    [Project defaults | This scene]
- Quality: High (Project Settings)
- ▼ SSAO        [x] Enabled                [ ] Override (scene scope only)
-     Radius     [====|-----] 1.50
-     Intensity  [======|---] 0.80
- ▼ Bloom       [x] Enabled                [x] Override
-     Intensity  ...      Threshold ...
- ▶ Tonemapping   ▶ Gamma   ▶ FXAA   (FXAA: "Disabled by quality (Low)")
-                                         [Reset section]  [Reset all]
+ Post-Processing                                 [Project defaults] [This scene]
+ Quality: High  —  effects the quality turns off are marked
+ ▼ SSAO
+     [ ] Enabled                       (Disabled by quality: Medium)
+     [ ] Radius     [====|-----] 1.50
+ ▼ Bloom
+     [x] [x] Enabled                    ← scene scope: first box = override, then the value
+     [x] [==|------] Intensity 0.30
+     [ ] [====|----] Threshold 1.00     ← not overridden: greyed, shows the project value
+ ...                                     [Reset to defaults]  [Remove scene override]
 ```
 
-- **Project defaults** scope edits `Project.postProcess` and marks the project dirty.
-- **This scene** scope edits the current scene's `PostProcessComponent`. If there is none, the first edit adds it
-  (one undo step: add + first change). Non-overridden sections are shown read-only with the project values.
-- Group headers, labels and tooltips use `editor/render` keys (`lbl.post_process.*`, EN + FR), stable IDs via
-  `stringManager.label(...)`, and `strings.tipped(...)` for buttons (EDT-05/06/38 guards).
+- **Project defaults** scope edits `PostProcessConfig.shared.projectDefaults`.
+- **This scene** scope edits the current scene's `PostProcessComponent`. Without one, the tab shows an **Add scene
+  override** button (an undoable command adds the component). Each row has an override box; rows without an override
+  are greyed and show the project value.
+- Values update the viewport live while a slider moves. One undo step is recorded when the gesture ends
+  (`PostProcessEditGesture`, pure and tested), not one per frame.
+- Every label, tooltip and button uses `editor/render` keys (EN + FR); stable IDs; `strings.tipped(...)`.
 
-### 5.2 Commands (all through the service layer → `UndoRedoManager.executeCommand`)
+### 5.2 Inspector
 
-- `SetProjectPostProcessCommand(project, before: PostProcessProfile, after: PostProcessProfile)`: execute sets
-  `after` and pushes it to `PostProcessDefaults`; undo restores `before`. One command per finished slider drag
-  (edit-begin snapshot → edit-end commit, same as the inspector edit tracker), not one per frame.
-- Scene scope: `SetScenePostProcessCommand(scene, before: PostProcessComponent snapshot, after)`, same drag
-  merging. The component's fields are also editable in the Inspector through the existing reflected
-  `ComponentFieldAction` path, which is already undoable.
-- "Reset section" / "Reset all" are the same commands with the default group/profile as `after`.
-- `command.SetProjectPostProcessCommand` / `command.SetScenePostProcessCommand` keys for Command History
-  (`CommandNamesTest`).
+`PostProcessComponent` has a dedicated inspector (`editor/imgui/components/PostProcessComponent.kt`) drawing the same
+rows as the window's scene scope. It writes the component directly and the shared `InspectorEditTracker` turns each
+gesture into an undoable `EditComponentFieldsCommand`. It needs the dispatcher entry in
+`editor/imgui/components/Component.kt` (EDT).
+
+### 5.3 Commands, events, handler
+
+- `SetPostProcessDefaultsCommand(config, before, after)`: sets the project defaults; undo restores them.
+- `SetScenePostProcessCommand(scene, before: PostProcessOverrides?, after: PostProcessOverrides?)`: sets the scene's
+  override state. `null` means no component, so it also adds the component (Add scene override) and removes it
+  (Remove scene override), with undo.
+- The window publishes `PostProcessAction.SetDefaults` / `SetScene` events. `PostProcessActionHandler` runs them
+  through `UndoRedoManager.executeCommand` (UI mutation pipeline). The handler is created in `EditorActionHandler`
+  (EDT).
+- `command.SetPostProcessDefaultsCommand` / `command.SetScenePostProcessCommand` keys for Command History.
 
 ## 6. Runtime wiring
 
-- **Editor**: on project load and on every `SetProjectPostProcessCommand`, `PostProcessDefaults.profile =
-  project.postProcess`. `GraphicsSettings.applyToEngine` also sets `PostProcessQualityCap.quality`, which fixes the
-  editor gap in §1.
-- **Play** uses the same holders. The scene component is serialized with the scene, so it survives the Play
-  snapshot/restore.
-- **Exported game**: `GameMain` sets `PostProcessDefaults.profile` from the packed project and the quality cap from
-  `game.settings.json` → project quality, as it does today for the preset.
-- **Vulkan**: no change. The VK post pass reads the same resolved `PostProcessSettings`. The existing parity GPU
-  tests keep running on the defaults.
-- Serialization: register `PostProcessComponent` as a `SceneComponent` subclass in `Serializer` (AST-owned file,
-  `NEEDS AST`) and in the editor component list (`editor/imgui/components/Component.kt`, EDT).
+- **Editor**: project load → `PostProcessConfig.shared.projectDefaults = project.postProcess`; a defaults listener
+  writes changes back to `project.postProcess` and marks the project dirty. `GraphicsSettings.applyToEngine` sets
+  `PostProcessConfig.shared.quality = postProcessQuality`, which fixes the editor gap in §1 (EDT).
+- **Play**: same config; the scene component is saved with the scene, so it survives the Play snapshot/restore.
+- **Exported game**: `GameMain` sets `projectDefaults` from the packed project. The quality cap already works through
+  the deprecated shim.
+- **Vulkan**: unchanged; the VK post pass reads the same resolved `PostProcessSettings`.
+- **Serialization**: `PostProcessComponent` must be registered as a `Component` subclass in `Serializer` (AST);
+  until then a scene with the component cannot be saved. Optional: a `ComponentType` entry so it also shows in Add
+  Component (ECS); the window's Add scene override button covers adding it without one.
 
 ## 7. Tests (unit, no GL)
 
-- `PostProcessResolverTest`: defaults only; per-effect override replaces only its group; disabled component is
-  ignored; quality cap only turns effects off (LOW/MEDIUM/HIGH table); tonemapping/gamma never gated; view mask
-  only hides; `ssrSteps` per quality; writes into `out` without allocating a new settings object.
-- `PostProcessProfileTest`: defaults equal the old `PostProcessSettings` defaults; `clamped()` ranges; JSON round
-  trip; an old project JSON without `postProcess` loads with defaults.
-- `PostProcessComponentTest`: serialization round trip; ticking an override seeds from the project values.
-- `SetProjectPostProcessCommandTest` / `SetScenePostProcessCommandTest`: execute/undo/redo, holder updated,
-  add-component-on-first-edit undoes as one step, reset commands.
-- Update `PostProcessQualityPresetTest` → `PostProcessQualityCapTest`, and `PostProcessPassTest` for the
-  removed mutators and the view mask.
+- `PostProcessParamTest` / `PostProcessProfileTest`: defaults equal the old settings defaults; get/with per param;
+  `clamped()`; JSON round trip; JSON without some fields loads with defaults.
+- `PostProcessResolverTest`: defaults only; per-field override replaces only that field; disabled component is
+  ignored; the cap table; the cap never turns effects on; tonemapping/gamma never capped; `ssrSteps` per quality.
+- `PostProcessComponentTest`: JSON round trip; `setOverride` seeds from the project; `write` target rule (§4.1).
+- `PostProcessConfigTest`: listeners fire on change only.
+- `PostProcessPassTest` / `RenderGraphInfoTest`: stage toggles write the project or the scene; `isStageEnabled` shows
+  the authored value; graph version changes after a config edit.
+- `SetPostProcessDefaultsCommandTest` / `SetScenePostProcessCommandTest`: execute/undo/redo, add/remove component.
+- `PostProcessEditGestureTest`: one commit per gesture, none for a no-op gesture.
+- `PostProcessActionHandlerTest`: events run as undoable commands.
 
-## 8. Task breakdown (all REN unless noted)
+## 8. Task breakdown
 
-1. `PostProcessProfile` + param groups + clamps + tests.
-2. `PostProcessResolver` + `PostProcessQualityCap` + `PostProcessDefaults`; `PostProcessPass` resolves each frame;
-   view mask replaces stage mutation; tests.
-3. `PostProcessComponent` + serialization registration (`NEEDS AST`: `Serializer` subclass; `NEEDS EDT`: component
-   list) + tests.
-4. `Project.postProcess` + editor/game wiring (`GraphicsSettings.applyToEngine`, `GameMain`) + tests.
-   `Project.kt`/`GameMain.kt` are outside REN paths: done by EDT/GPL or with the lead's OK.
-5. Commands + service methods + string keys (EN/FR) + tests.
-6. Post-Processing window (REN writes, EDT reviews and registers in the Window menu).
+| # | Slice | Owner |
+|---|---|---|
+| 1 | `PostProcessParam`, `PostProcessProfile`, clamps, tests | REN |
+| 2 | `PostProcessConfig`, `PostProcessQualityCap`, `PostProcessResolver`; pass resolves each frame; stage toggles edit the saved profile; tests | REN |
+| 3 | `PostProcessComponent` + tests | REN |
+| 3b | Register `PostProcessComponent` in `Serializer` | AST |
+| 4 | `Project.postProcess`, load/listener wiring, `GraphicsSettings.applyToEngine` quality, `GameMain` defaults | EDT (`GameMain`: its owner) |
+| 5 | Commands, events, handler, string keys, tests | REN |
+| 5b | Create the handler in `EditorActionHandler`; `SetRenderPassEnabledCommand` undoable + guard list; Render Graph help step 4 | EDT |
+| 6 | Post-Processing window + inspector + help articles | REN (EDT reviews) |
+| 6b | Register the window in `WindowRegistry`; inspector dispatcher entry + `CUSTOM_INSPECTORS` in `editor/imgui/components/Component.kt` | EDT |
 
-## Questions for the human
+## 9. Decisions (human, 2026-11-28)
 
-1. **Quality preset role.** (a) *Recommended:* the preset only switches expensive effects off and sets SSR steps.
-   Authored values (intensity, radius) are never changed, so the look matches on every machine. (b) Keep today's
-   behaviour where ULTRA also raises bloom/SSAO strength, on top of the authored values.
-2. **Override granularity.** (a) *Recommended:* per effect (an "Override" box per section; the scene's whole group
-   replaces the project's). (b) Per field (one box per value, like Unity volumes): finer, but twice the UI.
-   (c) Whole profile (one box for everything).
-3. **Render graph stage toggles (EDT-54).** (a) *Recommended:* they become an editor-only "hide this effect" view
-   toggle, not saved. (b) They edit the saved profile (project or scene scope) through undoable commands.
-4. **Panel location.** (a) *Recommended:* a dedicated dockable Post-Processing window, plus the scene component in
-   the Inspector. (b) A section in Project Settings for the defaults, and scene overrides only through the Inspector.
+1. **Quality preset role: (a).** The preset only switches expensive effects off and sets SSR steps; it never
+   changes authored values.
+2. **Override granularity: (b), per field.** One override box per value, like Unity volumes.
+3. **Render graph stage toggles: (b).** They edit the saved profile (project or scene scope) through undoable
+   commands.
+4. **Panel location: (a).** A dockable Post-Processing window, plus the scene component in the Inspector.
