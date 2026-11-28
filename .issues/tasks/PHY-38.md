@@ -1,8 +1,8 @@
 id: PHY-38
 title: DestructibleComponent inspector
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-physics
 deps: ECS-29
 note: 
 created: 2026-11-28

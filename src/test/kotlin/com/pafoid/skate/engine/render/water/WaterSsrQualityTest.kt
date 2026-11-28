@@ -1,7 +1,8 @@
 package com.pafoid.skate.engine.render.water
 
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
-import com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessQualityCap
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.rhi.BlitMask
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,8 +23,9 @@ class WaterSsrQualityTest {
         )
         for ((quality, steps) in expected) {
             val settings = PostProcessSettings()
-            PostProcessQualityPreset.apply(quality, settings)
+            PostProcessQualityCap.apply(quality, settings)
             assertEquals(steps, settings.ssrSteps, quality.name)
+            assertEquals(steps, PostProcessConfig(quality = quality).ssrSteps, "config")
             assertEquals(steps, settings.copy().ssrSteps, "copied")
         }
         assertEquals(PostProcessSettings.SSR_STEPS_MEDIUM, PostProcessSettings().apply { ssrSteps = 0; reset() }.ssrSteps)
