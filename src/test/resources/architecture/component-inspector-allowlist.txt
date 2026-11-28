@@ -78,13 +78,5 @@ VehicleComponent.maxEngineForce  # PHY-39
 VehicleComponent.maxBrakeForce  # PHY-39
 VehicleComponent.maxSteerAngle  # PHY-39
 VehicleComponent.tyreFriction  # PHY-39
-WaterComponent.ambienceClip  # REN-52
-WaterComponent.ambienceVolume  # REN-52
-WaterComponent.ambienceMinDistance  # REN-52
-WaterComponent.ambienceMaxDistance  # REN-52
-WaterComponent.splashClips  # REN-52
-WaterComponent.splashVolume  # REN-52
-WaterComponent.splashMinDistance  # REN-52
-WaterComponent.splashMaxDistance  # REN-52
 InputStateComponent.actionBindings  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
 InputStateComponent.contexts  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)

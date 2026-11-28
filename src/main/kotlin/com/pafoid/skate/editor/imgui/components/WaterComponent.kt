@@ -21,6 +21,13 @@ import com.pafoid.skate.engine.environment.WaterWaves
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import java.util.IdentityHashMap
+import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.imgui.InspectorLayout
+import com.pafoid.skate.engine.assets.AssetFolder
+import com.pafoid.skate.engine.audio.WaterAudioConfig
+import com.pafoid.skate.engine.core.StringManager
+import imgui.flag.ImGuiTreeNodeFlags
+import java.io.File
 
 /**
  * Open per-wave gestures (EDT-90), free of ImGui so it can be tested: the water's waves, flow and material from before
@@ -81,6 +88,8 @@ fun WaterComponent.imgui(engine: Engine) {
 
     sectionHeader(strings.getString("$KEY.section.buoyancy"))
     reflectedOnly(engine, BUOYANCY_FIELDS)
+
+    audioSection(engine)
 
     // A drag that ended without a deactivation (inspector collapsed, selection changed) still becomes one edit
     if (gestures.isOpen(this) && !ImGui.isAnyItemActive()) gestures.finish(this)?.let(events::publish)
@@ -219,4 +228,212 @@ internal fun isWaterMaterialPath(path: String): Boolean = path.endsWith(".skmat"
 
 private fun WaterComponent.setMaterial(engine: Engine, reference: String) {
     engine.eventSystem.publish(ComponentFieldAction.Set(this, MATERIAL, reference))
+}
+
+// ── Audio (REN-52, AUD-15) ──────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * One nullable float of the water's sounds (REN-52, AUD-15): null uses the engine default ([WaterAudioConfig]).
+ * Distances keep min <= max: [range] gets the other bound of the pair.
+ */
+internal enum class WaterAudioValue(val fieldName: String, val step: Float) {
+    AMBIENCE_VOLUME("ambienceVolume", 0.01f),
+    AMBIENCE_MIN_DISTANCE("ambienceMinDistance", 0.1f),
+    AMBIENCE_MAX_DISTANCE("ambienceMaxDistance", 0.1f),
+    SPLASH_VOLUME("splashVolume", 0.01f),
+    SPLASH_MIN_DISTANCE("splashMinDistance", 0.1f),
+    SPLASH_MAX_DISTANCE("splashMaxDistance", 0.1f);
+
+    val labelKey: String get() = "$KEY.$fieldName"
+
+    fun get(w: WaterComponent): Float? = when (this) {
+        AMBIENCE_VOLUME -> w.ambienceVolume
+        AMBIENCE_MIN_DISTANCE -> w.ambienceMinDistance
+        AMBIENCE_MAX_DISTANCE -> w.ambienceMaxDistance
+        SPLASH_VOLUME -> w.splashVolume
+        SPLASH_MIN_DISTANCE -> w.splashMinDistance
+        SPLASH_MAX_DISTANCE -> w.splashMaxDistance
+    }
+
+    fun set(w: WaterComponent, value: Float?) {
+        when (this) {
+            AMBIENCE_VOLUME -> w.ambienceVolume = value
+            AMBIENCE_MIN_DISTANCE -> w.ambienceMinDistance = value
+            AMBIENCE_MAX_DISTANCE -> w.ambienceMaxDistance = value
+            SPLASH_VOLUME -> w.splashVolume = value
+            SPLASH_MIN_DISTANCE -> w.splashMinDistance = value
+            SPLASH_MAX_DISTANCE -> w.splashMaxDistance = value
+        }
+    }
+
+    fun default(d: WaterAudioConfig): Float = when (this) {
+        AMBIENCE_VOLUME -> d.ambienceVolume
+        AMBIENCE_MIN_DISTANCE -> d.ambienceMinDistance
+        AMBIENCE_MAX_DISTANCE -> d.ambienceMaxDistance
+        SPLASH_VOLUME -> d.splashVolume
+        SPLASH_MIN_DISTANCE -> d.splashMinDistance
+        SPLASH_MAX_DISTANCE -> d.splashMaxDistance
+    }
+
+    /** What the water plays with: its own value, else the default. */
+    fun effective(w: WaterComponent, d: WaterAudioConfig): Float = get(w) ?: default(d)
+
+    /** The allowed range for this value on [w]: volumes 0..1, distances 0..[MAX_DISTANCE] with min <= max. */
+    fun range(w: WaterComponent, d: WaterAudioConfig): ClosedFloatingPointRange<Float> = when (this) {
+        AMBIENCE_VOLUME, SPLASH_VOLUME -> 0f..1f
+        AMBIENCE_MIN_DISTANCE -> 0f..AMBIENCE_MAX_DISTANCE.effective(w, d)
+        AMBIENCE_MAX_DISTANCE -> AMBIENCE_MIN_DISTANCE.effective(w, d)..MAX_DISTANCE
+        SPLASH_MIN_DISTANCE -> 0f..SPLASH_MAX_DISTANCE.effective(w, d)
+        SPLASH_MAX_DISTANCE -> SPLASH_MIN_DISTANCE.effective(w, d)..MAX_DISTANCE
+    }
+
+    /** Ticks (seeded with the current default, so nothing changes on screen) or unticks (back to the default). */
+    fun setCustom(w: WaterComponent, custom: Boolean, d: WaterAudioConfig) = set(w, if (custom) effective(w, d) else null)
+
+    companion object {
+        const val MAX_DISTANCE = 500f
+    }
+}
+
+/** Splash clip list edits (REN-52): a new list each time, so the edit tracker sees one before/after value. */
+internal object WaterSplashClips {
+    fun add(w: WaterComponent, clip: String, d: WaterAudioConfig) {
+        val current = w.splashClips ?: d.splashClips
+        if (clip !in current) w.splashClips = current + clip
+    }
+
+    fun remove(w: WaterComponent, index: Int) {
+        val current = w.splashClips ?: return
+        w.splashClips = current.filterIndexed { i, _ -> i != index }
+    }
+
+    fun setCustom(w: WaterComponent, custom: Boolean, d: WaterAudioConfig) {
+        w.splashClips = if (custom) (w.splashClips ?: d.splashClips) else null
+    }
+}
+
+/** Ambience clip (REN-52): null = default; "" = silent (a custom ambience with no clip). */
+internal object WaterAmbienceClip {
+    fun setCustom(w: WaterComponent, custom: Boolean, d: WaterAudioConfig) {
+        w.ambienceClip = if (custom) (w.ambienceClip ?: d.ambienceClip) else null
+    }
+
+    fun pick(w: WaterComponent, clip: String?) {
+        w.ambienceClip = clip.orEmpty()
+    }
+}
+
+private val DEFAULTS = WaterAudioConfig()
+
+/**
+ * The water's sounds (REN-52, AUD-15), in a collapsible Audio section: the looping ambience heard near the edge and
+ * the splash played when a body enters. Every value starts on the engine default; ticking Custom gives this water its
+ * own value. Values are written straight into the component (the ambience follows them the next frame) and the
+ * shared inspector edit tracker makes each finished gesture one undo step.
+ */
+internal fun WaterComponent.audioSection(engine: Engine, defaults: WaterAudioConfig = DEFAULTS) {
+    val strings = engine.stringManager
+    ImGui.spacing()
+    if (!ImGui.collapsingHeader(strings.label("$KEY.section.audio"), ImGuiTreeNodeFlags.DefaultOpen)) return
+    Tooltips.showIfPresent(strings, "$KEY.section.audio${Tooltips.SUFFIX}")
+    ImGui.pushID("water.audio")
+
+    sectionHeader(strings.getString("$KEY.audio.ambience"))
+    ambienceClipRow(engine, defaults)
+    valueRow(strings, WaterAudioValue.AMBIENCE_VOLUME, defaults)
+    valueRow(strings, WaterAudioValue.AMBIENCE_MIN_DISTANCE, defaults)
+    valueRow(strings, WaterAudioValue.AMBIENCE_MAX_DISTANCE, defaults)
+
+    sectionHeader(strings.getString("$KEY.audio.splash"))
+    splashClipsRows(engine, defaults)
+    valueRow(strings, WaterAudioValue.SPLASH_VOLUME, defaults)
+    valueRow(strings, WaterAudioValue.SPLASH_MIN_DISTANCE, defaults)
+    valueRow(strings, WaterAudioValue.SPLASH_MAX_DISTANCE, defaults)
+
+    ImGui.popID()
+}
+
+/** The Custom box in front of a value: its tooltip says that unticked uses the engine default. */
+private fun customBox(strings: StringManager, id: String, custom: Boolean): Boolean {
+    val clicked = ImGui.checkbox("##$id.custom", custom)
+    Tooltips.text(strings.getString("$KEY.audio.custom${Tooltips.SUFFIX}"))
+    ImGui.sameLine()
+    return clicked
+}
+
+private fun WaterComponent.valueRow(strings: StringManager, value: WaterAudioValue, defaults: WaterAudioConfig) {
+    val id = "water.audio.${value.fieldName}"
+    inspectorRow(strings, id, value.labelKey) {
+        val custom = value.get(this) != null
+        if (customBox(strings, id, custom)) value.setCustom(this, !custom, defaults)
+        val range = value.range(this, defaults)
+        if (!custom) ImGui.beginDisabled()
+        val buffer = floatArrayOf(value.effective(this, defaults))
+        ImGui.setNextItemWidth(-1f)
+        if (ImGui.dragFloat("##$id", buffer, value.step, range.start, range.endInclusive, "%.2f") && custom) {
+            value.set(this, buffer[0].coerceIn(range.start, range.endInclusive))
+        }
+        if (!custom) ImGui.endDisabled()
+    }
+}
+
+/** [text] cut with an ellipsis to the width left on the line minus [reserve] (file names cannot wrap). */
+private fun fitted(text: String, reserve: Float = 0f): String =
+    InspectorLayout.fit(text, ImGui.getContentRegionAvailX() - reserve) { ImGui.calcTextSize(it).x }
+
+private fun clipName(strings: StringManager, clip: String): String =
+    if (clip.isBlank()) strings.getString("$KEY.audio.silent") else File(clip.substringAfter(':')).name
+
+private fun WaterComponent.ambienceClipRow(engine: Engine, defaults: WaterAudioConfig) {
+    val strings = engine.stringManager
+    val id = "water.audio.ambienceClip"
+    val custom = ambienceClip != null
+    inspectorRow(strings, id, "$KEY.ambienceClip") {
+        if (customBox(strings, id, custom)) WaterAmbienceClip.setCustom(this, !custom, defaults)
+        val shown = ambienceClip ?: defaults.ambienceClip
+        val name = clipName(strings, shown)
+        val full = if (custom) name else strings.getString("$KEY.audio.default", name)
+        ImGui.alignTextToFramePadding()
+        ImGui.textUnformatted(fitted(full))
+        Tooltips.always(shown.ifBlank { full })
+    }
+    if (custom) {
+        val current = ambienceClip?.takeIf { it.isNotBlank() }
+        AssetRefPicker.combo(engine, "$id.${System.identityHashCode(this)}", current, AssetFolder.SOUNDS) { WaterAmbienceClip.pick(this, it) }
+        AssetRefPicker.dropTarget(AssetFolder.SOUNDS) { WaterAmbienceClip.pick(this, it) }
+        AssetRefPicker.flag(engine, current, AssetFolder.SOUNDS)
+    }
+}
+
+private fun WaterComponent.splashClipsRows(engine: Engine, defaults: WaterAudioConfig) {
+    val strings = engine.stringManager
+    val id = "water.audio.splashClips"
+    val custom = splashClips != null
+    inspectorRow(strings, id, "$KEY.splashClips") {
+        if (customBox(strings, id, custom)) WaterSplashClips.setCustom(this, !custom, defaults)
+        if (!custom) MImGui.wrappedText(strings.getString("$KEY.audio.default", strings.getString("$KEY.audio.clip_count", defaults.splashClips.size)))
+    }
+    val clips = splashClips ?: defaults.splashClips
+    var removeAt = -1
+    clips.forEachIndexed { i, clip ->
+        ImGui.pushID(i)
+        if (!custom) ImGui.beginDisabled()
+        val trash = ImGui.calcTextSize(Icons.TRASH).x + ImGui.getStyle().framePaddingX * 2f
+        MImGui.textDisabled(fitted(clipName(strings, clip), if (custom) trash + ImGui.getStyle().itemSpacingX else 0f))
+        Tooltips.always(clip)
+        if (custom) {
+            MImGui.sameLineIfFits(trash)
+            if (strings.tippedWith(ImGui.smallButton(Icons.TRASH), "$KEY.audio.remove_clip${Tooltips.SUFFIX}")) removeAt = i
+        }
+        if (!custom) ImGui.endDisabled()
+        ImGui.popID()
+    }
+    if (removeAt >= 0) WaterSplashClips.remove(this, removeAt)
+    if (custom) {
+        if (clips.isEmpty()) MImGui.wrappedText(strings.getString("$KEY.audio.no_clips"))
+        AssetRefPicker.combo(engine, "$id.${System.identityHashCode(this)}", null, AssetFolder.SOUNDS) { picked ->
+            picked?.let { WaterSplashClips.add(this, it, defaults) }
+        }
+        AssetRefPicker.dropTarget(AssetFolder.SOUNDS) { WaterSplashClips.add(this, it, defaults) }
+    }
 }
