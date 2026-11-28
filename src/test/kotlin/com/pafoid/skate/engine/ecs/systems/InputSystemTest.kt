@@ -92,7 +92,7 @@ class InputSystemTest {
         state.jumpHeld = true; state.moveDirection.set(1f, 0f)
         every { inputProvider.isKeyPressed(any()) } returns false
         inputSystem.update(0.016f)
-        assertTrue(state.jumpHeld, "filled by CharacterInputSampler, not by InputSystem")
+        assertTrue(state.jumpHeld, "filled by InputSampleSystem, not by InputSystem")
         assertEquals(1f, state.moveDirection.x)
     }
 
