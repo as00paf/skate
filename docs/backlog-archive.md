@@ -94,6 +94,77 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-23** `P2` Day/night time scale overwritten on Stop
   - Do: From EDT-10: stopping Play resets `DayNightCycleComponent.timeScale` to 1.0 (`ViewportActionHandler`), overwriting the scene's saved value. Keep the play-mode time scale separate from the saved field.
   - Done when: A saved timeScale survives Play/Stop and save/reload; test.
+- [x] **REN-24** `P0` Post-processing blurs the frame; render-graph passes all named "Effect"
+  - Do: Reproduce on master first. Find why enabling post-processing blurs everything (effect defaults, FXAA/bloom/DoF settings, intermediate target resolution or filtering, mip/sampling) and fix it. Give every pass/effect its real name in the render graph and the Render Graph window.
+  - Done when: With post-processing on, a still frame is as sharp as with it off (apart from the intended effects, e.g. a GpuTest/edge-sharpness check). Every pass shows a distinct real name. Tests cover the naming and the cause of the blur.
+- [x] **REN-25** `P1` Industry-standard editor grid
+  - Do: Replace the thick grid with a thin, anti-aliased infinite grid as in Blender/Godot/Unity: minor/major lines that adapt to camera distance, distance fade, X axis red and Z axis blue, and no line thickening at grazing angles.
+  - Done when: The grid looks like a standard editor grid at every distance and angle; the line-spacing/fade math has unit tests.
+  - Deps: REN-24
+- [x] **REN-26** `P1` Ambient light becomes an environment setting; default directional Sun
+  - Do: Approved by the human: ambient light has no position. Move ambient color/intensity (or sky-based ambient) into the scene's Environment settings, remove the positional ambient component and its gizmo, and add a default "Sun" directional light, linked to day/night, to the default scenes. The editor draws the sun's direction arrow at the entity. Update the default projects and the showcase.
+  - Done when: New scenes have Environment ambient + a Sun. No ambient gizmo at 0,0,0. Day/night drives the sun. Tests cover the environment settings and serialization.
+  - Deps: REN-25
+- [x] **REN-27** `P1` Environment reflections and a shiny metallic showcase object
+  - Do: Add image-based lighting (prefiltered environment map + irradiance from the skybox, BRDF LUT) and/or reflection probes so metallic/smooth materials reflect their surroundings. Add a very shiny, reflective metallic object to the Feature Showcase Materials section.
+  - Done when: The showcase metallic object clearly reflects the sky/scene; the IBL math/setup has unit tests; Vulkan parity follows in a VK task.
+  - Deps: REN-26
+- [x] **REN-28** `P2` Terrain and biomes: design note — approved by the human 2026-11-10 (`docs/design/REN-28.md` rev 3)
+  - Do: Write `docs/design/REN-28.md`, reviewed by physics and assets: chunked heightmap terrain with LOD, splat materials (16 layers), a noise library (e.g. FastNoiseLite, MIT), biome maps driving materials and scatter, procedural or hand-painted (editor sculpt/paint tools), seeded through ECS-14, heightfield collider (PHY-15). Terrain must support **larger worlds** than the current park scale. Erosion filters are worth including. Split implementation tasks out after approval.
+  - Done when: The human approves the note.
+  - Deps: ECS-14
+- [x] **REN-29** `P2` Vegetation and water: design note — approved by the human 2026-11-10 (`docs/design/REN-29.md` rev 3)
+  - Do: Write `docs/design/REN-29.md`: instanced trees/grass with LOD and wind, a water surface shader (reflection/refraction, foam), water volumes for buoyancy (PHY-16), and the Feature Showcase demo area.
+  - Done when: The human approves the note.
+  - Deps: REN-27
+- [x] **REN-30** `P1` Renderer honours overall quality, MSAA and texture quality
+  - Do: From EDT-57: the Graphics settings for overall quality, MSAA and texture quality exist (`GraphicsSettings`) but the renderer ignores them. Apply them live (MSAA on the scene target, texture quality via mip bias/max size, quality preset driving shadows/post effects).
+  - Done when: Changing each setting visibly changes rendering in the editor and exported game; tests.
+- [x] **REN-31** `P1` Project shaders: engine-default/override resolution and hot reload (AST-26 §5)
+  - Do: Per AST-26 §5 (reviewed by skate-render): shaders resolve through `engine:Shaders/…` with project overrides in `Assets/Shaders/`, `@skate-contract` headers, includes, caches, hot reload of project shaders; basic shaders always copied; unedited copies follow the engine on project open (human, 2026-11-10); custom material shaders in the colour pass only for v1.
+  - Done when: Editing a project shader changes rendering live; an incompatible edited override falls back with an error; tests.
+  - Deps: AST-27
+- [x] **REN-33** `P1` Offscreen skinned-mesh preview viewport for the Animation Editor and Video to Animation
+  - Do: From ANI-14 (skate-animation) and the human (Discord 2026-11-10: show the animation preview on the character): an offscreen viewport, used by the Animation Editor and the Video to Animation result, the Animation Editor feeds a bone pose to, drawing the skinned mesh instead of the skeleton lines.
+  - Done when: The Animation Editor preview shows the skinned character following the scrubbed pose; tests for the viewport wiring.
+  - Deps: ANI-14
+- [x] **REN-34** `P2` World phase A: shared foundations (`docs/design/REN-28.md` §12, `docs/design/REN-29.md` §12)
+  - Do: REN-28 tasks 1–2: extract `lighting.glsl` (GL/VK pixel parity), `engine/procedural` (FastNoiseLite, ECS-14 seeding). The lead dispatches the note's tasks one at a time, in the order of the tables.
+  - Done when: Both tasks done with their tests; rendering unchanged.
+  - Deps: REN-28, REN-29
+- [x] **REN-35** `P2` World phase B: wind and water (`docs/design/REN-28.md` §12, `docs/design/REN-29.md` §12)
+  - Do: REN-29 tasks 1, 3, 7, 8, 9 (PHY-16), 10a (EDT), 13a (TLG), 14a (VK), 15 (GPL: bail + respawn), 16 (AUD, optional), with the owners in the table.
+  - Done when: The Showcase Nature area part 1 (pool, floating props, wind) works on GL and VK; tests per task.
+  - Result (2026-11-17): REN-29 tasks 1, 3, 7, 8 done (TransparentPass, wind, WaterPass, SSR). The other owners' tasks continue as PHY-16 (task 9), EDT-90 (10a), TLG-17 (13a), VK-08 (14a), GPL-32 (15), AUD-12 (16); TLG-17 carries the Showcase acceptance.
+  - Deps: REN-34
+- [x] **REN-36** `P2` World phase C: instancing and terrain (`docs/design/REN-28.md` §12, `docs/design/REN-29.md` §12)
+  - Do: REN-29 task 2 (instancing core) first, then REN-28 tasks 3–13 (terrain data, chunk meshes, splat, biomes, scatter, `.skterrain` (AST), heightfield collider (PHY-15), stamps, editor tools (EDT), showcase Terrain area (TLG)).
+  - Done when: A generated, sculptable terrain with biomes, scatter and stamps plays in the editor and an export; tests per task.
+  - Progress (2026-11-17): tasks 2 (instancing), 3 (terrain data), 4 and 13 done. REN tasks 5, 6, 7 and the REN part of 11 remain. Other owners: PHY-26 (task 9), AST-36 (task 8), EDT-92 (task 10), TLG-18 (task 11), ECS-17 (review + registration), VK-09 (Vulkan parity).
+  - Result (2026-11-17): REN tasks 2–7, 13 and the REN part of 11 done. Other owners: PHY-26 (done), AST-36 (done) + AST-38, ECS-17 (done) + ECS-19, PHY-27, EDT-92, TLG-18, VK-09 (done) + VK-10; review fixes REN-42.
+  - Deps: REN-34
+- [x] **REN-37** `P2` World phase D: streaming and remembered scatter state (`docs/design/REN-28.md` §12, `docs/design/REN-29.md` §12)
+  - Do: REN-28 tasks 14–27: far field, Vulkan parity, streaming core and focus, suspended bodies (PHY), streamed physics and scatter, random-access pack reads (AST), sparse edits, Play/export prefetch (GUI), *Big Island*, component state capture (ECS), scatter state deltas with optional per-rule respawn, save-game container, stateful props check.
+  - Done when: *Big Island* streams within the budgets; destroyed or taken props stay that way across unload, save and load; tests per task.
+  - Progress (2026-11-17): checkpoint with tasks 14, 15 and the REN part of 16 done. Remaining REN: 17 (REN part), 18, 20 (REN part), 21–23, 25 and 27 (REN parts). Other owners: PHY-28 (17), AST-40 (19), AST-41 (25), VK-11 (12), GUI-19 (21), TLG-20 (22, 27), EDT-95 (20).
+  - Result (2026-11-18): REN parts of tasks 14–18, 20–23, 25 and 27 done. Phase acceptance continues in PHY-28, AST-40, AST-41, GUI-19, VK-11, EDT-95 and TLG-20 (which carries it).
+  - Deps: REN-36
+- [x] **REN-42** `P1` TerrainComponent and TerrainSystem review fixes (ECS-17 review)
+  - Do: (REVIEW by skate-ecs, 2026-11-17): (1) cap total samples (16384 m at 0.5 m is about 4.3 GB); (2) debounce the full main-thread rebuild on every inspector drag frame; (3) `key()` writes `seedName`, so load-then-save changes the file (EDT-60), and an unattached call fixes it as "terrain/Terrain"; (4) a NaN or zero size throws in `TerrainLayout` every frame with no catch in `SystemManager`; (5) a duplicate keeps `seedName` (identical ground), `MAX_LAYERS` is not enforced, a disabled terrain keeps its chunks.
+  - Done when: Each finding is fixed or answered with a reason; tests for 1, 3 and 4.
+  - Deps: REN-36
+- [x] **REN-43** `P2` Grey rock material for the placeholder scatter rocks
+  - Do: (human, 2026-11-17): the default "rocks" and "boulders" scatter rules use `engine:Models/sphere.obj` with no material, so they render as plain white spheres. Give them a grey rock material (engine default `.skmat`, packed) until real CC0 rock models are bundled.
+  - Done when: Default terrain scatter renders as grey rocks in the editor, Play and an export; tests.
+  - Deps: REN-36
+- [x] **REN-47** `P0` Change the model of an existing RenderComponent
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): picker or drop to change the model, keeping material overrides where slot names match.
+  - Done when: The model changes with undo and keeps matching overrides; test.
+  - Deps: EDT-108
+- [x] **REN-49** `P1` Flaky `TerrainStreamingRenderTest.FarField_DrawsTilesWhereNoChunkIsUploaded`
+  - Do: (lead, round 39 integration, 2026-11-18): the test failed once in a full suite run and passes alone (3/3). Find the timing or shared-state dependency (async uploads, frame budget, a static streamer) and make it deterministic.
+  - Done when: 20 full-suite runs pass it; or it is listed in `docs/bugs.md` with the cause.
+  - Deps: REN-37
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -155,6 +226,91 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Add a `GraphicsBackend` setting (OPENGL default, VULKAN experimental) to the project model, saved in the project file, carried into the exported game's settings/manifest; the export wizard shows it. The editor ignores it (always OpenGL).
   - Done when: Round-trip through save/load and export tested; exported settings contain the backend.
   - Deps: REN-13
+- [x] **AST-13** `P0` Asset Browser misses animations, textures and sounds; prefab thumbnails lack materials
+  - Do: Reproduce on master first. The Asset Browser (`editor/ui/windows/assetBrowser/**`, lead-assigned to assets) lists animations, textures and sounds with suitable thumbnails/icons. Obstacle and generic prefab thumbnails render with their default materials instead of untextured.
+  - Done when: All asset types appear in a new project; prefab thumbnails show materials; tests cover the type discovery and the thumbnail material resolution.
+- [x] **AST-14** `P1` One assets folder in the default project
+  - Do: Also (from AST-13, lead-assigned editor change): add `jpg` to `FileType.TEXTURE` in `editor/data/FileType.kt` and drop the Asset Browser workaround. The default project hierarchy has two assets folders. Keep one, update project creation, export, path resolution and the default projects/CLI samples.
+  - Done when: A new project has a single assets folder, everything still loads and exports; tests cover the layout.
+  - Deps: AST-13
+- [x] **AST-15** `P2` Export UX and export settings: design note — approved by the human 2026-11-10 (`docs/design/AST-15.md` rev 2)
+  - Do: Write `docs/design/AST-15.md`: refined export wizard flow plus settings (splash image, icon, target platform, graphics backend, compression/packing, debug vs release, target FPS).
+  - Done when: The human approves the note.
+  - Deps: EDT-59
+- [x] **AST-17** `P2` City generation from OpenStreetMap: design note — approved by the human 2026-11-10 (`docs/design/AST-17.md` rev 3)
+  - Do: Write `docs/design/AST-17.md` evaluating OSM2World (Java, open source, glTF export) as the open-source alternative to commercial OSM city tools: area picker, import to a scene with colliders and materials, licensing (ODbL attribution).
+  - Done when: The human approves the note.
+- [x] **AST-18** `P3` Protocol Buffers: design note — approved by the human 2026-11-10 (`docs/design/AST-18.md` rev 2)
+  - Do: Write `docs/design/AST-18.md`. Proposed: protobuf only for runtime data (packed exports, network messages). Scenes, prefabs and settings stay JSON so git diffs/merges (EDT-60) stay readable. Measure load time/size gains first.
+  - Done when: The human approves the note.
+- [x] **AST-19** `P2` Full Blender support — design approved 2026-11-06 (`docs/design/AST-19.md`)
+  - Do: Implement the note. Human decisions: commit the generated GLBs; minimum Blender **4.2 LTS**; an action deleted in Blender keeps its generated clip and warns; "Send to Skate" add-on later. Lead: action mode default `FILES`. Blender is installed on the dev machine; test file `assets/obj/baseball-cap.blend`.
+  - Done when: Dropping `baseball-cap.blend` into a project's Assets gives a textured model that re-imports when the .blend is saved; GUIDs survive; tests.
+- [x] **AST-20** `P2` Classify FBX files as model or animation by content
+  - Do: From AST-16: `.fbx` is always classed as `FileType.ANIMATION`, so FBX models show up in the Animations tab and store packs with FBX models cannot be imported as models. Inspect the file (meshes vs. animations only) and classify it accordingly; a file with both counts as a model with clips.
+  - Done when: FBX models appear as models, animation-only FBX as animations; tests with fixture files.
+- [x] **AST-21** `P2` Recognise `.skanim` clips in the editor and exports
+  - Do: From ANI-13 (lead-assigned to skate-animation, AST/EDT review): add `skanim` to `FileType.ANIMATION` (Asset Browser, search), register it in `AssetMeta`/`AssetPaths` and in export packing.
+  - Done when: A `.skanim` shows in the Animations tab, can be assigned, and is packed in an export; tests.
+  - Deps: ANI-13
+- [x] **AST-22** `P1` Model texture paths relative to the model file; packing follows glTF URIs
+  - Do: From the AST-16a review: `AssimpLoader` resolves texture URIs against the working directory, so a glTF with textures in a subfolder (e.g. Poly Haven `textures/`) loads untextured. Resolve URIs relative to the model file and through `AssetPaths`/the pack; make `ReferenceCollector` follow glTF `buffers[].uri`/`images[].uri`; have the Asset Browser rescan on `FileSystemChangedEvent`.
+  - Done when: An imported Poly Haven glTF renders textured in the editor and in an exported game; tests load and pack such a model.
+- [x] **AST-23** `P0` Asset Browser tab switch blocks the UI: load assets off the main thread
+  - Do: Found by the human testing PR #29. Discovery and thumbnail loading in the Asset Browser tabs run on the UI thread. Move file discovery and image decoding to `JobSystem` IO with placeholders, upload textures on main in small batches, cache per tab.
+  - Done when: Switching tabs never stalls a frame noticeably on the default project; tests on the async discovery/cache logic.
+- [x] **AST-24** `P2` OBJ loader regenerates normals when a mesh has none
+  - Do: From REN-27: Assimp's OBJ importer sends all-zero normals when the file has none, so smooth-normal generation is skipped. Detect it and regenerate normals.
+  - Done when: A normal-less OBJ renders lit correctly; test.
+- [x] **AST-25** `P2` Deleting a store asset updates the attribution ledger
+  - Do: From AST-16a review item 11: `DeleteFileCommand` calls `AttributionLedger.removeAssetIds`, so credits stay correct.
+  - Done when: Deleting an imported store asset removes it from the ledger and credits; undo restores it; tests.
+- [x] **AST-26** `P1` REWRITE Typed asset folders: design note — approved by the human 2026-11-10 (`docs/design/AST-26.md` rev 2)
+  - Do: From the human (2026-11-10): `Assets/` holds one folder per type: `Models`, `Shaders`, `Sounds`, `Textures`, `Materials`, `Scripts`, `Animations`; Store imports go to their type folder instead of `Assets/Store`. New-project option to copy the engine defaults into the project or not. Human decisions 2026-11-10: **no `EngineDefaults` folder anywhere** — copied engine defaults go straight into `Assets/<Type>/`; a store model stays **together** in `Assets/Models/<asset>/` (`.gltf`, `.bin`, `textures/`), texture-only and material downloads go to `Textures/` and `Materials/`. Design note `docs/design/AST-26.md` covering: how not-copied engine defaults resolve in the editor (reference scheme) and are packed on export, telling engine files apart once copied (updates, name clashes), multi-file assets (texture sets, `.blend` imports) staying loadable under AST-22 path rules, the type a file lands in (FBX via AST-20), store `.meta`/attribution, **no migration or old-layout support** (human, 2026-11-10: new projects only), and changes to samples, CLI, `skate validate` and export. Reviewed by skate-online (store), skate-editor (Asset Browser), skate-tooling (wizard, samples).
+  - Done when: The human approves the note.
+  - Deps: AST-14
+- [x] **AST-27** `P1` Typed asset folders: layout and engine defaults
+  - Do: Implement AST-26 (rev 2 decisions §0): project creation, typed layout (Prefabs, Fonts, Data, and Items for GPL-24 too), editor strings/themes/help moved to `src/main/resources/editor/`, engine repo `assets/` reorganised into typed folders (delete the Font Awesome desktop zip), pack dedupe by content hash, copy/no-copy resolution and export packing, path resolution, samples and CLI. No migration of existing projects.
+  - Done when: New projects use the typed layout, open, play and export in both copy modes; tests cover the layout.
+  - Deps: AST-26
+- [x] **AST-29** `P2` Export settings and export dialog (AST-15)
+  - Do: Implement `docs/design/AST-15.md` rev 2: per-project export settings, the export dialog, icon mandatory with engine default, engine splash 2 s by default (or None/custom), gzip on/off, target FPS, debug/release; Windows only; `run-game.bat` stays.
+  - Done when: Each setting persists and changes the exported game; warnings for missing icon/splash; tests.
+  - Result (2026-11-17): export side done (settings, icon/splash fallback with warnings, Release/Debug launcher, frame cap, remembered options); the dialog UI continues as EDT-91.
+  - Deps: AST-15, AST-27
+- [x] **AST-34** `P2` OSM city generator: data, tiles and generation (AST-17 slices a, c)
+  - Do: Per `docs/design/AST-17.md` rev 3 §8: Overpass client, snapshot, parser, projection, JTS triangulation (editor-only), generation into chunks with mesh colliders by reference (box fallback on Simple after PHY-25), `.skmat` styling; OpenFreeMap vector tiles with cache and a custom raster URL; User-Agent with the repository URL; regenerate after a backend change; ODbL attribution in the ledger and credits.
+  - Done when: A chosen area generates a playable, credited city; tests with no sockets.
+  - Deps: AST-17, AST-27, PHY-24
+- [x] **AST-35** `P1` AST-27 follow-ups from REN-34 and PHY-24
+  - Do: (1) From skate-render: add `lighting.glsl` to the AST-26 basic (overridable) shader set next to `fog.glsl`. (2) From skate-physics: a GUID→path table in the pack so exported games resolve `MeshCollider3D.meshRef` (`CollisionMeshes.source = ModelCollisionMeshSource(...)` at game start-up), and set the editor's source from the project's asset registry on project open (with skate-editor). (3) From skate-editor: remove the unused `help.<id>.what/how/related` strings left in the animation, assetstore and render string files.
+  - Done when: A referenced mesh collider works in an exported game; `lighting.glsl` is copied and overridable; no unused help strings; tests.
+  - Deps: AST-27, REN-34, PHY-24
+- [x] **AST-36** `P2` `.skterrain` asset (REN-28 task 8)
+  - Do: (NEEDS from REN-36): `terrain.json` with the recipe, stamps and layers; region files for DATA and edited chunks; GUID meta, hot reload, packing. `TerrainSource.DATA` renders flat until chunk data can be loaded.
+  - Done when: A sculpted terrain saves, reloads, hot-reloads and exports; tests.
+  - Deps: none (needs REN-36 tasks 3–4 (checkpoint on agents/render, integrated in round 35))
+- [x] **AST-37** `P1` Pack built-in water materials and water sounds
+  - Do: (NEEDS from TLG-17 and AUD-12): built-in water materials (`WaterMaterials.ALL`, no file, resolved in `WaterSchema.BUILT_IN`) break the "every engine: ref is packed" check (`ProjectLifecycleEndToEndTest.Lifecycle_9`) now that the showcase uses `WaterMaterials.POOL`: have the packer and the check treat them as built-in (or ship real `water_*.skmat` files with REN). Add the `engine:Sounds/Water/*` clips to `EngineDefaults.Sounds.ALL` so exports pack them.
+  - Done when: TLG-17's showcase passes the lifecycle test; exports contain the water sounds; tests.
+  - Deps: AST-36
+- [x] **AST-38** `P2` `.skterrain`: layers, biomes, climate and scatter references (REN-36)
+  - Do: (NEEDS from REN-36): store layers, biomes, climate and biome source in `terrain.json`; persist `paintedBiomeIds` per chunk in region files; the pack's `ReferenceCollector` follows layer `.skmat`, scatter models, rule materials and prefabs.
+  - Done when: A biome-painted, scattered terrain saves, reloads and exports with all its references; tests.
+  - Deps: AST-36
+- [x] **AST-39** `P0` Exported game crashes: "No suitable reader found for the file format of file '$$$___magic___$$$'"
+  - Do: (human, round 35 testing, 2026-11-17): running an exported game fails at start-up in `AssimpLoader.loadModel(AssimpLoader.kt:68)` ← `AssetsManager.resolveModel` ← `RenderComponent.resolveModelFromByteArray` ← `ProjectManager.openProject` ← `GameMain.main`: a RenderComponent's model path resolves to packed bytes Assimp cannot read. A new project exported from the CLI (no models) runs fine. Find which object type/asset (round 35 candidates: water, blended material, terrain, AST-34 `.glb`, animator clips, compression), fix it, and add an export-and-load regression test. Also: on a case-sensitive folder the packer writes `builds/game.bin` but the exporter expects `Builds/`.
+  - Done when: A project using every round-35 feature exports and starts; regression test.
+- [x] **AST-48** `P2` Pack the input actions asset
+  - Do: (NEEDS from INP-11): confirm or make `Assets/Data/input.actions.json` packed in exports.
+  - Done when: An exported game loads the project actions; test.
+  - Deps: INP-11
+- [x] **AST-49** `P1` AssetsManager.loadModel recurses forever when the default cube cannot load
+  - Do: (NEEDS from EDT-59): fix the path-compare bug that makes `loadModel` recurse endlessly when the default cube fails to load (seen without a headless RHI device).
+  - Done when: A failing default cube returns a fallback or error without recursion; regression test.
+- [x] **AST-50** `P2` BUG-020: new projects reference a bundled `metal.png` that does not exist
+  - Do: (docs/bugs.md BUG-020): add the texture or point `Assets.Bundled.METAL` at an existing one; make `EngineAssetCopier` (or a unit test over `Assets.Bundled.bundledAssets`) fail on a missing source; remove the entry from `KNOWN_ISSUES` in `ProjectLifecycleEndToEndTest`.
+  - Done when: A new project opens MainScene and FeatureShowcase with no `metal.png` error and the rails textured; test.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -205,6 +361,31 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: From GUI-09: review `System.runsWhilePaused`, `SystemManager.paused`, `Scene.isPaused` and the `AudioSystem` hold/resume; check every system's behaviour while paused (physics, animation, particles, camera control, UI input) and that Stop/restart clears pause.
   - Done when: Review fixes committed; pause semantics documented; tests for paused systems.
   - Deps: GUI-09
+- [x] **ECS-14** `P1` Seeded deterministic RNG service
+  - Do: Engine RNG service with a project/game seed (project setting, runtime override), independent named streams per system so adding one system does not shift others, exposed to scripts. Show the seed in the Feature Showcase.
+  - Done when: The same seed reproduces identical sequences per stream across runs; tests cover determinism and stream independence.
+- [x] **ECS-16** `P2` Register WaterComponent so it can be added in the editor (REN-35)
+  - Do: (from REN-35 test notes): register `WaterComponent` (and any other new REN-35 components) in the component registry and serialization so it can be added from Add Component and saved with the scene.
+  - Done when: Water can be added to a GameObject in the editor and survives save/reload; tests.
+  - Deps: REN-35
+- [x] **ECS-17** `P2` Review and register TerrainComponent (REN-36)
+  - Do: (NEEDS from REN-36): review `TerrainComponent` and `TerrainSystem`, and register the component in `ComponentType` and the Add Component menu.
+  - Done when: Terrain can be added from Add Component and survives save/reload; tests.
+  - Deps: none (needs REN-36 tasks 3–4 (checkpoint on agents/render, integrated in round 35))
+- [x] **ECS-18** `P2` Engine.kt wiring: frame-rate option, water response and water audio (GUI-17, GPL-32, AUD-12)
+  - Do: Engine.kt wiring (no owner, ECS takes it): (a) (NEEDS from GUI-17) register `FrameRateOption.option(...)` in `gameOptions` with a limiter that does nothing in the editor, so editor Play shows the same Frame rate row as the exported game (GUI-12 parity); `GameMain` registers it again with the real limiter, register replaces by id. (b) (NEEDS from GPL-32) call `playerMotionSystem.listenTo(eventSystem)` where `PlayerMotionSystem` is built, then remove the temporary call in `SkateGameplay.install`. (c) (NEEDS from AUD-12) construct `AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)` in `initializeSystems()` so splashes hear `WaterEntered`.
+  - Done when: Editor Play shows the Frame rate row; every game reacts to water (bail, splash) without game-specific wiring; tests.
+  - Deps: GUI-17, GPL-32, AUD-12
+- [x] **ECS-19** `P2` Prefab scatter: hidden child entities under the terrain (REN-28 task 7)
+  - Do: (NEEDS from REN-36): spawn non-serialized, hierarchy-hidden child entities under the terrain for `ScatterRule.prefab`, capped per rule (`maxEntities`), from the placed instances in `TerrainChunkData.scatter`. Overlaps the phase-D ScatterItem task 24.
+  - Done when: Prefab scatter rules spawn capped, unsaved, hidden children that follow chunk changes; tests.
+  - Deps: REN-36
+- [x] **ECS-21** `P1` FirstPersonCameraComponent edits don't always reach the Game Viewport
+  - Do: (human, Discord 2026-11-17): changing FirstPersonCameraComponent values in the Properties window does not always show in the Game Viewport. Find which fields are cached or not marked dirty, fix it, and add a test that each field change reaches the camera used for rendering.
+  - Done when: Every field change shows on the next frame, in edit mode and Play; tests.
+- [x] **ECS-29** `P1` Generic inspector: ranges, unsupported types and runtime state
+  - Do: (QA-20 gap, docs/design/QA-20.md) cross-cutting items 1-5 of the report: `@Range(min,max,step)` metadata honoured by the generic and UI inspectors; widgets (or a visible 'not editable' row) for `Long`, `Double`, `List`, `Map`, arrays, nested objects and final scalars; audit plain `String` fields that hold asset paths or object ids; decide per field `@Transient` or inspector-visible for runtime state saved to scenes (Animator, SkeletonComponent.pose, RagdollComponent.state, DirectionalLight matrix, NetState, DestructibleComponent.broken). EDT consulted for widgets (EDT-107/108 base).
+  - Done when: No serialized field is silently skipped by the generic inspector; the guard test's allowlist shrinks accordingly; tests.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -258,6 +439,51 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: From QA-13: in `BulletPhysics3D`, negate and swap slider limits so `[min, max]` means body displacement along axisA; add a backend unit test.
   - Done when: `FeatureShowcaseSmokeTest.Showcase_Joints_SliderBlockDropsToItsLowerLimit` passes; backend test covers limits.
   - Deps: PHY-03
+- [x] **PHY-15** `P2` Heightfield terrain collider
+  - Do: Heightfield collider shape across backends, following the approved REN-28 terrain design.
+  - Done when: Bodies and the character collide correctly with terrain; tests.
+  - Deps: REN-28
+- [x] **PHY-16** `P2` Water volumes and buoyancy
+  - Do: Buoyancy and drag in water volumes, following the approved REN-29 design.
+  - Done when: Showcase objects float and settle realistically; tests.
+  - Deps: REN-29
+- [x] **PHY-18** `P2` Extract physics natives to a per-user folder
+  - Do: From PHY-17: Bullet and Jolt natives extract to `USER_DIR`, which fails for games installed in read-only folders (Program Files). Extract to a per-user data folder instead.
+  - Done when: An exported game in a read-only folder starts with physics; loader tests cover the path.
+- [x] **PHY-19** `P3` Jolt-native ragdolls, vehicles and character controller — design approved by the human 2026-11-10 (`docs/design/PHY-19.md` rev 3)
+  - Do: From PHY-17: optional Jolt `Ragdoll` (pose motors), `VehicleConstraint` and `CharacterVirtual` modes (the last one with GPL). Design note first.
+  - Done when: The human approves the note.
+  - Deps: PHY-17
+- [x] **PHY-20** `P1` Ship Bullet's release native instead of SpDebug
+  - Do: From the PHY-17 benchmark: `build.gradle.kts` uses libbulletjme's `SpDebug` classifier, so the editor and exported games run Bullet's debug build. Switch to the release single-precision classifier (keep debug only for tests if useful), update `verify-game-jar.sh`, re-run the benchmark.
+  - Done when: Exports ship the release native; physics suite green; benchmark numbers updated in `docs/design/PHY-17.md`.
+- [x] **PHY-21** `P1` Concurrent processes must not clobber the shared natives folder
+  - Do: From round 30 integration (skate-audio, skate-tooling): since PHY-18, `NativeLibraryLoader` extracts with `CLEAN_EXTRACTION` into the shared `%APPDATA%\Skate\natives`, so concurrent JVMs (parallel worktree test runs, a running editor next to an exported game) wipe or lock each other's DLLs and physics fails with `UnsatisfiedLinkError`. Use a per-version (content-hash) subfolder and skip extraction when an identical DLL is already present; never delete a DLL another process may hold.
+  - Done when: Two JVMs loading Bullet and Jolt at the same time both succeed; loader tests cover reuse and the versioned path.
+  - Deps: PHY-18
+- [x] **PHY-22** `P3` Scene query interface with overlap (GPL-24)
+  - Do: Per (`docs/design/GPL-24.md` §8): raycast, shapeCast and a new `overlap(shape, position, rotation, layerMask)` on `IPhysics3D`, exposed from `PhysicsSystem`, implemented for Bullet, Jolt and Simple.
+  - Done when: The same query tests pass on every backend.
+  - Deps: GPL-24
+- [x] **PHY-24** `P2` `MeshCollider3D.meshRef` (AST-17 PHY-a)
+  - Do: Load collider triangles from a model by GUID instead of inline vertices, on Bullet and Jolt.
+  - Done when: A city chunk collides through a referenced model; tests.
+  - Deps: AST-17
+- [x] **PHY-25** `P3` SimplePhysics3D static oriented boxes and broad phase (AST-17 PHY-b)
+  - Do: Static oriented boxes (contacts and rays) and a broad phase, so the city box fallback behaves as boxes.
+  - Done when: Box contacts and rays tested; a box city is walkable on Simple.
+  - Deps: AST-17
+- [x] **PHY-26** `P2` Terrain heightfield collider component (REN-28 task 9)
+  - Do: (NEEDS from REN-36): a `HeightfieldCollider3D` reading `TerrainComponent.runtime.chunks`: per chunk `ColliderShape.Heightfield(chunkQuads + 1, spacing, chunk.colliderHeights())`, body at terrain world position + (cornerX, 0, cornerZ), rotation ignored; rebuild when `runtime.version` changes or a chunk is dirty; `TerrainComponent.collider` turns it off.
+  - Done when: Bodies and the character collide with a generated terrain on every backend; tests.
+  - Deps: PHY-15 (needs REN-36 tasks 3–4 (checkpoint on agents/render, integrated in round 35))
+- [x] **PHY-27** `P2` Static colliders for terrain scatter (REN-28 task 7)
+  - Do: (NEEDS from REN-36): static colliders for scatter items of rules with `collider = true`, from `TerrainChunkData.scatter` (terrain-local position, yaw, scale, normal; world matrix from `TerrainScatterRenderer.matrixOf`). Rebuild when a chunk's `scatter` list changes.
+  - Done when: The character collides with scattered rocks and trees on every backend; tests.
+  - Deps: PHY-26
+- [x] **PHY-41** `P1` BUG-019: Showcase slider joint never moves
+  - Do: (docs/bugs.md BUG-019): negate and swap the slider limits in the Bullet mapping (or the frames) so `[min, max]` means displacement of body A along the axis; add a backend unit test; do not change the showcase values.
+  - Done when: `FeatureShowcaseSmokeTest.Showcase_Joints_SliderBlockDropsToItsLowerLimit` passes and the block drops 2 m in Play.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -295,6 +521,73 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-11** `P1` Exported game drops Animator clips (BUG-021)
   - Do: From QA-14: in an exported game, `Animator.resolveAnimationsFromPaths` keeps only clips where `File(path).exists()`, so pack-relative clips are dropped and the controller finds no motions; the skater doesn't animate. Resolve clips through `AssetsManager.paths` (pack or disk), or don't re-resolve clips `openProject` already resolved.
   - Done when: `ProjectLifecycleEndToEndTest.Lifecycle_8` passes; the exported skater animates; unit test.
+- [x] **ANI-12** `P2` Animation tool and video-to-animation: design note — approved 2026-11-06 (`docs/design/ANI-12.md`). Human: drop MotionBricks and the GEM-X backend for now (revisit later); the goal is a tool that makes creating and editing animations from video **easy**.
+- [x] **ANI-13** `P2` `.skanim` clip format, loader and pure editing core
+  - Do: ANI-12 §2.2 and §5.1: JSON `*.skanim` format (versioned), loader to the existing `Animation` types, and the pure editing core under `engine/animation/edit/` (keys, tangents, Euler↔quat curves, keyframe reduction, filters, loop seam, foot-lock).
+  - Done when: A `.skanim` round-trips and plays on the skater; the core is unit-tested.
+  - Deps: ANI-12
+- [x] **ANI-14** `P2` Animation editor window: timeline, dope sheet, events, preview
+  - Do: ANI-12 §2.1. Written by skate-animation, reviewed by skate-editor (lead decision); edits go through `Command`s; offscreen preview with REN help.
+  - Done when: A clip can be scrubbed, keyed, retimed and saved, with undo; window logic tested.
+  - Deps: ANI-13, EDT-52
+- [x] **ANI-15** `P2` Curve editor and cleanup tools
+  - Do: ANI-12 §2.1: curve editor (tangent modes) and cleanup tools (resample, reduction, smoothing, foot-lock, mirror, trim, loop seam).
+  - Done when: The tools work on a mocap clip in the editor; core logic tested.
+  - Deps: ANI-14
+- [x] **ANI-16** `P2` Retargeter rest-pose compensation
+  - Do: ANI-12 §3.4: compensate rest-pose differences (T-pose vs A-pose) per bone in `Retargeter`.
+  - Done when: A T-pose source retargets cleanly onto the skater rig; tests.
+- [x] **ANI-17** `P2` Video to animation with MediaPipe (local files)
+  - Do: ANI-12 §3: process runner, BVH writer, MediaPipe adapter script and position→rotation solver with filtering, foot contacts and optional root motion; "Import mocap file…" for BVH/FBX/glTF from any tool; "Check setup" in Editor Settings and a setup doc. Make the flow **easy**: pick a video, preview, one click to a clip that opens in the animation editor.
+  - Done when: A local sample video produces a clip on the skater rig that opens in the animation editor; solver tested on synthetic landmarks.
+  - Deps: ANI-13, ANI-16
+- [x] **ANI-18** `P0` Video to animation fails with current MediaPipe (`no attribute solutions`)
+  - Do: From the human testing PR #37 (2026-11-10): current MediaPipe releases dropped the legacy `mp.solutions` API, which `mediapipe_extract.py` uses by default. Default to the Tasks API (`PoseLandmarker`, video mode), get the `.task` model without manual steps (path override in Setup), keep `solutions` only as a fallback; Check setup reports the API in use.
+  - Done when: With the current MediaPipe from pip, Check setup reports Ready and Create animation produces a `.skanim` from a local video; docs and tests updated.
+  - Deps: ANI-17
+- [x] **ANI-19** `P3` Joint remap of skinned clothing by bone name (GPL-24)
+  - Do: Per (`docs/design/GPL-24.md` §8): remap a skinned clothing mesh onto a target skeleton by bone name; refuse items whose bones don't match.
+  - Done when: Pure remap function with tests, including the refusal case.
+  - Deps: GPL-24
+- [x] **ANI-20** `P1` Video to Animation: playback controls and a trim range
+  - Do: (human, Discord 2026-11-10): play/pause, scrub and frame step in the video preview, and in/out markers so only a portion of the video becomes the animation.
+  - Done when: A trimmed range produces a clip of that length only; tests for the range maths and the extractor arguments.
+  - Deps: ANI-18
+- [x] **ANI-21** `P1` REWRITE Animator window: create, edit, remove and duplicate states
+  - Do: (human, Discord 2026-11-10): a user-friendly Animator window (state graph): add, rename, duplicate and delete states, assign clips, edit transitions, conditions and parameters, with undo; writes the animator controller asset. Design note first.
+  - Done when: The human approves the note; then a controller can be built from scratch in the window and drives a character; tests.
+  - Deps: ANI-14
+- [x] **ANI-22** `P0` Video to Animation window: scrolling is broken
+  - Do: (human, round 32 testing): the Video to Animation window does not scroll (after ANI-20 added playback and trim). Fix the window's child/scroll layout so the whole content scrolls with the mouse wheel and scrollbar.
+  - Done when: All controls are reachable by scrolling at a small window size; a test or guard for the layout if practical.
+  - Deps: ANI-20
+- [x] **ANI-23** `P2` Animator window: blend tree editor in the state inspector
+  - Do: (ANI-21 design answer, 2026-11-10): edit 1D/2D blend trees of a state in the Animator window's state inspector, with live preview.
+  - Done when: A blend tree can be created and edited from the window and saved in the controller file; tests.
+  - Deps: ANI-21
+- [x] **ANI-24** `P0` Animator: clipped icon buttons; inspector Play/Reset do nothing
+  - Do: (human, round 33 testing): the Animator window's parameter delete button is too short for its icon; the Animator component's Play and Reset buttons have no effect. Play previews in edit mode and pauses/resumes the controller in play mode; Reset returns to the default state.
+  - Done when: Icons fit; Play/Reset change the pose in both modes; tests.
+  - Deps: ANI-21
+- [x] **ANI-25** `P0` Animator: items without room; inspector playback overridden by the player state
+  - Do: (human, round 33 re-testing): some Animator window items don't render for lack of room; inspector Play still doesn't play the skater's animations properly, likely because the player/character state drives the animator every frame. Size rows from the style; inspector playback wins while active and hands back on stop/Reset.
+  - Done when: All items visible at every density and small sizes (headless test); inspector Play works on the real skater in edit and play mode; tests.
+  - Deps: ANI-24
+- [x] **ANI-26** `P2` Animator window lists the parameters the character writes (GPL-31)
+  - Do: (NEEDS from GPL-31): in `AnimatorWindow.parametersPanel()`, call `CharacterAnimationDriver.writtenParameters(controller.preview)` and list the ones not declared yet under a "Written by the character" heading, with a one-click declare. New `lbl.animator_window.*` keys (EN, FR).
+  - Done when: The Animator window lists the character's parameters and can declare them; tests.
+  - Deps: GPL-31
+- [x] **ANI-28** `P1` IK review for skateboarding and parkour
+  - Do: (human, Discord 2026-11-17): a complete review of the inverse kinematics system for skateboarding (feet on the board, hands on the rail/ledge, look-at) and parkour (hand plants, foot placement on ledges and stairs): what exists, what is missing (3D markers or targets as components, IK chains, weights, blending with animation), and a super user-friendly editor UI (gizmos for targets, presets for the skater). Design note `docs/design/ANI-28.md` with sliced tasks; ask for approval before code.
+  - Done when: The note is approved and its slices are in the backlog.
+  - Decisions (human, 2026-11-18): all recommendations accepted: IK targets are scene objects (IkTarget GameObjects); chains by humanoid slot with a bone-name override; per-state weights in the controller asset (Animator window); edit-mode preview behind a toggle; IK and probes now (slices b–h), parkour movement later under its own GPL note (slice i); bug F1 fixed now as slice a (GPL-38); `BoneOverride` removed in slice b.
+- [x] **ANI-28b** `P1` IkTarget/IkSetup components and IkSetupSystem (ANI-28 slice b)
+  - Do: (ANI-28 §6 slice b): `IkTarget` and `IkSetup` components, `IkSetupSystem`, humanoid-slot resolution, serialization, `BoneOverride` removed; tests.
+  - Done when: `IkTarget`/`IkSetup` serialize; `IkSetupSystem` resolves chains by slot; tests.
+  - Deps: ANI-28
+- [x] **ANI-39** `P1` BUG-021: exported game loses animator clips and controller
+  - Do: (docs/bugs.md BUG-021, with AST): resolve clips through `AssetsManager.paths` (pack or disk) in `Animator.resolveAnimationsFromPaths` instead of `File(path).exists()`, or do not re-resolve clips `openProject` already resolved; add a unit test.
+  - Done when: `ProjectLifecycleEndToEndTest.Lifecycle_8_ExportedSkaterKeepsItsClipsAndControllerWithoutErrors` passes; the exported skater animates.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -337,6 +630,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Human-reported on PR #16: the showcase song slows down when clicking demo-area buttons. The listener velocity is derived from camera motion, so the fast focus glide pitch-shifts sources via `SpatialAudio.dopplerPitch`. Music must never be Doppler-shifted (dopplerFactor 0 for music/Music bus sources), and camera-derived listener velocity should not produce Doppler from camera cuts/glides (e.g. only from a physics body, or clamped/smoothed).
   - Done when: The song's pitch stays constant while gliding/flying in the showcase; Doppler still works for SFX moving with physics; tests.
   - Deps: AUD-10
+- [x] **AUD-12** `P3` Splash and water-ambience sounds (REN-29 task 16, optional) (named AUD-01 in commits; renumbered because AUD-01 is archived)
+  - Do: (NEEDS from REN-35): play a splash on PHY-16's `WaterEntered` and a looping water ambience near water volumes.
+  - Done when: Entering the showcase pool splashes and the pool has ambience; tests.
+  - Deps: PHY-16
+- [x] **AUD-13** `P1` AudioSystemShowcaseTest ignores the showcase pool's water ambience (named AUD-02 in commits; renumbered because AUD-02 is archived)
+  - Do: (NEEDS from TLG-17): the showcase's Nature pool now adds AUD-12's water ambience when the camera is at the origin, so two `AudioSystemShowcaseTest` tests fail. In the `system()` helper set `waterAudio = WaterAudioConfig(enabled = false)` (or assert on the song's voice instead of `al.playing.single()`).
+  - Done when: `AudioSystemShowcaseTest` passes with TLG-17's showcase; tests.
+  - Deps: AUD-12
 
 ## Input — `INP` (`skate-input`)
 
@@ -366,6 +667,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: From EDT-30: review the `MouseListener`/`InputProvider` pointer source (`PointerSource`, view rect, target size) and the new contract that `RawInput.mouseX/Y` report render-target pixels; align input docs and remaining callers.
   - Done when: Contract documented in the input design note, remaining callers consistent, mapping tests cover game and editor sources.
   - Deps: EDT-30
+- [x] **INP-10** `P1` REWRITE Decouple input from skateboarding
+  - Do: Design note `docs/design/INP-10.md` first. Generic action maps and input contexts (gameplay/UI/vehicle/...) with push/pop priority in the engine; skate-specific actions, bindings and gesture/flick logic move to the game layer (`game/**`, owned by gameplay). Scripts and in-game UI use the generic API.
+  - Done when: The design is approved and implemented, `engine/input/**` has no skateboarding concepts (architecture-guard test), and the skate game plays as before.
+- [x] **INP-11** `P2` Project input actions
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): define actions and contexts in a project asset, edited in Key Bindings (add, rename, remove, default bindings), so a non-skate game needs no code for its actions. REWRITE-sized: design note first.
+  - Done when: The note is approved; a project defines and rebinds its own actions; tests.
+  - Decision (human, 2026-11-18): P2, design note first.
+  - Decisions (human, 2026-11-18): Q1 `Assets/Data/input.actions.json`; Q2 plain names now; Q3 "Change id…" with a warning; Q4 "active at start" now, an InputContext component later.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -442,6 +751,47 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: `GameMain` reads the exported backend setting, creates the matching window/RHI (no GL context for Vulkan), and falls back to OpenGL with a clear log line (and settings note) when Vulkan is unavailable or fails to initialize.
   - Done when: An exported Vulkan game runs on Vulkan where supported and falls back to OpenGL otherwise; selection/fallback tested.
   - Deps: AST-12, VK-01
+- [x] **GPL-20** `P0` Prefab library barrel rolls and clips halfway into the ground
+  - Do: Reproduce on master first. Fix the barrel's collider/pivot/mesh offset and its rest state in the prefab library showcase.
+  - Done when: The barrel rests on the ground without rolling or clipping; a test checks that the collider bounds match the mesh bounds for library prefabs.
+- [x] **GPL-21** `P1` Skateboarding control schemes
+  - Do: Ship four default schemes on the INP-10 API: **EA Skate (default)** (flick-it right-stick tricks), Session (each stick a foot), Skater XL (sticks = feet, triggers turn), THPS (face buttons + direction combos). Selectable in the pause menu settings and persisted.
+  - Done when: Each scheme can perform the core trick set; scheme definitions have tests.
+  - Deps: INP-10
+- [x] **GPL-22** `P1` MainScene Camera button cycles FPV, third person and fixed cameras
+  - Do: Replace the Restart button in the MainScene HUD with a Camera button that cycles first-person, third-person and fixed cameras (also bound to an input action).
+  - Done when: The button and the action cycle the three cameras in editor Play and the exported game; tests cover the cycle.
+  - Deps: GPL-20
+- [x] **GPL-24** `P3` Game systems and character customization: design note — approved by the human 2026-11-10 (`docs/design/GPL-24.md` rev 2)
+  - Do: Write `docs/design/GPL-24.md`: reusable inventory, combat, interaction/pickup systems, and character customization (clothes, tattoos, headwear, eyewear via attachment points, mesh swaps and material layers).
+  - Done when: The human approves the note.
+- [x] **GPL-25** `P0` GPL-21 review fixes: saved control scheme applied at startup
+  - Do: From the GUI review of GPL-21 (`/tmp/skate-gameui-reviews.md`): must fix — the saved option is applied before the settings store attaches, so the default scheme runs while the menu shows the saved one (re-apply when the store changes; test). Should fix — cap the pause panel height, apply options once, cache the HUD text components, find the rider recursively. Lead-assigned to skate-gameui; skate-gameplay reviews.
+  - Done when: The saved scheme is active from the first frame in both hosts; tests.
+- [x] **GPL-26** `P1` Skater configs in the project assets, editable in the editor
+  - Do: From AST-26 NQ2 (human, 2026-11-10: follow-up): `skater.character.json` and `skater.controller.json` become `engine:Data/skater.character.json` and `engine:Animations/skater.controller.json`, overridable per project like other engine defaults (with skate-animation). Human (Discord 2026-11-10): they live in the project's assets and are editable by users in the editor (panels, not hand-edited JSON).
+  - Done when: A project override changes the skater; without one the engine config is used; tests.
+  - Deps: AST-27
+- [x] **GPL-27** `P3` Items, inventory, health, interaction and accessories (GPL-24 slices a, b, d, e)
+  - Do: Per (`docs/design/GPL-24.md` §8): 24a items and inventory (`*.item.json` in `Assets/Items/`), 24b health and damage (applied synchronously in the `HitEvent` subscriber), 24d interaction and pickup, 24e `SkeletonConfig` (in `Assets/Data/`) with a **dynamic slot list with defaults** (HEAD, EYES, NECK, TORSO, LEGS, FEET, HANDS; add/rename/remove per config) and rigid accessories on the skater. No combat in the skate demo (pickups and cosmetics only).
+  - Done when: Each slice's tests in the note pass; a hat and glasses equip on the skater.
+  - Progress (2026-11-17): checkpoint with slices 24a (items, inventory) and 24e (skeleton config, hat and glasses on the skater) done; 24b and 24d remain. Other owners: ECS-20, AST-42.
+  - Deps: GPL-24, AST-27
+- [x] **GPL-30** `P1` Remove the Camera button from MainScene
+  - Do: (human, Discord 2026-11-10): remove the GPL-22 Camera button from the MainScene HUD.
+  - Done when: MainScene has no Camera button; tests updated.
+- [x] **GPL-31** `P2` Publish the animator parameter names the character writes
+  - Do: (ANI-21 design answer, 2026-11-10): `CharacterBehavior` exposes the names of the animator parameters it writes (speed, airTime, …) so the Animator window's Parameters panel can suggest them under "Written by the character".
+  - Done when: The Animator window lists the character's parameters; tests.
+  - Result (2026-11-17): engine side done (`CharacterBehavior.animationParameters`, `CharacterAnimationDriver.writtenParameters`); the window display continues as ANI-26.
+  - Deps: ANI-21
+- [x] **GPL-32** `P2` Bail and respawn on entering water (REN-29 task 15)
+  - Do: (NEEDS from REN-35): a `PlayerController` policy `waterResponse = BAIL` that bails and respawns the player on PHY-16's `WaterEntered`.
+  - Done when: Riding into the showcase pool bails and respawns the player; tests.
+  - Deps: PHY-16
+- [x] **GPL-38** `P1` Foot IK never runs on the skater (ANI-28 bug F1, slice a)
+  - Do: (ANI-28 review, approved (human, 2026-11-18)): the skater's ground foot IK never runs because of wrong bone names. Fix the bone names (or resolve by humanoid slot) and add a test that foot IK runs on the skater.
+  - Done when: Foot IK runs on the skater in Play; test.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -488,6 +838,28 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: From EDT-40: string tables can be reloaded on a background thread while the UI reads them. Make reload/lookup thread-safe (atomic table swap or a lock) without per-lookup cost.
   - Done when: Concurrent reload + lookup test passes; no visible cost in lookups.
   - Deps: GUI-08
+- [x] **GUI-12** `P0` Esc in the exported game shows the same menu as editor Play
+  - Do: Reproduce on master first. Find the remaining differences between the exported game's Esc menu and the editor Play pause menu (GUI-09) and make them identical (items, layout, behaviour).
+  - Done when: Both show the same menu; a test compares the menu definitions used in both paths.
+- [x] **GUI-13** `P2` Map view in the Feature Showcase
+  - Do: Minimap widget and a full-screen map (top-down render or generated texture, player marker, POI markers), demoed in the showcase.
+  - Done when: The map shows the player's live position; tests cover the world↔map transform.
+- [x] **GUI-14** `P0` Esc still closes the exported game instead of opening the pause menu
+  - Do: Found by the human testing PR #29 (GUI-12 did not fix it). Find what closes the window on Esc in the exported game (e.g. `engine/core/WindowController.kt` `glfwSetWindowShouldClose`, a GLFW key callback, or `ui.cancel` with no handler) and route Esc to the pause menu exactly as in editor Play. Lead-assigned; skate-gameui reviews.
+  - Done when: Esc in the exported game opens the pause menu and Esc again resumes; Quit is the only way to close from the menu; test on the key path.
+- [x] **GUI-15** `P1` Exported game reads the project's window and runtime settings
+  - Do: From EDT-57: the exported game reads resolution, window title, fullscreen, supported languages, startup language and the project physics rate from the project settings.
+  - Done when: Each setting changed in Project Settings takes effect in an exported game; tests.
+- [x] **GUI-16** `P2` Reset ImGui capture hooks when the ImGui context is destroyed
+  - Do: From the GUI-14 review: `ImGuiLayer.destroy()` must reset `captureKeyboard`/`captureMouse` to `{ false }` before destroying the context, so input read after shutdown cannot end the JVM.
+  - Done when: Reading input after `destroy()` is safe; test.
+- [x] **GUI-17** `P2` Player frame-rate option in the game's settings menu
+  - Do: From AST-15 Q4 (human, 2026-11-10, v1): a frame-rate option (project cap, 30, 60, 120, 144, uncapped) in the in-game settings menu, stored in `GameSettings` and overriding the project's target FPS.
+  - Done when: The option persists and changes the frame cap in the exported game; tests.
+  - Deps: AST-29
+- [x] **GUI-20** `P1` The editor Play pause menu differs from the exported game's
+  - Do: (human, Discord 2026-11-17): the in-game menu in editor Play is different from the exported game's menu. List every difference (rows, order, styling, actions) after ECS-18's frame-rate row and make them identical; extend PauseMenuParityTest to compare the full menus.
+  - Done when: Both hosts build the same menu; parity test covers every row and style.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -699,6 +1071,186 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Add the AST-12 backend choice to the New Project dialog and project settings (OpenGL default; Vulkan labelled experimental with a tooltip that only exported games use it), via commands, EN+FR.
   - Done when: The choice is saved with the project and visible in the export wizard; tests.
   - Deps: AST-12
+- [x] **EDT-44** `P0` Camera/light editor icons change shape with the camera; light icons ignore light color
+  - Do: Reproduce on master first. Camera and light representations keep a fixed shape and a constant screen size when the editor camera moves or rotates (billboards and wire gizmos). Light icons/gizmos are tinted with the light's color.
+  - Done when: Icons keep their shape under any camera motion; light icons follow the light color live; tests cover the billboard/size math and the tint.
+- [x] **EDT-45** `P0` Play-mode lifecycle: Stop, Pause and Reset semantics; stop on close; toolbar stays stable
+  - Do: Reproduce on master first. **Stop** restores the saved scene state; **Pause** keeps the current state; **Reset** restores everything to its saved state (transforms, physics bodies, animators, audio, scripts, day/night, UI). Closing a project or quitting the editor stops the simulation, so the next project opens stopped. During Play, gizmo buttons are disabled (grayed out) instead of hidden, so the toolbar does not shift. ECS reviews the snapshot/restore.
+  - Done when: Each control behaves as specified, opening another project never starts in Play, and the toolbar layout is identical in Edit and Play; tests cover the state machine and the restore.
+- [x] **EDT-47** `P0` Console scrolling
+  - Do: Reproduce on master first. Manual scrolling up turns auto-scroll off; scrolling back to the bottom turns it on again; the scrollbar works.
+  - Done when: The behaviour holds with a fast-logging scene; the auto-scroll state logic has tests.
+- [x] **EDT-48** `P0` Search Anywhere input cannot be focused
+  - Do: Reproduce on master first. The text field gets keyboard focus when Search Anywhere opens and can be clicked into; Esc closes it.
+  - Done when: You can type immediately after opening it; tests where feasible.
+- [x] **EDT-49** `P0` Delete-component confirmation dialog shows twice or has a broken layout
+  - Do: Reproduce on master first. One modal with a proper layout when deleting a component; Cancel and Confirm both behave correctly.
+  - Done when: Exactly one well-laid-out dialog appears; tests cover the popup state.
+- [x] **EDT-50** `P0` Missing editor strings
+  - Do: Find hardcoded UI text and keys missing from `assets/strings/**` (all locales) and fix them. Extend the key test so any missing key or hardcoded label fails.
+  - Done when: No raw keys or missing strings in the editor; the test enforces it.
+- [x] **EDT-51** `P1` Editor consistency audit: design note — approved 2026-11-06 (human decisions + lead approval of the chunk plan, `docs/design/EDT-51.md`)
+- [x] **EDT-52** `P1` Apply the editor consistency standard (all chunks A–I done; allow-list empty, round 30)
+  - Do: Apply EDT-51 in the chunks of `docs/design/EDT-51.md` §5: A (foundation, alone, first), then B scene, C project & assets, D debug, E settings dialogs, F modals & palette, G menus, H domain windows (AUD, SCR) in parallel, then I input-testing move (INP, after E). Chunk A: skate-editor.
+  - Done when: Every item in the EDT-51 inventory meets the standard; a test checks windows register header icon, help and context menu.
+  - Deps: EDT-51
+- [x] **EDT-53** `P1` Beginner help in every window — content as Markdown articles (skate-editor reviews) — 6 articles merged in round 30; still missing: console, profiler, render_graph, script_editor, project_settings, project_wizard, asset_browser, audio_inspector, keybindings; rename `getting-started.md` to `getting_started.md`
+  - Do: Redirected by the human 2026-11-07 (see EDT-68): write the plain-language explanations (what it is, how to use it, related windows), written for someone who never used a 3D program, as **one Markdown file per window/topic** under `assets/help/en/**` and `assets/help/fr/**` (English fallback). The articles are consumed by the EDT-68 help window; no tooltip/popover text.
+  - Done when: Every registered window has a Markdown article; a test checks coverage and that each article parses.
+  - Deps: EDT-51
+- [x] **EDT-54** `P1` REWRITE Render Graph window overhaul — design approved by the lead 2026-11-06 (`docs/design/EDT-54.md` rev 2, reviewed by skate-render)
+  - Do: Step 2a (engine API: `RenderGraphInfo`, `PassTimings`, signature-based version, all post effects as stages, `lbl.render_pass.*` keys; skate-vulkan, skate-render reviews), then step 2b (the window, after EDT-52 chunk A so it follows the new window standard). Step 2c (per-effect GPU timers) deferred. The window opens docked by default as a background tab next to Console.
+  - Done when: The human approves the design and the window is usable on MainScene and the showcase; layout logic tested.
+  - Deps: REN-24
+- [x] **EDT-55** `P1` Script editor shown by default and refined
+  - Do: Dock the script editor by default; add tabs, unsaved-state markers, an error gutter (from script compile errors), find/replace and go-to-line.
+  - Done when: The script editor is visible in the default layout and the features work; tests for the editor state logic.
+- [x] **EDT-56** `P1` Loading screens for long operations
+  - Do: A modal progress/loading screen for creating and opening projects, loading scenes and exporting, without blocking the UI thread.
+  - Done when: Each long operation shows progress and the UI stays responsive; tests for the progress model.
+  - Deps: EDT-51
+- [x] **EDT-57** `P1` Missing project and editor settings; tooltip toggle
+  - Do: Add the settings listed in EDT-51 to the project and editor settings windows, including "Show tooltips" (persisted, honored by every tooltip).
+  - Done when: All listed settings exist and persist; the tooltip toggle works everywhere; tests.
+  - Deps: EDT-51
+- [x] **EDT-58** `P1` Remember the editor camera per scene
+  - Do: Save the editor camera position/rotation/mode per scene (editor-only data, not in the exported game) and restore it when the scene opens.
+  - Done when: Switching scenes and restarting restores each scene's camera; tests.
+- [x] **EDT-61** `P0` Search Anywhere does not find asset files (e.g. `james.glb`)
+  - Do: Found by the human testing PR #29. Asset files (models, textures, sounds, animations, prefabs, scripts) must be searchable by file name; opening a result selects/reveals it in the Project window or Asset Browser.
+  - Done when: Searching "james" finds `james.glb`; tests on the asset search provider.
+- [x] **EDT-62** `P1` Delete confirmation for game objects and children
+  - Do: Human request: deleting a GameObject (Hierarchy, Viewport, Delete key) shows the standard `EditorModal` confirmation naming the object and how many children it has; Esc = Cancel; a "Don't ask again" option tied to the EDT-51 §4.1 "Ask before deleting" setting.
+  - Done when: Every delete path confirms first; undo still restores; tests on the confirmation state.
+- [x] **EDT-63** `P0` Switching scenes during Play stops Play
+  - Do: Human request (PR #29 testing): when the user changes the scene while Play runs (scene tab, Open Scene, Project/Asset double-click), stop Play first (restoring every scene, EDT-45) and then switch. Scene switches made by game scripts during Play keep playing.
+  - Done when: A user scene switch during Play ends in Edit mode with all scenes restored; script switches still work; tests.
+- [x] **EDT-64** `P1` EDT-52 follow-ups from the chunk reviews
+  - Do: Centre `EditorDialog` on first use (`ImGuiCond.FirstUseEver`); expose the footer height from `DialogFooter`; remove the unused export/project-settings keys and the `WindowCategory` entries of the three settings dialogs; let `WindowStandardGuardTest` accept modal hosts so `ProjectSwitcherDialog` and `ProjectWizardWindow` leave the allow-list.
+  - Done when: The listed items are done and the guard allow-list shrinks accordingly; tests.
+  - Deps: EDT-52
+- [x] **EDT-65** `P1` Tooltip calls honour the Show tooltips setting everywhere
+  - Do: From EDT-57: convert the 14 files listed in `TooltipToggleGuardTest`'s allow-list (chunks C, D, G, H, I and EDT-54) to `Tooltips.text` (control help) or `Tooltips.always` (explanations, data), and empty the list.
+  - Done when: The allow-list is empty; tests.
+  - Deps: EDT-52, EDT-57
+- [x] **EDT-66** `P2` Blender import settings in the inspector and Editor Settings
+  - Do: From AST-19: an inspector panel for `.blend` import settings (`blender.*` meta keys) with a Re-import button (`BlenderSync.reimport`), a "Needs Blender" badge, and a Blender section in Editor Settings (path, timeout, import on open, a Test button using `BlenderLocator`).
+  - Done when: Settings edit and persist; Re-import works; tests.
+  - Deps: AST-19
+- [x] **EDT-67** `P1` Help button on every window and unclipped button background
+  - Do: From the human testing the window standard (2026-11-07): only **some** windows show the `?` help button, and on the ones that do the **button background is clipped at the top**. Give every registered window the control and fix the clipping (padding/rect/clip-space) at any DPI and window size. The fix must work with the pending EDT-52 chunk branches (C, E, F, G, H, I) and EDT-54, which the lead integrates before final verification.
+  - Done when: Every registered window shows a correctly rendered `?` button; a test asserts coverage and the layout math is covered.
+  - Deps: EDT-52
+- [x] **EDT-68** `P1` Help window with Markdown articles and a Help menu item — design approved 2026-11-10 (`docs/design/EDT-68.md`)
+  - Do: From the human (2026-11-07): clicking `?` must open a **help window** showing the article for the selected topic — **not** a bigger tooltip/popover. The window is docked like other editor windows, lists the topics (table of contents) and renders the `.md` articles written by EDT-53. Add a **Help** menu item that opens the same window independently of any `?` button. Implement the approved design note.
+  - Done when: `?` opens the window on the right topic, the Help menu item opens it with the topic list, articles are `.md` files under `assets/help/**`, and tests cover article discovery/loading, the menu entry and the `?` routing.
+  - Deps: EDT-53
+- [x] **EDT-69** `P1` Asset Browser: one tab per asset type
+  - Do: Per AST-26: tabs for Models, Shaders, Sounds, Textures, Materials, Scripts, Animations, Prefabs, Fonts, Data and Items (current tabs: Prefabs, Animations, Textures, Sounds…; keep Prefabs unless AST-26 says otherwise), each with the shared search, empty states and context menu of EDT-52C; engine defaults shown whether copied or not.
+  - Done when: Every type folder has a tab listing its files; tests.
+  - Deps: AST-27
+- [x] **EDT-70** `P1` New Project: copy the engine default assets or not
+  - Do: From the human (2026-11-10): a project-creation setting choosing whether `EngineDefaults` is copied into the project's assets folder; the behaviour of each mode comes from AST-26. Fold into the EDT-59 wizard design if it is approved first, otherwise add to the current wizard.
+  - Done when: Both choices create a project that opens, plays and exports; the choice is a creation-time action, not stored (EDT-59 Q2, human 2026-11-10); tests.
+  - Deps: AST-27
+- [x] **EDT-72** `P0` `?` help button still clipped at the top
+  - Do: (human, Discord 2026-11-10): after EDT-67 the `?` button on every editor window is still clipped at the top (likely header padding/clip rect). Reproduce at 100 % and 150 % UI scale and with EDT-76's padding settings; fix the shared header layout, not per window.
+  - Done when: The human sees an unclipped `?` on every window; a layout test covers the header rect.
+  - Deps: EDT-67
+- [x] **EDT-73** `P1` Editor camera moves only when the Game Viewport is focused
+  - Do: (human, Discord 2026-11-10): WASD/mouse fly, orbit and zoom of the editor camera act only while the Game Viewport window is focused (hovered for the wheel), never while typing or working in another window.
+  - Done when: Keys typed in other windows never move the camera; tests on the input gating.
+- [x] **EDT-74** `P1` Multiple selection in the Scene Hierarchy (Ctrl/Shift-click)
+  - Do: (human, Discord 2026-11-10): Ctrl-click toggles, Shift-click selects a range; Properties shows shared components; delete, duplicate, copy/paste, drag-reparent and the move/rotate/scale gizmo act on the whole selection as one undo step.
+  - Done when: Multi-select works in the Hierarchy and the viewport with undo; tests for selection and the multi-object commands.
+- [x] **EDT-75** `P1` Gizmos for UI items
+  - Do: (human, Discord 2026-11-10): select a runtime UI element (canvas child) in the viewport and move/resize it with a 2D gizmo (anchors, pivot, rect), with snapping and undo; skate-gameui reviews.
+  - Done when: UI elements can be moved and resized in the viewport with undo; tests for the rect maths.
+- [x] **EDT-76** `P1` Menu and button padding; Interface settings review
+  - Do: (human, Discord 2026-11-10): menu items and some editor buttons have no padding. Review Editor Settings › Interface and add appearance options (item/frame padding, spacing, rounding, font size, density presets), applied everywhere through the theme, persisted.
+  - Done when: Menus and buttons have padding by default; each new option visibly changes the editor and persists; tests.
+- [x] **EDT-77** `P1` Project Settings › Random: seed field too wide
+  - Do: (human, Discord 2026-11-10): the seed text field overflows the window; size it like the other rows.
+  - Done when: The Random page fits at any dialog width; a layout test.
+- [x] **EDT-78** `P2` Viewport toolbar: World and Snap at the end, before `?`
+  - Do: (human, Discord 2026-11-10): move the World/Local and Snap controls to the end of the Game Viewport toolbar, just before the `?` button.
+  - Done when: The toolbar order matches; toolbar tests updated.
+- [x] **EDT-79** `P2` REWRITE Git branch button in the status bar, replacing the Version Control window
+  - Do: (human, Discord 2026-11-10): an IntelliJ-like branch button in the bottom status bar (current branch; popup with branches, new/checkout/delete, update, commit and changes entries) replaces the EDT-60 Version Control window. Design note first: where changes, diffs, commit and conflict resolution live once the window is gone.
+  - Done when: The human approves the note; then the status-bar workflow covers every EDT-60 phase 1 action and the window is removed; tests.
+  - Deps: EDT-60
+- [x] **EDT-80** `P1` Shader field in the material inspector and a "New Shader" action
+  - Do: From REN-31 (skate-render): a material inspector "Shader" field listing the project `.glsl` files plus the basic engine shaders (writes `MaterialAsset.shader`/`Material.shader`); an Asset Browser "New Shader" action writing `ShaderTemplates.PBR_MATERIAL` to `Assets/Shaders/<name>.glsl`; copy `shader` in `MaterialState` (`MaterialCommands.kt`) so material undo keeps it.
+  - Done when: A new project shader can be created, assigned to a material and undone; tests.
+  - Deps: REN-31
+- [x] **EDT-81** `P0` Select tool cannot pick runtime UI elements in the viewport
+  - Do: (human, round 32 testing): with the Select tool, clicking a UI element (e.g. the Map button in the Feature Showcase) does not select it, so EDT-75's UI gizmo never appears. Make viewport picking hit-test canvas children (top-most first) before 3D objects.
+  - Done when: Clicking the Feature Showcase Map button selects it and shows the UI gizmo; tests for the UI hit-test order.
+  - Deps: EDT-75
+- [x] **EDT-82** `P2` Editor-wide "unsaved assets" prompt on close
+  - Do: (ANI-21 design answer, 2026-11-10): one prompt when the project or editor closes, listing the unsaved scene, animation clips and animator controllers, with Save all / Discard / Cancel.
+  - Done when: Closing with unsaved assets asks first; tests for the dirty-document registry.
+  - Deps: ANI-21
+- [x] **EDT-84** `P1` IntelliJ-style tool window bars on the left and right
+  - Do: (human, EDT-79 design answers, 2026-11-10): vertical bars on the left and right edges of the editor with one button per tool window, as in IntelliJ, to open, close and focus windows (Hierarchy, Inspector, Asset Browser, Version Control, …). Design note first.
+  - Done when: Every registered window can be toggled from a side bar, and its position is saved with the layout; tests.
+  - Design (`docs/design/EDT-84.md`, approved 2026-11-17): no Game Viewport button; bottom-zone windows split by category (Assets and Scripting left; Debug, Project and Help right); one-way link (moving a button re-docks its window, dragging a tab does not move the button); icons with tooltips; bars hideable from View > Tool Window Bars (on by default, saved in editor settings); Alt+1…9 style shortcuts are part of EDT-84 (one rebindable shortcut per window in Key Bindings).
+- [x] **EDT-85** `P0` Window header clamp breaks scrolling in every window
+  - Do: (from ANI-22, round 32 testing): EDT-72's clamp in `HelpButtonLayout.row` keeps the header 2px below the window top even when the window is scrolled, so windows that scroll their whole body below `header()` snap back. Apply the clamp relative to the scroll position.
+  - Done when: A window using `header()` scrolls at a small size and the `?` stays unclipped at 100 %/150 %; guard test.
+  - Deps: EDT-72
+- [x] **EDT-86** `P0` Inspector buttons after a field are clipped or pushed out
+  - Do: (human, round 33 testing): texture Delete buttons clipped at the end; the Animator component's Edit/Refresh buttons sometimes have no room. Shared trailing-button layout sized from the current style.
+  - Done when: Trailing buttons fit at every density preset and narrow widths; guard test.
+  - Deps: EDT-76
+- [x] **EDT-87** `P0` Expanding the Input State component crashes the editor
+  - Do: (human, round 33 testing): expanding Input State in the Properties window crashes the editor. Fix it, and add a guard test that draws every registered component inspector expanded (default and populated data) with no ImGui stack imbalance or exception.
+  - Done when: Input State expands without crashing; the all-inspectors guard passes.
+  - Deps: EDT-86
+- [x] **EDT-88** `P1` Maximize editor tool windows over the Game Viewport, or full screen
+  - Do: (human, 2026-11-11): the Script Editor, Animation Editor and Video to Animation windows can be maximized: a "Maximize" button in the standard window header (and a shortcut, e.g. Shift+Space, plus double-click on the tab) that either docks the window over the Game Viewport's node as a tab, or fills the whole editor (hiding the other panels until restored). Today docking over the viewport doesn't work because the Game Viewport's dock node hides its tab bar, so nothing can be tabbed into it: show the Game Viewport tab (or allow docking into its node) without breaking its toolbar layout. Restore returns the previous layout exactly. Generalize to every window using the standard header if it costs nothing extra. Short design note first (layout save/restore, interaction with play mode and the viewport's input focus from EDT-73).
+  - Design (`docs/design/EDT-88.md`, approved 2026-11-17, all recommendations accepted): default mode Full editor (plus an Editor Settings › Interface choice), "Over Game Viewport" in the tab menu; shortcut Shift+Space (rebindable; ignored while typing or with the viewport focused); always start restored; Stop doesn't re-maximize; Restore over the viewport discards other docking changes; full-editor mode keeps separate ImGui scroll/tree state; every docked standard window except the Game Viewport; F12 undo fix split out to EDT-89.
+  - Done when: Each of the three windows can be maximized and restored, both over the viewport and full editor; the layout is restored exactly; tests for the layout save/restore.
+  - Deps: EDT-67
+- [x] **EDT-90** `P2` Water inspector and Environment wind section (REN-29 task 10a)
+  - Do: (NEEDS from REN-35): water inspector (presets `WaterPreset`, per-wave editor, material picker, volume gizmo, Freeze time via `EnvironmentComponent.animateInEditor`) and an Environment wind section with presets (`WindField.CALM/BREEZE/STRONG/STORM`). Wind strings already exist in `components.properties`; the selected-water volume box already draws through the debug renderer.
+  - Done when: Water and wind can be tuned from the inspector with undo; tests.
+  - Deps: REN-35
+- [x] **EDT-91** `P2` Export dialog UI for the AST-29 settings
+  - Do: (NEEDS from AST-29): in `ExportWizardWindow`, build the wizard with `ExportWizard(ExportMemory.inSettings({ settingsManager.editorSettings }, settingsManager::update))`; add the Game/Build/Summary sections from AST-29 §3 using `ProjectExporter.art()`/`estimate()`, show `ExportResult.warnings` (keys `lbl.export.warning.*`), and pass art to `canStart`/`issues`.
+  - Done when: Each export setting is editable in the dialog and persists; missing icon/splash warnings show; tests.
+  - Deps: AST-29
+- [x] **EDT-94** `P2` Hide runtime-only children (terrain scatter) in the editor
+  - Do: (NEEDS from ECS-19): `SceneHierarchyWindow` (and the `ScenePlaySnapshot` selection paths and viewport picking) list `GameObject.persistentChildren` instead of `children`, so runtime-only terrain scatter entities (`isRuntimeOnly`) are hidden; they are never saved.
+  - Done when: Scatter children never show in the Hierarchy or get picked; tests.
+  - Deps: ECS-19
+- [x] **EDT-98** `P0` Sounds tab of the Asset Browser crashes when an item is selected
+  - Do: (human, Discord 2026-11-17): selecting an item in the Sounds tab (EDT-69) crashes the editor. Reproduce in a headless test, fix it, and guard every Asset Browser tab against selecting each item type.
+  - Done when: Selecting any item in any tab works; guard test.
+  - Deps: EDT-69
+- [x] **EDT-99** `P1` The + button creates two scenes instead of one
+  - Do: (human, Discord 2026-11-17): creating a new scene with the + button (or tab) creates two scenes. Fix it with a test on the create-scene path.
+  - Done when: One click creates exactly one scene, with undo; test.
+- [x] **EDT-100** `P1` Windows docked on the right clip their values
+  - Do: (human, Discord 2026-11-17): with the Properties window docked on the right, Transform values sit too far right and some Environment values can't be reached; the same happens in many editor windows. Find the shared cause (label column width, fixed offsets, missing scroll), fix it, and add a guard that draws every inspector and window at narrow widths with no clipped or unreachable field. Also add the Environment component's missing strings (EN, FR).
+  - Done when: Every window works docked on the right at the narrowest default width; Environment has no raw keys; guard test.
+- [x] **EDT-106** `P1` Missing editor UI audit
+  - Do: (human, Discord 2026-11-17) "Plan all missing editor UI": list every engine component, system setting and asset type that has no editor UI (or only raw fields), and turn each gap into a task in the owning domain (domain agents write UIs for their own back ends, skate-editor reviews). Write the list to `docs/design/EDT-106.md` and report the proposed tasks to the lead.
+  - Done when: The audit note exists and every gap has a backlog task.
+- [x] **EDT-107** `P1` Generic inspector draws lists, maps and nested objects
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): `reflectedImgui` draws `List`/`MutableList` (add, remove, reorder), `Map<String, *>` and nested `@Serializable` data classes recursively, with undo. Unblocks VehicleComponent wheels, ScriptComponent properties, CameraFocusComponent targets, PlayerController `waterResponse`, PrefabInstance overrides.
+  - Done when: A guard test finds no saved component field that the inspector silently skips.
+- [x] **EDT-108** `P0` Asset reference fields: picker and drag and drop
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): an `@AssetRef(kind)` annotation (with skate-ecs, next to `@GameObjectRef`); the inspector shows a picker filtered by kind, accepts drops from the Asset Browser and flags missing files. Domain agents then annotate their fields (particle/UI texture, `configPath`, `meshRef`, `materialPath`, sound paths, …).
+  - Done when: Annotated fields show a filtered picker, accept drops and flag missing files; tests.
+  - Priority raised to P0 (human, 2026-11-25): RenderComponent's model cannot be changed from the editor, which blocks human testing; do EDT-108 then REN-47 first.
+- [x] **EDT-114** `P1` Wire the editor wizard to ProjectCreator (EDT-59 slice 2)
+  - Do: (NEEDS from EDT-59 slice 1): wire `ProjectWizardWindow` and `ProjectActionHandler` to `templates/ProjectCreator`, add the new `Project` settings fields and typed folders, remove `createDefaultScenes`.
+  - Done when: Each template created from the wizard opens and runs; tests for the settings and the wizard model.
+  - Deps: EDT-59
+- [x] **EDT-115** `P1` EDT-114 leftovers: default location, Project Settings rows, physics backend on open
+  - Do: (from EDT-114): default-location setting, Project Settings rows and commands for the new `Project` fields, and apply `Physics3DFactory.defaultBackend` on open. Rule 13 applies.
+  - Done when: Each setting is editable and used by the wizard; tests.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -738,6 +1290,23 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Human request after PR #21 (a stale `skate-game.jar` got exported): compile `gameJar` whenever the editor is built or run, so exports always ship current game code. Wire it in Gradle (e.g. `run`/`build`/`classes`/`jar` depend on or are finalized by `gameJar`, incrementally so it's cheap when nothing changed) and make the IntelliJ run path pick it up (Gradle-delegated run, or a before-launch task). Keep AST-11's stale-jar warning as a safety net.
   - Done when: After changing game code, running the editor the usual way (IntelliJ and `gradlew run`) produces a fresh `skate-game.jar` that the export uses; build time impact measured and small; documented in `.github/copilot-instructions.md`.
   - Deps: AST-11
+- [x] **TLG-11** `P1` `discord-dm.sh` reads attachments
+  - Do: Add a `files <message-id> [dir]` subcommand that lists and downloads a DM's attachments (owner messages only), and show attachment names in `read`. Never print the token.
+  - Done when: The lead can fetch a DM attachment with the script; shellcheck clean.
+- [x] **TLG-14** `P1` Samples write absolute asset paths into generated projects
+  - Do: From GUI-14: the skate sample writes absolute asset paths, so a CLI export of a sample cannot load its scene or assets. Make every sample/CLI path project-relative and check other export paths for absolute references.
+  - Done when: A CLI-exported sample runs from another folder; test.
+- [x] **TLG-16** `P2` Logical UI hierarchies in the sample projects
+  - Do: (human, Discord 2026-11-10): in the Feature Showcase, the legend panel's items become children of the legend panel object and the other UI items are regrouped logically (HUD, menus, panels); same for every sample (Tetris, Marble Run, MainScene).
+  - Done when: Each sample's Hierarchy shows grouped UI; samples still play; sample tests updated.
+- [x] **TLG-17** `P2` Showcase Nature area part 1 (REN-29 task 13a)
+  - Do: (NEEDS from REN-35): a 10 × 6 × 1.5 m pool with `WaterComponent(material = WaterMaterials.POOL)` and steps, floating crates of three densities, a ball and a log, a UI button named in `EnvironmentComponent.windCycleButton`, and `docs/samples.md`.
+  - Done when: The Showcase Nature area part 1 (pool, floating props, wind) works on GL and VK; tests.
+  - Status (2026-11-17): code complete on agents/tooling (bb1e5d26); the full suite fails `ProjectLifecycleEndToEndTest.Lifecycle_9` until AST-37 lands.
+  - Deps: REN-35, PHY-16, VK-08
+- [x] **TLG-22** `P1` herdr setup: question tool and task observer
+  - Do: (human, Discord 2026-11-17): make the herdr agent setup (`.github/agents/*.agent.md`, `tools/herdr/sync-agents.sh`, skills) explicitly say that only the lead asks the human, with the question tool (rule 11), and make sure the `task-observer` skill is loaded for every herdr agent session. Also review the `claude-code-setup:claude-automation-recommender` suggestions for this repo and report which plugins, skills or hooks fit.
+  - Done when: Every generated agent file mentions the question rule and loads task-observer; the recommendations are reported to the lead.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -792,3 +1361,55 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: GpuTest suite comparing Vulkan and OpenGL frames per FeatureShowcase area within documented tolerances, plus an end-to-end test that exports a Vulkan-backend project and runs it (offscreen/headless where possible), extending QA-14.
   - Done when: The suite runs locally with Vulkan, is skipped on CI, and fails on any area regression.
   - Deps: VK-03, VK-04, VK-05, VK-06, GPL-19
+- [x] **QA-17** `P0` Fix build warnings
+  - Do: Remove the remaining Kotlin compiler and Gradle warnings (deprecations included) across the codebase, then make new warnings fail the build (`allWarningsAsErrors` or an equivalent CI check) with justified suppressions only.
+  - Done when: `gradlew build` prints no warnings and CI fails on a new warning.
+- [x] **QA-18** `P3` Flaky `NoiseFieldTest`
+  - Do: (reported by skate-tooling, 2026-11-17): `NoiseFieldTest` failed once in a full run and passed on rerun. Find the source of non-determinism and fix it, or list it in `docs/bugs.md`.
+  - Done when: 20 consecutive runs pass; or the cause is documented.
+- [x] **QA-19** `P1` Editor responsiveness audit
+  - Do: (human, Discord 2026-11-17): the editor is sometimes sluggish when creating a project or pressing Play. Profile those paths and every other heavy editor operation, list what runs on the UI thread that shouldn't (rule 10), and propose one task per owning domain to move it to coroutines with progress. Add a guard or timing test for the worst offenders.
+  - Done when: An audit note `docs/design/QA-19.md` with measured timings exists and each offender has a backlog task.
+- [x] **QA-20** `P0` Editor coverage audit: every engine feature configurable, every component inspector complete
+  - Do: (human, 2026-11-25): list each engine feature and component and check it is configurable in the editor; for every existing component inspector, check each serialized field and setting is shown, editable (right widget, ranges, asset pickers, lists/maps/nested objects), tooltipped and translated. Write the gap list to `docs/design/QA-20.md` by domain (feature or field, where it is hardcoded, owner, proposed task); the lead adds the tasks to the backlog.
+  - Done when: The report covers every component and engine system; each gap has an owner and a task ID; a guard test fails when a serialized component field has no inspector entry (with an explicit allowlist).
+  - Deps: EDT-107, EDT-108
+
+## Vulkan — `VK` (`skate-vulkan`)
+
+- [x] **VK-01** `P1` Windowed Vulkan runtime: surface, swapchain, frames in flight — code merged (round 23); validation proof deferred to VK-07
+  - Do: Turn the offscreen spike into a presenting backend for the game runtime: GLFW no-API window, surface, swapchain (create/recreate on resize and minimize, present modes for vsync), frames in flight (fences/semaphores, per-frame command buffers and transient resources, deferred destruction), backbuffer as the RHI default target, validation layers in debug/test runs.
+  - Done when: A test harness window presents frames with Vulkan, survives resize/minimize, zero validation errors; frame-in-flight bookkeeping unit-tested.
+  - Deps: REN-13
+- [x] **VK-02** `P1` Vulkan resources: memory, uploads, descriptors, samplers — code merged (round 23); validation proof deferred to VK-07
+  - Do: Memory allocator (e.g. lwjgl-vma), staging uploads for buffers/textures (mips, arrays, cube maps, depth/compare formats), sampler objects, descriptor set layouts/pools derived from SPIR-V reflection, and the `ShaderParams` named-uniform mapping to per-draw UBO data (ring buffer per frame in flight).
+  - Done when: Every `RhiDevice.create*` used by the passes works on Vulkan; reflection/layout/ring logic unit-tested; zero validation errors.
+  - Deps: REN-13
+- [x] **VK-03** `P1` Geometry pass parity on Vulkan — code merged (round 24); validation proof deferred to VK-07
+  - Do: Port the geometry pass with materials (PBR inputs, alpha modes), UBO lights and culling, skinning, sky dome/skybox and fog to Vulkan.
+  - Done when: MainScene's lit, textured, skinned frame matches OpenGL within a documented tolerance (GpuTest); zero validation errors.
+  - Deps: VK-01, VK-02
+- [x] **VK-04** `P2` Shadows on Vulkan — code merged (round 25); validation proof deferred to VK-07
+  - Do: Cascaded sun shadows and spot/point shadow maps (depth arrays, compare samplers, depth bias/clamp) with the backend depth-range fix-up; REN-22 caching behaviour preserved.
+  - Done when: Showcase shadow area matches OpenGL within tolerance at each quality level (GpuTest).
+  - Deps: VK-03
+- [x] **VK-05** `P2` Post-processing on Vulkan — code merged (round 25); validation proof deferred to VK-07
+  - Do: PostChain ping-pong, blits, bloom/FXAA/tonemap/gamma with a documented texture-orientation (Y-flip) convention.
+  - Done when: Showcase post-effects area matches OpenGL within tolerance (GpuTest).
+  - Deps: VK-03
+- [x] **VK-06** `P2` Runtime UI, particles and debug lines on Vulkan — code merged (round 25); validation proof deferred to VK-07
+  - Do: UiPass (batches, SDF text, scissor, blending), instanced particles and debug lines on Vulkan.
+  - Done when: Showcase UI/particles areas match OpenGL within tolerance (GpuTest).
+  - Deps: VK-03
+- [x] **VK-08** `P2` Vulkan parity for world phase B (REN-29 task 14a)
+  - Do: (NEEDS from REN-35): depth copy in `VkCommands.blit` (`BlitMask.DEPTH`, colour only today), WaterPass (`water.glsl` with `uWaveA0..3`/`uWaveB0..3` vec4 uniforms, texture units 10–14), SSR, WIND shader variants and the new TransparentPass on Vulkan.
+  - Done when: Water, wind and transparent meshes render on Vulkan at parity with GL; GPU parity tests.
+  - Deps: REN-35
+- [x] **VK-09** `P2` Vulkan parity for instancing and terrain (REN-36)
+  - Do: (NEEDS from REN-36): the INSTANCED vertex stream (locations 10–13), TerrainPass and `terrain.glsl` (PICKING and DEPTH_ONLY variants) on Vulkan; they translate already but have never been rendered.
+  - Done when: Instanced meshes and terrain render on Vulkan at parity with GL; GPU parity tests.
+  - Deps: VK-08 (needs REN-36 tasks 3–4 (checkpoint on agents/render, integrated in round 35))
+- [x] **VK-10** `P2` Vulkan parity for terrain splat shading and instanced scatter (REN-36 tasks 5–7)
+  - Do: (NEEDS from REN-36): terrain splat shading on Vulkan (sampler2DArray units 0–4, the stream at location 1 is now vec4, `uBiomeColor0..7` as separate uniforms) and instanced scatter, including the instanced shadow pipeline.
+  - Done when: Splat-shaded terrain and scatter render on Vulkan at parity with GL; GPU parity tests.
+  - Deps: VK-09, REN-36
