@@ -27,7 +27,8 @@ sealed class MaterialAction(eventName: String) : Event(eventName) {
     class Save(val component: RenderComponent) : MaterialAction("material.save")
 
     /** Asks for a `.skmat` file and uses (and links) the material it holds. */
-    class Load(val component: RenderComponent) : MaterialAction("material.load")
+    /** Loads a `.skmat`: from [path] (an absolute file, REN-50 picker) or, when null, from a file dialog. */
+    class Load(val component: RenderComponent, val path: String? = null) : MaterialAction("material.load")
 
     /** Keeps the current values but stops reloading them from the linked `.skmat`. */
     class Unlink(val component: RenderComponent) : MaterialAction("material.unlink")

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
+import com.pafoid.skate.engine.render.post.useSettings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.renderer.passes.PostEffect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
@@ -45,7 +46,7 @@ class VulkanPostProcessParityGpuTest {
     private fun PostProcessSettings.only(effect: PostEffect) = PostEffect.entries.forEach { setEnabled(it, it == effect) }
 
     private fun Engine.post(config: (PostProcessSettings) -> Unit) =
-        renderer.renderResources.renderPasses.postProcess.updateSettings(PostProcessSettings().also(config))
+        renderer.renderResources.renderPasses.postProcess.useSettings(PostProcessSettings().also(config))
 
     private val views: List<ParityView> = buildList {
         for ((name, config) in configs) {
