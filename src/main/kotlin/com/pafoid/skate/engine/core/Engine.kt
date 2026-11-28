@@ -252,6 +252,7 @@ class Engine {
                 logger, eventSystem,
                 ScriptServices(input = ReaderScriptInput(inputSystem.reader), random = random),
                 sceneManager = sceneManager,
+                projectRoot = { serializer.assetPaths.projectRoot },
             ),
         ) + uiSystems(inputSystem)
 
