@@ -48,12 +48,16 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Cause: not investigated. All Jolt cases fail together, which points at native setup (library extract/load or a shared Jolt global initialized by the first test in the JVM) rather than at the physics results.
 - Next step (PHY): capture the failure message from `build/test-results/test/TEST-*.xml` on a failing run, and make Jolt native init idempotent and thread-safe across the test JVM forks.
 
-### BUG-023 — `NoiseFieldTest` failed once in a full run, passed on rerun (P3, owner: QA) — MITIGATED by QA-18
+### BUG-023 — `NoiseFieldTest` failed once in a full run, passed on rerun (P1, owner: QA) — FIXED by QA-22
 - Reported by skate-tooling (2026-11-17). No failure XML was kept, so the failing method is not known for sure.
 - Repro attempt (QA-18): `cmd.exe /c gradlew.bat :cleanTest :test --tests "com.pafoid.skate.engine.procedural.NoiseFieldTest"` 20 times in a row: 20/20 pass. Not reproduced in isolation.
 - Analysis: the value checks are deterministic. FastNoiseLite writes its fields only in setters, so sampling is read-only. Warp scratch is per thread. JVM 17 float math is always strict. The only check that depends on the environment is `sampling_AllocatesNothingOnceWarm`. It reads `ThreadMXBean.getThreadAllocatedBytes` over one 50-iteration window with a 4 KB limit. In a full suite the shared JVM, the JaCoCo agent and JIT deopts can add a one-off stray allocation to that window. Most likely cause.
 - Fix: the test now takes the best of 3 measurement windows. A real per-sample allocation costs megabytes in every window, so it still fails reliably.
 - If it happens again: keep `build/test-results/test/TEST-com.pafoid.skate.engine.procedural.NoiseFieldTest.xml` from the failing run and attach it here.
+- Recurred on CI (QA-22): PR #75, run 46180063573 attempt 1, Windows runner; the parallel run of the same commit passed. The kept report says `allocated 81139200 bytes`: exactly 384 bytes per `sample` call, in the best of the 3 windows. So it was not a stray allocation, and best-of-N could not fix it.
+- Root cause: the sampling code allocates nothing. Locally, the full suite and every JIT/GC setting tried (`-Xint`, `-XX:TieredStopAtLevel=1/2/3`, `-XX:-DoEscapeAnalysis`, `-XX:ActiveProcessorCount=2`, `-XX:+UseSerialGC`) measure 0 bytes in all 20 windows. The per-call cost came from the shared suite JVM (other tests, agents, JIT state), and could not be reproduced outside CI. The in-process counter was measuring the environment, not `NoiseField`.
+- Fix: `sampling_AllocatesNothingOnceWarm` now runs `NoiseFieldAllocationProbe` in a fresh `-Xint` JVM (same pattern as `UiDrawListAllocationTest`). It measures ~34k 2D samples (warped and plain) and 100 warped 3D samples after one warm-up pass, with a limit of 1 KB. No JIT, no agents, no suite state: the result is deterministic, and escape analysis can no longer hide a real per-sample allocation. Mutation check: a `Vector2` allocated per sample makes it fail.
+- Verified: 50/50 runs of `NoiseFieldTest`, plus a full `:test` run.
 
 ## Suspected (from source markers, to verify at runtime)
 
