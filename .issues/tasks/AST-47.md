@@ -1,6 +1,6 @@
 id: AST-47
 title: Decode scene assets in the background, upload on main
-status: doing
+status: done
 priority: P1
 assignee: skate-assets
 deps: 

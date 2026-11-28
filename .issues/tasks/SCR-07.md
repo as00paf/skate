@@ -1,6 +1,6 @@
 id: SCR-07
 title: Compile scripts off the main thread, with a disk cache
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 
