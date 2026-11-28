@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.input.Keys
 /**
  * Opt-in action preset for a generic character controller (INP-10): walk, look, jump, sprint, crouch and the
  * interact/mount toggle, in [InputContext.GAMEPLAY]. Ids are stable so saved binding profiles keep loading.
- * Read by [CharacterInputSampler].
+ * Read by `InputSampleSystem` (engine/ecs/systems).
  */
 object CharacterActions {
     const val MOVE_X = "moveX"

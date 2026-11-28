@@ -1,18 +1,73 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.ecs.GameObject
-import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector2f
 
+/** Who fills an [InputStateComponent] (GPL-40 §3). */
+enum class InputSource {
+    /** `InputSampleSystem` reads this machine's devices through the project's actions. */
+    LOCAL,
+
+    /** Nobody: `InputSampleSystem` keeps the input neutral (a puppet, a cutscene actor). */
+    NONE,
+
+    /** A network driver (NET-01) or a script writes it; `InputSampleSystem` leaves it alone. */
+    NETWORK,
+}
+
+/** One action as sampled this frame (GPL-40 §3.1). Written by `InputSampleSystem` only. */
+class ActionValue {
+    var down: Boolean = false
+        internal set
+
+    /** Edge: went down this frame. */
+    var pressed: Boolean = false
+        internal set
+
+    /** Edge: went up this frame. */
+    var released: Boolean = false
+        internal set
+
+    /** Axis value, or 1/0 for a button. */
+    var value: Float = 0f
+        internal set
+
+    /** [down] of the previous frame (release edge when re-sampled within a frame). */
+    internal var wasDown: Boolean = false
+
+    internal fun set(down: Boolean, pressed: Boolean, released: Boolean, value: Float) {
+        this.down = down
+        this.pressed = pressed
+        this.released = released
+        this.value = value
+    }
+
+    override fun toString() = "ActionValue(down=$down, pressed=$pressed, released=$released, value=$value)"
+
+    companion object {
+        /** An action that is not sampled: never down. */
+        val NONE = ActionValue()
+    }
+}
+
 /**
- * Per-frame character input snapshot. Filled by `CharacterInputSampler` (engine/gameplay) from the character
- * actions when the scene runs; read by character behaviors and the follow camera. Nothing here is persisted
- * state: every field is @Transient.
+ * Per-frame input of one entity (GPL-40 §3). **Only `InputSampleSystem` writes the runtime fields** (guarded by
+ * `InputStateWriterGuardTest`); other systems read them. With [source] other than [InputSource.LOCAL] a network driver
+ * or a script owns the values instead.
+ *
+ * Serialized tuning: [source], [actionBindings] (which project or code actions are sampled into [actions]; empty means
+ * every action of the action map) and [contexts] (input contexts held on the stack while this object is enabled and
+ * playing). Every per-frame field is @Transient.
  */
 @Serializable
 data class InputStateComponent(
+    var source: InputSource = InputSource.LOCAL,
+    /** Action ids sampled into [actions]; empty samples every defined action (INP-11 project actions included). */
+    var actionBindings: List<String> = emptyList(),
+    /** Input context ids held while this object is enabled and the scene plays (project contexts use their priority). */
+    var contexts: List<String> = emptyList(),
     @Transient
     val moveDirection: Vector2f = Vector2f(0f, 0f),
     @Transient
@@ -31,6 +86,17 @@ data class InputStateComponent(
     val cameraLook: Vector2f = Vector2f(0f, 0f),
 ) : Component() {
 
+    /** This frame's sampled actions by id (see [actionBindings]); read through [action]. */
+    @Transient
+    internal val sampled: HashMap<String, ActionValue> = HashMap()
+
+    /** Read-only view of this frame's actions. */
+    val actions: Map<String, ActionValue> get() = sampled
+
+    /** [id] as sampled this frame; [ActionValue.NONE] when it is not sampled. */
+    fun action(id: String): ActionValue = sampled[id] ?: ActionValue.NONE
+
+    /** Neutral input: no movement, no buttons, every action up. */
     override fun reset() {
         moveDirection.set(0f, 0f)
         sprintPressed = false
@@ -39,6 +105,7 @@ data class InputStateComponent(
         jumpHeld = false
         mountPressed = false
         cameraLook.set(0f, 0f)
+        sampled.clear()
     }
 
     override fun init(gameObject: GameObject) {

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
 import com.pafoid.skate.engine.utils.JomlVector3f
 import com.pafoid.skate.engine.utils.toRadiansF
@@ -28,6 +29,7 @@ open class RigidBody3D(
         }
 
     /** Bounciness in [0, 1]; 0 absorbs all impact energy. */
+    @field:Range(min = 0.0, max = 1.0, step = 0.01)
     var restitution: Float = 0.0f
         set(value) {
             field = value
@@ -35,6 +37,7 @@ open class RigidBody3D(
         }
 
     /** Layer bit flags this body belongs to. */
+    @field:LayerMask
     var collisionLayer: Int = 1
         set(value) {
             field = value
@@ -42,6 +45,7 @@ open class RigidBody3D(
         }
 
     /** Layer bit flags this body collides with; [ALL_LAYERS] collides with everything. */
+    @field:LayerMask
     var collisionMask: Int = ALL_LAYERS
         set(value) {
             field = value
