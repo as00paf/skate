@@ -35,6 +35,7 @@ tools/herdr/herd.sh --no-lead qa             # one domain agent only
 tools/herdr/herd.sh --kind opencode ecs      # OpenCode instead of Copilot CLI
 tools/herdr/herd.sh --kind claude ecs        # Claude Code instead of Copilot CLI
 tools/herdr/herd.sh --kind kiro ecs          # Kiro instead of Copilot CLI
+tools/herdr/herd.sh --kind agy ecs           # Antigravity CLI (agy) instead of Copilot CLI
 tools/herdr/herd.sh --worktrees render ecs   # isolated git worktree per domain
 tools/herdr/herd.sh --no-start               # layout only
 tools/herdr/herd.sh --no-auto render           # Copilot without autopilot/allow-all
@@ -47,6 +48,7 @@ The script is idempotent: agents that are already running (by herdr name) are sk
 - **OpenCode:** The TUI has no `--agent` flag, so the script sets `OPENCODE_CONFIG_CONTENT='{"default_agent":"skate-<domain>"}'` in the pane and starts `opencode --standalone`. The standalone private server reads that environment variable; the shared background service would not.
 - **Claude Code:** started as `claude --agent skate-<domain>`, using the generated `.claude/agents/`. Pass permission flags after `--` (for example `-- --permission-mode acceptEdits`).
 - **Kiro:** started as `kiro --agent skate-<domain>`, using the generated `.kiro/agents/`. Pass extra flags after `--` if needed.
+- **Antigravity (agy):** started as `agy --agent skate-<domain> --mode auto`, using the generated `.agents/agents/` (main agents with the full tool set) and skills in `.agents/skills/` (`--no-auto` drops `--mode auto`). Worktrees must be in `trustedWorkspaces` of `~/.gemini/antigravity-cli/settings.json`, or agy asks to trust them.
 - **`--worktrees`:** Each domain gets `agents/<domain>` checked out in `../skate-worktrees/<domain>`, opened as its own herdr workspace grouped with the repo. The worktrees stay on the Windows drive so `gradlew.bat` works. Worktrees only contain committed files, so **commit `.github/` (agents + `copilot-instructions.md`), `.opencode/agents/`, `.claude/` and `.kiro/agents/` first**.
 
 ## Driving the herd
@@ -90,3 +92,19 @@ Only `skate-lead` changes tasks (`issues new/start/done/block/archive`). In work
    - **The question rule** (GameEngine.md rule 11): domain agents never ask the human; questions go in a design note or a `BLOCKED` line. Only `skate-lead` asks the human, with the question tool, one decision per question with a recommended option.
    - **A `## Session start: task-observer` section**: load the `task-observer` skill (`~/.claude/skills/task-observer`) before the first tool call. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`; override with `TASK_OBSERVER_ROOT` for the hook). Claude Code sessions also get it from the `SessionStart` hook; Copilot, OpenCode and Kiro rely on the agent text.
 3. For a new domain, add it to `ALL_DOMAINS` in `herd.sh`, the ownership map in `GameEngine.md`, and the table in `skate-lead.agent.md`.
+
+## Code graph (graphify)
+
+Agents find code through a shared [graphify](https://github.com/Graphify-Labs/graphify) graph instead of grepping and reading many files. It is built locally from the Kotlin sources with tree-sitter (`--code-only`, no LLM, no API key, nothing leaves the machine). Install once with `uv tool install graphifyy` (the PyPI name has a double y).
+
+```bash
+tools/herdr/graph.sh build    # first time: full build into <repo>/graphify-out (~5 min on /mnt/c)
+tools/herdr/graph.sh update   # after each merge to master (~2 min; the lead does it in integrate-round)
+tools/herdr/graph.sh link     # point graphify-out in every worktree at the main graph (herd.sh --worktrees does it)
+tools/herdr/graph.sh status   # age of the graph and which worktrees are linked
+```
+
+- One graph of master lives in the main checkout; `graphify-out` in each worktree is a symlink to it, ignored through `.git/info/exclude` and `.gitignore`. `.graphifyignore` keeps assets, resources, docs, `.issues/` and build output out of it.
+- Every agent definition has a `## Code navigation: graphify` section (`sync-agents.sh` refuses one without it), so the rule reaches Copilot, Claude Code, OpenCode, Kiro and agy alike: `graphify explain "Symbol"`, `graphify affected "Symbol"`, `graphify path "A" "B"`, `graphify query "..." --seed Symbol`, then read only the lines named. Only the lead rebuilds the graph.
+- Claude Code also gets graphify's PreToolUse nudge hooks in `.claude/settings.json` (`graphify hook-guard`; they never block a tool call).
+- Do not run `graphify <platform> install`: its generated rules tell every agent to run `graphify update .` after each edit, which would make 15 agents rebuild one shared graph at the same time.
