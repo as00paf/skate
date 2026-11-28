@@ -13,6 +13,8 @@ import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptCompilationConfiguration
 import kotlin.script.experimental.api.ScriptDiagnostic
+import kotlin.script.experimental.api.SourceCode
+import kotlin.script.experimental.jvm.CompiledJvmScriptsCache
 import kotlin.script.experimental.api.ScriptEvaluationConfiguration
 import kotlin.script.experimental.api.baseClass
 import kotlin.script.experimental.api.defaultImports
@@ -30,9 +32,10 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * Compiles `.kts` files whose body registers lifecycle callbacks on [SkateScript].
- * Compiled scripts are cached in memory by content hash and, when [cacheDir] is set, on disk.
+ * Compiled scripts are cached in memory by content hash and, when [cacheDir] returns a folder, on disk.
+ * Compiles are serialized, so callers on several threads are safe; each one blocks for seconds when cold.
  */
-class KotlinScriptHost(private val cacheDir: File? = null) : ScriptHost {
+class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHost {
 
     override val language = ScriptLanguage.KOTLIN
     override val fileExtensions = setOf("kts")
@@ -48,22 +51,35 @@ class KotlinScriptHost(private val cacheDir: File? = null) : ScriptHost {
         }
     }
 
+    private val jarsCache = CompiledScriptJarsCache { script, _ ->
+        File(cacheDir()!!.apply { mkdirs() }, "${cacheKey(script.text)}.jar")
+    }
+
+    /** Skips the disk while [cacheDir] is null (no project open). */
+    private val diskCache = object : CompiledJvmScriptsCache {
+        override fun get(script: SourceCode, scriptCompilationConfiguration: ScriptCompilationConfiguration): CompiledScript? =
+            if (cacheDir() == null) null else jarsCache.get(script, scriptCompilationConfiguration)
+
+        override fun store(
+            compiledScript: CompiledScript,
+            script: SourceCode,
+            scriptCompilationConfiguration: ScriptCompilationConfiguration,
+        ) {
+            if (cacheDir() != null) jarsCache.store(compiledScript, script, scriptCompilationConfiguration)
+        }
+    }
+
     private val host = BasicJvmScriptingHost(
         compiler = JvmScriptCompiler(
             ScriptingHostConfiguration {
-                if (cacheDir != null) {
-                    jvm {
-                        compilationCache(CompiledScriptJarsCache { script, _ ->
-                            File(cacheDir.apply { mkdirs() }, "${cacheKey(script.text)}.jar")
-                        })
-                    }
-                }
+                jvm { compilationCache(diskCache) }
             }
         ),
         evaluator = BasicJvmScriptEvaluator(),
     )
 
     private val memoryCache = ConcurrentHashMap<String, CompiledScript>()
+    private val compileLock = Any()
 
     /** Number of real compilations performed (cache hits excluded). */
     @Volatile
@@ -79,7 +95,13 @@ class KotlinScriptHost(private val cacheDir: File? = null) : ScriptHost {
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
         val key = cacheKey(source.text)
         if (useCache) memoryCache[key]?.let { return ScriptLoadResult.Success(factoryFor(source.path, it)) }
+        return synchronized(compileLock) {
+            memoryCache[key].takeIf { useCache }?.let { ScriptLoadResult.Success(factoryFor(source.path, it)) }
+                ?: compileLocked(source, key)
+        }
+    }
 
+    private fun compileLocked(source: ScriptSource, key: String): ScriptLoadResult {
         return try {
             compilations++
             val code = source.text.toScriptSource(source.path)

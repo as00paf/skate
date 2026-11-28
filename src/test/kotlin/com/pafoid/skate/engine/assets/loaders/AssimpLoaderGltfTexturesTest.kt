@@ -45,4 +45,21 @@ class AssimpLoaderGltfTexturesTest {
 
         assertEquals(File(gltf.parentFile, "textures/rock diff.png").path, texture.filePath)
     }
+
+    @Test
+    fun DecodeModel_OnAWorker_DecodesMaterialTexturesSoBuildOnlyUploads() {
+        val gltf = GltfFixture.write(File(dir, "model"), "crate", "textures/crate_diff.png")
+        val loader = AssimpLoader(TextureLoader(), VAOLoader())
+        val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val decoded = try { worker.submit<AssimpDecodedModel> { loader.decodeModel(gltf.absolutePath) }.get() } finally { worker.shutdown() }
+        val texturePath = File(gltf.parentFile, "textures/crate_diff.png").path
+        assertEquals(setOf(texturePath), decoded.textureKeys)
+
+        // The file no longer decodes: building can only use the pixels decoded on the worker (AST-47).
+        File(texturePath).writeText("not an image")
+        val texture = loader.buildModel(decoded).mesh.single().material.baseColorTexture!!
+
+        assertEquals(texturePath, texture.filePath)
+        assertEquals(GltfFixture.TEXTURE_SIZE, texture.width)
+    }
 }

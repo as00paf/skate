@@ -21,7 +21,8 @@ import java.util.IdentityHashMap
  * through [ComponentFieldAction.Set] (one undoable command) when the field loses focus or Enter is pressed. Fields
  * annotated [GameObjectRef] also get an object picker: a dropdown of the scene's object names and a drop target for
  * objects dragged from the hierarchy. Fields annotated [AssetRef] get an [AssetRefPicker] (filtered list, Asset Browser
- * drops, missing-file flag).
+ * drops, missing-file flag). Fields annotated [com.pafoid.skate.engine.input.InputActionRef] get an [InputActionRefPicker]
+ * (known actions grouped by context, unknown-id flag; INP-12).
  *
  * A field being typed in that stops being drawn (another object selected, header collapsed, window closed) is
  * committed by [endFrame] instead of being lost (EDT-40).
@@ -110,7 +111,8 @@ object StringFields {
         val draft = d.text
         val id = "##string.${field.name}"
         val assetKind = AssetRefs.kindOf(field)
-        val isRef = isGameObjectRef(field) || assetKind != null
+        val isActionRef = InputActionRefs.isInputActionRef(field)
+        val isRef = isGameObjectRef(field) || assetKind != null || isActionRef
 
         // EDT-100: the label wraps and the field fills the width, so a narrow inspector never clips them.
         ImGui.pushTextWrapPos(0f)
@@ -129,6 +131,14 @@ object StringFields {
         if (!ImGui.isItemActive()) draft.set((field.get(component) as String?).orEmpty())
         if (!isRef) return
 
+        if (isActionRef) {
+            if (pickerBeside) ImGui.sameLine()
+            InputActionRefPicker.combo(engine, "${System.identityHashCode(component)}.${field.name}", current) {
+                set(engine.eventSystem, component, field, valueFor(current, it.orEmpty()))
+            }
+            InputActionRefPicker.flag(engine, current)
+            return
+        }
         if (assetKind != null) {
             AssetRefPicker.dropTarget(assetKind) { set(engine.eventSystem, component, field, it) }
             Tooltips.text(strings.getString("inspector.asset_ref.drop_hint", assetKind.dirName))

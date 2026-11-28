@@ -14,6 +14,8 @@ import com.pafoid.skate.engine.scripting.host.ScriptInstantiationException
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executor
 
 /** Published when a script fails to compile or throws. The editor console shows `path:line`. */
 class ScriptErrorEvent(val error: ScriptError) : Event("ScriptError")
@@ -21,6 +23,9 @@ class ScriptErrorEvent(val error: ScriptError) : Event("ScriptError")
 /**
  * Language-blind lifecycle driver: loads scripts through [hosts], creates them once, then
  * dispatches fixed updates and updates. A failing script is disabled and reported; others keep running.
+ *
+ * Host `load`/`reload` run on [compileExecutor]; the result is picked up by a later [update], which
+ * instantiates the script and calls `onCreate` on the caller's thread. The inline default finishes in the same frame.
  */
 class ScriptRuntime(
     private val hosts: ScriptHostRegistry,
@@ -31,13 +36,19 @@ class ScriptRuntime(
     private val readSource: (String) -> String? = { path -> File(path).takeIf { it.isFile }?.readText() },
     val fixedDeltaTime: Float = 1f / 60f,
     private val reloadCheckInterval: Float = 0.5f,
+    private val compileExecutor: Executor = Executor(Runnable::run),
 ) {
+    private class Compiled(val instance: Instance, val generation: Int, val reload: Boolean, val result: ScriptLoadResult)
+
     private class Instance(val component: ScriptComponent) {
         var script: Script? = null
         var context: ScriptContext? = null
         var failed = false
         var sourceHash = 0
         var reloads = 0
+        var compiling = false
+        /** Bumped per compile request; a result from an older request is dropped. */
+        var generation = 0
         /** This instance's input; owns the contexts the script pushed. */
         var input: ScriptInputScope? = null
         val state = mutableMapOf<String, Any?>()
@@ -54,6 +65,20 @@ class ScriptRuntime(
     private val time = ScriptTimeImpl(fixedDeltaTime = fixedDeltaTime)
     private var accumulator = 0f
     private var sinceReloadCheck = 0f
+    private val compiled = ConcurrentLinkedQueue<Compiled>()
+
+    /** True while any script of this runtime waits for its host to compile it. */
+    val isCompiling: Boolean get() = instances.values.any { it.compiling }
+
+    /** Warms the hosts' caches for [paths] on [compileExecutor]; results and errors are discarded. */
+    fun precompile(paths: Collection<String>) {
+        val jobs = paths.distinct().mapNotNull { path -> hosts.hostFor(path)?.let { path to it } }
+        jobs.forEach { (path, host) ->
+            runCatching {
+                compileExecutor.execute { runCatching { readSource(path)?.let { host.load(ScriptSource(path, it)) } } }
+            }
+        }
+    }
 
     fun update(components: List<ScriptComponent>, dt: Float) {
         dropRemoved(components)
@@ -63,7 +88,7 @@ class ScriptRuntime(
         val active = components.filter { it.enabled && it.path.isNotBlank() && it.gameObject != null }
         active.forEach { component ->
             val instance = instances.getOrPut(component) { Instance(component) }
-            if (instance.script == null && !instance.failed) create(instance)
+            if (instance.script == null && !instance.failed && !instance.compiling) create(instance)
         }
 
         sinceReloadCheck += dt
@@ -71,6 +96,8 @@ class ScriptRuntime(
             sinceReloadCheck = 0f
             checkForChanges(active)
         }
+
+        applyCompiled()
 
         accumulator = (accumulator + dt).coerceAtMost(fixedDeltaTime * MAX_FIXED_STEPS)
         while (accumulator >= fixedDeltaTime) {
@@ -85,6 +112,7 @@ class ScriptRuntime(
     fun stop() {
         instances.values.reversed().forEach { destroy(it) }
         instances.clear()
+        compiled.clear()
         eventBus.clear()
         accumulator = 0f
         time.elapsed = 0f
@@ -102,10 +130,50 @@ class ScriptRuntime(
         val text = readSource(path)
             ?: return fail(instance, ScriptError(path, null, null, "Script file not found"))
         instance.sourceHash = text.hashCode()
-        val script = instantiate(instance, text, reload = false) ?: return
-        instance.script = script
-        instance.context = buildContext(instance.component)
-        call(instance) { s, ctx -> s.onCreate(ctx) }
+        compile(instance, text, reload = false)
+    }
+
+    private fun compile(instance: Instance, text: String, reload: Boolean) {
+        val path = instance.component.path
+        val host = hosts.hostFor(path)
+        if (host == null) {
+            val error = ScriptError(path, null, null, "No script host for '$path'")
+            if (reload) reportErrors(listOf(error)) else fail(instance, error)
+            return
+        }
+        val generation = ++instance.generation
+        instance.compiling = true
+        val source = ScriptSource(path, text)
+        try {
+            compileExecutor.execute {
+                val result = try {
+                    if (reload) host.reload(source) else host.load(source)
+                } catch (t: Throwable) {
+                    ScriptLoadResult.Failure(listOf(errorFrom(path, t)))
+                }
+                compiled.add(Compiled(instance, generation, reload, result))
+            }
+        } catch (t: Throwable) {
+            instance.compiling = false
+            if (reload) reportErrors(listOf(errorFrom(path, t))) else fail(instance, errorFrom(path, t))
+        }
+    }
+
+    private fun applyCompiled() {
+        while (true) {
+            val done = compiled.poll() ?: return
+            val instance = done.instance
+            if (instances[instance.component] !== instance || done.generation != instance.generation) continue
+            instance.compiling = false
+            if (done.reload) {
+                reload(instance, done.result)
+            } else {
+                val script = instantiate(instance, done.result) ?: continue
+                instance.script = script
+                instance.context = buildContext(instance.component)
+                call(instance) { s, ctx -> s.onCreate(ctx) }
+            }
+        }
     }
 
     /** Hot reload: swap in the recompiled script; on any error the running script is kept. */
@@ -116,12 +184,12 @@ class ScriptRuntime(
             val text = readSource(component.path) ?: return@forEach
             if (text.hashCode() == instance.sourceHash) return@forEach
             instance.sourceHash = text.hashCode()
-            reload(instance, text)
+            compile(instance, text, reload = true)
         }
     }
 
-    private fun reload(instance: Instance, text: String) {
-        val replacement = instantiate(instance, text, reload = true, markFailed = false) ?: return
+    private fun reload(instance: Instance, result: ScriptLoadResult) {
+        val replacement = instantiate(instance, result, markFailed = false) ?: return
         val old = instance.script
         val oldContext = instance.context
         if (old != null && oldContext != null) {
@@ -141,23 +209,16 @@ class ScriptRuntime(
         call(instance) { s, ctx -> s.onCreate(ctx) }
     }
 
-    private fun instantiate(instance: Instance, text: String, reload: Boolean, markFailed: Boolean = true): Script? {
+    private fun instantiate(instance: Instance, result: ScriptLoadResult, markFailed: Boolean = true): Script? {
         val path = instance.component.path
-        val host = hosts.hostFor(path)
-        val errors = when {
-            host == null -> listOf(ScriptError(path, null, null, "No script host for '$path'"))
-            else -> {
-                val source = ScriptSource(path, text)
-                when (val result = if (reload) host.reload(source) else host.load(source)) {
-                    is ScriptLoadResult.Failure -> result.errors
-                    is ScriptLoadResult.Success -> try {
-                        return result.factory.instantiate()
-                    } catch (e: ScriptInstantiationException) {
-                        e.errors
-                    } catch (t: Throwable) {
-                        listOf(errorFrom(path, t))
-                    }
-                }
+        val errors = when (result) {
+            is ScriptLoadResult.Failure -> result.errors
+            is ScriptLoadResult.Success -> try {
+                return result.factory.instantiate()
+            } catch (e: ScriptInstantiationException) {
+                e.errors
+            } catch (t: Throwable) {
+                listOf(errorFrom(path, t))
             }
         }
         if (markFailed) fail(instance, errors) else reportErrors(errors)

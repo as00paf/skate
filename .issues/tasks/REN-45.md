@@ -1,6 +1,6 @@
 id: REN-45
 title: Post-processing panel
-status: doing
+status: done
 priority: P1
 assignee: skate-render
 deps: 

@@ -8,6 +8,8 @@ import kotlinx.serialization.Transient
 
 @Serializable
 data class RagdollComponent(// TODO: check Ragdoll Builder
+    /** Runtime state (ANI-35): gameplay switches it; not saved, so a loaded ragdoll starts animated. */
+    @Transient
     var state: RagdollState = RagdollState.ANIMATED,
     @Transient // Managed manually, do not serialize raw physics objects
     val boneBodies: MutableMap<String, IRigidBodyHandle> = mutableMapOf<String, IRigidBodyHandle>(),
