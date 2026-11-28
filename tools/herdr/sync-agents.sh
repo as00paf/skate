@@ -11,13 +11,15 @@ src="$repo/.github/agents"
 oc_dst="$repo/.opencode/agents"
 cl_dst="$repo/.claude/agents"
 ki_dst="$repo/.kiro/agents"
-mkdir -p "$oc_dst" "$cl_dst" "$ki_dst"
+ag_dst="$repo/.agents/agents"
+mkdir -p "$oc_dst" "$cl_dst" "$ki_dst" "$ag_dst"
 
 # TLG-22: every agent states the question rule (GameEngine.md rule 11: only skate-lead asks the human) and loads
 # the task-observer skill at session start. Refuse to generate agents that lost either.
 missing=()
 for f in "$src"/*.agent.md; do
   grep -q 'rule 11' "$f" || missing+=("$(basename "$f"): no question rule (GameEngine.md rule 11)")
+  grep -q '^## Code navigation: graphify' "$f" || missing+=("$(basename "$f"): no '## Code navigation: graphify' section")
   grep -q '`issues' "$f" || missing+=("$(basename "$f"): no use of the issues task tracker (GameEngine.md rule 7)")
   grep -q '^## Session start: task-observer' "$f" || missing+=("$(basename "$f"): no '## Session start: task-observer' section")
 done
@@ -59,9 +61,21 @@ for f in "$src"/*.agent.md; do
     echo "$note"
     echo "$body"
   } > "$ki_dst/$name.md"
+  # Antigravity CLI (agy --agent <name>): a main agent with the full tool set.
+  {
+    echo "---"
+    echo "name: $name"
+    echo "description: \"${description//\"/\\\"}\""
+    echo "mainAgent: true"
+    echo "subagent: false"
+    echo "tools: [read_file, edit_file, write_file, run_command, manage_task, search_web]"
+    echo "---"
+    echo "$note"
+    echo "$body"
+  } > "$ag_dst/$name.md"
   count=$((count + 1))
 done
-echo "synced $count agents into ${oc_dst#"$repo"/}, ${cl_dst#"$repo"/}, and ${ki_dst#"$repo"/}"
+echo "synced $count agents into ${oc_dst#"$repo"/}, ${cl_dst#"$repo"/}, ${ki_dst#"$repo"/} and ${ag_dst#"$repo"/}"
 
 rm -rf "$repo/.claude/skills"
 cp -r "$repo/.github/skills" "$repo/.claude/skills"
@@ -70,3 +84,7 @@ echo "synced skills into .claude/skills"
 rm -rf "$repo/.kiro/skills"
 cp -r "$repo/.github/skills" "$repo/.kiro/skills"
 echo "synced skills into .kiro/skills"
+
+rm -rf "$repo/.agents/skills"
+cp -r "$repo/.github/skills" "$repo/.agents/skills"
+echo "synced skills into .agents/skills"

@@ -30,6 +30,17 @@ Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
 
 Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool (allowed even under the shell-only rule); if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
 
+## Code navigation: graphify
+
+A code graph of master (every class, function, call, reference and import, with file and line) is at `graphify-out/` in your checkout, a link to the lead's shared graph. Use it before you grep or open files to find code; it costs a fraction of the tokens:
+
+- `graphify explain "ClassOrFunction"`: where it is defined, and what calls, references and imports it.
+- `graphify affected "Symbol" --depth 2`: what is impacted if you change it.
+- `graphify path "A" "B"`: how two symbols connect.
+- `graphify query "words" --seed Symbol --budget 800`: a scoped subgraph around a symbol (free-text queries without `--seed` are noisy on this large graph).
+
+Then read only the lines it points to. The graph shows master, not your branch: for code you or your branch changed, read the files. Never run `graphify update`, `extract`, `cluster-only`, `label`, `watch` or `hook install`: only `skate-lead` rebuilds the shared graph. Exit code 4 (no match) or 3 (ambiguous) means try another name or fall back to grep.
+
 ## Ground rules
 
 - **Tool calls:** do every file read, search, edit and command through the shell tool (`bash`/`shell`): `cat`, `sed -n`, `rg`/`grep`, `find`, `git`, `./gradlew`. Emit one tool call at a time with plain-string arguments, never nested JSON or markup inside arguments, and wait for its result before the next call. Do not use dedicated read/edit/glob/grep/task tools or sub-agents.
