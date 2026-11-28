@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
@@ -555,6 +557,8 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         add(node(POOL, local(0f, POOL_DEPTH, 0f)).addComponent(WaterComponent(
             sizeX = POOL_SIZE_X, sizeZ = POOL_SIZE_Z, depth = POOL_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
             windDrivenWaves = true, material = WaterMaterials.POOL,
+            ambienceClip = WaterAudio.DEFAULT_AMBIENCE, ambienceVolume = WaterAudioConfig().ambienceVolume,
+            splashClips = WaterAudio.DEFAULT_SPLASHES,
         )))
         // Walls: the long ones run past the ends to close the corners.
         val w = POOL_WALL / 2f
