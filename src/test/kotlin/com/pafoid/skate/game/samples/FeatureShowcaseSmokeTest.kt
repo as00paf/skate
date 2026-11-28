@@ -42,7 +42,11 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
+import com.pafoid.skate.engine.ecs.systems.TerrainSystem
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -123,6 +127,7 @@ class FeatureShowcaseSmokeTest {
     private var pointer = UiInputFrame()
     private val pauseMenu = PauseMenuSystem(setFrozen = { systems.paused = it })
     private lateinit var world: BulletPhysics3D
+    private lateinit var physics: PhysicsSystem
     private lateinit var scene: Scene
     private val start = mutableMapOf<String, Vector3f>()
 
@@ -146,10 +151,12 @@ class FeatureShowcaseSmokeTest {
     fun createProjectLoadShowcaseAndPlay() {
         NativeLibraryLoader().loadNativeLibrary()
         world = BulletPhysics3D(debug)
-        val physics = PhysicsSystem(debug, events, physics3d = world)
+        physics = PhysicsSystem(debug, events, physics3d = world)
         val cameraManager = CameraManager(events)
         listOf(
             GameObjectManager(), TransformSystem(), cameraManager, EnvironmentSystem(),
+            // Terrain before physics, as in Engine; chunks stream on the calling thread so the test is deterministic.
+            TerrainSystem({ error(it) }), TerrainStreamingSystem(executor = { it.run() }),
             AudioSystem(audioEngine, logger, assets, cameraManager),
             physics, PhysicsFrameSystem(physics),
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
@@ -479,6 +486,28 @@ class FeatureShowcaseSmokeTest {
         val expected = FeatureShowcase.ASSET_MATERIAL.toMaterial { null }
         assertEquals(expected.baseColor, rc.material!!.baseColor)
         assertEquals(expected.roughnessFactor, rc.material!!.roughnessFactor)
+    }
+
+    /** TLG-23: the streamed terrain has its four chunks, grey rocks, and a collider the focus ball lands on. */
+    @Test
+    @Order(12)
+    fun Showcase_Terrain_StreamsRocksAndABallLandsOnTheMound() {
+        val terrain = obj(FeatureShowcase.TERRAIN).getComponent<TerrainComponent>()!!
+        val runtime = terrain.runtime
+        assertTrue(runtime.streamed, "the showcase terrain streams")
+        assertEquals(4, runtime.chunks.size, "resident chunks")
+        assertTrue(physics.terrainColliderBodyCount > 0, "no heightfield collider streamed around the ball")
+        val rockRule = terrain.biomes.single().scatter.indexOfFirst { it.material == EngineDefaults.Materials.ROCK }
+        val rocks = runtime.chunks.sumOf { c -> c.scatter.count { it.rule == rockRule } }
+        assertTrue(rocks > 0, "no grey rocks scattered")
+
+        val ball = start.getValue(FeatureShowcase.TERRAIN_BALL)
+        val origin = start.getValue(FeatureShowcase.TERRAIN)
+        val ground = runtime.heightField!!.heightAt(ball.x - origin.x, ball.z - origin.z) + origin.y
+        assertTrue(ground > 0.8f, "the mound under the ball is only $ground m high")
+        // Free fall reaches the floor (y = 0.3) in about 1.05 s; within 0.9 s it must have stopped on the mound.
+        val landing = heights.getValue(FeatureShowcase.TERRAIN_BALL).take((0.9f / DT).toInt()).min()
+        assertTrue(landing > ground + 0.3f - 0.2f, "the ball went through the terrain: lowest y $landing, ground $ground")
     }
 
     private companion object {

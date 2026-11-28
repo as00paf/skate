@@ -38,6 +38,8 @@ import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.NonPickable
@@ -121,6 +123,8 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             // Animation components
             subclass(IkSetup::class)
             subclass(GroundStateComponent::class)
+            subclass(LocomotionComponent::class)
+            subclass(MotionIntent::class)
             subclass(IkTarget::class)
             subclass(SkeletonComponent::class)
             subclass(Animator::class)

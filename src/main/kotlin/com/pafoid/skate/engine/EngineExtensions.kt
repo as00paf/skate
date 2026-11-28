@@ -75,6 +75,8 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.IK_TARGET -> getComponent<IkTarget>()
         ComponentType.INPUT_STATE -> getComponent<InputStateComponent>()
         ComponentType.JOINT -> getComponent<JointComponent>()
+        ComponentType.LOCOMOTION -> getComponent<com.pafoid.skate.engine.ecs.components.LocomotionComponent>()
+        ComponentType.MOTION_INTENT -> getComponent<com.pafoid.skate.engine.ecs.components.MotionIntent>()
         ComponentType.MESH_COLLIDER -> getComponent<MeshCollider3D>()
         ComponentType.POINT_LIGHT -> getComponent<PointLightComponent>()
         ComponentType.NATIVE_SCRIPT -> getComponent<NativeScriptComponent>()

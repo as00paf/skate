@@ -14,7 +14,7 @@ class WaterRespawns {
     /** Bails [controller] if its policy says so and it is not bailing already; true when a respawn is now pending. */
     fun enter(controller: PlayerController): Boolean {
         if (controller.waterResponse != WaterResponse.BAIL || controller in remaining) return false
-        remaining[controller] = controller.behavior.bail().coerceAtLeast(0f)
+        remaining[controller] = (controller.behavior?.bail() ?: 0f).coerceAtLeast(0f)
         return true
     }
 
