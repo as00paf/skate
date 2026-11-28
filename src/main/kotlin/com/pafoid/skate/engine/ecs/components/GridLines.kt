@@ -14,8 +14,6 @@ data class GridLines(
     val minorColor: Vector3f = Vector3f(0.15f, 0.15f, 0.15f),  // Very subtle minor lines
     var minExtent: Float = 50.0f,  // Godot shows a very large grid by default
     var maxExtent: Float = 500.0f,  // Much larger maximum for far camera distances
-    var lodCloseDistance: Float = 50.0f,  // Minor lines visible much further (Godot= ~50m)
-    var lodFarDistance: Float = 200.0f,  // Minor lines fade out at very far distance
     var showGrid: Boolean = true,
     var showOriginAxes: Boolean = true,
     var gridYOffset: Float = 0.0f,
@@ -23,8 +21,6 @@ data class GridLines(
     @Contextual
     val centerMarkerColor: Vector3f = Vector3f(1.0f, 1.0f, 0.0f),
     var centerMarkerDistance: Float = 30.0f,
-    var edgeFadeEnabled: Boolean = false,  // Disabled - Godot doesn't fade grid edges
-    var edgeFadeStart: Float = 0.7f,
     var secondaryGridEnabled: Boolean = false,
     var secondaryGridY: Float = 2.0f,
     @Contextual
@@ -42,16 +38,12 @@ data class GridLines(
         minorColor.set(0.15f, 0.15f, 0.15f)
         minExtent = 50.0f
         maxExtent = 500.0f
-        lodCloseDistance = 50.0f
-        lodFarDistance = 200.0f
         showGrid = true
         showOriginAxes = true
         gridYOffset = 0.0f
         showCenterMarker = false
         centerMarkerColor.set(1.0f, 1.0f, 0.0f)
         centerMarkerDistance = 30.0f
-        edgeFadeEnabled = false
-        edgeFadeStart = 0.7f
         secondaryGridEnabled = false
         secondaryGridY = 2.0f
         secondaryGridColor.set(0.0f, 0.8f, 0.8f)

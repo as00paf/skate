@@ -33,6 +33,16 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath)
     }
 
+    /** Thread-safe: decodes an encoded image (PNG, JPEG, ...) held in [buffer]; touches no GL state. */
+    fun decodeFromMemory(buffer: ByteBuffer, flipOnLoad: Boolean = false, filePath: String? = null): TextureData =
+        MemoryStack.stackPush().use { stack ->
+            val w = stack.mallocInt(1); val h = stack.mallocInt(1); val c = stack.mallocInt(1)
+            stbi_set_flip_vertically_on_load_thread(if (flipOnLoad) 1 else 0)
+            val image = stbi_load_from_memory(buffer, w, h, c, 4)
+                ?: throw IllegalStateException("Could not decode texture data: ${stbi_failure_reason()}")
+            TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath)
+        }
+
     /** Must be called on the GL thread. Frees the decoded pixels. */
     fun upload(data: TextureData): Texture {
         val texture = Texture(data.width, data.height, 1, 4, data.flip, data.filePath)

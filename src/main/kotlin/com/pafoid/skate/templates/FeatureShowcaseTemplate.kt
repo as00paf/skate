@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.game.samples.FeatureShowcase
 
 /**
@@ -19,14 +20,23 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.STAR
     override val sceneNames = listOf(SCENE_NAME)
-    override val ownFiles = listOf("Assets/Scripts/${FeatureShowcase.SEED_SCRIPT}")
+    override val ownFiles = listOf(
+        "Assets/Scripts/${FeatureShowcase.SEED_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.INPUT_SCRIPT}",
+        ProjectActionSet.DEFAULT_PATH,
+    )
 
-    override fun writeFiles(ctx: TemplateContext) = FeatureShowcase.writeScripts(ctx.assetsDir)
+    override fun writeFiles(ctx: TemplateContext) {
+        FeatureShowcase.writeScripts(ctx.assetsDir)
+        FeatureShowcase.writeInputActions(ctx.projectDir)
+    }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =
         listOf(FeatureShowcase(prefabs).populate(Scene(SCENE_NAME)))
 
     override fun configure(project: Project) {
         project.description = "One labelled area per engine feature; manual regression suite"
+        // INP-11: load the project actions FeatureShowcase.writeInputActions wrote.
+        project.gameplaySettings.inputMappings.actionsPath = ProjectActionSet.DEFAULT_PATH
     }
 }

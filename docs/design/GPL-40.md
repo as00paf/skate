@@ -237,3 +237,40 @@ a to c leave the skate behavior untouched.
    default is revisited.
 5. **Not asked, recommended option applies:** components own the tuning and `*.character.json` become optional
    presets; INP-11's loader lands before GPL-40b; slices a to c, then human test, then d to h.
+
+## 12. GPL-40b as built (for skate-input review)
+
+Slice b landed as `engine/ecs/systems/InputSampleSystem.kt` (the §11.2 name; §2.2/§3 call it `InputStateSystem`).
+
+- **Writer.** `InputSampleSystem` (PRE_UPDATE, after `InputSystem`) is the only writer of the runtime fields of
+  `InputStateComponent`; `InputStateWriterGuardTest` fails on any other `src/main` file that assigns them, writes
+  `sampled` or calls `reset()` on an input state. `CharacterInputSampler` is deleted; the preset application
+  (`ActionPresets`, on scene start and after a revision change) moved into the system.
+- **Component.** Serialized: `source` (`LOCAL` / `NONE` / `NETWORK`), `actionBindings` (action ids), `contexts`
+  (context ids). Per-frame values stay `@Transient` (this closes **INP-16**: no per-frame field is serialized, so it
+  needs no key; a read-only debug view of the live values is the generic ECS-24 rule, EDT). New:
+  `actions: Map<String, ActionValue>` (`down`, `pressed`, `released`, `value`) and `action(id)`.
+- **Empty `actionBindings` samples every action of the `ActionMap`** (code, presets and INP-11 project actions).
+  Assumption made so existing scenes and the Skater prefab keep working without listing the skate actions; a
+  non-empty list samples only those ids. *Review:* keep this default, or require explicit lists once the INP-12
+  `@InputActionRef` picker exists?
+- **Released edge** is computed by the system from the previous frame's `down` (`InputReader` has no
+  `wasActionReleased`). *Review:* INP may prefer to add it to `InputReader` so scripts get the same edge.
+- **Contexts.** Declared `contexts` are leased while the object is enabled, top level and the scene plays; a project
+  context (`ProjectActions.context(id)`) gives its priority and blocking, any other id gets priority 0 and
+  `CONSUME_BOUND`. `InputContextLeases` is reused as a helper inside the system (not inlined). Behaviors still ask
+  for contexts through `ActionQuery.holdContexts` (the skate riding context); `PlayerMotionSystem` routes that to
+  `InputSampleSystem.holdContexts(state, …)`, which leases them under a second owner per state. Leases are keyed by
+  identity (the component is a data class, so two fresh states are `equals`).
+- **Same-frame context change.** A changed wish re-samples that state at once, so the rest of the frame reads input
+  under the new contexts, as when behaviors read the device directly (the frame a rider steps on, Shift is already
+  a push; `SkateInputContextTest.aRide_…` is unchanged). *Review:* this is the one place the system writes outside
+  its own update.
+- **`ActionQuery` for behaviors** now reads `InputStateComponent.actions` (`InputSampleSystem.actionsFor`), never the
+  `InputReader`. It is a bridge until GPL-40e removes behaviors.
+- **Look tuning** is still read from `PlayerController.behavior.look`; it moves to `LocomotionComponent` in GPL-40c.
+- **`NETWORK`** states are never touched and hold no contexts; **`NONE`** states are reset each frame; a disabled
+  component (`enabled = false`) is reset and holds nothing.
+- **Open for EDT:** `actionBindings` and `contexts` are `List<String>`, which the generic inspector cannot draw yet;
+  allowlisted in `component-inspector-allowlist.txt` with labels and tooltips (EN+FR) already in `ecs.properties`.
+- **Stale doc for INP:** `docs/testing/INP-10.md` still names `CharacterInputSampler`.

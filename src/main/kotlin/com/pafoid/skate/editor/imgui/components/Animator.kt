@@ -86,6 +86,13 @@ private fun Animator.playbackSection(engine: Engine, skeletonComponent: Skeleton
             Tooltips.showIfPresent(strings, "lbl.animator.timeline.tooltip")
         }
     }
+    // Saved "plays on load" flag (ANI-35), set by the prefab that made this object: shown, not edited here.
+    MImGui.row(strings.getString("lbl.animator.isPlaying"), "lbl.animator.isPlaying") {
+        ImGui.beginDisabled()
+        ImGui.checkbox("##value", isPlaying)
+        ImGui.endDisabled()
+        Tooltips.showIfPresent(strings, "lbl.animator.isPlaying.tooltip")
+    }
     val playing = AnimatorControls.isPlaying(this, running)
     val playKey = if (playing) "lbl.animator.pause" else "lbl.animator.play"
     if (strings.tippedWith(ImGui.button("${strings.getString(playKey)}##animator_play"), "$playKey.tooltip")) {

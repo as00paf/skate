@@ -19,7 +19,7 @@ No 2D sprites or test cubes. Feature demos live in `FeatureShowcase`, not in `Ma
 
 ## Feature showcase (`FeatureShowcase`)
 
-A manual regression suite: one labelled area per engine feature in a single scene, built only from public engine components. Every new editor project contains it (switch to the `FeatureShowcase` scene tab), and the CLI writes it as a stand-alone sample:
+A manual regression suite: one labelled area per engine feature in a single scene, built only from public engine components. Create it from the **Feature Showcase** template in the New Project wizard (`FeatureShowcaseTemplate`; since EDT-59 it is no longer added to every new project), or with the CLI as a stand-alone sample:
 
 ```
 skate sample --dir <folder>        # creates <folder>/FeatureShowcase (same as `skate sample feature-showcase`)
@@ -27,7 +27,7 @@ skate validate <folder>/FeatureShowcase
 skate run <folder>/FeatureShowcase --frames 120
 ```
 
-One builder serves both: `FeatureShowcase` in `src/main/kotlin/com/pafoid/skate/game/samples/`. The editor calls it from `PrefabsGenerator.createDefaultScenes` with assets loaded; the CLI's `ShowcaseProjectBuilder` calls it with a path-only `PrefabsGenerator(engine, loadAssets = false)` (headless). **When a feature lands, add an area there and a row below** (GameEngine.md rule 8).
+One builder serves both: `FeatureShowcase` in `src/main/kotlin/com/pafoid/skate/game/samples/`, called by `FeatureShowcaseTemplate` through the shared `ProjectCreator` (the editor with assets loaded, the CLI headless with a path-only `PrefabsGenerator`). The template also writes the showcase's scripts and its project input actions (`Assets/Data/input.actions.json`). **When a feature lands, add an area there, a row below and a line in the [feature checklist](#feature-checklist-rule-9)** (GameEngine.md rules 8 and 9).
 
 `FeatureShowcaseSmokeTest` (QA-13, `src/test/kotlin/com/pafoid/skate/game/samples/`) creates a new project, loads this scene from disk and plays 5 s with the real systems, then checks each area's visible effect (particles alive, bodies settled, joints moving, car on its wheels, animation time advancing, audio sources started, every legend button flying the camera). **A new area also adds a `Showcase_<Area>_<Effect>` test there**, so a demo that ships inert fails `gradlew test`.
 
@@ -44,7 +44,7 @@ Both components are driven by the engine's `CameraControlSystem`, in editor Play
 | `Materials` (back row, centre right) | A chrome sphere `Mirror` (back left) that mirrors the sky and clouds (image-based lighting, REN-27); five gold spheres from rough/dielectric to smooth/metallic, whose sky reflections sharpen as they get smoother; an emissive orange cube that glows (bloom); an asphalt-textured cube; a translucent blue cube (alpha blend); a jade sphere `Asset` whose material comes from `Assets/Materials/ShowcaseJade.skmat` (EDT-17: edit that file, reopen the scene, and the sphere follows). |
 | `Particles` (back row, far right) | Play: `Fire` (additive, orange to red), `Smoke` (alpha, grows and fades), `Sparks` (a 60-particle burst every 1.5 s, falling under gravity), `Fountain` (blue jet that arcs back down). |
 | `Physics` (middle row, far left) | Play: five stacked boxes settle without jitter or tunnelling, the ball drops and rolls, the `Crate` and `Barrel` prefabs stay upright and can be knocked over. Turn on debug draw in the scene's `ScenePhysicsComponent` to see colliders. |
-| `Joints` (middle row, centre left) | Play: `HingePendulum` swings in its plane within about +/-69 degrees; `ConeTwistLamp` swings and circles under its pivot; `SliderBlock` drops 2 m along a vertical rail and stops. All are anchored to the world. |
+| `Joints` (middle row, centre left) | Play: `HingePendulum` swings in its plane within about +/-69 degrees; `ConeTwistLamp` swings and circles under its pivot; `SliderBlock` drops 2 m along a vertical rail and stops at its lower limit (PHY-41 fixed the Bullet slider limits). All are anchored to the world. |
 | `Vehicle` (middle row, centre right) | Play: the blue `Car` (`VehicleComponent`, four raycast wheels, PHY-09) drops onto its suspension, bounces once or twice and rests level. It is not driven: scripts cannot set throttle/steering yet. |
 | `Audio` (middle row, far right) | Play: `Emitter3D` (the cyan sphere) plays the bundled song `Assets/EngineDefaults/Sounds/Music/aquarela do brasil.mp3` on loop (AUD-10). It is positional: streamed on the music bus and downmixed to mono, so it gets louder from 25 m down to 1 m and pans as the camera moves around it. `playOnAwake` (the default) starts it on Play; it is silent while editing, and Stop silences it. |
 | `Prefabs` (front row, left) | The prefab library (GPL-04): ledge, hubba, manual pad, grind box, funbox, rail, handrail, kinked rail, 3- and 5-stair sets, kicker, bank, quarter pipe, crate, barrel and bench, in concrete and two woods. Each is static with its hull colliders (debug draw shows them). |
@@ -52,17 +52,83 @@ Both components are driven by the engine's `CameraControlSystem`, in editor Play
 | `Animation` (front row, right) | The bundled character looping the walking clip in place. |
 | `Fog` (front row, far right) | Eight orange `Post_*` pillars recede along the right edge of the floor. In Play, the overlay's **Cycle fog** button (top right) steps the scene fog through off, linear, exp, exp² and exp² with height fog. Models, the floor, the sky and particles fog alike. The sky fogs like geometry at the far plane, and height fog keeps the sky clear overhead. In the editor, set the same options on the scene's `EnvironmentComponent` (`renderFog`, `fogMode`, `fogDensity`, `fogStart`/`fogEnd`, `fogHeight`, `fogHeightFalloff`) (REN-09). |
 | `Nature` (far row, left) | Part 1 of the REN-29 area (TLG-17). `Pool`: a raised 10 x 6 m pool, 1.5 m deep (`WaterComponent`, `material = WaterMaterials.POOL`, calm-pool waves). Check that the water reflects the sky and nearby objects (IBL, SSR), refracts the pale pool floor (the area pad), and shows shore foam where it meets the walls and the three `StepIn_*` steps; three `StepOut_*` steps climb the west wall from outside. In Play the floating props drop in and float (PHY-16 buoyancy): `CrateLight`, `CrateMedium` and `CrateHeavy` (200, 500 and 850 kg/m³) bob and settle, the lighter riding higher; the red beach `Ball` (100 kg/m³) sits almost on top of the water; the `Log` (600 kg/m³, cylinder collider) floats on its side and rolls. The pool's waves are wind-driven: the overlay's **Cycle wind** button (top right, `EnvironmentComponent.windCycleButton = WindToggle`) steps the wind calm, breeze, storm (`WindCycle`), and the ripples and the bobbing grow with it (calm about 0.2x, storm 3x the breeze amplitude). In the editor, the same fields are on the scene's `EnvironmentComponent` (`windSpeed`, `windDirection`, gusts) and on `Pool`'s `WaterComponent`. Check the look on both the OpenGL and the Vulkan renderer (VK-08). Grass, trees and bushes come in part 2 (REN-29 task 13b). |
-| `UI` (screen overlay) | In-game (non-ImGui) canvas: title and hint, top right **Cycle fog**, **Cycle wind** and under them the random seed and five dice rolls from the `showcase.dice` stream (filled in Play by `[UI] SeedController`, script `Assets/Scripts/ShowcaseSeed.kts`; same seed, same rolls on every Play: ECS-14), the area legend (Overview plus one focus button per area), and bottom-right a tinted panel, formatted text ("Formatted text: 42"), a button with solid hover/press backgrounds (GUI-07), a 60% progress bar and a draggable slider. No `!!key!!` text; the layout keeps its corners when the window is resized. In the Hierarchy the canvas `[UI] Canvas` is grouped by screen region (TLG-16): `Header` (title, hint), `LegendPanel` (its title and focus buttons are children of the panel), `Toolbar` (Cycle fog, Cycle wind, seed), `WidgetPanel` (its widgets are children of the panel) and `MapCorner` (minimap, Map button); the full map's canvas `[UI] Map` has `Dim`, `Header`, `FullMap` and `MapClose`. |
+| `UI` (screen overlay) | In-game (non-ImGui) canvas: title and hint, top right **Cycle fog**, **Cycle wind** and under them the random seed and five dice rolls from the `showcase.dice` stream (filled in Play by `[UI] SeedController`, script `Assets/Scripts/ShowcaseSeed.kts`; same seed, same rolls on every Play: ECS-14), and under them `InputLabel`, which counts presses of the project action `showcase.ping` (P or gamepad Y; see *Project input actions* below), the area legend (Overview plus one focus button per area), and bottom-right a tinted panel, formatted text ("Formatted text: 42"), a button with solid hover/press backgrounds (GUI-07), a 60% progress bar and a draggable slider. No `!!key!!` text; the layout keeps its corners when the window is resized. In the Hierarchy the canvas `[UI] Canvas` is grouped by screen region (TLG-16): `Header` (title, hint), `LegendPanel` (its title and focus buttons are children of the panel), `Toolbar` (Cycle fog, Cycle wind, seed, input label), `WidgetPanel` (its widgets are children of the panel) and `MapCorner` (minimap, Map button); the full map's canvas `[UI] Map` has `Dim`, `Header`, `FullMap` and `MapClose`. |
 
 Overlay strings are `showcase.*` keys in the bundled `assets/Data/strings/game/showcase` table (EN and FR), which the editor merges too; projects' own `Assets/strings.properties` are not loaded by the engine yet.
 
-### Not covered yet
+### Project input actions (INP-11, AST-48)
+
+The showcase project declares its own action in `Assets/Data/input.actions.json` (written by `FeatureShowcase.writeInputActions`; the project's `gameplaySettings.inputMappings.actionsPath` points at it): `showcase.ping`, "Ping", category *Showcase*, context `gameplay`, default P and gamepad Y. No code defines it. `[UI] InputController` (script `Assets/Scripts/ShowcaseInput.kts`) counts its presses in the overlay's `InputLabel`.
+
+- **Play**: press P (or Y on a gamepad); the label counts up.
+- **Key Bindings**: the action is listed under *Showcase*. Rebind it, rename it or change its default; Play again and the new key counts. Removing it leaves the label at 0.
+- **Export** (AST-48): the exported game packs `Assets/Data/input.actions.json`, so P counts presses there too.
+
+## Feature checklist (rule 9)
+
+GameEngine.md rule 9 points here. Every done task with a user-visible feature has a line: **where** it is demoed (Showcase area, `MainScene` per rule 12, another sample), **editor** (an editor feature with no scene demo: how to check it), or **missing** (no demo yet: the follow-up task). Fixes and internal work (refactors, flaky tests, natives packaging, design notes) are not listed. A task that adds a feature adds its line in the same task or names a `TLG` follow-up (rule 9).
+
+Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest` (5 s of Play with the real systems, one `Showcase_<Area>_<Effect>` test per area), `FeatureShowcaseInputTest` (project actions and the input script).
+
+### Round 41e
+
+| Task | Feature | Coverage |
+|------|---------|----------|
+| ECS-29 | Inspector `@Range`, read-only rows, runtime state not saved | **Showcase** `Physics`: select `[Physics] Triangle mesh bank`; its `MeshCollider3D` shows the fixed `meshRef` as a greyed read-only row. `@Range` is only on `StreamingFocus` so far (Add Component on any object, drag `radiusScale`: 0.1 to 10 in 0.05 steps); it gets a scene demo with the Terrain area (TLG-23 item 3). Steps: `docs/testing/ECS-29.md`. |
+| INP-11 | Project input actions | **Showcase** overlay `InputLabel` and `Assets/Data/input.actions.json` (section above). |
+| AST-48 | Input actions packed in exports | **Showcase**: export it and press P in the game (section above). |
+| EDT-115 | Default projects folder, Project Settings rows (FPS, splash, physics backend), backend applied on open | **Editor**: Editor Settings > General > *Default projects folder* is where the New Project wizard starts; Project Settings edits target FPS, splash and physics backend. To check the backend on the showcase: set Physics backend to Simple or Jolt, save, reopen, Play; the `Physics` and `Joints` areas run on that backend. Steps: `docs/testing/EDT-115.md`. |
+| PHY-41 | Slider joint limits | **Showcase** `Joints`: `SliderBlock` drops 2 m and stops (`Showcase_Joints_SliderBlockDropsToItsLowerLimit`). |
+
+### Earlier rounds
+
+| Task | Feature | Coverage |
+|------|---------|----------|
+| REN-07, REN-20 | Point/spot shadows, shadows of mesh-less parents' children | **Showcase** `Shadows` |
+| REN-09 | Fog modes and height fog | **Showcase** `Fog` |
+| REN-24, REN-30 | Post-processing, quality/MSAA settings | **Editor**: bloom shows on the `Materials` emissive cube; quality in Project Settings. No toggle area yet (**missing**, see below). |
+| REN-25 | Editor grid | **Editor**: scene `GridLines` |
+| REN-26 | Ambient light setting, default `Sun` | **Showcase** `Shadows` (`Sun`), scene `EnvironmentComponent` |
+| REN-27 | Environment reflections | **Showcase** `Materials` (`Mirror`, gold spheres) |
+| REN-29 (part 1), REN-35, PHY-16, ECS-16, AUD-12, AUD-13 | Water, wind-driven waves, buoyancy, water ambience | **Showcase** `Nature` (pool, floating props, Cycle wind) |
+| REN-29 (part 2) | Grass, trees, bushes | **missing**: REN-29 task 13b |
+| REN-34, REN-36, REN-37, REN-42, REN-43, ECS-17, ECS-19, PHY-15, PHY-26, PHY-27, AST-36, AST-38 | Terrain, biomes, scatter (grey rocks), streaming, heightfield collider | **missing**: TLG-23 item 3 (Terrain area) |
+| REN-31 | Project shader overrides and hot reload | **Editor** |
+| REN-47 | Change a RenderComponent's model | **Editor**: select any showcase mesh, pick another model |
+| VK-01..VK-10 | Vulkan renderer parity | **Showcase**: export with the Vulkan backend; every area should match OpenGL (VK-08 water check in `Nature`) |
+| PHY-09 | Raycast vehicle | **Showcase** `Vehicle` (not driven: **missing** throttle/steering input) |
+| PHY-22 | Scene overlap queries | **missing**: no scene demo (code API only); candidate for a later TLG slice |
+| PHY-24, PHY-25 | Mesh collider by reference, static oriented boxes | **Showcase** `Physics` (triangle mesh bank) |
+| — | Joints (hinge, cone twist, slider) | **Showcase** `Joints` |
+| — | Particles | **Showcase** `Particles` |
+| AUD-10 | 3D streamed audio | **Showcase** `Audio` |
+| NET-03, GPL-17 | Client prediction and interpolation | **Showcase** `Netcode` |
+| ANI (clip playback) | Animation | **Showcase** `Animation` |
+| ANI-23, ANI-26 | Animator blend trees, published parameters | **missing** scene demo: the `MainScene` skater's animator uses them (rule 12); a Showcase blend-tree character is a later TLG slice |
+| ANI-13..ANI-22, ANI-24, ANI-25 | `.skanim`, Animation editor, curve editor, video to animation, Animator window | **Editor** |
+| ANI-19 | Clothing remap by bone name | **MainScene**: TLG-23 item 6 |
+| ANI-28, GPL-38 | Foot IK | **MainScene** skater |
+| GPL-04, GPL-20 | Prefab library | **Showcase** `Prefabs`, **MainScene** |
+| GPL-05, GPL-21, GPL-22, GPL-25, GPL-30, GPL-31, GPL-32 | Follow camera, control schemes, camera cycle, water bail | **MainScene** (rule 12) |
+| GPL-26 | Skater configs in project assets | **Editor** |
+| GPL-27 | Items, inventory, health, accessories | **MainScene**: TLG-23 item 5 (hat and glasses); a generic Showcase items area is **missing** (later TLG slice) |
+| ECS-14 | Seeded RNG | **Showcase** UI (seed and dice) |
+| ECS-21 | First-person camera edits reach the Game Viewport | **MainScene** `FirstPersonCamera`; Showcase `[Camera] FirstPerson` is TLG-23 item 2 |
+| INP-10 | Input contexts, scripts read actions | **Showcase** `InputLabel` script (`wasActionPressed`) |
+| GUI-07, GUI-12, GUI-14, GUI-15, GUI-17, GUI-20 | Widgets, pause menu, window/runtime settings, frame-rate option | **Showcase** UI widget panel; Esc menu in Play and in the exported game |
+| GUI-13 | Map view | **Showcase** minimap and full map |
+| AST-34 | OSM city generator | **missing**: no showcase demo (it needs a downloaded data file); later TLG slice with a bundled small tile |
+| AST-13..AST-29, AST-35, AST-37, AST-39, AST-49, AST-50 | Asset browser, typed folders, export settings, packing fixes | **Editor** / export |
+| EDT-* | Editor features | **Editor**: not scene features; each has its manual steps in `docs/testing/` |
+
+### Known gaps
 
 - **Ragdoll**: `RagdollComponent` needs bone bodies from `RagdollBuilder`, which nothing calls from a scene yet.
 - **Driving the vehicle**: no script or input binding sets `VehicleComponent` throttle/steering.
 - **Area labels in 3D**: there is no world-space text, so areas are labelled by name and by the overlay legend buttons.
-- **CLI sample animation**: the headless CLI cannot load the character's skeleton, so in `skate sample` output the character stays in bind pose; the editor's default project animates.
-- **Post-processing toggles** and **fog** have no dedicated area yet.
+- **CLI sample animation**: the headless CLI cannot load the character's skeleton, so in `skate sample` output the character stays in bind pose; the editor's template project animates.
+- **Post-processing toggles** have no dedicated area yet.
+- **Terrain, vegetation, OSM city, items, blend trees, scene queries**: see the **missing** lines above.
 
 ## Marble Run (`MarbleRun`)
 

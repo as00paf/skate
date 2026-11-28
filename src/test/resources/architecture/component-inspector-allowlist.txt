@@ -2,7 +2,6 @@
 # Format: Type.field  # task that closes the gap (see docs/design/QA-20.md). Remove the line when the gap is fixed;
 # ComponentInspectorCoverageGuardTest fails on stale lines. Do not add new lines without a task.
 
-Animator.isPlaying  # ANI-35
 CameraFocusComponent.targets  # GPL-41
 CameraFocusComponent.sharpness  # GPL-41
 CompoundHullCollider3D.hulls  # PHY-37
@@ -45,11 +44,9 @@ NetState.values  # NET-09
 NetworkIdentity.netId  # NET-09
 NetworkIdentity.ownerClientId  # NET-09
 PrefabInstance.overrides  # ECS-28
-RagdollComponent.state  # ANI-35
 RenderComponent.materialPath  # REN-50
 ScriptComponent.path  # SCR-11
 ScriptComponent.properties  # SCR-11
-SkeletonComponent.pose  # ANI-35
 SpriteRenderer.sprite  # REN-50
 StreamingFocus.physics  # ECS-27
 StreamingFocus.radiusScale  # ECS-27
@@ -92,3 +89,5 @@ WaterComponent.splashClips  # REN-52
 WaterComponent.splashVolume  # REN-52
 WaterComponent.splashMinDistance  # REN-52
 WaterComponent.splashMaxDistance  # REN-52
+InputStateComponent.actionBindings  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
+InputStateComponent.contexts  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)

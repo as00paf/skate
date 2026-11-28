@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.utils
 
+import com.pafoid.skate.editor.project.GameplaySettings
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetId
@@ -17,6 +18,8 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.input.InputMappings
+import com.pafoid.skate.engine.input.ProjectActionSet
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -96,6 +99,20 @@ class EngineDefaultsPackingTest {
 
         assertTrue(names.containsAll(setOf("crate.obj", "crate.mtl", "wood.png", "wood_n.png")), "$names")
         assertFalse("unrelated.png" in names || "loose.png" in names, "$names")
+    }
+
+    @Test
+    fun ProjectInputActions_ArePackedAndReadableInTheExport() {
+        val actions = File(assets, "Data/input.actions.json").apply { parentFile.mkdirs(); writeText("""{"version":1}""") }
+        val base = project()
+        val withActions = base.copy(gameplaySettings = GameplaySettings(
+            inputMappings = InputMappings(actionsPath = ProjectActionSet.DEFAULT_PATH)))
+        val out = File(dir, "out")
+
+        assertTrue(packer().pack(withActions, outputDir = out))
+
+        assertEquals(actions.readText(), openPack(out).readText(ProjectActionSet.DEFAULT_PATH))
+        assertFalse("input.actions.json" in packer().selectFiles(base).map { it.name }, "not packed without a reference")
     }
 
     @Test

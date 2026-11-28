@@ -16,14 +16,21 @@ import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.ecs.GameObject
+import java.io.File
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 class ScriptingSystem(
     private val logger: LoggerService? = null,
     private val eventSystem: EventSystem? = null,
     services: ScriptServices = ScriptServices(),
     private val sceneManager: SceneManager? = null,
+    projectRoot: () -> File? = { null },
+    compileExecutor: Executor = compileThread,
     hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
-        register(KotlinScriptHost())
+        register(KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }))
         register(TypeScriptHost())
         register(LuaScriptHost())
     },
@@ -49,13 +56,25 @@ class ScriptingSystem(
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
         logSink = { level, message -> logger?.log(message, level, source = "engine") },
+        compileExecutor = compileExecutor,
     )
+
+    /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */
+    val isCompiling: Boolean get() = runtime.isCompiling
+
+    init {
+        eventSystem?.subscribe<SceneAction.Opened> { precompile(it.scene) }
+        eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
+    }
 
     override fun init(scene: Scene) {
         runtime.stop()
         wasRunning = false
         super.init(scene)
+        precompile(scene)
     }
+
+    fun precompile(scene: Scene) = runtime.precompile(scriptPaths(scene))
 
     override fun update(dt: Float) {
         nativeScripts.forEach { go ->
@@ -82,5 +101,24 @@ class ScriptingSystem(
     override fun destroy() {
         runtime.stop()
         super.destroy()
+    }
+
+    companion object {
+        const val SCRIPT_CACHE_DIR = ".skate/cache/scripts"
+
+        /** One thread: the Kotlin compiler is not thread-safe, and a cold compile blocks for seconds. */
+        private val compileThread: Executor by lazy {
+            Executors.newSingleThreadExecutor { r -> Thread(r, "skate-script-compiler").apply { isDaemon = true } }
+        }
+
+        fun scriptPaths(root: GameObject): List<String> {
+            val out = ArrayList<String>()
+            fun walk(node: GameObject) {
+                node.getComponent<ScriptComponent>()?.path?.takeIf { it.isNotBlank() }?.let(out::add)
+                node.children.forEach(::walk)
+            }
+            walk(root)
+            return out.distinct()
+        }
     }
 }
