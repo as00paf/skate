@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
+import com.pafoid.skate.engine.render.post.useSsrSteps
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.core.Engine
@@ -37,7 +38,7 @@ class VulkanWorldPhaseBParityGpuTest {
     }
 
     private fun Engine.ssr(steps: Int) =
-        renderer.renderResources.renderPasses.postProcess.updateSettings(PostProcessSettings().also { it.ssrSteps = steps })
+        renderer.renderResources.renderPasses.postProcess.useSsrSteps(steps)
 
     private val views: List<ParityView> = buildList {
         for ((name, steps) in listOf("off" to 0, "medium" to PostProcessSettings.SSR_STEPS_MEDIUM, "high" to PostProcessSettings.SSR_STEPS_HIGH)) {
