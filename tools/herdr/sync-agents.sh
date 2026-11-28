@@ -18,6 +18,7 @@ mkdir -p "$oc_dst" "$cl_dst" "$ki_dst"
 missing=()
 for f in "$src"/*.agent.md; do
   grep -q 'rule 11' "$f" || missing+=("$(basename "$f"): no question rule (GameEngine.md rule 11)")
+  grep -q '`issues' "$f" || missing+=("$(basename "$f"): no use of the issues task tracker (GameEngine.md rule 7)")
   grep -q '^## Session start: task-observer' "$f" || missing+=("$(basename "$f"): no '## Session start: task-observer' section")
 done
 if ((${#missing[@]})); then
