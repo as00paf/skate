@@ -4,19 +4,10 @@
 
 CameraFocusComponent.targets  # GPL-41
 CameraFocusComponent.sharpness  # GPL-41
-CapsuleCollider3D.radius  # PHY-36
-CapsuleCollider3D.height  # PHY-36
-CapsuleCollider3D.axis  # PHY-36
-CapsuleCollider3D.offset  # PHY-36
 CompoundHullCollider3D.hulls  # PHY-37
 CompoundHullCollider3D.offset  # PHY-37
 CustomCollider3D.hullPoints  # PHY-37
 CustomCollider3D.offset  # PHY-37
-CylinderCollider3D.radius  # PHY-36
-CylinderCollider3D.height  # PHY-36
-CylinderCollider3D.axis  # PHY-36
-CylinderCollider3D.offset  # PHY-36
-CylinderCollider3D.margin  # PHY-36
 DestructibleComponent.mode  # PHY-38
 DestructibleComponent.integrity  # PHY-38
 DestructibleComponent.impactThreshold  # PHY-38
@@ -54,10 +45,6 @@ NetworkIdentity.netId  # NET-09
 NetworkIdentity.ownerClientId  # NET-09
 PrefabInstance.overrides  # ECS-28
 RenderComponent.materialPath  # REN-50
-RigidBody3D.restitution  # PHY-36
-RigidBody3D.collisionLayer  # PHY-36
-RigidBody3D.collisionMask  # PHY-36
-RigidBody3D.isTrigger  # PHY-36
 ScriptComponent.path  # SCR-11
 ScriptComponent.properties  # SCR-11
 SpriteRenderer.sprite  # REN-50
@@ -102,3 +89,5 @@ WaterComponent.splashClips  # REN-52
 WaterComponent.splashVolume  # REN-52
 WaterComponent.splashMinDistance  # REN-52
 WaterComponent.splashMaxDistance  # REN-52
+InputStateComponent.actionBindings  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
+InputStateComponent.contexts  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
