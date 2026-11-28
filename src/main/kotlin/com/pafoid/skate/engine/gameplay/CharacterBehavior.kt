@@ -60,7 +60,7 @@ interface CharacterBehavior {
     /** `*.skeleton.json` with this character's sockets and equip slots (GPL-24 §6.1); blank = built-in humanoid. */
     val skeletonConfig: String get() = ""
 
-    /** How strongly look input turns this character's camera (see [CharacterInputSampler]). */
+    /** How strongly look input turns this character's camera (applied by `InputSampleSystem`). */
     val look: LookTuning get() = LookTuning()
 
     fun update(input: CharacterInput, dt: Float): CharacterMotion

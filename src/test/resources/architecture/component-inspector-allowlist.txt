@@ -105,3 +105,5 @@ WaterComponent.splashClips  # REN-52
 WaterComponent.splashVolume  # REN-52
 WaterComponent.splashMinDistance  # REN-52
 WaterComponent.splashMaxDistance  # REN-52
+InputStateComponent.actionBindings  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
+InputStateComponent.contexts  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)

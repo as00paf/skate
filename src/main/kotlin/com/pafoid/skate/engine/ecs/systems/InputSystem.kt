@@ -23,7 +23,7 @@ import com.pafoid.skate.engine.input.UiNavigationActions
 /**
  * Device and action plumbing (INP-10): refreshes gamepads (hot-plug events), advances action edges, samples the
  * [history], publishes opt-in [ActionEvent]s and ticks rumble. It knows no game actions; gameplay code reads
- * [reader] (e.g. `CharacterInputSampler`).
+ * [reader] (e.g. `InputSampleSystem`, the writer of `InputStateComponent`).
  */
 class InputSystem(
     val inputProvider: InputProvider,
