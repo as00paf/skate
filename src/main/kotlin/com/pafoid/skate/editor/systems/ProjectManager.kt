@@ -42,8 +42,11 @@ import java.io.File
 /** Scenes decoded off the main thread (EDT-56); [failed] lists the files that could not be read, with the reason. */
 class DecodedScenes(val scenes: List<Scene>, val failed: List<String>)
 
-/** A project read and its scenes decoded in the background, ready to open on the main thread (EDT-56). */
-class PreparedProject(val project: Project, val scenes: DecodedScenes)
+/**
+ * A project read and its scenes decoded in the background, ready to open on the main thread (EDT-56). [paths] resolve
+ * the scenes' references in the project's folder before it is open (EDT-117 prefetches with them).
+ */
+class PreparedProject(val project: Project, val scenes: DecodedScenes, val paths: AssetPaths = AssetPaths())
 
 class ProjectManager(
     private val engine: Engine,
@@ -139,7 +142,7 @@ class ProjectManager(
             return failed("Could not read $path: ${e.message ?: e.javaClass.simpleName}")
         }
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectFile.absoluteFile.parentFile })
-        return PreparedProject(project, decodeScenes(project, serializer))
+        return PreparedProject(project, decodeScenes(project, serializer), serializer.assetPaths)
     }
 
     /** Opens [projectFile]; [prepared] skips the reading already done by [prepareProject]. */
