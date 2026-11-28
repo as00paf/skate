@@ -27,6 +27,7 @@ import com.pafoid.skate.editor.ui.windows.ProjectWindow
 import com.pafoid.skate.editor.ui.windows.ProjectWizardWindow
 import com.pafoid.skate.editor.ui.windows.PropertiesWindow
 import com.pafoid.skate.editor.ui.windows.rendergraph.RenderGraphWindow
+import com.pafoid.skate.editor.ui.windows.PostProcessWindow
 import com.pafoid.skate.editor.ui.windows.SceneHierarchyWindow
 import com.pafoid.skate.editor.ui.windows.SearchEverywhereWindow
 import com.pafoid.skate.editor.ui.windows.ScriptEditorWindow
@@ -59,6 +60,7 @@ class WindowRegistry(
         KeyBindingsWindow(engine, editor.settingsManager, engine.stringManager, projectManager),
         CommandHistoryWindow(engine, editor.undoRedoManager),
         RenderGraphWindow(engine),
+        PostProcessWindow(engine),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         ProjectSwitcherDialog(engine, editor.settingsManager),

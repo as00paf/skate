@@ -216,6 +216,14 @@ gesture into an undoable `EditComponentFieldsCommand`. It needs the dispatcher e
 | 6 | Post-Processing window + inspector + help articles | REN (EDT reviews) |
 | 6b | Register the window in `WindowRegistry`; inspector dispatcher entry + `CUSTOM_INSPECTORS` in `editor/imgui/components/Component.kt` | EDT |
 
+**Done by REN in EDT files, for skate-editor review** (rows 5b/6b): the guard tests make a new window impossible to land
+alone (a window needs a help article, an article needs a registered window, a registered window needs a View > Windows
+category, a category needs a dock zone and a tool-window button). So the REN commit adds one entry each to
+`WindowRegistry`, `WindowCategory` (SCENE), `DefaultDockLayout` (RIGHT, next to Properties), `ToolWindowShortcuts`
+(no default key), the expected RIGHT_TOP lists in `ToolWindowBarsTest`, the handler in `EditorActionHandler`, and the
+inspector dispatcher + `CUSTOM_INSPECTORS` in `editor/imgui/components/Component.kt`. Still open for EDT: row 4, the
+undoable `SetRenderPassEnabledCommand` and the Render Graph help step 4. For AST: row 3b.
+
 ## 9. Decisions (human, 2026-11-28)
 
 1. **Quality preset role: (a).** The preset only switches expensive effects off and sets SSR steps; it never
