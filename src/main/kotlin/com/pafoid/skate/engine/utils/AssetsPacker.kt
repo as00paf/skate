@@ -111,6 +111,9 @@ class AssetsPacker(
         val art = art(project)
         val artPaths = listOf(art.iconPath, art.splashPath).filter { it.isNotBlank() }
         artPaths.filterNot(EngineDefaults::isReference).forEach { roots += File(projectDir, it) }
+        // The project's input actions are named by the project file, not by a scene, so they are roots too (INP-11).
+        project.gameplaySettings.inputMappings.actionsPath?.takeIf { it.isNotBlank() }
+            ?.let { File(projectDir, it) }?.takeIf { it.isFile }?.let { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val collector = ReferenceCollector(projectDir, registry, engineDefaults = resolver)

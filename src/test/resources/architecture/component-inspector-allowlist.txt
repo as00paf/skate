@@ -2,22 +2,12 @@
 # Format: Type.field  # task that closes the gap (see docs/design/QA-20.md). Remove the line when the gap is fixed;
 # ComponentInspectorCoverageGuardTest fails on stale lines. Do not add new lines without a task.
 
-Animator.isPlaying  # ANI-35
 CameraFocusComponent.targets  # GPL-41
 CameraFocusComponent.sharpness  # GPL-41
-CapsuleCollider3D.radius  # PHY-36
-CapsuleCollider3D.height  # PHY-36
-CapsuleCollider3D.axis  # PHY-36
-CapsuleCollider3D.offset  # PHY-36
 CompoundHullCollider3D.hulls  # PHY-37
 CompoundHullCollider3D.offset  # PHY-37
 CustomCollider3D.hullPoints  # PHY-37
 CustomCollider3D.offset  # PHY-37
-CylinderCollider3D.radius  # PHY-36
-CylinderCollider3D.height  # PHY-36
-CylinderCollider3D.axis  # PHY-36
-CylinderCollider3D.offset  # PHY-36
-CylinderCollider3D.margin  # PHY-36
 DestructibleComponent.mode  # PHY-38
 DestructibleComponent.integrity  # PHY-38
 DestructibleComponent.impactThreshold  # PHY-38
@@ -54,15 +44,9 @@ NetState.values  # NET-09
 NetworkIdentity.netId  # NET-09
 NetworkIdentity.ownerClientId  # NET-09
 PrefabInstance.overrides  # ECS-28
-RagdollComponent.state  # ANI-35
 RenderComponent.materialPath  # REN-50
-RigidBody3D.restitution  # PHY-36
-RigidBody3D.collisionLayer  # PHY-36
-RigidBody3D.collisionMask  # PHY-36
-RigidBody3D.isTrigger  # PHY-36
 ScriptComponent.path  # SCR-11
 ScriptComponent.properties  # SCR-11
-SkeletonComponent.pose  # ANI-35
 SpriteRenderer.sprite  # REN-50
 StreamingFocus.physics  # ECS-27
 StreamingFocus.radiusScale  # ECS-27

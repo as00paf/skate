@@ -311,6 +311,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-50** `P2` BUG-020: new projects reference a bundled `metal.png` that does not exist
   - Do: (docs/bugs.md BUG-020): add the texture or point `Assets.Bundled.METAL` at an existing one; make `EngineAssetCopier` (or a unit test over `Assets.Bundled.bundledAssets`) fail on a missing source; remove the entry from `KNOWN_ISSUES` in `ProjectLifecycleEndToEndTest`.
   - Done when: A new project opens MainScene and FeatureShowcase with no `metal.png` error and the rails textured; test.
+- [x] **AST-47** `P1` Decode scene assets in the background, upload on main
+  - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): when a scene opens, collect and decode its models, textures and sounds on a worker through the `AssetLoadService` decode functions; the main step only uploads, in per-frame batches with progress (or move `RenderComponent` and the sky to `requestModel`/`requestTexture` tickets with placeholders). Measured 0.6–0.8 s per new project.
+  - Done when: Opening the new-project scenes runs no STB or Assimp decode on the main thread (fake-loader test).
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -386,6 +389,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-29** `P1` Generic inspector: ranges, unsupported types and runtime state
   - Do: (QA-20 gap, docs/design/QA-20.md) cross-cutting items 1-5 of the report: `@Range(min,max,step)` metadata honoured by the generic and UI inspectors; widgets (or a visible 'not editable' row) for `Long`, `Double`, `List`, `Map`, arrays, nested objects and final scalars; audit plain `String` fields that hold asset paths or object ids; decide per field `@Transient` or inspector-visible for runtime state saved to scenes (Animator, SkeletonComponent.pose, RagdollComponent.state, DirectionalLight matrix, NetState, DestructibleComponent.broken). EDT consulted for widgets (EDT-107/108 base).
   - Done when: No serialized field is silently skipped by the generic inspector; the guard test's allowlist shrinks accordingly; tests.
+- [x] **ECS-15** `P3` Remove unused GridLines fields
+  - Do: From REN-25: `lodCloseDistance`, `lodFarDistance`, `edgeFadeEnabled` and `edgeFadeStart` on `GridLines` are unused now that the shader handles LOD and fade. Remove them and update the default scenes.
+  - Done when: The fields are gone and scenes load; tests updated.
+- [x] **ECS-26** `P0` Engine passes project text loading to InputSystem
+  - Do: (NEEDS from INP-11): `Engine` passes `assetsManager::readText` to `InputSystem` so project actions load in the editor and the exported game.
+  - Done when: Project actions load in both hosts; test.
+  - Human test of PR #75 (2026-11-28): the Feature Showcase ping action (P / gamepad Y) never counts. Cause: Engine.kt:172 builds InputSystem(inputProvider, eventSystem) without readText, so ProjectActions.load gets null and no project action exists at runtime (editor Play and exported game). Unit tests faked InputReader and missed it.
+  - Deps: INP-11
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -484,6 +495,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-41** `P1` BUG-019: Showcase slider joint never moves
   - Do: (docs/bugs.md BUG-019): negate and swap the slider limits in the Bullet mapping (or the frames) so `[min, max]` means displacement of body A along the axis; add a backend unit test; do not change the showcase values.
   - Done when: `FeatureShowcaseSmokeTest.Showcase_Joints_SliderBlockDropsToItsLowerLimit` passes and the block drops 2 m in Play.
+- [x] **PHY-36** `P1` Collider and RigidBody inspector keys and layer widget
+  - Do: (QA-20 gap, docs/design/QA-20.md) `CapsuleCollider3D`, `CylinderCollider3D` and `RigidBody3D` show `!!component.X.f!!` (no label or tooltip keys); `collisionLayer`/`collisionMask` need a layer-name bitmask widget, not a raw int; size fields need ranges.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -588,6 +602,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-39** `P1` BUG-021: exported game loses animator clips and controller
   - Do: (docs/bugs.md BUG-021, with AST): resolve clips through `AssetsManager.paths` (pack or disk) in `Animator.resolveAnimationsFromPaths` instead of `File(path).exists()`, or do not re-resolve clips `openProject` already resolved; add a unit test.
   - Done when: `ProjectLifecycleEndToEndTest.Lifecycle_8_ExportedSkaterKeepsItsClipsAndControllerWithoutErrors` passes; the exported skater animates.
+- [x] **ANI-35** `P1` Runtime state saved to scenes: Animator, SkeletonComponent, RagdollComponent
+  - Do: (QA-20 gap, docs/design/QA-20.md) `Animator` currentTime/previousTime/blendTime/blendDuration/isPlaying, `SkeletonComponent.pose` and `RagdollComponent.state` are runtime state serialized to scene files: mark `@Transient` or show read-only (rule 8: no migration).
+  - Done when: Scenes no longer store that runtime state or the inspector shows it read-only; tests.
+  - Deps: ECS-29
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -675,6 +693,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: The note is approved; a project defines and rebinds its own actions; tests.
   - Decision (human, 2026-11-18): P2, design note first.
   - Decisions (human, 2026-11-18): Q1 `Assets/Data/input.actions.json`; Q2 plain names now; Q3 "Change id…" with a warning; Q4 "active at start" now, an InputContext component later.
+- [x] **INP-12** `P2` Input action picker
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): `@InputActionRef` on action-id fields (`CameraCycleComponent.actionId` first) and a dropdown of known actions.
+  - Done when: Action fields pick from known actions; test.
+  - Deps: INP-11
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -884,6 +906,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Language-agnostic `CompletionProvider` in the script API (engine side, no ImGui): given script text and cursor offset, return completions (members/methods of the script API, entity/component properties, keywords, snippets) with signature and doc text; implement for Kotlin Script using the host's REPL/IDE-style completion where available, otherwise an index of the public script API built by reflection and the Kotlin symbol table; design so TypeScript/Lua hosts can plug in. Fast and cancellable, never on the render thread.
   - Done when: Unit tests for member, top-level and partial-identifier completion and for error-tolerant text; documented extension point for other hosts.
   - Deps: SCR-03
+- [x] **SCR-07** `P1` Compile scripts off the main thread, with a disk cache
+  - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): `ScriptRuntime` compiles on a `JobSystem` worker and starts the script (`onCreate`) on the main thread when ready; Play keeps drawing with "Compiling scripts…" shown. Precompile open scenes' scripts on open and save; give the host a `cacheDir` under the project cache. Hot reload uses the same path. Measured 7–13 s cold, 0.45–0.77 s warm on the main thread today.
+  - Done when: The main thread never calls `KotlinScriptHost.load`/`reload`; a fake blocking host shows `ScriptRuntime.update` returning without waiting.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -1307,6 +1332,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-22** `P1` herdr setup: question tool and task observer
   - Do: (human, Discord 2026-11-17): make the herdr agent setup (`.github/agents/*.agent.md`, `tools/herdr/sync-agents.sh`, skills) explicitly say that only the lead asks the human, with the question tool (rule 11), and make sure the `task-observer` skill is loaded for every herdr agent session. Also review the `claude-code-setup:claude-automation-recommender` suggestions for this repo and report which plugins, skills or hooks fit.
   - Done when: Every generated agent file mentions the question rule and loads task-observer; the recommendations are reported to the lead.
+- [x] **TLG-21** `P1` Feature Showcase audit and upkeep
+  - Do: (human, Discord 2026-11-17): make sure the Feature Showcase covers every user-visible feature done so far (list missing areas, e.g. terrain, buoyancy, blend trees, OSM city, items), add the missing ones in small slices, and keep a checklist in `docs/samples.md` that rule 9 points to.
+  - Done when: The showcase covers every done feature in the checklist; samples tests pass.
 
 ## Quality — `QA` (`skate-qa`)
 
