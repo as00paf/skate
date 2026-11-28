@@ -26,7 +26,13 @@ object PrefabThumbnailMaterial {
         surface: MaterialType,
         projectRoot: File?,
         engineRoot: File = File(System.getProperty("user.dir")),
-    ): String? = EngineDefaultResolver(engineRoot) { projectRoot }.resolve(surface.texturePath)?.path
+    ): String? = texturePath(surface, EngineDefaultResolver(engineRoot) { projectRoot })
+
+    /**
+     * Texture file of [surface] through [resolver]. Per-frame callers pass the project's shared resolver
+     * (`AssetPaths.engineDefaults`): its override index is cached, a new resolver walks the project's `Assets/` (QA-24).
+     */
+    fun texturePath(surface: MaterialType, resolver: EngineDefaultResolver): String? = resolver.resolve(surface.texturePath)?.path
 
     /** Thumbnail cache id: one thumbnail per model and surface, so changing the surface re-renders it. */
     fun cacheKey(entry: PrefabEntry, surface: MaterialType?): String = "${entry.modelPath}#${surface?.name ?: "-"}"
