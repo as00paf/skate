@@ -7,12 +7,12 @@
 #          scripting online editor tooling qa vulkan   (default: all)
 #
 # Options:
-#   --kind copilot|opencode|claude|kiro  Agent CLI to run (default: copilot)
+#   --kind copilot|opencode|claude|kiro|agy  Agent CLI to run (default: copilot)
 #   --worktrees              One git worktree + herdr workspace per domain agent
 #                            (branch agents/<domain>) instead of tabs in one workspace
 #   --no-lead                Don't start the skate-lead orchestrator
-#   --no-auto                Copilot only: don't add --autopilot --allow-all (default adds them so
-#                            agents never block on approval dialogs)
+#   --no-auto                Copilot: don't add --autopilot --allow-all; agy: don't add --mode auto
+#                            (the defaults keep agents from blocking on approval dialogs)
 #   --no-start               Create the layout only; don't launch agents
 #   --workspace LABEL        herdr workspace label to use/create (default: skate)
 #   -- ARGS...               Extra arguments passed to every agent CLI
@@ -49,7 +49,7 @@ while (($#)); do
   esac
 done
 ((${#domains[@]})) || domains=("${ALL_DOMAINS[@]}")
-[[ "$kind" == copilot || "$kind" == opencode || "$kind" == claude || "$kind" == kiro ]] || { echo "--kind must be copilot, opencode, claude or kiro" >&2; exit 2; }
+[[ "$kind" == copilot || "$kind" == opencode || "$kind" == claude || "$kind" == kiro || "$kind" == agy ]] || { echo "--kind must be copilot, opencode, claude, kiro or agy" >&2; exit 2; }
 
 # Map kind to the actual CLI binary name.
 case "$kind" in
@@ -71,6 +71,7 @@ if ((worktrees)); then
     opencode) agent_dir=".opencode/agents" ;;
     claude) agent_dir=".claude/agents" ;;
     kiro) agent_dir=".kiro/agents" ;;
+    agy) agent_dir=".agents/agents" ;;
     *) agent_dir=".github/agents" ;;
   esac
   if ! git -C "$repo" ls-tree -r --name-only HEAD -- "$agent_dir" | grep -q .; then
@@ -108,6 +109,9 @@ worktree_pane() { # domain -> pane id (root pane of the worktree workspace)
   if [[ "$kind" == copilot ]] && ! grep -qF "\"$path\"" "$HOME/.copilot/config.json" 2>/dev/null; then
     echo "  warning: $path is not in ~/.copilot/config.json trustedFolders; the agent may block on a trust prompt" >&2
   fi
+  if [[ "$kind" == agy ]] && ! grep -qF "\"$path\"" "$HOME/.gemini/antigravity-cli/settings.json" 2>/dev/null; then
+    echo "  warning: $path is not in ~/.gemini/antigravity-cli/settings.json trustedWorkspaces; agy may ask to trust it" >&2
+  fi
   herdr pane list --workspace "$wsid" | jq -r '.result.panes[0].pane_id'
 }
 
@@ -122,7 +126,7 @@ start_agent() { # name pane
   fi
   # Agents in worktrees must read the lead's live task tracker, not their branch's copy of .issues/.
   herdr pane run "$pane" "export ISSUES_DIR='$repo'" >/dev/null
-  if [[ "$kind" == copilot || "$kind" == claude || "$kind" == kiro ]]; then
+  if [[ "$kind" == copilot || "$kind" == claude || "$kind" == kiro || "$kind" == agy ]]; then
     args+=(--agent "$name")
   else
     # OpenCode's TUI has no --agent flag: select the primary agent through inline config,
@@ -132,6 +136,9 @@ start_agent() { # name pane
   fi
   if [[ "$kind" == copilot ]] && ((auto)); then
     args+=(--autopilot --allow-all --max-autopilot-continues 50)
+  fi
+  if [[ "$kind" == agy ]] && ((auto)); then
+    args+=(--mode auto)
   fi
   args+=("${extra[@]}")
   for i in 1 2 3 4 5 6 7 8 9 10; do # a fresh shell is busy until its first prompt
@@ -151,6 +158,13 @@ start_agent() { # name pane
 }
 
 echo "workspace $ws_label ($ws_id), kind=$kind, worktrees=$worktrees"
+
+# Shared code graph (graphify): agents read it before grepping; worktrees link to the main checkout's copy.
+if ! command -v graphify >/dev/null; then
+  echo "  warning: graphify is not installed (uv tool install graphifyy); agents fall back to grep" >&2
+elif [[ ! -f "$repo/graphify-out/graph.json" ]]; then
+  echo "  warning: no code graph yet; build it with tools/herdr/graph.sh build (~5 min)" >&2
+fi
 
 if ((lead)); then
   if agent_running skate-lead; then
@@ -179,6 +193,7 @@ for d in "${domains[@]}"; do
   herdr pane rename "$pane" "$d" >/dev/null 2>&1 || true
   start_agent "$name" "$pane"
 done
+if ((worktrees)) && command -v graphify >/dev/null; then "$repo/tools/herdr/graph.sh" link; fi
 
 cat <<MSG
 
