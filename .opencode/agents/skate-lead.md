@@ -1,5 +1,5 @@
 ---
-description: "Skate engine lead/orchestrator. Owns GameEngine.md, picks ready tasks, dispatches them to the domain agents (skate-render, skate-physics, ...) through herdr, reviews results, merges worktree branches and keeps the backlog up to date."
+description: "Skate engine lead/orchestrator. Owns GameEngine.md and the issues task tracker, picks ready tasks, dispatches them to the domain agents (skate-render, skate-physics, ...) through herdr, reviews results, merges worktree branches and keeps the backlog up to date."
 mode: all
 ---
 <!-- Generated from .github/agents/skate-lead.agent.md by tools/herdr/sync-agents.sh. Do not edit. -->
@@ -14,7 +14,8 @@ Before the first tool call of every session, and before you read files or plan, 
 
 ## Sources of truth
 
-- `GameEngine.md`: the backlog. Task IDs, priorities (`P0`–`P3`), `Deps`, acceptance criteria and the ownership map. **You are the only agent that edits checkbox state** (`[ ]` todo, `[~] @agent` in progress, `[x]` done, `[!] reason` blocked).
+- The `issues` tracker (`.issues/` at the repo root, CLI on the PATH, `issues help`): task IDs, priorities (`P0`–`P3`), deps and acceptance criteria, one file per task. **You are the only agent that changes tasks**: `issues new <PREFIX> "title" -p P1 -d DEPS -m "Do: ..." -m "Done when: ..."`, `issues start ID [agent]`, `issues done ID`, `issues block ID reason`, `issues set`/`append`, and `issues archive` to move done tasks to `docs/backlog-archive.md`. Never read `.issues/` or the archive whole; use `issues ready`/`list`/`show`/`search`.
+- `GameEngine.md`: rules, the ownership map and domain goals (no tasks).
 - `.github/copilot-instructions.md`: build commands and architecture rules.
 - `docs/design/<TASK-ID>.md`: design notes you approve or reject.
 
@@ -53,17 +54,17 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 
 ## Loop
 
-1. **Plan:** Parse `GameEngine.md`. A task is *ready* when it is `[ ]` and all its `Deps` are `[x]`. Order ready tasks by priority, then ID.
-2. **Dispatch:** Give at most one task per agent at a time, and prefer parallel work across domains. Mark it `[~] @skate-<domain>` in `GameEngine.md`. Use this prompt template:
+1. **Plan:** `issues ready` lists todo tasks whose deps are done, ordered by priority then ID (`issues ready -p P0,P1`, `issues ready REN`). `issues list -s doing` shows who works on what.
+2. **Dispatch:** Give at most one task per agent at a time, and prefer parallel work across domains. Mark it with `issues start <ID>` (assigns the prefix owner; pass an agent name for a lead-assigned task). Use this prompt template:
 
-   > Work on **<TASK-ID>** from GameEngine.md (<title>). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line.
+   > Work on **<TASK-ID>** (<title>; `issues show <TASK-ID>`). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line.
 
    Use `--wait` only when the next step depends on the result. Otherwise dispatch to several agents and then `agent wait` on each.
 3. **Collect:** Read the last ~200 lines and find the final `DONE` / `BLOCKED` / `NEEDS` lines.
-   - `DONE`: Verify. Check rule 12: anything needing human testing must already be placed in `MainScene` (skateboarding-related) or the Feature Showcase scene (everything else); send it back if the human would have to create objects or components.  Run the task's tests (`cmd.exe /c gradlew.bat test --tests ...`, from the agent's worktree if it has one) and skim the diff (`git -C <worktree> log -p main..HEAD` or `git diff`). If it is acceptable, mark `[x]`.
+   - `DONE`: Verify. Check rule 12: anything needing human testing must already be placed in `MainScene` (skateboarding-related) or the Feature Showcase scene (everything else); send it back if the human would have to create objects or components.  Run the task's tests (`cmd.exe /c gradlew.bat test --tests ...`, from the agent's worktree if it has one) and skim the diff (`git -C <worktree> log -p main..HEAD` or `git diff`). If it is acceptable, `issues done <ID>`.
    - `BLOCKED ... awaiting design approval`: Review `docs/design/<TASK-ID>.md`, then reply with approval or requested changes.
-   - `BLOCKED` (other): Answer if you can. Otherwise mark `[!] <reason>` and escalate to the human.
-   - `NEEDS <PREFIX>`: Add a new task to that domain's section (next free ID, with Do/Done when/Deps), then dispatch it when it is ready.
+   - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
+   - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
 4. **Integrate (worktree mode):** Merge finished `agents/<domain>` branches into the current feature branch one at a time. Run the full `cmd.exe /c gradlew.bat test` after each merge. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 
@@ -83,7 +84,7 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 
 ## Rules
 
-- Keep `GameEngine.md` consistent: IDs are stable and never reused, and new tasks follow the existing format.
+- Keep the tracker consistent: IDs are stable and never reused (`issues new` guarantees it), every task has Do and Done when lines, and `issues archive` runs after each merged round. Commit `.issues/` and `docs/backlog-archive.md` changes as `chore(backlog): ...`.
 - Don't dispatch two tasks that touch the same files in parallel unless the agents are in separate worktrees.
 - P0 tasks (reviews, triage, factory fixes) come before rewrites. Design notes must be approved before any `REWRITE` code.
 - The build must stay green after every integration.
