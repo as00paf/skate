@@ -1,6 +1,6 @@
 id: ECS-15
 title: Remove unused GridLines fields
-status: doing
+status: done
 priority: P3
 assignee: skate-ecs
 deps: 
