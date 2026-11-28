@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.components.ActionValue
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
-import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.ActionPresets
@@ -84,8 +84,8 @@ class InputSampleSystem(
             }
             when (state.source) {
                 InputSource.LOCAL -> {
-                    // Look tuning still comes from the character's config; it moves to LocomotionComponent in GPL-40c.
-                    val look = go.getComponent<PlayerController>()?.behavior?.look ?: LookTuning()
+                    // The character's look tuning (GPL-40c); objects without locomotion get the defaults.
+                    val look = go.getComponent<LocomotionComponent>()?.look ?: LookTuning()
                     sample(state, look)
                     if (leases != null) owners.getOrPut(state, ::Owners).look = look
                     active += state

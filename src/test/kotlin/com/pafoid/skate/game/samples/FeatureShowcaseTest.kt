@@ -23,6 +23,11 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.StreamingFocus
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.terrain.BiomePresets
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import org.joml.Vector3f
@@ -86,12 +91,50 @@ class FeatureShowcaseTest {
         assertEquals(emptyList<String>(), unlabelled)
     }
 
+    /** TLG-23 (REN-43): an 8 m streamed mound in 4 m chunks, one biome, rocks with the engine's grey rock material. */
+    @Test
+    fun `terrain area has a small streamed terrain with grey rock scatter and a streaming focus ball`() {
+        val go = scene.children.single { it.name == FeatureShowcase.TERRAIN }
+        val terrain = go.getComponent<TerrainComponent>()!!
+        assertEquals(TerrainStreaming.ON, terrain.streaming)
+        assertTrue(terrain.collider)
+        val rule = terrain.biomes.single().scatter.single()
+        assertEquals(EngineDefaults.Materials.ROCK, rule.material)
+        assertEquals(BiomePresets.ROCK_MODEL, rule.model)
+
+        // Built in one go (not streamed) to check the ground and the scatter headless.
+        val copy = FeatureShowcase.terrain().apply { streaming = TerrainStreaming.OFF }
+        copy.runtime.ensureBuilt(copy.key(42L), parallel = false)
+        assertEquals(4, copy.runtime.chunks.size)
+        val field = copy.runtime.heightField!!
+        assertTrue(field.heightAt(0f, 0f) > 1f, "mound centre: ${field.heightAt(0f, 0f)}")
+        assertTrue(field.heightAt(3.9f, 3.9f) < field.heightAt(0f, 0f), "the mound falls toward its edge")
+        assertTrue(copy.runtime.chunks.sumOf { it.scatter.size } > 0, "no rocks")
+
+        val ball = scene.children.single { it.name == FeatureShowcase.TERRAIN_BALL }
+        assertNotNull(ball.getComponent<StreamingFocus>(), "the ball streams the physics ring")
+        assertNotNull(ball.getComponent<RigidBody3D>())
+        val pad = scene.children.single { it.name == "[Terrain] Area" }.getComponent<Transform>()!!.translation
+        assertEquals(pad.x, go.getComponent<Transform>()!!.translation.x, 1e-4f)
+        assertEquals(pad.z, go.getComponent<Transform>()!!.translation.z, 1e-4f)
+    }
+
+    /** TLG-23 (ECS-21): a secondary first-person camera on the walking character, not the default camera. */
+    @Test
+    fun `first person camera follows the animated character and is not the default camera`() {
+        val go = scene.children.single { it.name == FeatureShowcase.FIRST_PERSON_CAMERA }
+        assertEquals(FeatureShowcase.FIRST_PERSON_TARGET, go.getComponent<FirstPersonCameraComponent>()!!.targetName)
+        assertNotNull(scene.children.single { it.name == FeatureShowcase.FIRST_PERSON_TARGET })
+        assertEquals(false, go.getComponent<CameraComponent>()!!.isDefault)
+        assertEquals(1, withComponent<CameraComponent>().count { it.getComponent<CameraComponent>()!!.isDefault })
+    }
+
     @Test
     fun `scene has camera, sun, physics settings and no sprites`() {
         assertNotNull(SceneSun.of(scene), "a Sun entity")
         assertNotNull(scene.getComponent<EnvironmentComponent>(), "ambient light lives in the environment")
         assertNotNull(scene.getComponent<ScenePhysicsComponent>())
-        assertEquals(1, withComponent<CameraComponent>().size)
+        assertEquals(listOf("Camera", FeatureShowcase.FIRST_PERSON_CAMERA), withComponent<CameraComponent>().map { it.name })
         assertTrue(withComponent<SpriteRenderer>().isEmpty())
     }
 
@@ -199,7 +242,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `camera starts at the overview and has a focus target bound to every legend button`() {
-        val camera = withComponent<CameraComponent>().single()
+        val camera = withComponent<CameraComponent>().single { it.getComponent<CameraComponent>()!!.isDefault }
         val focus = camera.getComponent<CameraFocusComponent>()!!
         val transform = camera.getComponent<Transform>()!!
         val overview = FeatureShowcase.overviewTarget()

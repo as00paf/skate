@@ -31,7 +31,7 @@ One builder serves both: `FeatureShowcase` in `src/main/kotlin/com/pafoid/skate/
 
 `FeatureShowcaseSmokeTest` (QA-13, `src/test/kotlin/com/pafoid/skate/game/samples/`) creates a new project, loads this scene from disk and plays 5 s with the real systems, then checks each area's visible effect (particles alive, bodies settled, joints moving, car on its wheels, animation time advancing, audio sources started, every legend button flying the camera). **A new area also adds a `Showcase_<Area>_<Effect>` test there**, so a demo that ships inert fails `gradlew test`.
 
-Layout: a 60 x 54 m grey floor (four rows of areas; the far row, behind the back row, holds `Nature`). The default camera starts at an overview of every pad, from (0, 32, 55) looking down at the floor centre. Each area has a coloured ground pad named `[Area] Area`, and every object in it is named `[Area] ...`, so the Hierarchy groups them by name and selecting the pad highlights the area. Objects are top-level because physics and animation only drive top-level objects. The UI overlay legend (top-left) has one button per area plus **Overview**. In **Play** (editor or game), clicking one smoothly flies the camera to frame that area's pad from the +Z side, 35 degrees down; **Overview** returns to the start view. Press **Play** for anything that moves.
+Layout: a 60 x 54 m grey floor (four rows of areas; the far row, behind the back row, holds `Nature` and `Terrain`). The default camera starts at an overview of every pad, from (0, 32, 55) looking down at the floor centre. Each area has a coloured ground pad named `[Area] Area`, and every object in it is named `[Area] ...`, so the Hierarchy groups them by name and selecting the pad highlights the area. Objects are top-level because physics and animation only drive top-level objects. The UI overlay legend (top-left) has one button per area plus **Overview**. In **Play** (editor or game), clicking one smoothly flies the camera to frame that area's pad from the +Z side, 35 degrees down; **Overview** returns to the start view. Press **Play** for anything that moves.
 
 **Free-fly in Play** (`FreeFlyCameraComponent` on `Camera`), like the editor camera: W/S move along the view, A/D strafe, E/Q go up and down, Shift is 4x faster, and right-mouse drag over the game view looks around. Any fly or look input cancels a focus glide, so you can click an area and keep flying from there.
 
@@ -52,6 +52,8 @@ Both components are driven by the engine's `CameraControlSystem`, in editor Play
 | `Animation` (front row, right) | The bundled character looping the walking clip in place. |
 | `Fog` (front row, far right) | Eight orange `Post_*` pillars recede along the right edge of the floor. In Play, the overlay's **Cycle fog** button (top right) steps the scene fog through off, linear, exp, exp² and exp² with height fog. Models, the floor, the sky and particles fog alike. The sky fogs like geometry at the far plane, and height fog keeps the sky clear overhead. In the editor, set the same options on the scene's `EnvironmentComponent` (`renderFog`, `fogMode`, `fogDensity`, `fogStart`/`fogEnd`, `fogHeight`, `fogHeightFalloff`) (REN-09). |
 | `Nature` (far row, left) | Part 1 of the REN-29 area (TLG-17). `Pool`: a raised 10 x 6 m pool, 1.5 m deep (`WaterComponent`, `material = WaterMaterials.POOL`, calm-pool waves). Check that the water reflects the sky and nearby objects (IBL, SSR), refracts the pale pool floor (the area pad), and shows shore foam where it meets the walls and the three `StepIn_*` steps; three `StepOut_*` steps climb the west wall from outside. In Play the floating props drop in and float (PHY-16 buoyancy): `CrateLight`, `CrateMedium` and `CrateHeavy` (200, 500 and 850 kg/m³) bob and settle, the lighter riding higher; the red beach `Ball` (100 kg/m³) sits almost on top of the water; the `Log` (600 kg/m³, cylinder collider) floats on its side and rolls. The pool's waves are wind-driven: the overlay's **Cycle wind** button (top right, `EnvironmentComponent.windCycleButton = WindToggle`) steps the wind calm, breeze, storm (`WindCycle`), and the ripples and the bobbing grow with it (calm about 0.2x, storm 3x the breeze amplitude). In the editor, the same fields are on the scene's `EnvironmentComponent` (`windSpeed`, `windDirection`, gusts) and on `Pool`'s `WaterComponent`. Check the look on both the OpenGL and the Vulkan renderer (VK-08). Grass, trees and bushes come in part 2 (REN-29 task 13b). |
+| `Terrain` (far row, right of Nature) | TLG-23 (REN-36, REN-37, REN-43, PHY-26). `[Terrain] Hills`: an 8 x 8 m island mound up to 2.5 m high (`TerrainComponent`, `streaming = ON`, 2 x 2 chunks of 4 m), one biome (`Showcase hills`: grass on flat ground, rock on slopes over 30 degrees) with one scatter rule, `rocks`, using the engine's grey rock material (`engine:Materials/rock.skmat`): small grey rocks on the mound, in the editor and in Play. In Play the yellow `[Terrain] Ball` drops onto the mound and rolls off; it carries a `StreamingFocus`, so the heightfield collider (the physics ring) streams around it. Select the ball to try the `@Range` slider on `StreamingFocus.radiusScale` (ECS-29). |
+| `[Camera] FirstPerson` (on the Animation area) | ECS-21: a secondary 70 degree camera with a `FirstPersonCameraComponent` on `[Animation] Character` (not the default camera). Select it and edit `eyeHeight`, `forwardOffset` or `pitch`: the camera moves on the next frame, in the editor and in Play. |
 | `UI` (screen overlay) | In-game (non-ImGui) canvas: title and hint, top right **Cycle fog**, **Cycle wind** and under them the random seed and five dice rolls from the `showcase.dice` stream (filled in Play by `[UI] SeedController`, script `Assets/Scripts/ShowcaseSeed.kts`; same seed, same rolls on every Play: ECS-14), and under them `InputLabel`, which counts presses of the project action `showcase.ping` (P or gamepad Y; see *Project input actions* below), the area legend (Overview plus one focus button per area), and bottom-right a tinted panel, formatted text ("Formatted text: 42"), a button with solid hover/press backgrounds (GUI-07), a 60% progress bar and a draggable slider. No `!!key!!` text; the layout keeps its corners when the window is resized. In the Hierarchy the canvas `[UI] Canvas` is grouped by screen region (TLG-16): `Header` (title, hint), `LegendPanel` (its title and focus buttons are children of the panel), `Toolbar` (Cycle fog, Cycle wind, seed, input label), `WidgetPanel` (its widgets are children of the panel) and `MapCorner` (minimap, Map button); the full map's canvas `[UI] Map` has `Dim`, `Header`, `FullMap` and `MapClose`. |
 
 Overlay strings are `showcase.*` keys in the bundled `assets/Data/strings/game/showcase` table (EN and FR), which the editor merges too; projects' own `Assets/strings.properties` are not loaded by the engine yet.
@@ -74,7 +76,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 
 | Task | Feature | Coverage |
 |------|---------|----------|
-| ECS-29 | Inspector `@Range`, read-only rows, runtime state not saved | **Showcase** `Physics`: select `[Physics] Triangle mesh bank`; its `MeshCollider3D` shows the fixed `meshRef` as a greyed read-only row. `@Range` is only on `StreamingFocus` so far (Add Component on any object, drag `radiusScale`: 0.1 to 10 in 0.05 steps); it gets a scene demo with the Terrain area (TLG-23 item 3). Steps: `docs/testing/ECS-29.md`. |
+| ECS-29 | Inspector `@Range`, read-only rows, runtime state not saved | **Showcase** `Physics`: select `[Physics] Triangle mesh bank`; its `MeshCollider3D` shows the fixed `meshRef` as a greyed read-only row. `Terrain`: select `[Terrain] Ball` and drag `StreamingFocus.radiusScale` (0.1 to 10 in 0.05 steps). Steps: `docs/testing/ECS-29.md`. |
 | INP-11 | Project input actions | **Showcase** overlay `InputLabel` and `Assets/Data/input.actions.json` (section above). |
 | AST-48 | Input actions packed in exports | **Showcase**: export it and press P in the game (section above). |
 | EDT-115 | Default projects folder, Project Settings rows (FPS, splash, physics backend), backend applied on open | **Editor**: Editor Settings > General > *Default projects folder* is where the New Project wizard starts; Project Settings edits target FPS, splash and physics backend. To check the backend on the showcase: set Physics backend to Simple or Jolt, save, reopen, Play; the `Physics` and `Joints` areas run on that backend. Steps: `docs/testing/EDT-115.md`. |
@@ -90,9 +92,11 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | REN-25 | Editor grid | **Editor**: scene `GridLines` |
 | REN-26 | Ambient light setting, default `Sun` | **Showcase** `Shadows` (`Sun`), scene `EnvironmentComponent` |
 | REN-27 | Environment reflections | **Showcase** `Materials` (`Mirror`, gold spheres) |
-| REN-29 (part 1), REN-35, PHY-16, ECS-16, AUD-12, AUD-13 | Water, wind-driven waves, buoyancy, water ambience | **Showcase** `Nature` (pool, floating props, Cycle wind) |
+| REN-29 (part 1), REN-35, PHY-16, ECS-16, AUD-12, AUD-13, EDT-90 | Water, wind-driven waves (default wind: a 3 m/s breeze), buoyancy, water ambience | **Showcase** `Nature` (pool, floating props, Cycle wind) |
+| AUD-15 | Water audio fields on `WaterComponent` | **missing** until AUD-15 lands: it sets the pool's audio fields in `nature()` itself (TLG-23 item 1) |
 | REN-29 (part 2) | Grass, trees, bushes | **missing**: REN-29 task 13b |
-| REN-34, REN-36, REN-37, REN-42, REN-43, ECS-17, ECS-19, PHY-15, PHY-26, PHY-27, AST-36, AST-38 | Terrain, biomes, scatter (grey rocks), streaming, heightfield collider | **missing**: TLG-23 item 3 (Terrain area) |
+| REN-34, REN-36, REN-37, REN-42, REN-43, ECS-17, PHY-15, PHY-26 | Terrain, biomes, scatter (grey rocks), streaming, heightfield collider | **Showcase** `Terrain` (`Showcase_Terrain_StreamsRocksAndABallLandsOnTheMound`) |
+| ECS-19, PHY-27, AST-36, AST-38 | Prefab scatter entities, scatter colliders, `.skterrain` assets | **missing**: the showcase terrain is procedural with model scatter only; a later TLG slice |
 | REN-31 | Project shader overrides and hot reload | **Editor** |
 | REN-47 | Change a RenderComponent's model | **Editor**: select any showcase mesh, pick another model |
 | VK-01..VK-10 | Vulkan renderer parity | **Showcase**: export with the Vulkan backend; every area should match OpenGL (VK-08 water check in `Nature`) |
@@ -106,14 +110,14 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | ANI (clip playback) | Animation | **Showcase** `Animation` |
 | ANI-23, ANI-26 | Animator blend trees, published parameters | **missing** scene demo: the `MainScene` skater's animator uses them (rule 12); a Showcase blend-tree character is a later TLG slice |
 | ANI-13..ANI-22, ANI-24, ANI-25 | `.skanim`, Animation editor, curve editor, video to animation, Animator window | **Editor** |
-| ANI-19 | Clothing remap by bone name | **MainScene**: TLG-23 item 6 |
+| ANI-19 | Clothing remap by bone name | **missing**: ANI-19 is a pure remap function; `AppearanceSystem` does not show skinned items until GPL-24f, so there is nothing to see in a scene yet |
 | ANI-28, GPL-38 | Foot IK | **MainScene** skater |
 | GPL-04, GPL-20 | Prefab library | **Showcase** `Prefabs`, **MainScene** |
 | GPL-05, GPL-21, GPL-22, GPL-25, GPL-30, GPL-31, GPL-32 | Follow camera, control schemes, camera cycle, water bail | **MainScene** (rule 12) |
 | GPL-26 | Skater configs in project assets | **Editor** |
-| GPL-27 | Items, inventory, health, accessories | **MainScene**: TLG-23 item 5 (hat and glasses); a generic Showcase items area is **missing** (later TLG slice) |
+| GPL-27 | Items, inventory, health, accessories | **MainScene**: the `Skater` prefab wears the bundled hat and glasses (`EquipmentComponent`, shown in Play by `AppearanceSystem`; a project's `Assets/Items/` overrides them by id; `SkaterAccessoriesTest`). A generic Showcase items area is **missing** (later TLG slice) |
 | ECS-14 | Seeded RNG | **Showcase** UI (seed and dice) |
-| ECS-21 | First-person camera edits reach the Game Viewport | **MainScene** `FirstPersonCamera`; Showcase `[Camera] FirstPerson` is TLG-23 item 2 |
+| ECS-21 | First-person camera edits reach the Game Viewport | **Showcase** `[Camera] FirstPerson`; **MainScene** `FirstPersonCamera` |
 | INP-10 | Input contexts, scripts read actions | **Showcase** `InputLabel` script (`wasActionPressed`) |
 | GUI-07, GUI-12, GUI-14, GUI-15, GUI-17, GUI-20 | Widgets, pause menu, window/runtime settings, frame-rate option | **Showcase** UI widget panel; Esc menu in Play and in the exported game |
 | GUI-13 | Map view | **Showcase** minimap and full map |
@@ -128,7 +132,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 - **Area labels in 3D**: there is no world-space text, so areas are labelled by name and by the overlay legend buttons.
 - **CLI sample animation**: the headless CLI cannot load the character's skeleton, so in `skate sample` output the character stays in bind pose; the editor's template project animates.
 - **Post-processing toggles** have no dedicated area yet.
-- **Terrain, vegetation, OSM city, items, blend trees, scene queries**: see the **missing** lines above.
+- **Vegetation, OSM city, items, blend trees, scene queries, skinned clothing, terrain prefab scatter**: see the **missing** lines above.
 
 ## Marble Run (`MarbleRun`)
 

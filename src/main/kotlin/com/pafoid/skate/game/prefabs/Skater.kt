@@ -16,6 +16,7 @@ import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.game.player.SkateControllerConfig
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -71,7 +72,10 @@ class Skater(
             )
         )
         addComponent(InputStateComponent())
-        addComponent(GroundStateComponent.of(CharacterConfigs.load(CONFIG_PATH) { SkateControllerConfig() }.onFoot.ground))
+        // On-foot tuning lives in the components (GPL-40c); the character config is only the preset they start from.
+        val onFoot = CharacterConfigs.load(CONFIG_PATH) { SkateControllerConfig() }.onFoot
+        addComponent(GroundStateComponent.of(onFoot.ground))
+        addComponent(LocomotionComponent.of(onFoot))
         addComponent(playerController)
         addComponent(InventoryComponent())
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.

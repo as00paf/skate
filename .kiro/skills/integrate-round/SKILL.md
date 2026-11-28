@@ -30,7 +30,7 @@ Keep each PR small enough to test in one sitting: **aim for at most ~60 changed 
 6. **Merge.** Once the human has tested (or delegated the merge):
    - Check CI first: `gh pr checks <n>`. Wait for pending runs (`gh run watch <id>`); a failing CI is reported to the human, never ignored silently.
    - Merge with `gh pr merge <n> --merge`, then **verify** with `gh api repos/<owner>/<repo>/pulls/<n> -q .merged` that it returned `true`. `gh pr merge` can exit quietly without merging, e.g. while checks are pending.
-   - Only after a confirmed merge: `git pull --ff-only origin master`, then sync the agent branches. Syncing on an unmerged master hands agents a stale base. Afterwards bring every `agents/<domain>` branch up to date with `git merge master` (the lead can do it when the only conflict is `GameEngine.md`; otherwise ask the owning agent). Keep the integration worktree; the next round's `integrate.sh` switches it to the new branch.
+   - Only after a confirmed merge: `git pull --ff-only origin master`, refresh the shared code graph with `tools/herdr/graph.sh update` (run it in the background; ~2 min), then sync the agent branches. Syncing on an unmerged master hands agents a stale base. Afterwards bring every `agents/<domain>` branch up to date with `git merge master` (the lead can do it when the only conflict is `GameEngine.md`; otherwise ask the owning agent). Keep the integration worktree; the next round's `integrate.sh` switches it to the new branch.
 
 ## Discord DMs (two-way)
 
