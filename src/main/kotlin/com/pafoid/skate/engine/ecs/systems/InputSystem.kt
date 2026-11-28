@@ -23,7 +23,7 @@ import com.pafoid.skate.engine.input.UiNavigationActions
 /**
  * Device and action plumbing (INP-10): refreshes gamepads (hot-plug events), advances action edges, samples the
  * [history], publishes opt-in [ActionEvent]s and ticks rumble. It knows no game actions; gameplay code reads
- * [reader] (e.g. `CharacterInputSampler`).
+ * [reader] (e.g. `InputSampleSystem`, the writer of `InputStateComponent`).
  */
 class InputSystem(
     val inputProvider: InputProvider,
@@ -68,6 +68,11 @@ class InputSystem(
             projectActions.load(value.actionsPath)
         }
 
+    /** Reads the project actions again from [InputMappings.actionsPath] (e.g. after the project's files changed). */
+    fun reloadProjectActions() = projectActions.load(mappings.actionsPath)
+
+    private var wasPlaying = false
+
     private var eventActions: List<String> = emptyList()
     private var eventActionsRevision = -1
     private val eventDown = HashMap<String, Boolean>()
@@ -101,6 +106,10 @@ class InputSystem(
     /** Holds the project's "active at start" contexts exactly while the scene plays (editor Play or export). */
     private fun syncStartContexts() {
         val playing = scene.isRunning
+        // ECS-26: the mappings can arrive before the project folder or the exported pack can be read (the exported
+        // game opens the pack after applying them). Retry once per Play start while the last load found no file.
+        if (playing && !wasPlaying && projectActions.loadPending) reloadProjectActions()
+        wasPlaying = playing
         if (playing && !projectActions.holdsStartContexts) projectActions.pushStartContexts(contexts)
         else if (!playing && projectActions.holdsStartContexts) projectActions.popStartContexts(contexts)
     }
