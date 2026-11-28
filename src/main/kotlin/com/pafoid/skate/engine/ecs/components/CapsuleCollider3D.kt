@@ -7,9 +7,9 @@ import org.joml.Vector3f
 
 @Serializable
 data class CapsuleCollider3D(
-    var radius: Float = 0.5f,
-    var height: Float = 1.0f,
-    var axis: Int = 1, // 1 for Y-axis which is default in JBullet
+    @field:Range(min = 0.001, step = 0.01) var radius: Float = 0.5f,
+    @field:Range(min = 0.0, step = 0.01) var height: Float = 1.0f,
+    @field:Range(min = 0.0, max = 2.0, step = 1.0) var axis: Int = 1, // 0=X, 1=Y, 2=Z
     @Contextual override val offset: Vector3f = Vector3f()
 ) : Component(), Collider3D {
 

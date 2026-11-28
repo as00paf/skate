@@ -19,6 +19,7 @@ class InputGameAgnosticGuardTest {
         val extra = listOf(
             "engine/ecs/systems/InputSystem.kt",
             "engine/ecs/components/InputStateComponent.kt",
+            "engine/ecs/systems/InputSampleSystem.kt",
             "engine/events/InputEvents.kt",
         ).map { root.resolve(it) }
         extra.forEach { assertTrue(Files.exists(it), "Guarded input file moved or deleted, update the guard: $it") }

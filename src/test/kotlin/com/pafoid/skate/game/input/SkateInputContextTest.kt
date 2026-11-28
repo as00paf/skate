@@ -1,15 +1,14 @@
 package com.pafoid.skate.game.input
 
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
-import com.pafoid.skate.engine.ecs.systems.CameraManager
-import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.ActionQuery
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterInput
-import com.pafoid.skate.engine.gameplay.CharacterInputSampler
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ContextBlocking
@@ -29,7 +28,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * INP-10 step 5 on the real input path (action map, context stack, reader, character sampler) with a scripted
+ * INP-10 step 5 on the real input path (action map, context stack, reader, InputSampleSystem) with a scripted
  * keyboard: on the board the skate context takes Shift/Ctrl/Space over, on foot they are sprint/crouch/jump again,
  * and a ride plays the same states as before INP-10.
  */
@@ -61,19 +60,20 @@ class SkateInputContextTest {
         val raw = FakeRaw()
         val map = SkateActions.register(CharacterActions.register(UiNavigationActions.register(ActionMap())))
         val reader = ActionInputReader(raw, map)
-        val sampler = CharacterInputSampler(reader, contexts = reader.contexts, actionMap = map)
-        val actions = sampler.actionsFor(this)
-
-        // A first query is never a press (a key held at Play start), so read the actions once before the first frame.
-        init { reader.update(); sampler.sample(InputStateComponent()) }
+        val sampler = InputSampleSystem(reader, contexts = reader.contexts, actionMap = map)
         val state = InputStateComponent()
+        val scene = Scene("Level").also { it.children.add(GameObject("Skater").addComponent(state)); it.isRunning = true }
+        val actions = sampler.actionsFor(state)
         val behavior = SkateBehavior(config)
         var speed = 0f
+
+        // A first query is never a press (a key held at Play start), so read the actions once before the first frame.
+        init { sampler.init(scene); reader.update(); sampler.update(dt) }
 
         fun frame(vararg keys: Int): String {
             raw.keys.clear(); raw.keys += keys.toList()
             reader.update()
-            sampler.sample(state)
+            sampler.update(dt)
             val motion = behavior.update(characterInput(state, actions, speed), dt)
             speed = motion.horizontalVelocity?.length() ?: speed
             return motion.state
@@ -221,21 +221,19 @@ class SkateInputContextTest {
     }
 
     @Test
-    fun playerMotionSystem_ReleasesHeldContexts_OnSceneLoadAndWhenPlayStops() {
+    fun inputSampleSystem_ReleasesHeldContexts_OnSceneLoadAndWhenPlayStops() {
         SkateGameplay.register()
         val rig = Rig()
-        val system = PlayerMotionSystem(CameraManager(EventSystem()), rig.sampler)
-        val scene = Scene("Level")
         rig.frame(Keys.E)
         assertTrue(rig.skateActive)
 
-        system.init(scene)
+        rig.sampler.init(rig.scene)
         assertFalse(rig.skateActive, "a new scene starts with no character context")
 
         rig.frame()
         assertTrue(rig.skateActive)
-        scene.isRunning = false
-        system.update(dt)
+        rig.scene.isRunning = false
+        rig.sampler.update(dt)
         assertFalse(rig.skateActive, "Stop releases the rider's context")
     }
 }

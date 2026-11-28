@@ -34,12 +34,12 @@ import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
-import com.pafoid.skate.engine.gameplay.CharacterInputSampler
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
+import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.System
@@ -171,14 +171,22 @@ class Engine {
         val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
         val inputSystem = InputSystem(inputProvider, eventSystem)
         // Generic character preset and the game's presets (INP-10); registered before any project loads its binding
-        // profile. PlayerMotionSystem applies the presets again on scene load, for presets registered later.
+        // profile. InputSampleSystem applies the presets again on scene load, for presets registered later.
         CharacterActions.register(inputSystem.actionMap)
         ActionPresets.applyTo(inputSystem.actionMap)
+        // GPL-40b: the one writer of InputStateComponent, from the code and project (INP-11) actions.
+        val inputSampleSystem = InputSampleSystem(
+            inputSystem.reader,
+            contexts = inputSystem.contexts,
+            actionMap = inputSystem.actionMap,
+            projectContext = inputSystem.projectActions::context,
+        )
         val engineSystems = listOf(
             gameObjectManager, // Core
             TransformSystem(),
             cameraManager,
             inputSystem,
+            inputSampleSystem,
             // eventSystem: splashes on PHY-16's WaterEntered (AUD-01).
             AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem),
             EnvironmentSystem(),
@@ -201,10 +209,7 @@ class Engine {
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
             EngineWiring.connectWater(
-                PlayerMotionSystem(
-                    cameraManager,
-                    CharacterInputSampler(inputSystem.reader, contexts = inputSystem.contexts, actionMap = inputSystem.actionMap),
-                ),
+                PlayerMotionSystem(cameraManager, inputSampleSystem),
                 eventSystem,
             ),
             MountFollowSystem(),
