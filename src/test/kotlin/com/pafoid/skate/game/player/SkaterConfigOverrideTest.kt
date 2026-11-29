@@ -43,8 +43,8 @@ class SkaterConfigOverrideTest {
         project.deleteRecursively()
     }
 
-    private fun skaterConfig(): SkateControllerConfig =
-        (CharacterBehaviors.create(SkateBehavior.ID, Skater.CONFIG_PATH) as SkateBehavior).config
+    /** The preset the Skater prefab fills its components from. */
+    private fun skaterConfig(): SkateControllerConfig = skaterPreset()
 
     /** Edits the project copy of [reference] as the editor's config inspector does (one leaf, saved as JSON). */
     private fun editCopy(reference: String, path: String, value: JsonPrimitive): File {

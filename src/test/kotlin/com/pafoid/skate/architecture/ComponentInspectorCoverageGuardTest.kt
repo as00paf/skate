@@ -2,6 +2,7 @@ package com.pafoid.skate.architecture
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.game.player.SkateGameplay
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.modules.SerializersModuleCollector
 import org.joml.Vector2f
@@ -41,6 +42,8 @@ class ComponentInspectorCoverageGuardTest {
     }
 
     private fun registeredComponents(): List<KClass<out Component>> {
+        // The game's components (GPL-40e) join the module when the game registers them; do it here so the scan always sees them.
+        SkateGameplay.register()
         val found = ArrayList<KClass<out Component>>()
         Serializer().engineModule.dumpTo(object : SerializersModuleCollector {
             override fun <T : Any> contextual(kClass: KClass<T>, serializer: KSerializer<T>) {}

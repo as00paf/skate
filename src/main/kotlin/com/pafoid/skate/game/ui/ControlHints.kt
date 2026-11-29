@@ -2,7 +2,7 @@ package com.pafoid.skate.game.ui
 
 import com.pafoid.skate.engine.ui.GameOption
 import com.pafoid.skate.game.input.ControlScheme
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.SkateState
 
 /**
@@ -31,9 +31,9 @@ object ControlHints {
     )
 
     /** The situation of [rider], or null when there is nothing to hint (on foot, bailing). */
-    fun situation(rider: SkateBehavior): Situation? {
+    fun situation(rider: SkateCharacter): Situation? {
         if (!rider.mounted) return null
-        return when (rider.machine.current) {
+        return when (rider.current) {
             SkateState.IDLE, SkateState.PUSH, SkateState.RIDE -> Situation.ROLL
             SkateState.AIR -> Situation.AIR
             SkateState.GRIND -> Situation.GRIND

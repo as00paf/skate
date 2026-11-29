@@ -243,6 +243,29 @@ class MountAndRespawnSystemsTest {
     }
 
     @Test
+    fun RespawnSystem_ParticipantsSetTheWaitAndAreToldOfTheRespawn() {
+        val handle = FakeHandle(Vector3f(0f, 1f, 0f))
+        val controller = PlayerController(waterResponse = WaterResponse.BAIL, respawnDelay = 0.5f)
+        val player = GameObject("Rider").addComponent(Transform()).addComponent(body(handle)).addComponent(controller)
+        scene.addChild(player)
+        val bailed = mutableListOf<GameObject>()
+        val respawned = mutableListOf<GameObject>()
+        val game = object : com.pafoid.skate.engine.gameplay.RespawnParticipant {
+            override fun bail(character: GameObject): Float { bailed += character; return 1f }
+            override fun respawned(character: GameObject) { respawned += character }
+        }
+        val system = RespawnSystem().also { it.addParticipant(game); it.addParticipant(game); it.init(scene) }
+
+        system.update(dt)
+        system.onWaterEntered(WaterEntered(GameObject("Pool"), player))
+        assertEquals(listOf(player), bailed, "asked once, even when added twice")
+        assertEquals(1f, controller.respawnIn, 1e-6f, "the longer of the game's bail and the player's delay")
+
+        repeat(70) { system.update(dt) }
+        assertEquals(listOf(player), respawned)
+    }
+
+    @Test
     fun RespawnSystem_RunsBeforeThePlayersMove() {
         val system = RespawnSystem()
         assertTrue(PlayerMotionSystem::class in system.runsBefore)
