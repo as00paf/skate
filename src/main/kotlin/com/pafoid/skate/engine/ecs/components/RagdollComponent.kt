@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Matrix4f
 
 /**
  * Physics bones of a skinned character. Bones and joints are runtime objects: code may fill them with
@@ -26,8 +27,22 @@ data class RagdollComponent(
     /** Seconds of Play after which the ragdoll goes limp on its own; negative: only gameplay switches [state]. */
     var ragdollAfterSeconds: Float = -1f,
 ) : Component() {
-    /** A bone name resolved to its skeleton index once, so per-frame sync does no name searches. */
-    class BoneBinding(val name: String, val boneIndex: Int)
+    /**
+     * A bone name resolved to its skeleton index once, so per-frame sync does no name searches. [bodyFromBone] places
+     * the body in the bone's (unscaled) frame; [boneFromBody] is its inverse.
+     */
+    class BoneBinding(val name: String, val boneIndex: Int, val bodyFromBone: Matrix4f, val boneFromBody: Matrix4f)
+
+    /**
+     * Per bone with a body: the body's frame in the bone's unscaled frame, in metres (a capsule lies along its bone,
+     * so its centre is half-way to the next joint). Missing entries mean identity: the body sits on the bone.
+     */
+    @Transient
+    val bodyOffsets: MutableMap<String, Matrix4f> = mutableMapOf()
+
+    /** Bindings by bone index (null for bones without a body), rebuilt with [bindings]. */
+    @Transient
+    internal var bindingByBone: Array<BoneBinding?> = emptyArray()
 
     @Transient
     internal var bindings: Array<BoneBinding> = emptyArray()

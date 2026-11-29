@@ -452,8 +452,6 @@ class PhysicsSystem(
     private fun buildRagdoll(go: GameObject, ragdoll: RagdollComponent): Boolean {
         if (ragdoll.boneBodies.isEmpty()) {
             val skeletonComponent = go.getComponent<SkeletonComponent>() ?: return false
-            val pose = skeletonComponent.pose
-            if (!RagdollBuilder.buildInto(physics3d, pose.skeleton, ragdoll, ragdoll.totalMass)) return false
             // Ragdolls are top-level, so the local TRS is the world matrix (worldMatrix may not be computed yet)
             val world = Matrix4f()
             go.getComponent<Transform>()?.let { t ->
@@ -463,7 +461,8 @@ class PhysicsSystem(
                     .rotate(t.rotation.z.toRadiansF(), 0f, 0f, 1f)
                     .scale(t.scale)
             }
-            RagdollBuilder.placeAtPose(ragdoll, pose.skeleton, pose.globalTransforms, world)
+            // Laid out from the bind pose: the pose's globals are not computed until animation runs
+            if (!RagdollBuilder.buildInto(physics3d, skeletonComponent.pose.skeleton, ragdoll, ragdoll.totalMass, world)) return false
         }
         ragdoll.bonesBuilt = true
         return true
