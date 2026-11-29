@@ -39,9 +39,9 @@ class ExportSettingsTest {
         return p
     }
 
-    private fun exporter(stale: Boolean = false): ProjectExporter {
+    private fun exporter(stale: Boolean = false, launcher: LauncherBuilder = TestLaunchers.fakeExe()): ProjectExporter {
         val jar = File(dir, "fake-game.jar").also { it.writeText("jar") }
-        return ProjectExporter(mockk<LoggerService>(relaxed = true)) { GameJarSearch(jar, emptyList(), stale = stale) }
+        return ProjectExporter(mockk<LoggerService>(relaxed = true), launcherBuilder = launcher) { GameJarSearch(jar, emptyList(), stale = stale) }
     }
 
     private fun packedPaths(): List<String> {
@@ -163,13 +163,13 @@ class ExportSettingsTest {
     @Test
     fun Export_ReleaseAndDebugLaunchersAndReport() {
         val p = project()
-        assertTrue(exporter().export(p, ExportOptions(mode = BuildMode.DEBUG)).success)
+        assertTrue(exporter(launcher = TestLaunchers.unavailable).export(p, ExportOptions(mode = BuildMode.DEBUG)).success)
         val debug = File(builds, ProjectExporter.LAUNCHER).readText()
         assertTrue("java -Dskate.debug=true -jar skate-game.jar" in debug, debug)
         assertTrue("if errorlevel 1 pause" in debug)
         assertTrue(File(builds, AssetsPacker.REPORT_FILE).isFile, "debug keeps the atlas report")
 
-        assertTrue(exporter().export(p, ExportOptions(mode = BuildMode.RELEASE)).success)
+        assertTrue(exporter(launcher = TestLaunchers.unavailable).export(p, ExportOptions(mode = BuildMode.RELEASE)).success)
         val release = File(builds, ProjectExporter.LAUNCHER).readText()
         assertEquals("@ECHO OFF\r\ncd /d \"%~dp0\"\r\njava -jar skate-game.jar\r\n", release)
         assertFalse(File(builds, AssetsPacker.REPORT_FILE).exists(), "release lists no packed paths, even after a debug build")
