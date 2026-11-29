@@ -170,7 +170,7 @@ class PrefabsTab(
     private fun thumbnailTexId(entry: PrefabEntry, surface: MaterialType?): Int? {
         val key = PrefabThumbnailMaterial.cacheKey(entry, surface)
         val model = modelTickets.getOrPut(entry.modelPath) { assetsManager.requestModel(entry.modelPath) }
-        val texturePath = surface?.let { PrefabThumbnailMaterial.texturePath(it, assetsManager.paths.projectRoot) }
+        val texturePath = surface?.let { PrefabThumbnailMaterial.texturePath(it, assetsManager.paths.engineDefaults) }
         val texture = texturePath?.let { path -> textureTickets.getOrPut(path) { assetsManager.requestTexture(path) } }
         return thumbnails.get(
             key,

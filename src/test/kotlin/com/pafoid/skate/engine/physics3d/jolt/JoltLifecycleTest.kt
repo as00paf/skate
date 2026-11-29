@@ -84,15 +84,16 @@ class JoltLifecycleTest {
             if (n == 9) threadsAfterWarmup = threads.threadCount
         }
         // The native allocator gives memory back to the OS irregularly, so single samples swing by hundreds of MB
-        // between worlds. Compare peaks instead: a world holds a 16 MB temp allocator and a thread pool, so a leak
-        // raises the peak of worlds 40-49 above that of worlds 10-19 by at least 30 * 16 MB = 480 MB.
+        // between worlds (and peaks too: worlds 10-19 can all land low). Compare floors instead: leaked memory is never
+        // given back, and a world holds a 16 MB temp allocator and a thread pool, so a leak raises the lowest sample of
+        // worlds 40-49 above that of worlds 10-19 by at least 30 * 16 MB = 480 MB (QA-24).
         val mb = 1024 * 1024
-        val earlyPeak = nativeAfterWorld.copyOfRange(10, 20).max()
-        val latePeak = nativeAfterWorld.copyOfRange(40, 50).max()
-        val growthMb = (latePeak - earlyPeak) / mb
+        val earlyFloor = nativeAfterWorld.copyOfRange(10, 20).min()
+        val lateFloor = nativeAfterWorld.copyOfRange(40, 50).min()
+        val growthMb = (lateFloor - earlyFloor) / mb
         assertTrue(
             growthMb < 128,
-            "native (non-JVM) memory peak grew by $growthMb MB from worlds 10-19 to 40-49: " +
+            "native (non-JVM) memory floor grew by $growthMb MB from worlds 10-19 to 40-49: " +
                 nativeAfterWorld.joinToString { "${it / mb}" },
         )
         assertTrue(threads.threadCount - threadsAfterWarmup < 8, "threads grew from $threadsAfterWarmup to ${threads.threadCount}")

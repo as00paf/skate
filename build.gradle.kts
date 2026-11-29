@@ -124,22 +124,67 @@ tasks.processResources {
     from("assets/Animations") { include("*.controller.json"); into("configs") }
 }
 
-tasks.test {
-    useJUnitPlatform()
-    maxHeapSize = "2G"
-    testLogging {
-        events("passed", "skipped", "failed")
-        showStandardStreams = true
+// QA-24: coverage is opt-in. The jacoco agent (it instruments every class a test loads) runs only when the build asks
+// for a jacoco task (CI: `test testGpu jacocoTestReport`) or with -Pskate.coverage.
+val coverageRequested = providers.gradleProperty("skate.coverage").isPresent ||
+    gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("jacoco") }
+
+// QA-24: imgui-java extracts its DLL to one shared temp folder on first use, so parallel test forks raced on the file
+// ("being used by another process"). Tests load it from this folder instead, unpacked once per build.
+val testImguiNatives = tasks.register<Sync>("testImguiNatives") {
+    from(configurations.testRuntimeClasspath.map { cp ->
+        cp.filter { it.name.startsWith("imgui-java-natives-") }.map { zipTree(it) }
+    }) {
+        include("io/imgui/java/native-bin/*")
+        eachFile { path = name }
+        includeEmptyDirs = false
     }
-    finalizedBy(tasks.jacocoTestReport)
+    into(layout.buildDirectory.dir("natives/imgui"))
 }
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2G"
+    dependsOn(testImguiNatives)
+    val imguiNatives = testImguiNatives.map { it.destinationDir.absolutePath }
+    jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dimgui.library.path=${imguiNatives.get()}") }
+    // Failures only, with their stack traces; passed tests and test output stay in build/reports and test-results
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = false
+    }
+    extensions.configure<JacocoTaskExtension> { isEnabled = coverageRequested }
+}
+
+// QA-24: unit tests run in parallel forks; a fork is replaced after forkEvery classes so long-lived static state and
+// heap growth from earlier tests cannot starve a late test (ProjectCreatorTest ran out of heap in the single fork).
+tasks.test {
+    useJUnitPlatform { excludeTags("gpu") }
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+    forkEvery = 100
+}
+
+// Tests tagged gpu (@GpuTest: a real OpenGL/Vulkan context) run alone in one fork, after the unit tests. On CI they are
+// disabled by @GpuTest (no GPU) but the task still runs.
+val testGpu = tasks.register<Test>("testGpu") {
+    description = "Runs the tests tagged gpu (OpenGL/Vulkan context) serially."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform { includeTags("gpu") }
+    maxParallelForks = 1
+    shouldRunAfter(tasks.test)
+}
+tasks.check { dependsOn(testGpu) }
 
 jacoco {
     toolVersion = "0.8.12"
 }
 
 tasks.jacocoTestReport {
-    executionData(tasks.test.get())
+    // Both test tasks; a task that did not run (or was skipped on CI) leaves no .exec and is left out
+    executionData.setFrom(layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } })
+    mustRunAfter(tasks.test, testGpu)
     reports {
         xml.required.set(true)
         html.required.set(true)
@@ -157,7 +202,7 @@ allprojects {
     }
 }
 
-tasks.withType<Test> {
+tasks.withType<Test>().configureEach {
     // TLG-10 end-to-end check (tools/scripts/verify-game-jar.sh): token of the probe class built into the game jar
     providers.gradleProperty("skate.gameJarToken").orNull?.let { systemProperty("skate.gameJarToken", it) }
     // QA-17: CDS off, else the JVM warns once mockk's agent appends to the boot classpath
