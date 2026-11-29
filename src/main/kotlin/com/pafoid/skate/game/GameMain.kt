@@ -201,6 +201,10 @@ fun loadProjectAndIcon(binFile: ByteArray, atlas: Atlas, offset: Int): Pair<Proj
  * When a setting is null, the project's value (or engine default) is kept.
  */
 private fun applyGameGraphicsSettings(gameSettings: GameSettings, project: Project?) {
+    // GUI-19: terrain streaming rings (and the loading screen's prefetch) follow the player's quality, else the project's.
+    com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings.applyQuality(
+        gameSettings.graphicsQuality ?: project?.graphicsQuality?.name
+    )
     // Project defaults (only when no game.settings.json override exists)
     if (gameSettings.graphicsQuality == null && project != null) {
         val quality = com.pafoid.skate.editor.settings.GraphicsQuality.valueOf(project.graphicsQuality.name)
