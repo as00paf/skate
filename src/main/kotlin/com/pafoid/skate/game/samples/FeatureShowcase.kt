@@ -52,6 +52,7 @@ import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
@@ -191,6 +192,13 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
 
         /** PHY-38: a breakable crate whose inspector shows every DestructibleComponent field. */
         const val DESTRUCTIBLE = "[Physics] Destructible"
+
+        /**
+         * PHY-43: a walking character with a scene `RagdollComponent`. Its bones are built from the skeleton when Play
+         * starts (nothing in code fills them) and it goes limp after [RAGDOLL_AFTER_SECONDS].
+         */
+        const val RAGDOLL = "[Physics] Ragdoll"
+        const val RAGDOLL_AFTER_SECONDS = 2f
 
         /**
          * TLG-23 (REN-36, REN-37, REN-43, PHY-26): a small streamed terrain, an island mound [TERRAIN_SIZE] m wide and
@@ -563,6 +571,8 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
             .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = 50f, impactThreshold = 100f,
                 maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood")))
+        add(prefabs.spawnAnimatedCharacter(RAGDOLL, at("physics", 4f, 0f, -1.5f), EngineDefaults.Animations.WALKING)
+            .addComponent(RagdollComponent(ragdollAfterSeconds = RAGDOLL_AFTER_SECONDS)))
         colliderKinds()
     }
 

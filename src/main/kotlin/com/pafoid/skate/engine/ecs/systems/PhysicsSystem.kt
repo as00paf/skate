@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.physics3d.RagdollBuilder
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.physics3d.RaycastVehicleSolver
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -38,6 +40,8 @@ import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.toDegreesF
+import com.pafoid.skate.engine.utils.toRadiansF
+import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.Collections
@@ -403,7 +407,7 @@ class PhysicsSystem(
         if (stateList.size != liveCount) removeStaleBodies(stamp)
 
         syncJoints()
-        syncRagdolls()
+        syncRagdolls(fixedDt)
         publishCollisionMeshFailures()
     }
 
@@ -418,20 +422,51 @@ class PhysicsSystem(
     }
 
     /**
-     * Ragdoll bones are created by the backend ([RagdollBuilder][com.pafoid.skate.engine.physics3d.RagdollBuilder]);
-     * here their joints join the world once, bones follow the ragdoll state, and everything leaves with the component.
+     * Ragdoll bones come from code ([RagdollBuilder][com.pafoid.skate.engine.physics3d.RagdollBuilder]) or, for an empty
+     * component (placed in a scene or loaded from a saved one), are built here once the object's skeleton exists (PHY-43).
+     * Joints join the world with the bones, bones follow the ragdoll state, and everything leaves with the component.
      */
-    private fun syncRagdolls() {
+    private fun syncRagdolls(fixedDt: Float) {
         var live = 0
         ragdolls.forEach { go ->
             val ragdoll = go.getComponent<RagdollComponent>() ?: return@forEach
+            if (!ragdoll.bonesBuilt && !buildRagdoll(go, ragdoll)) return@forEach
             live++
-            if (activeRagdolls.add(ragdoll)) ragdoll.joints.forEach { physics3d.addConstraint(it) }
+            if (activeRagdolls.add(ragdoll)) {
+                ragdoll.joints.forEach { physics3d.addConstraint(it) }
+                ragdoll.playTime = 0f
+            }
+            ragdoll.playTime += fixedDt
+            val after = ragdoll.ragdollAfterSeconds
+            if (after >= 0f && ragdoll.state == RagdollState.ANIMATED && ragdoll.playTime >= after && ragdoll.playTime - fixedDt < after) {
+                ragdoll.state = RagdollState.RAGDOLL
+            }
             if (ragdoll.state == RagdollState.RAGDOLL) {
                 ragdoll.boneBodies.values.forEach { if (it.isKinematic) it.isKinematic = false }
             }
         }
         if (live != activeRagdolls.size) removeStaleRagdolls()
+    }
+
+    /** Marks code-built bones as built, or builds them from the object's skeleton; false while there is no skeleton yet. */
+    private fun buildRagdoll(go: GameObject, ragdoll: RagdollComponent): Boolean {
+        if (ragdoll.boneBodies.isEmpty()) {
+            val skeletonComponent = go.getComponent<SkeletonComponent>() ?: return false
+            val pose = skeletonComponent.pose
+            if (!RagdollBuilder.buildInto(physics3d, pose.skeleton, ragdoll, ragdoll.totalMass)) return false
+            // Ragdolls are top-level, so the local TRS is the world matrix (worldMatrix may not be computed yet)
+            val world = Matrix4f()
+            go.getComponent<Transform>()?.let { t ->
+                world.translate(t.translation)
+                    .rotate(t.rotation.x.toRadiansF(), 1f, 0f, 0f)
+                    .rotate(t.rotation.y.toRadiansF(), 0f, 1f, 0f)
+                    .rotate(t.rotation.z.toRadiansF(), 0f, 0f, 1f)
+                    .scale(t.scale)
+            }
+            RagdollBuilder.placeAtPose(ragdoll, pose.skeleton, pose.globalTransforms, world)
+        }
+        ragdoll.bonesBuilt = true
+        return true
     }
 
     private fun removeStaleRagdolls() {
