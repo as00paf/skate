@@ -24,6 +24,8 @@ class ProjectManagerCreateTest {
     @AfterEach
     fun cleanup() {
         runCatching { dir.deleteRecursively() }
+        // Opening a project sets the factory's process-wide physics backend (round 44 leak)
+        com.pafoid.skate.engine.physics3d.Physics3DFactory.defaultBackend = com.pafoid.skate.engine.physics3d.PhysicsBackend.BULLET
     }
 
     @Test

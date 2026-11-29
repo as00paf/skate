@@ -21,7 +21,13 @@ class PlayerController(
     @AssetRef(AssetFolder.DATA) var configPath: String = "",
     /** What entering water does to this player (GPL-32): nothing, or bail then respawn. */
     var waterResponse: WaterResponse = WaterResponse.NONE,
+    /** Minimum seconds between a water bail and the respawn (a game behavior's own bail may last longer). */
+    @Range(min = 0.0) var respawnDelay: Float = 0f,
 ) : Component() {
+
+    /** Seconds left before a pending respawn (NaN: none); counted down by `RespawnSystem` (GPL-40d). */
+    @Transient
+    var respawnIn: Float = Float.NaN
 
     /** Foot IK tuning and the latest per-leg ground targets (written by `GroundProbeSystem` after each probe). */
     @Transient
@@ -52,6 +58,10 @@ class PlayerController(
             }
             return cached
         }
+
+    override fun reset() {
+        respawnIn = Float.NaN
+    }
 
     /** Drops the cached behavior so the config file is re-read on next use (hot reload, editor edits). */
     fun reloadConfig() {

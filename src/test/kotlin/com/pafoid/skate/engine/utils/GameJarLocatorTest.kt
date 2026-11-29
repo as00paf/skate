@@ -107,7 +107,7 @@ class GameJarLocatorTest {
         val project = Project(name = "Game", projectPath = projectFile.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath))
         val search = locator(jar("install/skate.jar"), configured = File(dir, "nowhere").path)::locate
 
-        val result = ProjectExporter(mockk<LoggerService>(relaxed = true), File(dir, "no-strings"), search).export(project)
+        val result = ProjectExporter(mockk<LoggerService>(relaxed = true), File(dir, "no-strings"), launcherBuilder = TestLaunchers.fakeExe(), gameJarSearch = search).export(project)
 
         assertEquals(ExportFailure.GAME_JAR_MISSING, result.failure)
         assertEquals(ExportDetail.GAME_JAR_NOT_BUILT, result.detail)
