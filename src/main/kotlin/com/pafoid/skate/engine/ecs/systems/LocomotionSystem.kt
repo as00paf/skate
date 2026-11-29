@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.LocomotionStep
@@ -14,8 +15,9 @@ import kotlin.reflect.KClass
 /**
  * On-foot movement (GPL-40c): for every player without a game behavior, steps its [LocomotionComponent] from its
  * [InputStateComponent] and ground, writes the result as its `MotionIntent` (applied by [CharacterMotionSystem]) and
- * requests the state's animation clip. Players with a behavior are driven by [PlayerMotionSystem]; a behavior that
- * walks (`WalksWithLocomotion`) uses the same rules on the same component.
+ * requests the state's animation clip. Players with a behavior are driven by [PlayerMotionSystem]; a player whose
+ * `MotionIntent` a game system already wrote this frame (the skater's `SkateStateSystem`, which walks with the same
+ * [LocomotionStep] on the same component while off the board) is skipped.
  */
 class LocomotionSystem(
     private val cameraManager: CameraManager,
@@ -35,6 +37,8 @@ class LocomotionSystem(
         walkers.forEach { go ->
             val controller = go.getComponent<PlayerController>() ?: return@forEach
             if (!controller.enabled || controller.behavior != null) return@forEach
+            // A game system already decided this character's motion this frame (the skater, GPL-40e).
+            if (go.getComponent<MotionIntent>()?.pending == true) return@forEach
             val locomotion = go.getComponent<LocomotionComponent>()?.takeIf { it.enabled } ?: return@forEach
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
             val input = go.getComponent<InputStateComponent>() ?: return@forEach

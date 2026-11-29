@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -10,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.RespawnParticipant
 import com.pafoid.skate.engine.gameplay.WaterRespawns
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
@@ -18,9 +20,9 @@ import kotlin.reflect.KClass
 
 /**
  * Water bails and respawns of players (GPL-32, GPL-40d). On PHY-16's [WaterEntered], a player whose
- * [PlayerController.waterResponse] is `BAIL` bails (its game behavior, if any, falls) and counts
+ * [PlayerController.waterResponse] is `BAIL` bails (its game state falls, through each [RespawnParticipant]) and counts
  * [PlayerController.respawnIn] down; then the body moves to the first object tagged [PrefabsGenerator.SPAWN_POINT_TAG]
- * (its position and heading), or to where the player was when Play started, stops, and the on-foot and behavior
+ * (its position and heading), or to where the player was when Play started, stops, and the on-foot and game
  * state reset. A ridden mount follows when [MountSystem] syncs it. Runs before the player's movement of the frame.
  */
 class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
@@ -32,6 +34,12 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
     /** Where each player was when Play started: the respawn point when the scene has no spawn point. */
     private val startPoses = java.util.WeakHashMap<PlayerController, Pose>()
     private var events: EventSystem? = null
+    private val participants = java.util.concurrent.CopyOnWriteArrayList<RespawnParticipant>()
+
+    /** Adds a game system that bails and resets its characters with the respawns (GPL-40e). Adding it again does nothing. */
+    fun addParticipant(participant: RespawnParticipant) {
+        participants.addIfAbsent(participant)
+    }
 
     private class Pose(val position: Vector3f, val rotation: Quaternionf)
 
@@ -48,8 +56,11 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
     /** Starts [event]'s player's bail when its policy asks for one; the respawn happens in [update]. */
     fun onWaterEntered(event: WaterEntered) {
         if (!scene.isRunning) return
-        val controller = event.body.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return
-        WaterRespawns.enter(controller) { controller.behavior?.bail() ?: 0f }
+        val character = event.body
+        val controller = character.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return
+        WaterRespawns.enter(controller) {
+            participants.fold(controller.behavior?.bail() ?: 0f) { wait, p -> maxOf(wait, p.bail(character)) }
+        }
     }
 
     override fun init(scene: Scene) {
@@ -64,11 +75,11 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
             val controller = go.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
             if (body.rawBody != null) startPoses.getOrPut(controller) { Pose(body.getWorldPosition(), body.getRotation()) }
-            if (WaterRespawns.tick(controller, dt)) respawn(controller, go.getComponent<LocomotionComponent>(), body)
+            if (WaterRespawns.tick(controller, dt)) respawn(go, controller, go.getComponent<LocomotionComponent>(), body)
         }
     }
 
-    private fun respawn(controller: PlayerController, locomotion: LocomotionComponent?, body: RigidBody3D) {
+    private fun respawn(go: GameObject, controller: PlayerController, locomotion: LocomotionComponent?, body: RigidBody3D) {
         val spawn = scene.findFirstByTag(PrefabsGenerator.SPAWN_POINT_TAG)?.getComponent<Transform>()
         val start = startPoses[controller]
         val position = spawn?.worldMatrix?.getTranslation(Vector3f()) ?: start?.position ?: return
@@ -80,5 +91,6 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
         body.angularVelocity = Vector3f()
         locomotion?.reset()
         controller.behavior?.respawn()
+        participants.forEach { it.respawned(go) }
     }
 }

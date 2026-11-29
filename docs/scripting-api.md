@@ -8,7 +8,7 @@ The editor's completion popup (EDT-26) shows these entries, generated from `Comp
 | `ctx.entity` (`id`, `name`, `transform.position/rotation/scale`, `getComponent`, `hasComponent`) | The entity the script is attached to |
 | `ctx.scene.find(name)` / `findAll(name)` | Look up other entities |
 | `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`; Lua/TS default to `0, "consume"`) and returns a handle for `popContext`. The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). |
-| `ctx.physics` (`gravity`, `raycast`) | Physics queries |
+| `ctx.physics` (`gravity`, `raycast`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
 | `ctx.events` (`on`, `emit`) | Custom string-keyed events |
 | `ctx.time` (`deltaTime`, `fixedDeltaTime`, `elapsed`) | Timing |
 | `ctx.log` (`info`, `warn`, `error`) | Writes to the console Engine tab |
@@ -36,3 +36,5 @@ function onUpdate(ctx, dt) ctx.entity.transform.position.x = ctx.entity.transfor
 ```
 
 Components: Kotlin `ctx.entity.getComponent<ScriptRigidBody>()`; TypeScript/Lua `ctx.entity.getComponent("RigidBody")`.
+
+Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right) and `brake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. Example: the Feature Showcase's `ShowcaseVehicle.kts`.

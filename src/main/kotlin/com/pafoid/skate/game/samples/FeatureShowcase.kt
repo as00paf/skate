@@ -52,11 +52,13 @@ import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
@@ -64,6 +66,7 @@ import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -193,6 +196,13 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         const val DESTRUCTIBLE = "[Physics] Destructible"
 
         /**
+         * PHY-43: a walking character with a scene `RagdollComponent`. Its bones are built from the skeleton when Play
+         * starts (nothing in code fills them) and it goes limp after [RAGDOLL_AFTER_SECONDS].
+         */
+        const val RAGDOLL = "[Physics] Ragdoll"
+        const val RAGDOLL_AFTER_SECONDS = 2f
+
+        /**
          * TLG-23 (REN-36, REN-37, REN-43, PHY-26): a small streamed terrain, an island mound [TERRAIN_SIZE] m wide and
          * up to [TERRAIN_HEIGHT] m high in 4 m chunks, with one biome whose rock scatter rule uses the engine's grey
          * rock material. [TERRAIN_BALL] carries a [StreamingFocus] so the physics ring (the heightfield collider)
@@ -312,6 +322,29 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         private const val GAMEPAD_Y = 3
         private const val KEY_P = 80
 
+        /**
+         * SCR-12: the script that drives `[Vehicle] Car` from the project actions below and runs an overlap query ahead of
+         * it; a `[Vehicle] Barrier` inside that box turns red and, with the script's `assist` parameter on, the car brakes.
+         */
+        const val VEHICLE_SCRIPT = "ShowcaseVehicle.kts"
+        const val VEHICLE_CAR = "[Vehicle] Car"
+        const val VEHICLE_BARRIER_FRONT = "[Vehicle] Barrier Front"
+        const val VEHICLE_BARRIER_BACK = "[Vehicle] Barrier Back"
+        /** Half the toy car's length (chassis Z) and half a barrier's depth, in metres. */
+        const val VEHICLE_HALF_LENGTH = 0.8f
+        const val VEHICLE_BARRIER_HALF_DEPTH = 0.2f
+        /** In the Vehicle area: the car starts at z = [VEHICLE_START_Z], the barriers stand at z = ±[VEHICLE_BARRIER_Z]. */
+        const val VEHICLE_START_Z = -1.5f
+        const val VEHICLE_BARRIER_Z = 4.5f
+        const val DRIVE_ACTION = "showcase.drive"
+        const val STEER_ACTION = "showcase.steer"
+        const val BRAKE_ACTION = "showcase.brake"
+        private const val KEY_B = 66
+        private const val KEY_I = 73
+        private const val KEY_J = 74
+        private const val KEY_K = 75
+        private const val KEY_L = 76
+
         /** The showcase project's own input actions (INP-11): [PING_ACTION] on P and gamepad Y, in `gameplay`. */
         fun inputActions(): ProjectActionSet = ProjectActionSet(
             actions = listOf(
@@ -321,13 +354,23 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
                     category = "Showcase",
                     defaults = listOf(ActionBinding.Key(KEY_P), ActionBinding.GamepadButton(GAMEPAD_Y)),
                 ),
+                // SCR-12: keyboard only, so they never clash with the character's stick bindings.
+                ProjectAction(
+                    id = DRIVE_ACTION, name = "Drive", category = "Showcase", kind = ActionKind.AXIS,
+                    defaults = listOf(ActionBinding.Key(KEY_I), ActionBinding.Key(KEY_K, -1f)),
+                ),
+                ProjectAction(
+                    id = STEER_ACTION, name = "Steer", category = "Showcase", kind = ActionKind.AXIS,
+                    defaults = listOf(ActionBinding.Key(KEY_L), ActionBinding.Key(KEY_J, -1f)),
+                ),
+                ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_B))),
             ),
         )
 
         /** Writes the showcase's scripts into [assetsDir]`/Scripts`. */
         fun writeScripts(assetsDir: File) {
             val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-            listOf(SEED_SCRIPT, INPUT_SCRIPT).forEach { name ->
+            listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT).forEach { name ->
                 val resource = "/samples/showcase/$name"
                 val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
                 source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
@@ -563,6 +606,8 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
             .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = 50f, impactThreshold = 100f,
                 maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood")))
+        add(prefabs.spawnAnimatedCharacter(RAGDOLL, at("physics", 4f, 0f, -1.5f), EngineDefaults.Animations.WALKING)
+            .addComponent(RagdollComponent(ragdollAfterSeconds = RAGDOLL_AFTER_SECONDS)))
         colliderKinds()
     }
 
@@ -612,12 +657,38 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
     }
 
     private fun vehicle() {
-        // Raycast vehicle (PHY-09) with the default 4-wheel layout: it drops and settles on its suspension rays.
-        add(mesh("[Vehicle] Car", EngineDefaults.Models.CUBE, at("vehicle", 0f, 1.5f, 0f), Vector3f(0.9f, 0.3f, 1.8f),
-            Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
-            .addComponent(RigidBody3D(800f)).addComponent(BoxCollider3D(Vector3f(1f)))
-            .addComponent(VehicleComponent()))
+        // Raycast vehicle (PHY-09) tuned as a toy car: 0.9 x 1.6 m, 120 kg, short wheelbase so it turns tightly at low
+        // speed. It starts 5 m behind the front barrier and 2 m in front of the back one, so the overlap box of
+        // ShowcaseVehicle.kts (SCR-12, I/K drive, J/L steer, B brake) touches neither at rest.
+        val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 0.8f, VEHICLE_START_Z),
+            Vector3f(0.45f, 0.15f, VEHICLE_HALF_LENGTH), Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
+            .addComponent(RigidBody3D(120f)).addComponent(BoxCollider3D(Vector3f(1f)))
+            .addComponent(toyCar())
+        if (assets.isNotBlank()) car.addComponent(ScriptComponent(assets + "Scripts/" + VEHICLE_SCRIPT))
+        add(car)
+        val barrier = Vector4f(0.95f, 0.8f, 0.2f, 1f)
+        val half = Vector3f(2.5f, 0.5f, VEHICLE_BARRIER_HALF_DEPTH)
+        add(staticBox(VEHICLE_BARRIER_FRONT, at("vehicle", 0f, 0.5f, VEHICLE_BARRIER_Z), half, barrier))
+        add(staticBox(VEHICLE_BARRIER_BACK, at("vehicle", 0f, 0.5f, -VEHICLE_BARRIER_Z), half, barrier))
     }
+
+    /** Wheels at the chassis corners; springs sized for 120 kg (about 5 cm of sag), enough engine for 6 m/s². */
+    private fun toyCar() = VehicleComponent(
+        wheels = mutableListOf(
+            WheelConfig(Vector3f(-0.4f, -0.1f, 0.55f), radius = 0.2f, steerable = true),
+            WheelConfig(Vector3f(0.4f, -0.1f, 0.55f), radius = 0.2f, steerable = true),
+            WheelConfig(Vector3f(-0.4f, -0.1f, -0.55f), radius = 0.2f, driven = true),
+            WheelConfig(Vector3f(0.4f, -0.1f, -0.55f), radius = 0.2f, driven = true),
+        ),
+        suspensionRestLength = 0.25f,
+        springStiffness = 6000f,
+        springDamping = 700f,
+        maxSuspensionForce = 5000f,
+        maxEngineForce = 900f,
+        maxBrakeForce = 1500f,
+        maxSteerAngle = 0.6f,
+        tyreFriction = 1.2f,
+    )
 
     private fun audio() {
         // The bundled MP3 (AUD-10) as a positional source: streamed (music bus) and downmixed to mono so it pans; it gets

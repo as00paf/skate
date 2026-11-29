@@ -336,3 +336,52 @@ Slice b landed as `engine/ecs/systems/InputSampleSystem.kt` (the §11.2 name; §
 - **`PlayerMotionSystem`** is down to the behavior adapter and foot IK (foot IK moves in GPL-40g).
 - **Skater prefab:** gets `config.mountRider()` (camera framing on). No saved scene or prefab in the repo holds a
   `PlayerController`, so nothing else is regenerated; the schema bump stays in GPL-40h.
+
+## 15. GPL-40e as built
+
+- **Components (game, `game/player/`).** `SkateStateComponent`: the riding tuning as editable nested sections (`input`,
+  `push`, `ride`, `air`, `grind`, `manual`, `bail`, `tricks`, `spotCamera`, `prediction`; their fields are now `var`) plus
+  `preferredStance`, `skeletonConfig`, `animations`, `blendTimes`; `@Transient` the old `SkateContext` (state,
+  stateTime, previousState, speed, air time, fall speed, trick, fakie, spin, manual balance...) and this frame's
+  `intent` and `mountRequest`. Its inspector adds a read-only Runtime section (state, time in state, speed, air time,
+  trick, fakie, manual balance). `SkateComboComponent`: `linkWindowSec`; runtime chain, link window, last result, landed
+  trick count and last landed trick (`ComboTracker` is now a stateless view over it). `SkateTrickInputComponent`:
+  `schemeId` (blank = the pause menu's scheme); runtime the trick reader (`SkateTrickInput`, its stick history and
+  flick recognizer stay one object) and this frame's result. All start from `skater.character.json`
+  (`SkateStateComponent.of`, `SkateComboComponent.of`), which is only a preset now.
+- **Registration outside `engine/`.** The engine's serializer could only list engine components, and `engine/` must not
+  import `game/` (`EngineGameLayeringGuardTest`). New `GameComponents` registry (engine): the game registers its
+  components in `SkateGameplay.register()`, and the `Serializer` adds every registered one to its polymorphic module,
+  rebuilding it when the registry grows (the exported game makes its `Engine` before it registers). Not done: the
+  **Add Component** menu still lists only `ComponentType` (reported to EDT); the skate components come with the
+  Skater prefab.
+- **Logic.** `SkateStep` holds the riding rules of the former `SkateBehavior` 1:1 (same transitions, priorities, hooks
+  and motion), with the component as the state machine's context; the machine is restored from the component and
+  written back each call. `SkateCharacter` is a stateless view over the five components (state, combo, trick input,
+  mount rider, locomotion) with the old behavior's API (`mounted`, `state`, `trick`, `airSpin`, `manualBalance`,
+  `combo`...): `readIntent` is the intent system's work, `advance` the state system's, `update` both in order (tests).
+- **Systems (game).** `SkateIntentSystem` (after `RespawnSystem`): mount toggle against the board distance, the skate
+  input context while riding, trick reading, `intent`. `SkateStateSystem` (before `PlayerMotionSystem`,
+  `LocomotionSystem`, `CharacterMotionSystem`, `MountSystem`): applies the mount request, walks with `LocomotionStep`
+  off the board or rides with `SkateStep`, writes the `MotionIntent` and drives the animator (blend times and
+  parameters). Both are added by `SkateGameplay.install`. `LocomotionSystem` skips a player whose intent another
+  system already wrote this frame (generic; any game system can drive a character that way).
+- **Engine seams, no game names.** `RespawnParticipant` (`RespawnSystem.addParticipant`): the skate state system bails
+  the skater (BAIL, combo lost, recovery time as the wait) and resets it on respawn. `WritesAnimationParameters` and
+  `ProvidesSkeletonConfig` (component traits): the Animator window's "Written by the character" list and the skeleton
+  config come from `SkateStateComponent`. `CharacterAnimationDriver.drive` has an overload taking blend times and a
+  parameter writer.
+- **Removed.** `SkateBehavior`, `SkateContext`, the skate registration in `CharacterBehaviors`, and the bridge
+  interfaces `WalksWithLocomotion` and `RidesMount`. The Skater prefab's `PlayerController` names no behavior. The
+  generic behavior path (`PlayerController.behaviorId`, `CharacterBehaviors`, the adapter in `PlayerMotionSystem`)
+  ships no behavior any more and is deleted in GPL-40h with the rest of `PlayerController`'s transient fields.
+- **Readers.** HUD (`SkateHudSystem`, `ControlHints`), `SpotCameraSystem` and `SkaterPredictionStep` read the
+  components (the prediction step uses the stepped object's `SkateStateComponent` tuning when it has one, else the
+  model's config; NET review).
+- **Tests.** Every `SkateBehavior` test ported with the same inputs and expectations (`SkateCharacterTest`, ex
+  `SkateBehaviorTest`; `SkateComboBehaviorTest`, `SkateTricksTest`, `SkateInputContextTest`, `MountTest`,
+  `SkateAnimation*Test`, `SkaterInspectorPlaybackTest`), the scene rigs run the real systems (`CharacterSystemsChain`
+  now includes them). `SkateHudSystemTest` and `PauseMenuParityTest` unchanged in expectations.
+- **Saved content.** A scene saved before this slice has a `PlayerController` naming the `skate` behavior and no skate
+  components: its skater only walks (rule 8, no migration; create a new project or respawn the Skater prefab). The
+  schema bump stays in GPL-40h.
