@@ -71,6 +71,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -462,7 +463,7 @@ class ViewportActionHandler(
         if (audioComponent?.soundFilePath == soundPath) return
 
         undoRedoManager.executeCommand(
-            AddAudioComponentCommand(gameObject, soundPath)
+            AddAudioComponentCommand(gameObject, soundPath, SoundImportSettings.read(File(engine.assetsManager.paths.absolute(soundPath))).defaultBus)
         )
         sceneManager.currentScene?.isDirty = true
 
