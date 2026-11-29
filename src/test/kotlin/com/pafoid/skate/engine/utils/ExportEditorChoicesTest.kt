@@ -36,7 +36,7 @@ class ExportEditorChoicesTest {
 
     private fun exporter(): ProjectExporter {
         val jar = File(dir, "fake-game.jar").also { it.writeText("jar") }
-        return ProjectExporter(logger) { GameJarSearch(jar, emptyList(), stale = false) }
+        return ProjectExporter(logger, launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(jar, emptyList(), stale = false) }
     }
 
     @Test

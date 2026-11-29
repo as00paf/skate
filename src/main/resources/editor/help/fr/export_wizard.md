@@ -4,7 +4,7 @@ Exporter le projet construit une copie de votre jeu que d'autres peuvent jouer s
 
 ## Ce que c'est
 
-L'export rassemble les scènes et ressources dont votre jeu a besoin, les met dans un seul fichier (`game.bin` avec un `manifest.json`) et, pour un build Windows, ajoute le programme du jeu et un lanceur `run-game.bat`. Le résultat va dans un dossier de sortie que vous choisissez.
+L'export rassemble les scènes et ressources dont votre jeu a besoin, les met dans un seul fichier (`game.bin` avec un `manifest.json`) et, pour un build Windows, ajoute le programme du jeu sous forme d'un `.exe` au nom de votre projet. Le `.exe` a l'icône du projet et contient son propre Java : les joueurs n'ont rien à installer. Le résultat va dans un dossier de sortie que vous choisissez.
 
 Il y a deux cibles :
 
@@ -21,7 +21,9 @@ Il y a deux cibles :
    - **Ressources référencées seulement** laisse de côté les fichiers qu'aucune scène, aucun préfab ni aucun réglage n'utilise.
 5. Choisissez le **Dossier de sortie**, ou cliquez sur **Par défaut**. Ne choisissez pas le dossier du projet lui-même.
 6. Cliquez sur **Exporter** et attendez la fin des étapes : enregistrement, collecte, empaquetage, vérification et copie.
-7. Une fois fini, cliquez sur **Ouvrir le dossier** pour voir le résultat. Double-cliquez sur `run-game.bat` pour jouer.
+7. Une fois fini, cliquez sur **Ouvrir le dossier** pour voir le résultat. Double-cliquez sur le `.exe` pour jouer. Un build Debug contient aussi `run-debug.bat`, qui garde la console ouverte si le jeu plante.
+
+Le `.exe` est créé avec `jpackage`, fourni avec un JDK 17 ou plus récent. Si l'éditeur tourne sur un Java qui ne l'a pas, faites pointer `JAVA_HOME` vers un JDK : en attendant, l'export affiche un avertissement et écrit `run-game.bat` à la place, ce qui demande Java sur la machine du joueur.
 
 Le jeu démarre avec le moteur graphique choisi dans les [Paramètres du projet](project_settings.md). Vulkan est expérimental : testez le jeu exporté avant de le partager.
 
