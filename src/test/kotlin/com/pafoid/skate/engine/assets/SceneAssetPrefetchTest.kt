@@ -6,8 +6,6 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.loaders.DecodedModel
-import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -28,37 +26,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.nio.ByteBuffer
-import java.util.Collections
 import java.util.concurrent.Executors
 
 /** AST-47: opening a scene decodes its assets on a worker; the main thread only uploads. */
 class SceneAssetPrefetchTest {
     @TempDir
     lateinit var project: File
-
-    private class FakeModel(override val path: String) : DecodedModel
-
-    /** Records which thread ran each call; `fail` paths throw on decode. */
-    private class FakeCodec(val fail: Set<String> = emptySet()) : AssetCodec {
-        val calls: MutableList<Pair<String, String>> = Collections.synchronizedList(mutableListOf())
-        private fun record(op: String, path: String) { calls += "$op $path" to Thread.currentThread().name }
-        private fun check(path: String) { if (fail.any { path.endsWith(it) }) throw IllegalStateException("bad $path") }
-
-        override fun decodeTexture(path: String): TextureData {
-            record("decodeTexture", path); check(path)
-            return TextureData(1, 1, ByteBuffer.allocateDirect(4), false, path)
-        }
-        override fun uploadTexture(data: TextureData) = Texture(1, 1, 1, 4, false, data.filePath).also { record("uploadTexture", data.filePath!!) }
-        override fun discardTexture(data: TextureData) = record("discardTexture", data.filePath!!)
-        override fun decodeModel(path: String): DecodedModel { record("decodeModel", path); check(path); return FakeModel(path) }
-        override fun buildModel(decoded: DecodedModel, path: String) = `3dModel`(path = path).also { record("buildModel", path) }
-        override fun discardModel(decoded: DecodedModel) = record("discardModel", decoded.path)
-        override fun decodeAnimation(path: String): Animation { record("decodeAnimation", path); check(path); return Animation("clip", emptyList(), 1f, path) }
-
-        fun decodeThreads() = calls.filter { it.first.startsWith("decode") }.map { it.second }.toSet()
-        fun ops(op: String) = calls.filter { it.first.startsWith("$op ") }
-    }
 
     private val paths by lazy { AssetPaths().apply { projectRoot = project } }
 
@@ -101,7 +74,7 @@ class SceneAssetPrefetchTest {
 
     @Test
     fun OpeningPrefetchedScene_DecodesNothingOnTheMainThread() {
-        val codec = FakeCodec()
+        val codec = FakeAssetCodec()
         val assets = manager(codec)
         val scene = newProjectScene()
 
@@ -122,7 +95,7 @@ class SceneAssetPrefetchTest {
     @Test
     fun OpeningSceneWithoutPrefetch_DecodesOnTheCallingThread() {
         // The fake really sees main-thread decodes: without prefetch they all happen there.
-        val codec = FakeCodec()
+        val codec = FakeAssetCodec()
         sceneManager(manager(codec)).resolveSceneReferences(newProjectScene())
         assertEquals(setOf(Thread.currentThread().name), codec.decodeThreads())
     }
@@ -137,7 +110,7 @@ class SceneAssetPrefetchTest {
 
     @Test
     fun UploadPrefetched_UploadsInBatchesAndReportsWhatIsLeft() {
-        val codec = FakeCodec()
+        val codec = FakeAssetCodec()
         val assets = manager(codec)
         listOf("a.png", "b.png", "c.png").forEach { file("Assets/$it") }
         onWorker { assets.prefetch(SceneAssetRefs(textures = setOf("Assets/a.png", "Assets/b.png", "Assets/c.png"))) }
@@ -150,7 +123,7 @@ class SceneAssetPrefetchTest {
 
     @Test
     fun Prefetch_SkipsCachedAssetsAndDiscardFreesThePending() {
-        val codec = FakeCodec()
+        val codec = FakeAssetCodec()
         val assets = manager(codec)
         file("Assets/a.png"); file("Assets/m.obj")
         assets.getTexture("Assets/a.png")
@@ -168,7 +141,7 @@ class SceneAssetPrefetchTest {
 
     @Test
     fun FailedPrefetch_IsReportedOnMainWithoutDecodingAgain() {
-        val codec = FakeCodec(fail = setOf("broken.png"))
+        val codec = FakeAssetCodec(fail = setOf("broken.png"))
         val assets = manager(codec)
         file("Assets/broken.png")
         onWorker { assets.prefetch(SceneAssetRefs(textures = setOf("Assets/broken.png"))) }
@@ -182,7 +155,7 @@ class SceneAssetPrefetchTest {
 
     @Test
     fun Prefetch_ResolvesWithTheGivenPaths_BeforeTheProjectIsOpen() {
-        val codec = FakeCodec()
+        val codec = FakeAssetCodec()
         val assets = AssetsManager(Serializer(AssetPaths()), mockk<LoggerService>(relaxed = true), codec)
         file("Assets/a.png")
         onWorker { assets.prefetch(SceneAssetRefs(textures = setOf("Assets/a.png")), resolver = paths) }

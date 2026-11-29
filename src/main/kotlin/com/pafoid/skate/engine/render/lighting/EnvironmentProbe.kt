@@ -94,6 +94,7 @@ class EnvironmentProbe(
     fun bind(shader: Shader) {
         val enabled = active && prefiltered != null && sh != null
         shader.uploadInt(Uniforms.ENV_ENABLED, if (enabled) 1 else 0)
+        uploadSamplerUnits(shader)
         if (!enabled) return
         val coefficients = sh ?: return
         for (k in 0 until 9) {
@@ -104,9 +105,6 @@ class EnvironmentProbe(
         shader.uploadFloat(Uniforms.ENV_REFLECTION, reflection)
         shader.uploadFloat(Uniforms.ENV_SKY_LIGHT, skyLight)
         shader.uploadVec3f(Uniforms.ENV_SKY_SCALE, skyScale)
-        shader.uploadInt(Uniforms.ENV_PREFILTERED, Uniforms.ENV_PREFILTERED_UNIT)
-        shader.uploadInt(Uniforms.ENV_SKY, Uniforms.ENV_SKY_UNIT)
-        shader.uploadInt(Uniforms.ENV_BRDF_LUT, Uniforms.ENV_BRDF_LUT_UNIT)
         val cmd = RhiContext.require().commandList()
         cmd.setTexture(Uniforms.ENV_PREFILTERED_UNIT, prefiltered)
         cmd.setTexture(Uniforms.ENV_SKY_UNIT, sky)
@@ -192,6 +190,16 @@ class EnvironmentProbe(
     }
 
     companion object {
+        /**
+         * Points the IBL samplers at their own units, also while IBL is off: left on unit 0 they alias a material sampler
+         * of another type (terrain's sampler2DArray splat), which fails program validation and drops draws (REN-55).
+         */
+        fun uploadSamplerUnits(shader: Shader) {
+            shader.uploadInt(Uniforms.ENV_PREFILTERED, Uniforms.ENV_PREFILTERED_UNIT)
+            shader.uploadInt(Uniforms.ENV_SKY, Uniforms.ENV_SKY_UNIT)
+            shader.uploadInt(Uniforms.ENV_BRDF_LUT, Uniforms.ENV_BRDF_LUT_UNIT)
+        }
+
         private const val LOD = "uLod"
         private val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, -1f, 1f, 1f, -1f, 1f)
         private val SH_NAMES = Array(9) { "${Uniforms.ENV_SH}[$it]" }

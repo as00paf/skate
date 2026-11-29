@@ -65,8 +65,8 @@ class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) :
         val cmd = device.commandList()
         cmd.setPipeline(p)
         if (colour) {
-            cmd.setTexture(TerrainRenderer.UNIT_SPLAT_0, macro?.let { this.macro })
-            shader.uploadInt(Uniforms.TERRAIN_MACRO, TerrainRenderer.UNIT_SPLAT_0)
+            cmd.setTexture(TerrainRenderer.UNIT_MACRO, macro?.let { this.macro })
+            shader.uploadInt(Uniforms.TERRAIN_MACRO, TerrainRenderer.UNIT_MACRO)
             shader.uploadInt(Uniforms.TERRAIN_FAR_TILE, if (this.macro != null) 1 else 2)
             shader.uploadVec3f(Uniforms.TERRAIN_MACRO_AREA, corner.set(position.x - layout.half, position.z - layout.half, layout.size))
             shader.uploadInt(Uniforms.TERRAIN_SPLAT_LAYER, -1)
