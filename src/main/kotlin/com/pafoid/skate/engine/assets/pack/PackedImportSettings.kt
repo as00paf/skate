@@ -1,0 +1,38 @@
+package com.pafoid.skate.engine.assets.pack
+
+import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.TextureImportSettings
+import com.pafoid.skate.engine.audio.SoundImportSettings
+import java.io.File
+
+/**
+ * Import settings in an exported game: a sound's (AST-52: stream mode, default bus, loop points) and a texture's
+ * (AST-45: filtering, mipmaps, wrap, sRGB, compression). The pack stores a trimmed copy of the asset's `.meta` sidecar
+ * under `<pack path>.meta`; [com.pafoid.skate.engine.assets.AssetPaths.localPath] extracts it next to the asset, so
+ * the settings are read from it exactly as in the editor.
+ */
+object PackedImportSettings {
+    const val TYPE = "JSON"
+
+    /** Pack path of the sidecar of the asset packed at [packPath]. */
+    fun sidecarPath(packPath: String): String = "$packPath.${AssetMeta.EXTENSION}"
+
+    /**
+     * The packed sidecar of [asset] (packed at [packPath]): its GUID, importer and import settings only (other keys,
+     * such as engine copy hashes, stay out of the game). Null when [asset] has no import settings or uses the defaults.
+     */
+    fun input(asset: File, packPath: String): PackInput? {
+        val meta = AssetMeta.read(asset) ?: return null
+        val settings = importSettings(asset, meta.settings) ?: return null
+        val packed = meta.copy(schema = AssetMeta.CURRENT_SCHEMA, settings = settings)
+        return PackInput(AssetMeta.sidecarOf(asset).absolutePath, sidecarPath(packPath), TYPE, AssetMeta.encode(packed).toByteArray(Charsets.UTF_8))
+    }
+
+    private fun importSettings(asset: File, stored: Map<String, String>): Map<String, String>? = when {
+        SoundImportSettings.isSound(asset) ->
+            SoundImportSettings.from(stored).takeIf { it != SoundImportSettings() }?.toSettings()
+        TextureImportSettings.isTexture(asset) ->
+            TextureImportSettings.from(stored).takeIf { it != TextureImportSettings() }?.toSettings()
+        else -> null
+    }
+}

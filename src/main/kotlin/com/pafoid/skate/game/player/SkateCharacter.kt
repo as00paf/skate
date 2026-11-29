@@ -3,6 +3,8 @@ package com.pafoid.skate.game.player
 import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.CharacterInput
@@ -90,7 +92,6 @@ class SkateCharacter(
             TrickSpin.of(t, if (duration > 0f) skate.trickTime / duration else 1f)
         }
 
-    val animationBlendTimes: Map<String, Float> get() = skate.blendTimes
     val animationParameters: List<ParameterDef> get() = skate.animationParameters
 
     /**
@@ -162,17 +163,20 @@ class SkateCharacter(
     }
 
     /**
-     * Writes the per-frame values to the animation controller's parameters ([SkateStateComponent.ANIMATION_PARAMETERS]),
-     * after [advance].
+     * Writes the per-frame values ([SkateStateComponent.ANIMATION_PARAMETERS]) after [advance] through [setFloat]:
+     * `SkateStateSystem` writes them to the `CharacterAnimationComponent`, which hands them to the animator.
      */
-    fun writeAnimationParameters(parameters: AnimParameters) = with(skate) {
-        parameters.setFloat(SkateStateComponent.P_SPEED, speed)
-        parameters.setFloat(SkateStateComponent.P_VERTICAL_SPEED, verticalSpeed)
-        parameters.setFloat(SkateStateComponent.P_AIR_TIME, airborneTime)
-        parameters.setFloat(SkateStateComponent.P_LAND_IMPACT, landingImpact)
-        parameters.setFloat(SkateStateComponent.P_MANUAL_BALANCE, (manualAngle / manual.bailAngleDeg).coerceIn(-1f, 1f))
-        parameters.setFloat(SkateStateComponent.P_TURN, move.x.takeIf { it.isFinite() } ?: 0f)
+    fun writeAnimationParameters(setFloat: (String, Float) -> Unit) = with(skate) {
+        setFloat(SkateStateComponent.P_SPEED, speed)
+        setFloat(SkateStateComponent.P_VERTICAL_SPEED, verticalSpeed)
+        setFloat(SkateStateComponent.P_AIR_TIME, airborneTime)
+        setFloat(SkateStateComponent.P_LAND_IMPACT, landingImpact)
+        setFloat(SkateStateComponent.P_MANUAL_BALANCE, (manualAngle / manual.bailAngleDeg).coerceIn(-1f, 1f))
+        setFloat(SkateStateComponent.P_TURN, move.x.takeIf { it.isFinite() } ?: 0f)
     }
+
+    /** The same values written straight to an animation controller's [parameters] (tests, tools). */
+    fun writeAnimationParameters(parameters: AnimParameters) = writeAnimationParameters(parameters::setFloat)
 
     companion object {
         /** The rules hold no state between calls; one per thread. */
@@ -196,9 +200,12 @@ class SkateCharacter(
             config.mountRider(), LocomotionComponent.of(config.onFoot),
         )
 
-        /** The components a skater needs, filled from [config] (the Skater prefab adds them). */
-        fun components(config: SkateControllerConfig) = standalone(config).let {
-            listOf(it.skate, it.comboState, it.trickInput, it.rider, it.locomotion)
+        /**
+         * The components a skater needs, filled from [config] (the Skater prefab adds them): the five of the view and
+         * its [CharacterAnimationComponent] with [SkateControllerConfig.blendTimes].
+         */
+        fun components(config: SkateControllerConfig): List<Component> = standalone(config).let {
+            listOf(it.skate, it.comboState, it.trickInput, it.rider, it.locomotion, CharacterAnimationComponent(config.blendTimes))
         }
     }
 }

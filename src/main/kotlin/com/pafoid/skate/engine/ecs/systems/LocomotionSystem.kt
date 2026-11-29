@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
@@ -15,7 +15,7 @@ import kotlin.reflect.KClass
 /**
  * On-foot movement (GPL-40c): for every player without a game behavior, steps its [LocomotionComponent] from its
  * [InputStateComponent] and ground, writes the result as its `MotionIntent` (applied by [CharacterMotionSystem]) and
- * requests the state's animation clip. Players with a behavior are driven by [PlayerMotionSystem]; a player whose
+ * requests the state's animation clip on its [CharacterAnimationComponent] (applied by [CharacterAnimationSystem]). Players with a behavior are driven by [PlayerMotionSystem]; a player whose
  * `MotionIntent` a game system already wrote this frame (the skater's `SkateStateSystem`, which walks with the same
  * [LocomotionStep] on the same component while off the board) is skipped.
  */
@@ -46,7 +46,7 @@ class LocomotionSystem(
 
             val motion = step.update(locomotion, CharacterInputs.build(input, ground, body, cameraManager.camera, inputSample), dt)
             CharacterInputs.intentOf(go).set(motion)
-            controller.state = CharacterAnimationDriver.drive(null, motion, controller.state, go.getComponent<Animator>())
+            CharacterAnimationComponent.of(go).request(motion)
         }
     }
 }

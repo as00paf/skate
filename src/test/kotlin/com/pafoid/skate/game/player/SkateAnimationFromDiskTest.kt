@@ -20,7 +20,14 @@ import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.systems.CameraManager
+import com.pafoid.skate.engine.ecs.systems.CharacterSystemsChain
+import org.junit.jupiter.api.Assertions.assertNotNull
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
@@ -110,12 +117,13 @@ class SkateAnimationFromDiskTest {
         val behavior = skater.skater
         val loadedAnimator = skater.getComponent<Animator>()!!
         assertEquals(Skater.CONTROLLER_PATH, loadedAnimator.controllerPath)
-        assertEquals(SkateControllerConfig().blendTimes, behavior.animationBlendTimes)
+        // GPL-40f: the saved skater keeps its blend times on its animation component.
+        val animation = skater.getComponent<CharacterAnimationComponent>()!!
+        assertEquals(SkateControllerConfig().blendTimes, animation.blendTimes)
         val animator = SkateAnimationPipelineTest.animator()
         behavior.mounted = true
-        var state = ""
         fun frame(input: CharacterInput) {
-            state = CharacterAnimationDriver.drive(behavior, behavior.update(input, 1f / 60f), state, animator)
+            behavior.animate(behavior.update(input, 1f / 60f), animation, animator)
             animator.stateMachine!!.update(1f / 60f)
         }
         repeat(30) { frame(CharacterInput(horizontalSpeed = 4f)) }
@@ -124,5 +132,54 @@ class SkateAnimationFromDiskTest {
         assertEquals("GRIND", behavior.state)
         assertEquals("grind", animator.stateMachine!!.currentState)
         assertTrue(animator.parameters!!.getFloat("speed") > 3f)
+    }
+
+    /**
+     * GPL-40f on the human's path: MainScene as a new project saves it, then Play. The saved Skater walks and rides
+     * through the real systems (skate intent and state, locomotion, motion, `CharacterAnimationSystem`), and its
+     * animation component, saved with the prefab, drives the skater controller (on a humanoid test rig).
+     */
+    @Test
+    fun DefaultScene_FromDisk_SkaterWalksAndRidesThroughTheAnimationSystems() {
+        SkateGameplay.register()
+        val physics = PhysicsSystem(debug, physics3d = world)
+        val scene = loadMainScene(physics)
+        val skater = scene.children.single { it.name == "Skater" }
+        val animation = skater.getComponent<CharacterAnimationComponent>()
+        assertNotNull(animation, "the saved Skater has its animation component")
+        assertEquals(SkateControllerConfig().blendTimes, animation!!.blendTimes)
+        skater.removeComponent<Animator>()
+        val animator = SkateAnimationPipelineTest.animator().also { skater.addComponent(it) }
+        val machine = animator.stateMachine!!
+        val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
+        val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
+        val chain = CharacterSystemsChain(cameras).init(scene)
+        scene.start()
+        scene.isRunning = true
+        val dt = 1f / 60f
+        fun frames(n: Int) = repeat(n) {
+            physics.fixedUpdate(dt)
+            probe.fixedUpdate(dt)
+            chain.update(dt)
+            machine.update(dt)
+        }
+        fun controllerState() = machine.nextState ?: machine.currentState
+
+        frames(30) // lands and settles at the spawn
+        skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        frames(60)
+        assertEquals("WALK", animation.state)
+        assertEquals("walking", controllerState())
+
+        skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0f)
+        skater.skater.mounted = true
+        frames(60)
+        // Still rolling from the walk: the riding state's clip from the saved riding map reaches the controller.
+        val riding = skater.getComponent<SkateStateComponent>()!!
+        assertEquals(riding.state.name, animation.state)
+        assertTrue(riding.state == SkateState.RIDE || riding.state == SkateState.IDLE, "a riding state: ${riding.state}")
+        assertEquals(riding.animations[animation.state], controllerState())
+        assertEquals(SkateStateComponent.ANIMATION_PARAMETERS.map { it.name }.toSet(), animation.floats.keys, "every published parameter written")
+        assertEquals(animation.floats["speed"], animator.parameters!!.getFloat("speed"))
     }
 }

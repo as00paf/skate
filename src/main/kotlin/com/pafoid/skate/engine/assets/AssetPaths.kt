@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.loaders.GltfReferences
-import com.pafoid.skate.engine.assets.pack.PackedSoundSettings
+import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.utils.AssetsResolver
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -92,8 +92,8 @@ class AssetPaths {
         val local = if (EngineDefaults.isReference(path)) "" else absolute(path)
         if ((local.isNotEmpty() && File(local).isFile) || !packed(path)) return local
         val target = extract(path)
-        // A sound's import settings (AST-52) are read from its sidecar next to it.
-        PackedSoundSettings.sidecarPath(path).takeIf(::packed)?.let(::extract)
+        // Sound (AST-52) and texture (AST-45) import settings are read from the sidecar next to the file.
+        PackedImportSettings.sidecarPath(path).takeIf(::packed)?.let(::extract)
         // Model files load their companions (.mtl, .bin, textures) from the same folder.
         if (path.substringAfterLast('.').lowercase() in MODEL_EXTENSIONS) siblingsInPack(path).forEach(::extract)
         // A .gltf may also reference files in subfolders (textures/...): extract exactly those (AST-22)

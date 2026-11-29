@@ -37,9 +37,6 @@ class PlayerController(
     val footTargets: List<FootTarget> = List(footIk.legs.size) { FootTarget() }
 
     @Transient
-    var state: String = ""
-
-    @Transient
     private var cached: CharacterBehavior? = null
 
     @Transient

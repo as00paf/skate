@@ -103,6 +103,7 @@ abstract class Component {
                 is InputStateComponent -> INPUT_STATE
                 is JointComponent -> JOINT
                 is LocomotionComponent -> ComponentType.LOCOMOTION
+                is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
                 is MotionIntent -> ComponentType.MOTION_INTENT
                 is MountRiderComponent -> ComponentType.MOUNT_RIDER
                 is MeshCollider3D -> ComponentType.MESH_COLLIDER

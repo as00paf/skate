@@ -138,6 +138,17 @@ class AssetsManager(
         reloader.watchedKeys.filter { it !in live }.forEach { reloader.unwatch(it) }
     }
 
+    /**
+     * Reloads [file] when it is a loaded texture, so new import settings (AST-45) apply to every user of the same
+     * texture object: decoded on a worker with async loading attached, else right away. False when it is not loaded.
+     */
+    fun reimportTexture(file: File): Boolean {
+        val key = file.absolutePath
+        val texture = textures[key] ?: return false
+        if (jobSystem != null) reloadTexture(key, file) else textureLoader.replace(texture, codec.decodeTexture(file.path))
+        return true
+    }
+
     private fun reloadTexture(key: String, file: File) {
         val jobs = jobSystem ?: return
         jobs.runAsync {
