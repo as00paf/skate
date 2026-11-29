@@ -342,6 +342,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: The exported `.exe` shows the icon and starts on a machine without Java; tests for the packaging step.
   - Priority raised to P2 (human, 2026-11-18): Steam publishing (NET-07) waits for the native launcher.
   - Deps: AST-29
+- [x] **AST-52** `P2` Exported games keep each sound's .meta settings (AUD-14 stream mode, bus, loop points)
+  - Do: (NEEDS from skate-audio, round 44) in exported games keep each sound's sound.* settings from its .meta file: pack the sidecar and extract it next to the sound in AssetPaths.localPath, or a packed table. Without it exported games ignore AUD-14 stream mode and loop points.
+  - Done when: an exported game plays a streamed, looped sound with the .meta settings; pack/export tests cover the sidecar or table.
+  - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
+  - Deps: AUD-14
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -430,6 +435,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: Every game gets inventory, appearance and attachments; equipped items are never saved; tests.
   - Also (GPL-27 final): register `HealthSystem(eventSystem, items)` and `InteractionSystem(eventSystem, pressed = { reader.wasActionPressed(Interaction.ACTION) })`, sharing the `ItemDatabase` with `InventorySystem`, and the `Interaction.PRESET` action preset (`Interaction::bindDefaults`); then remove the temporary registrations in `SkateGameplay.install` and `SkateGameplay.register`.
   - Deps: ECS-19 (needs the GPL-27 checkpoint, round 38)
+- [x] **ECS-22** `P2` New scenes get a camera by default
+  - Do: (human, Discord 2026-11-17): new scenes already get a sun; also add a default camera (positioned to see the origin), in the editor's + scene path and the project templates.
+  - Done when: A new scene has a sun and a camera; test.
+  - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -540,6 +549,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-37): freeze and unfreeze bodies on Bullet, Jolt and Simple, keeping and restoring velocities; `HeightfieldCollider3D` and `ScatterCollider3D` follow only physics-ring chunks (planner `physicsWanted`), at most 2 adds/removes per fixed step, with a "collider present" bitset. Bodies over a chunk without a collider freeze until it arrives; nothing outside the terrain bounds freezes. Off-thread shape building per backend.
   - Done when: Bodies on a streamed terrain never fall through a missing chunk and resume with their velocity; tests on every backend.
   - Deps: PHY-27 (needs the REN-37 checkpoint, round 38)
+- [x] **PHY-43** `P2` Scene RagdollComponent builds its ragdoll bones on initialise
+  - Do: (follow-up from skate-tooling, round 44, TLG-24) build the ragdoll bones when a RagdollComponent placed in a scene initialises, not only when created from code, so the showcase ragdoll works from the saved scene.
+  - Done when: a saved scene with a RagdollComponent ragdolls in Play after reload; test.
+  - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
+  - Human test of 45a (2026-11-29): FAILED. Showcase [Physics] Ragdoll collapses into a crumpled heap with limbs stretched into long spikes (screenshot in Discord). Reopened.
+  - Fixed after human test (45a): Mixamo names without prefix fell to a generic layout; bind-pose layout, bone-length capsules, RagdollShowcaseScreenshotGpuTest.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -943,6 +958,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-37): Play and the exported game call `TerrainStreamingSystem.streamer(terrain)?.prefetch(spawnX, spawnZ, rings)` behind the loading screen, with radii scaled by the graphics quality.
   - Done when: Play starts with the spawn area loaded, no pop-in; tests.
   - Deps: none (needs the REN-37 checkpoint, round 38)
+- [x] **GUI-23** `P2` UIMap and UIMapMarker inspector keys
+  - Do: (QA-20 gap, docs/design/QA-20.md) `UIMapComponent` and `UIMapMarkerComponent` have no `ui.inspector.*` label/tooltip keys; the UI inspector skips final fields and has no GameObject/asset picker or Float range.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
+  - Deps: ECS-29
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -974,6 +994,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): show and edit `ScriptComponent.properties` from the script's declared parameters.
   - Done when: Declared parameters are edited with undo; tests.
   - Deps: EDT-107
+- [x] **SCR-12** `P2` Scripts drive VehicleComponent (throttle, steering, brake) and run overlap queries
+  - Do: (NEEDS from skate-tooling, round 44, TLG-24) expose VehicleComponent throttle/steering/brake to scripts and an overlap query in ScriptPhysics (PHY-09, PHY-22), so showcase samples can drive the car and run overlap queries.
+  - Done when: a .kts script drives the showcase vehicle and runs an overlap query; script API tests; the showcase Vehicle area uses it.
+  - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
+  - Human test of 45a (2026-11-29): FAILED. In a freshly created Feature Showcase project the car did not respond to I/J/K/L/B as expected; it did not feel drivable (possibly scripts not compiled yet on first run). Reopened.
+  - Fixed after human test (45a): look-ahead touched barrier at rest, no speed cap; car moved to 5 m, 4 m/s limiter, slow-compile console message, FeatureShowcaseDrivingTest.
+  - Human retest (2026-11-29): right after creating a Feature Showcase project, Play: no script runs (car does not move, the input presses indicator does not change). Close and reopen the project: works. Project-creation session bug, affects every ScriptComponent.
+  - Fixed after 2nd human test: create published ApplyMappings before InputSystem subscribed; create/open share applyInputMappings; FeatureShowcaseCreateAndPlayTest.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -1366,6 +1394,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (human, 2026-11-18): the EDT-84 tool window sidebars need three visual fixes: (1) vertical separator lines between the icon buttons to visually group/divide them; (2) icons inside the sidebar buttons must be centered both horizontally and vertically, not offset; (3) the padding around each icon button must be equal on all four sides and slightly more generous than the current value. Fix all three in the sidebar rendering code; add a render test that checks button dimensions and icon centering.
   - Done when: Sidebars show separator lines; icons are centered; all four sides of each button have equal padding; render/layout tests pass.
   - Deps: EDT-84
+- [x] **EDT-122** `P1` InspectorEditTracker keeps a recorded null 'before' value
+  - Do: (NEEDS from REN-52) in InspectorEditTracker.track, use if (field in changes) changes.getValue(field).before else old instead of changes[field]?.before ?: old, so undo of an edit that started from null (the REN-52 nullable water audio fields) restores null; add a test.
+  - Done when: editing a nullable field from null and undoing restores null; test.
+  - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
