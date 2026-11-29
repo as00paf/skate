@@ -1,15 +1,33 @@
 package com.pafoid.skate.editor.ui.windows
 
+import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
+import com.pafoid.skate.editor.commands.project.SaveSoundImportSettingsCommand
+import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.data.SoundBuffer
+import com.pafoid.skate.engine.audio.AudioEngine
+import com.pafoid.skate.engine.audio.BufferInfo
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.AudioSystem
+import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,7 +38,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** AUD-14: the sound import settings section of the Properties window, their sidecar and the default bus. */
+/** AUD-14/AUD-16: the sound import settings section of the Properties window, their sidecar and the default bus. */
 class SoundImportPanelTest {
 
     private val dir = createTempDirectory("aud14-editor").toFile()
@@ -31,34 +49,98 @@ class SoundImportPanelTest {
         dir.deleteRecursively()
     }
 
-    @Test
-    fun `saving creates the sidecar with a guid and the settings read back`() {
-        val value = SoundImportSettings(StreamMode.ALWAYS, BusId.MUSIC, 2f, 30f)
-        assertTrue(saveSoundImportSettings(AssetRegistry(dir), sound, value))
-        val meta = AssetMeta.read(sound)!!
-        assertEquals("sound", meta.importer)
-        assertEquals(value, SoundImportSettings.read(sound))
+    private fun panel(history: UndoRedoManager, registry: AssetRegistry?) =
+        SoundImportPanel(mockk(relaxed = true), history::executeCommand) { file, value -> SaveSoundImportSettingsCommand(file, value, registry) }
+
+    private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
+        loadStrings(Assets.Strings.EDITOR_STRINGS)
+        if (locale != "en") setLocale(locale)
+    }
+
+    /** Moves the sidecar's timestamp on, as the time between two clicks does; the play-time cache keys on it. */
+    private fun later() {
+        val sidecar = AssetMeta.sidecarOf(sound)
+        if (sidecar.exists()) sidecar.setLastModified(sidecar.lastModified() + 2_000)
     }
 
     @Test
-    fun `saving again keeps the guid`() {
-        val registry = AssetRegistry(dir)
-        saveSoundImportSettings(registry, sound, SoundImportSettings(loopStart = 1f))
+    fun `Apply loops the region on the next play and undo and redo take it out and back from Command History`() {
+        // The editor path: select the sound in the Project window, set loop points, press Apply, play; then Ctrl+Z, Ctrl+Y.
+        val al = FakeAudioBackend().apply { bufferInfo[BUFFER] = BufferInfo(sampleRate = 100, frames = 1000) }
+        val logger = mockk<LoggerService>(relaxed = true)
+        val cameraManager = mockk<CameraManager>(relaxed = true).also {
+            every { it.camera } returns CameraComponent()
+            every { it.transform } returns Transform()
+        }
+        val assets = mockk<AssetsManager>(relaxed = true).also {
+            every { it.getSound(any()) } answers { SoundBuffer(firstArg()).apply { bufferId = BUFFER } }
+        }
+        val scene = Scene("aud16").apply { isRunning = true }
+        val system = AudioSystem(AudioEngine(logger, al.backend), logger, assets, cameraManager).also { it.init(scene) }
+        val ac = AudioComponent(sound.path, is3D = false, loops = true, streamMode = StreamMode.NEVER)
+        scene.addChild(GameObject("Speaker").addComponent(Transform()).addComponent(ac))
+        fun replay() {
+            ac.stopPlayback(); system.update(1f / 60f); ac.play(); system.update(1f / 60f)
+        }
+
+        val history = UndoRedoManager(EventSystem(), LoggerService())
+        val panel = panel(history, AssetRegistry(dir))
+        panel.editing.show(sound, SoundImportSettings.read(sound))
+        panel.editing.value = SoundImportSettings(StreamMode.NEVER, BusId.MUSIC, loopStart = 2f, loopEnd = 5f)
+        assertTrue(panel.apply(sound))
+        assertFalse(panel.editing.dirty)
+        assertEquals(1, history.getUndoCount())
+        assertEquals("command.SaveSoundImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
         val guid = AssetMeta.read(sound)!!.guid
-        saveSoundImportSettings(registry, sound, SoundImportSettings(loopStart = 2f))
-        assertEquals(guid, AssetMeta.read(sound)!!.guid)
-        assertEquals(2f, SoundImportSettings.read(sound).loopStart)
+        system.update(1f / 60f)
+        assertEquals(200L to 500L, al.loopPoints[BUFFER], "the next play loops the region")
+
+        history.undo()
+        later()
+        assertEquals(SoundImportSettings(), SoundImportSettings.read(sound))
+        assertEquals(guid, AssetMeta.read(sound)!!.guid, "the GUID made on the first Apply stays")
+        replay()
+        assertEquals(0L to 1000L, al.loopPoints[BUFFER], "the whole sound loops again")
+
+        history.redo()
+        later()
+        assertEquals(BusId.MUSIC, SoundImportSettings.read(sound).defaultBus)
+        replay()
+        assertEquals(200L to 500L, al.loopPoints[BUFFER])
     }
 
     @Test
-    fun `nothing is saved without a project`() {
-        assertFalse(saveSoundImportSettings(null, sound, SoundImportSettings(loopStart = 1f)))
+    fun `the command name is translated in English and French`() {
+        val command = SaveSoundImportSettingsCommand(sound, SoundImportSettings(), null)
+        assertEquals("Sound Import Settings", CommandNames.displayName(command, strings("en")))
+        assertEquals("Réglages d'import du son", CommandNames.displayName(command, strings("fr")))
+    }
+
+    @Test
+    fun `Apply without a project saves nothing, keeps no history and keeps the edit`() {
+        val history = UndoRedoManager(EventSystem(), LoggerService())
+        val panel = panel(history, null)
+        panel.editing.show(sound, SoundImportSettings())
+        panel.editing.value = SoundImportSettings(loopStart = 1f)
+        assertFalse(panel.apply(sound))
+        assertEquals(0, history.getUndoCount())
+        assertTrue(panel.editing.dirty)
         assertNull(AssetMeta.read(sound))
     }
 
     @Test
+    fun `Apply saves the cleaned-up value`() {
+        val panel = panel(UndoRedoManager(EventSystem(), LoggerService()), AssetRegistry(dir))
+        panel.editing.show(sound, SoundImportSettings())
+        panel.editing.value = SoundImportSettings(loopStart = 4f, loopEnd = 3f)
+        assertTrue(panel.apply(sound))
+        assertEquals(SoundImportSettings(loopStart = 4f), SoundImportSettings.read(sound))
+        assertEquals("sound", AssetMeta.read(sound)!!.importer)
+    }
+
+    @Test
     fun `the panel handles sound files only`() {
-        val panel = SoundImportPanel(mockk(relaxed = true)) { _, _ -> true }
+        val panel = panel(UndoRedoManager(EventSystem(), LoggerService()), null)
         assertTrue(panel.handles(sound))
         assertFalse(panel.handles(File(dir, "a.png")))
         assertFalse(panel.handles(AssetMeta.sidecarOf(sound)))
@@ -102,5 +184,9 @@ class SoundImportPanelTest {
         val go = GameObject("Speaker").addComponent(AudioComponent("old.wav", bus = BusId.UI))
         AddAudioComponentCommand(go, sound.path, null).execute()
         assertEquals(BusId.UI, go.getComponent<AudioComponent>()!!.bus)
+    }
+
+    private companion object {
+        const val BUFFER = 22
     }
 }
