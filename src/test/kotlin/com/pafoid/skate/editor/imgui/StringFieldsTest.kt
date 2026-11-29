@@ -21,7 +21,8 @@ class StringFieldsTest {
         val pc = PlayerController::class.java
         assertTrue(StringFields.isEditable(pc, field(pc, "behaviorId")))
         assertTrue(StringFields.isEditable(pc, field(pc, "configPath")))
-        assertFalse(StringFields.isEditable(pc, field(pc, "state")), "runtime @Transient state must not be editable")
+        val animation = com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent::class.java
+        assertFalse(StringFields.isEditable(animation, field(animation, "state")), "runtime @Transient state must not be editable")
         val cam = FollowCameraComponent::class.java
         assertFalse(StringFields.isEditable(cam, field(cam, "distance")), "not a String")
     }

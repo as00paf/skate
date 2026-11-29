@@ -76,6 +76,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.INPUT_STATE -> getComponent<InputStateComponent>()
         ComponentType.JOINT -> getComponent<JointComponent>()
         ComponentType.LOCOMOTION -> getComponent<com.pafoid.skate.engine.ecs.components.LocomotionComponent>()
+        ComponentType.CHARACTER_ANIMATION -> getComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()
         ComponentType.MOTION_INTENT -> getComponent<com.pafoid.skate.engine.ecs.components.MotionIntent>()
         ComponentType.MOUNT_RIDER -> getComponent<com.pafoid.skate.engine.ecs.components.MountRiderComponent>()
         ComponentType.MESH_COLLIDER -> getComponent<MeshCollider3D>()

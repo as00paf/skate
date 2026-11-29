@@ -5,7 +5,7 @@ numbers, booleans, enums, vectors and **Strings**.
 
 ## String fields
 - Only `String` fields the scene file saves are shown, i.e. elements of the component's kotlinx serializer.
-  `kotlinx.serialization.Transient` runtime state (e.g. `PlayerController.state`) is hidden.
+  `kotlinx.serialization.Transient` runtime state (e.g. `CharacterAnimationComponent.state`) is hidden.
 - Edits apply when the field loses focus or Enter is pressed, as one undoable command
   (`ComponentFieldAction.Set` → `SetComponentFieldCommand`). Emptying a nullable field that was null keeps it null.
 

@@ -1,5 +1,7 @@
 package com.pafoid.skate.game.samples
 
+import com.pafoid.skate.engine.assets.AssetId
+import com.pafoid.skate.engine.assets.AssetMeta
 import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
@@ -10,6 +12,8 @@ import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
@@ -33,6 +37,8 @@ import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
@@ -251,6 +257,13 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         const val FIRST_PERSON_TARGET = "[Animation] Character"
 
         /**
+         * EDT-119 (GPL-22, INP-12): a `CameraCycleComponent` that cycles [CAMERA_CYCLE_CAMERAS] with the
+         * `camera.cycle` action (C, gamepad Back). Select it to see the input action picker on its `actionId`.
+         */
+        const val CAMERA_CYCLE = "[Camera] Cycle"
+        val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA)
+
+        /**
          * TLG-24 (ANI-23, ANI-26): a character whose controller ([blendController], written to
          * `Assets/Animations/`[BLEND_CONTROLLER]) plays one state, a 1D blend tree from walking (-1) to running (+1) on
          * the float parameter [BLEND_PARAMETER]. Parameters start at 0, so it jogs half-and-half until one is set.
@@ -277,6 +290,18 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         /** Writes [blendController] into [assetsDir]`/Animations`. */
         fun writeControllers(assetsDir: File) {
             File(File(assetsDir, "Animations").also { it.mkdirs() }, BLEND_CONTROLLER).writeText(blendController().toJson())
+        }
+
+        /**
+         * TLG-26 (AST-52): import settings of the project's copy of the emitter's music: always streamed, and once
+         * played from 0 to 10 s it repeats 5-10 s, in the editor and in an exported game.
+         */
+        val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS, loopStart = 5f, loopEnd = 10f)
+
+        /** Writes [MUSIC_IMPORT] into [music]'s `.meta`, keeping its GUID and engine-copy keys. */
+        fun writeMusicSettings(music: File) {
+            val meta = AssetMeta.read(music) ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(music))
+            AssetMeta.write(music, MUSIC_IMPORT.applyTo(meta))
         }
 
         /**
@@ -484,6 +509,9 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
             .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
             .addComponent(FirstPersonCameraComponent(targetName = FIRST_PERSON_TARGET)))
+        add(GameObject(CAMERA_CYCLE)
+            .addComponent(Transform(at("animation", 0f, 0f, 0f)))
+            .addComponent(CameraCycleComponent(cameraNames = CAMERA_CYCLE_CAMERAS.joinToString(", "), actionId = CameraCycle.ACTION)))
         // Tests build the scene without a project folder; the script reference is still there.
         if (assets.isNotBlank() && File(assets).isDirectory) {
             writeScripts(File(assets))

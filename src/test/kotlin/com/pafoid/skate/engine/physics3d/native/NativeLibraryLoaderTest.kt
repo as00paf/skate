@@ -19,8 +19,10 @@ class NativeLibraryLoaderTest {
     /** Pretends this machine is Windows x64, so the spec's Windows row is used on any test host. */
     private val onWindows: (PlatformPredicate) -> Boolean = { it === PlatformPredicate.WIN_X86_64 }
 
-    private fun loader(spec: NativeLibrarySpec = NativeLibrarySpec.BULLET) =
-        NativeLibraryLoader(service, spec, onWindows) { root }
+    private val sleeps = mutableListOf<Long>()
+
+    private fun loader(spec: NativeLibrarySpec = NativeLibrarySpec.BULLET, retries: List<Long> = emptyList()) =
+        NativeLibraryLoader(service, spec, onWindows, { root }, retries) { sleeps += it }
 
     @BeforeEach
     fun setup() {
@@ -89,7 +91,7 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun NativeLoader_NoBinaryForThisPlatform_ReturnsFalse() {
-        val noPlatform = NativeLibraryLoader(service, NativeLibrarySpec.BULLET, { false }) { root }
+        val noPlatform = NativeLibraryLoader(service, NativeLibrarySpec.BULLET, { false }, root = { root })
 
         Assertions.assertFalse(noPlatform.loadNativeLibrary())
         verify(exactly = 0) { service.load(any()) }
@@ -110,6 +112,48 @@ class NativeLibraryLoaderTest {
         Assertions.assertFalse(loader().loadNativeLibrary())
         Assertions.assertFalse(loader().loadNativeLibrary())
         verify(exactly = 2) { service.load(any()) }
+    }
+
+    @Test
+    fun NativeLoader_LoadBlockedThenAllowed_RetriesAndLoads() {
+        // PHY-42: Smart App Control refuses a new unsigned DLL until its reputation check answers, then allows it
+        var refusals = 2
+        every { service.load(capture(loadedFiles)) } answers {
+            if (refusals-- > 0) throw UnsatisfiedLinkError("joltjni.dll: An Application Control policy has blocked this file")
+        }
+
+        Assertions.assertTrue(loader(NativeLibrarySpec.JOLT, retries = listOf(10L, 20L, 30L)).loadNativeLibrary())
+
+        Assertions.assertEquals(3, loadedFiles.size, "two refused loads, then the one that worked")
+        Assertions.assertEquals(listOf(10L, 20L), sleeps)
+        Assertions.assertNull(NativeLibraryLoader.failureOf("joltjni"))
+    }
+
+    @Test
+    fun NativeLoader_LoadAlwaysBlocked_GivesUpAfterTheRetriesAndKeepsTheReason() {
+        every { service.load(any()) } throws UnsatisfiedLinkError("An Application Control policy has blocked this file")
+
+        Assertions.assertFalse(loader(NativeLibrarySpec.JOLT, retries = listOf(10L, 20L)).loadNativeLibrary())
+
+        verify(exactly = 3) { service.load(any()) }
+        Assertions.assertEquals(listOf(10L, 20L), sleeps)
+        val reason = NativeLibraryLoader.failureOf("joltjni")
+        Assertions.assertTrue(reason!!.contains("Application Control policy has blocked this file"), reason)
+    }
+
+    @Test
+    fun NativeLoader_ExtractionFails_NoRetry() {
+        every { service.openResource(any()) } returns null
+
+        Assertions.assertFalse(loader(retries = listOf(10L)).loadNativeLibrary())
+
+        Assertions.assertTrue(sleeps.isEmpty(), "only a refused load is worth waiting for")
+        Assertions.assertTrue(NativeLibraryLoader.failureOf("bulletjme")!!.contains("not on the classpath"))
+    }
+
+    @Test
+    fun NativeLoader_DefaultRetries_StayWithinAFewSeconds() {
+        Assertions.assertTrue(NativeLibraryLoader.DEFAULT_RETRY_DELAYS_MS.sum() in 1_000L..5_000L)
     }
 
     @Test

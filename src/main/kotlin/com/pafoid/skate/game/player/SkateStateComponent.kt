@@ -40,8 +40,6 @@ class SkateStateComponent(
     override var skeletonConfig: String = "",
     /** Animation clip (controller state request) per [SkateState] name. */
     var animations: Map<String, String> = SkateControllerConfig.DEFAULT_ANIMATIONS,
-    /** Fade time in seconds into each controller state; replaces the controller's own transition durations. */
-    var blendTimes: Map<String, Float> = SkateControllerConfig.DEFAULT_BLEND_TIMES,
 ) : Component(), WritesAnimationParameters, ProvidesSkeletonConfig {
 
     /** Riding state (meaningful while the `MountRiderComponent` is mounted) and the seconds spent in it. */
@@ -106,12 +104,15 @@ class SkateStateComponent(
 
     override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
 
-    /** This component's tuning as a full character config (on-foot, mount and combo sections from [base]). */
+    /**
+     * This component's tuning as a full character config (on-foot, mount and combo sections and the blend times,
+     * which are the `CharacterAnimationComponent`'s since GPL-40f, from [base]).
+     */
     fun toConfig(base: SkateControllerConfig = SkateControllerConfig()): SkateControllerConfig = base.copy(
         input = input.copy(), push = push.copy(), ride = ride.copy(), air = air.copy(), grind = grind.copy(),
         manual = manual.copy(), bail = bail.copy(), tricks = tricks.copy(), preferredStance = preferredStance,
         spotCamera = spotCamera.copy(), prediction = prediction.copy(), skeletonConfig = skeletonConfig,
-        animations = animations, blendTimes = blendTimes,
+        animations = animations,
     )
 
     override fun reset() {
@@ -168,7 +169,7 @@ class SkateStateComponent(
             grind = config.grind.copy(), manual = config.manual.copy(), bail = config.bail.copy(),
             tricks = config.tricks.copy(), preferredStance = config.preferredStance,
             spotCamera = config.spotCamera.copy(), prediction = config.prediction.copy(),
-            skeletonConfig = config.skeletonConfig, animations = config.animations, blendTimes = config.blendTimes,
+            skeletonConfig = config.skeletonConfig, animations = config.animations,
         )
     }
 }

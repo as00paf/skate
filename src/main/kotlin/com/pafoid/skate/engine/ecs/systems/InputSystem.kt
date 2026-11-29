@@ -77,20 +77,29 @@ class InputSystem(
     private var eventActionsRevision = -1
     private val eventDown = HashMap<String, Boolean>()
 
+    /** Gamepad init and the hot-plug listener run on the first [init] only: init runs again on every scene load. */
+    private var gamepadsInitialized = false
+
+    init {
+        // INP-19: once per engine, not per scene load, so it also applies before the first scene is loaded.
+        eventSystem.subscribe<EngineAction.ApplyMappings> { event -> mappings = event.mappings }
+    }
+
     override fun init(scene: Scene) {
         super.init(scene)
-        inputProvider.initializeGamepad()
-        inputProvider.gamepadListener.registry.addListener { e ->
-            if (e.connected) {
-                eventSystem.publish(GamepadConnected(e.jid, e.name))
-            } else {
-                rumble.stopAll()
-                eventSystem.publish(GamepadDisconnected(e.jid))
+        if (!gamepadsInitialized) {
+            gamepadsInitialized = true
+            inputProvider.initializeGamepad()
+            inputProvider.gamepadListener.registry.addListener { e ->
+                if (e.connected) {
+                    eventSystem.publish(GamepadConnected(e.jid, e.name))
+                } else {
+                    rumble.stopAll()
+                    eventSystem.publish(GamepadDisconnected(e.jid))
+                }
             }
         }
         eventDown.clear()
-
-        eventSystem.subscribe<EngineAction.ApplyMappings> { event -> mappings = event.mappings }
     }
 
     override fun update(dt: Float) {
