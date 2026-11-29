@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.loading.LoadingOperation
 import com.pafoid.skate.editor.loading.LoadingRunner
+import com.pafoid.skate.editor.loading.ScenePrefetch
+import com.pafoid.skate.editor.loading.uploadPrefetched
 import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.commands.project.CloseAllScenesCommand
@@ -53,6 +55,8 @@ class SceneActionHandler(
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
     private val serializer = engine.serializer
+    /** Decodes the opening scene's assets off the main thread (EDT-117). */
+    private val prefetch = ScenePrefetch({ engine.assetsManager })
 
     /** Each scene's editor camera, kept in the project's editor-only data (EDT-58). */
     val cameraMemory = EditorCameraMemory(
@@ -143,17 +147,31 @@ class SceneActionHandler(
         if (target != null && target !== sceneManager.currentScene) switch(target)
     }
 
-    /** The file is read and decoded in the background; the scene opens on the main thread (EDT-56). */
+    /**
+     * The file is read and decoded in the background, and so are its textures and models (EDT-117); they are uploaded
+     * over the next frames and the scene opens on the main thread (EDT-56).
+     */
     private fun handleOpenSceneFile(sceneFile: File) {
         var decoded: Result<Scene?>? = null
         val operation = LoadingOperation.Builder("loading.open_scene.title", sceneFile.nameWithoutExtension)
             .background("loading.step.read_scene", weight = 2f) { decoded = OpenSceneFileCommand.decode(sceneFile, serializer) }
+            .background("loading.step.decode_assets", weight = 2f) {
+                decoded?.getOrNull()?.let { scene ->
+                    runCatching { prefetch.decode(listOf(scene), serializer.assetPaths) }
+                        .onFailure { logger.logEditor("Could not prefetch the scene assets: ${it.message}", LogLevel.WARN) }
+                }
+            }
+            .uploadPrefetched(prefetch)
             .main("loading.step.open_scene") {
                 undoRedoManager.executeCommand(OpenSceneFileCommand(sceneFile, serializer, sceneManager, eventSystem, decoded))
                 logger.logEditor("Scene file opened: ${sceneFile.name}")
             }
             .build()
-        if (!loading.run(operation)) logger.logEditor("Busy loading; ignored opening ${sceneFile.name}", LogLevel.WARN)
+        val started = loading.run(operation, onDone = { prefetch.discard() }, onFailed = { error ->
+            prefetch.discard()
+            logger.logEditor("Opening ${sceneFile.name} failed: ${error.message}", LogLevel.ERROR)
+        })
+        if (!started) logger.logEditor("Busy loading; ignored opening ${sceneFile.name}", LogLevel.WARN)
     }
 
     private fun handleRenameRequested(scene: Scene, newName: String) {
