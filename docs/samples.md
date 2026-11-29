@@ -60,7 +60,7 @@ Overlay strings are `showcase.*` keys in the bundled `assets/Data/strings/game/s
 
 ### Project input actions (INP-11, AST-48)
 
-The showcase project declares its own action in `Assets/Data/input.actions.json` (written by `FeatureShowcase.writeInputActions`; the project's `gameplaySettings.inputMappings.actionsPath` points at it): `showcase.ping`, "Ping", category *Showcase*, context `gameplay`, default P and gamepad Y. No code defines it. `[UI] InputController` (script `Assets/Scripts/ShowcaseInput.kts`) counts its presses in the overlay's `InputLabel`.
+The showcase project declares its own action in `Assets/Data/input.actions.json` (written by `FeatureShowcase.writeInputActions`; the project's `gameplaySettings.inputMappings.actionsPath` points at it): `showcase.ping`, "Ping", category *Showcase*, context `gameplay`, default P and gamepad Y. No code defines it. `[UI] InputController` (script `Assets/Scripts/ShowcaseInput.kts`) counts its presses in the overlay's `InputLabel`. It declares two script parameters (SCR-08), edited on `[UI] InputController` in the inspector: `step` (added per press, default 1) and `start` (the count shown when Play starts, default 0).
 
 - **Play**: press P (or Y on a gamepad); the label counts up.
 - **Key Bindings**: the action is listed under *Showcase*. Rebind it, rename it or change its default; Play again and the new key counts. Removing it leaves the label at 0.
