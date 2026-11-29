@@ -9,7 +9,10 @@ import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.net.Quantize
 import com.pafoid.skate.engine.net.TransformReplicator
 import com.pafoid.skate.game.player.SkateControllerConfig
+import com.pafoid.skate.game.player.PushTuning
+import com.pafoid.skate.game.player.RideTuning
 import com.pafoid.skate.game.player.SkateState
+import com.pafoid.skate.game.player.SkateStateComponent
 
 /** One fixed step of skater input on the wire: `steer:i8 buttons:u8`. */
 data class SkaterNetInput(
@@ -43,13 +46,14 @@ data class SkaterNetInput(
 
 /**
  * Kinematic skater for networked play (GPL-17): push, roll, brake, carve and ollie on flat ground, using the same
- * tuning as [com.pafoid.skate.game.player.SkateBehavior] but no Bullet. It reads and writes only replicated state,
+ * tuning as the skater's [SkateStateComponent] (read from the stepped object when it has one, else the model's
+ * config) but no Bullet. It reads and writes only replicated state,
  * the `Transform` (position, yaw) and the [NetState] slots below, and quantizes every value it writes to the
  * replication grid. So the server (stepping its object in place) and a client (replaying from decoded snapshots)
  * compute bit-identical states from the same inputs. Trigonometry uses `StrictMath` for the same result on every JVM.
  *
  * Ground is flat at [com.pafoid.skate.game.player.PredictionTuning.groundY]; grinds, manuals and bails need world
- * geometry and stay local to [com.pafoid.skate.game.player.SkateBehavior] for now.
+ * geometry and stay local to the skater's `SkateStateSystem` for now.
  */
 class SkaterPredictionStep(private val config: SkateControllerConfig = SkateControllerConfig()) : PredictionStep {
 
@@ -57,8 +61,12 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         val transform = go.getComponent<Transform>() ?: return
         val values = go.getComponent<NetState>()?.values ?: return
         val cmd = SkaterNetInput.decode(input)
-        val tuning = config.prediction
-        val ride = config.ride
+        // The skater's own components when it has them (GPL-40e), else the config the model was made with.
+        val skate = go.getComponent<SkateStateComponent>()
+        val tuning = skate?.prediction ?: config.prediction
+        val ride = skate?.ride ?: config.ride
+        val push = skate?.push ?: config.push
+        val air = skate?.air ?: config.air
         val pos = transform.translation
 
         var speed = values[SPEED] / SPEED_SCALE
@@ -69,20 +77,20 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         val grounded = state != SkateState.AIR
 
         val turnRate = if (grounded) MotionMath.lerpClamped(speed, ride.slowSpeed, ride.fastSpeed, ride.turnRateSlow, ride.turnRateFast)
-            else config.air.airTurnRate
+            else air.airTurnRate
         val yaw = Math.toRadians(transform.rotation.y.toDouble()) - cmd.steer * turnRate * dt
 
         if (grounded && cmd.ollie && !ollieWasHeld) {
-            verticalSpeed = config.air.ollieImpulse / tuning.mass
+            verticalSpeed = air.ollieImpulse / tuning.mass
             state = SkateState.AIR
             airTicks = 0
         } else if (grounded) {
             speed = when {
-                cmd.push -> MotionMath.approach(speed, config.push.maxSpeed, config.push.acceleration * dt)
+                cmd.push -> MotionMath.approach(speed, push.maxSpeed, push.acceleration * dt)
                 cmd.brake -> MotionMath.approach(speed, 0f, ride.brakeDecel * dt)
                 else -> MotionMath.approach(speed, 0f, ride.rollingDrag * dt)
             }
-            state = groundState(speed, cmd.push)
+            state = groundState(speed, cmd.push, push, ride)
         } else {
             verticalSpeed -= tuning.gravity * dt
             airTicks++
@@ -94,7 +102,7 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         if (state == SkateState.AIR && y <= tuning.groundY && verticalSpeed <= 0f) {
             y = tuning.groundY
             verticalSpeed = 0f
-            state = groundState(speed, cmd.push)
+            state = groundState(speed, cmd.push, push, ride)
         }
         if (state != SkateState.AIR) y = tuning.groundY
 
@@ -107,9 +115,9 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         values[BUTTONS] = input.getOrElse(1) { 0 }.toInt() and 0xFF
     }
 
-    private fun groundState(speed: Float, push: Boolean) = when {
-        push && speed < config.push.maxSpeed -> SkateState.PUSH
-        speed >= config.ride.idleSpeed -> SkateState.RIDE
+    private fun groundState(speed: Float, pushing: Boolean, push: PushTuning, ride: RideTuning) = when {
+        pushing && speed < push.maxSpeed -> SkateState.PUSH
+        speed >= ride.idleSpeed -> SkateState.RIDE
         else -> SkateState.IDLE
     }
 

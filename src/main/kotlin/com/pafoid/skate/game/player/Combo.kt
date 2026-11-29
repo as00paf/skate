@@ -1,6 +1,9 @@
 package com.pafoid.skate.game.player
 
+import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.Range
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** One link of a combo chain (GPL-23): a trick landed in the air, a grind or a manual. */
 sealed interface ComboMove {
@@ -33,7 +36,7 @@ sealed interface ComboMove {
 @Serializable
 data class ComboTuning(
     /** Seconds after a flat-ground landing to start a manual before the combo ends. */
-    val linkWindowSec: Float = 0.3f,
+    var linkWindowSec: Float = 0.3f,
 )
 
 /** How a combo ended: [LANDED] after the link window passed, [BAILED] when the rider fell. */
@@ -43,59 +46,93 @@ enum class ComboOutcome { LANDED, BAILED }
 data class ComboResult(val moves: List<ComboMove>, val outcome: ComboOutcome)
 
 /**
- * Chains the tricks done between two flat-ground landings (GPL-23 §4). Grinds and manuals keep the combo going. A
- * landing on flat ground opens the link window: a manual started in it continues the combo, otherwise the combo
- * ends ([ComboOutcome.LANDED]) when the window runs out. A bail loses it ([ComboOutcome.BAILED]). Pure logic: the
- * skate behavior reports what happens, the HUD reads [moves] and [lastResult].
+ * The combo chain of a skater (GPL-23, GPL-40e): its tuning and the chain in progress, the last result and the trick
+ * counts the HUD reads. Written through [ComboTracker] by `SkateStateSystem`; nothing but [linkWindowSec] is saved.
  */
-class ComboTracker(private val tuning: () -> ComboTuning = { ComboTuning() }) {
-    private val chain = ArrayList<ComboMove>()
-
+@Serializable
+class SkateComboComponent(
+    /** Seconds after a flat-ground landing to start a manual before the combo ends. */
+    @Range(min = 0.0) var linkWindowSec: Float = ComboTuning().linkWindowSec,
+) : Component() {
     /** The combo in progress, oldest first (empty: none). */
-    val moves: List<ComboMove> get() = chain
+    @Transient val moves: MutableList<ComboMove> = ArrayList()
 
     /** Seconds left in the link window, or null when it is not open. */
-    var linkLeft: Float? = null
-        private set
+    @Transient var linkLeft: Float? = null
 
     /** The last combo that ended; [resultCount] grows by one each time one ends. */
-    var lastResult: ComboResult? = null
-        private set
-    var resultCount = 0
-        private set
+    @Transient var lastResult: ComboResult? = null
+    @Transient var resultCount: Int = 0
+
+    /** Tricks landed cleanly so far and the last one, with its spin (for the HUD). */
+    @Transient var landedTricks: Int = 0
+    @Transient var lastLanded: ComboMove.Air? = null
+
+    override fun reset() {
+        moves.clear()
+        linkLeft = null
+        lastResult = null
+        resultCount = 0
+        landedTricks = 0
+        lastLanded = null
+    }
+
+    companion object {
+        fun of(config: SkateControllerConfig = SkateControllerConfig()) = SkateComboComponent(config.combo.linkWindowSec)
+    }
+}
+
+/**
+ * Chains the tricks done between two flat-ground landings (GPL-23 §4). Grinds and manuals keep the combo going. A
+ * landing on flat ground opens the link window: a manual started in it continues the combo, otherwise the combo
+ * ends ([ComboOutcome.LANDED]) when the window runs out. A bail loses it ([ComboOutcome.BAILED]). Pure logic over a
+ * [SkateComboComponent], which holds all the state (the tracker holds none, so it can be made on the fly): the skate
+ * state system reports what happens, the HUD reads [moves] and [lastResult].
+ */
+class ComboTracker(val state: SkateComboComponent = SkateComboComponent()) {
+
+    /** The combo in progress, oldest first (empty: none). */
+    val moves: List<ComboMove> get() = state.moves
+
+    /** Seconds left in the link window, or null when it is not open. */
+    val linkLeft: Float? get() = state.linkLeft
+
+    /** The last combo that ended; [resultCount] grows by one each time one ends. */
+    val lastResult: ComboResult? get() = state.lastResult
+    val resultCount: Int get() = state.resultCount
 
     /** Adds [move] to the combo; inside the link window it continues the combo. */
     fun add(move: ComboMove) {
-        linkLeft = null
-        chain += move
+        state.linkLeft = null
+        state.moves += move
     }
 
     /** The rider is rolling on flat ground again: the link window opens (nothing happens without a combo). */
     fun touchedFlat() {
-        if (chain.isNotEmpty() && linkLeft == null) linkLeft = tuning().linkWindowSec
+        if (state.moves.isNotEmpty() && state.linkLeft == null) state.linkLeft = state.linkWindowSec
     }
 
     /** The rider fell: the combo is lost. */
     fun bail() {
-        if (chain.isNotEmpty()) finish(ComboOutcome.BAILED)
+        if (state.moves.isNotEmpty()) finish(ComboOutcome.BAILED)
     }
 
     /** Runs the link window; the combo ends when it runs out. */
     fun update(dt: Float) {
-        val left = linkLeft ?: return
+        val left = state.linkLeft ?: return
         val next = left - dt
-        if (next > 0f) linkLeft = next else finish(ComboOutcome.LANDED)
+        if (next > 0f) state.linkLeft = next else finish(ComboOutcome.LANDED)
     }
 
     /** Drops the combo in progress without a result (respawn, new run). */
     fun reset() {
-        chain.clear()
-        linkLeft = null
+        state.moves.clear()
+        state.linkLeft = null
     }
 
     private fun finish(outcome: ComboOutcome) {
-        lastResult = ComboResult(chain.toList(), outcome)
-        resultCount++
+        state.lastResult = ComboResult(state.moves.toList(), outcome)
+        state.resultCount++
         reset()
     }
 }

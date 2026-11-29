@@ -22,19 +22,19 @@ enum class TrickType(val nameKey: String) {
 @Serializable
 data class TrickTuning(
     /** Seconds the board needs to finish a kickflip or heelflip; landing earlier is a bail. */
-    val flipSec: Float = 0.4f,
+    var flipSec: Float = 0.4f,
     /** Seconds for a pop shove-it (180°). */
-    val shoveItSec: Float = 0.3f,
+    var shoveItSec: Float = 0.3f,
     /** Seconds for a 360 shove-it. */
-    val threeSixtyShoveItSec: Float = 0.5f,
+    var threeSixtyShoveItSec: Float = 0.5f,
     /** Steering stick held past this (left or right) at the pop starts a body spin (GPL-23). */
-    val spinStickThreshold: Float = 0.5f,
+    var spinStickThreshold: Float = 0.5f,
     /** Air turn rate in rad/s while spinning, instead of [AirTuning.airTurnRate]; about a 360 in a full ollie. */
-    val spinTurnRate: Float = 8f,
+    var spinTurnRate: Float = 8f,
     /** Stick back / forward past this when a grind starts makes it a 5-0 / nosegrind, and a manual a nose manual. */
-    val leanThreshold: Float = 0.5f,
+    var leanThreshold: Float = 0.5f,
     /** Board this far (degrees) across its travel when it locks on a rail: a boardslide instead of a grind. */
-    val boardslideMinDeg: Float = 45f,
+    var boardslideMinDeg: Float = 45f,
 ) {
     /** Air time [trick] needs before a clean landing (0 for an ollie). */
     fun duration(trick: TrickType): Float = when (trick) {
