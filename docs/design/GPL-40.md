@@ -391,27 +391,28 @@ Slice b landed as `engine/ecs/systems/InputSampleSystem.kt` (the §11.2 name; §
 - **Component (engine).** `CharacterAnimationComponent`: serialized `blendTimes` (clip or controller state → fade
   seconds; the skater's come from its preset through the Skater prefab, moved off `SkateStateComponent`);
   `@Transient` the last driven `state`, this frame's `requestedState`, `clip`, `remount` (a mount change) and
-  `parameters` (an `AnimParameters`: every float, bool and trigger written this frame, all copied to the animator,
-  declared by its controller or not, as when the behaviors wrote to the animator directly). Its inspector shows the
-  blend times and, read-only, the state, clip and parameters. A character without one gets it added at runtime
-  (`CharacterAnimationComponent.of`, like `MotionIntent`): with its behavior's `animationBlendTimes` on the behavior
-  path, else none. A component already there keeps its own blend times.
+  `floats` (the parameters written this frame). Its inspector shows the blend times and, read-only, the state, clip
+  and parameters. A character without one gets it added at runtime (`CharacterAnimationComponent.of`, like
+  `MotionIntent`), with no blend times.
 - **System (engine).** `CharacterAnimationSystem` (UPDATE, after `PlayerMotionSystem` and `LocomotionSystem`, before
   `IkSetupSystem` and `AnimationSystem`; `SkateStateSystem` declares it runs before it) is the only writer of
   `Animator` requests, blend overrides and parameters, through `CharacterAnimationDriver.apply` (the old `drive`
   rules unchanged: request on a state change or a mount change, blend time per clip or `DEFAULT_BLEND`, floats
   every frame). The state systems only write the component: `LocomotionSystem` the request, `SkateStateSystem` the
-  request and the skater's parameters, the behavior adapter (`PlayerMotionSystem`, no behavior ships) the request
-  and everything `writeAnimationParameters` writes (ANI review: no declared-floats-only filter).
+  request and `SkateCharacter.writeAnimationParameters(setFloat)`. The behavior adapter (`PlayerMotionSystem`)
+  no longer animates (below).
 - **Deviation: the state-to-clip maps stay on the state components** (`LocomotionComponent.animations`,
   `SkateStateComponent.animations`). One character has two state sets with the same names and other clips (on-foot
   IDLE `idle`, riding IDLE `ride_idle`), so one map keyed by state name cannot hold both; the state system picks
   the clip and puts it in the request. The parameter list the Animator window offers stays on the component that
   writes the values (`WritesAnimationParameters`), so it cannot list a name nothing writes.
 - **Removed.** `PlayerController.state` (now `CharacterAnimationComponent.state`), the `CharacterAnimationDriver.drive`
-  overloads, `SkateStateComponent.blendTimes` and `SkateCharacter.animationBlendTimes`. `CharacterBehavior.animationBlendTimes`
-  now seeds the component the adapter adds (the interface goes in GPL-40h). `AnimParameters` gained read-only views,
-  `copyTo` and `clear` (ANI).
+  overloads, `SkateStateComponent.blendTimes` and `SkateCharacter.animationBlendTimes`. From `CharacterBehavior`:
+  `animationBlendTimes`, `animationParameters` and `writeAnimationParameters`, and the behavior-animation path of
+  `PlayerMotionSystem` (a behavior's motion is still applied, its animation is not), and the behavior fallback of
+  `CharacterAnimationDriver.writtenParameters`. No behavior has shipped since GPL-40e, so per rule 8 (no backward
+  compatibility while the engine is a work in progress; human, 2026-11-29, after the ANI review) this path is not
+  kept working. The rest of `CharacterBehavior` and `PlayerController`'s transient fields go in GPL-40h.
 - **Tests.** `SkateAnimationParametersTest` and `AnimatorCharacterParametersTest` unchanged. `SkateAnimationPipelineTest`,
   `SkateAnimationFromDiskTest` and `SkaterInspectorPlaybackTest` run the component path (`SkateCharacter.animate` in
   the test rigs = state system + animation system); new `CharacterAnimationSystemTest`, a walker test in
