@@ -83,7 +83,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | GPL-27 | Items, inventory, health, worn accessories | **Showcase** `Items` (`Showcase_Items_MannequinWearsHatAndGlasses`); pickups stay in **MainScene** only (they need a player) |
 | PHY-09 | Driving the vehicle | **missing**: `VehicleComponent.throttle/steering/brake` are set by game code only. The script API (`ScriptApi.kt`) has no vehicle facade and no component reads input into them, so a sample cannot drive the car without engine changes (SCR follow-up) |
 | PHY-22 | Scene overlap queries | **missing**: `ScriptPhysics` exposes only `raycast`, so a scene cannot run an overlap query without Kotlin code in the engine (SCR follow-up: an overlap facade) |
-| — | Ragdoll from `RagdollBuilder` | **missing**: `RagdollBuilder.buildMixamoRagdoll` needs the live `IPhysics3D` and a skeleton at runtime; a scene can only hold an empty `RagdollComponent`, which no system fills (PHY follow-up: build the bones when a scene `RagdollComponent` initialises) |
+| PHY-43 | Ragdoll from a scene `RagdollComponent` | **Showcase** `Physics` `[Physics] Ragdoll` (round 45): the bones are built from the skeleton when Play starts and the character goes limp after 2 s (`ragdollAfterSeconds`); `Showcase_Physics_RagdollGoesLimpFromTheSavedScene` |
 | AST-34 | OSM city generator | **missing**: the generator is editor-only (`editor/assetimport/osm`, JTS kept out of the game jar) and needs real OSM data. A demo needs a small OSM snapshot bundled with its ODbL attribution (AST follow-up); the showcase cannot invent one |
 
 ### Round 41e
@@ -140,7 +140,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 
 ### Known gaps
 
-- **Ragdoll**, **driving the vehicle**, **scene overlap queries**, **OSM city**: engine follow-ups, see round 44.
+- **Driving the vehicle**, **scene overlap queries**, **OSM city**: engine follow-ups, see round 44.
 - **Area labels in 3D**: there is no world-space text, so areas are labelled by name and by the overlay legend buttons.
 - **CLI sample animation**: the headless CLI cannot load the character's skeleton, so in `skate sample` output the character stays in bind pose; the editor's template project animates.
 - **Post-processing in Play**: the `PostFX` overrides are toggled in the editor; there is no Play cycle button like fog and wind.
