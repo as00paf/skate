@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.ui.windows.InputEventLog
 import com.pafoid.skate.editor.ui.windows.InputLogAction
 import com.pafoid.skate.editor.ui.windows.InputLogEntry
 import com.pafoid.skate.editor.ui.windows.InputTestingModel
+import com.pafoid.skate.editor.ui.windows.RumbleTestSettings
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding
@@ -19,15 +20,18 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.RumbleManager
+import com.pafoid.skate.engine.input.RumblePattern
 import imgui.ImGui
 import imgui.flag.ImGuiTableFlags
 import imgui.flag.ImGuiTreeNodeFlags
+import imgui.type.ImInt
 import org.lwjgl.glfw.GLFW
 
 /**
  * Key Bindings › Test (EDT-51 §3.1, moved from the Input Testing window): what the editor receives right now (keys,
  * mouse, gamepads), the input context stack, and the event log whose Action column shows the bound actions each
- * press fired. Polls only while drawn.
+ * press fired, and a rumble tester (INP-13). Polls only while drawn.
  */
 class InputTestPanel(
     private val strings: StringManager,
@@ -35,7 +39,11 @@ class InputTestPanel(
     private val input: InputProvider,
     private val actionMap: () -> ActionMap?,
     private val contexts: () -> InputContextStack?,
+    private val rumble: () -> RumbleManager? = { null },
 ) {
+    private val rumbleSettings = RumbleTestSettings()
+    private var rumblePad = -1
+
     private val log = InputEventLog<InputLogEntry>()
     private val previousButtons = HashMap<Int, BooleanArray>()
     private val keysDown = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
@@ -53,6 +61,7 @@ class InputTestPanel(
         val pads = (GLFW.GLFW_JOYSTICK_1..GLFW.GLFW_JOYSTICK_LAST).filter { input.isJoystickPresent(it) }
         if (ImGui.collapsingHeader(ImGuiIds.stable(s("lbl.input_testing.devices"), "lbl.input_testing.devices"), ImGuiTreeNodeFlags.DefaultOpen)) renderDevices(pads)
         if (ImGui.collapsingHeader(ImGuiIds.stable(s("lbl.input_testing.contexts"), "lbl.input_testing.contexts"))) renderContexts()
+        if (ImGui.collapsingHeader(ImGuiIds.stable(s("lbl.input_testing.rumble"), "lbl.input_testing.rumble"))) renderRumble(pads)
         if (ImGui.collapsingHeader(ImGuiIds.stable(s("lbl.input_testing.event_log"), "lbl.input_testing.event_log"), ImGuiTreeNodeFlags.DefaultOpen)) renderLog()
     }
 
@@ -138,6 +147,59 @@ class InputTestPanel(
             )
             if (row.silenced) ImGui.textDisabled(text) else ImGui.text(text)
         }
+    }
+
+    /** INP-13: plays a timed effect on one pad through [InputSystem.rumble]; shows the motor levels it sends. */
+    private fun renderRumble(pads: List<Int>) {
+        val manager = rumble()
+        if (manager == null) {
+            ImGui.textDisabled(s("lbl.input_testing.no_input_system"))
+            return
+        }
+        ImGui.indent()
+        if (!manager.supported) MImGui.warningText(s("lbl.input_testing.rumble.unsupported"))
+        rumblePad = RumbleTestSettings.targetPad(rumblePad, pads)
+        if (pads.isEmpty()) {
+            MImGui.errorText(s("lbl.input_testing.no_gamepad"))
+        } else {
+            val names = pads.map { "${it + 1}: ${GLFW.glfwGetJoystickName(it) ?: s("lbl.input_testing.unknown_device")}" }.toTypedArray()
+            val pick = ImInt(pads.indexOf(rumblePad))
+            if (ImGui.combo(ImGuiIds.stable(s("lbl.input_testing.rumble.pad"), "lbl.input_testing.rumble.pad"), pick, names)) {
+                manager.stop(rumblePad)
+                rumblePad = pads[pick.get()]
+            }
+            tip("tip.input_testing.rumble.pad")
+        }
+        rumbleSettings.strong = rumbleSlider("strong", rumbleSettings.strong, 0f, 1f, "%.2f")
+        rumbleSettings.weak = rumbleSlider("weak", rumbleSettings.weak, 0f, 1f, "%.2f")
+        rumbleSettings.duration = rumbleSlider("duration", rumbleSettings.duration, 0.05f, RumbleTestSettings.MAX_DURATION, "%.2f s")
+        val patterns = RumblePattern.entries.map { s("lbl.input_testing.rumble.pattern.${it.name.lowercase()}") }.toTypedArray()
+        val pattern = ImInt(rumbleSettings.pattern.ordinal)
+        if (ImGui.combo(ImGuiIds.stable(s("lbl.input_testing.rumble.pattern"), "lbl.input_testing.rumble.pattern"), pattern, patterns)) {
+            rumbleSettings.pattern = RumblePattern.entries[pattern.get()]
+        }
+        tip("tip.input_testing.rumble.pattern")
+
+        if (pads.isEmpty()) ImGui.beginDisabled()
+        if (strings.tipped(ImGui.button(s("btn.input_testing.rumble.play")), "btn.input_testing.rumble.play")) rumbleSettings.play(manager, rumblePad)
+        ImGui.sameLine()
+        if (strings.tipped(ImGui.button(s("btn.input_testing.rumble.stop")), "btn.input_testing.rumble.stop")) manager.stop(rumblePad)
+        if (pads.isEmpty()) ImGui.endDisabled()
+
+        if (rumblePad >= 0) {
+            val (strong, weak) = manager.output(rumblePad)
+            ImGui.progressBar(manager.progress(rumblePad), 200f, 14f, s("lbl.input_testing.rumble.progress"))
+            ImGui.progressBar(strong, 200f, 14f, s("lbl.input_testing.rumble.strong_out").format(strong))
+            ImGui.progressBar(weak, 200f, 14f, s("lbl.input_testing.rumble.weak_out").format(weak))
+        }
+        ImGui.unindent()
+    }
+
+    private fun rumbleSlider(field: String, value: Float, min: Float, max: Float, format: String): Float {
+        val v = floatArrayOf(value)
+        ImGui.sliderFloat(ImGuiIds.stable(s("lbl.input_testing.rumble.$field"), "lbl.input_testing.rumble.$field"), v, min, max, format)
+        tip("tip.input_testing.rumble.$field")
+        return v[0].coerceIn(min, max)
     }
 
     private fun actionName(action: InputLogAction): String {
