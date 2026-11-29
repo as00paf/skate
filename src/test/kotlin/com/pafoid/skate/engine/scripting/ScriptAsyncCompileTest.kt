@@ -221,4 +221,51 @@ class ScriptAsyncCompileTest {
             dir.deleteRecursively()
         }
     }
+
+    /** SCR-12: a cold compile that outlasts a second is announced in the console, then reported when it runs. */
+    @Test
+    fun SlowCompile_IsAnnouncedInTheConsole_ThenReportedWhenItRuns() {
+        val calls = mutableListOf<String>()
+        val executor = ManualExecutor()
+        val logs = mutableListOf<String>()
+        var now = 0L
+        val rt = ScriptRuntime(
+            ScriptHostRegistry().apply { register(FakeHost(calls)) },
+            sceneRoot = { Scene() },
+            logSink = { _, m -> logs += m },
+            readSource = { "a" },
+            compileExecutor = executor,
+            clock = { now },
+        )
+        val component = entity("slow.fake")
+
+        rt.update(listOf(component), 0.1f)
+        now = 900_000_000L
+        rt.update(listOf(component), 0.1f)
+        assertEquals(emptyList(), logs, "under a second: no message")
+
+        now = 1_500_000_000L
+        rt.update(listOf(component), 0.1f)
+        rt.update(listOf(component), 0.1f)
+        assertEquals(listOf("[slow.fake] Compiling... the script starts when it is ready"), logs)
+
+        now = 4_200_000_000L
+        executor.runAll()
+        rt.update(listOf(component), 0.1f)
+        assertEquals("[slow.fake] Compiled in 4.2 s, running", logs.last())
+        assertTrue("a.create" in calls)
+    }
+
+    @Test
+    fun FastCompile_LogsNothing() {
+        val logs = mutableListOf<String>()
+        val rt = ScriptRuntime(
+            ScriptHostRegistry().apply { register(FakeHost(mutableListOf())) },
+            sceneRoot = { Scene() },
+            logSink = { _, m -> logs += m },
+            readSource = { "a" },
+        )
+        rt.update(listOf(entity("fast.fake")), 0.1f)
+        assertEquals(emptyList(), logs)
+    }
 }
