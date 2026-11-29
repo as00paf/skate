@@ -4,9 +4,10 @@ import com.github.stephengold.joltjni.Jolt
 import com.jme3.bullet.util.NativeLibrary
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
@@ -16,8 +17,34 @@ import kotlin.system.exitProcess
  */
 class ConcurrentNativeLoadTest {
 
-    @TempDir
-    lateinit var work: File
+    // Not @TempDir: the children's DLLs and logs can stay locked for a moment after they exit (Windows, parallel
+    // forks), and JUnit's cleanup fails the test on the first locked file (round 44)
+    private val work: File = Files.createTempDirectory("skate-native-load").toFile()
+    private val children = mutableListOf<Process>()
+
+    @AfterEach
+    fun cleanup() {
+        // Whatever the test did: no child may outlive it, and the parent holds none of their pipes
+        children.forEach { child ->
+            if (child.isAlive) child.destroyForcibly()
+            child.onExit().get(30, TimeUnit.SECONDS)
+            child.inputStream.close()
+            child.errorStream.close()
+            child.outputStream.close()
+        }
+        val attempts = deleteWithRetry(work)
+        println("ConcurrentNativeLoadTest: work folder deleted after $attempts attempt(s)")
+        assertTrue(!work.exists(), "could not delete $work: files still locked after the children exited")
+    }
+
+    /** Deletes [dir], retrying while Windows keeps a just-exited process's files locked; returns the attempts made. */
+    private fun deleteWithRetry(dir: File, attempts: Int = 50): Int {
+        for (attempt in 1..attempts) {
+            if (dir.deleteRecursively() || !dir.exists()) return attempt
+            Thread.sleep(100)
+        }
+        return attempts
+    }
 
     @Test
     fun NativeLoader_FourJvmsSharingOneFolder_AllLoadBulletAndJolt() {
@@ -30,7 +57,7 @@ class ConcurrentNativeLoadTest {
         val startAt = System.currentTimeMillis() + 2_000
         val delays = listOf(0L, 0L, 300L, 600L)
 
-        val children = delays.mapIndexed { i, delay ->
+        delays.mapIndexedTo(children) { i, delay ->
             ProcessBuilder(
                 java, "-D${NativeLibraryLoader.NATIVES_DIR_PROPERTY}=${natives.path}", "@${argFile.path}",
                 ChildMain::class.java.name, (startAt + delay).toString(),
