@@ -163,8 +163,10 @@ class ScriptAsyncCompileTest {
         rt.precompile(listOf("a.fake", "a.fake", "b.unknown"))
 
         assertTrue(host.loaded.isEmpty())
+        assertTrue(rt.isCompiling)
         executor.runAll()
         assertEquals(listOf("a"), host.loaded)
+        assertFalse(rt.isCompiling)
     }
 
     @Test
@@ -180,6 +182,29 @@ class ScriptAsyncCompileTest {
     }
 
     @Test
+    fun ScriptingSystem_PrecompileWritesProjectScriptCache() {
+        val project = Files.createTempDirectory("skate-project").toFile()
+        try {
+            val script = java.io.File(project, "Assets/Scripts/Cached.kts").apply {
+                parentFile.mkdirs()
+                writeText("onCreate { ctx -> ctx.log.info(\"cached\") }")
+            }
+            val scene = Scene().also { it.addChild(GameObject("s").apply { addComponent(ScriptComponent(script.path)) }) }
+            val system = ScriptingSystem(projectRoot = { project })
+
+            system.precompile(scene)
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120)
+            while (system.isCompiling && System.nanoTime() < deadline) Thread.sleep(20)
+
+            assertFalse(system.isCompiling)
+            val cache = java.io.File(project, ScriptingSystem.SCRIPT_CACHE_DIR)
+            assertTrue(cache.listFiles().orEmpty().any { it.extension == "jar" })
+        } finally {
+            project.deleteRecursively()
+        }
+    }
+
+    @Test
     fun ScriptAsyncCompile_KotlinHostWritesDiskCache() {
         val dir = Files.createTempDirectory("skate-script-cache").toFile()
         try {
@@ -191,6 +216,7 @@ class ScriptAsyncCompileTest {
 
             val fresh = KotlinScriptHost(cacheDir = { cache })
             assertIs<ScriptLoadResult.Success>(fresh.load(source))
+            assertEquals(1, fresh.diskCacheHits)
         } finally {
             dir.deleteRecursively()
         }

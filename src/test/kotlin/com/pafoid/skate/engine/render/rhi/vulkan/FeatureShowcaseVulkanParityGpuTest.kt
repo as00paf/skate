@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
+import com.pafoid.skate.engine.render.post.useSettings
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
@@ -44,7 +45,7 @@ class FeatureShowcaseVulkanParityGpuTest {
 
     /** Every view starts from the engine's default post-processing (bloom and FXAA), whatever the previous view set. */
     private fun Engine.defaults() {
-        renderer.renderResources.renderPasses.postProcess.updateSettings(PostProcessSettings())
+        renderer.renderResources.renderPasses.postProcess.useSettings(PostProcessSettings())
         sceneManager.currentScene?.getComponent<ScenePhysicsComponent>()?.debugEnabled = false
     }
 
@@ -68,7 +69,7 @@ class FeatureShowcaseVulkanParityGpuTest {
         // Post effects: every effect on at once (SSAO with a radius that samples the scene, as in VK-05)
         add(view("main-post-all", MAIN) { e ->
             e.look(Vector3f(6f, 4f, 8f), Vector3f(0f, 0.8f, 0f))
-            e.renderer.renderResources.renderPasses.postProcess.updateSettings(PostProcessSettings().apply {
+            e.renderer.renderResources.renderPasses.postProcess.useSettings(PostProcessSettings().apply {
                 PostEffect.entries.forEach { setEnabled(it, true) }
                 bloomIntensity = 0.5f
                 ssaoRadius = 0.01f

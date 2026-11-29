@@ -29,23 +29,32 @@ class HelpButtonClipTest {
     /**
      * [titleBar]: a floating window whose Maximize and `?` sit in its title bar (EDT-101); otherwise a window without a
      * title bar, standing for a docked one, whose buttons share the tools row. [corner]: no tools at all, so the
-     * buttons sit over the top-right corner of the content (EDT-101).
+     * buttons sit over the top-right corner of the content (EDT-101). [bodyInChild]: the content is a child window
+     * filling the window (Video to Animation's scrolling body).
      */
     private class Probe(
         private val strings: StringManager,
         private val titleBar: Boolean,
         private val tools: () -> Unit,
         private val corner: Boolean = false,
+        private val bodyInChild: Boolean = false,
     ) : EditorWindow("window.console") {
         override val icon: String = Icons.LIST
         var headerTop = 0f
         var firstLineTop = 0f
+        var scrollMaxX = 0f
         override fun imgui() {
             if (beginWindow(strings, if (titleBar) 0 else ImGuiWindowFlags.NoTitleBar)) {
+                scrollMaxX = ImGui.getScrollMaxX()
                 headerTop = ImGui.getCursorScreenPosY()
                 header(strings, if (corner) null else tools)
                 firstLineTop = ImGui.getCursorScreenPosY()
-                ImGui.text("first line")
+                if (bodyInChild) {
+                    if (ImGui.beginChild("##probe_body", 0f, 0f, false)) ImGui.text("first line")
+                    ImGui.endChild()
+                } else {
+                    ImGui.text("first line")
+                }
             }
             ImGui.end()
             WindowHeader.drawCornerOverlay(this)
@@ -90,15 +99,16 @@ class HelpButtonClipTest {
         titleBar: Boolean = false,
         density: Density = Density.THEME,
         corner: Boolean = false,
+        bodyInChild: Boolean = false,
     ): WindowHeader.DrawnButton {
         ImGuiStyleManager.uiScale = { scale }
         ImGuiStyleManager.appearance = { AppearanceSettings(density = density) }
         ImGuiStyleManager.invalidate()
         ImGuiStyleManager.sync(theme)
         windowPaddingY?.let { ImGui.getStyle().setWindowPadding(ImGui.getStyle().windowPaddingX, it) }
-        val probe = Probe(strings, titleBar, tools, corner).also { it.isOpen.set(true) }
+        val probe = Probe(strings, titleBar, tools, corner, bodyInChild).also { it.isOpen.set(true) }
         lastProbe = probe
-        repeat(2) {
+        repeat(3) {
             ImGui.newFrame()
             ImGui.setNextWindowPos(120.4f, 75.6f)
             ImGui.setNextWindowSize(480f, 300f)
@@ -268,5 +278,27 @@ class HelpButtonClipTest {
         val (help, _) = drawn("dark", 1f, null, { ImGui.smallButton("x##probe") })
         val probe = lastProbe!!
         assertTrue(help.minY < probe.firstLineTop, "tools row: the ? shares the tools' row")
+    }
+
+    @Test
+    fun Corner_OverABodyChildWindow_IsNeverClipped_AndWidensNothing_AtEveryDensityAndScale() {
+        // EDT-101: the corner buttons live in a child window of their own, submitted after the content, so a body child
+        // window under them cannot cover them. That child keeps the clip clearance above and left of the buttons and
+        // ends at the content edge: the window gets no horizontal overflow from it (EDT-100).
+        val failures = mutableListOf<String>()
+        for (theme in listOf("dark", "light", "high_contrast")) for (density in Density.entries) for (scale in listOf(1f, 1.5f)) {
+            val padY = if (density == Density.CUSTOM) 0f else null
+            val (help, clip) = drawn(theme, scale, padY, {}, density = density, corner = true, bodyInChild = true)
+            val (maximize, _) = WindowHeader.lastDrawnMaximize!!
+            val probe = lastProbe!!
+            val case = "$theme $density @${(scale * 100).toInt()}%: help=$help maximize=$maximize clip=$clip"
+            if (probe.firstLineTop != probe.headerTop) failures += "buttons on a row of their own: $case"
+            if (help.minY < clip.minY + HelpButtonLayout.MIN_CLIP_CLEARANCE) failures += "top clipped: $case"
+            if (help.maxY > clip.maxY || help.minX < clip.minX || help.maxX > clip.maxX) failures += "clipped: $case"
+            if (maximize.minX < clip.minX + HelpButtonLayout.MIN_CLIP_CLEARANCE) failures += "maximize left clipped: $case"
+            if (maximize.maxX > help.minX || maximize.minY != help.minY) failures += "not side by side: $case"
+            if (probe.scrollMaxX > 0f) failures += "horizontal overflow ${probe.scrollMaxX}: $case"
+        }
+        assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }
 }

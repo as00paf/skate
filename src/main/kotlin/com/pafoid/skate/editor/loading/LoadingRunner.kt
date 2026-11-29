@@ -7,8 +7,11 @@ import com.pafoid.skate.engine.core.JobSystem
 /** Where a step runs: [BACKGROUND] for file and CPU work, [MAIN] for anything touching GL, AL, the scene or the UI. */
 enum class StepThread { BACKGROUND, MAIN }
 
-/** A step of a [LoadingOperation]: [run] does the work on [thread]. */
-class OperationStep(val step: LoadingStep, val thread: StepThread, val run: () -> Unit)
+/**
+ * A step of a [LoadingOperation]: [run] does the work on [thread]. A repeating step runs [repeat] on the main thread
+ * once per frame until it returns 1 (its fraction done), so long main-thread work keeps the screen drawing.
+ */
+class OperationStep(val step: LoadingStep, val thread: StepThread, val run: () -> Unit, val repeat: (() -> Float)? = null)
 
 /**
  * A long operation shown on the loading screen (EDT-56). Steps run in order; values flow between them through the
@@ -24,6 +27,14 @@ class LoadingOperation(val titleKey: String, val detail: String, val steps: List
 
         fun main(labelKey: String, weight: Float = 1f, run: () -> Unit) = apply {
             steps += OperationStep(LoadingStep(labelKey, weight), StepThread.MAIN, run)
+        }
+
+        /**
+         * Main-thread work split over frames (EDT-117): [tick] does one bounded batch and returns the step's fraction
+         * done; the step ends when it returns 1 or more.
+         */
+        fun mainRepeating(labelKey: String, weight: Float = 1f, tick: () -> Float) = apply {
+            steps += OperationStep(LoadingStep(labelKey, weight), StepThread.MAIN, run = {}, repeat = tick)
         }
 
         fun build() = LoadingOperation(titleKey, detail, steps.toList())
@@ -78,6 +89,10 @@ class LoadingRunner(private val events: EventSystem, private val executor: StepE
         }
         val step = steps[index]
         events.publish(LoadingEvent.Progressed(LoadingProgress.overall(steps.map { it.step }, index), step.step.labelKey))
+        step.repeat?.let { repeat ->
+            runRepeating(operation, index, repeat, onDone, onFailed)
+            return
+        }
         val body = {
             val error = try {
                 step.run()
@@ -98,6 +113,38 @@ class LoadingRunner(private val events: EventSystem, private val executor: StepE
             StepThread.BACKGROUND -> executor.background(body)
             StepThread.MAIN -> executor.main(body)
         }
+    }
+
+    private fun runRepeating(
+        operation: LoadingOperation,
+        index: Int,
+        repeat: () -> Float,
+        onDone: () -> Unit,
+        onFailed: (Throwable) -> Unit,
+    ) {
+        val steps = operation.steps
+        val label = steps[index].step.labelKey
+        lateinit var tick: () -> Unit
+        tick = {
+            val fraction = try {
+                repeat()
+            } catch (t: Throwable) {
+                finish()
+                onFailed(t)
+                null
+            }
+            when {
+                fraction == null -> Unit
+                fraction >= 1f -> runStep(operation, index + 1, onDone, onFailed)
+                else -> {
+                    events.publish(LoadingEvent.Progressed(LoadingProgress.overall(steps.map { it.step }, index, fraction), label))
+                    // Through a worker and back: the main queue may run tasks queued during this frame, so going
+                    // straight back to it could run every batch before the screen draws again.
+                    executor.background { executor.main(tick) }
+                }
+            }
+        }
+        executor.main(tick)
     }
 
     /**

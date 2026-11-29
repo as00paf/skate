@@ -1,8 +1,8 @@
 id: REN-46
 title: Sky / HDRI picker
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-render
 deps: EDT-108
 note: 
 created: 2026-11-28

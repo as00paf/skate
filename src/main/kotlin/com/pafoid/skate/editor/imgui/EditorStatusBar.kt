@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.data.UiConstants.STATUS_BAR_HEIGHT
 import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiStyleVar
@@ -22,6 +23,14 @@ class EditorStatusBar(
 ) {
     private val stringManager = engine.stringManager
     private val sceneManager = engine.sceneManager
+    private var scripting: ScriptingSystem? = null
+    private val compileStatus = ScriptCompileStatus(
+        compiling = {
+            val system = scripting ?: engine.systemManager.getSystem<ScriptingSystem>().also { scripting = it }
+            system?.isCompiling == true
+        },
+        label = stringManager::getString,
+    )
 
     fun render() {
         branchButton?.update()
@@ -59,6 +68,13 @@ class EditorStatusBar(
             ImGui.text(stringManager.getString("lbl.status_bar.memory").format(usedMB, totalMB))
 
             maximizedStatus()
+
+            compileStatus.text()?.let { compiling ->
+                ImGui.sameLine()
+                ImGui.textDisabled(" | ")
+                ImGui.sameLine()
+                ImGui.textColored(0.95f, 0.8f, 0.35f, 1f, compiling)
+            }
 
             // Latest notice, e.g. where a screenshot was saved (EDT-42).
             EditorToast.current()?.let { notice ->

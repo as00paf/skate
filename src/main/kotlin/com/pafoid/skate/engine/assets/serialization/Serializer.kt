@@ -59,6 +59,7 @@ import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
+import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
@@ -153,6 +154,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(ScenePhysicsComponent::class)
             subclass(EnvironmentComponent::class)
             subclass(DayNightCycleComponent::class)
+            subclass(PostProcessComponent::class) // REN-45 per-scene override (AST-51)
 
             // Runtime UI
             subclass(UICanvasComponent::class)

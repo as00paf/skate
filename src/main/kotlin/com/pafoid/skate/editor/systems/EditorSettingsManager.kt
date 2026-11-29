@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.settings.GraphicsSettings
+import com.pafoid.skate.editor.settings.graphicsSettings
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -38,8 +39,16 @@ class EditorSettingsManager(
 
     init {
         eventSystem.subscribe<ProjectEvent.Closed> { event -> setLastClosedProjectPath(event.project.projectPath) }
-        eventSystem.subscribe<ProjectEvent.Opened> { event -> addToRecentProjects(event.project.projectPath) }
-        eventSystem.subscribe<ProjectEvent.Created> { event -> addToRecentProjects(event.project.projectPath) }
+        eventSystem.subscribe<ProjectEvent.Opened> { event ->
+            addToRecentProjects(event.project.projectPath)
+            // REN-30 / EDT-120: the viewport follows the project's graphics settings (post-processing quality too)
+            // from the moment it opens, not only after one of them is changed.
+            event.project.graphicsSettings().applyToEngine()
+        }
+        eventSystem.subscribe<ProjectEvent.Created> { event ->
+            addToRecentProjects(event.project.projectPath)
+            event.project.graphicsSettings().applyToEngine()
+        }
     }
 
     fun loadSettings() {

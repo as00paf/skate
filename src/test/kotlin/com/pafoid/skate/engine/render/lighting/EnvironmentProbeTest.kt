@@ -100,4 +100,15 @@ class EnvironmentProbeTest {
         assertEquals(0f, EnvironmentProbe.captureLod(128, 8), 1e-5f)
         assertEquals(1f, EnvironmentProbe.captureLod(4096, 2), 1e-5f, "clamped to the texture's mips")
     }
+
+    @Test
+    fun bind_WithoutABakedEnvironment_StillMovesTheSamplersOffUnitZero() {
+        // REN-55: left on unit 0 the IBL sampler2Ds alias the terrain's sampler2DArray splat and the program fails validation
+        val idle = EnvironmentProbe(mockk<Shader>(relaxed = true)) { device }
+        idle.bind(shader)
+        verify { shader.uploadInt(Uniforms.ENV_ENABLED, 0) }
+        verify { shader.uploadInt(Uniforms.ENV_PREFILTERED, Uniforms.ENV_PREFILTERED_UNIT) }
+        verify { shader.uploadInt(Uniforms.ENV_SKY, Uniforms.ENV_SKY_UNIT) }
+        verify { shader.uploadInt(Uniforms.ENV_BRDF_LUT, Uniforms.ENV_BRDF_LUT_UNIT) }
+    }
 }
