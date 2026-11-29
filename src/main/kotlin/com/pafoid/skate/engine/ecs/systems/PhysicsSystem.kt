@@ -148,6 +148,9 @@ class PhysicsSystem(
     private val blendedRot = Quaternionf()
     private val appliedGravity = Vector3f(0f, -9.81f, 0f)
 
+    /** The gravity the world currently uses (a copy); scripts read it as `ctx.physics.gravity` (SCR-12). */
+    val gravity: Vector3f get() = Vector3f(appliedGravity)
+
     /** The two most recent simulated poses of a body, blended per frame so motion stays smooth at any frame rate. */
     private class BodyState(val go: GameObject) {
         val prevPos = Vector3f()

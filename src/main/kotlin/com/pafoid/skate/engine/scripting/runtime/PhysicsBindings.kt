@@ -1,0 +1,74 @@
+package com.pafoid.skate.engine.scripting.runtime
+
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import org.joml.Quaternionf
+import org.joml.Vector3f
+
+/**
+ * [ScriptPhysics] over the scene's physics queries (SCR-12). [gravity] is read live. Overlap shapes are clamped to a
+ * small positive size so a zero or negative extent never reaches the backend.
+ */
+class SceneScriptPhysics(
+    private val queries: ScenePhysicsQueries,
+    private val currentGravity: () -> Vector3f,
+) : ScriptPhysics {
+    override val gravity: Vector3f get() = Vector3f(currentGravity())
+
+    override fun raycast(from: Vector3f, to: Vector3f): Float? =
+        queries.raycast(Vector3f(from), Vector3f(to))?.let { it.fraction * from.distance(to) }
+
+    override fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float): List<ScriptEntity> {
+        val half = Vector3f(halfExtents).absolute().max(Vector3f(MIN_EXTENT))
+        val rotation = Quaternionf().rotationY(Math.toRadians(yawDegrees.toDouble()).toFloat())
+        return queries.overlap(ColliderShape.Box(half), Vector3f(center), rotation).map { ScriptEntityImpl(it) }
+    }
+
+    private companion object {
+        const val MIN_EXTENT = 0.05f
+    }
+}
+
+/** [ScriptVehicle] over a [VehicleComponent]; [body] (when present) gives the live pose and velocity. */
+internal class VehicleFacade(
+    private val vehicle: VehicleComponent,
+    private val body: RigidBody3D?,
+    private val transform: Transform?,
+) : ScriptVehicle {
+    override var throttle: Float
+        get() = vehicle.throttle
+        set(value) { vehicle.throttle = clamp(value, -1f, 1f) }
+    override var steering: Float
+        get() = vehicle.steering
+        set(value) { vehicle.steering = clamp(value, -1f, 1f) }
+    override var brake: Float
+        get() = vehicle.brake
+        set(value) { vehicle.brake = clamp(value, 0f, 1f) }
+
+    override val forward: Vector3f
+        get() {
+            val rotation = if (body?.rawBody != null) body.getRotation()
+            else transform?.rotation?.let {
+                Quaternionf().rotationXYZ(Math.toRadians(it.x.toDouble()).toFloat(), Math.toRadians(it.y.toDouble()).toFloat(), Math.toRadians(it.z.toDouble()).toFloat())
+            } ?: Quaternionf()
+            return Vector3f(0f, 0f, 1f).rotate(rotation)
+        }
+
+    override val speed: Float get() = body?.linearVelocity?.dot(forward) ?: 0f
+
+    override val groundedWheels: Int get() = vehicle.wheelStates.count { it.grounded }
+
+    private fun clamp(v: Float, min: Float, max: Float) = if (v.isFinite()) v.coerceIn(min, max) else 0f
+
+    companion object {
+        fun of(go: com.pafoid.skate.engine.ecs.GameObject): VehicleFacade? =
+            go.getComponent<VehicleComponent>()?.let { VehicleFacade(it, go.getComponent<RigidBody3D>(), go.getComponent<Transform>()) }
+    }
+}

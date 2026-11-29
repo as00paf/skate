@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import org.joml.Vector4f
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -97,6 +98,9 @@ object ScriptFacades {
             go.getComponent<UITextComponent>()?.let { UiTextFacade(it) }
         }
         registerName("UiText", ScriptUiText::class)
+
+        register(ScriptVehicle::class) { go -> VehicleFacade.of(go) }
+        registerName("Vehicle", ScriptVehicle::class)
     }
 
     fun <T : Any> register(type: KClass<T>, factory: (GameObject) -> T?) {

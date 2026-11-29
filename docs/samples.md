@@ -45,7 +45,7 @@ Both components are driven by the engine's `CameraControlSystem`, in editor Play
 | `Particles` (back row, far right) | Play: `Fire` (additive, orange to red), `Smoke` (alpha, grows and fades), `Sparks` (a 60-particle burst every 1.5 s, falling under gravity), `Fountain` (blue jet that arcs back down). |
 | `Physics` (middle row, far left) | Play: five stacked boxes settle without jitter or tunnelling, the ball drops and rolls, the `Crate` and `Barrel` prefabs stay upright and can be knocked over. Turn on debug draw in the scene's `ScenePhysicsComponent` to see colliders. |
 | `Joints` (middle row, centre left) | Play: `HingePendulum` swings in its plane within about +/-69 degrees; `ConeTwistLamp` swings and circles under its pivot; `SliderBlock` drops 2 m along a vertical rail and stops at its lower limit (PHY-41 fixed the Bullet slider limits). All are anchored to the world. |
-| `Vehicle` (middle row, centre right) | Play: the blue `Car` (`VehicleComponent`, four raycast wheels, PHY-09) drops onto its suspension, bounces once or twice and rests level. It is not driven: the script API has no vehicle facade, so nothing in a scene can set throttle/steering (see the checklist). |
+| `Vehicle` (middle row, centre right) | Play: the blue `[Vehicle] Car` (`VehicleComponent`, four raycast wheels, PHY-09) drops onto its suspension and rests level. Its script `Assets/Scripts/ShowcaseVehicle.kts` (SCR-12) drives it from the project actions `showcase.drive` (I forward, K reverse), `showcase.steer` (J/L) and `showcase.brake` (B). Every fixed step it runs an overlap query in front of the car (behind it while reversing): a yellow `[Vehicle] Barrier` inside it turns red, and with the script parameter `assist` on the car brakes before it. Parameters on the car's Script component: `power` (throttle scale, 0.6), `assist` (on), `lookAhead` (query length, 2.5 m). |
 | `Audio` (middle row, far right) | Play: `Emitter3D` (the cyan sphere) plays the bundled song `Assets/EngineDefaults/Sounds/Music/aquarela do brasil.mp3` on loop (AUD-10). It is positional: streamed on the music bus and downmixed to mono, so it gets louder from 25 m down to 1 m and pans as the camera moves around it. `playOnAwake` (the default) starts it on Play; it is silent while editing, and Stop silences it. |
 | `Prefabs` (front row, left) | The prefab library (GPL-04): ledge, hubba, manual pad, grind box, funbox, rail, handrail, kinked rail, 3- and 5-stair sets, kicker, bank, quarter pipe, crate, barrel and bench, in concrete and two woods. Each is static with its hull colliders (debug draw shows them). |
 | `Netcode` (front row, centre) | Play: client-side prediction (NET-03) with the kinematic skater step (GPL-17). A server and two clients run in-process over a simulated link (120 ms one way). The rider pushes, carves a circle and ollies every 2.5 s. **Green ghost** = server state; **blue** = the owning client's prediction, which moves on its own inputs at once and stays just ahead of the ghost; **orange** = the copy another client interpolates, visibly behind. Select `[Netcode] Session` to change `Latency` or `Packet Loss` in Play (the session restarts) and read `Prediction Error` / `Interpolation Lag`. Under loss an input can be dropped in all its redundant copies; the blue box is then corrected and eased back onto the server path over 0.1 s. |
@@ -81,8 +81,8 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | REN-24, REN-45 | Post-processing stack, per-scene overrides | **Showcase** `PostFX` (`Showcase_PostFx_SceneOverridesTurnSsaoOnAndRaiseBloom`) |
 | ANI-23, ANI-26 | Blend trees, Animator parameters | **Showcase** `Animation`: `[Animation] Blend tree` (`Showcase_Animation_BlendTreeControllerIsInTheProject`) |
 | GPL-27 | Items, inventory, health, worn accessories | **Showcase** `Items` (`Showcase_Items_MannequinWearsHatAndGlasses`); pickups stay in **MainScene** only (they need a player) |
-| PHY-09 | Driving the vehicle | **missing**: `VehicleComponent.throttle/steering/brake` are set by game code only. The script API (`ScriptApi.kt`) has no vehicle facade and no component reads input into them, so a sample cannot drive the car without engine changes (SCR follow-up) |
-| PHY-22 | Scene overlap queries | **missing**: `ScriptPhysics` exposes only `raycast`, so a scene cannot run an overlap query without Kotlin code in the engine (SCR follow-up: an overlap facade) |
+| PHY-09, SCR-12 | Driving the vehicle | **Showcase** `Vehicle`: `ShowcaseVehicle.kts` drives `[Vehicle] Car` through `ScriptVehicle` (`FeatureShowcaseVehicleTest`) |
+| PHY-22, SCR-12 | Scene overlap queries | **Showcase** `Vehicle`: `ctx.physics.overlapBox` ahead of the car; barriers turn red (`FeatureShowcaseVehicleTest`) |
 | PHY-43 | Ragdoll from a scene `RagdollComponent` | **Showcase** `Physics` `[Physics] Ragdoll` (round 45): the bones are built from the skeleton when Play starts and the character goes limp after 2 s (`ragdollAfterSeconds`); `Showcase_Physics_RagdollGoesLimpFromTheSavedScene` |
 | AST-34 | OSM city generator | **missing**: the generator is editor-only (`editor/assetimport/osm`, JTS kept out of the game jar) and needs real OSM data. A demo needs a small OSM snapshot bundled with its ODbL attribution (AST follow-up); the showcase cannot invent one |
 
@@ -113,8 +113,8 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | REN-31 | Project shader overrides and hot reload | **Editor** |
 | REN-47 | Change a RenderComponent's model | **Editor**: select any showcase mesh, pick another model |
 | VK-01..VK-10 | Vulkan renderer parity | **Showcase**: export with the Vulkan backend; every area should match OpenGL (VK-08 water check in `Nature`) |
-| PHY-09 | Raycast vehicle | **Showcase** `Vehicle` (not driven: see round 44) |
-| PHY-22 | Scene overlap queries | **missing**: see round 44 |
+| PHY-09 | Raycast vehicle | **Showcase** `Vehicle` (driven by script since SCR-12) |
+| PHY-22 | Scene overlap queries | **Showcase** `Vehicle` (SCR-12) |
 | PHY-24, PHY-25 | Mesh collider by reference, static oriented boxes | **Showcase** `Physics` (triangle mesh bank) |
 | — | Joints (hinge, cone twist, slider) | **Showcase** `Joints` |
 | — | Particles | **Showcase** `Particles` |
@@ -140,7 +140,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 
 ### Known gaps
 
-- **Driving the vehicle**, **scene overlap queries**, **OSM city**: engine follow-ups, see round 44.
+- **OSM city**: engine follow-up, see round 44. (Driving the vehicle and overlap queries: SCR-12, `Vehicle` area; scene ragdoll: PHY-43, `Physics` area.)
 - **Area labels in 3D**: there is no world-space text, so areas are labelled by name and by the overlay legend buttons.
 - **CLI sample animation**: the headless CLI cannot load the character's skeleton, so in `skate sample` output the character stays in bind pose; the editor's template project animates.
 - **Post-processing in Play**: the `PostFX` overrides are toggled in the editor; there is no Play cycle button like fog and wind.
