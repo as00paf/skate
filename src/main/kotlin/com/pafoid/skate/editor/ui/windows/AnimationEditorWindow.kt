@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.animation.clipeditor.SmoothFilter
 import com.pafoid.skate.editor.animation.clipeditor.SkeletonPreview
 import com.pafoid.skate.editor.animation.clipeditor.SkinnedPosePreview
 import com.pafoid.skate.editor.animation.clipeditor.TimelineView
+import com.pafoid.skate.editor.animation.clipeditor.widestFrameNumber
 import com.pafoid.skate.editor.animation.mocap.TargetRig
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
@@ -34,6 +35,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiButtonFlags
+import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiMouseButton
 import imgui.flag.ImGuiTabItemFlags
@@ -184,7 +186,7 @@ class AnimationEditorWindow(
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button("${Icons.ARROW_RIGHT}${Icons.ARROW_RIGHT}"), "btn.animation_editor.to_end")) controller.toEnd()
         ImGui.sameLine()
-        ImGui.text(strings.getString("lbl.animation_editor.frame", Math.round(controller.time * clip.fps), Math.round(clip.duration * clip.fps)))
+        frameIndicator()
 
         ImGui.sameLine()
         if (ImGui.checkbox(strings.label("lbl.animation_editor.loop"), clip.loop)) controller.setLoop(!clip.loop)
@@ -206,6 +208,26 @@ class AnimationEditorWindow(
             ImGui.endCombo()
         }
         Tooltips.always(strings.getString("lbl.animation_editor.rig.tooltip"))
+    }
+
+    /** Widest frame label seen for [frameLabelFor]: the indicator never shrinks, so the widgets after it stay put. */
+    private var frameLabelWidth = 0f
+    private var frameLabelFor: Any? = null
+
+    /** "Frame n / last" in a fixed-width slot sized for the clip's largest frame number (ANI-27). */
+    private fun frameIndicator() {
+        val last = controller.lastFrame
+        val key = controller.document to last
+        if (frameLabelFor != key) {
+            frameLabelFor = key
+            frameLabelWidth = ImGui.calcTextSize(strings.getString("lbl.animation_editor.frame", widestFrameNumber(last), last)).x
+        }
+        val text = strings.getString("lbl.animation_editor.frame", controller.currentFrame, last)
+        frameLabelWidth = maxOf(frameLabelWidth, ImGui.calcTextSize(text).x)
+        val x = ImGui.getCursorPosX()
+        ImGui.text(text)
+        ImGui.sameLine(x + frameLabelWidth)
+        ImGui.dummy(0f, 0f)
     }
 
     // ---- dope sheet ------------------------------------------------------------------------------------------
@@ -773,7 +795,11 @@ class AnimationEditorWindow(
         ImGui.separator()
 
         ImGui.beginDisabled(controller.previewRig() == null)
-        if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.mirror")), "btn.animation_editor.mirror")) controller.mirror()
+        val mirrored = controller.mirrored
+        if (mirrored) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive))
+        val mirrorLabel = if (mirrored) "${Icons.CHECK} ${strings.getString("btn.animation_editor.mirror")}###mirror" else "${strings.getString("btn.animation_editor.mirror")}###mirror"
+        if (strings.tipped(ImGui.button(mirrorLabel), "btn.animation_editor.mirror")) controller.mirror()
+        if (mirrored) ImGui.popStyleColor()
         ImGui.endDisabled()
         ImGui.sameLine()
         ImGui.beginDisabled(controller.range == null)
