@@ -52,7 +52,8 @@ fun PlayerController.imgui(engine: Engine) {
 
 /**
  * LocomotionComponent inspector (GPL-40c): a preset row (load the on-foot values of a `*.character.json`, save them
- * back to a project preset), the generic tuning rows, and the live state read-only.
+ * back to a project preset), the generic tuning rows (with the animations map, state to clip), and the live state
+ * read-only.
  */
 fun LocomotionComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

@@ -385,3 +385,35 @@ Slice b landed as `engine/ecs/systems/InputSampleSystem.kt` (the §11.2 name; §
 - **Saved content.** A scene saved before this slice has a `PlayerController` naming the `skate` behavior and no skate
   components: its skater only walks (rule 8, no migration; create a new project or respawn the Skater prefab). The
   schema bump stays in GPL-40h.
+
+## 16. GPL-40f as built
+
+- **Component (engine).** `CharacterAnimationComponent`: serialized `blendTimes` (clip or controller state → fade
+  seconds; the skater's come from its preset through the Skater prefab, moved off `SkateStateComponent`);
+  `@Transient` the last driven `state`, this frame's `requestedState`, `clip`, `remount` (a mount change) and
+  `floats` (the parameters written this frame). Its inspector shows the blend times and, read-only, the state, clip
+  and parameters. A character without one gets it added at runtime (`CharacterAnimationComponent.of`, like
+  `MotionIntent`), with no blend times.
+- **System (engine).** `CharacterAnimationSystem` (UPDATE, after `PlayerMotionSystem` and `LocomotionSystem`, before
+  `IkSetupSystem` and `AnimationSystem`; `SkateStateSystem` declares it runs before it) is the only writer of
+  `Animator` requests, blend overrides and parameters, through `CharacterAnimationDriver.apply` (the old `drive`
+  rules unchanged: request on a state change or a mount change, blend time per clip or `DEFAULT_BLEND`, floats
+  every frame). The state systems only write the component: `LocomotionSystem` the request, `SkateStateSystem` the
+  request and `SkateCharacter.writeAnimationParameters(setFloat)`, the behavior adapter (`PlayerMotionSystem`, no
+  behavior ships) the request and its published floats.
+- **Deviation: the state-to-clip maps stay on the state components** (`LocomotionComponent.animations`,
+  `SkateStateComponent.animations`). One character has two state sets with the same names and other clips (on-foot
+  IDLE `idle`, riding IDLE `ride_idle`), so one map keyed by state name cannot hold both; the state system picks
+  the clip and puts it in the request. The parameter list the Animator window offers stays on the component that
+  writes the values (`WritesAnimationParameters`), so it cannot list a name nothing writes.
+- **Removed.** `PlayerController.state` (now `CharacterAnimationComponent.state`), the `CharacterAnimationDriver.drive`
+  overloads, `SkateStateComponent.blendTimes` and `SkateCharacter.animationBlendTimes`. `CharacterBehavior.animationBlendTimes`
+  is no longer read (the interface goes in GPL-40h).
+- **Tests.** `SkateAnimationParametersTest` and `AnimatorCharacterParametersTest` unchanged. `SkateAnimationPipelineTest`,
+  `SkateAnimationFromDiskTest` and `SkaterInspectorPlaybackTest` run the component path (`SkateCharacter.animate` in
+  the test rigs = state system + animation system); new `CharacterAnimationSystemTest`, a walker test in
+  `LocomotionSystemTest`, and a MainScene-from-disk test where the saved Skater walks and rides through the real
+  systems and its saved component drives the skater controller.
+- **Saved content.** A scene saved before this slice has no `CharacterAnimationComponent`: its characters get one at
+  Play with no blend times (the skater's controller fades are then the controller's own). The Skater prefab and
+  MainScene of a new project carry it. No schema bump (GPL-40h).

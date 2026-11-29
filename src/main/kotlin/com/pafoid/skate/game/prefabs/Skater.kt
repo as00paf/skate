@@ -16,6 +16,7 @@ import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.game.player.SkateControllerConfig
@@ -84,6 +85,8 @@ class Skater(
         addComponent(SkateStateComponent.of(config))
         addComponent(SkateComboComponent.of(config))
         addComponent(SkateTrickInputComponent())
+        // GPL-40f: the skater's states reach the animator through it, with the preset's blend times.
+        addComponent(CharacterAnimationComponent(config.blendTimes))
         addComponent(InventoryComponent())
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.
         addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))

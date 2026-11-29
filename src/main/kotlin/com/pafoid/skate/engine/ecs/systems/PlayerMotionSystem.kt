@@ -1,6 +1,9 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.graph.AnimParameters
+import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -44,7 +47,10 @@ class PlayerMotionSystem(
                 val input = CharacterInputs.build(inputState, groundState, body, cameraManager.camera, inputSample, rider)
                 val motion = behavior.update(input, dt)
                 CharacterInputs.intentOf(go).set(motion)
-                controller.state = CharacterAnimationDriver.drive(behavior, motion, controller.state, go.getComponent<Animator>())
+                // The behavior writes into an AnimParameters; its published floats go to the animation component.
+                val animation = CharacterAnimationComponent.of(go).apply { request(motion) }
+                val written = AnimParameters().also(behavior::writeAnimationParameters)
+                behavior.animationParameters.filter { it.type == ParameterType.FLOAT }.forEach { animation.setFloat(it.name, written.getFloat(it.name)) }
             }
 
             go.getComponent<Animator>()?.let { animator ->

@@ -230,7 +230,9 @@ class SkateCharacterTest {
         assertEquals(5f, params.getFloat("landImpact"), 1e-5f)
         assertEquals(0.5f, params.getFloat("turn"))
         assertEquals(0f, params.getFloat("airTime"))
-        assertEquals(cfg.blendTimes, b.animationBlendTimes)
+        // The blend times are the skater's CharacterAnimationComponent's since GPL-40f.
+        val animation = SkateCharacter.components(cfg).filterIsInstance<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>().single()
+        assertEquals(cfg.blendTimes, animation.blendTimes)
     }
 
     @Test

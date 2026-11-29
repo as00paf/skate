@@ -3,6 +3,7 @@ package com.pafoid.skate.game.player
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
@@ -24,12 +25,19 @@ internal fun GameObject.withSkateComponents(config: SkateControllerConfig = skat
     addComponent(SkateStateComponent.of(config))
     addComponent(SkateComboComponent.of(config))
     addComponent(SkateTrickInputComponent())
+    if (getComponent<CharacterAnimationComponent>() == null) addComponent(CharacterAnimationComponent(config.blendTimes))
     return this
 }
 
 /** This object's skater view; fails when a component is missing. */
 internal val GameObject.skater: SkateCharacter get() = requireNotNull(SkateCharacter.of(this)) { "$name is no skater" }
 
-/** [CharacterAnimationDriver.drive] for a skater, as `SkateStateSystem` calls it. */
-internal fun CharacterAnimationDriver.drive(skater: SkateCharacter, motion: CharacterMotion, previousState: String, animator: Animator?): String =
-    drive(skater.animationBlendTimes, skater::writeAnimationParameters, motion, previousState, animator)
+/**
+ * One frame of a skater's animation the way the systems run it (GPL-40f): `SkateStateSystem` requests [motion] and
+ * writes the parameters on [animation], then `CharacterAnimationSystem` applies them to [animator].
+ */
+internal fun SkateCharacter.animate(motion: CharacterMotion, animation: CharacterAnimationComponent, animator: Animator?) {
+    animation.request(motion)
+    writeAnimationParameters(animation::setFloat)
+    CharacterAnimationDriver.apply(animation, animator)
+}
