@@ -13,7 +13,8 @@ import com.pafoid.skate.engine.getComponent
  * controller's transitions blend to it.
  * - **Blend times:** the component's [CharacterAnimationComponent.blendTimes] override the controller's fade times.
  *   Without a controller they set the crossfade of the clip.
- * - **Parameters:** the floats the character wrote this frame (speed, air time...) are copied every frame.
+ * - **Parameters:** everything the character wrote this frame (floats such as speed and air time, bools, triggers)
+ *   is copied every frame, declared by the controller or not.
  */
 object CharacterAnimationDriver {
 
@@ -47,7 +48,7 @@ object CharacterAnimationDriver {
             if (animation.requestedState != animation.state || animation.remount) {
                 animation.clip?.let { clip -> animator.play(clip, blendTimes[clip] ?: CharacterAnimationComponent.DEFAULT_BLEND) }
             }
-            animator.parameters?.let { parameters -> animation.floats.forEach(parameters::setFloat) }
+            animator.parameters?.let(animation.parameters::copyTo)
         }
         animation.state = animation.requestedState
         animation.remount = false

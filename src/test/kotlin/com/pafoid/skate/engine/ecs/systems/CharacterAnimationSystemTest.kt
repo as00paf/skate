@@ -1,6 +1,17 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.graph.AnimParameters
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.gameplay.CharacterBehavior
+import com.pafoid.skate.engine.gameplay.CharacterBehaviors
+import com.pafoid.skate.engine.gameplay.CharacterInput
+import io.mockk.every
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.StateDef
@@ -190,5 +201,78 @@ class CharacterAnimationSystemTest {
         assertFalse(animation.pending || animation.remount)
         assertTrue(animation.floats.isEmpty())
         assertEquals(mapOf("a" to 1f), animation.blendTimes)
+    }
+
+    // --- A game still on CharacterBehavior (the PlayerMotionSystem adapter, until GPL-40h) -------------------------
+
+    /** Writes an undeclared float, a bool and a trigger; publishes none of them; has its own blend times. */
+    private class AnimatedBehavior : CharacterBehavior {
+        override val state = "MOVE"
+        override fun update(input: CharacterInput, dt: Float) = CharacterMotion(state, animation = "b")
+        override val animationBlendTimes = mapOf("b" to 0.3f)
+        override fun writeAnimationParameters(parameters: AnimParameters) {
+            parameters.setFloat("lean", 0.75f)
+            parameters.setBool("crouched", true)
+            parameters.setTrigger("hop")
+        }
+    }
+
+    private fun behaviorCharacter(scene: Scene, animator: Animator): GameObject {
+        CharacterBehaviors.register(BEHAVIOR) { AnimatedBehavior() }
+        return GameObject("Rider")
+            .addComponent(Transform())
+            .addComponent(RigidBody3D(80f))
+            .addComponent(InputStateComponent())
+            .addComponent(GroundStateComponent())
+            .addComponent(PlayerController(behaviorId = BEHAVIOR))
+            .addComponent(animator)
+            .also { scene.addChild(it) }
+    }
+
+    private fun playFrame(scene: Scene) {
+        val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
+        val players = PlayerMotionSystem(cameras).also { it.init(scene) }
+        val animations = CharacterAnimationSystem().also { it.init(scene) }
+        scene.isRunning = true
+        players.update(1f / 60f)
+        animations.update(1f / 60f)
+    }
+
+    @Test
+    fun Behavior_ItsBlendTimesSeedTheAddedComponent() {
+        val scene = Scene("test")
+        val animator = controlled()
+        val go = behaviorCharacter(scene, animator)
+        playFrame(scene)
+
+        assertEquals(mapOf("b" to 0.3f), go.getComponent<CharacterAnimationComponent>()!!.blendTimes)
+        assertEquals(mapOf("b" to 0.3f), animator.stateMachine!!.blendOverrides)
+    }
+
+    @Test
+    fun Behavior_AComponentAlreadyThereKeepsItsOwnBlendTimes() {
+        val scene = Scene("test")
+        val go = behaviorCharacter(scene, controlled())
+        go.addComponent(CharacterAnimationComponent(blendTimes = mapOf("b" to 0.9f)))
+        playFrame(scene)
+
+        assertEquals(mapOf("b" to 0.9f), go.getComponent<CharacterAnimationComponent>()!!.blendTimes)
+    }
+
+    @Test
+    fun Behavior_UndeclaredAndNonFloatParametersReachTheAnimator() {
+        val scene = Scene("test")
+        val animator = controlled()
+        behaviorCharacter(scene, animator)
+        playFrame(scene)
+
+        val parameters = animator.stateMachine!!.parameters
+        assertEquals(0.75f, parameters.getFloat("lean"), "undeclared float")
+        assertTrue(parameters.getBool("crouched"), "bool")
+        assertTrue(parameters.hasTrigger("hop"), "trigger")
+    }
+
+    companion object {
+        private const val BEHAVIOR = "gpl40f-test-animated"
     }
 }

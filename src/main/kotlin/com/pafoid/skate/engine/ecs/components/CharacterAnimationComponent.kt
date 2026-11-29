@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MountRequest
@@ -44,22 +45,26 @@ class CharacterAnimationComponent(
     @Transient
     var pending: Boolean = false
 
-    /** Float parameters written this frame, copied to the animator's controller parameters. */
+    /**
+     * Parameters written this frame (floats, bools, triggers), all copied to the animator's controller parameters,
+     * declared there or not.
+     */
     @Transient
-    val floats: MutableMap<String, Float> = LinkedHashMap()
+    val parameters: AnimParameters = AnimParameters()
+
+    /** The floats written this frame. */
+    val floats: Map<String, Float> get() = parameters.floatValues
 
     /** Requests [motion]'s state and clip for this frame and clears last frame's parameters. */
     fun request(motion: CharacterMotion) {
         requestedState = motion.state
         clip = motion.animation
         remount = motion.mount != MountRequest.NONE
-        floats.clear()
+        parameters.clear()
         pending = true
     }
 
-    fun setFloat(name: String, value: Float) {
-        floats[name] = value
-    }
+    fun setFloat(name: String, value: Float) = parameters.setFloat(name, value)
 
     override fun reset() {
         state = ""
@@ -67,7 +72,7 @@ class CharacterAnimationComponent(
         clip = null
         remount = false
         pending = false
-        floats.clear()
+        parameters.clear()
     }
 
     companion object {
@@ -75,10 +80,11 @@ class CharacterAnimationComponent(
         const val DEFAULT_BLEND = 0.2f
 
         /**
-         * [go]'s component, added when missing (a character saved before GPL-40f animates with no blend times). The
-         * Skater prefab adds its own, with the skater's blend times.
+         * [go]'s component, added when missing with [blendTimes] (a character saved before GPL-40f: none, or its
+         * behavior's). A component already there keeps its own (edited in the inspector). The Skater prefab adds its
+         * own, with the skater's blend times.
          */
-        fun of(go: GameObject): CharacterAnimationComponent =
-            go.getComponent<CharacterAnimationComponent>() ?: CharacterAnimationComponent().also { go.addComponent(it) }
+        fun of(go: GameObject, blendTimes: () -> Map<String, Float> = { emptyMap() }): CharacterAnimationComponent =
+            go.getComponent<CharacterAnimationComponent>() ?: CharacterAnimationComponent(blendTimes()).also { go.addComponent(it) }
     }
 }
