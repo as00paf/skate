@@ -74,13 +74,26 @@ class SceneManager(
         scene.components.forEach { it.init(scene) }
     }
 
-    private fun resolveObjectReferences(obj: GameObject) {
+    /**
+     * Loads the models, animations and sprites referenced in [obj]'s tree, whose components are already initialised
+     * (ECS-28: a prefab instance rebuilt in place by `PrefabService.update`).
+     */
+    fun resolveReferences(obj: GameObject) {
+        resolveAssets(obj)
+        obj.children.forEach(::resolveReferences)
+    }
+
+    private fun resolveAssets(obj: GameObject) {
         obj.getComponent<RenderComponent>()?.resolveModelFromPath(assetsManager)
         obj.getComponent<Animator>()?.let {
             it.resolveAnimationsFromPaths(assetsManager, logger)
             it.resolveController(logger, read = { path -> assetsManager.readText(path)?.ifEmpty { null } })
         }
         obj.getComponent<SpriteRenderer>()?.resolveTextureFromPaths(assetsManager, logger)
+    }
+
+    private fun resolveObjectReferences(obj: GameObject) {
+        resolveAssets(obj)
 
         obj.children.forEach { child ->
             child.components.forEach { it.init(child) }

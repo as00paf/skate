@@ -28,6 +28,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Scripts/${FeatureShowcase.SEED_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.INPUT_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.VEHICLE_SCRIPT}",
+        "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,
     )
 
