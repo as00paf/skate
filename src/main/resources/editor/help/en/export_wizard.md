@@ -4,7 +4,7 @@ Export Project builds a copy of your game that other people can play without the
 
 ## What it is
 
-Exporting collects the scenes and assets your game needs, packs them into one file (`game.bin` with a `manifest.json`) and, for a Windows build, adds the game program and a `run-game.bat` launcher. The result goes in an output folder you choose.
+Exporting collects the scenes and assets your game needs, packs them into one file (`game.bin` with a `manifest.json`) and, for a Windows build, adds the game program as a `.exe` named after your project. The `.exe` has the project icon and carries its own Java, so players do not need to install anything. The result goes in an output folder you choose.
 
 There are two targets:
 
@@ -21,7 +21,9 @@ There are two targets:
    - **Only referenced assets** leaves out files no scene, prefab or setting uses.
 5. Choose the **Output folder**, or click **Default**. Do not choose the project folder itself.
 6. Click **Export** and wait while the steps run: saving, collecting, packing, verifying and copying.
-7. When it is done, click **Open Folder** to see the result. Double-click `run-game.bat` to play.
+7. When it is done, click **Open Folder** to see the result. Double-click the `.exe` to play. A Debug build also has `run-debug.bat`, which keeps the console open if the game crashes.
+
+The `.exe` is built with `jpackage`, which comes with a JDK 17 or later. If the editor runs on a Java without it, set `JAVA_HOME` to a JDK: until then the export warns and writes `run-game.bat` instead, which needs Java installed on the player's machine.
 
 The game starts with the graphics backend chosen in [Project Settings](project_settings.md). Vulkan is experimental: test the exported game before you share it.
 

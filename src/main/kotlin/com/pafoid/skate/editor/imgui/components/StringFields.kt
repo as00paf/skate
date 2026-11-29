@@ -22,7 +22,8 @@ import java.util.IdentityHashMap
  * annotated [GameObjectRef] also get an object picker: a dropdown of the scene's object names and a drop target for
  * objects dragged from the hierarchy. Fields annotated [AssetRef] get an [AssetRefPicker] (filtered list, Asset Browser
  * drops, missing-file flag). Fields annotated [com.pafoid.skate.engine.input.InputActionRef] get an [InputActionRefPicker]
- * (known actions grouped by context, unknown-id flag; INP-12).
+ * (known actions grouped by context, unknown-id flag; INP-12). Fields annotated
+ * [com.pafoid.skate.engine.net.PredictionModelRef] get a [PredictionModelRefPicker] (registered models, unknown-id flag; NET-09).
  *
  * A field being typed in that stops being drawn (another object selected, header collapsed, window closed) is
  * committed by [endFrame] instead of being lost (EDT-40).
@@ -112,7 +113,8 @@ object StringFields {
         val id = "##string.${field.name}"
         val assetKind = AssetRefs.kindOf(field)
         val isActionRef = InputActionRefs.isInputActionRef(field)
-        val isRef = isGameObjectRef(field) || assetKind != null || isActionRef
+        val isModelRef = PredictionModelRefs.isPredictionModelRef(field)
+        val isRef = isGameObjectRef(field) || assetKind != null || isActionRef || isModelRef
 
         // EDT-100: the label wraps and the field fills the width, so a narrow inspector never clips them.
         ImGui.pushTextWrapPos(0f)
@@ -137,6 +139,14 @@ object StringFields {
                 set(engine.eventSystem, component, field, valueFor(current, it.orEmpty()))
             }
             InputActionRefPicker.flag(engine, current)
+            return
+        }
+        if (isModelRef) {
+            if (pickerBeside) ImGui.sameLine()
+            PredictionModelRefPicker.combo(engine, "${System.identityHashCode(component)}.${field.name}", current) {
+                set(engine.eventSystem, component, field, valueFor(current, it.orEmpty()))
+            }
+            PredictionModelRefPicker.flag(engine, current)
             return
         }
         if (assetKind != null) {

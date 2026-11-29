@@ -57,6 +57,24 @@ class ScriptRuntimeTest {
     }
 
     @Test
+    fun ScriptRuntime_PropertiesIncludeDeclaredParameterDefaults() {
+        var seen: Map<String, String>? = null
+        val script = object : Script {
+            override fun onCreate(ctx: ScriptContext) { seen = ctx.properties }
+        }
+        val registry = ScriptHostRegistry().apply { register(FakeHost(mapOf("p.fake" to { script }))) }
+        val source = "// @param speed: Float = 5\n-- @param label: String = hi\n"
+        val rt = ScriptRuntime(registry, sceneRoot = { Scene() }, onError = {}, readSource = { source })
+        val component = entity("e", "p.fake").apply { properties["label"] = "set" }
+
+        rt.update(listOf(component), 1f / 60f)
+        rt.stop()
+
+        assertEquals(mapOf("label" to "set", "speed" to "5.0"), seen)
+        assertEquals(mapOf("label" to "set"), component.properties.toMap())
+    }
+
+    @Test
     fun ScriptRuntime_DispatchesLifecycleInOrder() {
         val calls = mutableListOf<String>()
         val rt = runtime(FakeHost(mapOf("a.fake" to { Recorder("a", calls) })))
