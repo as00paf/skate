@@ -34,6 +34,8 @@ import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.interaction.Interaction
+import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
@@ -102,6 +104,9 @@ class Engine {
     val systemManager = SystemManager()
     val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger)
     val gameObjectManager = GameObjectManager()
+
+    /** Item definitions shared by the inventory, appearance and health systems (ECS-20); reloaded per scene from `ItemSets`. */
+    val items = ItemDatabase()
 
     /** Seeded random streams (ECS-14), shared by systems and scripts; the project sets the seed when it opens. */
     val random get() = systemManager.random
@@ -186,6 +191,7 @@ class Engine {
         // Generic character preset and the game's presets (INP-10); registered before any project loads its binding
         // profile. InputSampleSystem applies the presets again on scene load, for presets registered later.
         CharacterActions.register(inputSystem.actionMap)
+        EngineWiring.registerInteraction() // GPL-27: the interact action, every game
         ActionPresets.applyTo(inputSystem.actionMap)
         // GPL-40b: the one writer of InputStateComponent, from the code and project (INP-11) actions.
         val inputSampleSystem = InputSampleSystem(
@@ -241,6 +247,13 @@ class Engine {
             },
             RagdollSystem(),
             ParticleSystem(),
+            // ECS-20 (GPL-27): inventory, appearance, attachments, health and interaction share one item database.
+            *EngineWiring.itemSystems(
+                eventSystem, items,
+                loadModel = assetsManager::loadModel,
+                projectRoot = { assetsManager.paths.projectRoot },
+                interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) },
+            ).toTypedArray(),
             LoopbackPredictionSystem(),
             // Look while a right-button press that started in the game view is held (INP-09 button rule).
             CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),

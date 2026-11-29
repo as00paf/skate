@@ -12,15 +12,7 @@ import com.pafoid.skate.engine.gameplay.CameraPreset
 import com.pafoid.skate.game.input.SkateActions
 import com.pafoid.skate.game.input.SkateInputContext
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
-import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
-import com.pafoid.skate.engine.ecs.systems.HealthSystem
-import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.ecs.systems.InteractionSystem
-import com.pafoid.skate.engine.gameplay.interaction.Interaction
-import com.pafoid.skate.engine.ecs.systems.InventorySystem
-import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
-import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.input.SkateControls
 import com.pafoid.skate.game.camera.SpotCameraSystem
@@ -457,8 +449,8 @@ class SkateBehavior(
 object SkateGameplay {
     /**
      * Per-engine setup, called by each host (editor and exported game) once the engine has started: the control
-     * scheme and control hint options in the pause menu, the trick and combo HUD (GPL-21, GPL-23) and the item systems (GPL-24a, e); the water bail
-     * (GPL-32) is engine wiring (ECS-18). Call [register] first. Safe to call again.
+     * scheme and control hint options in the pause menu, and the trick and combo HUD (GPL-21, GPL-23); the water bail
+     * (GPL-32) and the item systems (GPL-27) are engine wiring (ECS-18, ECS-20). Call [register] first. Safe to call again.
      */
     fun install(engine: Engine) {
         engine.gameOptions.register(SkateControls.option())
@@ -471,27 +463,12 @@ object SkateGameplay {
                 if (args.isEmpty()) strings.getString(key) else strings.getString(key, *args)
             })
         }
-        // Items, equipment, health and interaction (GPL-24a, b, d, e); the item set reloads on each scene init. One database for both systems.
-        if (engine.systemManager.getSystem<InventorySystem>() == null) {
-            val items = ItemDatabase()
-            engine.systemManager.addSystem(
-                InventorySystem(
-                    engine.eventSystem, items,
-                    slotsOf = SkeletonConfigs::slotsOf,
-                    reload = { SkateItems.load(it, engine.assetsManager.paths.projectRoot) },
-                ),
-            )
-            engine.systemManager.addSystem(AppearanceSystem(engine.eventSystem, items) { engine.assetsManager.loadModel(it) })
-            engine.systemManager.addSystem(BoneAttachmentSystem())
-            engine.systemManager.addSystem(HealthSystem(engine.eventSystem, items))
-            val reader = engine.systemManager.getSystem<InputSystem>()?.reader
-            engine.systemManager.addSystem(InteractionSystem(engine.eventSystem, pressed = { reader?.wasActionPressed(Interaction.ACTION) == true }))
-        }
     }
 
     fun register() {
         ActionPresets.register(SkateActions.CATEGORY, SkateActions::register)
-        ActionPresets.register(Interaction.PRESET, Interaction::bindDefaults)
+        // The skater's hat and glasses (GPL-24e); the engine's item systems load them on each scene init (ECS-20).
+        ItemSets.register(SkateItems.SET_ID, SkateItems.BUNDLED)
         CharacterBehaviors.register(SkateBehavior.ID) { path ->
             SkateBehavior(CharacterConfigs.load(path) { SkateControllerConfig() })
         }
