@@ -1,8 +1,8 @@
 id: AST-31
 title: Native launcher with bundled runtime (jpackage)
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-assets
 deps: AST-29
 note: 
 created: 2026-11-28

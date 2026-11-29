@@ -42,7 +42,7 @@ for d in "$@"; do
 done
 
 if [[ "${SKIP_TESTS:-0}" != 1 ]]; then
-  (cd "$wt" && cmd.exe /c gradlew.bat test 2>&1 | grep -E "FAILED|tests completed|BUILD|^e:" || true)
+  (cd "$wt" && cmd.exe /c gradlew.bat test testGpu 2>&1 | grep -E "FAILED|tests completed|BUILD|^e:" || true)
   # Gradle only prints counts on failure; sum the JUnit XML for the PR body.
   find "$wt" -path '*/build/test-results/test/*.xml' -exec cat {} + 2>/dev/null | python3 -c '
 import re, sys

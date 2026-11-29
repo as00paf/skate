@@ -1,8 +1,8 @@
 id: TLG-24
 title: Feature Showcase gaps from the TLG-21 audit
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: TLG-21
 note: 
 created: 2026-11-28

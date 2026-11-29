@@ -13,3 +13,4 @@ updated: 2026-11-28
 - Slice GPL-40b done in round 42b (InputSampleSystem is the sole writer of InputStateComponent; CharacterInputSampler deleted). Next: GPL-40c.
 - Round 43a: slice GPL-40c dispatched to skate-gameplay.
 - Slice GPL-40c done in round 43a (LocomotionComponent/LocomotionSystem/CharacterMotionSystem/MotionIntent; PlayerController and Locomotion inspectors, closes GPL-34). Human test of slices a-c next, then d.
+- Slice GPL-40d done in round 44 (MountRiderComponent, MountSystem, RespawnSystem). Next: GPL-40e after human test.

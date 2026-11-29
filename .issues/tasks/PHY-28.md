@@ -1,8 +1,8 @@
 id: PHY-28
 title: Streamed terrain physics (REN-37 task 17, PHY part)
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: PHY-27
 note: 
 created: 2026-11-28
