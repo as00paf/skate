@@ -19,6 +19,6 @@ equivalents are A (jump), right trigger (push), LB (crouch / manual) and Y (moun
    - Riding off the end (or pressing Space) leaves the grind into the air.
 7. Push up the quarter pipe's deck (or anything high) and drop off more than about 3.7 m, or land sideways.
    Expected: the skater bails and recovers to riding idle after about 1.2 s.
-8. Close the editor and set `blendTimes.push` to `1.0` in `src/main/resources/configs/skater.character.json`. A
-   `configs/skater.character.json` in the working directory overrides it. Run `.\gradlew.bat run` again, ride and
-   push. Expected: the change into the push pose now fades over one second. Revert the change afterwards.
+8. Select the Skater and, in **CharacterAnimationComponent → Blend Times**, set `push` to `1.0` (GPL-40f; the
+   preset `skater.character.json` only fills a new Skater). Play, ride and push. Expected: the change into the push
+   pose now fades over one second.

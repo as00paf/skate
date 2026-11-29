@@ -1,11 +1,15 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.project.EngineAssetCopier
 import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.assets.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.game.samples.FeatureShowcase
+import java.io.File
 
 /**
  * The "Feature Showcase" template (TLG-05/TLG-08, EDT-59): a project whose only scene is the [FeatureShowcase]
@@ -30,6 +34,17 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     override fun writeFiles(ctx: TemplateContext) {
         FeatureShowcase.writeScripts(ctx.assetsDir)
         FeatureShowcase.writeInputActions(ctx.projectDir)
+        musicCopy(ctx.projectDir)?.let(FeatureShowcase::writeMusicSettings)
+    }
+
+    /**
+     * TLG-26: the project's copy of the emitter's music, which `engine:` resolves to. Copy mode already made it;
+     * reference mode copies just this file. Null when the engine has no music file.
+     */
+    private fun musicCopy(projectDir: File): File? {
+        val logical = EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC) ?: return null
+        return EngineDefaultResolver { projectDir }.overrideFile(logical)
+            ?: EngineAssetCopier().copy(projectDir, EngineDefaults.Sounds.MUSIC)
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =

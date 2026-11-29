@@ -178,6 +178,33 @@ private fun materialFields(mat: Material, engine: Engine, target: String?, s: (S
         materialSession.preview(mat, next, target)
     }
 
+    materialValueRows(d, mat, engine, s, ::preview)
+    d = materialSession.current(mat)
+
+    val none = s("texture.select")
+    fun texture(id: String, label: String, value: Texture?, set: (Texture?) -> MaterialState) {
+        ImGui.pushID(id)
+        val picked = MImGui.textureDropdown(label, value, engine.assetsManager, none)
+        ImGui.popID()
+        if (picked !== value) preview(set(picked))
+    }
+    texture("tex_base", s("baseColorTexture"), d.baseColorTexture) { d.copy(baseColorTexture = it) }
+    texture("tex_normal", s("normalTexture"), d.normalMap) { d.copy(normalMap = it) }
+    texture("tex_mr", s("metallicRoughnessTexture"), d.metallicRoughnessTexture) { d.copy(metallicRoughnessTexture = it) }
+    texture("tex_ao", s("aoTexture"), d.aoTexture) { d.copy(aoTexture = it) }
+    texture("tex_emissive", s("emissiveTexture"), d.emissiveTexture) { d.copy(emissiveTexture = it) }
+}
+
+/**
+ * The material value rows (everything but textures), shared by the object inspector and the `.skmat` file inspector
+ *. [shaderKey] keys the Shader combo's cached options; [onChange] gets every edit.
+ */
+internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Engine, s: (String) -> String, onChange: (MaterialState) -> Unit) {
+    var d = state
+    fun preview(next: MaterialState) {
+        d = next
+        onChange(next)
+    }
     row("baseColor", s("baseColor"), "material.baseColor.tooltip") {
         val c = floatArrayOf(d.baseColor.x, d.baseColor.y, d.baseColor.z, d.baseColor.w)
         if (ImGui.colorEdit4("##value", c)) preview(d.copy(baseColor = Vector4f(c[0], c[1], c[2], c[3])))
@@ -220,7 +247,7 @@ private fun materialFields(mat: Material, engine: Engine, target: String?, s: (S
         val none = s("shader.none")
         val current = d.shader
         val open = ImGui.beginCombo("##value", current?.let { ProjectShaders.label(it, engineTag) } ?: none)
-        val options = shaderOptions.frame(mat, open, engine.assetsManager.paths.projectRoot, current)
+        val options = shaderOptions.frame(shaderKey, open, engine.assetsManager.paths.projectRoot, current)
         if (open) {
             if (ImGui.selectable(none, current == null) && current != null) preview(d.copy(shader = null))
             for (ref in options) {
@@ -232,19 +259,6 @@ private fun materialFields(mat: Material, engine: Engine, target: String?, s: (S
             ImGui.endCombo()
         }
     }
-
-    val none = s("texture.select")
-    fun texture(id: String, label: String, value: Texture?, set: (Texture?) -> MaterialState) {
-        ImGui.pushID(id)
-        val picked = MImGui.textureDropdown(label, value, engine.assetsManager, none)
-        ImGui.popID()
-        if (picked !== value) preview(set(picked))
-    }
-    texture("tex_base", s("baseColorTexture"), d.baseColorTexture) { d.copy(baseColorTexture = it) }
-    texture("tex_normal", s("normalTexture"), d.normalMap) { d.copy(normalMap = it) }
-    texture("tex_mr", s("metallicRoughnessTexture"), d.metallicRoughnessTexture) { d.copy(metallicRoughnessTexture = it) }
-    texture("tex_ao", s("aoTexture"), d.aoTexture) { d.copy(aoTexture = it) }
-    texture("tex_emissive", s("emissiveTexture"), d.emissiveTexture) { d.copy(emissiveTexture = it) }
 }
 
 /** Label | control row with an ID that does not depend on the (translated) label. */

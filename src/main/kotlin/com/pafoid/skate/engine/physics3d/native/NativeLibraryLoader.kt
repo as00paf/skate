@@ -34,17 +34,35 @@ class NativeLibrarySpec(val name: String, val platforms: List<Pair<String, Platf
  * Extracts and loads one [spec]'s native library once per process. Defaults to Bullet. The binary is installed by
  * [NativeExtractor] into a content-hashed subfolder of [nativesDir], so concurrent processes share it safely.
  * [isCurrentPlatform] picks the [NativeLibrarySpec.platforms] row for this machine (replaced in tests).
+ *
+ * A load the OS refuses is retried after each of [retryDelaysMs] (PHY-42): Windows Smart App Control checks an
+ * unsigned DLL it has not seen before (jolt-jni's is unsigned) against a cloud reputation service and, when that answer
+ * is late, blocks the load ("An Application Control policy has blocked this file"); the same file loads moments later.
  */
 class NativeLibraryLoader(
     private val nativeLibraryLoaderService: INativeLibraryLoaderService = DefaultNativeLibraryLoaderService(),
     private val spec: NativeLibrarySpec = NativeLibrarySpec.BULLET,
     private val isCurrentPlatform: (PlatformPredicate) -> Boolean = { it.evaluatePredicate() },
     private val root: () -> File = ::nativesDir,
+    private val retryDelaysMs: List<Long> = DEFAULT_RETRY_DELAYS_MS,
+    private val sleep: (Long) -> Unit = Thread::sleep,
 ) {
     companion object {
         private val loaded = HashSet<String>()
 
-        internal fun resetForTests() = synchronized(loaded) { loaded.clear() }
+        /** Why the last load of each library failed, by [NativeLibrarySpec.name]; cleared when it loads. */
+        private val failures = HashMap<String, String>()
+
+        /** About 3 s in all: long enough for a late reputation answer, short enough for a start-up fallback. */
+        val DEFAULT_RETRY_DELAYS_MS = listOf(100L, 250L, 500L, 1_000L, 1_500L)
+
+        internal fun resetForTests() = synchronized(loaded) {
+            loaded.clear()
+            failures.clear()
+        }
+
+        /** Why library [name] last failed to load in this process, or null (never tried, or loaded). */
+        fun failureOf(name: String): String? = synchronized(loaded) { failures[name] }
 
         /** Overrides [nativesDir] (CI, tests); the per-user folder is used when unset. */
         const val NATIVES_DIR_PROPERTY = "skate.natives.dir"
@@ -72,18 +90,38 @@ class NativeLibraryLoader(
         }
     }
 
-    /** Loads the library unless it already is; returns true when it is loaded. Failures are reported, not thrown. */
+    /**
+     * Loads the library unless it already is; returns true when it is loaded. Failures are reported (stderr and
+     * [failureOf]), not thrown.
+     */
     fun loadNativeLibrary(): Boolean = synchronized(loaded) {
         if (spec.name in loaded) return true
         try {
-            nativeLibraryLoaderService.load(install())
+            loadWithRetries(install())
             loaded += spec.name
+            failures -= spec.name
             true
         } catch (e: Throwable) {
             // Missing natives (unsupported platform, stripped export) must not crash the app: callers fall back
-            System.err.println("Warning: Could not load native physics library ${spec.name}: ${e.message}")
+            val reason = "${e::class.simpleName}: ${e.message}"
+            failures[spec.name] = reason
+            System.err.println("Warning: Could not load native physics library ${spec.name}: $reason")
             false
         }
+    }
+
+    /** Loads [file], retrying a refused load ([UnsatisfiedLinkError]) after each of [retryDelaysMs]. */
+    private fun loadWithRetries(file: File) {
+        for (delay in retryDelaysMs) {
+            try {
+                nativeLibraryLoaderService.load(file)
+                return
+            } catch (e: UnsatisfiedLinkError) {
+                System.err.println("Warning: ${spec.name} load refused (${e.message}); retrying in $delay ms")
+                sleep(delay)
+            }
+        }
+        nativeLibraryLoaderService.load(file)
     }
 
     /** Extracts this platform's bundled binary (or reuses an identical copy) and returns the file to load. */
