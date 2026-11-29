@@ -66,6 +66,7 @@ class KeyBindingsWindow(
         engine.inputProvider,
         { engine.systemManager.getSystem<InputSystem>()?.actionMap },
         { engine.systemManager.getSystem<InputSystem>()?.contexts },
+        { engine.systemManager.getSystem<InputSystem>()?.rumble },
     )
 
     /** Read live: settings load after start-up and replace the object. */
