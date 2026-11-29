@@ -28,7 +28,6 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.editor.vcs.ConflictMarkers
@@ -90,6 +89,15 @@ class ProjectManager(
         }
     }
 
+    /**
+     * Binding profile and project actions (INP-11) of [project], set on the [InputSystem] directly. Create and open
+     * both use it: an `ApplyMappings` event reached nobody when the editor had not loaded a scene yet (the start
+     * screen), so a newly created project played without its actions until it was reopened (SCR-12).
+     */
+    private fun applyInputMappings(project: Project) {
+        engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
+    }
+
     /** Loads [project]'s post-processing defaults into the runtime config (editor and exported game alike). */
     private fun applyPostProcessDefaults(project: Project) {
         postProcessConfig.projectDefaults = project.postProcess
@@ -126,7 +134,7 @@ class ProjectManager(
             applyPostProcessDefaults(project)
             Physics3DFactory.defaultBackend = project.physicsBackend
             engine.random.reseed(RandomService.resolve(project.randomSeed))
-            eventSystem.publish(EngineAction.ApplyMappings(project.gameplaySettings.inputMappings))
+            applyInputMappings(project)
 
             saveProject()
             // Open the new project's scenes so the editor (hierarchy, viewport) shows them immediately.
@@ -221,7 +229,7 @@ class ProjectManager(
         engine.random.reseed(RandomService.resolve(project.randomSeed))
         // Editor: references resolve in the project folder. Exported game: they stay relative and come from the pack.
         assetPaths.projectRoot = if (binData == null) project.getProjectDirectory().absoluteFile else null
-        engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
+        applyInputMappings(project)
 
         if (binData == null || assetAtlas == null || headerSize <= 0) {
             // PHY-24 / AST-35: meshRef GUIDs resolve through the project's registry (scanned once on the first miss).
