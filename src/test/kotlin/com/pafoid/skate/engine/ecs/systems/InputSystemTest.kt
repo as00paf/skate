@@ -7,9 +7,13 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.events.ActionEvent
 import com.pafoid.skate.engine.events.ActionPhase
+import com.pafoid.skate.engine.events.EngineAction
+import com.pafoid.skate.engine.events.GamepadConnected
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
+import com.pafoid.skate.engine.input.GamepadRegistry
 import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.ui.UiActions
@@ -19,6 +23,7 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -133,5 +138,48 @@ class InputSystemTest {
     fun InputSystem_HandlesMissingJoystick() {
         every { inputProvider.isJoystickPresent(any()) } returns false
         inputSystem.update(0.016f)
+    }
+
+    /** INP-19: ApplyMappings applies with no scene loaded (the editor start screen). */
+    @Test
+    fun InputSystem_ApplyMappingsBeforeAnySceneLoad() {
+        val events = EventSystem()
+        val system = InputSystem(inputProvider = mockk(relaxed = true), eventSystem = events)
+        val mappings = InputMappings()
+
+        events.publish(EngineAction.ApplyMappings(mappings))
+
+        assertSame(mappings, system.mappings)
+    }
+
+    /** INP-19: init runs on every scene load; the ApplyMappings listener must not be added again each time. */
+    @Test
+    fun InputSystem_ApplyMappingsListenerNotDuplicatedBySceneLoads() {
+        val events = EventSystem()
+        val reads = mutableListOf<String>()
+        val system = InputSystem(inputProvider = mockk(relaxed = true), eventSystem = events, readText = { reads.add(it); null })
+        repeat(3) { system.init(Scene("Load$it")) }
+
+        events.publish(EngineAction.ApplyMappings(InputMappings(actionsPath = "Input/actions.json")))
+
+        assertEquals(listOf("Input/actions.json"), reads, "the mappings are applied once per event")
+    }
+
+    /** INP-19: gamepad init and the hot-plug listener run once, however many scenes load. */
+    @Test
+    fun InputSystem_GamepadListenerNotDuplicatedBySceneLoads() {
+        val registry = GamepadRegistry()
+        val provider = mockk<InputProvider>(relaxed = true)
+        every { provider.gamepadListener.registry } returns registry
+        val events = EventSystem()
+        val connected = mutableListOf<GamepadConnected>()
+        events.subscribe<GamepadConnected> { connected.add(it) }
+        val system = InputSystem(inputProvider = provider, eventSystem = events)
+        repeat(3) { system.init(Scene("Load$it")) }
+
+        registry.setPresent(0, true) { "Pad" }
+
+        assertEquals(1, connected.size)
+        verify(exactly = 1) { provider.initializeGamepad() }
     }
 }
