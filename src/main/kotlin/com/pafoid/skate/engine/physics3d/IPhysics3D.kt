@@ -67,6 +67,18 @@ interface IPhysics3D {
     /** Creates a standalone body (e.g. a ragdoll bone) that is not tied to a GameObject and adds it to the world. */
     fun createRigidBody(shape: ColliderShape, mass: Float): IRigidBodyHandle
 
+    /**
+     * Builds the backend shape for [shape] ahead of [createRigidBody] (PHY-28). Safe to call from any thread, unlike
+     * the rest of this interface. The default defers the work to [createRigidBody].
+     */
+    fun prepareShape(shape: ColliderShape): PreparedShape = PreparedShape(shape)
+
+    /** Creates a standalone body from a shape built by [prepareShape] (consuming it) and adds it to the world. */
+    fun createRigidBody(prepared: PreparedShape, mass: Float): IRigidBodyHandle {
+        check(prepared.consume()) { "PreparedShape already used" }
+        return createRigidBody(prepared.shape, mass)
+    }
+
     /** Removes a body created by [createRigidBody] or [createStaticAnchor] from the world. */
     fun removeRigidBody(handle: IRigidBodyHandle)
     fun remove(go: GameObject)

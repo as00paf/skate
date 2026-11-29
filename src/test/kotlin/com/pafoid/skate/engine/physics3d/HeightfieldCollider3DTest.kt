@@ -141,4 +141,88 @@ class HeightfieldCollider3DTest {
         assertEquals(0, collider.bodyCount)
         assertEquals(0, physics.rigidBodyCount)
     }
+
+    // --- PHY-28: streamed terrains ---
+
+    @Test
+    fun onlyPhysicsRingChunks_GetBodies_AndPresenceIsPublished() {
+        use(PhysicsBackend.SIMPLE)
+        val terrain = terrain()
+        val runtime = terrain.runtime
+        runtime.physicsRing = booleanArrayOf(true, false, false, true)
+        val collider = HeightfieldCollider3D(physics)
+        collider.sync(terrain, Vector3f())
+        assertEquals(2, collider.bodyCount)
+        assertEquals(listOf(true, false, false, true), runtime.colliderPresent.toList())
+
+        runtime.physicsRing = booleanArrayOf(false, true, false, true)
+        collider.sync(terrain, Vector3f())
+        assertEquals(1, collider.lastRebuilt)
+        assertEquals(1, collider.lastRemoved)
+        assertEquals(listOf(false, true, false, true), runtime.colliderPresent.toList())
+
+        terrain.collider = false
+        collider.sync(terrain, Vector3f())
+        assertEquals(listOf(false, false, false, false), runtime.colliderPresent.toList())
+    }
+
+    @Test
+    fun maxChanges_CapsAddsAndRemovesPerSync() {
+        use(PhysicsBackend.SIMPLE)
+        val terrain = terrain()
+        val collider = HeightfieldCollider3D(physics)
+        repeat(4) { i ->
+            collider.sync(terrain, Vector3f(), maxChanges = 2)
+            assertEquals(minOf(4, (i + 1) * 2), collider.bodyCount, "after sync ${i + 1}")
+        }
+        terrain.runtime.physicsRing = BooleanArray(4)
+        collider.sync(terrain, Vector3f(), maxChanges = 2)
+        assertEquals(2, collider.lastRemoved)
+        assertEquals(2, collider.bodyCount)
+        collider.sync(terrain, Vector3f(), maxChanges = 2)
+        assertEquals(0, collider.bodyCount)
+    }
+
+    @Test
+    fun asyncBuilds_RunOnTheExecutor_UrgentChunksFirst() {
+        use(PhysicsBackend.SIMPLE)
+        val terrain = terrain()
+        val tasks = ArrayDeque<Runnable>()
+        val collider = HeightfieldCollider3D(physics) { tasks.add(it) }
+        collider.sync(terrain, Vector3f(), async = true, maxChanges = 1)
+        assertEquals(0, collider.bodyCount, "nothing until the shapes are built")
+        assertEquals(4, collider.pendingCount)
+        assertEquals(4, tasks.size)
+
+        while (tasks.isNotEmpty()) tasks.removeFirst().run()
+        collider.sync(terrain, Vector3f(), async = true, maxChanges = 1, urgent = { it == 3 })
+        assertEquals(1, collider.bodyCount)
+        assertTrue(collider.hasCollider(3), "the urgent chunk comes first")
+        assertTrue(terrain.runtime.colliderPresent[3])
+
+        repeat(3) { collider.sync(terrain, Vector3f(), async = true, maxChanges = 1) }
+        assertEquals(4, collider.bodyCount)
+        assertEquals(0, collider.pendingCount)
+        assertEquals(0, tasks.size, "nothing rebuilt once current")
+        physics.step(dt)
+        val field = terrain.runtime.heightField!!
+        assertEquals(field.heightAt(-7f, 12f), hitY(-7f, 12f)!!, 0.02f)
+    }
+
+    @Test
+    fun buildForAChunkThatLeftTheRing_IsDropped() {
+        use(PhysicsBackend.SIMPLE)
+        val terrain = terrain()
+        val tasks = ArrayDeque<Runnable>()
+        val collider = HeightfieldCollider3D(physics) { tasks.add(it) }
+        collider.sync(terrain, Vector3f(), async = true)
+        terrain.runtime.physicsRing = booleanArrayOf(true, false, false, false)
+        collider.sync(terrain, Vector3f(), async = true)
+        assertEquals(1, collider.pendingCount)
+
+        while (tasks.isNotEmpty()) tasks.removeFirst().run()
+        collider.sync(terrain, Vector3f(), async = true)
+        assertEquals(1, collider.bodyCount)
+        assertEquals(1, physics.rigidBodyCount)
+    }
 }
