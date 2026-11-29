@@ -2,7 +2,9 @@ package com.pafoid.skate.game.player
 
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.game.skateboard.PreferredStance
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import kotlinx.serialization.Serializable
+import org.joml.Vector3f
 
 enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL }
 
@@ -169,4 +171,21 @@ data class PredictionTuning(
 data class BailTuning(
     val recoverySec: Float = 1.2f,
     val drag: Float = 4f,
+)
+
+/**
+ * The skater's `MountRiderComponent`, filled from this config's [MountTuning] (GPL-40d): the components own the
+ * tuning, the character config is only the preset they start from. The camera framing is on (walk and ride).
+ */
+fun SkateControllerConfig.mountRider(): MountRiderComponent = MountRiderComponent(
+    mountTargetName = mount.targetName,
+    range = mount.range,
+    mountOffset = Vector3f(mount.stanceOffsetX, mount.offsetY, mount.stanceOffsetZ),
+    rideHeight = mount.rideHeight,
+    startMounted = startMounted,
+    cameraPresets = true,
+    walkCameraDistance = mount.walkCamera.distance,
+    walkCameraHeight = mount.walkCamera.height,
+    rideCameraDistance = mount.rideCamera.distance,
+    rideCameraHeight = mount.rideCamera.height,
 )

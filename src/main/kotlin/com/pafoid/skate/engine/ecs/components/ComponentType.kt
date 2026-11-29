@@ -32,6 +32,7 @@ enum class ComponentType {
     LOCOMOTION,
     MESH_COLLIDER,
     MOTION_INTENT,
+    MOUNT_RIDER,
     NATIVE_SCRIPT,
     NON_PICKABLE,
     PARTICLE_EMITTER,
@@ -92,6 +93,7 @@ enum class ComponentType {
             LOCOMOTION -> LocomotionComponent()
             MESH_COLLIDER -> MeshCollider3D()
             MOTION_INTENT -> MotionIntent()
+            MOUNT_RIDER -> MountRiderComponent()
             NATIVE_SCRIPT -> NativeScriptComponent()
             NON_PICKABLE -> NonPickable()
             PARTICLE_EMITTER -> ParticleEmitter()

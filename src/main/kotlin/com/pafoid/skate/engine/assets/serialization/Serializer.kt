@@ -40,6 +40,7 @@ import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.NonPickable
@@ -125,6 +126,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(GroundStateComponent::class)
             subclass(LocomotionComponent::class)
             subclass(MotionIntent::class)
+            subclass(MountRiderComponent::class)
             subclass(IkTarget::class)
             subclass(SkeletonComponent::class)
             subclass(Animator::class)
