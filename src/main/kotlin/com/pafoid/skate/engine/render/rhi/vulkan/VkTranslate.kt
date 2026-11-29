@@ -35,6 +35,7 @@ import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32B32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32_SINT
+import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_SRGB
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_UNORM
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8_UNORM
 import org.lwjgl.vulkan.VK10.VK_PRIMITIVE_TOPOLOGY_LINE_LIST
@@ -96,7 +97,8 @@ object VkTranslate {
      */
     fun imageFormat(format: PixelFormat): Int = when (format) {
         PixelFormat.R8 -> VK_FORMAT_R8_UNORM
-        PixelFormat.RGB8, PixelFormat.RGBA8 -> VK_FORMAT_R8G8B8A8_UNORM
+        PixelFormat.RGB8, PixelFormat.RGBA8, PixelFormat.COMPRESSED_RGBA -> VK_FORMAT_R8G8B8A8_UNORM
+        PixelFormat.SRGBA8, PixelFormat.COMPRESSED_SRGBA -> VK_FORMAT_R8G8B8A8_SRGB
         PixelFormat.RGB32F -> VK_FORMAT_R32G32B32A32_SFLOAT
         PixelFormat.RGBA16F -> VK_FORMAT_R16G16B16A16_SFLOAT
         PixelFormat.DEPTH32F -> VK_FORMAT_D32_SFLOAT

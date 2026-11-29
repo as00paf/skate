@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.loaders
 
+import com.pafoid.skate.engine.assets.TextureCompression
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -116,12 +117,22 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
     }
 
     companion object {
+        fun format(settings: TextureImportSettings): PixelFormat {
+            val compressed = settings.compression == TextureCompression.COMPRESSED
+            return when {
+            compressed && settings.srgb -> PixelFormat.COMPRESSED_SRGBA
+            compressed -> PixelFormat.COMPRESSED_RGBA
+            settings.srgb -> PixelFormat.SRGBA8
+            else -> PixelFormat.RGBA8
+            }
+        }
+
         /**
-         * The GPU texture of a [width] x [height] image with [settings]: filtering, wrap and mip levels. sRGB and
-         * compression are saved but not applied yet: the RHI has no sRGB or compressed [PixelFormat] (REN).
+         * The GPU texture of a [width] x [height] image with [settings]: format (sRGB, compressed), filtering, wrap
+         * and mip levels.
          */
         fun desc(width: Int, height: Int, settings: TextureImportSettings): TextureDesc = TextureDesc(
-            TextureType.TEXTURE_2D, PixelFormat.RGBA8, width, height,
+            TextureType.TEXTURE_2D, format(settings), width, height,
             mipLevels = settings.mipLevels(width, height), sampler = settings.sampler(),
         )
     }
