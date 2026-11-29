@@ -9,14 +9,14 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
-import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.game.player.SkateCharacter
-import com.pafoid.skate.game.player.drive
+import com.pafoid.skate.game.player.animate
 import com.pafoid.skate.game.player.SkateControllerConfig
 import com.pafoid.skate.game.prefabs.Skater
 import org.joml.Matrix4f
@@ -44,7 +44,7 @@ class SkaterInspectorPlaybackTest {
     private val scene = Scene("S").apply { addChild(skater) }
     private val systems = SystemManager().apply { addSystem(AnimationSystem()); loadScene(scene) }
     private val behavior = SkateCharacter.standalone(SkateControllerConfig())
-    private var gameplayState = ""
+    private val animation = CharacterAnimationComponent(SkateControllerConfig().blendTimes)
 
     init {
         assertTrue(animator.resolveController(LoggerService(), skeleton.pose.skeleton), "the bundled skater controller builds")
@@ -74,7 +74,7 @@ class SkaterInspectorPlaybackTest {
     private fun frame(withGameplay: Boolean = true) {
         if (withGameplay) {
             val motion = behavior.update(CharacterInput(move = Vector2f(0f, 1f), sprint = true, horizontalSpeed = 4f), dt)
-            gameplayState = CharacterAnimationDriver.drive(behavior, motion, gameplayState, animator)
+            behavior.animate(motion, animation, animator)
         }
         systems.update(dt)
     }

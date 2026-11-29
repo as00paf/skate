@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -44,7 +45,9 @@ class PlayerMotionSystem(
                 val input = CharacterInputs.build(inputState, groundState, body, cameraManager.camera, inputSample, rider)
                 val motion = behavior.update(input, dt)
                 CharacterInputs.intentOf(go).set(motion)
-                controller.state = CharacterAnimationDriver.drive(behavior, motion, controller.state, go.getComponent<Animator>())
+                // A component added here starts from the behavior's blend times; everything it writes reaches the animator.
+                val animation = CharacterAnimationComponent.of(go) { behavior.animationBlendTimes }.apply { request(motion) }
+                behavior.writeAnimationParameters(animation.parameters)
             }
 
             go.getComponent<Animator>()?.let { animator ->
