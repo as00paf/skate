@@ -18,14 +18,14 @@ class SkateAnimationParametersTest {
 
     @Test
     fun AnimationParameters_SkaterPublishesTheFloatsItWrites() {
-        val names = SkateBehavior(SkateControllerConfig()).animationParameters.map { it.name }
+        val names = SkateCharacter.standalone(SkateControllerConfig()).animationParameters.map { it.name }
         assertEquals(listOf("speed", "verticalSpeed", "airTime", "landImpact", "manualBalance", "turn"), names)
-        assertTrue(SkateBehavior.ANIMATION_PARAMETERS.all { it.type == ParameterType.FLOAT })
+        assertTrue(SkateStateComponent.ANIMATION_PARAMETERS.all { it.type == ParameterType.FLOAT })
     }
 
     @Test
     fun AnimationParameters_EveryPublishedParameterIsWritten() {
-        val behavior = SkateBehavior(SkateControllerConfig()).also { it.mounted = true }
+        val behavior = SkateCharacter.standalone(SkateControllerConfig()).also { it.mounted = true }
         behavior.update(CharacterInput(move = Vector2f(0.5f, 0f), horizontalSpeed = 3f), 0.016f)
         val params = AnimParameters()
         val sentinel = -12345f
@@ -47,8 +47,8 @@ class SkateAnimationParametersTest {
     fun AnimationParameters_DriverResolvesTheCharacterOfAnAnimator() {
         SkateGameplay.register()
         val animator = Animator()
-        GameObject("Skater").addComponent(animator).addComponent(PlayerController(SkateBehavior.ID, ""))
-        assertEquals(SkateBehavior.ANIMATION_PARAMETERS, CharacterAnimationDriver.writtenParameters(animator))
+        GameObject("Skater").addComponent(animator).addComponent(PlayerController()).addComponent(SkateStateComponent())
+        assertEquals(SkateStateComponent.ANIMATION_PARAMETERS, CharacterAnimationDriver.writtenParameters(animator))
     }
 
     @Test

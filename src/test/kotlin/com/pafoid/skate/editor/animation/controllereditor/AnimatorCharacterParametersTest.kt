@@ -13,7 +13,8 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateCharacter
+import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.game.player.SkateGameplay
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -53,11 +54,11 @@ class AnimatorCharacterParametersTest {
         assertTrue(it.open(file.absolutePath))
     }
 
-    /** A skater the way the scene builds one: an Animator next to a PlayerController running the skate behavior. */
+    /** A skater the way the scene builds one: an Animator next to the skater's state component. */
     private fun skater(): Animator {
         SkateGameplay.register()
         val animator = Animator()
-        GameObject("Skater").addComponent(animator).addComponent(PlayerController(SkateBehavior.ID, ""))
+        GameObject("Skater").addComponent(animator).addComponent(PlayerController()).addComponent(SkateStateComponent())
         return animator
     }
 
@@ -65,7 +66,7 @@ class AnimatorCharacterParametersTest {
     fun Acceptance_ListsTheSkatersParametersAndDeclaresThem() {
         val w = opened(window())
         w.preview = skater()
-        val written = SkateBehavior.ANIMATION_PARAMETERS
+        val written = SkateStateComponent.ANIMATION_PARAMETERS
         assertEquals(written.filter { it.name != "speed" }, w.characterParameters(), "every written parameter but the declared speed")
 
         val first = w.characterParameters().first()
@@ -107,7 +108,7 @@ class AnimatorCharacterParametersTest {
         val w = window()
         w.preview = skater()
         assertTrue(w.open(Assets.Configs.SKATER_CONTROLLER))
-        assertEquals(SkateBehavior.ANIMATION_PARAMETERS, w.characterParameters(), "the bundled skater controller declares none")
+        assertEquals(SkateStateComponent.ANIMATION_PARAMETERS, w.characterParameters(), "the bundled skater controller declares none")
         assertFalse(w.declareCharacterParameter(w.characterParameters().first().name))
         assertEquals(AnimatorWindowController.READ_ONLY, w.message)
         assertEquals(0, undo.getUndoCount())

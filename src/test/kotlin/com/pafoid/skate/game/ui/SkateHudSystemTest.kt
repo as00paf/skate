@@ -16,7 +16,9 @@ import com.pafoid.skate.game.input.ControlSchemes
 import com.pafoid.skate.game.input.FakeActions
 import com.pafoid.skate.game.input.SkateActions
 import com.pafoid.skate.game.input.SkateControls
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateCharacter
+import com.pafoid.skate.game.player.skater
+import com.pafoid.skate.game.player.withSkateComponents
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.TrickType
 import org.joml.Vector2f
@@ -36,14 +38,14 @@ class SkateHudSystemTest {
     /** Strings resolve to "[key]" so the tests see what was composed. */
     private val hud = SkateHudSystem(events, showSec = 0.5f) { key, args -> if (args.isEmpty()) "[$key]" else "[$key ${args.joinToString(",")}]" }
     private val scene = Scene("MainScene")
-    private val rider: SkateBehavior
+    private val rider: SkateCharacter
 
     init {
         SkateGameplay.register()
         SkateControls.select(ControlSchemes.THPS.id)
         events.subscribe<TrickCompleted> { completed += it }
-        val skater = GameObject("Skater").addComponent(PlayerController(SkateBehavior.ID, Assets.Configs.SKATER_CHARACTER))
-        rider = (skater.getComponent<PlayerController>()!!.behavior as SkateBehavior).also { it.mounted = true }
+        val skater = GameObject("Skater").addComponent(PlayerController()).withSkateComponents()
+        rider = skater.skater.also { it.mounted = true }
         scene.addChild(skater)
         scene.addChild(PrefabsGeneratorHud.create())
         hud.init(scene)
@@ -176,13 +178,13 @@ class SkateHudSystemTest {
         // GPL-25: Skater(skate = board) hangs the skater under the board, so it is not a top-level object.
         val nested = Scene("Nested")
         val board = GameObject("Skateboard")
-        val skater = GameObject("Skater").addComponent(PlayerController(SkateBehavior.ID, Assets.Configs.SKATER_CHARACTER))
+        val skater = GameObject("Skater").addComponent(PlayerController()).withSkateComponents()
         board.addChild(skater)
         nested.addChild(board)
         nested.addChild(PrefabsGeneratorHud.create())
         val nestedHud = SkateHudSystem(events, showSec = 0.5f).also { it.init(nested) }
         nested.isRunning = true
-        val nestedRider = (skater.getComponent<PlayerController>()!!.behavior as SkateBehavior).also { it.mounted = true }
+        val nestedRider = skater.skater.also { it.mounted = true }
 
         fun step(actions: FakeActions = FakeActions(), move: Vector2f = Vector2f(), grounded: Boolean = true) {
             nestedRider.update(CharacterInput(move = move, grounded = grounded, horizontalSpeed = 3f, actions = actions), dt)

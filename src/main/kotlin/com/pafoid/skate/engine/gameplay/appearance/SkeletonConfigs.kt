@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.engine.gameplay.ProvidesSkeletonConfig
 import com.pafoid.skate.engine.getComponent
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
@@ -12,8 +13,8 @@ import java.util.logging.Logger
 
 /**
  * Loads `*.skeleton.json` files (GPL-24 §6.1) like character configs, and binds them to rigs. A blank path is the
- * built-in [SkeletonConfig.HUMANOID]. A character's config comes from its behavior
- * ([com.pafoid.skate.engine.gameplay.CharacterBehavior.skeletonConfig]); characters without one use the humanoid.
+ * built-in [SkeletonConfig.HUMANOID]. A character's config comes from a component that
+ * [ProvidesSkeletonConfig] (the skater's state, GPL-40e), else its behavior; characters without one use the humanoid.
  */
 object SkeletonConfigs {
     private val logger = Logger.getLogger("SkeletonConfigs")
@@ -25,8 +26,10 @@ object SkeletonConfigs {
         else configs.getOrPut(path) { CharacterConfigs.load(path) { SkeletonConfig.HUMANOID } }
 
     /** The skeleton config [character] uses. */
-    fun configOf(character: GameObject): SkeletonConfig =
-        load(character.getComponent<PlayerController>()?.behavior?.skeletonConfig.orEmpty())
+    fun configOf(character: GameObject): SkeletonConfig = load(
+        character.components.firstNotNullOfOrNull { it as? ProvidesSkeletonConfig }?.skeletonConfig
+            ?: character.getComponent<PlayerController>()?.behavior?.skeletonConfig.orEmpty()
+    )
 
     /** [config] bound to [skeleton], cached; unresolved sockets are logged once per rig. */
     @Synchronized

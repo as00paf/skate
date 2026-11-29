@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
@@ -171,7 +172,7 @@ class TypeScriptHost : ScriptHost {
                 .allowAllImplementations(true)
                 .allowAccessInheritance(true)
             listOf(
-                ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class,
+                ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class,
                 ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
                 ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
             ).forEach { type ->

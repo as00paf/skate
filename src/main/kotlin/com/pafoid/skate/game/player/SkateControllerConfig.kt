@@ -8,7 +8,11 @@ import org.joml.Vector3f
 
 enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL }
 
-/** All skate tuning. Lives in a standalone `*.character.json` file referenced by the PlayerController. */
+/**
+ * All skate tuning as a `*.character.json` preset (GPL-40e): the skater's components start from it (riding:
+ * [SkateStateComponent.of], combo: [SkateComboComponent.of], on foot: `LocomotionComponent.of`, mount: [mountRider]);
+ * the game reads the components at runtime, never this file. The network prediction model also loads it.
+ */
 @Serializable
 data class SkateControllerConfig(
     /** Start on the board. When false the character walks (on-foot [onFoot] config) until mounted. */
@@ -35,31 +39,39 @@ data class SkateControllerConfig(
     /** `*.skeleton.json` (in `Assets/Data/`) with the skater's sockets and equip slots; blank = built-in humanoid. */
     val skeletonConfig: String = "",
     /** Animation clip per [SkateState] name. */
-    val animations: Map<String, String> = mapOf(
-        // State requests for configs/skater.controller.json (ANI-09); its procedural poses stand in until real clips ship.
-        "IDLE" to "ride_idle",
-        "PUSH" to "push",
-        "RIDE" to "ride",
-        "AIR" to "ollie",
-        "GRIND" to "grind",
-        "MANUAL" to "manual",
-        "BAIL" to "bail",
-    ),
+    val animations: Map<String, String> = DEFAULT_ANIMATIONS,
     /**
      * Fade time in seconds into each controller state (request names above, plus the controller-only `land`). It
      * replaces the controller's own transition durations; states not listed keep them.
      */
-    val blendTimes: Map<String, Float> = mapOf(
-        "ride_idle" to 0.2f,
-        "push" to 0.2f,
-        "ride" to 0.2f,
-        "ollie" to 0.05f,
-        "land" to 0.05f,
-        "grind" to 0.15f,
-        "manual" to 0.2f,
-        "bail" to 0.1f,
-    ),
-)
+    val blendTimes: Map<String, Float> = DEFAULT_BLEND_TIMES,
+) {
+    companion object {
+        /** Clip per [SkateState] name: the state requests of configs/skater.controller.json (ANI-09). */
+        val DEFAULT_ANIMATIONS: Map<String, String> = mapOf(
+            // State requests for configs/skater.controller.json (ANI-09); its procedural poses stand in until real clips ship.
+            "IDLE" to "ride_idle",
+            "PUSH" to "push",
+            "RIDE" to "ride",
+            "AIR" to "ollie",
+            "GRIND" to "grind",
+            "MANUAL" to "manual",
+            "BAIL" to "bail",
+        )
+
+        /** Fade times into the controller states above, plus the controller-only `land`. */
+        val DEFAULT_BLEND_TIMES: Map<String, Float> = mapOf(
+            "ride_idle" to 0.2f,
+            "push" to 0.2f,
+            "ride" to 0.2f,
+            "ollie" to 0.05f,
+            "land" to 0.05f,
+            "grind" to 0.15f,
+            "manual" to 0.2f,
+            "bail" to 0.1f,
+        )
+    }
+}
 
 @Serializable
 data class MountTuning(
@@ -87,73 +99,73 @@ data class CameraTuning(val distance: Float, val height: Float)
 @Serializable
 data class SpotCameraTuning(
     /** Scene object name of the camera driven from the spots. */
-    val cameraName: String = "SpotCamera",
+    var cameraName: String = "SpotCamera",
     /** [com.pafoid.skate.engine.ecs.GameObject.tag] of the spot markers (one per park zone). */
-    val spotTag: String = "CameraSpot",
+    var spotTag: String = "CameraSpot",
     /** Horizontal distance kept to the skater, in metres. */
-    val minDistance: Float = 3f,
-    val maxDistance: Float = 9f,
+    var minDistance: Float = 3f,
+    var maxDistance: Float = 9f,
     /** How fast the camera catches up, in 1/s. */
-    val followSharpness: Float = 3f,
+    var followSharpness: Float = 3f,
     /** Height above the skater's feet it aims at, in metres. */
-    val aimHeight: Float = 1f,
+    var aimHeight: Float = 1f,
 )
 
 @Serializable
 data class InputTuning(
-    val moveDeadZone: Float = 0.15f,
+    var moveDeadZone: Float = 0.15f,
     /** Stick forward past this value also counts as a push. */
-    val pushStickThreshold: Float = 0.6f,
+    var pushStickThreshold: Float = 0.6f,
 )
 
 @Serializable
 data class PushTuning(
-    val acceleration: Float = 4f,
-    val maxSpeed: Float = 6f,
+    var acceleration: Float = 4f,
+    var maxSpeed: Float = 6f,
 )
 
 @Serializable
 data class RideTuning(
     /** Below this speed (m/s) and without push the skater is idle. */
-    val idleSpeed: Float = 0.3f,
-    val rollingDrag: Float = 0.6f,
-    val brakeDecel: Float = 6f,
+    var idleSpeed: Float = 0.3f,
+    var rollingDrag: Float = 0.6f,
+    var brakeDecel: Float = 6f,
     /** Turn rate in rad/s at [slowSpeed] and at [fastSpeed] (linearly interpolated). */
-    val turnRateSlow: Float = 3.0f,
-    val turnRateFast: Float = 1.2f,
-    val slowSpeed: Float = 1f,
-    val fastSpeed: Float = 10f,
+    var turnRateSlow: Float = 3.0f,
+    var turnRateFast: Float = 1.2f,
+    var slowSpeed: Float = 1f,
+    var fastSpeed: Float = 10f,
 )
 
 @Serializable
 data class AirTuning(
     /** Upward impulse (N·s) of an ollie; with the 180 kg skater about 0.76 m, enough to get onto a 0.5 m ledge at ride height. */
-    val ollieImpulse: Float = 700f,
+    var ollieImpulse: Float = 700f,
     /** Seconds after leaving the ground before landing can be detected. */
-    val minAirTime: Float = 0.15f,
-    val coyoteTime: Float = 0.1f,
-    val airTurnRate: Float = 1.5f,
+    var minAirTime: Float = 0.15f,
+    var coyoteTime: Float = 0.1f,
+    var airTurnRate: Float = 1.5f,
     /** Landing heading error in degrees (facing vs travel direction) above which the skater bails. */
-    val landingToleranceDeg: Float = 60f,
+    var landingToleranceDeg: Float = 60f,
     /** Touchdown fall speed in m/s at or above which the skater bails (about a 3.7 m drop at 8.5 m/s). */
-    val bailImpactSpeed: Float = 8.5f,
+    var bailImpactSpeed: Float = 8.5f,
 )
 
 @Serializable
 data class GrindTuning(
-    val minEntrySpeed: Float = 2f,
-    val minHoldSpeed: Float = 1f,
-    val maxDurationSec: Float = 4f,
+    var minEntrySpeed: Float = 2f,
+    var minHoldSpeed: Float = 1f,
+    var maxDurationSec: Float = 4f,
 )
 
 @Serializable
 data class ManualTuning(
-    val minSpeed: Float = 2f,
+    var minSpeed: Float = 2f,
     /** Gain of the stick correction in degrees/s per unit of stick. */
-    val balanceGain: Float = 60f,
+    var balanceGain: Float = 60f,
     /** Rate at which the balance angle grows away from zero (1/s). */
-    val instability: Float = 1.2f,
-    val bailAngleDeg: Float = 35f,
+    var instability: Float = 1.2f,
+    var bailAngleDeg: Float = 35f,
 )
 
 /**
@@ -162,15 +174,15 @@ data class ManualTuning(
  */
 @Serializable
 data class PredictionTuning(
-    val mass: Float = 180f,
-    val gravity: Float = 9.81f,
-    val groundY: Float = 0f,
+    var mass: Float = 180f,
+    var gravity: Float = 9.81f,
+    var groundY: Float = 0f,
 )
 
 @Serializable
 data class BailTuning(
-    val recoverySec: Float = 1.2f,
-    val drag: Float = 4f,
+    var recoverySec: Float = 1.2f,
+    var drag: Float = 4f,
 )
 
 /**

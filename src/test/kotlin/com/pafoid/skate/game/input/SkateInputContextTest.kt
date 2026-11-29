@@ -17,7 +17,7 @@ import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.RawInput
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.SkateControllerConfig
 import com.pafoid.skate.game.player.SkateGameplay
 import org.joml.Vector2f
@@ -64,7 +64,7 @@ class SkateInputContextTest {
         val state = InputStateComponent()
         val scene = Scene("Level").also { it.children.add(GameObject("Skater").addComponent(state)); it.isRunning = true }
         val actions = sampler.actionsFor(state)
-        val behavior = SkateBehavior(config)
+        val behavior = SkateCharacter.standalone(config)
         var speed = 0f
 
         // A first query is never a press (a key held at Play start), so read the actions once before the first frame.
@@ -178,7 +178,7 @@ class SkateInputContextTest {
         val now = script.map { keys -> rig.frame(*keys.toIntArray()) }
 
         // Before INP-10 the rider read Shift as sprint (push), Ctrl as crouch (manual) and the Space edge as jump.
-        val legacy = SkateBehavior(config).also { it.mounted = true }
+        val legacy = SkateCharacter.standalone(config).also { it.mounted = true }
         var speed = 0f
         var spaceBefore = false
         val before = script.map { keys ->
