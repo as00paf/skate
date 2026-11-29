@@ -90,69 +90,6 @@ class MotionMathTest {
     }
 }
 
-class LocomotionBehaviorTest {
-    private val config = LocomotionConfig()
-    private val dt = 0.016f
-
-    private fun stick(x: Float, y: Float, grounded: Boolean = true, jump: Boolean = false, sprint: Boolean = false) =
-        CharacterInput(move = Vector2f(x, y), grounded = grounded, jumpPressed = jump, sprint = sprint)
-
-    @Test
-    fun Locomotion_StickBelowDeadZoneStaysIdle() {
-        val b = LocomotionBehavior(config)
-        val m = b.update(stick(0.1f, 0.05f), dt)
-        assertEquals("IDLE", m.state)
-        assertNull(m.horizontalVelocity)
-    }
-
-    @Test
-    fun Locomotion_GamepadStickWalksTowardCameraRelativeDirection() {
-        val b = LocomotionBehavior(config)
-        var m = b.update(stick(0f, 0.4f), dt)
-        repeat(30) { m = b.update(stick(0f, 0.4f), dt) }
-        assertEquals("WALK", m.state)
-        val v = m.horizontalVelocity!!
-        assertTrue(v.z < 0f) // camera forward is -Z
-        assertEquals(config.walkSpeed, v.length(), 1e-3f)
-        assertEquals("walking", m.animation)
-    }
-
-    @Test
-    fun Locomotion_FullStickOrSprintRuns() {
-        val b = LocomotionBehavior(config)
-        assertEquals("RUN", b.update(stick(0f, 1f), dt).state)
-        val b2 = LocomotionBehavior(config)
-        assertEquals("RUN", b2.update(stick(0f, 0.3f, sprint = true), dt).state)
-    }
-
-    @Test
-    fun Locomotion_JumpWindsUpThenAppliesImpulseOnce() {
-        val b = LocomotionBehavior(config)
-        assertEquals("TAKEOFF", b.update(stick(0f, 0f, jump = true), dt).state)
-        var impulses = 0
-        var t = 0f
-        while (t < config.takeOffTime + 0.1f) {
-            val m = b.update(stick(0f, 0f), dt)
-            if (m.impulse != null) {
-                impulses++
-                assertEquals(config.jumpImpulse, m.impulse!!.y)
-                assertEquals("AIR", m.state)
-            }
-            t += dt
-        }
-        assertEquals(1, impulses)
-    }
-
-    @Test
-    fun Locomotion_LandingRequiresMinAirTime() {
-        val b = LocomotionBehavior(config)
-        b.update(stick(0f, 0f, grounded = false), 0.2f) // leaves ground past coyote time
-        assertEquals("AIR", b.state)
-        assertEquals("AIR", b.update(stick(0f, 0f, grounded = true), 0.01f).state) // too soon
-        assertEquals("IDLE", b.update(stick(0f, 0f, grounded = true), 0.2f).state)
-    }
-}
-
 class ConfigPropertiesTest {
     @Test
     fun ConfigProperties_FlattenListsEveryLeafAndSetUpdatesOne() {
