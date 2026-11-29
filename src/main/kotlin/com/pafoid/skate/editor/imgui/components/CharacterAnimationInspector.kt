@@ -22,12 +22,9 @@ fun CharacterAnimationComponent.imgui(engine: Engine) {
     readOnly(engine, "parameters", runtimeParameters())
 }
 
-/** The parameters written this frame as `name = value` lines, floats, bools then triggers ("-" when none). */
-internal fun CharacterAnimationComponent.runtimeParameters(): String = (
-    parameters.floatValues.map { (name, value) -> "$name = %.2f".format(value) } +
-        parameters.boolValues.map { (name, value) -> "$name = $value" } +
-        parameters.setTriggers.map { "$it (trigger)" }
-    ).joinToString("\n").ifEmpty { "-" }
+/** The parameters written this frame as `name = value` lines ("-" when none). */
+internal fun CharacterAnimationComponent.runtimeParameters(): String =
+    floats.entries.joinToString("\n") { (name, value) -> "$name = %.2f".format(value) }.ifEmpty { "-" }
 
 private fun CharacterAnimationComponent.readOnly(engine: Engine, field: String, value: String) {
     inspectorRow(engine.stringManager, "characterAnimation.$field", "$CHARACTER_ANIMATION.$field") { ImGui.textDisabled(value) }
