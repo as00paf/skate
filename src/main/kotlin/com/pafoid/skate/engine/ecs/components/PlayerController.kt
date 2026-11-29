@@ -4,8 +4,6 @@ import com.pafoid.skate.engine.assets.AssetFolder
 import com.pafoid.skate.engine.gameplay.CharacterBehavior
 import com.pafoid.skate.engine.gameplay.CharacterBehaviors
 import com.pafoid.skate.engine.gameplay.WaterResponse
-import com.pafoid.skate.engine.gameplay.ik.FootIkConfig
-import com.pafoid.skate.engine.gameplay.ik.FootTarget
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -28,13 +26,6 @@ class PlayerController(
     /** Seconds left before a pending respawn (NaN: none); counted down by `RespawnSystem` (GPL-40d). */
     @Transient
     var respawnIn: Float = Float.NaN
-
-    /** Foot IK tuning and the latest per-leg ground targets (written by `GroundProbeSystem` after each probe). */
-    @Transient
-    var footIk = FootIkConfig()
-
-    @Transient
-    val footTargets: List<FootTarget> = List(footIk.legs.size) { FootTarget() }
 
     @Transient
     private var cached: CharacterBehavior? = null
