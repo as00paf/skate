@@ -25,7 +25,12 @@ class HeaderPlacementTest {
 
     private val strings: StringManager = mockk(relaxed = true)
 
-    private class Probe(name: String, private val strings: StringManager, private val tools: (() -> Unit)?) : EditorWindow(name) {
+    private class Probe(
+        name: String,
+        private val strings: StringManager,
+        private val tools: (() -> Unit)?,
+        private val bodyInChild: Boolean = false,
+    ) : EditorWindow(name) {
         override val icon: String = Icons.LIST
         var headerTop = 0f
         var firstLineTop = 0f
@@ -36,8 +41,16 @@ class HeaderPlacementTest {
                 headerTop = ImGui.getCursorScreenPosY()
                 header(strings, tools)
                 firstLineTop = ImGui.getCursorScreenPosY()
-                // A full-width item under the corner: it must not take the buttons' clicks.
-                sectionOpen = ImGui.collapsingHeader("Section##probe", ImGuiTreeNodeFlags.None)
+                // A full-width item under the corner: it must not take the buttons' clicks. With [bodyInChild], it sits
+                // in a child window filling the content (Video to Animation's scrolling body).
+                if (bodyInChild) {
+                    if (ImGui.beginChild("##probe_body", 0f, 0f, false)) {
+                        sectionOpen = ImGui.collapsingHeader("Section##probe", ImGuiTreeNodeFlags.None)
+                    }
+                    ImGui.endChild()
+                } else {
+                    sectionOpen = ImGui.collapsingHeader("Section##probe", ImGuiTreeNodeFlags.None)
+                }
             }
             ImGui.end()
             WindowHeader.drawCornerOverlay(this)
@@ -45,12 +58,14 @@ class HeaderPlacementTest {
     }
 
     private val bare = Probe("window.properties", strings, null)
-    private val withTools = Probe("window.console", strings) { ImGui.text("tools") }
+    private val withTools = Probe("window.console", strings, tools = { ImGui.text("tools") })
+    private val childBody = Probe("window.video_to_animation", strings, null, bodyInChild = true)
     private val dock = HeadlessDock(
         linkedMapOf(
             bare.title(strings) to Zone.RIGHT,
             "Viewport###window.game_viewport" to Zone.CENTER,
             withTools.title(strings) to Zone.BOTTOM,
+            childBody.title(strings) to Zone.LEFT,
         ),
     )
     private var helpOpened = 0
@@ -60,6 +75,7 @@ class HeaderPlacementTest {
     fun setup() {
         dock.create()
         listOf(bare, withTools).forEach { it.isOpen.set(true) }
+        childBody.isOpen.set(false)
         HelpRouter.open = { helpOpened++ }
     }
 
@@ -71,9 +87,19 @@ class HeaderPlacementTest {
 
     private fun frame() = dock.frame(windows = {
         ImGui.begin("Viewport###window.game_viewport"); ImGui.end()
-        bare.imgui()
-        withTools.imgui()
+        listOf(bare, withTools, childBody).filter { it.isOpen.get() }.forEach { it.imgui() }
     })
+
+    private fun click(x: Float, y: Float) {
+        val io = ImGui.getIO()
+        io.addMousePosEvent(x, y)
+        frame()
+        io.addMouseButtonEvent(0, true)
+        frame()
+        io.addMouseButtonEvent(0, false)
+        frame()
+        frame()
+    }
 
     @Test
     fun DockedWithoutTools_ButtonsShareTheFirstLine() {
@@ -123,5 +149,21 @@ class HeaderPlacementTest {
             .filter { it.isFile && it.extension == "kt" && pattern.containsMatchIn(it.readText()) }
             .map { it.name }.toList()
         assertEquals(emptyList<String>(), offenders)
+    }
+
+    @Test
+    fun DockedWithoutTools_ABodyChildWindowDoesNotCoverTheCornerButtons() {
+        // Video to Animation scrolls its body in a child window that fills the content: a child window is a window of
+        // its own, drawn over its parent and taking the mouse there, so the corner buttons must not live under it.
+        bare.isOpen.set(false)
+        withTools.isOpen.set(false)
+        childBody.isOpen.set(true)
+        repeat(3) { frame() }
+        assertEquals(childBody.headerTop, childBody.firstLineTop, "no row of their own")
+        val (help, clip) = WindowHeader.lastDrawn!!
+        assertTrue(help.minX >= clip.minX && help.maxX <= clip.maxX && help.minY >= clip.minY && help.maxY <= clip.maxY, "the ? is not clipped")
+        click((help.minX + help.maxX) / 2f, (help.minY + help.maxY) / 2f)
+        assertEquals(1, helpOpened, "the ? over the child window opened the help")
+        assertFalse(childBody.sectionOpen, "the item under the ? did not get the click")
     }
 }

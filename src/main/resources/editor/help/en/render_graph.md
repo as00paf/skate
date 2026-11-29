@@ -20,8 +20,8 @@ The window draws the passes as boxes linked by the **resources** (images and buf
 
 1. Open a scene. The graph is empty until the renderer has built its passes.
 2. Click a pass to see its details and a graph of its time over the last frames.
-3. Untick the checkbox of a pass to switch it off for this editor session and see what it adds. A padlock marks passes that must always run. Exported games always run every pass. **Enable all** switches everything back on.
-4. Expand **Post-Processing** to switch single effects on or off.
+3. Untick the checkbox of a pass to switch it off for this editor session and see what it adds. A padlock marks passes that must always run. Exported games always run every pass. **Enable all** switches everything back on. Undo (Ctrl+Z) brings a pass back too.
+4. Expand **Post-Processing** to switch single effects on or off. Unlike a whole pass, an effect's box is saved: it changes the project's post-processing (or the scene's, when the scene overrides that effect), it applies in the exported game, and you can undo it. The quality preset can still switch an expensive effect off: its box then stays ticked. See [Post-Processing](post_process.md).
 5. Drag with the middle or right mouse button to pan, use the wheel to zoom, and click **Fit** to see the whole graph. **1:1** shows it at its real size.
 6. Click a resource to highlight the passes linked to it.
 
@@ -29,6 +29,7 @@ If clicking objects in the viewport stops working, check that **Picking** is on.
 
 ## Related windows
 
+- [Post-Processing](post_process.md): every effect's settings, for the project and the scene.
 - [Profiler](profiler.md): the total time of a frame.
 - [Editor Settings](editor_settings.md): the graphics quality of the editor.
 - [Game Viewport](game_viewport.md): the image the passes produce.

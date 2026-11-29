@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptSource
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Published when a script fails to compile or throws. The editor console shows `path:line`. */
 class ScriptErrorEvent(val error: ScriptError) : Event("ScriptError")
@@ -66,16 +67,26 @@ class ScriptRuntime(
     private var accumulator = 0f
     private var sinceReloadCheck = 0f
     private val compiled = ConcurrentLinkedQueue<Compiled>()
+    private val precompiling = AtomicInteger()
 
-    /** True while any script of this runtime waits for its host to compile it. */
-    val isCompiling: Boolean get() = instances.values.any { it.compiling }
+    /** True while a precompile runs or any script of this runtime waits for its host to compile it. */
+    val isCompiling: Boolean get() = precompiling.get() > 0 || instances.values.any { it.compiling }
 
     /** Warms the hosts' caches for [paths] on [compileExecutor]; results and errors are discarded. */
     fun precompile(paths: Collection<String>) {
         val jobs = paths.distinct().mapNotNull { path -> hosts.hostFor(path)?.let { path to it } }
         jobs.forEach { (path, host) ->
-            runCatching {
-                compileExecutor.execute { runCatching { readSource(path)?.let { host.load(ScriptSource(path, it)) } } }
+            precompiling.incrementAndGet()
+            try {
+                compileExecutor.execute {
+                    try {
+                        runCatching { readSource(path)?.let { host.load(ScriptSource(path, it)) } }
+                    } finally {
+                        precompiling.decrementAndGet()
+                    }
+                }
+            } catch (_: Throwable) {
+                precompiling.decrementAndGet()
             }
         }
     }

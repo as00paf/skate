@@ -1,8 +1,8 @@
 id: AUD-14
 title: Sound import settings
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-audio
 deps: 
 note: 
 created: 2026-11-28

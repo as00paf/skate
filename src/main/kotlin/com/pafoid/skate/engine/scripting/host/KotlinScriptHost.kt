@@ -58,7 +58,7 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     /** Skips the disk while [cacheDir] is null (no project open). */
     private val diskCache = object : CompiledJvmScriptsCache {
         override fun get(script: SourceCode, scriptCompilationConfiguration: ScriptCompilationConfiguration): CompiledScript? =
-            if (cacheDir() == null) null else jarsCache.get(script, scriptCompilationConfiguration)
+            if (cacheDir() == null) null else jarsCache.get(script, scriptCompilationConfiguration)?.also { diskCacheHits++ }
 
         override fun store(
             compiledScript: CompiledScript,
@@ -81,7 +81,12 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     private val memoryCache = ConcurrentHashMap<String, CompiledScript>()
     private val compileLock = Any()
 
-    /** Number of real compilations performed (cache hits excluded). */
+    /** Compiles read back from [cacheDir] instead of running the compiler. */
+    @Volatile
+    var diskCacheHits = 0
+        private set
+
+    /** Compile requests that missed the memory cache, disk cache hits included. */
     @Volatile
     var compilations = 0
         private set

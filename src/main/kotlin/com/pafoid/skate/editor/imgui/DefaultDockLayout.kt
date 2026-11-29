@@ -14,6 +14,8 @@ object DefaultDockLayout {
         "window.game_viewport" to Zone.CENTER,
         "window.properties" to Zone.RIGHT,
         "window.audio_inspector" to Zone.RIGHT,
+        // REN-45: next to the Properties panel, like the Audio Inspector
+        "window.post_process" to Zone.RIGHT,
         "window.asset_browser" to Zone.BOTTOM,
         "window.asset_store" to Zone.BOTTOM,
         "window.video_to_animation" to Zone.BOTTOM,

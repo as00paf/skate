@@ -28,13 +28,14 @@ object CharacterAnimationDriver {
         animator?.gameObject?.getComponent<PlayerController>()?.behavior?.animationParameters ?: emptyList()
 
     /**
-     * Applies [motion] from [behavior] to [animator] given the [previousState] the animator was last driven with,
-     * and returns the state to remember. Mounting or dismounting swaps clip sets even when the state name stays the
-     * same (on-foot IDLE -> riding IDLE), so a mount change always re-requests.
+     * Applies [motion] from [behavior] (null: on-foot locomotion, which has no blend times or parameters) to [animator]
+     * given the [previousState] the animator was last driven with, and returns the state to remember. Mounting or
+     * dismounting swaps clip sets even when the state name stays the same (on-foot IDLE -> riding IDLE), so a mount
+     * change always re-requests.
      */
-    fun drive(behavior: CharacterBehavior, motion: CharacterMotion, previousState: String, animator: Animator?): String {
+    fun drive(behavior: CharacterBehavior?, motion: CharacterMotion, previousState: String, animator: Animator?): String {
         if (animator == null) return motion.state
-        val blendTimes = behavior.animationBlendTimes
+        val blendTimes = behavior?.animationBlendTimes ?: emptyMap()
         animator.stateMachine?.let { machine ->
             if (machine.blendOverrides != blendTimes) {
                 machine.blendOverrides.clear()
@@ -44,7 +45,7 @@ object CharacterAnimationDriver {
         if (motion.state != previousState || motion.mount != MountRequest.NONE) {
             motion.animation?.let { clip -> animator.play(clip, blendTimes[clip] ?: DEFAULT_BLEND) }
         }
-        animator.parameters?.let { behavior.writeAnimationParameters(it) }
+        if (behavior != null) animator.parameters?.let { behavior.writeAnimationParameters(it) }
         return motion.state
     }
 }

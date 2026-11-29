@@ -38,6 +38,8 @@ import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.NonPickable
@@ -57,6 +59,7 @@ import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
+import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
@@ -120,6 +123,8 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             // Animation components
             subclass(IkSetup::class)
             subclass(GroundStateComponent::class)
+            subclass(LocomotionComponent::class)
+            subclass(MotionIntent::class)
             subclass(IkTarget::class)
             subclass(SkeletonComponent::class)
             subclass(Animator::class)
@@ -149,6 +154,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(ScenePhysicsComponent::class)
             subclass(EnvironmentComponent::class)
             subclass(DayNightCycleComponent::class)
+            subclass(PostProcessComponent::class) // REN-45 per-scene override (AST-51)
 
             // Runtime UI
             subclass(UICanvasComponent::class)
