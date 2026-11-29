@@ -41,6 +41,7 @@ import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
@@ -131,6 +132,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(GroundStateComponent::class)
             subclass(LocomotionComponent::class)
             subclass(CharacterAnimationComponent::class)
+            subclass(FootIkComponent::class)
             subclass(MotionIntent::class)
             subclass(MountRiderComponent::class)
             subclass(IkTarget::class)

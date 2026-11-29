@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
@@ -87,6 +88,8 @@ class Skater(
         addComponent(SkateTrickInputComponent())
         // GPL-40f: the skater's states reach the animator through it, with the preset's blend times.
         addComponent(CharacterAnimationComponent(config.blendTimes))
+        // GPL-40g: feet planted on uneven ground while standing or walking slowly; off on the board (its own IK).
+        addComponent(FootIkComponent())
         addComponent(InventoryComponent())
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.
         addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))

@@ -1,79 +1,103 @@
 package com.pafoid.skate.engine.gameplay.ik
 
+import com.pafoid.skate.engine.animation.ik.BoneOffsetConstraint
+import com.pafoid.skate.engine.animation.ik.IkDebugSink
+import com.pafoid.skate.engine.animation.ik.IkPass
+import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.ik.IkRig
-import com.pafoid.skate.engine.animation.retarget.HumanoidBone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.animation.ik.IkSpace
 import com.pafoid.skate.engine.animation.ik.TwoBoneIkConstraint
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import kotlinx.serialization.Serializable
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.util.logging.Logger
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.abs
+import kotlin.math.exp
 
 /**
- * One leg: its three bones and the side offset (meters, +left of the heading) of the ground probe. A bone is a
- * [HumanoidBone] slot name (`LEFT_UPPER_LEG`), resolved per rig, or a raw bone name (see [FootIkLegs.resolve]).
+ * One leg: its three bones. A bone is a [HumanoidBone] slot name (`LEFT_UPPER_LEG`), resolved per rig, or a raw bone
+ * name (see [FootIkLegs.resolve]). Mutable so the inspector edits it in place.
  */
 @Serializable
 data class LegIk(
-    val rootBone: String,
-    val midBone: String,
-    val endBone: String,
-    val lateral: Float,
-)
+    var rootBone: String = "",
+    var midBone: String = "",
+    var endBone: String = "",
+) {
+    companion object {
+        /** Both legs of any humanoid rig (a new list each call: components edit theirs in place). */
+        fun humanoid(): MutableList<LegIk> = mutableListOf(
+            LegIk(HumanoidBone.LEFT_UPPER_LEG.name, HumanoidBone.LEFT_LOWER_LEG.name, HumanoidBone.LEFT_FOOT.name),
+            LegIk(HumanoidBone.RIGHT_UPPER_LEG.name, HumanoidBone.RIGHT_LOWER_LEG.name, HumanoidBone.RIGHT_FOOT.name),
+        )
+    }
+}
 
-/** Tuning for planting feet on the ground; the default legs are humanoid slots, so they fit any humanoid rig. */
-@Serializable
-data class FootIkConfig(
-    /** Off by default until the player rewrite exposes foot IK in the inspector (ANI-34). */
-    val enabled: Boolean = false,
-    val legs: List<LegIk> = listOf(
-        LegIk(HumanoidBone.LEFT_UPPER_LEG.name, HumanoidBone.LEFT_LOWER_LEG.name, HumanoidBone.LEFT_FOOT.name, 0.1f),
-        LegIk(HumanoidBone.RIGHT_UPPER_LEG.name, HumanoidBone.RIGHT_LOWER_LEG.name, HumanoidBone.RIGHT_FOOT.name, -0.1f),
-    ),
-    /** Height of the foot bone above the sole, so the target keeps the sole on the surface. */
-    val ankleHeight: Float = 0.08f,
-    /** How far above/below the feet the ground probe starts/ends. */
-    val probeUp: Float = 0.4f,
-    val probeDown: Float = 0.6f,
-    /** Largest ground height difference from the body's own feet that a foot is still moved to. */
-    val maxReach: Float = 0.4f,
-    /** Seconds to blend the IK weight in or out. */
-    val rampSeconds: Float = 0.15f,
-)
+/**
+ * Runtime state of one leg (GPL-40g): where the animated foot was, the probe under it, and the vertical offset that
+ * lifts or lowers the foot onto the ground. Shown read-only in the inspector and drawn by the debug view.
+ */
+class FootIkLeg {
+    /** The leg's bones on the rig; null when the rig lacks one (that foot is not planted). */
+    var resolved: LegIk? = null
 
-/** IK target of one foot; [valid] is false when no usable ground was found under it. */
-class FootTarget(
-    val position: Vector3f = Vector3f(),
-    var valid: Boolean = false,
-)
+    /** Animated foot position (world) the probe was cast under. */
+    val foot = Vector3f()
+    val probeFrom = Vector3f()
+    val probeTo = Vector3f()
 
+    /** Ground point under the foot; meaningful only when [valid]. */
+    val hit = Vector3f()
+
+    /** False when no usable ground was found under the foot (none, or farther than `maxReach`). */
+    var valid = false
+
+    /** Ground height under the foot minus the character's floor; the target the [offset] eases toward. */
+    var targetOffset = 0f
+
+    /** Vertical shift applied to the animated foot (meters), smoothed. */
+    var offset = 0f
+
+    /** Weight of this leg's constraint, ramped. */
+    var weight = 0f
+}
+
+/**
+ * The math of foot IK (GPL-40g). The foot keeps the animation's motion: its target is the animated foot shifted up or
+ * down by the difference between the ground under it and the character's floor (the model origin), so on flat ground
+ * the pose is unchanged and a walk cycle is never pinned in place.
+ */
 object FootPlacement {
 
     /**
-     * Computes where [leg]'s foot should rest. The probe starts beside the body at [feet] (the body's own foot
-     * level), offset along the side axis of [yaw], and the target is the surface hit lifted by the ankle height.
+     * Probes the ground under [foot] (world, animated) from [floorY] + [probeUp] down to [floorY] - [probeDown], fills
+     * [leg]'s probe, hit, [FootIkLeg.valid] and [FootIkLeg.targetOffset]. Ground farther than [maxReach] from the floor
+     * does not count.
      */
-    fun compute(
-        feet: Vector3f,
-        yaw: Float,
-        leg: LegIk,
-        config: FootIkConfig,
-        into: FootTarget = FootTarget(),
+    fun probe(
+        foot: Vector3f,
+        floorY: Float,
+        probeUp: Float,
+        probeDown: Float,
+        maxReach: Float,
+        leg: FootIkLeg,
         raycast: (from: Vector3f, to: Vector3f) -> PhysicsHit?,
-    ): FootTarget {
-        val x = feet.x + cos(yaw) * leg.lateral
-        val z = feet.z - sin(yaw) * leg.lateral
-        val hit = raycast(Vector3f(x, feet.y + config.probeUp, z), Vector3f(x, feet.y - config.probeDown, z))
-        if (hit == null || kotlin.math.abs(hit.point.y - feet.y) > config.maxReach) {
-            into.valid = false
-            return into
+    ): Boolean {
+        leg.foot.set(foot)
+        leg.probeFrom.set(foot.x, floorY + probeUp, foot.z)
+        leg.probeTo.set(foot.x, floorY - probeDown, foot.z)
+        val hit = raycast(Vector3f(leg.probeFrom), Vector3f(leg.probeTo))
+        val offset = hit?.let { it.point.y - floorY }
+        leg.valid = offset != null && abs(offset) <= maxReach
+        if (leg.valid) {
+            leg.hit.set(hit!!.point)
+            leg.targetOffset = offset!!
         }
-        into.position.set(hit.point).add(Vector3f(hit.normal).mul(config.ankleHeight))
-        into.valid = true
-        return into
+        return leg.valid
     }
 
     /** Moves [current] toward [target] at a rate that crosses 0..1 in [rampSeconds]. */
@@ -82,6 +106,30 @@ object FootPlacement {
         val step = dt / rampSeconds
         return if (target > current) minOf(target, current + step) else maxOf(target, current - step)
     }
+
+    /**
+     * How much IK applies at [speed] (m/s): 1 up to [activeBelowSpeed], easing to 0 over the next [fade] m/s, so a
+     * walking or running character plays its clip as authored.
+     */
+    fun speedFactor(speed: Float, activeBelowSpeed: Float, fade: Float): Float {
+        if (speed <= activeBelowSpeed) return 1f
+        if (fade <= 0f) return 0f
+        val t = ((speed - activeBelowSpeed) / fade).coerceIn(0f, 1f)
+        return 1f - t * t * (3f - 2f * t)
+    }
+
+    /** Exponential ease of [current] toward [target] with time constant [seconds] (0: snap). */
+    fun smooth(current: Float, target: Float, dt: Float, seconds: Float): Float {
+        if (seconds <= 0f) return target
+        return current + (target - current) * (1f - exp(-dt / seconds))
+    }
+
+    /**
+     * How far the pelvis goes down: the lowest leg's offset when it is below the floor, times [amount] (0..1), so that
+     * leg reaches its ground without over-stretching. Never raises the pelvis (the body already stands on the higher
+     * ground).
+     */
+    fun hipDrop(offsets: List<Float>, amount: Float): Float = minOf(0f, offsets.minOrNull() ?: 0f) * amount.coerceIn(0f, 1f)
 }
 
 /** Binds [LegIk] bone names to a rig (GPL-38, ANI-28 F1). */
@@ -103,54 +151,110 @@ object FootIkLegs {
         val root = boneName(skeleton, leg.rootBone) ?: return null
         val mid = boneName(skeleton, leg.midBone) ?: return null
         val end = boneName(skeleton, leg.endBone) ?: return null
-        return leg.copy(rootBone = root, midBone = mid, endBone = end)
+        return LegIk(root, mid, end)
     }
 }
 
 /**
- * Owns the two-bone constraints of a character's legs and feeds them the latest [FootTarget]s. The legs are bound
- * to the rig on the first update with a skeleton; a leg whose bones the rig lacks gets no constraint and is
- * reported once (it used to be skipped silently by `IkPass`, ANI-28 F1).
+ * Owns a character's foot IK constraints on its [IkRig]: one relative two-bone constraint per leg and one pelvis
+ * offset. [bind] (re)registers them when the legs, the pelvis bone or the skeleton change (live inspector edits); a
+ * leg whose bones the rig lacks gets no constraint and is reported once per binding.
  */
-class FootIkBinder(private val config: FootIkConfig) {
+class FootIkBinder {
 
-    /** One per [FootIkConfig.legs] entry, null for a leg that did not resolve; empty until bound. */
-    private val constraints = ArrayList<TwoBoneIkConstraint?>()
-    private var bound = false
+    /** One per bound leg, null for a leg that did not resolve. */
+    val legs = ArrayList<TwoBoneIkConstraint?>()
+    var pelvis: BoneOffsetConstraint? = null
+        private set
 
-    /** Leg bones as found on the rig, null for unresolved legs; empty until bound. */
-    val resolvedLegs = ArrayList<LegIk?>()
+    private var boundLegs: List<LegIk>? = null
+    private var boundPelvis: String? = null
+    private var boundSkeleton: Skeleton? = null
 
-    /** Registers the leg constraints on [rig] once [skeleton] is known, then updates targets and weights. */
-    fun update(rig: IkRig, targets: List<FootTarget>, enabled: Boolean, dt: Float, skeleton: Skeleton?) {
-        if (!bound) {
-            if (skeleton == null) return
-            bind(rig, skeleton)
-        }
-        constraints.forEachIndexed { i, c ->
-            if (c == null) return@forEachIndexed
-            val target = targets.getOrNull(i)
-            val active = enabled && target != null && target.valid
-            if (active) c.target.set(target!!.position)
-            c.weight = FootPlacement.weightStep(c.weight, if (active) 1f else 0f, dt, config.rampSeconds)
-        }
-    }
-
-    private fun bind(rig: IkRig, skeleton: Skeleton) {
-        bound = true
-        config.legs.forEach { leg ->
+    /** Registers the constraints for [legConfig] and [pelvisBone] on [rig] unless already bound to the same setup. */
+    fun bind(rig: IkRig, skeleton: Skeleton, legConfig: List<LegIk>, pelvisBone: String, state: MutableList<FootIkLeg>): Boolean {
+        if (boundLegs == legConfig && boundPelvis == pelvisBone && boundSkeleton === skeleton) return false
+        detach(rig)
+        // A copy: the inspector edits the component's legs in place, and an edit must rebind.
+        boundLegs = legConfig.map { it.copy() }
+        boundPelvis = pelvisBone
+        boundSkeleton = skeleton
+        state.clear()
+        legConfig.forEach { leg ->
             val resolved = FootIkLegs.resolve(leg, skeleton)
-            resolvedLegs += resolved
             if (resolved == null) {
                 logger.warning("Foot IK: leg ${leg.rootBone} > ${leg.midBone} > ${leg.endBone} not found in the rig; that foot is not planted")
             }
-            constraints += resolved?.let {
-                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD))
+            state += FootIkLeg().also { it.resolved = resolved }
+            legs += resolved?.let {
+                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true))
             }
         }
+        pelvis = FootIkLegs.boneName(skeleton, pelvisBone)?.let { rig.addBoneOffset(BoneOffsetConstraint(it, space = IkSpace.WORLD)) }
+        return true
+    }
+
+    /** Removes this binder's constraints from [rig]. */
+    fun detach(rig: IkRig) {
+        legs.forEach { c -> if (c != null) rig.twoBone.remove(c) }
+        legs.clear()
+        pelvis?.let { rig.boneOffsets.remove(it) }
+        pelvis = null
+        boundLegs = null
+        boundPelvis = null
+        boundSkeleton = null
     }
 
     private companion object {
         val logger: Logger = Logger.getLogger("FootIk")
+    }
+}
+
+/**
+ * The foot IK debug view (GPL-40g): each probe (grey), the ground under the foot (green, red when unusable), the foot
+ * target (yellow), the solved leg (white) and the pelvis drop (blue). Pure: reads the component state and the final
+ * pose. [locals] is the post-IK local pose; [modelToWorld] places the skeleton.
+ */
+object FootIkDebugDraw {
+    val PROBE = Vector3f(0.5f, 0.5f, 0.5f)
+    val HIT = Vector3f(0.2f, 1f, 0.2f)
+    val MISS = Vector3f(1f, 0.2f, 0.2f)
+    val TARGET = Vector3f(1f, 0.9f, 0.1f)
+    val LEG = Vector3f(1f, 1f, 1f)
+    val PELVIS = Vector3f(0.3f, 0.5f, 1f)
+    const val CROSS_SIZE = 0.06f
+
+    fun collect(
+        ik: FootIkComponent,
+        skeleton: Skeleton,
+        locals: Array<Matrix4f>,
+        modelToWorld: Matrix4f,
+        sink: IkDebugSink,
+    ) {
+        val parents = IkPass.parentsOf(skeleton)
+        fun bonePos(name: String): Vector3f? {
+            val index = skeleton.getBoneByName(name)?.index ?: return null
+            if (index !in locals.indices) return null
+            return modelToWorld.transformPosition(IkSolvers.globalOf(parents, locals, index).getTranslation(Vector3f()))
+        }
+        for (leg in ik.legStates) {
+            val bones = leg.resolved ?: continue
+            sink.line(leg.probeFrom, leg.probeTo, PROBE)
+            if (leg.valid) cross(leg.hit, HIT, sink) else cross(leg.probeTo, MISS, sink)
+            cross(Vector3f(leg.foot).add(0f, leg.offset, 0f), TARGET, sink)
+            val a = bonePos(bones.rootBone) ?: continue
+            val b = bonePos(bones.midBone) ?: continue
+            val e = bonePos(bones.endBone) ?: continue
+            sink.line(a, b, LEG)
+            sink.line(b, e, LEG)
+        }
+        ik.resolvedPelvis?.let(::bonePos)?.let { p -> sink.line(Vector3f(p).sub(0f, ik.pelvisOffset, 0f), p, PELVIS) }
+    }
+
+    private fun cross(p: Vector3f, color: Vector3f, sink: IkDebugSink) {
+        val s = CROSS_SIZE
+        sink.line(Vector3f(p).sub(s, 0f, 0f), Vector3f(p).add(s, 0f, 0f), color)
+        sink.line(Vector3f(p).sub(0f, s, 0f), Vector3f(p).add(0f, s, 0f), color)
+        sink.line(Vector3f(p).sub(0f, 0f, s), Vector3f(p).add(0f, 0f, s), color)
     }
 }
