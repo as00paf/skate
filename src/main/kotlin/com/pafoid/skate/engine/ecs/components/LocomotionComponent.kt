@@ -1,0 +1,91 @@
+package com.pafoid.skate.engine.ecs.components
+
+import com.pafoid.skate.engine.gameplay.LocomotionConfig
+import com.pafoid.skate.engine.gameplay.LocomotionState
+import com.pafoid.skate.engine.gameplay.LookTuning
+import com.pafoid.skate.engine.gameplay.ground.GroundConfig
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
+/**
+ * On-foot movement of a character (GPL-40 §2.1): idle, walk, run and jump with a wind-up. The serialized fields are
+ * the tuning, edited in the inspector (or copied from a `*.character.json` preset); `LocomotionSystem` (or the
+ * character's behavior while it walks) writes the `@Transient` state each frame.
+ */
+@Serializable
+class LocomotionComponent(
+    var walkSpeed: Float = 2.5f,
+    var runSpeed: Float = 7.5f,
+    var acceleration: Float = 20f,
+    var rotationSpeed: Float = 10f,
+    var moveDeadZone: Float = 0.15f,
+    var runInputThreshold: Float = 0.65f,
+    var jumpImpulse: Float = 300f,
+    var takeOffTime: Float = 0.9f,
+    var coyoteTime: Float = 0.1f,
+    var minAirTime: Float = 0.15f,
+    var airControl: Float = 0.2f,
+    var lookStickSensitivity: Float = 2.0f,
+    var lookMouseSensitivity: Float = 0.1f,
+    /** Animation clip per [LocomotionState] name. */
+    var animations: Map<String, String> = LocomotionConfig.DEFAULT_ANIMATIONS,
+) : Component() {
+
+    @Transient
+    var state: LocomotionState = LocomotionState.IDLE
+
+    /** Seconds spent in [state]. */
+    @Transient
+    var stateTime: Float = 0f
+
+    /** The state before the last change (null: none yet). */
+    @Transient
+    var previousState: LocomotionState? = null
+
+    /** Current horizontal speed toward the input direction, in m/s. */
+    @Transient
+    var speed: Float = 0f
+
+    /** Seconds since the feet left the ground (0 while grounded). */
+    @Transient
+    var airborneTime: Float = 0f
+
+    val look: LookTuning get() = LookTuning(lookStickSensitivity, lookMouseSensitivity)
+
+    /** Copies the tuning of a preset (its ground part goes to `GroundStateComponent`). */
+    fun applyPreset(config: LocomotionConfig) {
+        walkSpeed = config.walkSpeed
+        runSpeed = config.runSpeed
+        acceleration = config.acceleration
+        rotationSpeed = config.rotationSpeed
+        moveDeadZone = config.moveDeadZone
+        runInputThreshold = config.runInputThreshold
+        jumpImpulse = config.jumpImpulse
+        takeOffTime = config.takeOffTime
+        coyoteTime = config.coyoteTime
+        minAirTime = config.minAirTime
+        airControl = config.airControl
+        lookStickSensitivity = config.look.stickSensitivity
+        lookMouseSensitivity = config.look.mouseSensitivity
+        animations = config.animations
+    }
+
+    /** The tuning as a preset, with [ground] for its ground section. */
+    fun toPreset(ground: GroundConfig = GroundConfig()): LocomotionConfig = LocomotionConfig(
+        walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpImpulse, takeOffTime,
+        coyoteTime, minAirTime, airControl, ground, look, animations,
+    )
+
+    /** Standing still in IDLE (respawn, Play start). */
+    override fun reset() {
+        state = LocomotionState.IDLE
+        stateTime = 0f
+        previousState = null
+        speed = 0f
+        airborneTime = 0f
+    }
+
+    companion object {
+        fun of(config: LocomotionConfig) = LocomotionComponent().also { it.applyPreset(config) }
+    }
+}

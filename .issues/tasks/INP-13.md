@@ -1,8 +1,8 @@
 id: INP-13
 title: Rumble test in the Input Testing panel
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-input
 deps: 
 note: 
 created: 2026-11-28

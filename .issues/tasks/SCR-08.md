@@ -1,8 +1,8 @@
 id: SCR-08
 title: Script parameters in the inspector
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: EDT-107
 note: 
 created: 2026-11-28

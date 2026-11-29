@@ -188,13 +188,15 @@ class GroundMotionTest {
 }
 
 class CharacterExtensionTest {
-    private class Explorer(config: com.pafoid.skate.engine.gameplay.LocomotionConfig) :
-        com.pafoid.skate.engine.gameplay.LocomotionBehavior(config)
+    private class Explorer : com.pafoid.skate.engine.gameplay.CharacterBehavior {
+        override val state = "EXPLORE"
+        override fun update(input: com.pafoid.skate.engine.gameplay.CharacterInput, dt: Float) =
+            com.pafoid.skate.engine.gameplay.CharacterMotion(state)
+    }
 
     @Test
     fun CharacterExtension_CustomBehaviorUsesRegistry() {
-        val config = com.pafoid.skate.engine.gameplay.LocomotionConfig()
-        com.pafoid.skate.engine.gameplay.CharacterBehaviors.register("explorer") { Explorer(config) }
+        com.pafoid.skate.engine.gameplay.CharacterBehaviors.register("explorer") { Explorer() }
         val behavior = com.pafoid.skate.engine.gameplay.CharacterBehaviors.create("explorer", "")
         assertTrue(behavior is Explorer)
     }

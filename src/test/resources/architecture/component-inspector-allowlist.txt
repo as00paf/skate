@@ -8,22 +8,6 @@ CompoundHullCollider3D.hulls  # PHY-37
 CompoundHullCollider3D.offset  # PHY-37
 CustomCollider3D.hullPoints  # PHY-37
 CustomCollider3D.offset  # PHY-37
-DestructibleComponent.mode  # PHY-38
-DestructibleComponent.integrity  # PHY-38
-DestructibleComponent.impactThreshold  # PHY-38
-DestructibleComponent.impactDamagePerNs  # PHY-38
-DestructibleComponent.fractureSource  # PHY-38
-DestructibleComponent.fracture  # PHY-38
-DestructibleComponent.maxRuntimePieces  # PHY-38
-DestructibleComponent.brokenPrefab  # PHY-38
-DestructibleComponent.breakImpulse  # PHY-38
-DestructibleComponent.surface  # PHY-38
-DestructibleComponent.debrisCollidesWithCharacters  # PHY-38
-DestructibleComponent.broken  # PHY-38
-DestructibleComponent.fractureSeed  # PHY-38
-DestructibleComponent.fracturePoint  # PHY-38
-DestructibleComponent.fractureDepth  # PHY-38
-EnvironmentComponent.skyTexture  # REN-50
 EquipmentComponent.equipped  # GPL-42
 FreeFlyCameraComponent.speed  # GPL-41
 FreeFlyCameraComponent.fastMultiplier  # GPL-41
@@ -44,10 +28,8 @@ NetState.values  # NET-09
 NetworkIdentity.netId  # NET-09
 NetworkIdentity.ownerClientId  # NET-09
 PrefabInstance.overrides  # ECS-28
-RenderComponent.materialPath  # REN-50
 ScriptComponent.path  # SCR-11
 ScriptComponent.properties  # SCR-11
-SpriteRenderer.sprite  # REN-50
 StreamingFocus.physics  # ECS-27
 StreamingFocus.radiusScale  # ECS-27
 StreamingFocus.priority  # ECS-27
@@ -81,13 +63,6 @@ VehicleComponent.maxEngineForce  # PHY-39
 VehicleComponent.maxBrakeForce  # PHY-39
 VehicleComponent.maxSteerAngle  # PHY-39
 VehicleComponent.tyreFriction  # PHY-39
-WaterComponent.ambienceClip  # REN-52
-WaterComponent.ambienceVolume  # REN-52
-WaterComponent.ambienceMinDistance  # REN-52
-WaterComponent.ambienceMaxDistance  # REN-52
-WaterComponent.splashClips  # REN-52
-WaterComponent.splashVolume  # REN-52
-WaterComponent.splashMinDistance  # REN-52
-WaterComponent.splashMaxDistance  # REN-52
 InputStateComponent.actionBindings  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
 InputStateComponent.contexts  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
+LocomotionComponent.animations  # GPL-40f (state-to-clip map moves to CharacterAnimationComponent)

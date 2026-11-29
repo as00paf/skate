@@ -153,4 +153,41 @@ class LoadingRunnerTest {
         )
         assertFalse(runner.isRunning)
     }
+
+    @Test
+    fun MainRepeating_TicksOncePerFrameReportingProgressUntilDone() {
+        val ticks = mutableListOf<Boolean>()
+        var left = 3
+        var done = false
+        val operation = LoadingOperation.Builder("title", "P")
+            .mainRepeating("upload") { ticks += executor.onBackground; left--; 1f - left / 3f }
+            .build()
+        runner.run(operation, onDone = { done = true })
+
+        var frames = 0
+        while (runner.isRunning && frames < 20) { executor.drainBackground(); executor.frame(); frames++ }
+
+        assertTrue(done)
+        assertEquals(listOf(false, false, false), ticks) // always on the main thread
+        assertTrue(frames >= 3, "one tick per frame, took $frames frames")
+        val progress = received.filterIsInstance<LoadingEvent.Progressed>().map { it.fraction }
+        assertEquals(3, progress.size)
+        listOf(0f, 1f / 3f, 2f / 3f).zip(progress).forEach { (want, got) -> assertEquals(want, got, 1e-5f) }
+    }
+
+    @Test
+    fun MainRepeating_AThrowingTickFailsTheOperation() {
+        var error: Throwable? = null
+        var after = false
+        val operation = LoadingOperation.Builder("title", "P")
+            .mainRepeating("upload") { throw IllegalStateException("boom") }
+            .main("open") { after = true }
+            .build()
+        runner.run(operation, onFailed = { error = it })
+        executor.runAll()
+
+        assertEquals("boom", error?.message)
+        assertFalse(after)
+        assertFalse(runner.isRunning)
+    }
 }

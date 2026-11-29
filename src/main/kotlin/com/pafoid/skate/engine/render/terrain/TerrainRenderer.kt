@@ -233,7 +233,7 @@ class TerrainRenderer(
     }
 
     /**
-     * Binds [draw]'s material textures (splat atlas, layer arrays) on units 0–4 and uploads the per-terrain material
+     * Binds [draw]'s material textures (splat atlas, layer arrays) on units 0–4, points uMacro at [UNIT_MACRO] and uploads the per-terrain material
      * uniforms (tilings, triplanar flags, biome colours, debug view) to [shader] (bound, colour pass).
      */
     fun bindMaterials(shader: Shader, draw: Draw) {
@@ -245,6 +245,8 @@ class TerrainRenderer(
         shader.uploadInt(Uniforms.TERRAIN_SPLAT_0, UNIT_SPLAT_0); shader.uploadInt(Uniforms.TERRAIN_SPLAT_1, UNIT_SPLAT_1)
         shader.uploadInt(Uniforms.TERRAIN_ALBEDO, UNIT_ALBEDO); shader.uploadInt(Uniforms.TERRAIN_NORMAL, UNIT_NORMAL)
         shader.uploadInt(Uniforms.TERRAIN_ORM, UNIT_ORM)
+        // The far field binds the macro map; detail chunks still need uMacro off the splat arrays' units (REN-55)
+        shader.uploadInt(Uniforms.TERRAIN_MACRO, UNIT_MACRO)
         shader.uploadFloat(Uniforms.TERRAIN_CHUNK_QUADS, resident.pool.mesh.chunkQuads.toFloat())
         val l = draw.terrain.effectiveLayers()
         fun tiling(i: Int) = l.getOrNull(i)?.tilingMetres?.coerceAtLeast(0.01f) ?: 4f
@@ -337,6 +339,13 @@ class TerrainRenderer(
         const val UNIT_ALBEDO = 2
         const val UNIT_NORMAL = 3
         const val UNIT_ORM = 4
+
+        /**
+         * The far field's macro colour map (sampler2D). Its own unit: a sampler2D sharing a unit with the sampler2DArray
+         * splat and layer maps fails program validation, and strict drivers then drop every chunk draw while the
+         * sampler-free shadow variant still draws (REN-55). Clear of shadows (5, 6) and IBL (7–9).
+         */
+        const val UNIT_MACRO = 10
 
         /** Skirts hang below the chunk's lowest sample; the culling box extends down by this much. */
         const val SKIRT_MARGIN = 8f

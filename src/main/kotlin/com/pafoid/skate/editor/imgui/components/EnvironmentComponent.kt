@@ -30,6 +30,17 @@ private val WIND_FIELDS = setOf(
 )
 private val WIND_SPEED = EnvironmentComponent::class.java.getDeclaredField("windSpeed").apply { isAccessible = true }
 
+/** The sky rows drawn above the sky texture picker (REN-50). */
+private val SKY_FIELDS = setOf("skyColor", "skyTint", "skyExposure", "skyRotation")
+private val SKY_TEXTURE = EnvironmentComponent::class.java.getDeclaredField("skyTexture").apply { isAccessible = true }
+
+/** The sky texture (REN-50): a Textures asset picker; a change is one undoable field command. */
+internal fun EnvironmentComponent.skyTextureRow(engine: Engine) {
+    textureRefRow(engine, "environment.skyTexture", "$KEY.skyTexture", skyTexture, engine.assetsManager::resolveTexture) { texture ->
+        engine.eventSystem.publish(ComponentFieldAction.Set(this, SKY_TEXTURE, texture))
+    }
+}
+
 /**
  * Environment inspector: the generic rows, with the wind (REN-29 §3.1) gathered in a Wind section that starts with
  * a preset combo (EDT-90). A preset sets the wind speed through an undoable field command; the other rows go through
@@ -37,7 +48,9 @@ private val WIND_SPEED = EnvironmentComponent::class.java.getDeclaredField("wind
  */
 fun EnvironmentComponent.imgui(engine: Engine) {
     val all = Component.getCachedFields(javaClass).map { it.name }.toSet()
-    reflectedImgui(engine, skip = WIND_FIELDS)
+    reflectedImgui(engine, skip = all - SKY_FIELDS)
+    skyTextureRow(engine)
+    reflectedImgui(engine, skip = WIND_FIELDS + SKY_FIELDS + SKY_TEXTURE.name)
 
     val strings = engine.stringManager
     sectionHeader(strings.getString("$KEY.wind"))

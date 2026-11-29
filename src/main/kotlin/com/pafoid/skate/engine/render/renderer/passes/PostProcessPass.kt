@@ -7,6 +7,10 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.ColorTarget
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessParam
+import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiTexture
@@ -31,9 +35,10 @@ import org.joml.Vector2f
  * Post-processing needs the scene in a texture, so it is skipped when the scene
  * renders straight to the default framebuffer (`useFbo == false`).
  *
- * The pass can be toggled as a whole (runtime and editor) through the standard
- * render-graph enable/disable mechanism, or effect-by-effect through
- * [toggleEffect] and [updateSettings].
+ * What runs is resolved at the start of every frame (REN-45): the project defaults of [config], the
+ * scene's [PostProcessComponent] overrides, then the quality cap ([PostProcessResolver]). The pass can be
+ * toggled as a whole through the render-graph enable flag; its stages (one per effect) show and edit the
+ * **authored** enable flags, saved in the project or the scene (REN-45 §4.1).
  *
  * @param frameBuffer The framebuffer holding the rendered color/depth buffers.
  * @param useFbo Whether the scene renders into the framebuffer instead of the default framebuffer.
@@ -43,7 +48,8 @@ import org.joml.Vector2f
  * @param fxaaShader Shader applying the FXAA anti-aliasing effect.
  * @param ssaoShader Shader applying the screen-space ambient occlusion effect.
  * @param vaoLoader Loader used to create the fullscreen quad used by effects.
- * @param settings The post-processing effect state for this pass.
+ * @param settings The resolved post-processing state, rewritten every frame.
+ * @param config Project defaults and quality tier; the engine passes [PostProcessConfig.shared].
  */
 open class PostProcessPass(
     private val frameBuffer: FrameBuffer,
@@ -54,7 +60,8 @@ open class PostProcessPass(
     private val fxaaShader: Shader,
     private val ssaoShader: Shader,
     private val vaoLoader: VAOLoader,
-    private var settings: PostProcessSettings = PostProcessSettings(),
+    private val settings: PostProcessSettings = PostProcessSettings(),
+    val config: PostProcessConfig = PostProcessConfig(),
 ) : BaseRenderPass(), StagedRenderPass {
 
     override val name: String = "PostProcessPass"
@@ -72,8 +79,22 @@ open class PostProcessPass(
     private val pong = ColorTarget()
     private val texelSize = Vector2f()
 
+    /** The scene rendered last: the stage toggles edit its overrides (REN-45 §4.1). */
+    private var lastScene: Scene? = null
+
+    /** No allocation (runs every frame, and per stage in `RenderGraph.info()`), unlike `getComponent`. */
+    private fun overridesOf(scene: Scene?): PostProcessComponent? =
+        scene?.components?.firstOrNull { it is PostProcessComponent } as PostProcessComponent?
+
+    /** Rewrites [settings] from the config and [scene]'s overrides (REN-45 §4). */
+    fun resolve(scene: Scene?) {
+        PostProcessResolver.resolve(config.projectDefaults, overridesOf(scene), config.quality, settings)
+    }
+
     override fun execute(scene: Scene) {
+        lastScene = scene
         if (!isEnabled || !useFbo) return
+        resolve(scene)
 
         val effects = resolvedEffects()
         if (effects.isEmpty()) return
@@ -156,27 +177,24 @@ open class PostProcessPass(
      */
     fun resolvedEffects(): List<PostEffect> = if (isEnabled) settings.enabledEffects() else emptyList()
 
-    /** Returns the post-processing settings currently used by this pass. */
+    /** The resolved state of the last frame (read-only use: it is rewritten every frame). */
     fun getSettings(): PostProcessSettings = settings
 
-    /** Replaces the post-processing settings used by this pass. */
-    fun updateSettings(next: PostProcessSettings) {
-        settings = next
-    }
-
-    /** Toggles the given effect on/off and returns the new enabled state. */
-    fun toggleEffect(effect: PostEffect): Boolean = settings.toggle(effect)
-
-    /** Returns whether the given effect is currently enabled. */
+    /** True when [effect] ran in the last resolved frame (after overrides and the quality cap). */
     fun isEffectEnabled(effect: PostEffect): Boolean = settings.isEnabled(effect)
 
+    /** The authored enable flag of [effect] for the last rendered scene (before the quality cap). */
+    fun isEffectAuthored(effect: PostEffect): Boolean =
+        PostProcessResolver.authoredBoolean(config.projectDefaults, overridesOf(lastScene), PostProcessParam.toggleOf(effect))
+
     // Stages (EDT-54): every effect of the canonical pipeline, enabled or not, so tools can switch any back on.
+    // REN-45 §4.1: they show and edit the authored (saved) flag, in the scene when it overrides it, else the project.
     override val stageCount: Int get() = STAGES.size
     override fun stageId(index: Int): String = STAGES[index].name
     override fun stageLabelKey(index: Int): String = STAGES[index].labelKey
-    override fun isStageEnabled(index: Int): Boolean = settings.isEnabled(STAGES[index])
+    override fun isStageEnabled(index: Int): Boolean = isEffectAuthored(STAGES[index])
     override fun setStageEnabled(index: Int, enabled: Boolean): Boolean {
-        settings.setEnabled(STAGES[index], enabled)
+        PostProcessResolver.setAuthored(config, overridesOf(lastScene), PostProcessParam.toggleOf(STAGES[index]), enabled)
         return true
     }
 
