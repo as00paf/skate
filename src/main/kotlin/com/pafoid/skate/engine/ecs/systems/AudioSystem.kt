@@ -8,6 +8,9 @@ import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ClipPicker
 import com.pafoid.skate.engine.audio.ReverbZoneResolver
 import com.pafoid.skate.engine.audio.PcmDecoders
+import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.SoundImportSettingsCache
+import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.audio.ZoneShape
 import com.pafoid.skate.engine.audio.StreamPolicy
 import com.pafoid.skate.engine.audio.StreamingPlayer
@@ -53,6 +56,8 @@ class AudioSystem(
     private val localPath: (String) -> String = { it },
     /** Source of PHY-16's [WaterEntered] for splashes; null leaves splashes off (ambience still plays). */
     eventSystem: EventSystem? = null,
+    /** A sound's import settings (AUD-14) by local file path: stream mode and loop points. */
+    private val soundSettings: (String) -> SoundImportSettings = SoundImportSettingsCache()::get,
 ) : System(priority = ExecutionPriority.LATE) {
     override val runsAfter = listOf(CameraManager::class)
 
@@ -78,6 +83,10 @@ class AudioSystem(
     private val clipPicker = ClipPicker()
     private val failedClips = mutableSetOf<String>()
     private val missingClips = mutableSetOf<String>()
+
+    /** Loop points set on a buffer, by buffer id (absent = never changed, so the whole buffer loops). */
+    private val bufferLoops = mutableMapOf<Int, Pair<Long, Long>>()
+    private val loopPointWarnings = mutableSetOf<String>()
     private var wasRunning = false
 
     /** Voices held by the runtime pause ([Scene.isPaused]); see [pauseAll]. */
@@ -415,21 +424,47 @@ class AudioSystem(
     }
 
     private fun createPlayback(clip: String, ac: AudioComponent): Playback {
-        val stream = StreamPolicy.shouldStream(clip, ac.bus, ac.streamMode, File(clip).length())
+        val settings = soundSettings(clip)
+        // The component's own stream mode wins; on AUTO the sound's import setting decides (AUD-14).
+        val mode = if (ac.streamMode == StreamMode.AUTO) settings.streamMode else ac.streamMode
+        val stream = StreamPolicy.shouldStream(clip, ac.bus, mode, File(clip).length())
         val source = audioEngine.createSource(!stream && ac.loops, !ac.is3D)
         try {
             if (stream) {
-                val player = StreamingPlayer(PcmDecoders.open(clip, mono = ac.is3D), source.asStreamSink(), ac.loops)
+                val decoder = PcmDecoders.open(clip, mono = ac.is3D)
+                val region = settings.loopFrames(decoder.sampleRate, null)
+                val player = StreamingPlayer(decoder, source.asStreamSink(), ac.loops, loopRegion = region)
                 return Playback(clip, source, player)
             }
             val buffer = assetsManager.getSound(clip)
             if (buffer.bufferId == -1) throw IllegalStateException("sound buffer not loaded")
+            applyLoopPoints(clip, buffer.bufferId, settings)
             source.setBuffer(buffer.bufferId)
             return Playback(clip, source, null)
         } catch (e: Exception) {
             source.close()
             throw e
         }
+    }
+
+    /**
+     * Sets [settings]' loop region on a loaded buffer before a source takes it (AUD-14), or puts back the whole
+     * buffer when the region was removed. OpenAL refuses while another source holds the buffer: it is tried again on
+     * the next play.
+     */
+    private fun applyLoopPoints(clip: String, bufferId: Int, settings: SoundImportSettings) {
+        val applied = bufferLoops[bufferId]
+        if (!settings.hasLoopRegion && applied == null) return
+        val buffers = audioEngine.backend.buffers
+        val info = buffers.info(bufferId) ?: return
+        val wanted = settings.loopFrames(info.sampleRate, info.frames)?.let { it.start to it.end }
+        if (wanted == applied) return
+        val (start, end) = wanted ?: (0L to info.frames)
+        if (!buffers.setLoopPoints(bufferId, start, end)) {
+            if (loopPointWarnings.add(clip)) logger.log("AudioSystem: Loop points not applied to '$clip' (unsupported or in use)", LogLevel.WARN)
+            return
+        }
+        if (wanted == null) bufferLoops.remove(bufferId) else bufferLoops[bufferId] = wanted
     }
 
     /** A stolen voice: an entity's ([AudioComponent]) or an engine water sound's (negative key). */
@@ -586,6 +621,7 @@ class AudioSystem(
         return try {
             val buffer = assetsManager.getSound(clip)
             if (buffer.bufferId == -1) throw IllegalStateException("sound buffer not loaded")
+            applyLoopPoints(clip, buffer.bufferId, soundSettings(clip))
             source.setBuffer(buffer.bufferId)
             source.setLooping(looping)
             source.setRelative(false)

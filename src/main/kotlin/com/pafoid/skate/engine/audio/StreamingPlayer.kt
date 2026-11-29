@@ -33,18 +33,25 @@ interface StreamSink {
 /**
  * Keeps a small ring of buffers queued on a source so long music is never fully decoded:
  * memory use is bounded by `bufferCount * chunkSamples`.
+ *
+ * With a [loopRegion] (AUD-14) a looping stream plays from the start once, then repeats the region; when it is not
+ * looping the region is ignored and the stream plays to its end.
  */
 class StreamingPlayer(
     private val decoder: PcmStreamDecoder,
     private val sink: StreamSink,
     var looping: Boolean = false,
     bufferCount: Int = 4,
-    chunkSamples: Int = 32768
+    chunkSamples: Int = 32768,
+    private val loopRegion: LoopFrames? = null,
 ) : AutoCloseable {
     private val chunk = ShortArray(chunkSamples - chunkSamples % decoder.channels)
     private val bufferIds = sink.createBuffers(bufferCount)
     private var endOfStream = false
     private var closed = false
+
+    /** Frames read from the decoder since its last rewind. */
+    private var position = 0L
 
     var paused = false
 
@@ -63,10 +70,10 @@ class StreamingPlayer(
     }
 
     private fun fill(bufferId: Int) {
-        var n = if (endOfStream) 0 else decoder.read(chunk)
+        var n = if (endOfStream) 0 else readChunk()
         if (n == 0 && !endOfStream && looping) {
-            decoder.rewind()
-            n = decoder.read(chunk)
+            seekLoopStart()
+            n = readChunk()
         }
         if (n == 0) {
             endOfStream = true
@@ -74,6 +81,35 @@ class StreamingPlayer(
         }
         sink.upload(bufferId, chunk, n, decoder.channels, decoder.sampleRate)
         sink.queue(bufferId)
+    }
+
+    /** Reads the next chunk; while looping, never past the end of the loop region. */
+    private fun readChunk(): Int {
+        val channels = decoder.channels
+        val end = if (looping) loopRegion?.end ?: Long.MAX_VALUE else Long.MAX_VALUE
+        if (position >= end) return 0
+        var n = decoder.read(chunk)
+        if (position + n / channels > end) n = ((end - position) * channels).toInt()
+        position += n / channels
+        return n
+    }
+
+    /** Rewinds to the loop start (the file start without a region, or when the region starts past the end). */
+    private fun seekLoopStart() {
+        decoder.rewind()
+        position = 0
+        val start = loopRegion?.start ?: 0L
+        val channels = decoder.channels
+        while (position < start) {
+            val frames = minOf(start - position, (chunk.size / channels).toLong()).toInt()
+            val n = decoder.read(if (frames * channels == chunk.size) chunk else ShortArray(frames * channels))
+            if (n == 0) {
+                decoder.rewind()
+                position = 0
+                return
+            }
+            position += n / channels
+        }
     }
 
     override fun close() {
