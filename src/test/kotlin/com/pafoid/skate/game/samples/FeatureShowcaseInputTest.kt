@@ -11,6 +11,9 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptParameter
+import com.pafoid.skate.engine.scripting.api.ScriptParameterType
+import com.pafoid.skate.engine.scripting.api.ScriptParameters
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -56,8 +59,8 @@ class FeatureShowcaseInputTest {
         assertEquals(ProjectActionSet.DEFAULT_PATH, project.gameplaySettings.inputMappings.actionsPath)
     }
 
-    @Test
-    fun InputScript_CountsPressesOfThePingActionInTheLabel() {
+    /** Runs the shipped input script with [properties]; [press] says, per frame, whether the ping action was pressed. */
+    private fun runInputScript(properties: Map<String, String>, press: List<Boolean>): Pair<List<String>, List<ScriptError>> {
         val text = FeatureShowcase::class.java.getResourceAsStream("/samples/showcase/${FeatureShowcase.INPUT_SCRIPT}")!!
             .bufferedReader().use { it.readText() }
         val label = UITextComponent("showcase.input", listOf("0"))
@@ -72,7 +75,7 @@ class FeatureShowcaseInputTest {
             override fun wasActionPressed(name: String) = pressed && name == FeatureShowcase.PING_ACTION
         }
         val errors = mutableListOf<ScriptError>()
-        val component = ScriptComponent(FeatureShowcase.INPUT_SCRIPT)
+        val component = ScriptComponent(FeatureShowcase.INPUT_SCRIPT, properties.toMutableMap())
             .also { GameObject("e").apply { addComponent(Transform()); addComponent(it) } }
         val runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(KotlinScriptHost()) },
@@ -81,16 +84,36 @@ class FeatureShowcaseInputTest {
             onError = { errors += it },
             readSource = { text },
         )
+        press.forEach { pressed = it; runtime.update(listOf(component), 0.1f) }
+        return label.args to errors
+    }
 
-        runtime.update(listOf(component), 0.1f)
-        assertEquals(listOf("0"), label.args)
-        pressed = true
-        runtime.update(listOf(component), 0.1f)
-        runtime.update(listOf(component), 0.1f)
-        pressed = false
-        runtime.update(listOf(component), 0.1f)
+    @Test
+    fun InputScript_CountsPressesOfThePingActionInTheLabel() {
+        val (args, errors) = runInputScript(emptyMap(), listOf(false, true, true, false))
 
         assertEquals(emptyList(), errors)
-        assertEquals(listOf("2"), label.args)
+        assertEquals(listOf("2"), args)
+    }
+
+    @Test
+    fun InputScript_DeclaresStepAndStartParameters() {
+        val text = FeatureShowcase::class.java.getResourceAsStream("/samples/showcase/${FeatureShowcase.INPUT_SCRIPT}")!!
+            .bufferedReader().use { it.readText() }
+
+        assertEquals(
+            listOf(ScriptParameter("step", ScriptParameterType.INT, "1"), ScriptParameter("start", ScriptParameterType.INT, "0")),
+            ScriptParameters.parse(text),
+        )
+    }
+
+    @Test
+    fun InputScript_StartAndStepParametersChangeTheLabel() {
+        val (startOnly, _) = runInputScript(mapOf("start" to "10", "step" to "5"), listOf(false))
+        val (args, errors) = runInputScript(mapOf("start" to "10", "step" to "5"), listOf(false, true, false, true))
+
+        assertEquals(emptyList(), errors)
+        assertEquals(listOf("10"), startOnly)
+        assertEquals(listOf("20"), args)
     }
 }
