@@ -19,11 +19,12 @@
 
 ### Gameplay side (GPL-06)
 
-`SkateStateSystem` hands each frame's motion to `CharacterAnimationDriver`. The driver sends the request when the
-state changes, or on every mount and dismount. Every frame it also does two things:
+`SkateStateSystem` writes each frame's state, clip and parameters to the skater's `CharacterAnimationComponent`
+(GPL-40f); `CharacterAnimationSystem` applies them to the `Animator` (`CharacterAnimationDriver.apply`). It sends the
+request when the state changes, or on every mount and dismount. Every frame it also does two things:
 
-- **Blend times:** `SkateStateComponent.blendTimes` (from `blendTimes` in `skater.character.json`) is a map from controller state (including `land`) to fade
-  seconds. It replaces the controller's transition durations through `AnimationStateMachine.blendOverrides`. States
+- **Blend times:** `CharacterAnimationComponent.blendTimes` (from `blendTimes` in `skater.character.json`, set by the
+  Skater prefab) is a map from controller state (including `land`) to fade seconds. It replaces the controller's transition durations through `AnimationStateMachine.blendOverrides`. States
   not listed keep the JSON durations.
 - **Parameters:** `SkateCharacter.writeAnimationParameters` writes float parameters for blend trees and conditions:
   `speed`, `verticalSpeed`, `airTime`, `landImpact` (fall speed of the last landing, m/s), `manualBalance` (-1..1

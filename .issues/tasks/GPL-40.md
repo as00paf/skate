@@ -16,3 +16,5 @@ updated: 2026-11-29
 - Slice GPL-40d done in round 44 (MountRiderComponent, MountSystem, RespawnSystem). Next: GPL-40e after human test.
 - Round 45b (own PR): slice GPL-40e dispatched to skate-gameplay 2026-11-28; NET review of SkaterPredictionModel changes.
 - Slice GPL-40e done in round 45b (SkateBehavior replaced by SkateState/SkateCombo/SkateTrickInput components and SkateIntentSystem/SkateStateSystem; NET review OK). Human test of 45b next.
+- Round 46b (own PR): slice GPL-40f dispatched to skate-gameplay 2026-11-29; ANI review.
+- Slice GPL-40f done in round 46b (CharacterAnimationComponent/System; ANI review fixed). Next: GPL-40g = ANI-34 (foot IK), then h.

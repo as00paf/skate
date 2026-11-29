@@ -1,13 +1,13 @@
 package com.pafoid.skate.game.player
 
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.systems.CameraManager
-import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
+import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterInputs
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
@@ -75,7 +75,7 @@ class SkateIntentSystem(
  * The skater's state machine (GPL-40e §2.2, step 5, replaces `SkateBehavior`): applies the mount request, walks off
  * the board ([SkateCharacter.locomotion]) or rides ([SkateStep]), writes the result as the skater's `MotionIntent`
  * (applied by [CharacterMotionSystem], completed by [MountSystem]; [LocomotionSystem] then leaves the skater alone)
- * and drives its animation (requests, blend times, parameters). Also bails and resets skaters for the
+ * and its animation request and parameters on its `CharacterAnimationComponent` (applied by [CharacterAnimationSystem]). Also bails and resets skaters for the
  * [RespawnSystem] ([RespawnParticipant]).
  */
 class SkateStateSystem(
@@ -86,7 +86,10 @@ class SkateStateSystem(
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class)
     // Before PlayerMotionSystem: its foot IK reads the mounted state of this frame, as when the skater was a behavior.
     override val runsBefore: List<KClass<out System>> get() =
-        listOf(PlayerMotionSystem::class, LocomotionSystem::class, CharacterMotionSystem::class, MountSystem::class)
+        listOf(
+            PlayerMotionSystem::class, LocomotionSystem::class, CharacterMotionSystem::class, MountSystem::class,
+            CharacterAnimationSystem::class,
+        )
 
     private val skaters = query(*SKATER, topLevelOnly = true)
 
@@ -95,10 +98,9 @@ class SkateStateSystem(
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, _, input ->
             val motion = skater.advance(input(), dt)
             CharacterInputs.intentOf(go).set(motion)
-            go.getComponent<PlayerController>()?.let { controller ->
-                controller.state = CharacterAnimationDriver.drive(
-                    skater.animationBlendTimes, skater::writeAnimationParameters, motion, controller.state, go.getComponent<Animator>(),
-                )
+            CharacterAnimationComponent.of(go).let { animation ->
+                animation.request(motion)
+                skater.writeAnimationParameters(animation::setFloat)
             }
         }
     }

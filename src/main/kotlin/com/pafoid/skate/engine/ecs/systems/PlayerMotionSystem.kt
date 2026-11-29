@@ -16,7 +16,8 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
  * The player driver: foot IK for every player (until GPL-40g) and, for a player whose `PlayerController` still names
  * a registered behavior (none ships since GPL-40e; the registry goes in GPL-40h), the behavior adapter: it feeds the
  * behavior the [InputStateComponent] (filled by [InputSampleSystem]) and writes the returned motion as the player's
- * `MotionIntent`, which [CharacterMotionSystem] applies and [MountSystem] completes. The skater is driven by its
+ * `MotionIntent`, which [CharacterMotionSystem] applies and [MountSystem] completes (no animation: behaviors lost
+ * their animation hooks in GPL-40f; characters animate through `CharacterAnimationComponent`). The skater is driven by its
  * game systems (`SkateIntentSystem`, `SkateStateSystem`); other players walk through [LocomotionSystem]; water bails
  * and respawns are [RespawnSystem]'s.
  */
@@ -44,7 +45,6 @@ class PlayerMotionSystem(
                 val input = CharacterInputs.build(inputState, groundState, body, cameraManager.camera, inputSample, rider)
                 val motion = behavior.update(input, dt)
                 CharacterInputs.intentOf(go).set(motion)
-                controller.state = CharacterAnimationDriver.drive(behavior, motion, controller.state, go.getComponent<Animator>())
             }
 
             go.getComponent<Animator>()?.let { animator ->
