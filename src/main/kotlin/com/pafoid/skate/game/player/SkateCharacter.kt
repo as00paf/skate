@@ -1,0 +1,204 @@
+package com.pafoid.skate.game.player
+
+import com.pafoid.skate.engine.animation.graph.AnimParameters
+import com.pafoid.skate.engine.animation.graph.ParameterDef
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.gameplay.CharacterInput
+import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.gameplay.LocomotionStep
+import com.pafoid.skate.engine.gameplay.MountMath
+import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.game.input.SkateInputContext
+import com.pafoid.skate.game.input.SkateIntent
+import com.pafoid.skate.game.input.SkateTrickInput
+import com.pafoid.skate.game.input.TrickStyle
+import org.joml.Quaternionf
+
+/**
+ * One skater as its components (GPL-40e): riding state [skate], combo [comboState], trick reader [trickInput], mount
+ * [rider] and on-foot [locomotion]. A view that holds no state of its own, so the systems make one per frame
+ * ([of]). [readIntent] is `SkateIntentSystem`'s work and [advance] `SkateStateSystem`'s; [update] runs both in that
+ * order (tests and tools). While not [mounted] the skater walks with the engine's [LocomotionStep] on its
+ * [locomotion]; mounted, it rides with [SkateStep].
+ */
+class SkateCharacter(
+    val skate: SkateStateComponent,
+    val comboState: SkateComboComponent,
+    val trickInput: SkateTrickInputComponent,
+    val rider: MountRiderComponent,
+    val locomotion: LocomotionComponent,
+) {
+    /** The combo chain (GPL-23): tricks, grinds and manuals between two flat-ground landings. */
+    val combo = ComboTracker(comboState)
+
+    /** The tuning as a full character config (a copy: changing it changes nothing). */
+    val config: SkateControllerConfig get() = skate.toConfig()
+
+    /** On the board: the rider component's state. Getting on puts the board in IDLE. */
+    var mounted: Boolean
+        get() = rider.mounted
+        set(value) {
+            if (rider.mounted == value) return
+            rider.mounted = value
+            if (value) steps.get().force(skate, SkateState.IDLE)
+        }
+
+    /** Riding state (meaningful while [mounted]). */
+    val current: SkateState get() = skate.state
+
+    /** The state name shown and animated: the riding state on the board, the on-foot state off it. */
+    val state: String get() = if (mounted) skate.state.name else locomotion.state.name
+
+    /** Trick being done in the air, null when none. */
+    val trick: TrickType? get() = skate.trick?.takeIf { mounted && skate.state == SkateState.AIR }
+
+    /** Body spin turned so far in the current air (null: under 90°, or no pop). */
+    val airSpin: BodySpin? get() = trick?.let { BodySpin.of(skate.spinTurn, skate.preferredStance) }
+
+    /** Tricks landed cleanly so far and the last one, with its spin (for the HUD). */
+    val landedTricks: Int get() = comboState.landedTricks
+    val lastLanded: ComboMove.Air? get() = comboState.lastLanded
+    val lastLandedTrick: TrickType? get() = lastLanded?.trick
+
+    /** Rolling backward after a 180. */
+    val fakie: Boolean get() = skate.fakie
+
+    /** Grind or manual in progress (null: neither), named as on the HUD. */
+    val balanceMove: ComboMove?
+        get() = when (skate.state.takeIf { mounted }) {
+            SkateState.GRIND -> ComboMove.Grind(skate.grindType)
+            SkateState.MANUAL -> ComboMove.Manual(skate.manualType)
+            else -> null
+        }
+
+    /** Manual balance from -1 to 1 (a bail at either end), null when not in a manual. */
+    val manualBalance: Float?
+        get() = if (mounted && skate.state == SkateState.MANUAL) {
+            (skate.manualAngle / skate.manual.bailAngleDeg).coerceIn(-1f, 1f)
+        } else null
+
+    /** Current manual balance in degrees (positive = nose up too far). Stick forward corrects it. */
+    val manualAngle: Float get() = skate.manualAngle
+
+    /** Board rotation of the trick in progress, in the board's frame (copied to [MountRiderComponent.mountSpin]). */
+    val mountSpin: Quaternionf?
+        get() = trick?.let { t ->
+            val duration = skate.tricks.duration(t)
+            TrickSpin.of(t, if (duration > 0f) skate.trickTime / duration else 1f)
+        }
+
+    val animationBlendTimes: Map<String, Float> get() = skate.blendTimes
+    val animationParameters: List<ParameterDef> get() = skate.animationParameters
+
+    /**
+     * What the rider asks for this frame (`SkateIntentSystem`): the mount toggle (applied by [advance]), the skate input
+     * context while on the board (INP-10: the same keys push, manual and ollie), the control scheme's trick reading
+     * (GPL-21) and the resulting [SkateStateComponent.intent].
+     */
+    fun readIntent(input: CharacterInput, dt: Float) {
+        val request = MountMath.toggle(mounted, input.mountPressed, input.mountDistance, rider.range)
+        val riding = when (request) {
+            MountRequest.MOUNT -> true
+            MountRequest.DISMOUNT -> false
+            MountRequest.NONE -> mounted
+        }
+        SkateInputContext.sync(input.actions, riding)
+        val scheme = trickInput.scheme
+        val tricks = trickInput.reader.update(input.actions, input.move, scheme, dt)
+        trickInput.frame = tricks
+        skate.spinWithTrick = scheme.style == TrickStyle.FLICK_IT
+        skate.intent = SkateIntent.read(input, skate.input, if (riding) tricks else SkateTrickInput.Frame())
+        skate.mountRequest = request
+    }
+
+    /** Applies the mount request, then walks or rides one frame (`SkateStateSystem`); returns the motion to apply. */
+    fun advance(input: CharacterInput, dt: Float): CharacterMotion {
+        val request = skate.mountRequest
+        skate.mountRequest = MountRequest.NONE
+        when (request) {
+            MountRequest.MOUNT -> mounted = true
+            MountRequest.DISMOUNT -> mounted = false
+            MountRequest.NONE -> {}
+        }
+        val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
+        rider.mountSpin = mountSpin
+        return motion.copy(mount = request)
+    }
+
+    /** Both systems' work for one frame, in engine order. */
+    fun update(input: CharacterInput, dt: Float): CharacterMotion {
+        readIntent(input, dt)
+        return advance(input, dt)
+    }
+
+    /** Riding: falls off the board (BAIL) and may respawn once [BailTuning.recoverySec] is over. On foot: at once. */
+    fun bail(): Float {
+        if (!mounted) return 0f
+        steps.get().force(skate, SkateState.BAIL)
+        combo.bail()
+        return skate.bail.recoverySec
+    }
+
+    /** Back at the respawn point, standing still on the board (or on foot) with no trick or air time left. */
+    fun respawn() = with(skate) {
+        speed = 0f
+        verticalSpeed = 0f
+        airborneTime = 0f
+        fallSpeed = 0f
+        landingImpact = 0f
+        manualAngle = 0f
+        trick = null
+        trickTime = 0f
+        fakie = false
+        spinTurn = 0f
+        spinning = false
+        combo.reset()
+        if (mounted) steps.get().force(skate, SkateState.IDLE)
+        rider.mountSpin = null
+        walks.get().respawn(locomotion)
+    }
+
+    /**
+     * Writes the per-frame values to the animation controller's parameters ([SkateStateComponent.ANIMATION_PARAMETERS]),
+     * after [advance].
+     */
+    fun writeAnimationParameters(parameters: AnimParameters) = with(skate) {
+        parameters.setFloat(SkateStateComponent.P_SPEED, speed)
+        parameters.setFloat(SkateStateComponent.P_VERTICAL_SPEED, verticalSpeed)
+        parameters.setFloat(SkateStateComponent.P_AIR_TIME, airborneTime)
+        parameters.setFloat(SkateStateComponent.P_LAND_IMPACT, landingImpact)
+        parameters.setFloat(SkateStateComponent.P_MANUAL_BALANCE, (manualAngle / manual.bailAngleDeg).coerceIn(-1f, 1f))
+        parameters.setFloat(SkateStateComponent.P_TURN, move.x.takeIf { it.isFinite() } ?: 0f)
+    }
+
+    companion object {
+        /** The rules hold no state between calls; one per thread. */
+        private val steps = ThreadLocal.withInitial { SkateStep() }
+        private val walks = ThreadLocal.withInitial { LocomotionStep() }
+
+        /** [go]'s skater, or null unless it has all five components. */
+        fun of(go: GameObject): SkateCharacter? {
+            return SkateCharacter(
+                go.getComponent<SkateStateComponent>() ?: return null,
+                go.getComponent<SkateComboComponent>() ?: return null,
+                go.getComponent<SkateTrickInputComponent>() ?: return null,
+                go.getComponent<MountRiderComponent>() ?: return null,
+                go.getComponent<LocomotionComponent>() ?: return null,
+            )
+        }
+
+        /** A skater made of fresh components filled from [config] (tests, tools). */
+        fun standalone(config: SkateControllerConfig = SkateControllerConfig()) = SkateCharacter(
+            SkateStateComponent.of(config), SkateComboComponent.of(config), SkateTrickInputComponent(),
+            config.mountRider(), LocomotionComponent.of(config.onFoot),
+        )
+
+        /** The components a skater needs, filled from [config] (the Skater prefab adds them). */
+        fun components(config: SkateControllerConfig) = standalone(config).let {
+            listOf(it.skate, it.comboState, it.trickInput, it.rider, it.locomotion)
+        }
+    }
+}

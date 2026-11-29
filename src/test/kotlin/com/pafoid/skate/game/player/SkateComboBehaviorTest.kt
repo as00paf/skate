@@ -16,7 +16,7 @@ import kotlin.math.PI
 class SkateComboBehaviorTest {
     private val cfg = SkateControllerConfig()
     private val dt = 0.016f
-    private val b = SkateBehavior(cfg).also { it.mounted = true }
+    private val b = SkateCharacter.standalone(cfg).also { it.mounted = true }
     private var yaw = 0f
 
     private fun step(

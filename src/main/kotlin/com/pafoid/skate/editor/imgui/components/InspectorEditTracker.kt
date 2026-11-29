@@ -41,7 +41,8 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             val new = after[field]
             if (old == new) continue
             val changes = pending.getOrPut(component) { LinkedHashMap() }
-            val first = changes[field]?.before ?: old
+            // `in`, not `?.before ?: old`: a gesture that started from null must keep null as its before value.
+            val first = if (field in changes) changes.getValue(field).before else old
             changes[field] = Change(first, new)
         }
         return result

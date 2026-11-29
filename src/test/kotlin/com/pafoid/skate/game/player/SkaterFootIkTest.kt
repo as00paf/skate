@@ -89,7 +89,7 @@ class SkaterFootIkTest {
         skater.getComponent<RigidBody3D>()!!.rawBody = StandingHandle()
         val controller = skater.getComponent<PlayerController>()!!
         controller.footIk = FootIkConfig(enabled = true)
-        (controller.behavior as SkateBehavior).mounted = false
+        skater.skater.mounted = false
         skater.getComponent<GroundStateComponent>()!!.ground = GroundInfo(found = true, distance = 0f, grounded = true)
         // Ground 5 cm above the clip's feet under both legs
         controller.footTargets.forEachIndexed { i, t ->

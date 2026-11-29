@@ -3,25 +3,22 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
-import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
-import com.pafoid.skate.engine.gameplay.RidesMount
-import com.pafoid.skate.engine.gameplay.WalksWithLocomotion
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 
 /**
- * The player driver: foot IK for every player and, for a player with a game behavior (the skater until GPL-40e), the
- * behavior adapter. The adapter hands the behavior the entity's own components (on-foot [LocomotionComponent],
- * [MountRiderComponent]), feeds it the [InputStateComponent] (filled by [InputSampleSystem]) and writes the returned
- * motion as the player's `MotionIntent`, which [CharacterMotionSystem] applies and [MountSystem] completes. Players
- * without a behavior walk through [LocomotionSystem]; water bails and respawns are [RespawnSystem]'s. Behaviors read
- * their actions from the input component; the contexts they ask for are held through [inputSample] (none without it).
+ * The player driver: foot IK for every player (until GPL-40g) and, for a player whose `PlayerController` still names
+ * a registered behavior (none ships since GPL-40e; the registry goes in GPL-40h), the behavior adapter: it feeds the
+ * behavior the [InputStateComponent] (filled by [InputSampleSystem]) and writes the returned motion as the player's
+ * `MotionIntent`, which [CharacterMotionSystem] applies and [MountSystem] completes. The skater is driven by its
+ * game systems (`SkateIntentSystem`, `SkateStateSystem`); other players walk through [LocomotionSystem]; water bails
+ * and respawns are [RespawnSystem]'s.
  */
 class PlayerMotionSystem(
     private val cameraManager: CameraManager,
@@ -40,10 +37,6 @@ class PlayerMotionSystem(
             val groundState = go.getComponent<GroundStateComponent>() ?: return@forEach
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }
             val behavior = controller.behavior
-            // A behavior uses the entity's own on-foot and mount tuning and state (GPL-40c, GPL-40d).
-            val locomotion = go.getComponent<LocomotionComponent>()
-            if (behavior is WalksWithLocomotion && locomotion != null && behavior.locomotion !== locomotion) behavior.locomotion = locomotion
-            if (behavior is RidesMount && rider != null && behavior.rider !== rider) behavior.rider = rider
 
             if (behavior != null) {
                 val inputState = go.getComponent<InputStateComponent>() ?: return@forEach

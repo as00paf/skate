@@ -1,11 +1,13 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.gameplay.CharacterBehavior
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
 import com.pafoid.skate.engine.getComponent
 
 /**
@@ -22,10 +24,14 @@ object CharacterAnimationDriver {
 
     /**
      * The parameters the character owning [animator] writes every frame (GPL-31), for the Animator window's
-     * "Written by the character" suggestions. Empty without a [PlayerController] on the same object.
+     * "Written by the character" suggestions: a component that [WritesAnimationParameters] (the skater's state,
+     * GPL-40e), else the [PlayerController]'s behavior. Empty when neither is on the same object.
      */
-    fun writtenParameters(animator: Animator?): List<ParameterDef> =
-        animator?.gameObject?.getComponent<PlayerController>()?.behavior?.animationParameters ?: emptyList()
+    fun writtenParameters(animator: Animator?): List<ParameterDef> {
+        val go = animator?.gameObject ?: return emptyList()
+        go.components.firstNotNullOfOrNull { it as? WritesAnimationParameters }?.let { return it.animationParameters }
+        return go.getComponent<PlayerController>()?.behavior?.animationParameters ?: emptyList()
+    }
 
     /**
      * Applies [motion] from [behavior] (null: on-foot locomotion, which has no blend times or parameters) to [animator]
@@ -33,9 +39,21 @@ object CharacterAnimationDriver {
      * dismounting swaps clip sets even when the state name stays the same (on-foot IDLE -> riding IDLE), so a mount
      * change always re-requests.
      */
-    fun drive(behavior: CharacterBehavior?, motion: CharacterMotion, previousState: String, animator: Animator?): String {
+    fun drive(behavior: CharacterBehavior?, motion: CharacterMotion, previousState: String, animator: Animator?): String =
+        drive(behavior?.animationBlendTimes ?: emptyMap(), behavior?.let { b -> b::writeAnimationParameters }, motion, previousState, animator)
+
+    /**
+     * The same for a character driven by a system (GPL-40e): [blendTimes] override the fade times and
+     * [writeParameters] (null: none) writes the per-frame values after the request.
+     */
+    fun drive(
+        blendTimes: Map<String, Float>,
+        writeParameters: ((AnimParameters) -> Unit)?,
+        motion: CharacterMotion,
+        previousState: String,
+        animator: Animator?,
+    ): String {
         if (animator == null) return motion.state
-        val blendTimes = behavior?.animationBlendTimes ?: emptyMap()
         animator.stateMachine?.let { machine ->
             if (machine.blendOverrides != blendTimes) {
                 machine.blendOverrides.clear()
@@ -45,7 +63,7 @@ object CharacterAnimationDriver {
         if (motion.state != previousState || motion.mount != MountRequest.NONE) {
             motion.animation?.let { clip -> animator.play(clip, blendTimes[clip] ?: DEFAULT_BLEND) }
         }
-        if (behavior != null) animator.parameters?.let { behavior.writeAnimationParameters(it) }
+        if (writeParameters != null) animator.parameters?.let(writeParameters)
         return motion.state
     }
 }

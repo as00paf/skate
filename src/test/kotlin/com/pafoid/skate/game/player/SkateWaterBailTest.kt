@@ -76,7 +76,8 @@ class SkateWaterBailTest {
             .addComponent(BoxCollider3D(Vector3f(0.2f, 0.91f, 0.2f)))
             .addComponent(InputStateComponent())
             .addComponent(GroundStateComponent())
-            .addComponent(PlayerController(SkateBehavior.ID, Skater.CONFIG_PATH, response))
+            .addComponent(PlayerController(waterResponse = response))
+            .withSkateComponents()
         val pool = GameObject("Pool")
             .addComponent(Transform(Vector3f(poolCenter)).also { it.worldMatrix.translation(poolCenter) })
             .addComponent(WaterComponent(sizeX = 10f, sizeZ = 10f, depth = 3f))
@@ -84,7 +85,7 @@ class SkateWaterBailTest {
         val waters = WaterQueries()
         val system: CharacterSystemsChain
 
-        val behavior get() = skater.getComponent<PlayerController>()!!.behavior as SkateBehavior
+        val behavior get() = skater.skater
 
         init {
             SkateGameplay.register()
@@ -108,9 +109,10 @@ class SkateWaterBailTest {
         /** One frame: the physics step (water events), then the player systems. */
         fun frame() {
             buoyancy.step(listOf(skater), waters, 0f, dt, Vector3f(0f, -9.81f, 0f))
-            // Respawn, then the behavior; the body is not moved by velocity here (no physics step).
+            // Respawn, then the skater's systems; the body is not moved by velocity here (no physics step).
             system.respawns.update(dt)
-            system.players.update(dt)
+            system.intents.update(dt)
+            system.skates.update(dt)
         }
 
         /** Rides at 6 m/s along +X until the body is chest-deep in the pool. */

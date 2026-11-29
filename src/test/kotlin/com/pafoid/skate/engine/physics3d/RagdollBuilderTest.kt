@@ -48,4 +48,35 @@ class RagdollBuilderTest {
         val spread = positions.maxOf { a -> positions.maxOf { b -> a.distance(b) } }
         assertTrue(spread < 3f, "ragdoll flew apart: spread $spread")
     }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
+    fun ragdoll_OtherRig_GetsABodyPerParentBoneJointedToItsAncestor(backend: PhysicsBackend) {
+        physics = PhysicsBackends.create(backend)
+        // root -> spine -> neck -> head (leaf); root -> tail (leaf)
+        val root = Bone(0, "root")
+        val spine = Bone(1, "spine").also { root.children += it }
+        val neck = Bone(2, "neck").also { spine.children += it }
+        neck.children += Bone(3, "head")
+        root.children += Bone(4, "tail")
+        val ragdoll = com.pafoid.skate.engine.ecs.components.RagdollComponent()
+
+        assertTrue(RagdollBuilder.buildInto(physics, Skeleton(root, 5), ragdoll, totalMass = 30f))
+
+        assertEquals(setOf("root", "spine", "neck"), ragdoll.boneBodies.keys)
+        assertEquals(2, ragdoll.joints.size)
+        assertTrue(ragdoll.boneBodies.values.all { it.isKinematic })
+    }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
+    fun ragdoll_SingleBoneRig_GetsOneBody(backend: PhysicsBackend) {
+        physics = PhysicsBackends.create(backend)
+        val ragdoll = com.pafoid.skate.engine.ecs.components.RagdollComponent()
+
+        assertTrue(RagdollBuilder.buildInto(physics, Skeleton(Bone(0, "only"), 1), ragdoll))
+
+        assertEquals(setOf("only"), ragdoll.boneBodies.keys)
+        assertTrue(ragdoll.joints.isEmpty())
+    }
 }

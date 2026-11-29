@@ -17,6 +17,7 @@ import kotlin.script.experimental.api.SourceCode
 import kotlin.script.experimental.jvm.CompiledJvmScriptsCache
 import kotlin.script.experimental.api.ScriptEvaluationConfiguration
 import kotlin.script.experimental.api.baseClass
+import kotlin.script.experimental.api.compilerOptions
 import kotlin.script.experimental.api.defaultImports
 import kotlin.script.experimental.api.valueOrNull
 import kotlin.script.experimental.host.toScriptSource
@@ -45,7 +46,10 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
         defaultImports(
             "com.pafoid.skate.engine.scripting.api.*",
             "org.joml.Vector3f",
+            "org.joml.Vector4f",
         )
+        // The engine is built for JVM 17; scripts must match to call its inline API (`getComponent<T>()`, SCR-12).
+        compilerOptions("-jvm-target", "17")
         jvm {
             dependenciesFromClassContext(SkateScript::class, wholeClasspath = true)
         }

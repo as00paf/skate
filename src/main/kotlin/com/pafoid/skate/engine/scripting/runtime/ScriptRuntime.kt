@@ -40,6 +40,7 @@ class ScriptRuntime(
     val fixedDeltaTime: Float = 1f / 60f,
     private val reloadCheckInterval: Float = 0.5f,
     private val compileExecutor: Executor = Executor(Runnable::run),
+    private val clock: () -> Long = System::nanoTime,
 ) {
     private class Compiled(val instance: Instance, val generation: Int, val reload: Boolean, val result: ScriptLoadResult)
 
@@ -52,6 +53,9 @@ class ScriptRuntime(
         var parameters: List<ScriptParameter> = emptyList()
         var reloads = 0
         var compiling = false
+        /** [clock] time the first compile started; a slow one is announced in the console (SCR-12). */
+        var compileStarted = 0L
+        var announced = false
         /** Bumped per compile request; a result from an older request is dropped. */
         var generation = 0
         /** This instance's input; owns the contexts the script pushed. */
@@ -113,6 +117,7 @@ class ScriptRuntime(
         }
 
         applyCompiled()
+        announceSlowCompiles()
 
         accumulator = (accumulator + dt).coerceAtMost(fixedDeltaTime * MAX_FIXED_STEPS)
         while (accumulator >= fixedDeltaTime) {
@@ -146,7 +151,22 @@ class ScriptRuntime(
             ?: return fail(instance, ScriptError(path, null, null, "Script file not found"))
         instance.sourceHash = text.hashCode()
         instance.parameters = ScriptParameters.parse(text)
+        instance.compileStarted = clock()
+        instance.announced = false
         compile(instance, text, reload = false)
+    }
+
+    /**
+     * A cold compile (the first Play of a new project) can take seconds, during which the object does nothing: say so
+     * in the console once it has taken [SLOW_COMPILE_NS], so it never looks like a silent failure.
+     */
+    private fun announceSlowCompiles() {
+        instances.values.forEach { instance ->
+            if (!instance.compiling || instance.announced || instance.script != null) return@forEach
+            if (clock() - instance.compileStarted < SLOW_COMPILE_NS) return@forEach
+            instance.announced = true
+            logSink(LogLevel.INFO, "[${instance.component.path}] Compiling... the script starts when it is ready")
+        }
     }
 
     private fun compile(instance: Instance, text: String, reload: Boolean) {
@@ -187,6 +207,10 @@ class ScriptRuntime(
                 val script = instantiate(instance, done.result) ?: continue
                 instance.script = script
                 instance.context = buildContext(instance.component)
+                if (instance.announced) {
+                    val seconds = (clock() - instance.compileStarted) / 1e9
+                    logSink(LogLevel.INFO, "[${instance.component.path}] Compiled in ${"%.1f".format(java.util.Locale.ROOT, seconds)} s, running")
+                }
                 call(instance) { s, ctx -> s.onCreate(ctx) }
             }
         }
@@ -313,5 +337,6 @@ class ScriptRuntime(
 
     private companion object {
         const val MAX_FIXED_STEPS = 5
+        const val SLOW_COMPILE_NS = 1_000_000_000L
     }
 }
