@@ -26,6 +26,10 @@ sealed interface FieldKind {
     object Vec2Field : FieldKind
     object Vec3Field : FieldKind
     object Vec4Field : FieldKind
+
+    /** A Vector3f / Vector4f saved field named as a color (EDT-102): drawn with a color picker, never as raw numbers. */
+    object ColorRgb : FieldKind
+    object ColorRgba : FieldKind
     data class EnumValue(val type: Class<*>) : FieldKind
     data class ListOf(val element: Type) : FieldKind
     data class MapOf(val value: Type) : FieldKind
@@ -45,6 +49,20 @@ sealed interface FieldKind {
     companion object {
         /** Saved fields hidden on purpose (`Class.field` to the reason); the guard test allows exactly these. */
         val NOT_EDITABLE: Map<String, String> = emptyMap()
+
+        /** True for a field name that holds a color (`color`, `skyColor`, `tint`, `skyTint`). */
+        fun isColorName(name: String): Boolean = name.endsWith("color", ignoreCase = true) || name.endsWith("tint", ignoreCase = true)
+
+        /** [of] for a saved [field]: a color-named vector is a [ColorRgb] / [ColorRgba] instead of a plain vector (EDT-102). */
+        fun ofField(field: Field): FieldKind {
+            val kind = of(field.genericType)
+            if (!isColorName(field.name)) return kind
+            return when (kind) {
+                Vec3Field -> ColorRgb
+                Vec4Field -> ColorRgba
+                else -> kind
+            }
+        }
 
         fun isHidden(owner: Class<*>, field: Field): Boolean = "${owner.simpleName}.${field.name}" in NOT_EDITABLE
 
@@ -93,4 +111,10 @@ sealed interface FieldKind {
         /** Saved fields of the class a [Nested] value is drawn from. */
         fun nestedFields(type: Class<*>): List<Field> = com.pafoid.skate.editor.commands.objects.ComponentValues.fields(type)
     }
+}
+
+internal fun FieldKind.asColor(): FieldKind = when (this) {
+    FieldKind.Vec3Field -> FieldKind.ColorRgb
+    FieldKind.Vec4Field -> FieldKind.ColorRgba
+    else -> this
 }
