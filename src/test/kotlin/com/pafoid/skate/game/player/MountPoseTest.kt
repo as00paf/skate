@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
-import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
+import com.pafoid.skate.engine.ecs.systems.CharacterSystemsChain
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
@@ -117,7 +117,7 @@ class MountPoseTest {
         assertFalse(probe(MountMath.characterMask(ALL_LAYERS)).found)
     }
 
-    // --- PlayerMotionSystem: mount snap and physics state switch ------------------------------------
+    // --- Player systems (adapter + CharacterMotionSystem): mount snap and physics state switch ------------------------------------
 
     private class FakeHandle(location: Vector3f, yaw: Float = 0f) : IRigidBodyHandle {
         val location = Vector3f(location)
@@ -146,7 +146,7 @@ class MountPoseTest {
         override fun setRotation(rotation: Quaternionf) { this.rotation.set(rotation) }
     }
 
-    private class Rig(val scene: Scene, val system: PlayerMotionSystem, val skater: GameObject, val rider: FakeHandle, val board: FakeHandle) {
+    private class Rig(val scene: Scene, val system: CharacterSystemsChain, val skater: GameObject, val rider: FakeHandle, val board: FakeHandle) {
         val behavior get() = skater.getComponentOf<PlayerController>().behavior as SkateBehavior
         val input get() = skater.getComponentOf<InputStateComponent>()
     }
@@ -169,7 +169,7 @@ class MountPoseTest {
         scene.addChild(skateboard)
         val cameras = mockk<CameraManager>(relaxed = true)
         every { cameras.camera } returns CameraComponent()
-        val system = PlayerMotionSystem(cameras).also { it.init(scene) }
+        val system = CharacterSystemsChain(cameras).init(scene)
         return Rig(scene, system, skater, rider, board)
     }
 

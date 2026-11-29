@@ -54,6 +54,16 @@ class StateMachine<S : Any, C : Any>(initial: S) {
         return true
     }
 
+    /**
+     * Puts the machine back in [state] after [time] seconds there, without hooks: a machine rebuilt from a component's
+     * saved state each update (GPL-40 §2.2), so no machine instance keeps state between frames.
+     */
+    fun restore(state: S, time: Float, previous: S? = null) {
+        current = state
+        timeInState = time
+        this.previous = previous
+    }
+
     /** Forces a state, running exit/enter hooks. */
     fun force(state: S, context: C) {
         if (state != current) moveTo(state, context)

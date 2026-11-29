@@ -24,6 +24,17 @@ One task per agent at a time. Mark the task first with `issues start <ID>` (assi
 - Long waits exceed a foreground Claude Code tool call (2 min default, 10 min max): pass a `timeout` on the Bash call or run the wait in the background.
 - `herdr agent read skate-<domain> --source recent-unwrapped --lines 200 | grep -E 'DONE|BLOCKED|NEEDS'` works only when the agent is not blocked. When blocked use `--source visible`.
 - Check that the DONE line names the task you dispatched; older lines stay in the scrollback.
+- `BLOCKED <ID>: verification running` means the agent's own test job is still going: wait for its next status line. Do not send a prompt that changes its tree (merge, rebase, new task) until then.
+
+## Resume after an interruption
+
+The backlog (`issues`) and the agent branches are written in separate steps, so an interrupted lead session can leave them disagreeing both ways. Before planning a new round:
+
+1. `issues list -s doing` and, per agent, `herdr agent read` / `git -C ../skate-worktrees/<domain> log --oneline master..HEAD`.
+2. A `doing` task whose agent is idle in a fresh session with no commits for it was never dispatched: re-dispatch it.
+3. A commit on an agent branch for a task still `todo` is finished but unrecorded work: verify it (tests, diff), then `issues done`.
+4. Commits without a task-ID prefix hide work from step 3: before dispatching "start fresh", also search master and the branch for the task's named symbols (`git log -S<symbol> --oneline`).
+5. Report uncommitted changes in the lead checkout to the human; do not commit them blind.
 
 ## Blocked dialogs
 

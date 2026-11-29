@@ -119,6 +119,14 @@ class WaterInspectorLayoutTest {
                     water.materialPicker(it)
                 }
                 val windRow = overflow(engine, width) { environment.windPresetRow(it) }
+                // REN-52: the Audio section, on defaults and with every value custom
+                val custom = WaterComponent().apply {
+                    ambienceClip = "Assets/Sounds/lake_loop.wav"; ambienceVolume = 0.4f; ambienceMinDistance = 2f; ambienceMaxDistance = 25f
+                    splashClips = listOf("Assets/Sounds/a_rather_long_splash_name.wav"); splashVolume = 0.8f; splashMinDistance = 1f; splashMaxDistance = 30f
+                }
+                GameObject("Custom Pool").addComponent(custom)
+                val audioRows = maxOf(overflow(engine, width) { water.audioSection(it) }, overflow(engine, width) { custom.audioSection(it) })
+                if (audioRows > 0.5f) failures += "$case: water audio rows overflow by $audioRows px"
                 if (waterRows > 0.5f) failures += "$case: water rows overflow by $waterRows px"
                 if (windRow > 0.5f) failures += "$case: wind preset row overflows by $windRow px"
             }

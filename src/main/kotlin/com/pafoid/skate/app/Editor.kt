@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.core.Window
 import com.pafoid.skate.engine.input.PointerSource
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.systems.UnsavedProject
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.engine.events.SceneAction
 
@@ -65,6 +66,14 @@ class Editor(
     /** Documents with unsaved changes, by back end (EDT-82); the close prompt reads it. */
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
         registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { engine.eventSystem.publish(SceneAction.SaveRequested(it)) })
+        registry.register(
+            UnsavedProject.source(
+                name = { projectManager.currentProject?.name },
+                dirty = { projectManager.isProjectDirty },
+                save = { projectManager.saveProject() },
+                discard = { projectManager.isProjectDirty = false },
+            ),
+        )
     }
 
     /** Asks before the project or the editor closes with unsaved assets (EDT-82). */

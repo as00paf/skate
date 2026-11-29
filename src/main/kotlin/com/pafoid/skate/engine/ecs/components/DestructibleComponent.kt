@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.assets.AssetFolder
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
@@ -36,20 +37,20 @@ enum class FractureSource {
 data class DestructibleComponent(
     var mode: DestructionMode = DestructionMode.SHATTER,
     /** Own hit points, used while the object has no `HealthComponent` (§5.3). */
-    var integrity: Float = 100f,
+    @field:Range(min = 0.0, step = 1.0) var integrity: Float = 100f,
     /** Impacts below this impulse (N·s) do nothing. */
-    var impactThreshold: Float = 150f,
+    @field:Range(min = 0.0, step = 1.0) var impactThreshold: Float = 150f,
     /** Damage per N·s above [impactThreshold]. */
-    var impactDamagePerNs: Float = 0.5f,
+    @field:Range(min = 0.0, step = 0.01) var impactDamagePerNs: Float = 0.5f,
     var fractureSource: FractureSource = FractureSource.AUTO,
     /** `.skfracture` asset for [DestructionMode.SHATTER] (slice 29b). */
-    var fracture: String = "",
+    @field:AssetRef(AssetFolder.MODELS) var fracture: String = "",
     /** Upper bound on runtime pieces, 4–16 (§6.4.3). */
-    var maxRuntimePieces: Int = 12,
+    @field:Range(min = 4.0, max = 16.0, step = 1.0) var maxRuntimePieces: Int = 12,
     /** Prefab path or GUID for [DestructionMode.SWAP]. */
-    var brokenPrefab: String = "",
+    @field:AssetRef(AssetFolder.PREFABS) var brokenPrefab: String = "",
     /** Outward push of the pieces from the break point, in N·s per kg. */
-    var breakImpulse: Float = 2f,
+    @field:Range(min = 0.0, step = 0.1) var breakImpulse: Float = 2f,
     /** Key for break sounds and dust (§8), a free string like damage types. */
     var surface: String = "wood",
     /** Small pieces don't trip characters unless this is on (§7.3). */
@@ -62,7 +63,7 @@ data class DestructibleComponent(
     @Contextual
     val fracturePoint: Vector3f = Vector3f(),
     /** 0 for an authored prop; a runtime piece is one deeper than the prop it came from (§6.4.6). */
-    var fractureDepth: Int = 0,
+    @field:Range(min = 0.0, step = 1.0) var fractureDepth: Int = 0,
 ) : Component() {
 
     override fun reset() {

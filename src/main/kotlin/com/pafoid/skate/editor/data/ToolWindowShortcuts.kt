@@ -10,7 +10,7 @@ import org.lwjgl.glfw.GLFW
  */
 object ToolWindowShortcuts {
     val WINDOWS: List<String> = listOf(
-        "window.project", "window.hierarchy", "window.properties", "window.audio_inspector",
+        "window.project", "window.hierarchy", "window.properties", "window.audio_inspector", "window.post_process",
         "window.asset_browser", "window.asset_store", "window.video_to_animation", "window.animation_editor",
         "window.animator", "window.script_editor",
         "window.console", "window.profiler", "window.command_history", "window.render_graph", "window.shell",
