@@ -160,6 +160,14 @@ class AssetsPacker(
         return ExportArt(icon, splash, if (splash.isBlank()) 0f else seconds, notices)
     }
 
+    /** The file on disk behind [packPath], a path [art] returned (`engine:` or project-relative), or null when none. */
+    fun artFile(project: Project, packPath: String): File? {
+        if (packPath.isBlank()) return null
+        val projectDir = File(project.projectPath).parentFile.canonicalFile
+        if (EngineDefaults.isReference(packPath)) return EngineDefaultResolver(engineRoot) { projectDir }.resolve(packPath)
+        return File(projectDir, packPath).takeIf { it.isFile }
+    }
+
     /**
      * The pack path of [path] (absolute, project-relative or `engine:`), or null when it is not a readable file the
      * pack can hold. A project copy of an engine default keeps its `engine:` reference, as saved projects do.
