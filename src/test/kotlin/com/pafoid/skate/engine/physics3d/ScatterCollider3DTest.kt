@@ -198,6 +198,26 @@ class ScatterCollider3DTest {
     }
 
     @Test
+    fun streamedTerrain_OnlyPhysicsRingChunksGetScatterBodies_WithinTheBudget() {
+        use(PhysicsBackend.SIMPLE)
+        val terrain = terrain().placeItems()
+        terrain.runtime.chunk(1, 1)!!.scatter = listOf(item(0, 8f, 8f))
+        terrain.runtime.physicsRing = booleanArrayOf(false, false, false, true)
+        val collider = scatter()
+        collider.sync(terrain, Vector3f(), maxChanges = 2)
+        assertEquals(1, collider.bodyCount, "only chunk (1, 1) is in the ring")
+
+        terrain.runtime.physicsRing = booleanArrayOf(true, true, true, false)
+        collider.sync(terrain, Vector3f(), maxChanges = 2)
+        assertEquals(2, collider.lastRebuilt, "two chunks per sync")
+        collider.sync(terrain, Vector3f(), maxChanges = 2)
+        assertEquals(1, collider.lastRebuilt, "the third chunk, then the old one leaves")
+        assertEquals(2, collider.bodyCount, "rock and tree of chunk (0, 0)")
+        physics.step(dt)
+        assertNull(hitY(8f, 8f), "chunk (1, 1) left the ring")
+    }
+
+    @Test
     fun unavailableModel_GivesThatRuleNoColliders() {
         use(PhysicsBackend.SIMPLE)
         val terrain = terrain().placeItems()

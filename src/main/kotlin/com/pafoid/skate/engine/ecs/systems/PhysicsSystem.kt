@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.physics3d.BodyFreezer
 import com.pafoid.skate.engine.physics3d.HeightfieldCollider3D
 import com.pafoid.skate.engine.physics3d.ScatterCollider3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -65,15 +66,24 @@ class PhysicsSystem(
     private val buoyancy = BuoyancySystem(eventSystem)
     private val terrains = query(TerrainComponent::class, Transform::class)
     /** Ground (PHY-26) and scatter (PHY-27) colliders of one terrain. */
-    private inner class TerrainColliders {
+    private inner class TerrainColliders(val terrain: TerrainComponent) {
         val ground = HeightfieldCollider3D(physics3d)
         val scatter = ScatterCollider3D(physics3d)
+        /** World position the colliders were last synced at. */
+        val position = Vector3f()
+        /** Chunk indices with bodies frozen over them: their colliders are added first (PHY-28). */
+        val urgent = HashSet<Int>()
 
         fun clear() {
             ground.clear()
             scatter.clear()
+            urgent.clear()
         }
     }
+
+    /** Bodies frozen over streamed terrain chunks whose collider is not in the world yet (PHY-28). */
+    private val freezer = BodyFreezer()
+    private val freezeSeen: MutableSet<IRigidBodyHandle> = Collections.newSetFromMap(IdentityHashMap())
 
     /** Colliders per terrain; identity-keyed like the joints. */
     private val terrainColliders = IdentityHashMap<TerrainComponent, TerrainColliders>()
@@ -115,6 +125,7 @@ class PhysicsSystem(
         // Rebuilt from the loaded scene's terrains on the next sync
         terrainColliders.values.forEach { it.clear() }
         terrainColliders.clear()
+        freezer.releaseAll()
         // Adds new bodies; bodies kept from a previous load restart from the loaded pose
         bodies.forEach { teleport(it) }
         simulating = false
@@ -258,15 +269,65 @@ class PhysicsSystem(
             val transform = go.getComponent<Transform>() ?: return@forEach
             live++
             transform.worldMatrix.getTranslation(terrainPosition)
-            val colliders = terrainColliders.getOrPut(terrain) { TerrainColliders() }
-            colliders.ground.sync(terrain, terrainPosition, waitForStableEdits)
-            colliders.scatter.sync(terrain, terrainPosition)
+            val colliders = terrainColliders.getOrPut(terrain) { TerrainColliders(terrain) }
+            colliders.position.set(terrainPosition)
+            // While a streamed terrain plays, shapes build on workers and a few bodies change per step (PHY-28)
+            val streaming = terrain.runtime.streamed && !waitForStableEdits
+            val budget = if (streaming) STREAMED_CHANGES_PER_STEP else Int.MAX_VALUE
+            colliders.ground.sync(terrain, terrainPosition, waitForStableEdits, async = streaming, maxChanges = budget, urgent = colliders.urgent::contains)
+            colliders.scatter.sync(terrain, terrainPosition, budget)
         }
         if (live != terrainColliders.size) {
             val current = terrains.entities.mapNotNull { it.getComponent<TerrainComponent>() }
             terrainColliders.keys.filter { t -> current.none { it === t } }.forEach { terrainColliders.remove(it)?.clear() }
         }
     }
+
+    /**
+     * Freezes dynamic bodies over a streamed terrain chunk whose collider is not in the world
+     * (`TerrainRuntime.colliderPresent`) and resumes them, with their velocity, once it is (PHY-28). Bodies outside every
+     * streamed terrain's bounds never freeze. Then holds the frozen ones in place for this step.
+     */
+    private fun updateFreezes() {
+        terrainColliders.values.forEach { it.urgent.clear() }
+        if (freezer.size == 0 && terrainColliders.keys.none { it.runtime.streamed }) return
+        freezeSeen.clear()
+        bodies.forEach { go ->
+            val handle = go.getComponent<RigidBody3D>()?.rawBody ?: return@forEach
+            if (handle.mass <= 0f || (handle.isKinematic && !freezer.isFrozen(handle))) return@forEach
+            handle.getLocation(tempPos)
+            var missing = false
+            for (colliders in terrainColliders.values) {
+                val index = missingChunkUnder(colliders, tempPos)
+                if (index >= 0) { missing = true; colliders.urgent += index }
+            }
+            if (missing) {
+                freezer.freeze(handle)
+                freezeSeen += handle
+            } else {
+                freezer.unfreeze(handle)
+            }
+        }
+        if (freezer.size != freezeSeen.size) freezer.retainOnly(freezeSeen::contains)
+        freezer.hold()
+    }
+
+    /** Index of the chunk of a streamed terrain under [point] when it has no collider; -1 otherwise. */
+    private fun missingChunkUnder(colliders: TerrainColliders, point: Vector3f): Int {
+        val terrain = colliders.terrain
+        val runtime = terrain.runtime
+        if (!runtime.streamed || !terrain.collider || !terrain.enabled) return -1
+        val layout = runtime.layout ?: return -1
+        val x = point.x - colliders.position.x
+        val z = point.z - colliders.position.z
+        if (!layout.contains(x, z)) return -1
+        val index = layout.chunkZ(z) * layout.chunksPerSide + layout.chunkX(x)
+        val present = runtime.colliderPresent
+        return if (index < present.size && present[index]) -1 else index
+    }
+
+    /** Bodies currently frozen over missing terrain chunks (tests, stats). */
+    val frozenBodyCount: Int get() = freezer.size
 
     /** Heightfield bodies currently in the world for all terrains (tests, stats). */
     val terrainColliderBodyCount: Int get() = terrainColliders.values.sumOf { it.ground.bodyCount }
@@ -287,6 +348,8 @@ class PhysicsSystem(
         val transform = go.getComponent<Transform>() ?: return physics3d.add(go)
         val body = go.getComponent<RigidBody3D>() ?: return
         val state = trackedState(go)
+        // Moved on purpose: a frozen body restarts at rest; the next step freezes it again if it is still over a gap
+        body.rawBody?.let(freezer::release)
         if (body.rawBody != null && !state.scaleMatches(transform)) physics3d.remove(go)
         physics3d.teleport(go)
         state.transform = transform
@@ -297,6 +360,7 @@ class PhysicsSystem(
     override fun fixedUpdate(fixedDt: Float) {
         if (!scene.isRunning) {
             simulating = false
+            freezer.releaseAll()
             return
         }
         if (!simulating) {
@@ -310,6 +374,7 @@ class PhysicsSystem(
             vehicleSolver.step(vehicle, body, fixedDt)
         }
         syncTerrainColliders(waitForStableEdits = false)
+        updateFreezes()
         stepWater(fixedDt)
         physics3d.step(fixedDt)
 
@@ -477,6 +542,9 @@ class PhysicsSystem(
     }
 
     private companion object {
+        /** Ground and scatter chunk bodies added or removed per fixed step on a streamed terrain (PHY-28). */
+        const val STREAMED_CHANGES_PER_STEP = 2
+
         /** A capsule this short is a sphere for every practical purpose (not every backend has a sphere shape). */
         const val SPHERE_CAPSULE_HEIGHT = 1e-3f
     }

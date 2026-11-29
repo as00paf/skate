@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.physics3d.ContactImpulse
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.physics3d.PreparedShape
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -132,10 +133,24 @@ class SimplePhysics3D : IPhysics3D {
         SimpleBody(0f, 0.01f).also { it.setLocation(location); register(it) }
 
     override fun createRigidBody(shape: ColliderShape, mass: Float): IRigidBodyHandle {
-        if (shape is ColliderShape.Heightfield) return SimpleBody(0f, boundingRadius(shape), HeightGrid(shape)).also { register(it) }
+        if (shape is ColliderShape.Heightfield) return addHeightfield(shape, HeightGrid(shape))
         val box = (shape as? ColliderShape.Box)?.takeIf { mass <= 0f }?.let { OrientedBox(it.halfExtents) }
         return SimpleBody(max(mass, 0f), boundingRadius(shape), box).also { register(it) }
     }
+
+    /** A heightfield's grid is plain data, so it is built on the calling (worker) thread. */
+    override fun prepareShape(shape: ColliderShape): PreparedShape =
+        if (shape is ColliderShape.Heightfield) PreparedShape(shape, HeightGrid(shape)) else PreparedShape(shape)
+
+    override fun createRigidBody(prepared: PreparedShape, mass: Float): IRigidBodyHandle {
+        check(prepared.consume()) { "PreparedShape already used" }
+        val shape = prepared.shape
+        val grid = prepared.native as? HeightGrid
+        return if (shape is ColliderShape.Heightfield && grid != null) addHeightfield(shape, grid) else createRigidBody(shape, mass)
+    }
+
+    private fun addHeightfield(shape: ColliderShape.Heightfield, grid: HeightGrid): IRigidBodyHandle =
+        SimpleBody(0f, boundingRadius(shape), grid).also { register(it) }
 
     override fun removeRigidBody(handle: IRigidBodyHandle) {
         (handle as? SimpleBody)?.let(::unregister)
