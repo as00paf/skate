@@ -11,6 +11,7 @@ import org.junit.jupiter.api.TestFactory
 import java.lang.management.ManagementFactory
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** REN-28 task 2: [NoiseField] over the vendored FastNoiseLite. GL-free. */
 class NoiseFieldTest {
@@ -104,22 +105,22 @@ class NoiseFieldTest {
         }
     }
 
+    /**
+     * QA-22 (BUG-023): measured in a fresh interpreter-only JVM. In the shared suite JVM the counter is not about this
+     * code alone: CI once saw exactly 384 bytes per call in every window while every JIT tier and GC measures 0 here.
+     * `-Xint` also means escape analysis cannot hide a real per-sample allocation.
+     */
     @Test
     fun sampling_AllocatesNothingOnceWarm() {
-        val bean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
-        val f = NoiseField(NoiseSettings(warp = WarpKind.OPEN_SIMPLEX2), 1)
-        val out = FloatArray(65 * 65)
-        var sink = 0f
-        repeat(20) { f.fill(out, 0f, 0f, 1f, 65, 65); sink += f.sample(it.toFloat(), 0f, 1f) } // warm up (JIT, thread-local scratch)
-        val id = Thread.currentThread().id
-        // QA-18: best of 3 windows. In a full suite run (shared JVM, JaCoCo agent, deopts) a single window can pick up a
-        // one-off stray allocation; a real per-sample allocation would cost megabytes in every window.
-        val allocated = (0 until 3).minOf { window ->
-            val before = bean.getThreadAllocatedBytes(id)
-            repeat(50) { f.fill(out, (window * 50 + it) * 64f, 0f, 1f, 65, 65); sink += f.sample(it.toFloat(), 2f, 3f) }
-            bean.getThreadAllocatedBytes(id) - before
-        }
-        assertTrue(allocated < 4_096, "allocated $allocated bytes for ~211k samples ($sink)")
+        val javaBin = java.io.File(System.getProperty("java.home"), "bin/java").path
+        val process = ProcessBuilder(javaBin, "-Xint", "-cp", System.getProperty("java.class.path"), NoiseFieldAllocationProbe::class.java.name)
+            .redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText().trim()
+        assertTrue(process.waitFor(60, TimeUnit.SECONDS), "probe timed out: $output")
+        assertEquals(0, process.exitValue(), "probe failed: $output")
+        val allocated = output.lines().last().toLongOrNull()
+        if (allocated == -1L) return // no per-thread allocation counter on this JVM
+        assertTrue(allocated != null && allocated < 1_024, "sampling allocated: $output")
     }
 
     @Test
@@ -145,5 +146,36 @@ class NoiseFieldTest {
         val json = Json.encodeToString(NoiseSettings.serializer(), s)
         assertEquals(s, Json.decodeFromString(NoiseSettings.serializer(), json))
         assertEquals(NoiseSettings(), Json.decodeFromString(NoiseSettings.serializer(), "{}"))
+    }
+}
+
+/**
+ * Prints the bytes the sampling thread allocates for ~17k warped 2D samples (via [NoiseField.fill]), 100 warped 3D
+ * samples and ~17k unwarped samples, after one warm-up pass (class init, thread-local scratch); -1 when the JVM cannot
+ * count them.
+ */
+object NoiseFieldAllocationProbe {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val bean = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
+        if (bean == null || !bean.isThreadAllocatedMemorySupported) { println(-1); return }
+        val fields = listOf(NoiseField(NoiseSettings(warp = WarpKind.OPEN_SIMPLEX2), 1), NoiseField(NoiseSettings(), 1))
+        val out = FloatArray(65 * 65)
+        var sink = 0f
+        val id = Thread.currentThread().id
+        fun pass(windows: Int) {
+            for (f in fields) for (w in 0 until windows) {
+                f.fill(out, w * 64f, 0f, 1f, 65, 65)
+                sink += out[w] + f.sample(w.toFloat(), 2f, 3f)
+            }
+        }
+        pass(1)
+        bean.getThreadAllocatedBytes(id)
+        val before = bean.getThreadAllocatedBytes(id)
+        pass(4)
+        repeat(100) { sink += fields[0].sample(it.toFloat(), 2f, 3f) }
+        val allocated = bean.getThreadAllocatedBytes(id) - before
+        println("checksum $sink")
+        println(allocated)
     }
 }

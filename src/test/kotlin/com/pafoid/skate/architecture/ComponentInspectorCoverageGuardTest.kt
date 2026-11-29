@@ -89,6 +89,7 @@ class ComponentInspectorCoverageGuardTest {
     /** What the generic reflective inspector (`Component.reflectedImgui`) draws. */
     private fun genericDraws(f: Field): Boolean = when (f.type) {
         Int::class.javaPrimitiveType, Float::class.javaPrimitiveType, Boolean::class.javaPrimitiveType -> !isFinal(f)
+        Long::class.javaPrimitiveType, Double::class.javaPrimitiveType -> !isFinal(f) // StructuredFields number input (ECS-29)
         String::class.java -> !isFinal(f)
         Vector2f::class.java, Vector3f::class.java, Vector4f::class.java -> true
         else -> f.type.isEnum && !isFinal(f)

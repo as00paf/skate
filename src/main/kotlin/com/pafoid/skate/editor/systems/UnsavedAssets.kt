@@ -7,6 +7,8 @@ enum class UnsavedKind(val key: String) {
     SCENE("scene"),
     ANIMATION_CLIP("animation_clip"),
     ANIMATOR_CONTROLLER("animator_controller"),
+    /** The project file's own settings (EDT-120: post-processing defaults). */
+    PROJECT("project"),
 }
 
 /**
@@ -110,6 +112,19 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
         val close = proceed
         cancel()
         close?.invoke()
+    }
+}
+
+/** The open project's entry of the registry (EDT-120): listed while [dirty] says its file is behind. */
+object UnsavedProject {
+    /**
+     * The project named [name] while [dirty]; Save runs [save], Discard runs [discard] (the edits stay in the editor
+     * but are no longer listed; closing the project does not write them).
+     */
+    fun source(name: () -> String?, dirty: () -> Boolean, save: () -> Unit, discard: () -> Unit): () -> List<UnsavedAsset> = {
+        val project = name()
+        if (project == null || !dirty()) emptyList()
+        else listOf(UnsavedAsset(UnsavedKind.PROJECT, "project:$project", project, save = save, discard = discard))
     }
 }
 

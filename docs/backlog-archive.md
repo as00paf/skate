@@ -165,6 +165,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (lead, round 39 integration, 2026-11-18): the test failed once in a full suite run and passes alone (3/3). Find the timing or shared-state dependency (async uploads, frame budget, a static streamer) and make it deterministic.
   - Done when: 20 full-suite runs pass it; or it is listed in `docs/bugs.md` with the cause.
   - Deps: REN-37
+- [x] **REN-45** `P1` Post-processing panel
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): a post-processing panel; design note first: where the values live (per scene on `EnvironmentComponent` or a new scene component, or per project) and how they combine with the quality preset.
+  - Done when: The note is approved; every post effect is editable with undo; tests.
+  - Decision (human, 2026-11-18): project defaults with a per-scene override.
+  - Design approved with changes by the human 2026-11-28 (docs/design/REN-45.md): Q1 (a) quality preset only switches effects off and sets SSR steps; Q2 (b) per-field scene overrides; Q3 (b) render graph stage toggles edit the saved profile through undoable commands; Q4 (a) dockable Post-Processing window plus the scene component in the Inspector.
+- [x] **REN-50** `P1` Light, environment, render and sprite inspector gaps
+  - Do: (QA-20 gap, docs/design/QA-20.md) `DirectionalLightComponent.lightSpaceMatrix` becomes `@Transient`; `EnvironmentComponent.skyTexture` needs an asset picker; `RenderComponent.model` tooltip and `materialPath` label/tooltip; `SpriteRenderer.sprite` label/tooltip.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+- [x] **REN-52** `P1` WaterComponent ambience and splash fields
+  - Do: (QA-20 gap, docs/design/QA-20.md) ambience and splash clips, volumes and distances are not in the inspector (audio clip picker, ranges; AUD consulted for the clip list widget).
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Deps: ECS-29
+- [x] **REN-55** `P1` Showcase terrain mound casts a shadow but is invisible in the colour pass (no grass, no grey rocks)
+  - Do: human report testing PR 43a (TLG-23): the Feature Showcase Terrain area shows only the island-shaped shadow of [Terrain] Hills on the pad; the mound surface and the rock scatter are not drawn (editor viewport, OpenGL). Screenshot: /tmp/claude-1000/-mnt-c-workspace-kotlin-skate/d1a65b3e-0bd1-44b5-9742-c5fdbe7f07dc/scratchpad/dm/image.png. The shadow proves chunks are generated and synced (TerrainPass.shadowCaster draws them), so the fault is in the TerrainPass main draw, terrain shader or splat material, or the rock scatter draw, not in the TLG-23 values. Also check why the inspector shows Sample Spacing 1.4 / Height Scale 8.6 when FeatureShowcase.terrain() sets 0.5 / 2.5 (the human may have edited them; if not, report it). Reproduce on FeatureShowcase, find the root cause, fix, add a regression test (GPU test if needed). Base the fix on integration/43a; it ships in PR 43a.
+  - Done when: a fresh Feature Showcase shows a grassy mound with grey rocks in the Terrain area, in the editor and in Play; a regression test covers the cause; existing terrain tests green.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -314,6 +329,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-47** `P1` Decode scene assets in the background, upload on main
   - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): when a scene opens, collect and decode its models, textures and sounds on a worker through the `AssetLoadService` decode functions; the main step only uploads, in per-frame batches with progress (or move `RenderComponent` and the sky to `requestModel`/`requestTexture` tickets with placeholders). Measured 0.6–0.8 s per new project.
   - Done when: Opening the new-project scenes runs no STB or Assimp decode on the main thread (fake-loader test).
+- [x] **AST-51** `P1` Register PostProcessComponent for scene serialization
+  - Do: (NEEDS from REN-45) register PostProcessComponent (engine/render/post/) as a Component subclass in engine/assets/serialization/Serializer.kt so scenes with a post-processing override save and load.
+  - Done when: a scene with a PostProcessComponent and per-field overrides round-trips through save and load; ComponentRegistrationGuardTest passes; tests.
+  - Deps: REN-45
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -498,6 +517,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-36** `P1` Collider and RigidBody inspector keys and layer widget
   - Do: (QA-20 gap, docs/design/QA-20.md) `CapsuleCollider3D`, `CylinderCollider3D` and `RigidBody3D` show `!!component.X.f!!` (no label or tooltip keys); `collisionLayer`/`collisionMask` need a layer-name bitmask widget, not a raw int; size fields need ranges.
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+- [x] **PHY-38** `P1` DestructibleComponent inspector
+  - Do: (QA-20 gap, docs/design/QA-20.md) 15 serialized fields with no keys (mode, integrity, impactThreshold, fractureSource, brokenPrefab picker, fractureSeed `Long`, ...); `broken` is runtime state and becomes `@Transient`.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Sent back 2026-11-28 (rule 12): no scene has a DestructibleComponent, so the inspector cannot be tested without building one by hand. Add a labeled demo object in the Feature Showcase.
+  - Deps: ECS-29
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -656,6 +680,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from TLG-17): the showcase's Nature pool now adds AUD-12's water ambience when the camera is at the origin, so two `AudioSystemShowcaseTest` tests fail. In the `system()` helper set `waterAudio = WaterAudioConfig(enabled = false)` (or assert on the song's voice instead of `al.playing.single()`).
   - Done when: `AudioSystemShowcaseTest` passes with TLG-17's showcase; tests.
   - Deps: AUD-12
+- [x] **AUD-15** `P1` Water audio fields on WaterComponent (splash and ambience editable in the inspector)
+  - Do: (human, 2026-11-18): move splash and ambience audio settings out of `AudioSystem.waterAudio` and onto `WaterComponent` itself, so a designer can edit them in the Properties window without touching any system. Add these optional fields to `WaterComponent` (nulls mean "use engine default"): `ambienceClip: String?`, `ambienceVolume: Float?`, `ambienceMinDistance: Float?`, `ambienceMaxDistance: Float?`, `splashClips: List<String>?`, `splashVolume: Float?`, `splashMinDistance: Float?`, `splashMaxDistance: Float?`. `AudioSystem.updateAmbience` and `startSplashes` read per-entity values when set, falling back to `AudioSystem.waterAudio` defaults. Remove the `AudioComponent` escape-hatch check (`go.getComponent<AudioComponent>() != null → skip`) — a `WaterComponent` with its own audio fields is now the override path; an `AudioComponent` on the same entity still works for other sounds but no longer suppresses water audio. Update `FeatureShowcase.nature()`: set `ambienceClip`, `ambienceVolume` and `splashClips` on the pool's `WaterComponent` to their current defaults so they appear in the inspector. Inspector: the water inspector (EDT-90) already renders the `WaterComponent`; ensure the new audio fields show up in a collapsible "Audio" section with the same label/undo treatment as other fields.
+  - Done when: Selecting the pool in Properties shows an Audio section on `WaterComponent`; editing `ambienceClip` or `ambienceVolume` changes the runtime sound without restarting the editor; splashes still fire on `WaterEntered`; tests cover the per-entity override and the system-default fallback.
+  - Round 43a: runtime overrides, fallback, live edits, splashes, tests and showcase pool fields done (a01f2992); the Properties Audio section waits for REN-52.
+  - Deps: AUD-13, EDT-90
 
 ## Input — `INP` (`skate-input`)
 
@@ -1276,6 +1305,23 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-115** `P1` EDT-114 leftovers: default location, Project Settings rows, physics backend on open
   - Do: (from EDT-114): default-location setting, Project Settings rows and commands for the new `Project` fields, and apply `Physics3DFactory.defaultBackend` on open. Rule 13 applies.
   - Done when: Each setting is editable and used by the wizard; tests.
+- [x] **EDT-101** `P1` Window header: help and maximize buttons next to the close button
+  - Do: (human, Discord 2026-11-17): the `?` button sometimes sits alone on its own row and wastes space. Move `?` and Maximize/Restore (EDT-88) into the window's title bar or tab, next to the close button, if ImGui docking allows; otherwise keep them on the first content row and never wrap them alone. Short design note if the title-bar route needs custom drawing.
+  - Done when: No window shows `?` alone on a row; both buttons sit next to the close button where possible; HelpButtonClipTest extended.
+  - Design (`docs/design/EDT-101.md`, approved 2026-11-18): option B (title bar for floating windows and dialogs; docked windows keep the buttons on their tools row, or over the content's top-right corner when they have no tools, never alone on a row) and a rebindable F1 for Help.
+  - Deps: EDT-88
+- [x] **EDT-117** `P1` Wire AST-47 background asset prefetch into Open Project and Open Scene
+  - Do: (NEEDS from AST-47) Open Project: after prepareProject in the background step, call engine.assetsManager.prefetch(SceneAssetCollector.collect(prepared.scenes.scenes, { serializer.assetPaths.readText(it) }), resolver = the prepared project's AssetPaths). Same for Open Scene after OpenSceneFileCommand.decode. Main-thread steps call uploadPrefetched(n) per frame until it returns 0; call discardPrefetched() when an open fails or is cancelled. Create Project prefetch waits for scene generation off main (QA-19 #3, #4).
+  - Done when: opening a project or scene decodes no textures or models on the main thread (fake-loader test); cancel and failure discard the prefetch; tests.
+  - Deps: AST-47
+- [x] **EDT-118** `P1` Script disk cache wiring and compiling indicator
+  - Do: (NEEDS from SCR-07) pass projectRoot = { serializer.assetPaths.projectRoot } to ScriptingSystem(...) in Engine.kt so the script cache under .skate/cache/scripts is used; show lbl.scripting.compiling in the status bar while ScriptingSystem.isCompiling is true.
+  - Done when: a second editor start reuses cached compiled scripts; the status bar shows the compiling label while scripts compile; tests.
+  - Deps: SCR-07
+- [x] **EDT-120** `P1` Post-processing project wiring and undoable render pass toggles
+  - Do: (NEEDS from REN-45) add Project.postProcess: PostProcessProfile; on project load set PostProcessConfig.shared.projectDefaults from it and write changes back with addDefaultsListener, marking the project dirty; GraphicsSettings.applyToEngine sets PostProcessConfig.shared.quality = postProcessQuality; GameMain sets the project defaults from the packed project; make SetRenderPassEnabledCommand an undoable Command and remove it from the execute-only list in UndoCoverageGuardTest; update step 4 of the Render Graph help article; review the REN-45 editor wiring (Post-Processing window, scene override inspector).
+  - Done when: post-processing edits in the Post-Processing window persist in the project, apply in an exported game, follow the quality preset, and render graph toggles undo/redo; tests; docs/testing/REN-45.md covers the whole feature in the Feature Showcase.
+  - Deps: REN-45
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1335,6 +1381,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-21** `P1` Feature Showcase audit and upkeep
   - Do: (human, Discord 2026-11-17): make sure the Feature Showcase covers every user-visible feature done so far (list missing areas, e.g. terrain, buoyancy, blend trees, OSM city, items), add the missing ones in small slices, and keep a checklist in `docs/samples.md` that rule 9 points to.
   - Done when: The showcase covers every done feature in the checklist; samples tests pass.
+- [x] **TLG-23** `P1` Feature Showcase and MainScene: round 38–39 demos and water audio control
+  - Do: (human, 2026-11-18): update the Feature Showcase and MainScene so every round 38–39 feature has a labeled demo there instead of requiring the human to build a scene themselves. Specifically:
+    1. **Water audio (AUD-15)** — once AUD-15 lands, the pool's `WaterComponent` will have audio fields; set them to their defaults in `nature()` so they are visible in Properties from day one. Do not add a separate `AudioComponent` for this.
+    2. **ECS-21 FirstPersonCamera demo** — add a labeled `[Camera] FirstPerson` entity with a `FirstPersonCameraComponent` in the showcase (not the default camera; a secondary one the user can select to test that inspector edits reach the Game Viewport on the next frame).
+    3. **REN-43 grey rock scatter / terrain with biomes** — the showcase's terrain area (or a new "Terrain" area if none exists) must have a small streamed terrain with at least one scatter rule using the engine's default rock material so the grey rocks are visible in Play and the editor.
+    4. **EDT-90 water and wind** — the Nature pool already has a `WaterComponent`; make sure the `EnvironmentComponent` on the scene has a non-zero wind value and the wind-cycle button cycles visibly.
+    5. **GPL-27 skater hat and glasses** — these belong in `MainScene` (skateboarding-specific). Confirm the default skater in `MainScene` equips a hat and glasses from `Assets/Items/` and they are visible at startup; update `PrefabsGenerator` if needed.
+    6. **ANI-19 clothing remap** — `MainScene`: add a second NPC skater (or use the existing one) with a skinned clothing mesh that is remapped by bone name so the tester can see it working.
+    7. **TLG-17 existing pool** — verify the pool, floating props, ball and log all appear on a fresh New Project (run `ProjectLifecycleEndToEndTest` or equivalent); fix any missing references.
+  - Done when: A fresh New Project opens `FeatureShowcase` and `MainScene`, presses Play, and every item above is present and working; `ProjectLifecycleEndToEndTest` passes or failures are pre-existing in `docs/bugs.md`; tests updated.
+  - Deps: TLG-17, ECS-21, REN-43, EDT-90, GPL-27, ANI-19, AUD-15
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -1402,6 +1459,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (human, 2026-11-25): list each engine feature and component and check it is configurable in the editor; for every existing component inspector, check each serialized field and setting is shown, editable (right widget, ranges, asset pickers, lists/maps/nested objects), tooltipped and translated. Write the gap list to `docs/design/QA-20.md` by domain (feature or field, where it is hardcoded, owner, proposed task); the lead adds the tasks to the backlog.
   - Done when: The report covers every component and engine system; each gap has an owner and a task ID; a guard test fails when a serialized component field has no inspector entry (with an explicit allowlist).
   - Deps: EDT-107, EDT-108
+- [x] **QA-22** `P1` BUG-023 again: NoiseFieldTest allocation check fails on CI
+  - Do: NoiseFieldTest.sampling_AllocatesNothingOnceWarm (NoiseFieldTest.kt:122) failed on CI for PR #75 (run 46180063573, Windows runner) and passed on the parallel run of the same commit; QA-18 had only mitigated it. Make the allocation check deterministic (measure per-thread allocated bytes of the sampling thread only, warm the JIT enough, or tolerate a bounded allocation) or move it to a non-blocking check, and update BUG-023 in docs/bugs.md.
+  - Done when: the test runs 50 times in a full suite run (or under -Dtest parallelism matching CI) without a failure, and BUG-023 is marked fixed.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 

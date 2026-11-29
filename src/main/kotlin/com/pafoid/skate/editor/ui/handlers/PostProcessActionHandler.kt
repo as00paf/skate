@@ -20,9 +20,7 @@ class PostProcessActionHandler(
         }
         eventSystem.subscribe<PostProcessAction.SetScene> { event ->
             val command = SetScenePostProcessCommand(event.scene, event.before, event.after)
-            if (command.isNoOp) return@subscribe
-            undoRedoManager.executeCommand(command)
-            event.scene.isDirty = true
+            if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
     }
 }

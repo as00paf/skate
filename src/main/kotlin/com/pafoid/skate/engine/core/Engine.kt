@@ -40,6 +40,8 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
+import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
+import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.System
@@ -223,6 +225,9 @@ class Engine {
                 PlayerMotionSystem(cameraManager, inputSampleSystem),
                 eventSystem,
             ),
+            // GPL-40c: on-foot movement of players without a behavior, then every character's MotionIntent applied.
+            LocomotionSystem(cameraManager, inputSampleSystem),
+            CharacterMotionSystem(),
             MountFollowSystem(),
             FollowCameraSystem(
                 CameraProbe { from, to, radius, exclude -> physicsSystem.sphereCast(from, to, radius, exclude.getComponent<RigidBody3D>()) },
@@ -247,6 +252,7 @@ class Engine {
                 logger, eventSystem,
                 ScriptServices(input = ReaderScriptInput(inputSystem.reader), random = random),
                 sceneManager = sceneManager,
+                projectRoot = { serializer.assetPaths.projectRoot },
             ),
         ) + uiSystems(inputSystem)
 

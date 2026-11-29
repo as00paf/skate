@@ -27,6 +27,8 @@ import imgui.ImGui
 class PostProcessWindow(
     private val engine: Engine,
     private val config: PostProcessConfig = PostProcessConfig.shared,
+    /** Without a project the values have nowhere to be saved (EDT-120 review): the window shows the empty state. */
+    private val hasProject: () -> Boolean = { true },
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
 
@@ -49,6 +51,14 @@ class PostProcessWindow(
 
     override fun imgui() {
         if (beginWindow(strings)) {
+            if (!hasProject()) {
+                finishProjectGesture()
+                sceneGesture.cancel()
+                header(strings)
+                EmptyState.noProject(strings, engine.eventSystem)
+                ImGui.end()
+                return
+            }
             header(strings) { scopeTabs() }
             ImGui.textDisabled(strings.getString("$POST_PROCESS_KEY.quality", strings.getString(qualityKey(config.quality))))
             when (scope) {

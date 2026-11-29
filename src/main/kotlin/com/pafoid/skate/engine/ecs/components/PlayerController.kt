@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.ecs.components
 import com.pafoid.skate.engine.assets.AssetFolder
 import com.pafoid.skate.engine.gameplay.CharacterBehavior
 import com.pafoid.skate.engine.gameplay.CharacterBehaviors
-import com.pafoid.skate.engine.gameplay.LocomotionBehavior
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.ik.FootIkConfig
 import com.pafoid.skate.engine.gameplay.ik.FootTarget
@@ -11,12 +10,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * Marks an object as player-driven. Holds no tuning: [behaviorId] selects a registered [CharacterBehavior]
- * and [configPath] points to its standalone config file.
+ * Marks an object as player-driven. Holds no tuning: on foot the player walks with its `LocomotionComponent`;
+ * [behaviorId] optionally selects a registered game [CharacterBehavior] (the skater, until GPL-40e) whose
+ * standalone config file is [configPath].
  */
 @Serializable
 class PlayerController(
-    var behaviorId: String = LocomotionBehavior.ID,
+    /** Registered game behavior; blank = none (on-foot locomotion only). */
+    var behaviorId: String = "",
     @AssetRef(AssetFolder.DATA) var configPath: String = "",
     /** What entering water does to this player (GPL-32): nothing, or bail then respawn. */
     var waterResponse: WaterResponse = WaterResponse.NONE,
@@ -35,11 +36,25 @@ class PlayerController(
     @Transient
     private var cached: CharacterBehavior? = null
 
-    val behavior: CharacterBehavior
-        get() = cached ?: CharacterBehaviors.create(behaviorId, configPath).also { cached = it }
+    @Transient
+    private var cachedId: String? = null
+
+    @Transient
+    private var cachedPath: String? = null
+
+    /** The game behavior selected by [behaviorId] (re-created when the id or config path changes), or null. */
+    val behavior: CharacterBehavior?
+        get() {
+            if (cachedId != behaviorId || cachedPath != configPath) {
+                cached = CharacterBehaviors.create(behaviorId, configPath)
+                cachedId = behaviorId
+                cachedPath = configPath
+            }
+            return cached
+        }
 
     /** Drops the cached behavior so the config file is re-read on next use (hot reload, editor edits). */
     fun reloadConfig() {
-        cached = null
+        cachedId = null
     }
 }

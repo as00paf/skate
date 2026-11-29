@@ -1,8 +1,8 @@
 id: GUI-19
 title: Prefetch streamed terrain behind the loading screen (REN-37 task 21)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-11-28
