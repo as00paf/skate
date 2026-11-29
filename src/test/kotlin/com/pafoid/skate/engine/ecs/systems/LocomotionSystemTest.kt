@@ -95,6 +95,23 @@ class LocomotionSystemTest {
     }
 
     @Test
+    fun Walker_AnimatesThroughItsAnimationComponent() {
+        // GPL-40f: LocomotionSystem only requests; CharacterAnimationSystem plays the clip (added when missing).
+        val (go, _) = character()
+        val animator = com.pafoid.skate.engine.ecs.components.Animator(
+            animations = listOf("idle", "walking").map { com.pafoid.skate.engine.assets.data.models.animations.Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList(),
+        )
+        go.addComponent(animator)
+        chain.init(scene)
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        repeat(60) { chain.update(dt) }
+
+        val animation = go.getComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()!!
+        assertEquals("WALK", animation.state)
+        assertEquals("walking", animator.currentAnimation?.name)
+    }
+
+    @Test
     fun Walker_JumpAppliesTheImpulseOnceAfterTheWindUp() {
         val (go, body) = character(locomotion = LocomotionComponent(takeOffTime = 0.1f, jumpImpulse = 123f))
         chain.init(scene)

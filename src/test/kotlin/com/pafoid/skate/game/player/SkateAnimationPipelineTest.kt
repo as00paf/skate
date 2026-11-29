@@ -15,7 +15,7 @@ import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.game.prefabs.Skater
 import org.joml.Vector2f
@@ -23,18 +23,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * GPL-06: gameplay inputs through the real [SkateCharacter], [CharacterAnimationDriver] and the bundled skater
- * controller (ANI-09) on a humanoid rig, the same chain PlayerMotionSystem runs each frame.
+ * GPL-06: gameplay inputs through the real [SkateCharacter], `CharacterAnimationDriver` and the bundled skater
+ * controller (ANI-09) on a humanoid rig, the same chain `SkateStateSystem` and `CharacterAnimationSystem` run each frame.
  */
 class SkateAnimationPipelineTest {
 
     private val dt = 1f / 60f
     private val cfg = SkateControllerConfig()
 
-    /** One rider: behavior, animator with the skater controller, and the last state the driver remembered. */
-    class Rider(val behavior: SkateCharacter, val animator: Animator) {
-        var state = ""
-    }
+    /** One rider: behavior, animator with the skater controller, and its animation component (last state, blends). */
+    class Rider(val behavior: SkateCharacter, val animator: Animator, val animation: CharacterAnimationComponent)
 
     companion object {
         fun animator(): Animator = Animator(
@@ -46,13 +44,14 @@ class SkateAnimationPipelineTest {
         }
     }
 
-    private fun rider(behavior: SkateCharacter = SkateCharacter.standalone(cfg).also { it.mounted = true }) = Rider(behavior, animator())
+    private fun rider(behavior: SkateCharacter = SkateCharacter.standalone(cfg).also { it.mounted = true }, config: SkateControllerConfig = cfg) =
+        Rider(behavior, animator(), CharacterAnimationComponent(config.blendTimes))
 
     /** Runs [frames] frames of [input]; returns the controller state it settles in. */
     private fun Rider.ride(input: CharacterInput, frames: Int = 30): String {
         repeat(frames) {
             val motion = behavior.update(input, dt)
-            state = CharacterAnimationDriver.drive(behavior, motion, state, animator)
+            behavior.animate(motion, animation, animator)
             animator.stateMachine!!.update(dt)
         }
         return animator.stateMachine!!.let { it.nextState ?: it.currentState }
@@ -98,7 +97,7 @@ class SkateAnimationPipelineTest {
     @Test
     fun SkateAnimation_ConfigBlendTimesReplaceTheControllerFades() {
         val slow = cfg.copy(blendTimes = cfg.blendTimes + ("push" to 1f))
-        val r = rider(SkateCharacter.standalone(slow).also { it.mounted = true })
+        val r = rider(SkateCharacter.standalone(slow).also { it.mounted = true }, slow)
         r.ride(on(0f))
 
         assertEquals(slow.blendTimes, r.animator.stateMachine!!.blendOverrides)
@@ -116,7 +115,7 @@ class SkateAnimationPipelineTest {
         assertEquals("walking", r.ride(CharacterInput(move = Vector2f(0f, 0.4f), horizontalSpeed = 1f)))
 
         behavior.mounted = true
-        r.state = "" // what a mount request does: the driver re-requests even if the state name is unchanged
+        r.animation.state = "" // what a mount request does: the driver re-requests even if the state name is unchanged
         assertEquals("ride_idle", r.ride(on(0f)))
     }
 

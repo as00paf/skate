@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
+import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.IkSetupSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
@@ -236,6 +237,8 @@ class Engine {
             PlayerMotionSystem(cameraManager, inputSampleSystem),
             // GPL-40c: on-foot movement of players without a behavior, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
+            // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
+            CharacterAnimationSystem(),
             CharacterMotionSystem(),
             // GPL-40d: riders step onto their mount, and a ridden mount is carried.
             MountSystem(),
