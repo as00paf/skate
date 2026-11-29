@@ -47,6 +47,10 @@ object ActionBindingsModel {
         is ActionBinding.GamepadAxis -> GamepadLayout.axisName(binding.axis) + if (binding.scale < 0f) " (-)" else ""
     }
 
+    /** Label of an action [category]: its `lbl.keybindings.category.<category>` translation, else the raw name. */
+    fun categoryLabel(category: String, translate: (String) -> String?): String =
+        translate("lbl.keybindings.category.${category.lowercase()}") ?: category
+
     /**
      * Label of [context]: its `lbl.keybindings.context.<id>` translation, else the project context's name (INP-11),
      * else the raw id.

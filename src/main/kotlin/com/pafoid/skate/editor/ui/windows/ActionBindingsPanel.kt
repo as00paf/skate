@@ -423,9 +423,7 @@ class ActionBindingsPanel(
 
     private fun contextLabel(context: InputContext) = ActionBindingsModel.contextLabel(context, ::translated, project())
 
-    private fun categoryLabel(category: String): String {
-        return translated("lbl.keybindings.category.${category.lowercase()}") ?: category
-    }
+    private fun categoryLabel(category: String): String = ActionBindingsModel.categoryLabel(category, ::translated)
 
     private companion object {
         const val MOUSE_POPUP = "##kb_mouse_popup"
