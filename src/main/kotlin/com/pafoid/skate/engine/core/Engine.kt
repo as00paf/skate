@@ -39,6 +39,8 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
+import com.pafoid.skate.engine.ecs.systems.RespawnSystem
+import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -221,13 +223,14 @@ class Engine {
             PhysicsFrameSystem(physicsSystem),
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
-            EngineWiring.connectWater(
-                PlayerMotionSystem(cameraManager, inputSampleSystem),
-                eventSystem,
-            ),
+            // GPL-40d: water bails and respawns, before the players move.
+            EngineWiring.connectWater(RespawnSystem(), eventSystem),
+            PlayerMotionSystem(cameraManager, inputSampleSystem),
             // GPL-40c: on-foot movement of players without a behavior, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
             CharacterMotionSystem(),
+            // GPL-40d: riders step onto their mount, and a ridden mount is carried.
+            MountSystem(),
             MountFollowSystem(),
             FollowCameraSystem(
                 CameraProbe { from, to, radius, exclude -> physicsSystem.sphereCast(from, to, radius, exclude.getComponent<RigidBody3D>()) },

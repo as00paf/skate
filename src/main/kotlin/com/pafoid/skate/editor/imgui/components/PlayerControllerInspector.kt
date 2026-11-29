@@ -29,7 +29,8 @@ private val presetPaths = WeakHashMap<LocomotionComponent, String>()
 /**
  * PlayerController inspector (GPL-34, GPL-40c): the behavior as a dropdown of the registered game behaviors (none =
  * the player walks with its LocomotionComponent), then the generic rows (config path as an asset reference, water
- * response). Edits go through the shared edit tracker, so each change is one undo step.
+ * response, respawn delay), and the time left before a pending respawn (GPL-40d). Edits go
+ * through the shared edit tracker, so each change is one undo step.
  */
 fun PlayerController.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -44,6 +45,9 @@ fun PlayerController.imgui(engine: Engine) {
         }
     }
     reflectedImgui(engine, skip = setOf("behaviorId"))
+    if (!respawnIn.isNaN()) {
+        inspectorRow(strings, "player.respawnIn", "$PLAYER.respawnIn") { ImGui.textDisabled("%.2f s".format(respawnIn)) }
+    }
 }
 
 /**

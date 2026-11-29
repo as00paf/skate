@@ -19,7 +19,7 @@ behind the target.
 | Group | Fields | Behaviour |
 |-------|--------|-----------|
 | Follow | `distance`, `pivotHeight`, `followSharpness` | Looks at a pivot `pivotHeight` above the target's origin from `distance` behind it; the pivot trails the target (higher sharpness = tighter). |
-| Player presets | `usePlayerPresets`, `presetSharpness` | When the target's behaviour is `Mountable`, its `cameraPreset` (walk 4 m / 1.4 m, ride 6 m / 1.0 m from `SkateControllerConfig.mount`) replaces `distance` and `pivotHeight`, blended smoothly. |
+| Player presets | `usePlayerPresets`, `presetSharpness` | When the target has a `MountRiderComponent` with Camera Framing on, its walk or ride framing (the Skater: walk 4 m / 1.4 m, ride 6 m / 1.0 m) replaces `distance` and `pivotHeight`, blended smoothly. |
 | Orbit | `pitch`, `minPitch`, `maxPitch`, `orbitSensitivity` | The target's look input (`InputStateComponent.cameraLook`: right stick, or the mouse when captured) turns the camera around the pivot. Pitch is in degrees, + looks down. |
 | Auto align | `autoAlign`, `autoAlignDelay`, `autoAlignSharpness`, `autoAlignMinSpeed` | After `autoAlignDelay` seconds without look input, while the target moves faster than `autoAlignMinSpeed`, the camera swings back behind it and returns to `pitch`. |
 | Spring arm | `collision`, `probeRadius`, `minDistance`, `returnSharpness` | A sphere of `probeRadius` is swept from the pivot to the camera (`PhysicsSystem.sphereCast`, ignoring the target's own body and triggers). The arm shortens at once to stop in front of the hit, never below `minDistance`, and eases back out at `returnSharpness` when clear. |

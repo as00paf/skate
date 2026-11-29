@@ -104,6 +104,7 @@ abstract class Component {
                 is JointComponent -> JOINT
                 is LocomotionComponent -> ComponentType.LOCOMOTION
                 is MotionIntent -> ComponentType.MOTION_INTENT
+                is MountRiderComponent -> ComponentType.MOUNT_RIDER
                 is MeshCollider3D -> ComponentType.MESH_COLLIDER
                 is PointLightComponent -> POINT_LIGHT
                 is NonPickable -> NON_PICKABLE

@@ -1,15 +1,11 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.CameraComponent
-import com.pafoid.skate.engine.ecs.systems.CameraManager
-import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
+import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
-import io.mockk.every
-import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -45,15 +41,14 @@ class EngineWiringTest {
     }
 
     @Test
-    fun Water_ConnectedPlayerMotionHearsWaterEntered() {
+    fun Water_ConnectedRespawnSystemHearsWaterEntered() {
         val events = EventSystem()
-        val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
-        val motion = spyk(PlayerMotionSystem(cameras))
+        val respawns = spyk(RespawnSystem())
 
-        EngineWiring.connectWater(motion, events)
+        EngineWiring.connectWater(respawns, events)
         val event = WaterEntered(GameObject("Pool"), GameObject("Player"))
         events.publish(event)
 
-        verify(exactly = 1) { motion.onWaterEntered(event) }
+        verify(exactly = 1) { respawns.onWaterEntered(event) }
     }
 }

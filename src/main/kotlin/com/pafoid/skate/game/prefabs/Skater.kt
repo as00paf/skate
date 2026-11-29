@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.game.player.SkateControllerConfig
+import com.pafoid.skate.game.player.mountRider
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -72,10 +73,11 @@ class Skater(
             )
         )
         addComponent(InputStateComponent())
-        // On-foot tuning lives in the components (GPL-40c); the character config is only the preset they start from.
-        val onFoot = CharacterConfigs.load(CONFIG_PATH) { SkateControllerConfig() }.onFoot
-        addComponent(GroundStateComponent.of(onFoot.ground))
-        addComponent(LocomotionComponent.of(onFoot))
+        // On-foot and mount tuning live in the components (GPL-40c, d); the character config is only the preset they start from.
+        val config = CharacterConfigs.load(CONFIG_PATH) { SkateControllerConfig() }
+        addComponent(GroundStateComponent.of(config.onFoot.ground))
+        addComponent(LocomotionComponent.of(config.onFoot))
+        addComponent(config.mountRider())
         addComponent(playerController)
         addComponent(InventoryComponent())
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.

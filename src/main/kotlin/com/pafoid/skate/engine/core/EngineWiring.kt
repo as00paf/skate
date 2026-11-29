@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.core
 
-import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
+import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
@@ -17,7 +17,7 @@ object EngineWiring {
         options.register(FrameRateOption.option(FrameLimiter(), projectFps = 0))
     }
 
-    /** Water reactions (PHY-16 `WaterEntered`) for every game: the player's water response (GPL-32). */
-    fun connectWater(playerMotion: PlayerMotionSystem, eventSystem: EventSystem): PlayerMotionSystem =
-        playerMotion.also { it.listenTo(eventSystem) }
+    /** Water reactions (PHY-16 `WaterEntered`) for every game: the player's water response (GPL-32, GPL-40d). */
+    fun connectWater(respawns: RespawnSystem, eventSystem: EventSystem): RespawnSystem =
+        respawns.also { it.listenTo(eventSystem) }
 }

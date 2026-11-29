@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.gameplay.ActionPresets
-import com.pafoid.skate.engine.gameplay.CameraPreset
 import com.pafoid.skate.game.input.SkateActions
 import com.pafoid.skate.game.input.SkateInputContext
 import com.pafoid.skate.engine.core.Engine
@@ -41,7 +40,8 @@ import com.pafoid.skate.engine.gameplay.WalksWithLocomotion
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
-import com.pafoid.skate.engine.gameplay.Mountable
+import com.pafoid.skate.engine.gameplay.RidesMount
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.StateMachine
 import org.joml.Vector3f
 import kotlin.math.PI
@@ -109,10 +109,21 @@ class SkateContext(var config: SkateControllerConfig) {
  */
 class SkateBehavior(
     val config: SkateControllerConfig,
-) : CharacterBehavior, Mountable, WalksWithLocomotion {
+) : CharacterBehavior, RidesMount, WalksWithLocomotion {
 
     /** On-foot tuning and state; a standalone copy of [SkateControllerConfig.onFoot] until a component is bound. */
     override var locomotion: LocomotionComponent = LocomotionComponent.of(config.onFoot)
+
+    /**
+     * Mount tuning and the mounted state (GPL-40d); a standalone copy of [SkateControllerConfig.mount] until the
+     * entity's `MountRiderComponent` is bound. Binding one that is mounted puts the board in IDLE.
+     */
+    override var rider: MountRiderComponent = config.mountRider()
+        set(value) {
+            val was = mounted
+            field = value
+            if (value.mounted && !was) machine.force(SkateState.IDLE, context)
+        }
     private val onFoot = LocomotionStep()
 
     private val context = SkateContext(config)
@@ -152,17 +163,19 @@ class SkateBehavior(
             (context.manualAngle / config.manual.bailAngleDeg).coerceIn(-1f, 1f)
         } else null
 
-    /** Board rotation of the trick in progress, in the board's frame ([Mountable.mountSpin]). */
-    override val mountSpin: Quaternionf?
+    /** Board rotation of the trick in progress, in the board's frame (copied to [MountRiderComponent.mountSpin]). */
+    val mountSpin: Quaternionf?
         get() = trick?.let { t ->
             val duration = config.tricks.duration(t)
             TrickSpin.of(t, if (duration > 0f) context.trickTime / duration else 1f)
         }
 
-    override var mounted: Boolean = config.startMounted
+    /** On the board: the rider component's state. */
+    var mounted: Boolean
+        get() = rider.mounted
         set(value) {
-            if (field == value) return
-            field = value
+            if (rider.mounted == value) return
+            rider.mounted = value
             if (value) machine.force(SkateState.IDLE, context)
         }
 
@@ -171,11 +184,6 @@ class SkateBehavior(
 
     override val state: String get() = if (mounted) machine.current.name else locomotion.state.name
 
-    override val mountTargetName: String get() = config.mount.targetName
-    override val cameraPreset: CameraPreset
-        get() = (if (mounted) config.mount.rideCamera else config.mount.walkCamera).let { CameraPreset(it.distance, it.height) }
-    override val mountOffset = Vector3f(config.mount.stanceOffsetX, config.mount.offsetY, config.mount.stanceOffsetZ)
-    override val rideHeight: Float get() = config.mount.rideHeight
 
     override val animationBlendTimes: Map<String, Float> get() = config.blendTimes
 
@@ -220,11 +228,12 @@ class SkateBehavior(
         spinning = false
         combo.reset()
         if (mounted) machine.force(SkateState.IDLE, context)
+        rider.mountSpin = null
         onFoot.respawn(locomotion)
     }
 
     override fun update(input: CharacterInput, dt: Float): CharacterMotion {
-        val request = MountMath.toggle(mounted, input.mountPressed, input.mountDistance, config.mount.range)
+        val request = MountMath.toggle(mounted, input.mountPressed, input.mountDistance, rider.range)
         when (request) {
             MountRequest.MOUNT -> mounted = true
             MountRequest.DISMOUNT -> mounted = false
@@ -237,7 +246,7 @@ class SkateBehavior(
         val tricks = trickInput.update(input.actions, input.move, scheme, dt)
         context.spinWithTrick = scheme.style == TrickStyle.FLICK_IT
         val intent = SkateIntent.read(input, config.input, if (mounted) tricks else SkateTrickInput.Frame())
-        return step(input, intent, dt).copy(mount = request)
+        return step(input, intent, dt).copy(mount = request).also { rider.mountSpin = mountSpin }
     }
 
     private fun step(input: CharacterInput, intent: SkateIntent, dt: Float): CharacterMotion {
