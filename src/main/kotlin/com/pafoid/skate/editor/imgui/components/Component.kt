@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Component.Companion.getCachedFields
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
@@ -75,6 +76,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is CharacterAnimationComponent -> this.imgui(engine)
         is MountRiderComponent -> this.imgui(engine)
         is SkateStateComponent -> this.imgui(engine)
+        is InputStateComponent -> this.imgui(engine)
 
         else -> if (this.isUiComponent()) this.uiImgui(engine) else reflectedImgui(engine)
     }
@@ -89,6 +91,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     EnvironmentComponent::class.java, PostProcessComponent::class.java,
     PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java,
     MountRiderComponent::class.java, SkateStateComponent::class.java,
+    InputStateComponent::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (EDT-107 guard: it must draw every saved field). */

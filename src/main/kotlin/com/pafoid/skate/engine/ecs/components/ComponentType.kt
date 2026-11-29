@@ -62,6 +62,13 @@ enum class ComponentType {
     VEHICLE,
     WATER;
 
+    /** False for code-only components (INP-14, EDT-106 Q2): the systems own them, so the editor never offers them in Add Component. */
+    val addable: Boolean get() = this !in CODE_ONLY
+
+    companion object {
+        val CODE_ONLY: Set<ComponentType> = setOf(INPUT_STATE)
+    }
+
     fun instantiate(): Component? {
         return when (this) {
             ANIMATOR -> Animator()

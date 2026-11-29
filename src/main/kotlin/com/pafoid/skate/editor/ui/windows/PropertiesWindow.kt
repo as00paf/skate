@@ -235,7 +235,7 @@ class PropertiesWindow(
 
     private fun contextualMenu(go: GameObject) {
         if (ImGui.beginPopup("add_component_popup")) {
-            ComponentType.entries.forEach { type ->
+            ComponentType.entries.filter { it.addable }.forEach { type ->
                 if (searchString.get().isEmpty() || type.toString().contains(searchString.get(), ignoreCase = true)) {
                     if (go.getComponent(type) == null) {
                         if (ImGui.menuItem(type.toString())) {
