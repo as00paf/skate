@@ -26,7 +26,7 @@ class MountTest {
 
     @Test
     fun Mount_TogglePressedInRangeMountsThenDismounts() {
-        val b = SkateBehavior(SkateControllerConfig())
+        val b = SkateCharacter.standalone(SkateControllerConfig())
         assertFalse(b.mounted)
 
         val up = b.update(press(0.5f), 0.016f)
@@ -41,7 +41,7 @@ class MountTest {
 
     @Test
     fun Mount_OutOfRangeOrNoBoardIsRejected() {
-        val b = SkateBehavior(SkateControllerConfig())
+        val b = SkateCharacter.standalone(SkateControllerConfig())
         assertEquals(MountRequest.NONE, b.update(press(range + 1f), 0.016f).mount)
         assertEquals(MountRequest.NONE, b.update(press(Float.NaN), 0.016f).mount)
         assertFalse(b.mounted)
@@ -49,7 +49,7 @@ class MountTest {
 
     @Test
     fun Mount_NoPressNoChangeAndDismountIgnoresDistance() {
-        val b = SkateBehavior(SkateControllerConfig())
+        val b = SkateCharacter.standalone(SkateControllerConfig())
         assertEquals(MountRequest.NONE, b.update(CharacterInput(mountDistance = 0.1f), 0.016f).mount)
         b.mounted = true
         assertEquals(MountRequest.DISMOUNT, b.update(press(Float.NaN), 0.016f).mount)
@@ -57,7 +57,7 @@ class MountTest {
 
     @Test
     fun Mount_DismountedStillWalksWithStick() {
-        val b = SkateBehavior(SkateControllerConfig())
+        val b = SkateCharacter.standalone(SkateControllerConfig())
         val motion = b.update(CharacterInput(move = Vector2f(0f, 1f)), 0.016f)
         assertTrue(motion.horizontalVelocity != null)
     }
@@ -72,7 +72,7 @@ class MountTest {
 
     @Test
     fun Mount_SwitchesLocomotionAndCameraBothWays() {
-        val b = SkateBehavior(SkateControllerConfig())
+        val b = SkateCharacter.standalone(SkateControllerConfig())
         val walk = b.rider.cameraPreset!!
         assertEquals(SkateControllerConfig().mount.walkCamera.distance, walk.distance)
 
@@ -105,6 +105,6 @@ class MountTest {
         assertTrue(MountMath.hoverVelocity(false, 0f, h) == null)
         // Board centre (half its 0.1 m thickness) is under the feet, so its top is the deck the feet stand on.
         assertEquals(-h / 2, mount.offsetY, 1e-6f)
-        assertEquals(h, SkateBehavior(SkateControllerConfig()).rider.rideHeight, 0f)
+        assertEquals(h, SkateCharacter.standalone(SkateControllerConfig()).rider.rideHeight, 0f)
     }
 }

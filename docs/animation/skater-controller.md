@@ -4,7 +4,7 @@
 
 ## How gameplay drives it
 
-`SkateBehavior` reports a state per frame, and `engine:Data/skater.character.json` (`animations` and `onFoot.animations`) maps each state to a name. `PlayerMotionSystem` passes that name to `Animator.play(name)`. While a controller is active, `play` doesn't play a clip: it sets the bool parameter `name` to true and the previous one to false. Each state has an any-state transition that fires when its bool is true. Gameplay decides *which* state, and the controller decides *how* to blend to it.
+`SkateStateSystem` reports a state per frame (GPL-40e). The skater's `SkateStateComponent.animations` (riding) and `LocomotionComponent.animations` (on foot) map each state to a name; both start from `engine:Data/skater.character.json` and are edited in the inspector. The system passes that name to `Animator.play(name)`. While a controller is active, `play` doesn't play a clip: it sets the bool parameter `name` to true and the previous one to false. Each state has an any-state transition that fires when its bool is true. Gameplay decides *which* state, and the controller decides *how* to blend to it.
 
 | Gameplay state | Request / controller state | Motion |
 |---|---|---|
@@ -19,13 +19,13 @@
 
 ### Gameplay side (GPL-06)
 
-`PlayerMotionSystem` hands each frame's motion to `CharacterAnimationDriver`. The driver sends the request when the
+`SkateStateSystem` hands each frame's motion to `CharacterAnimationDriver`. The driver sends the request when the
 state changes, or on every mount and dismount. Every frame it also does two things:
 
-- **Blend times:** `blendTimes` in `skater.character.json` is a map from controller state (including `land`) to fade
+- **Blend times:** `SkateStateComponent.blendTimes` (from `blendTimes` in `skater.character.json`) is a map from controller state (including `land`) to fade
   seconds. It replaces the controller's transition durations through `AnimationStateMachine.blendOverrides`. States
   not listed keep the JSON durations.
-- **Parameters:** `SkateBehavior.writeAnimationParameters` writes float parameters for blend trees and conditions:
+- **Parameters:** `SkateCharacter.writeAnimationParameters` writes float parameters for blend trees and conditions:
   `speed`, `verticalSpeed`, `airTime`, `landImpact` (fall speed of the last landing, m/s), `manualBalance` (-1..1
   toward a bail) and `turn` (steering, -1..1).
 
@@ -37,7 +37,7 @@ What decides each state:
 | RIDE | rolling at or above `ride.idleSpeed` without pushing |
 | AIR (`ollie`) | jump on the ground (`air.ollieImpulse`), or rolling off an edge for longer than `air.coyoteTime` |
 | `land` | the controller's own state, after touching down from AIR |
-| GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `PlayerController.groundTag` with a short sphere sweep, so thin rails count. |
+| GRIND | `GRINDABLE`-tagged surface underfoot at `grind.minEntrySpeed` or faster, from RIDE or from AIR while falling. The ground probe reports the tag in `GroundStateComponent.groundTag` with a short sphere sweep, so thin rails count. |
 | MANUAL | crouch held (Left Ctrl / LB) while riding at `manual.minSpeed` or faster |
 | BAIL | landing at `air.bailImpactSpeed` or faster, landing more than `air.landingToleranceDeg` sideways, losing the manual balance, or grinding too slowly |
 
