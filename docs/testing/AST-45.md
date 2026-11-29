@@ -10,6 +10,6 @@ Uses the Feature Showcase's `[Materials] Textured` cube (the asphalt texture), i
    right away, without reopening the scene. `asphalt.png.meta` now has `texture.filter: POINT` and `texture.mipmaps: false`.
 4. Press Play: the cube stays blocky. Stop.
 5. File > Export, run the exported game, fly to the Materials area: the cube is blocky there too.
-6. Set Filtering back to *Linear*, tick Mipmaps, Apply: the asphalt is smooth again.
-7. sRGB colour and Compression are saved in the `.meta` file, but the renderer does not use them yet. The panel says
-   so under each of them.
+6. Ctrl+Z: the asphalt is smooth again and the Command History shows "Texture Import Settings"; Ctrl+Y makes it blocky again.
+7. sRGB colour and Compression are saved in the `.meta` file, but the renderer does not use them until REN-56; one note under
+   the rows says so.

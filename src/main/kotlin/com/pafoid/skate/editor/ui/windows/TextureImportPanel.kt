@@ -1,12 +1,14 @@
 package com.pafoid.skate.editor.ui.windows
 
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.project.SaveTextureImportSettingsCommand
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.TextureCompression
 import com.pafoid.skate.engine.assets.TextureFilter
 import com.pafoid.skate.engine.assets.TextureImportSettings
@@ -46,35 +48,16 @@ class TextureSettingsDraft {
     }
 }
 
-/** Writes [value] into [texture]'s sidecar (created with a GUID when missing). False when no project is open. */
-fun saveTextureImportSettings(registry: AssetRegistry?, texture: File, value: TextureImportSettings): Boolean {
-    if (registry == null) return false
-    val meta = AssetMeta.read(texture) ?: run {
-        registry.register(texture)
-        AssetMeta.read(texture)
-    } ?: return false
-    AssetMeta.write(texture, value.applyTo(meta))
-    return true
-}
-
-/**
- * What Apply does: [saveTextureImportSettings], then [reimport] (`AssetsManager.reimportTexture`) so a texture already
- * on screen picks the settings up at once.
- */
-fun applyTextureImportSettings(registry: AssetRegistry?, reimport: (File) -> Boolean, texture: File, value: TextureImportSettings): Boolean {
-    if (!saveTextureImportSettings(registry, texture, value)) return false
-    reimport(texture)
-    return true
-}
-
 /**
  * The Properties window section for a selected texture file (AST-45, from the EDT-106 audit): sRGB, filtering,
- * mipmaps, wrap and compression, saved in the sidecar with Apply. [save] writes them and reloads the texture where it
- * is loaded, so the viewport shows the change at once; exported games read the packed sidecar.
+ * mipmaps, wrap and compression. Apply runs the undoable command [newCommand] makes (a
+ * [SaveTextureImportSettingsCommand]) through [execute], which writes the sidecar and reloads the texture where it is
+ * loaded, so the viewport shows the change at once; exported games read the packed sidecar.
  */
 class TextureImportPanel(
     private val strings: StringManager,
-    private val save: (File, TextureImportSettings) -> Boolean,
+    private val execute: (Command) -> Unit,
+    private val newCommand: (File, TextureImportSettings) -> Command,
 ) : FileInspector {
     private val draft = TextureSettingsDraft()
     private var cachedFor: Pair<File, Long>? = null
@@ -89,13 +72,13 @@ class TextureImportPanel(
         ImGui.spacing()
 
         var v = draft.value
-        if (MImGui.checkbox(s("lbl.texture_import.srgb"), v.srgb, "##texture_srgb")) v = v.copy(srgb = !v.srgb)
-        MImGui.textDisabled(s("lbl.texture_import.not_applied_yet"))
+        if (checkRow("lbl.texture_import.srgb", v.srgb)) v = v.copy(srgb = !v.srgb)
         v = enumRow("lbl.texture_import.filter", TextureFilter.entries, v.filter) { v.copy(filter = it) } ?: v
-        if (MImGui.checkbox(s("lbl.texture_import.mipmaps"), v.mipmaps, "##texture_mipmaps")) v = v.copy(mipmaps = !v.mipmaps)
+        if (checkRow("lbl.texture_import.mipmaps", v.mipmaps)) v = v.copy(mipmaps = !v.mipmaps)
         v = enumRow("lbl.texture_import.wrap", TextureWrap.entries, v.wrap) { v.copy(wrap = it) } ?: v
         v = enumRow("lbl.texture_import.compression", TextureCompression.entries, v.compression) { v.copy(compression = it) } ?: v
-        MImGui.textDisabled(s("lbl.texture_import.not_applied_yet"))
+        // One note naming the two rows that only save for now (REN-56 adds their pixel formats).
+        MImGui.textDisabled("${Icons.INFO} ${s("lbl.texture_import.saved_only")}")
         draft.value = v
 
         ImGui.spacing()
@@ -106,9 +89,11 @@ class TextureImportPanel(
         ImGui.endDisabled()
     }
 
-    /** Saves the draft; public for the outcome test (the Apply button calls it). */
+    /** Runs the save command for the draft; public for the outcome test (the Apply button calls it). */
     fun apply(file: File): Boolean {
-        if (!save(file, draft.value)) return false
+        val command = newCommand(file, draft.value)
+        execute(command)
+        if ((command as? ExecutionTrackedCommand)?.wasSuccessful() == false) return false
         draft.applied()
         cachedFor = null
         return true
@@ -125,6 +110,13 @@ class TextureImportPanel(
             cachedSettings = TextureImportSettings.read(file)
         }
         return cachedSettings
+    }
+
+    /** A checkbox row with its help tooltip; true when clicked. */
+    private fun checkRow(key: String, value: Boolean): Boolean {
+        var clicked = false
+        MImGui.propertyRow(s(key), s("$key.desc")) { clicked = ImGui.checkbox("##$key", value) }
+        return clicked
     }
 
     private fun <E : Enum<E>> enumRow(key: String, values: List<E>, current: E, change: (E) -> TextureImportSettings): TextureImportSettings? {
