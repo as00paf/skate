@@ -41,6 +41,10 @@ class FootIkComponent(
     @Range(min = 0.0, max = 1.0) var hipDrop: Float = 1f,
     /** Seconds over which foot offsets and the pelvis follow the ground (0: at once). */
     @Range(min = 0.0) var smoothing: Float = 0.08f,
+    /** How much each foot rolls to the ground's slope, 0 (flat) to 1 (on the surface). */
+    @Range(min = 0.0, max = 1.0) var footRoll: Float = 1f,
+    /** Largest roll away from the animated foot orientation (degrees). */
+    @Range(min = 0.0, max = 90.0) var maxRollDegrees: Float = 35f,
     /** Draws the probes, ground hits, targets and the solved legs in the game view. */
     var debugDraw: Boolean = false,
 ) : Component() {
@@ -70,7 +74,7 @@ class FootIkComponent(
     var frozen: Boolean = false
 
     override fun reset() {
-        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false }
+        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f) }
         appliedWeight = 0f
         pelvisOffset = 0f
         speed = 0f

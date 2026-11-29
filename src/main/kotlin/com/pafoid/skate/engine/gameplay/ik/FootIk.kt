@@ -56,6 +56,12 @@ class FootIkLeg {
     /** False when no usable ground was found under the foot (none, or farther than `maxReach`). */
     var valid = false
 
+    /** Ground normal under the foot (world); meaningful only when [valid]. */
+    val targetNormal = Vector3f(0f, 1f, 0f)
+
+    /** Surface normal the foot rolls to, smoothed (world). */
+    val normal = Vector3f(0f, 1f, 0f)
+
     /** Ground height under the foot minus the character's floor; the target the [offset] eases toward. */
     var targetOffset = 0f
 
@@ -95,6 +101,7 @@ object FootPlacement {
         leg.valid = offset != null && abs(offset) <= maxReach
         if (leg.valid) {
             leg.hit.set(hit!!.point)
+            leg.targetNormal.set(hit.normal).also { if (it.lengthSquared() < 1e-6f) it.set(0f, 1f, 0f) else it.normalize() }
             leg.targetOffset = offset!!
         }
         return leg.valid
@@ -122,6 +129,14 @@ object FootPlacement {
     fun smooth(current: Float, target: Float, dt: Float, seconds: Float): Float {
         if (seconds <= 0f) return target
         return current + (target - current) * (1f - exp(-dt / seconds))
+    }
+
+    /** Eases the unit vector [current] toward [target] with time constant [seconds] (0: snap); stays unit length. */
+    fun smoothNormal(current: Vector3f, target: Vector3f, dt: Float, seconds: Float): Vector3f {
+        if (seconds <= 0f) return current.set(target)
+        val k = 1f - exp(-dt / seconds)
+        current.lerp(target, k)
+        return if (current.lengthSquared() < 1e-6f) current.set(target) else current.normalize()
     }
 
     /**
