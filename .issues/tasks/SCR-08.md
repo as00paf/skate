@@ -1,6 +1,6 @@
 id: SCR-08
 title: Script parameters in the inspector
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: EDT-107

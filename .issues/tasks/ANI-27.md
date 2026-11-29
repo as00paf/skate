@@ -1,6 +1,6 @@
 id: ANI-27
 title: Animation Editor: Mirror as a toggle, steady frame indicator
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-15

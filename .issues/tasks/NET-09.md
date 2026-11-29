@@ -1,6 +1,6 @@
 id: NET-09
 title: Network components inspector
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: ECS-29
