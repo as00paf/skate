@@ -46,6 +46,8 @@ import com.pafoid.skate.editor.events.ProjectEvent.SaveRequested
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.loading.LoadingOperation
 import com.pafoid.skate.editor.loading.LoadingRunner
+import com.pafoid.skate.editor.loading.ScenePrefetch
+import com.pafoid.skate.editor.loading.uploadPrefetched
 import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.systems.EditorSettingsManager
@@ -80,6 +82,8 @@ class ProjectActionHandler(
     private val eventSystem = engine.eventSystem
     private val random by lazy { engine.random }
     private val logger = engine.logger
+    /** Decodes the opening project's scene assets off the main thread (EDT-117). */
+    private val prefetch = ScenePrefetch({ engine.assetsManager })
 
     /** Runs [close] now, or once the unsaved-assets prompt allows it (EDT-82). */
     private fun guarded(close: () -> Unit) {
@@ -316,6 +320,14 @@ class ProjectActionHandler(
         var opened = false
         val operation = LoadingOperation.Builder("loading.open_project.title", file.nameWithoutExtension)
             .background("loading.step.read_project", weight = 2f) { prepared = projectManager.prepareProject(file) }
+            .background("loading.step.decode_assets", weight = 2f) {
+                // EDT-117: textures and models decode here, so opening the scenes below only finds them uploaded.
+                prepared?.let { ready ->
+                    runCatching { prefetch.decode(ready.scenes.scenes, ready.paths) }
+                        .onFailure { logger.logEditor("Could not prefetch the scene assets: ${it.message}", LogLevel.WARN) }
+                }
+            }
+            .uploadPrefetched(prefetch)
             .main("loading.step.open_scenes") {
                 // Without a prepared project the command reads the file again and reports why it failed.
                 val open = command(prepared)
@@ -323,7 +335,11 @@ class ProjectActionHandler(
                 opened = open.wasSuccessful()
             }
             .build()
-        val started = loading.run(operation, onDone = { onResult(opened) }, onFailed = { error ->
+        val started = loading.run(operation, onDone = {
+            prefetch.discard()
+            onResult(opened)
+        }, onFailed = { error ->
+            prefetch.discard()
             logger.logEditor("Opening ${file.path} failed: ${error.message}", LogLevel.ERROR)
             onResult(false)
         })

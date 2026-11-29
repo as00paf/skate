@@ -14,6 +14,8 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -318,6 +320,14 @@ class FeatureShowcaseTest {
     }
 
     private fun named(name: String) = scene.children.single { it.name == name }
+
+    @Test
+    fun `nature pool sets its own water sounds so they show in the inspector (AUD-15)`() {
+        val water = named(FeatureShowcase.POOL).getComponent<WaterComponent>()!!
+        assertEquals(WaterAudio.DEFAULT_AMBIENCE, water.ambienceClip)
+        assertEquals(WaterAudioConfig().ambienceVolume, water.ambienceVolume)
+        assertEquals(WaterAudio.DEFAULT_SPLASHES, water.splashClips)
+    }
 
     @Test
     fun `nature pool is a 10 x 6 x 1,5 m pool of wind-driven pool water inside its walls (TLG-17)`() {

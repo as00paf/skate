@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.settings
 
 import com.pafoid.skate.engine.render.MsaaSettings
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.texture.TextureQualityLevel
@@ -14,12 +16,23 @@ class GraphicsSettingsApplyTest {
     private val initialMsaa = MsaaSettings.samples
     private val initialShadow = ShadowSettings.quality
     private val initialTexture = TextureQualitySettings.level
+    private val initialPostQuality = PostProcessConfig.shared.quality
 
     @AfterEach
     fun restore() {
         MsaaSettings.samples = initialMsaa
         ShadowSettings.quality = initialShadow
         TextureQualitySettings.level = initialTexture
+        PostProcessConfig.shared.quality = initialPostQuality
+    }
+
+    @Test
+    fun `applyToEngine sets the post-processing quality cap`() {
+        // EDT-120: the viewport's post-processing follows the quality preset.
+        GraphicsSettings(quality = GraphicsQuality.LOW).applyToEngine()
+        assertEquals(PostProcessQuality.LOW, PostProcessConfig.shared.quality)
+        GraphicsSettings(quality = GraphicsQuality.ULTRA).applyToEngine()
+        assertEquals(PostProcessQuality.ULTRA, PostProcessConfig.shared.quality)
     }
 
     @Test

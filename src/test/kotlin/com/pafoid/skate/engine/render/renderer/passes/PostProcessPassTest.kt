@@ -4,6 +4,10 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.render.post.PostProcessParam
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -16,6 +20,7 @@ class PostProcessPassTest {
 
     private fun createPostProcessPass(
         settings: PostProcessSettings = PostProcessSettings(),
+        config: PostProcessConfig = PostProcessConfig(),
     ): PostProcessPass {
         val frameBuffer = mockk<FrameBuffer>(relaxed = true)
         val bloomShader = mockk<Shader>()
@@ -34,6 +39,7 @@ class PostProcessPassTest {
             ssaoShader = ssaoShader,
             vaoLoader = vaoLoader,
             settings = settings,
+            config = config,
         )
     }
 
@@ -99,26 +105,56 @@ class PostProcessPassTest {
     }
 
     @Test
-    @DisplayName("should toggle individual effects through the pass")
-    fun shouldToggleIndividualEffectsThroughThePass() {
-        val pass = createPostProcessPass()
+    @DisplayName("should toggle individual effects through the stages, in the saved project defaults")
+    fun shouldToggleIndividualEffectsThroughTheStages() {
+        val config = PostProcessConfig()
+        val pass = createPostProcessPass(config = config)
+        val ssao = PostEffect.DEFAULT_PIPELINE.indexOf(PostEffect.SSAO)
 
-        assertTrue(pass.isEffectEnabled(PostEffect.BLOOM))
-        assertFalse(pass.isEffectEnabled(PostEffect.SSAO))
+        assertFalse(pass.isStageEnabled(ssao))
+        pass.setStageEnabled(ssao, true)
+        assertTrue(config.projectDefaults.ssaoEnabled)
+        assertTrue(pass.isStageEnabled(ssao))
+        pass.setStageEnabled(ssao, false)
+        assertFalse(config.projectDefaults.ssaoEnabled)
+    }
 
-        assertTrue(pass.toggleEffect(PostEffect.SSAO))
-        assertTrue(pass.isEffectEnabled(PostEffect.SSAO))
-        assertFalse(pass.toggleEffect(PostEffect.SSAO))
-        assertFalse(pass.isEffectEnabled(PostEffect.SSAO))
+    @Test
+    @DisplayName("stage toggles edit the last rendered scene's override when it has one (REN-45 4.1)")
+    fun stageTogglesEditTheSceneOverride() {
+        val config = PostProcessConfig()
+        val pass = createPostProcessPass(config = config)
+        val overrides = PostProcessComponent(setOf(PostProcessParam.BLOOM_ENABLED), PostProcessProfile(bloomEnabled = false))
+        val scene = Scene("post").apply { components.add(overrides) }
+        pass.isEnabled = false // records the scene without touching the GPU
+        pass.execute(scene)
+        val bloom = PostEffect.DEFAULT_PIPELINE.indexOf(PostEffect.BLOOM)
+
+        assertFalse(pass.isStageEnabled(bloom), "shows the scene's authored value")
+        pass.setStageEnabled(bloom, true)
+        assertTrue(overrides.values.bloomEnabled)
+        assertTrue(config.projectDefaults.bloomEnabled, "the project is untouched")
+    }
+
+    @Test
+    @DisplayName("resolve applies the scene overrides and the quality cap")
+    fun resolveAppliesOverridesAndCap() {
+        val config = PostProcessConfig(PostProcessProfile(ssaoEnabled = true), PostProcessQuality.MEDIUM)
+        val pass = createPostProcessPass(config = config)
+        val scene = Scene("post").apply {
+            components.add(PostProcessComponent(setOf(PostProcessParam.FXAA_ENABLED), PostProcessProfile(fxaaEnabled = false)))
+        }
+        pass.resolve(scene)
+        assertEquals(listOf(PostEffect.BLOOM), pass.resolvedEffects())
+        assertFalse(pass.isEffectEnabled(PostEffect.SSAO), "capped by Medium")
+        assertTrue(pass.isEffectAuthored(PostEffect.SSAO), "authored on: only the cap hides it")
     }
 
     @Test
     @DisplayName("should skip execution when no post processing effect is enabled")
     fun shouldSkipExecutionWhenNoPostProcessingEffectIsEnabled() {
-        val settings = PostProcessSettings().apply {
-            PostEffect.DEFAULT_PIPELINE.forEach { effect -> setEnabled(effect, false) }
-        }
-        val pass = createPostProcessPass(settings)
+        val none = PostProcessProfile(bloomEnabled = false, fxaaEnabled = false)
+        val pass = createPostProcessPass(config = PostProcessConfig(none))
 
         pass.execute(mockk<Scene>(relaxed = true))
 
@@ -131,7 +167,6 @@ class PostProcessPassTest {
     fun shouldSkipExecutionWhenPostProcessPassIsDisabled() {
         val pass = createPostProcessPass()
         pass.toggleEnable()
-        PostEffect.DEFAULT_PIPELINE.forEach { pass.toggleEffect(it) }
 
         pass.execute(mockk<Scene>(relaxed = true))
 

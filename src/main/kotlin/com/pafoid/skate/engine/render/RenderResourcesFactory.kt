@@ -186,7 +186,7 @@ class RenderResourcesFactory(
             environmentProbe = EnvironmentProbe(assetsManager.getShader(EngineDefaults.Shaders.IBL_CAPTURE)),
         )
         // Water (REN-29 §6): shaders resolved on use, so project overrides and hot reloads apply
-        lateinit var postProcessSettings: () -> com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
+        val postProcessConfig = com.pafoid.skate.engine.render.post.PostProcessConfig.shared
         val waterPass = WaterPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.WATER) },
             pickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.PICKING)) },
@@ -197,7 +197,7 @@ class RenderResourcesFactory(
             frameBuffer = frameBuffer,
             sceneFrame = sceneFrame,
             cameraManager = cameraManager,
-            ssrSteps = { postProcessSettings().ssrSteps },
+            ssrSteps = { postProcessConfig.ssrSteps },
             debugRenderer = renderers.debug,
         )
 
@@ -286,9 +286,9 @@ class RenderResourcesFactory(
             gammaShader = assetsManager.getShader(EngineDefaults.Shaders.POST_GAMMA),
             fxaaShader = assetsManager.getShader(EngineDefaults.Shaders.POST_FXAA),
             ssaoShader = assetsManager.getShader(EngineDefaults.Shaders.POST_SSAO),
-            vaoLoader = assetsManager.vaoLoader
+            vaoLoader = assetsManager.vaoLoader,
+            config = postProcessConfig,
         )
-        postProcessSettings = postProcessPass::getSettings
 
         val shadowPass = if (shadowMap != null && localShadowMap != null) {
             ShadowPass(

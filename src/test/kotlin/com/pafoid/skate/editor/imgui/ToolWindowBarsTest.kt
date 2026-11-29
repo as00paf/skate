@@ -28,7 +28,7 @@ class ToolWindowBarsTest {
     fun DefaultPlacement_FollowsTheDefaultDockZones_AndSplitsTheBottomByCategory() {
         val bars = ToolWindowBars()
         assertEquals(setOf("window.project", "window.hierarchy"), bars.windows(BarSection.LEFT_TOP).toSet())
-        assertEquals(setOf("window.properties", "window.audio_inspector"), bars.windows(BarSection.RIGHT_TOP).toSet())
+        assertEquals(setOf("window.properties", "window.audio_inspector", "window.post_process"), bars.windows(BarSection.RIGHT_TOP).toSet())
         assertEquals(
             setOf("window.asset_browser", "window.asset_store", "window.video_to_animation", "window.animation_editor", "window.animator", "window.script_editor"),
             bars.windows(BarSection.LEFT_BOTTOM).toSet(),
@@ -70,7 +70,7 @@ class ToolWindowBarsTest {
         val bars = ToolWindowBars.decode(saved)
         assertEquals(listOf("window.console", "window.project", "window.hierarchy"), bars.windows(BarSection.LEFT_TOP),
             "unknown dropped, duplicates keep the first place, missing windows appended to their default section")
-        assertEquals(listOf("window.properties", "window.audio_inspector"), bars.windows(BarSection.RIGHT_TOP),
+        assertEquals(listOf("window.properties", "window.audio_inspector", "window.post_process"), bars.windows(BarSection.RIGHT_TOP),
             "a window missing from the file goes to its default section")
         assertEquals(BarSection.RIGHT_BOTTOM, bars.sectionOf("window.help"))
         ToolWindowShortcuts.WINDOWS.forEach { assertTrue(bars.sectionOf(it) != null, it) }

@@ -92,8 +92,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | REN-25 | Editor grid | **Editor**: scene `GridLines` |
 | REN-26 | Ambient light setting, default `Sun` | **Showcase** `Shadows` (`Sun`), scene `EnvironmentComponent` |
 | REN-27 | Environment reflections | **Showcase** `Materials` (`Mirror`, gold spheres) |
-| REN-29 (part 1), REN-35, PHY-16, ECS-16, AUD-12, AUD-13, EDT-90 | Water, wind-driven waves (default wind: a 3 m/s breeze), buoyancy, water ambience | **Showcase** `Nature` (pool, floating props, Cycle wind) |
-| AUD-15 | Water audio fields on `WaterComponent` | **missing** until AUD-15 lands: it sets the pool's audio fields in `nature()` itself (TLG-23 item 1) |
+| REN-29 (part 1), REN-35, PHY-16, ECS-16, AUD-12, AUD-13, AUD-15, EDT-90 | Water, wind-driven waves (default wind: a 3 m/s breeze), buoyancy, water ambience | **Showcase** `Nature` (pool, floating props, Cycle wind) |
 | REN-29 (part 2) | Grass, trees, bushes | **missing**: REN-29 task 13b |
 | REN-34, REN-36, REN-37, REN-42, REN-43, ECS-17, PHY-15, PHY-26 | Terrain, biomes, scatter (grey rocks), streaming, heightfield collider | **Showcase** `Terrain` (`Showcase_Terrain_StreamsRocksAndABallLandsOnTheMound`) |
 | ECS-19, PHY-27, AST-36, AST-38 | Prefab scatter entities, scatter colliders, `.skterrain` assets | **missing**: the showcase terrain is procedural with model scatter only; a later TLG slice |
