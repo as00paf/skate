@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import kotlin.reflect.KClass
@@ -51,7 +52,7 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
 
     companion object {
         private val API: List<KClass<*>> = listOf(
-            ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class,
+            ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class,
             ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
             ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
         )
@@ -157,6 +158,13 @@ internal object Docs {
         "ScriptInput.popContext" to "Pops a context pushed by this script; false when already popped.",
         "ScriptPhysics.gravity" to "World gravity vector.",
         "ScriptPhysics.raycast" to "Distance to the closest hit along from->to, or null.",
+        "ScriptPhysics.overlapBox" to "Entities touching a box (center, halfExtents, yaw degrees), nearest first.",
+        "ScriptVehicle.throttle" to "-1 (reverse) to 1 (forward); set every frame.",
+        "ScriptVehicle.steering" to "-1 (left) to 1 (right).",
+        "ScriptVehicle.brake" to "0 (off) to 1 (full brake).",
+        "ScriptVehicle.speed" to "Speed along forward in m/s; negative while reversing.",
+        "ScriptVehicle.forward" to "Chassis forward direction in world space.",
+        "ScriptVehicle.groundedWheels" to "Wheels touching the ground at the last physics step.",
         "ScriptEvents.on" to "Subscribes to a custom event; removed when the script is destroyed.",
         "ScriptEvents.emit" to "Raises a custom event with an optional payload.",
         "ScriptTime.deltaTime" to "Seconds since the previous frame.",

@@ -84,6 +84,18 @@ class FeatureShowcaseTest {
         all().filter { o -> o.components.any { it is T } }
 
     @Test
+    fun FeatureShowcase_VehicleArea_CarRunsTheVehicleScriptBetweenTwoStaticBarriers() {
+        val car = all().single { it.name == FeatureShowcase.VEHICLE_CAR }
+        val script = car.getComponent<com.pafoid.skate.engine.ecs.components.ScriptComponent>()
+        assertNotNull(script)
+        assertTrue(script!!.path.endsWith("Scripts/" + FeatureShowcase.VEHICLE_SCRIPT), script.path)
+        listOf(FeatureShowcase.VEHICLE_BARRIER_FRONT, FeatureShowcase.VEHICLE_BARRIER_BACK).forEach { name ->
+            val barrier = all().single { it.name == name }
+            assertEquals(BodyType.Static, barrier.getComponent<RigidBody3D>()?.bodyType, name)
+        }
+    }
+
+    @Test
     fun `every demo area has a labelled ground pad and labelled objects`() {
         FeatureShowcase.AREAS.forEach { area ->
             assertNotNull(scene.children.firstOrNull { it.name == "[${area.label}] Area" }, "pad for ${area.key}")
