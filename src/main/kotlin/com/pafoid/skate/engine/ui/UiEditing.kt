@@ -249,7 +249,7 @@ object UiEditing {
             .lastOrNull { it.element.rect.let { r -> x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h } }?.go
 }
 
-enum class UiKind { CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST }
+enum class UiKind { CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER }
 
 /** Creates ready-to-use UI GameObjects for the editor's Create menus. Text defaults are placeholder keys. */
 object UiFactory {
@@ -269,7 +269,26 @@ object UiFactory {
         UiKind.LIST -> element("List", 400f, 240f).apply {
             addComponent(UIListComponent(items = listOf(UiListItem(DEFAULT_TEXT_KEY), UiListItem(DEFAULT_TEXT_KEY))))
         }
+        // GUI-21: a minimap that works at once: it follows the player and shows them with a "You" marker.
+        UiKind.MAP -> element("Map", 300f, 300f).apply {
+            addComponent(UIImageComponent(tint = org.joml.Vector4f(0.05f, 0.07f, 0.1f, 0.85f)))
+            addComponent(UIMapComponent(follow = true))
+            addChild(GameObject(YOU_MARKER)
+                .addComponent(UIElementComponent(width = 16f, height = 16f, zOrder = 1))
+                .addComponent(UIImageComponent(tint = org.joml.Vector4f(1f, 0.85f, 0.1f, 1f)))
+                .addComponent(UIMapMarkerComponent(tracksTarget = true)))
+        }
+        UiKind.MAP_MARKER -> element("Map Marker", 20f, 20f).apply {
+            addComponent(UIImageComponent(tint = org.joml.Vector4f(0.9f, 0.25f, 0.2f, 1f)))
+            addComponent(UIMapMarkerComponent())
+        }
     }
+
+    /** Name of the marker a new map shows the player with. */
+    const val YOU_MARKER = "You"
+
+    /** Whether [go] is a map a marker can go under. */
+    fun isMap(go: GameObject) = go.getComponent<UIMapComponent>() != null
 
     /** Whether [go] is a canvas or an element a UI tree can contain. */
     fun isUi(go: GameObject) = go.getComponent<UICanvasComponent>() != null || go.getComponent<UIElementComponent>() != null
