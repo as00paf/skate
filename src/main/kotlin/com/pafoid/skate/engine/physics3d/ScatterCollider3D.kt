@@ -20,7 +20,8 @@ import java.util.IdentityHashMap
  * work on every backend, `SimplePhysics3D` included.
  *
  * Driven by `PhysicsSystem` next to [HeightfieldCollider3D]; a chunk's bodies are rebuilt when its `scatter` list or the
- * terrain's rule list is replaced, and all of them when the terrain moves.
+ * terrain's rule list is replaced, and all of them when the terrain moves. On a streamed terrain only physics-ring
+ * chunks have bodies (PHY-28), and `maxChanges` caps the chunks added or removed per [sync].
  */
 class ScatterCollider3D(
     private val physics: IPhysics3D,
@@ -43,23 +44,36 @@ class ScatterCollider3D(
     var lastRebuilt = 0
         private set
 
-    fun sync(terrain: TerrainComponent, position: Vector3f) {
+    /**
+     * Brings the scatter bodies in line with [terrain] at [position]. A terrain move rebuilds every chunk regardless of
+     * [maxChanges]; otherwise at most [maxChanges] chunks are built or removed, the rest on later calls.
+     */
+    fun sync(terrain: TerrainComponent, position: Vector3f, maxChanges: Int = Int.MAX_VALUE) {
         lastRebuilt = 0
         if (!terrain.collider || !terrain.enabled) return clear()
-        val rules = terrain.runtime.generator?.scatterEntries.orEmpty()
+        val runtime = terrain.runtime
+        val rules = runtime.generator?.scatterEntries.orEmpty()
         val moved = origin != position
         if (moved) origin.set(position)
-        val resident = terrain.runtime.chunks
+        var budget = maxChanges
         val live = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>())
-        for (chunk in resident) {
+        for (chunk in runtime.chunks) {
+            if (!runtime.isPhysicsChunk(chunk.cx, chunk.cz)) continue
             live += chunk
             val built = chunks[chunk]
             if (!moved && built != null && built.scatter === chunk.scatter && built.rules === rules) continue
+            if (!moved && budget <= 0) continue
             built?.handles?.forEach(physics::removeRigidBody)
             chunks[chunk] = ChunkBodies(chunk.scatter, rules, build(chunk.scatter, rules, position))
             lastRebuilt++
+            budget--
         }
-        chunks.keys.filter { it !in live }.forEach { gone -> chunks.remove(gone)!!.handles.forEach(physics::removeRigidBody) }
+        val gone = chunks.keys.filter { it !in live }
+        for (chunk in gone) {
+            if (budget <= 0) break
+            chunks.remove(chunk)!!.handles.forEach(physics::removeRigidBody)
+            budget--
+        }
     }
 
     private fun build(items: List<ScatterInstance>, rules: List<ScatterPlacer.Entry>, position: Vector3f): List<IRigidBodyHandle> {

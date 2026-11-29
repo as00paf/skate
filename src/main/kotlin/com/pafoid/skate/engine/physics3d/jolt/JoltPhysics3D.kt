@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.physics3d.PreparedShape
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -229,8 +230,23 @@ class JoltPhysics3D internal constructor(
     }
 
     /** Standalone bodies use Bullet's defaults for them: layer 1, colliding with layer 1 only. */
-    override fun createRigidBody(shape: ColliderShape, mass: Float): IRigidBodyHandle {
+    override fun createRigidBody(shape: ColliderShape, mass: Float): IRigidBodyHandle =
+        addStandalone(shape, JoltShapes.create(shape), mass)
+
+    /** Jolt builds shapes from settings on any thread; a discarded one releases its reference. */
+    override fun prepareShape(shape: ColliderShape): PreparedShape {
         val joltShape = JoltShapes.create(shape)
+        return PreparedShape(shape, joltShape) { joltShape.close() }
+    }
+
+    override fun createRigidBody(prepared: PreparedShape, mass: Float): IRigidBodyHandle {
+        check(prepared.consume()) { "PreparedShape already used" }
+        val joltShape = prepared.native as? ShapeRefC ?: JoltShapes.create(prepared.shape)
+        return addStandalone(prepared.shape, joltShape, mass)
+    }
+
+    /** Takes ownership of [joltShape] (closed by [addBody]). */
+    private fun addStandalone(shape: ColliderShape, joltShape: ShapeRefC, mass: Float): IRigidBodyHandle {
         val type = if (mass > 0f && shape !is ColliderShape.Heightfield) BodyType.Dynamic else BodyType.Static
         val settings = BodyCreationSettings(
             joltShape, RVec3(), Quat(0f, 0f, 0f, 1f), motionTypeOf(type),
