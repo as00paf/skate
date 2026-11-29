@@ -5,13 +5,13 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.events.InteractionFocusChanged
+import com.pafoid.skate.engine.core.EngineWiring
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.ui.UITextComponent
-import com.pafoid.skate.game.player.SkateGameplay
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import io.mockk.mockk
@@ -38,8 +38,8 @@ class InteractionPromptHudTest {
     }
 
     @Test
-    fun SkateGameplay_RegistersTheInteractActionWithFAndDpadUp() {
-        SkateGameplay.register()
+    fun Engine_RegistersTheInteractActionWithFAndDpadUp() {
+        EngineWiring.registerInteraction() // every game, not only the skate demo (ECS-20)
         val map = ActionPresets.applyTo(ActionMap())
         val bindings = map.definition(Interaction.ACTION)!!.defaults
         assertTrue(ActionBinding.Key('F'.code) in bindings)
