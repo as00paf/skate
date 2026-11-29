@@ -21,7 +21,7 @@ class FieldRangeTest {
 
     @Test
     fun FieldRange_UnannotatedFieldIsUnbounded() {
-        val range = FieldRange.of(StreamingFocus::class.java.getDeclaredField("priority"))
+        val range = FieldRange.of(Unranged::class.java.getDeclaredField("count"))
         assertFalse(range.bounded)
         assertEquals(-500, range.clamp(-500))
         assertEquals(0.1f, range.floatSpeed(0.1f))
@@ -43,3 +43,6 @@ class FieldRangeTest {
         assertTrue("intensity" in names)
     }
 }
+
+/** A field without `@Range`. */
+private class Unranged(@Suppress("unused") var count: Int = 0)

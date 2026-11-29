@@ -22,9 +22,6 @@ MeshCollider3D.offset  # PHY-37
 MeshCollider3D.meshRef  # PHY-37
 PrefabInstance.overrides  # ECS-28
 ScriptComponent.path  # SCR-11
-StreamingFocus.physics  # ECS-27
-StreamingFocus.radiusScale  # ECS-27
-StreamingFocus.priority  # ECS-27
 TerrainComponent.recipe  # REN-51
 TerrainComponent.stamps  # REN-51
 TerrainComponent.layers  # REN-51
