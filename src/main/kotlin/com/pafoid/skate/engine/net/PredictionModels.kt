@@ -29,4 +29,7 @@ object PredictionModels {
     }
 
     operator fun get(id: String): PredictionModel? = models[id]
+
+    /** Registered ids, sorted (the inspector's model picker lists these). */
+    fun ids(): List<String> = models.keys.sorted()
 }

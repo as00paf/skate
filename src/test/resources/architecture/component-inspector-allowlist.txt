@@ -16,17 +16,10 @@ HealthComponent.resistances  # GPL-42
 IkSetup.chains  # ANI-36
 InventoryComponent.slots  # GPL-42
 JointComponent.connectedBodyGuid  # PHY-39
-LoopbackPredictionComponent.modelId  # NET-09
-LoopbackPredictionComponent.serverView  # NET-09
-LoopbackPredictionComponent.predictedView  # NET-09
-LoopbackPredictionComponent.interpolatedView  # NET-09
 MeshCollider3D.vertices  # PHY-37
 MeshCollider3D.indices  # PHY-37
 MeshCollider3D.offset  # PHY-37
 MeshCollider3D.meshRef  # PHY-37
-NetState.values  # NET-09
-NetworkIdentity.netId  # NET-09
-NetworkIdentity.ownerClientId  # NET-09
 PrefabInstance.overrides  # ECS-28
 ScriptComponent.path  # SCR-11
 ScriptComponent.properties  # SCR-11

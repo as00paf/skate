@@ -108,6 +108,17 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
             val isFinal = Modifier.isFinal(modifiers)
             val saved = field in FieldKind.savedFields(this.javaClass)
 
+            if (Readouts.isReadout(field)) {
+                // NET-09: runtime state (server-assigned ids, live measurements) is shown, never written.
+                MImGui.row(localizedName, name) {
+                    ImGui.textDisabled(Readouts.format(value))
+                    Tooltips.showIfPresent(engine.stringManager, "inspector.readout.readonly")
+                }
+                Tooltips.showIfPresent(engine.stringManager, "component.${this.javaClass.simpleName}.$name${Tooltips.SUFFIX}")
+                if (Modifier.isPrivate(modifiers)) field.isAccessible = false
+                return@forEach
+            }
+
             when (type) {
                 Int::class.java -> {
                     if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
