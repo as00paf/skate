@@ -16,7 +16,8 @@ import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.skater
+import com.pafoid.skate.game.player.withSkateComponents
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.Skater
 import io.mockk.every
@@ -128,18 +129,48 @@ class LocomotionSystemTest {
     }
 
     @Test
-    fun Skater_WalksWithItsOwnLocomotionComponent_AndLocomotionSystemLeavesItToTheBehavior() {
+    fun Skater_WalksWithItsOwnLocomotionComponent_AndLocomotionSystemLeavesItToTheSkateSystem() {
         SkateGameplay.register()
-        val (go, body) = character(PlayerController(SkateBehavior.ID, Skater.CONFIG_PATH), LocomotionComponent(walkSpeed = 1.5f, acceleration = 1000f))
+        val (go, body) = character(PlayerController(), LocomotionComponent(walkSpeed = 1.5f, acceleration = 1000f))
+        go.withSkateComponents()
         chain.init(scene)
         go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
         repeat(5) { chain.update(dt) }
 
         val locomotion = go.getComponent<LocomotionComponent>()!!
-        val behavior = go.getComponent<PlayerController>()!!.behavior as SkateBehavior
-        assertSame(locomotion, behavior.locomotion, "the behavior walks with the entity's component")
+        assertSame(locomotion, go.skater.locomotion, "the skater walks with the entity's component")
         assertEquals(LocomotionState.WALK, locomotion.state)
         assertEquals(1.5f, -body.linearVelocity.z, 1e-3f, "tuned on the component, not the config file")
+    }
+
+    @Test
+    fun Skater_MountedIsDrivenByTheSkateSystems_NotByLocomotion() {
+        SkateGameplay.register()
+        val (go, body) = character(PlayerController(), LocomotionComponent(acceleration = 1000f))
+        go.withSkateComponents()
+        go.skater.mounted = true
+        chain.init(scene)
+        // Stick forward past the push threshold pushes on the board (it would walk toward -Z on foot).
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        repeat(5) { chain.update(dt) }
+
+        assertEquals(com.pafoid.skate.game.player.SkateState.PUSH, go.skater.skate.state, "the riding state is on the component")
+        assertTrue(body.linearVelocity.z > 0f, "rolls along the board's heading (+Z): ${body.linearVelocity}")
+        assertEquals(LocomotionState.IDLE, go.getComponent<LocomotionComponent>()!!.state, "locomotion did not step it")
+    }
+
+    @Test
+    fun PendingIntent_WrittenByAnotherSystem_IsLeftAlone() {
+        val (go, _) = character()
+        chain.init(scene)
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        val intent = CharacterInputs.intentOf(go)
+        intent.set(com.pafoid.skate.engine.gameplay.CharacterMotion("DRIVE", org.joml.Vector3f(5f, 0f, 0f)))
+
+        chain.locomotion.update(dt)
+
+        assertEquals("DRIVE", intent.state)
+        assertEquals(5f, intent.velocity.x)
     }
 
     @Test

@@ -47,6 +47,18 @@ class KotlinScriptHostTest {
     }
 
     @Test
+    fun KotlinScriptHost_ScriptsCanCallTheInlineReifiedApi() {
+        val source = """
+            onCreate { ctx ->
+                val body: ScriptRigidBody? = ctx.entity.getComponent<ScriptRigidBody>()
+                val tint = Vector4f(1f)
+            }
+        """.trimIndent()
+
+        assertIs<ScriptLoadResult.Success>(host.load(ScriptSource("inline.kts", source)))
+    }
+
+    @Test
     fun KotlinScriptHost_CompileErrorHasFileAndLine() {
         val result = host.load(ScriptSource("broken.kts", "val a = 1\nval b: Int = \"x\""))
 

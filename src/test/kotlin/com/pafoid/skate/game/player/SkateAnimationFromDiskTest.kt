@@ -107,7 +107,7 @@ class SkateAnimationFromDiskTest {
         assertEquals(PrefabsGenerator.GRINDABLE_TAG, ground.groundTag)
 
         // The saved skater's behavior and controller, driven with that probe result.
-        val behavior = controller.behavior as SkateBehavior
+        val behavior = skater.skater
         val loadedAnimator = skater.getComponent<Animator>()!!
         assertEquals(Skater.CONTROLLER_PATH, loadedAnimator.controllerPath)
         assertEquals(SkateControllerConfig().blendTimes, behavior.animationBlendTimes)

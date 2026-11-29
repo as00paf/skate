@@ -22,6 +22,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
+import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -84,6 +86,7 @@ import io.mockk.verify
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -267,6 +270,21 @@ class FeatureShowcaseSmokeTest {
         }
         val ball = obj("[Physics] Ball")
         assertTrue(ball.getComponent<Transform>()!!.pos().y < start.getValue("[Physics] Ball").y - 3f, "ball never fell")
+    }
+
+    /** PHY-43: the saved scene's RagdollComponent gets bones in Play and goes limp after its delay, staying on the floor. */
+    @Test
+    @Order(2)
+    fun Showcase_Physics_RagdollGoesLimpFromTheSavedScene() {
+        val ragdoll = obj(FeatureShowcase.RAGDOLL).getComponent<RagdollComponent>()!!
+        assertTrue(ragdoll.bonesBuilt && ragdoll.boneBodies.isNotEmpty(), "no ragdoll bones were built from the saved scene")
+        assertEquals(FeatureShowcase.RAGDOLL_AFTER_SECONDS, ragdoll.ragdollAfterSeconds)
+        assertEquals(RagdollState.RAGDOLL, ragdoll.state, "the ragdoll never went limp")
+        ragdoll.boneBodies.forEach { (name, body) ->
+            assertFalse(body.isKinematic, "bone $name is still kinematic")
+            val y = body.getLocation(Vector3f()).y
+            assertTrue(y.isFinite() && y > FLOOR_TOP - 0.3f, "bone $name fell through the floor: y=$y")
+        }
     }
 
     /** TLG-17 (PHY-16): the crates, ball and log drop into the pool and float, lighter crates riding higher. */

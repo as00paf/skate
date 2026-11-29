@@ -65,6 +65,30 @@ interface ScriptRigidBody {
     var angularVelocity: Vector3f
 }
 
+/**
+ * A raycast vehicle (SCR-12), from `getComponent<ScriptVehicle>()` or `component("Vehicle")`. Set [throttle],
+ * [steering] and [brake] every frame or fixed step; the physics step turns them into wheel forces. Values are clamped.
+ */
+interface ScriptVehicle {
+    /** -1 (full reverse) to 1 (full forward). */
+    var throttle: Float
+
+    /** -1 (left) to 1 (right). */
+    var steering: Float
+
+    /** 0 (off) to 1 (full brake). */
+    var brake: Float
+
+    /** Speed along [forward] in m/s; negative while reversing. */
+    val speed: Float
+
+    /** The chassis forward direction in world space (a copy). */
+    val forward: Vector3f
+
+    /** Wheels touching the ground at the last physics step. */
+    val groundedWheels: Int
+}
+
 interface ScriptScene {
     fun find(name: String): ScriptEntity?
     fun findAll(name: String): List<ScriptEntity>
@@ -134,6 +158,12 @@ interface ScriptPhysics {
 
     /** Distance to the closest hit along from->to, or null. */
     fun raycast(from: Vector3f, to: Vector3f): Float?
+
+    /**
+     * Entities whose colliders touch a box centred at [center] with [halfExtents], turned [yawDegrees] around world Y
+     * (SCR-12). Nearest first, each once; triggers and colliders that belong to no entity (terrain) are left out.
+     */
+    fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float = 0f): List<ScriptEntity> = emptyList()
 }
 
 interface ScriptEvents {

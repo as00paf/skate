@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.gameplay.CharacterBehaviors
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
+import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.game.prefabs.Skater
 import org.joml.Vector2f
@@ -15,11 +16,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class SkateBehaviorTest {
+/** The riding rules of the former SkateBehavior, ported 1:1 to the skater's components (GPL-40e). */
+class SkateCharacterTest {
     private val cfg = SkateControllerConfig()
     private val dt = 0.016f
 
-    private fun mounted() = SkateBehavior(cfg).also { it.mounted = true }
+    private fun mounted() = SkateCharacter.standalone(cfg).also { it.mounted = true }
 
     private fun input(
         speed: Float = 0f,
@@ -37,7 +39,7 @@ class SkateBehaviorTest {
         verticalSpeed = vertical, groundTag = if (rail) PrefabsGenerator.GRINDABLE_TAG else null,
     )
 
-    private fun SkateBehavior.step(i: CharacterInput, time: Float = dt) = update(i, time).state
+    private fun SkateCharacter.step(i: CharacterInput, time: Float = dt) = update(i, time).state
 
     @Test
     fun Skate_BundledConfigMatchesDefaults() {
@@ -46,16 +48,27 @@ class SkateBehaviorTest {
     }
 
     @Test
-    fun Skate_RegisteredBehaviorIsCreatedFromConfig() {
+    fun Skate_ComponentsAreFilledFromTheConfigAndRegisteredForScenes() {
         SkateGameplay.register()
-        assertTrue(CharacterBehaviors.create(SkateBehavior.ID, Skater.CONFIG_PATH) is SkateBehavior)
-        assertNull(CharacterBehaviors.create("does-not-exist", ""), "unknown: no behavior, the player walks with its LocomotionComponent")
-        assertNull(CharacterBehaviors.create("", ""))
+        val skater = SkateCharacter.standalone(cfg)
+        assertEquals(cfg, skater.config, "the components hold every riding value of the preset")
+        assertTrue(GameComponents.isRegistered(SkateStateComponent::class))
+        assertTrue(GameComponents.isRegistered(SkateComboComponent::class))
+        assertTrue(GameComponents.isRegistered(SkateTrickInputComponent::class))
+        assertNull(CharacterBehaviors.create("", ""), "no behavior ships any more")
+    }
+
+    @Test
+    fun Skate_EditingTheComponentLeavesThePresetAlone() {
+        val preset = SkateControllerConfig()
+        val skater = SkateCharacter.standalone(preset)
+        skater.skate.push.maxSpeed = 1f
+        assertEquals(SkateControllerConfig().push, preset.push)
     }
 
     @Test
     fun Skate_NotMountedWalksWithGamepad() {
-        val b = SkateBehavior(cfg)
+        val b = SkateCharacter.standalone(cfg)
         val m = b.update(input(stick = Vector2f(0f, 0.4f)), dt)
         assertEquals("WALK", m.state)
         assertNotNull(m.horizontalVelocity)

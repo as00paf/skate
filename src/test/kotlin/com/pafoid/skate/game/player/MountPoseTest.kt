@@ -149,7 +149,7 @@ class MountPoseTest {
     }
 
     private class Rig(val scene: Scene, val system: CharacterSystemsChain, val skater: GameObject, val rider: FakeHandle, val board: FakeHandle) {
-        val behavior get() = skater.getComponentOf<PlayerController>().behavior as SkateBehavior
+        val behavior get() = skater.skater
         val input get() = skater.getComponentOf<InputStateComponent>()
         val mountRider get() = skater.getComponentOf<MountRiderComponent>()
     }
@@ -164,8 +164,8 @@ class MountPoseTest {
             .addComponent(RigidBody3D(80f).apply { rawBody = rider })
             .addComponent(InputStateComponent())
             .addComponent(GroundStateComponent())
-            .addComponent(PlayerController(SkateBehavior.ID, Skater.CONFIG_PATH))
-            .addComponent(CharacterConfigs.load(Skater.CONFIG_PATH) { SkateControllerConfig() }.mountRider())
+            .addComponent(PlayerController())
+            .withSkateComponents()
         val skateboard = GameObject("Skateboard")
             .addComponent(Transform())
             .addComponent(RigidBody3D(2f).apply { rawBody = board })
