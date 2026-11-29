@@ -64,6 +64,7 @@ import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -312,6 +313,23 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         private const val GAMEPAD_Y = 3
         private const val KEY_P = 80
 
+        /**
+         * SCR-12: the script that drives `[Vehicle] Car` from the project actions below and runs an overlap query ahead of
+         * it; a `[Vehicle] Barrier` inside that box turns red and, with the script's `assist` parameter on, the car brakes.
+         */
+        const val VEHICLE_SCRIPT = "ShowcaseVehicle.kts"
+        const val VEHICLE_CAR = "[Vehicle] Car"
+        const val VEHICLE_BARRIER_FRONT = "[Vehicle] Barrier Front"
+        const val VEHICLE_BARRIER_BACK = "[Vehicle] Barrier Back"
+        const val DRIVE_ACTION = "showcase.drive"
+        const val STEER_ACTION = "showcase.steer"
+        const val BRAKE_ACTION = "showcase.brake"
+        private const val KEY_B = 66
+        private const val KEY_I = 73
+        private const val KEY_J = 74
+        private const val KEY_K = 75
+        private const val KEY_L = 76
+
         /** The showcase project's own input actions (INP-11): [PING_ACTION] on P and gamepad Y, in `gameplay`. */
         fun inputActions(): ProjectActionSet = ProjectActionSet(
             actions = listOf(
@@ -321,13 +339,23 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
                     category = "Showcase",
                     defaults = listOf(ActionBinding.Key(KEY_P), ActionBinding.GamepadButton(GAMEPAD_Y)),
                 ),
+                // SCR-12: keyboard only, so they never clash with the character's stick bindings.
+                ProjectAction(
+                    id = DRIVE_ACTION, name = "Drive", category = "Showcase", kind = ActionKind.AXIS,
+                    defaults = listOf(ActionBinding.Key(KEY_I), ActionBinding.Key(KEY_K, -1f)),
+                ),
+                ProjectAction(
+                    id = STEER_ACTION, name = "Steer", category = "Showcase", kind = ActionKind.AXIS,
+                    defaults = listOf(ActionBinding.Key(KEY_L), ActionBinding.Key(KEY_J, -1f)),
+                ),
+                ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_B))),
             ),
         )
 
         /** Writes the showcase's scripts into [assetsDir]`/Scripts`. */
         fun writeScripts(assetsDir: File) {
             val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-            listOf(SEED_SCRIPT, INPUT_SCRIPT).forEach { name ->
+            listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT).forEach { name ->
                 val resource = "/samples/showcase/$name"
                 val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
                 source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
@@ -613,10 +641,16 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
 
     private fun vehicle() {
         // Raycast vehicle (PHY-09) with the default 4-wheel layout: it drops and settles on its suspension rays.
-        add(mesh("[Vehicle] Car", EngineDefaults.Models.CUBE, at("vehicle", 0f, 1.5f, 0f), Vector3f(0.9f, 0.3f, 1.8f),
+        // SCR-12: driven by ShowcaseVehicle.kts (I/K drive, J/L steer, B brake); barriers ahead and behind it.
+        val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 1.5f, 0f), Vector3f(0.9f, 0.3f, 1.8f),
             Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
             .addComponent(RigidBody3D(800f)).addComponent(BoxCollider3D(Vector3f(1f)))
-            .addComponent(VehicleComponent()))
+            .addComponent(VehicleComponent())
+        if (assets.isNotBlank()) car.addComponent(ScriptComponent(assets + "Scripts/" + VEHICLE_SCRIPT))
+        add(car)
+        val barrier = Vector4f(0.95f, 0.8f, 0.2f, 1f)
+        add(staticBox(VEHICLE_BARRIER_FRONT, at("vehicle", 0f, 0.5f, 4.5f), Vector3f(2.5f, 0.5f, 0.2f), barrier))
+        add(staticBox(VEHICLE_BARRIER_BACK, at("vehicle", 0f, 0.5f, -4.5f), Vector3f(2.5f, 0.5f, 0.2f), barrier))
     }
 
     private fun audio() {
