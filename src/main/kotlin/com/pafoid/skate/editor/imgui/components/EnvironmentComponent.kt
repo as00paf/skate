@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -34,12 +35,20 @@ private val WIND_SPEED = EnvironmentComponent::class.java.getDeclaredField("wind
 private val SKY_FIELDS = setOf("skyColor", "skyTint", "skyExposure", "skyRotation")
 private val SKY_TEXTURE = EnvironmentComponent::class.java.getDeclaredField("skyTexture").apply { isAccessible = true }
 
-/** The sky texture (REN-50): a Textures asset picker; a change is one undoable field command. */
+/**
+ * The sky texture / HDRI (REN-50, REN-46): a Textures asset picker and drop target; a change is one undoable field
+ * command. The file loads through `getTexture`, which reads project and engine files in the editor (the pack-only
+ * `resolveTexture` found nothing there, so a pick did nothing) and keeps the path the scene save makes relative.
+ */
 internal fun EnvironmentComponent.skyTextureRow(engine: Engine) {
-    textureRefRow(engine, "environment.skyTexture", "$KEY.skyTexture", skyTexture, engine.assetsManager::resolveTexture) { texture ->
-        engine.eventSystem.publish(ComponentFieldAction.Set(this, SKY_TEXTURE, texture))
+    textureRefRow(engine, "environment.skyTexture", "$KEY.skyTexture", skyTexture, engine.assetsManager::getTexture) { texture ->
+        skyTextureEdit(texture)?.let(engine.eventSystem::publish)
     }
 }
+
+/** The undoable edit that makes [texture] the sky (null: no sky texture, REN-46); null when it already is. */
+internal fun EnvironmentComponent.skyTextureEdit(texture: Texture?): ComponentFieldAction.Set? =
+    if (texture === skyTexture) null else ComponentFieldAction.Set(this, SKY_TEXTURE, texture)
 
 /**
  * Environment inspector: the generic rows, with the wind (REN-29 §3.1) gathered in a Wind section that starts with
