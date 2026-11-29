@@ -136,5 +136,23 @@ class FakeAudioBackend {
         override fun deleteFilter(filter: Int) {}
     }
 
-    val backend = AudioBackend(alc = alc, listener = listener, sources = sourceApi, efx = efx)
+    /** Sample rate and frames of each buffer id (unknown ids have no data). */
+    val bufferInfo = mutableMapOf<Int, BufferInfo>()
+
+    /** Loop points set per buffer, as `start to end` frames. */
+    val loopPoints = mutableMapOf<Int, Pair<Long, Long>>()
+
+    /** False makes every loop-point change fail, like a driver without `AL_SOFT_loop_points`. */
+    var loopPointsSupported = true
+
+    val buffers = object : BufferApi {
+        override fun info(buffer: Int) = bufferInfo[buffer]
+        override fun setLoopPoints(buffer: Int, startFrame: Long, endFrame: Long): Boolean {
+            if (!loopPointsSupported) return false
+            loopPoints[buffer] = startFrame to endFrame
+            return true
+        }
+    }
+
+    val backend = AudioBackend(alc = alc, listener = listener, sources = sourceApi, efx = efx, buffers = buffers)
 }

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.data.OpenAlSourceApi
 import com.pafoid.skate.engine.assets.data.SourceApi
 import org.lwjgl.openal.AL10
 import org.lwjgl.openal.AL11
+import org.lwjgl.openal.SOFTLoopPoints
 
 /** The OpenAL listener and global distance/doppler calls; replaceable so the listener is testable without natives. */
 interface ListenerApi {
@@ -26,6 +27,37 @@ object OpenAlListenerApi : ListenerApi {
     override fun setSpeedOfSound(speed: Float) = AL11.alSpeedOfSound(speed)
 }
 
+/** Sample rate and length of a loaded buffer. */
+data class BufferInfo(val sampleRate: Int, val frames: Long)
+
+/** The OpenAL buffer calls for loop points (AUD-14); replaceable so they are testable without natives. */
+interface BufferApi {
+    /** Null when the buffer holds no data. */
+    fun info(buffer: Int): BufferInfo?
+
+    /**
+     * Sets the frames a looping source repeats (`AL_SOFT_loop_points`). False when the extension is missing or the
+     * buffer is attached to a source (OpenAL refuses the change then).
+     */
+    fun setLoopPoints(buffer: Int, startFrame: Long, endFrame: Long): Boolean
+}
+
+object OpenAlBufferApi : BufferApi {
+    override fun info(buffer: Int): BufferInfo? {
+        val rate = AL10.alGetBufferi(buffer, AL10.AL_FREQUENCY)
+        val bytesPerFrame = AL10.alGetBufferi(buffer, AL10.AL_CHANNELS) * AL10.alGetBufferi(buffer, AL10.AL_BITS) / 8
+        if (rate <= 0 || bytesPerFrame <= 0) return null
+        return BufferInfo(rate, AL10.alGetBufferi(buffer, AL10.AL_SIZE).toLong() / bytesPerFrame)
+    }
+
+    override fun setLoopPoints(buffer: Int, startFrame: Long, endFrame: Long): Boolean {
+        if (!AL10.alIsExtensionPresent("AL_SOFT_loop_points")) return false
+        AL10.alGetError()
+        AL11.alBufferiv(buffer, SOFTLoopPoints.AL_LOOP_POINTS_SOFT, intArrayOf(startFrame.toInt(), endFrame.toInt()))
+        return AL10.alGetError() == AL10.AL_NO_ERROR
+    }
+}
+
 /**
  * Every OpenAL entry point the audio runtime uses ([AudioEngine] and, through it, `AudioSystem`). Pass fakes to
  * run the real engine and system without an audio device, e.g. in scene play tests.
@@ -35,4 +67,5 @@ class AudioBackend(
     val listener: ListenerApi = OpenAlListenerApi,
     val sources: SourceApi = OpenAlSourceApi,
     val efx: EffectsApi = OpenAlEfxApi,
+    val buffers: BufferApi = OpenAlBufferApi,
 )
