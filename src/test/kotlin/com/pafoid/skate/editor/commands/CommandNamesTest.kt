@@ -33,6 +33,14 @@ class CommandNamesTest {
     }
 
     @Test
+    fun SaveMaterialFile_IsTranslated_WithTheFileAsTarget() {
+        val command = com.pafoid.skate.editor.commands.project.SaveMaterialFileCommand(File("ShowcaseJade.skmat"), "") {}
+        assertEquals("Edit Material", CommandNames.displayName(command, strings("en")))
+        assertEquals("Modifier le matériau", CommandNames.displayName(command, strings("fr")))
+        assertEquals("ShowcaseJade.skmat", CommandNames.targetName(command, strings("fr")))
+    }
+
+    @Test
     fun CommandWithoutKey_FallsBackToItsDisplayName() {
         assertEquals("Move a → b", CommandNames.displayName(UnkeyedTestCommand(), strings("fr")))
     }
