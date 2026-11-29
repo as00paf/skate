@@ -32,6 +32,14 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
+import com.pafoid.skate.engine.ecs.systems.AnimationSystem
+import com.pafoid.skate.engine.ecs.systems.FootIkSystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.animation.procedural.TestHumanoid
+import com.pafoid.skate.engine.gameplay.ik.LegIk
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
@@ -181,5 +189,66 @@ class SkateAnimationFromDiskTest {
         assertEquals(riding.animations[animation.state], controllerState())
         assertEquals(SkateStateComponent.ANIMATION_PARAMETERS.map { it.name }.toSet(), animation.floats.keys, "every published parameter written")
         assertEquals(animation.floats["speed"], animator.parameters!!.getFloat("speed"))
+    }
+    /**
+     * GPL-40g (ANI-34) on the human's path: the Skater of a new project's MainScene carries its FootIkComponent, saved
+     * and reloaded with its tuning. Played on the scene's real floor, the feet are planted while it stands, and while
+     * it walks the targets hold still and foot IK fades out, so the walk plays as authored.
+     */
+    @Test
+    fun DefaultScene_FromDisk_SkaterPlantsItsFeetStandingAndWalksAsAuthored() {
+        SkateGameplay.register()
+        val physics = PhysicsSystem(debug, physics3d = world)
+        val scene = loadMainScene(physics)
+        val skater = scene.children.single { it.name == "Skater" }
+        val footIk = skater.getComponent<FootIkComponent>()
+        assertNotNull(footIk, "the saved Skater has foot IK")
+        assertTrue(footIk!!.enabled)
+        assertEquals(FootIkComponent().activeBelowSpeed, footIk.activeBelowSpeed)
+        assertEquals(LegIk.humanoid(), footIk.legs)
+
+        // A tuned value survives saving the scene (the inspector edits the saved fields).
+        footIk.hipDrop = 0.4f
+        val reloaded = Serializer().let { it.decodeFile<Scene?>(FileKind.SCENE, it.encodeFile(FileKind.SCENE, scene))!! }
+        assertEquals(0.4f, reloaded.children.single { it.name == "Skater" }.getComponent<FootIkComponent>()!!.hipDrop)
+        footIk.hipDrop = 1f
+
+        // The loader's stub model has no legs: give the Skater a humanoid rig (bind pose) to plant.
+        skater.removeComponent<SkeletonComponent>()
+        skater.addComponent(SkeletonComponent(SkeletonPose(TestHumanoid.skeleton())))
+        val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
+        val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
+        val chain = CharacterSystemsChain(cameras).init(scene)
+        val transforms = TransformSystem().also { it.init(scene) }
+        val animation = AnimationSystem().also { it.init(scene) }
+        val feet = FootIkSystem(physics.groundQueries).also { it.init(scene) }
+        // Copies the settled bodies into their Transforms each frame, as in the engine.
+        val physicsFrame = PhysicsFrameSystem(physics).also { it.init(scene) }
+        scene.start()
+        scene.isRunning = true
+        val dt = 1f / 60f
+        fun frames(n: Int) = repeat(n) {
+            physics.fixedUpdate(dt)
+            probe.fixedUpdate(dt)
+            chain.update(dt)
+            physicsFrame.update(dt)
+            animation.update(dt)
+            transforms.update(dt)
+            feet.update(dt)
+        }
+        val rig = skater.getComponent<Animator>()!!.ik
+
+        frames(40) // lands and settles at the spawn
+        assertEquals(1f, footIk.appliedWeight, "standing: full foot IK")
+        assertEquals(listOf("mixamorig:LeftFoot", "mixamorig:RightFoot"), rig.twoBone.filter { it.relative }.map { it.endBone })
+        assertTrue(footIk.legStates.all { it.valid && it.weight == 1f }, "both feet on the floor")
+        assertTrue(footIk.legStates.all { kotlin.math.abs(it.offset) < 0.03f }, "flat floor: the feet barely move ${footIk.legStates.map { it.offset }}")
+
+        skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.6f)
+        frames(60)
+        assertTrue(footIk.speed > footIk.activeBelowSpeed + footIk.speedFade, "walking at ${footIk.speed} m/s")
+        assertTrue(footIk.frozen, "the targets hold still while walking")
+        assertEquals(0f, footIk.appliedWeight)
+        assertTrue(rig.twoBone.filter { it.relative }.all { it.weight == 0f }, "the walk plays as authored")
     }
 }
