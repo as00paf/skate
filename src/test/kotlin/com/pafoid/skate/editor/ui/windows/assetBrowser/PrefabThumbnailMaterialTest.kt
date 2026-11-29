@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.engine.assets.AssetId
 import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.MeshPart
@@ -73,6 +74,18 @@ class PrefabThumbnailMaterialTest {
     @Test
     fun texturePath_NullWhenNoCopyExists() {
         assertNull(PrefabThumbnailMaterial.texturePath(MaterialType.METAL, project, engine))
+    }
+
+    @Test
+    fun texturePath_SharedResolver_ReusesItsIndexUntilInvalidated() {
+        val resolver = EngineDefaultResolver(engine) { project }
+        assertNull(PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))
+        val copy = projectCopy(MaterialType.METAL)
+
+        // Per-frame calls read the cached index, they do not walk the project again (QA-24)
+        assertNull(PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))
+        resolver.invalidate()
+        assertEquals(copy.absolutePath, PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))
     }
 
     @Test

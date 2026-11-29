@@ -55,6 +55,8 @@ class ExportDialogSettingsTest {
     @AfterEach
     fun cleanup() {
         runCatching { dir.deleteRecursively() }
+        // The physics-backend setting writes the factory's process-wide default (round 44 leak)
+        com.pafoid.skate.engine.physics3d.Physics3DFactory.defaultBackend = com.pafoid.skate.engine.physics3d.PhysicsBackend.BULLET
     }
 
     // --- Game section: requests → undoable commands → saved project -------------------------------------------

@@ -71,6 +71,19 @@ class AnimationEditorControllerTest {
     }
 
     @Test
+    fun FrameIndicator_ReservesTheWidestFrameNumber() {
+        val c = opened()
+        assertEquals(20, c.lastFrame)
+        c.stepFrames(9); assertEquals(9, c.currentFrame)
+        c.stepFrames(1); assertEquals(10, c.currentFrame)
+        assertEquals(88, widestFrameNumber(c.lastFrame), "a slot as wide as two digits, so 9 -> 10 does not move it")
+        assertEquals(8, widestFrameNumber(9))
+        assertEquals(888, widestFrameNumber(100))
+        assertEquals(8, widestFrameNumber(0))
+        assertEquals(0, controller().lastFrame, "no clip, no frames")
+    }
+
+    @Test
     fun Scrub_SnapsToFramesAndStaysInTheClip() {
         val c = opened()
         c.seek(0.53f); assertEquals(0.5f, c.time, 1e-6f)

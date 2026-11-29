@@ -36,6 +36,15 @@ import kotlin.math.abs
 enum class SmoothFilter { GAUSSIAN, ONE_EURO }
 
 /**
+ * A number with as many digits as [lastFrame], all 8s: the frame indicator reserves the width of this number so it
+ * keeps its position while the playhead moves (9 → 10 no longer shifts the toolbar; ANI-27).
+ */
+fun widestFrameNumber(lastFrame: Int): Int {
+    val digits = lastFrame.coerceAtLeast(0).toString().length
+    return "8".repeat(digits).toInt()
+}
+
+/**
  * State and actions of the Animation editor window (ANI-14, ANI-12 §2.1): one open `.skanim` clip, the playhead,
  * playback, key and event selection, the curve editor and the cleanup tools (ANI-15), and every edit as a
  * [ClipEditCommand] through [execute] (so Undo/Redo and the Command History see them). Drags preview live on the document and commit one command on release.
@@ -129,6 +138,10 @@ class AnimationEditorController(
         val clamped = t.coerceIn(0f, c.duration)
         time = if (snap) ClipEditing.snap(clamped, c.fps).coerceIn(0f, c.duration) else clamped
     }
+
+    /** Frame under the playhead and the clip's last frame, for the toolbar's frame indicator. */
+    val currentFrame: Int get() = clip?.let { Math.round(time * it.fps) } ?: 0
+    val lastFrame: Int get() = clip?.let { Math.round(it.duration * it.fps) } ?: 0
 
     fun stepFrames(frames: Int) {
         val c = clip ?: return
@@ -534,11 +547,17 @@ class AnimationEditorController(
         commit(c, FootLock.apply(c, skeleton, leg, r.start, r.endInclusive, blendFrames.coerceAtLeast(0f) / c.fps), "foot_lock")
     }
 
-    /** Mirrors the clip left ↔ right on the preview rig (nothing without a rig, see [previewRig]). */
+    /** Whether the open clip is mirrored (the Mirror toggle's state; Undo restores it with the tracks). */
+    val mirrored: Boolean get() = clip?.mirrored == true
+
+    /**
+     * Mirror toggle: mirrors the clip left ↔ right on the preview rig and flips [mirrored], so a mirrored clip mirrors
+     * back (nothing without a rig, see [previewRig]).
+     */
     fun mirror() {
         val c = clip ?: return
         val skeleton = runCatching { rigFor(rig) }.getOrNull() ?: return
-        commit(c, ClipMirror.apply(c, skeleton), "mirror")
+        commit(c, ClipMirror.apply(c, skeleton).copy(mirrored = !c.mirrored), "mirror")
         selection = emptySet()
     }
 
