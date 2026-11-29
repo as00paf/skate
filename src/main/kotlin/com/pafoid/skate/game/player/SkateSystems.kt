@@ -100,7 +100,7 @@ class SkateStateSystem(
             CharacterInputs.intentOf(go).set(motion)
             CharacterAnimationComponent.of(go).let { animation ->
                 animation.request(motion)
-                skater.writeAnimationParameters(animation.parameters)
+                skater.writeAnimationParameters(animation::setFloat)
             }
         }
     }

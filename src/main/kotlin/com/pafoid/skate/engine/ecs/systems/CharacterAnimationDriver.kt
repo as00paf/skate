@@ -3,9 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
-import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
-import com.pafoid.skate.engine.getComponent
 
 /**
  * How a character's [CharacterAnimationComponent] reaches its [Animator] each frame (GPL-06, GPL-40f), the work of
@@ -13,20 +11,18 @@ import com.pafoid.skate.engine.getComponent
  * controller's transitions blend to it.
  * - **Blend times:** the component's [CharacterAnimationComponent.blendTimes] override the controller's fade times.
  *   Without a controller they set the crossfade of the clip.
- * - **Parameters:** everything the character wrote this frame (floats such as speed and air time, bools, triggers)
- *   is copied every frame, declared by the controller or not.
+ * - **Parameters:** the floats the character wrote this frame (speed, air time...) are copied every frame.
  */
 object CharacterAnimationDriver {
 
     /**
      * The parameters the character owning [animator] writes every frame (GPL-31), for the Animator window's
-     * "Written by the character" suggestions: a component that [WritesAnimationParameters] (the skater's state,
-     * GPL-40e), else the [PlayerController]'s behavior. Empty when neither is on the same object.
+     * "Written by the character" suggestions: a component on the same object that [WritesAnimationParameters] (the
+     * skater's state, GPL-40e). Empty without one.
      */
     fun writtenParameters(animator: Animator?): List<ParameterDef> {
         val go = animator?.gameObject ?: return emptyList()
-        go.components.firstNotNullOfOrNull { it as? WritesAnimationParameters }?.let { return it.animationParameters }
-        return go.getComponent<PlayerController>()?.behavior?.animationParameters ?: emptyList()
+        return go.components.firstNotNullOfOrNull { it as? WritesAnimationParameters }?.animationParameters ?: emptyList()
     }
 
     /**
@@ -48,7 +44,7 @@ object CharacterAnimationDriver {
             if (animation.requestedState != animation.state || animation.remount) {
                 animation.clip?.let { clip -> animator.play(clip, blendTimes[clip] ?: CharacterAnimationComponent.DEFAULT_BLEND) }
             }
-            animator.parameters?.let(animation.parameters::copyTo)
+            animator.parameters?.let { parameters -> animation.floats.forEach(parameters::setFloat) }
         }
         animation.state = animation.requestedState
         animation.remount = false
