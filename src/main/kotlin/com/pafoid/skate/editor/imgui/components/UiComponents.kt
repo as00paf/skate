@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiProblem
 import com.pafoid.skate.engine.ui.UiRequirements
 import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import imgui.ImGui
 import imgui.type.ImInt
 import imgui.type.ImString
@@ -42,10 +41,11 @@ private fun Component.requirementHint(engine: Engine) {
     val go = gameObject ?: return
     val problem = UiRequirements.problem(go) ?: return
     val strings = engine.stringManager
-    val (message, fix) = when (problem) {
-        UiProblem.NO_ELEMENT -> strings.getString("ui.hint.no_element") to ComponentType.UI_ELEMENT
-        UiProblem.NO_CANVAS -> strings.getString("ui.hint.no_canvas") to ComponentType.UI_CANVAS
+    val hint: Pair<String, () -> Component> = when (problem) {
+        UiProblem.NO_ELEMENT -> strings.getString("ui.hint.no_element") to { UIElementComponent() }
+        UiProblem.NO_CANVAS -> strings.getString("ui.hint.no_canvas") to { com.pafoid.skate.engine.ui.UICanvasComponent() }
     }
+    val (message, fix) = hint
     ImGui.pushTextWrapPos(0f) // EDT-100: wraps in a narrow inspector
     ImGui.textColored(1f, 0.75f, 0.2f, 1f, message)
     ImGui.popTextWrapPos()
