@@ -249,7 +249,8 @@ class AnimatorWindowWrittenParametersRenderTest {
         val skater = Animator()
         com.pafoid.skate.engine.ecs.GameObject("Skater").also {
             it.addComponent(skater)
-            it.addComponent(com.pafoid.skate.engine.ecs.components.PlayerController(com.pafoid.skate.game.player.SkateBehavior.ID, ""))
+            it.addComponent(com.pafoid.skate.engine.ecs.components.PlayerController())
+            it.addComponent(com.pafoid.skate.game.player.SkateStateComponent())
         }
         controller.preview = skater
         val window = AnimatorWindow(engine, mockk<Editor>(relaxed = true), projects, controller).also { it.isOpen.set(true) }

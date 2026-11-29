@@ -102,6 +102,11 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
         type == Boolean::class.javaPrimitiveType -> row {
             if (ImGui.checkbox("##value", value as Boolean)) field.set(target, !(value))
         }
+        // GUI-23: an object name (map target, open/close buttons): the shared picker (scene objects, hierarchy drops, undo).
+        type == String::class.java && target === owner && StringFields.isGameObjectRef(field) -> {
+            StringFields.imgui(engine, owner, field, label)
+            Tooltips.showIfPresent(engine.stringManager, tooltipKey)
+        }
         type == String::class.java -> row {
             val s = ImString((value as? String) ?: "", 256)
             if (ImGui.inputText("##value", s)) field.set(target, s.get())

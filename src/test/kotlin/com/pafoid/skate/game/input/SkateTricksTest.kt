@@ -1,7 +1,7 @@
 package com.pafoid.skate.game.input
 
 import com.pafoid.skate.engine.gameplay.CharacterInput
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.SkateControllerConfig
 import com.pafoid.skate.game.player.TrickType
 import org.joml.Vector2f
@@ -84,7 +84,7 @@ class SkateTricksTest {
 
     // --- Ride ---------------------------------------------------------------------------------------------------
 
-    private fun SkateBehavior.frame(f: Frame, grounded: Boolean = true): String =
+    private fun SkateCharacter.frame(f: Frame, grounded: Boolean = true): String =
         update(CharacterInput(move = f.move, grounded = grounded, horizontalSpeed = 3f, actions = f.actions), dt).state
 
     private val neutral get() = Frame(FakeActions())
@@ -92,7 +92,7 @@ class SkateTricksTest {
     /** Rolls, inputs the [trick] the [scheme]'s way, flies 0.6 s and lands. Returns the landed trick. */
     private fun perform(scheme: ControlScheme, trick: TrickType): TrickType? {
         SkateControls.select(scheme.id)
-        val rider = SkateBehavior(config).also { it.mounted = true }
+        val rider = SkateCharacter.standalone(config).also { it.mounted = true }
         repeat(5) { rider.frame(neutral) }
         // Once the rider pops, the rest of the gesture happens in the air.
         var airborne = false
@@ -168,7 +168,7 @@ class SkateTricksTest {
     @Test
     fun landingBeforeTheFlipIsDone_IsABail() {
         SkateControls.select(ControlSchemes.THPS.id)
-        val rider = SkateBehavior(config).also { it.mounted = true }
+        val rider = SkateCharacter.standalone(config).also { it.mounted = true }
         rider.frame(neutral)
         buttons(TrickType.KICKFLIP).forEach { rider.frame(it) }
         // Touch down after 0.2 s: past the minimum air time, before the 0.4 s flip.
@@ -181,7 +181,7 @@ class SkateTricksTest {
     @Test
     fun thps_FlipAfterTheOllie_TurnsItIntoAFlipTrick() {
         SkateControls.select(ControlSchemes.THPS.id)
-        val rider = SkateBehavior(config).also { it.mounted = true }
+        val rider = SkateCharacter.standalone(config).also { it.mounted = true }
         rider.frame(neutral)
         buttons(TrickType.OLLIE).forEach { rider.frame(it) }
         assertEquals(TrickType.OLLIE, rider.trick)
@@ -195,7 +195,7 @@ class SkateTricksTest {
     @Test
     fun boardSpinsThroughTheTrick() {
         SkateControls.select(ControlSchemes.THPS.id)
-        val rider = SkateBehavior(config).also { it.mounted = true }
+        val rider = SkateCharacter.standalone(config).also { it.mounted = true }
         rider.frame(neutral)
         assertNull(rider.mountSpin)
         buttons(TrickType.SHOVE_IT).forEach { rider.frame(it) }

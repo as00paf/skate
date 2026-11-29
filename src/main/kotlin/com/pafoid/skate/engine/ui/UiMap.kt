@@ -2,7 +2,9 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.GameObjectRef
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -80,15 +82,15 @@ class MapTransform(val bounds: MapBounds, val mapWidth: Float, val mapHeight: Fl
  */
 @Serializable
 class UIMapComponent(
-    var minX: Float = -50f,
-    var minZ: Float = -50f,
-    var maxX: Float = 50f,
-    var maxZ: Float = 50f,
+    @Range(step = 0.5) var minX: Float = -50f,
+    @Range(step = 0.5) var minZ: Float = -50f,
+    @Range(step = 0.5) var maxX: Float = 50f,
+    @Range(step = 0.5) var maxZ: Float = 50f,
     var follow: Boolean = false,
-    var viewSize: Float = 30f,
-    var target: String = "",
-    var openButton: String = "",
-    var closeButton: String = "",
+    @Range(min = 1.0, max = 10_000.0, step = 0.5) var viewSize: Float = 30f,
+    @GameObjectRef var target: String = "",
+    @GameObjectRef var openButton: String = "",
+    @GameObjectRef var closeButton: String = "",
 ) : Component() {
     fun bounds(targetX: Float, targetZ: Float): MapBounds =
         if (follow) MapBounds.around(targetX, targetZ, viewSize) else MapBounds(minX, minZ, maxX, maxZ)
@@ -101,10 +103,10 @@ class UIMapComponent(
  */
 @Serializable
 class UIMapMarkerComponent(
-    var worldX: Float = 0f,
-    var worldZ: Float = 0f,
-    var worldWidth: Float = 0f,
-    var worldDepth: Float = 0f,
+    @Range(step = 0.5) var worldX: Float = 0f,
+    @Range(step = 0.5) var worldZ: Float = 0f,
+    @Range(min = 0.0, step = 0.1) var worldWidth: Float = 0f,
+    @Range(min = 0.0, step = 0.1) var worldDepth: Float = 0f,
     var tracksTarget: Boolean = false,
 ) : Component()
 

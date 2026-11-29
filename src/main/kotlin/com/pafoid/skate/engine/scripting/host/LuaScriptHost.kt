@@ -163,6 +163,10 @@ internal object LuaContextWrapper {
             fn("raycast") { a ->
                 c.physics.raycast(toVector(a.arg(1)), toVector(a.arg(2)))?.let { num(it.toDouble()) } ?: LuaValue.NIL
             }
+            fn("overlapBox") { a ->
+                val yaw = if (a.isnil(3)) 0f else a.checkdouble(3).toFloat()
+                list(c.physics.overlapBox(toVector(a.arg(1)), toVector(a.arg(2)), yaw).map { entity(it) })
+            }
         })
         ctx.set("events", LuaTable().apply {
             fn("on") { a ->
@@ -225,7 +229,33 @@ internal object LuaContextWrapper {
         fn("getComponent") { a ->
             val name = a.checkjstring(1)
             val comp = e.component(name)
-            if (comp is com.pafoid.skate.engine.scripting.api.ScriptRigidBody) rigidBody(comp) else LuaValue.NIL
+            when (comp) {
+                is com.pafoid.skate.engine.scripting.api.ScriptRigidBody -> rigidBody(comp)
+                is com.pafoid.skate.engine.scripting.api.ScriptVehicle -> vehicle(comp)
+                else -> LuaValue.NIL
+            }
+        }
+    }
+
+    /** throttle / steering / brake read and write; speed, forward and groundedWheels read only (SCR-12). */
+    private fun vehicle(v: com.pafoid.skate.engine.scripting.api.ScriptVehicle): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "throttle" -> num(v.throttle.toDouble())
+            "steering" -> num(v.steering.toDouble())
+            "brake" -> num(v.brake.toDouble())
+            "speed" -> num(v.speed.toDouble())
+            "forward" -> vectorProxy(v.forward)
+            "groundedWheels" -> LuaValue.valueOf(v.groundedWheels)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "throttle" -> v.throttle = value.checkdouble().toFloat()
+                "steering" -> v.steering = value.checkdouble().toFloat()
+                "brake" -> v.brake = value.checkdouble().toFloat()
+                else -> super.set(key, value)
+            }
         }
     }
 

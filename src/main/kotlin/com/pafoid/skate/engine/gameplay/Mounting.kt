@@ -3,18 +3,8 @@ package com.pafoid.skate.engine.gameplay
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import org.joml.Vector3f
 
-/** What a behavior asks the motion system to do with its mount (board, vehicle, horse...). */
+/** What a character's game logic asks the motion system to do with its mount (board, vehicle, horse...). */
 enum class MountRequest { NONE, MOUNT, DISMOUNT }
-
-/**
- * A game behavior that rides with the entity's own `MountRiderComponent` (GPL-40d): the motion system hands it the
- * component every frame, so the mount tuning and the mounted state are the component's, edited in the inspector.
- * The behavior decides when to get on and off (it sets [MountRiderComponent.mounted] and returns the [MountRequest]);
- * `MountSystem` places the rider and the mount.
- */
-interface RidesMount {
-    var rider: com.pafoid.skate.engine.ecs.components.MountRiderComponent
-}
 
 /** Physics state of a mount body: carried (kinematic, collides with nothing) while ridden, a free body otherwise. */
 data class MountBodyState(val kinematic: Boolean, val collisionMask: Int)

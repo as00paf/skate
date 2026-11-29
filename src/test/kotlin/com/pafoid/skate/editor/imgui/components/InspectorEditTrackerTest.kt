@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.WaterComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -75,5 +76,24 @@ class InspectorEditTrackerTest {
         val animator = Animator()
         tracker.track(animator) { animator.currentTime = 1.5f; animator.isPlaying = true }
         assertTrue(tracker.settle(false).isEmpty())
+    }
+
+    @Test
+    fun DragFromNull_UndoRestoresNull() {
+        // EDT-122: REN-52's nullable water audio fields; a two-frame gesture must keep the recorded null.
+        val water = WaterComponent()
+        assertEquals(null, water.ambienceVolume)
+        tracker.track(water) { water.ambienceVolume = 0.5f }
+        tracker.track(water) { water.ambienceVolume = 0.8f }
+        val change = tracker.settle(false).single().changes.entries.single()
+        assertEquals("ambienceVolume", change.key.name)
+        assertEquals(null, change.value.before)
+        assertEquals(0.8f, change.value.after)
+
+        val command = EditComponentFieldsCommand(water, mapOf(change.key to change.value))
+        command.undo()
+        assertEquals(null, water.ambienceVolume)
+        command.execute()
+        assertEquals(0.8f, water.ambienceVolume)
     }
 }

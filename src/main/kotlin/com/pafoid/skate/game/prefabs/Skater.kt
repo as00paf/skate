@@ -25,7 +25,9 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateComboComponent
+import com.pafoid.skate.game.player.SkateStateComponent
+import com.pafoid.skate.game.player.SkateTrickInputComponent
 import com.pafoid.skate.game.player.SkateGameplay
 import org.joml.Vector3f
 
@@ -47,7 +49,7 @@ class Skater(
     val renderComponent = RenderComponent(model)
     val animator = Animator()
     val skeletonComponent = SkeletonComponent(SkeletonPose(model.skeleton!!))
-    val playerController = PlayerController(SkateBehavior.ID, CONFIG_PATH, waterResponse = WaterResponse.BAIL)
+    val playerController = PlayerController(waterResponse = WaterResponse.BAIL)
 
     init {
         SkateGameplay.register()
@@ -73,12 +75,15 @@ class Skater(
             )
         )
         addComponent(InputStateComponent())
-        // On-foot and mount tuning live in the components (GPL-40c, d); the character config is only the preset they start from.
+        // All tuning lives in the components (GPL-40c-e); the character config is only the preset they start from.
         val config = CharacterConfigs.load(CONFIG_PATH) { SkateControllerConfig() }
         addComponent(GroundStateComponent.of(config.onFoot.ground))
         addComponent(LocomotionComponent.of(config.onFoot))
         addComponent(config.mountRider())
         addComponent(playerController)
+        addComponent(SkateStateComponent.of(config))
+        addComponent(SkateComboComponent.of(config))
+        addComponent(SkateTrickInputComponent())
         addComponent(InventoryComponent())
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.
         addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
@@ -88,8 +93,9 @@ class Skater(
     }
 
     companion object {
+        /** The preset the skater's components start from. */
         const val CONFIG_PATH = Assets.Configs.SKATER_CHARACTER
-        /** Animation controller; the behavior's animation names in [CONFIG_PATH] are its state requests. */
+        /** Animation controller; the `SkateStateComponent.animations` names (from [CONFIG_PATH]) are its state requests. */
         const val CONTROLLER_PATH = Assets.Configs.SKATER_CONTROLLER
 
         val DEFAULT_ANIMATIONS = listOf(

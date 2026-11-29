@@ -52,6 +52,7 @@ import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
+import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
@@ -267,7 +268,11 @@ class Engine {
             },
             ScriptingSystem(
                 logger, eventSystem,
-                ScriptServices(input = ReaderScriptInput(inputSystem.reader), random = random),
+                ScriptServices(
+                    input = ReaderScriptInput(inputSystem.reader),
+                    physics = SceneScriptPhysics(physicsSystem.queries) { physicsSystem.gravity },
+                    random = random,
+                ),
                 sceneManager = sceneManager,
                 projectRoot = { serializer.assetPaths.projectRoot },
             ),

@@ -23,6 +23,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     override val ownFiles = listOf(
         "Assets/Scripts/${FeatureShowcase.SEED_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.INPUT_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.VEHICLE_SCRIPT}",
         ProjectActionSet.DEFAULT_PATH,
     )
 

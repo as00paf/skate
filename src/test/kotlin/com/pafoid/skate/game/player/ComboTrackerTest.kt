@@ -10,7 +10,7 @@ class ComboTrackerTest {
     private val kickflip = ComboMove.Air(TrickType.KICKFLIP)
     private val fiftyFifty = ComboMove.Grind(GrindType.FIFTY_FIFTY)
     private val manual = ComboMove.Manual(ManualType.MANUAL)
-    private val combo = ComboTracker { ComboTuning(linkWindowSec = 0.3f) }
+    private val combo = ComboTracker(SkateComboComponent(linkWindowSec = 0.3f))
 
     @Test
     fun aComboLands_WhenTheLinkWindowRunsOut() {

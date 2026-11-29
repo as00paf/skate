@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
@@ -80,7 +81,10 @@ import kotlinx.serialization.modules.subclass
  * on save and absolute again on load while a project is open (AST-09).
  */
 class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
-    val engineModule = SerializersModule {
+    /** The polymorphic module; rebuilt when a game registers more components ([GameComponents]). */
+    val engineModule: SerializersModule get() = current().first
+
+    private fun buildModule() = SerializersModule {
         contextual(Vector2iSerializer)
         contextual(Vector2fSerializer)
         contextual(Vector3fSerializer)
@@ -174,15 +178,29 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(PlayerController::class)
             subclass(InputStateComponent::class)
             subclass(PrefabInstance::class)
+
+            // Game components (GPL-40e), registered by the game at startup
+            GameComponents.all.forEach { it.addTo(this) }
         }
     }
 
-    val json = Json {
-        prettyPrint = true
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-        serializersModule = engineModule
+    @Volatile
+    private var cache: Triple<SerializersModule, Json, Int>? = null
+
+    private fun current(): Triple<SerializersModule, Json, Int> {
+        val version = GameComponents.version
+        cache?.takeIf { it.third == version }?.let { return it }
+        val module = buildModule()
+        val json = Json {
+            prettyPrint = true
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+            serializersModule = module
+        }
+        return Triple(module, json, version).also { cache = it }
     }
+
+    val json: Json get() = current().second
 
     inline fun <reified T> encode(value:T):String {
         return json.encodeToString<T>(value)
