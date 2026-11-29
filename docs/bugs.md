@@ -59,6 +59,17 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Fix: `sampling_AllocatesNothingOnceWarm` now runs `NoiseFieldAllocationProbe` in a fresh `-Xint` JVM (same pattern as `UiDrawListAllocationTest`). It measures ~34k 2D samples (warped and plain) and 100 warped 3D samples after one warm-up pass, with a limit of 1 KB. No JIT, no agents, no suite state: the result is deterministic, and escape analysis can no longer hide a real per-sample allocation. Mutation check: a `Vector2` allocated per sample makes it fail.
 - Verified: 50/50 runs of `NoiseFieldTest`, plus a full `:test` run.
 
+### BUG-024 — Asset Browser Prefabs tab walks the project's `Assets/` folder every frame (P2, owner: EDT) — FIXED by QA-24
+- Found by QA-24 (profiling `AssetBrowserSelectGuardTest`, 55 s).
+- Repro: open a project with many assets, show the Asset Browser's Prefabs tab: every frame, each prefab tile whose thumbnail is not ready (and the texture lookup of every tile) builds a new `EngineDefaultResolver`, whose override index walks the whole `Assets/` tree.
+- Cause: `PrefabsTab.thumbnailTexId` called `PrefabThumbnailMaterial.texturePath(surface, projectRoot)`, which creates a resolver per call.
+- Fix: it now resolves through the project's shared `AssetPaths.engineDefaults` (index cached, invalidated on folder change). Remaining per-frame cost: one file stat per tile (`EngineDefaultResolver.engineFile`).
+
+### BUG-025 — Parallel test forks: imgui-java DLL extraction race (P1, owner: QA) — FIXED by QA-24
+- Repro: `gradlew.bat test` with `maxParallelForks` > 1: an ImGui test fails with `UnsatisfiedLinkError: ...imgui-java64.dll: The process cannot access the file because it is being used by another process`.
+- Cause: imgui-java extracts its DLL to one shared folder (`%TEMP%/imgui-java-natives/<version>`) in every JVM.
+- Fix: `testImguiNatives` unpacks the DLL once into `build/natives/imgui`; every `Test` task sets `imgui.library.path` to it.
+
 ## Suspected (from source markers, to verify at runtime)
 
 | ID | Pri | Owner | File | Symptom / repro (to verify) |

@@ -32,8 +32,9 @@ import kotlin.io.path.createTempDirectory
 
 /**
  * EDT-98 guard: every Asset Browser tab, with an item of every engine-badge state, survives selecting each item:
- * click, double-click, right-click (context menu) and press-and-drag over the whole tab. An ImGui assert aborts the
- * editor's JVM; here the assert callback records and prints it with the tab and mouse position. ImGui may still not
+ * click, double-click, right-click (context menu) and press-and-drag over the whole tab. The mouse visits a grid over
+ * the tab; the actions run once per hovered item, and once per row over empty space (QA-24). An ImGui assert aborts
+ * the editor's JVM; here the assert callback records and prints it with the tab and mouse position. ImGui may still not
  * survive its own assert, so a failure can show as the test JVM dying (Gradle: SKIPPED, build failed) after the
  * `EDT-98 guard: ImGui assert in ...` line.
  */
@@ -41,10 +42,8 @@ class AssetBrowserSelectGuardTest {
 
     private val project = createTempDirectory("edt98").toFile()
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
-    private val strings = mockk<StringManager>(relaxed = true) {
-        every { getString(any()) } answers { firstArg() }
-        every { getString(any(), *anyVararg()) } answers { firstArg() }
-    }
+    // Real manager (no tables: `!!key!!` placeholders): a mock records every lookup of tens of thousands of frames
+    private val strings = StringManager(logger)
     private val al = FakeAudioBackend()
     private val audio = AudioEngine(logger, al.backend).also { it.init() }
     private val engine = mockk<Engine>(relaxed = true) {
@@ -132,12 +131,23 @@ class AssetBrowserSelectGuardTest {
             tab.entries = entriesFor(folder)
             repeat(3) { frame(tab, search) }
             System.err.println("EDT-98 guard: ${folder.name}")
+            val exercised = mutableSetOf<Long>()
+            var emptyRows = 0
             var y = 4f
-            while (y < SWEEP_HEIGHT && asserts.isEmpty()) {
+            while (y < SWEEP_HEIGHT && emptyRows < EMPTY_ROWS_AFTER_CONTENT && asserts.isEmpty()) {
                 var x = 4f
+                var emptyDone = false
+                var rowHit = false
                 while (x < WIDTH && asserts.isEmpty()) {
                     case = "${folder.name} at ($x, $y)"
                     io.addMousePosEvent(x, y); frame(tab, search)
+                    val hovered = imgui.internal.ImGui.getHoveredID()
+                    val fresh = when {
+                        hovered != 0 -> { rowHit = true; exercised.add(y.toLong() shl 32 or (hovered.toLong() and 0xffffffffL)) }
+                        emptyDone -> false
+                        else -> { emptyDone = true; true }
+                    }
+                    if (!fresh) { x += STEP_X; continue }
                     // Click, then double-click
                     repeat(2) {
                         io.addMouseButtonEvent(0, true); frame(tab, search)
@@ -155,9 +165,12 @@ class AssetBrowserSelectGuardTest {
                     x += STEP_X
                 }
                 y += STEP_Y
+                emptyRows = if (rowHit) 0 else emptyRows + 1
                 // MockK keeps every call it sees; tens of thousands of frames would exhaust the heap
-                clearMocks(strings, engine, answers = false, recordedCalls = true, childMocks = true, verificationMarks = true, exclusionRules = false)
+                clearMocks(engine, answers = false, recordedCalls = true, childMocks = true, verificationMarks = true, exclusionRules = false)
             }
+            // Guards the hover probe itself: with no hovered id the sweep would only click empty space
+            assertTrue(exercised.isNotEmpty(), "${folder.name}: the sweep hovered no item")
         }
         assertTrue(asserts.isEmpty(), asserts.joinToString("\n"))
     }
@@ -207,5 +220,7 @@ class AssetBrowserSelectGuardTest {
         const val SWEEP_HEIGHT = 400f
         const val STEP_X = 26f
         const val STEP_Y = 18f
+        /** Consecutive rows with nothing hovered that end the sweep: past the last item of a list tab. */
+        const val EMPTY_ROWS_AFTER_CONTENT = 3
     }
 }
