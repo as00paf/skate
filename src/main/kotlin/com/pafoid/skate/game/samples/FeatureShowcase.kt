@@ -33,6 +33,8 @@ import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
@@ -249,6 +251,13 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          */
         const val FIRST_PERSON_CAMERA = "[Camera] FirstPerson"
         const val FIRST_PERSON_TARGET = "[Animation] Character"
+
+        /**
+         * EDT-119 (GPL-22, INP-12): a `CameraCycleComponent` that cycles [CAMERA_CYCLE_CAMERAS] with the
+         * `camera.cycle` action (C, gamepad Back). Select it to see the input action picker on its `actionId`.
+         */
+        const val CAMERA_CYCLE = "[Camera] Cycle"
+        val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA)
 
         /**
          * TLG-24 (ANI-23, ANI-26): a character whose controller ([blendController], written to
@@ -484,6 +493,9 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
             .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
             .addComponent(FirstPersonCameraComponent(targetName = FIRST_PERSON_TARGET)))
+        add(GameObject(CAMERA_CYCLE)
+            .addComponent(Transform(at("animation", 0f, 0f, 0f)))
+            .addComponent(CameraCycleComponent(cameraNames = CAMERA_CYCLE_CAMERAS.joinToString(", "), actionId = CameraCycle.ACTION)))
         // Tests build the scene without a project folder; the script reference is still there.
         if (assets.isNotBlank() && File(assets).isDirectory) {
             writeScripts(File(assets))
