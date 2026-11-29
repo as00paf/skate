@@ -57,6 +57,7 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
@@ -321,6 +322,12 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         const val VEHICLE_CAR = "[Vehicle] Car"
         const val VEHICLE_BARRIER_FRONT = "[Vehicle] Barrier Front"
         const val VEHICLE_BARRIER_BACK = "[Vehicle] Barrier Back"
+        /** Half the toy car's length (chassis Z) and half a barrier's depth, in metres. */
+        const val VEHICLE_HALF_LENGTH = 0.8f
+        const val VEHICLE_BARRIER_HALF_DEPTH = 0.2f
+        /** In the Vehicle area: the car starts at z = [VEHICLE_START_Z], the barriers stand at z = ±[VEHICLE_BARRIER_Z]. */
+        const val VEHICLE_START_Z = -1.5f
+        const val VEHICLE_BARRIER_Z = 4.5f
         const val DRIVE_ACTION = "showcase.drive"
         const val STEER_ACTION = "showcase.steer"
         const val BRAKE_ACTION = "showcase.brake"
@@ -640,18 +647,38 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
     }
 
     private fun vehicle() {
-        // Raycast vehicle (PHY-09) with the default 4-wheel layout: it drops and settles on its suspension rays.
-        // SCR-12: driven by ShowcaseVehicle.kts (I/K drive, J/L steer, B brake); barriers ahead and behind it.
-        val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 1.5f, 0f), Vector3f(0.9f, 0.3f, 1.8f),
-            Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
-            .addComponent(RigidBody3D(800f)).addComponent(BoxCollider3D(Vector3f(1f)))
-            .addComponent(VehicleComponent())
+        // Raycast vehicle (PHY-09) tuned as a toy car: 0.9 x 1.6 m, 120 kg, short wheelbase so it turns tightly at low
+        // speed. It starts 5 m behind the front barrier and 2 m in front of the back one, so the overlap box of
+        // ShowcaseVehicle.kts (SCR-12, I/K drive, J/L steer, B brake) touches neither at rest.
+        val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 0.8f, VEHICLE_START_Z),
+            Vector3f(0.45f, 0.15f, VEHICLE_HALF_LENGTH), Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
+            .addComponent(RigidBody3D(120f)).addComponent(BoxCollider3D(Vector3f(1f)))
+            .addComponent(toyCar())
         if (assets.isNotBlank()) car.addComponent(ScriptComponent(assets + "Scripts/" + VEHICLE_SCRIPT))
         add(car)
         val barrier = Vector4f(0.95f, 0.8f, 0.2f, 1f)
-        add(staticBox(VEHICLE_BARRIER_FRONT, at("vehicle", 0f, 0.5f, 4.5f), Vector3f(2.5f, 0.5f, 0.2f), barrier))
-        add(staticBox(VEHICLE_BARRIER_BACK, at("vehicle", 0f, 0.5f, -4.5f), Vector3f(2.5f, 0.5f, 0.2f), barrier))
+        val half = Vector3f(2.5f, 0.5f, VEHICLE_BARRIER_HALF_DEPTH)
+        add(staticBox(VEHICLE_BARRIER_FRONT, at("vehicle", 0f, 0.5f, VEHICLE_BARRIER_Z), half, barrier))
+        add(staticBox(VEHICLE_BARRIER_BACK, at("vehicle", 0f, 0.5f, -VEHICLE_BARRIER_Z), half, barrier))
     }
+
+    /** Wheels at the chassis corners; springs sized for 120 kg (about 5 cm of sag), enough engine for 6 m/s². */
+    private fun toyCar() = VehicleComponent(
+        wheels = mutableListOf(
+            WheelConfig(Vector3f(-0.4f, -0.1f, 0.55f), radius = 0.2f, steerable = true),
+            WheelConfig(Vector3f(0.4f, -0.1f, 0.55f), radius = 0.2f, steerable = true),
+            WheelConfig(Vector3f(-0.4f, -0.1f, -0.55f), radius = 0.2f, driven = true),
+            WheelConfig(Vector3f(0.4f, -0.1f, -0.55f), radius = 0.2f, driven = true),
+        ),
+        suspensionRestLength = 0.25f,
+        springStiffness = 6000f,
+        springDamping = 700f,
+        maxSuspensionForce = 5000f,
+        maxEngineForce = 900f,
+        maxBrakeForce = 1500f,
+        maxSteerAngle = 0.6f,
+        tyreFriction = 1.2f,
+    )
 
     private fun audio() {
         // The bundled MP3 (AUD-10) as a positional source: streamed (music bus) and downmixed to mono so it pans; it gets

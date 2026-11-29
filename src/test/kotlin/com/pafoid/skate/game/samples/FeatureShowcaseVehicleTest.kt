@@ -78,8 +78,8 @@ class FeatureShowcaseVehicleTest {
     }
 
     @Test
-    fun VehicleScript_DeclaresPowerAssistAndLookAhead() {
-        assertEquals(listOf("power", "assist", "lookAhead"), ScriptParameters.parse(source).map { it.name })
+    fun VehicleScript_DeclaresPowerMaxSpeedAssistAndLookAhead() {
+        assertEquals(listOf("power", "maxSpeed", "assist", "lookAhead"), ScriptParameters.parse(source).map { it.name })
     }
 
     @Test
@@ -87,10 +87,10 @@ class FeatureShowcaseVehicleTest {
         val rig = Rig(emptyMap(), drive = 1f, barrierAhead = false).apply { run(source) }
 
         assertEquals(emptyList(), rig.errors)
-        assertEquals(0.6f, rig.vehicle.throttle, 1e-5f)
+        assertEquals(0.8f, rig.vehicle.throttle, 1e-5f)
         assertEquals(-0.5f, rig.vehicle.steering)
         assertEquals(0f, rig.vehicle.brake)
-        assertEquals(1.8f + 1.25f, rig.boxCenter!!.z, 1e-4f)
+        assertEquals(0.9f + 0.75f, rig.boxCenter!!.z, 1e-4f)
         assertEquals(Vector4f(0.95f, 0.8f, 0.2f, 1f), rig.front.baseColor)
     }
 
@@ -117,8 +117,8 @@ class FeatureShowcaseVehicleTest {
     fun VehicleScript_Reversing_QueriesBehindTheCar() {
         val rig = Rig(mapOf("lookAhead" to "4"), drive = -1f, barrierAhead = false).apply { run(source) }
 
-        assertEquals(-0.6f, rig.vehicle.throttle, 1e-5f)
-        assertEquals(-(1.8f + 2f), rig.boxCenter!!.z, 1e-4f)
+        assertEquals(-0.8f, rig.vehicle.throttle, 1e-5f)
+        assertEquals(-(0.9f + 2f), rig.boxCenter!!.z, 1e-4f)
     }
 
     @Test
