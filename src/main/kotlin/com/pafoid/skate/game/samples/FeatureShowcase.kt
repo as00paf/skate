@@ -1,5 +1,7 @@
 package com.pafoid.skate.game.samples
 
+import com.pafoid.skate.engine.assets.AssetId
+import com.pafoid.skate.engine.assets.AssetMeta
 import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
@@ -10,6 +12,8 @@ import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
@@ -277,6 +281,18 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         /** Writes [blendController] into [assetsDir]`/Animations`. */
         fun writeControllers(assetsDir: File) {
             File(File(assetsDir, "Animations").also { it.mkdirs() }, BLEND_CONTROLLER).writeText(blendController().toJson())
+        }
+
+        /**
+         * TLG-26 (AST-52): import settings of the project's copy of the emitter's music: always streamed, and once
+         * played from 0 to 10 s it repeats 5-10 s, in the editor and in an exported game.
+         */
+        val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS, loopStart = 5f, loopEnd = 10f)
+
+        /** Writes [MUSIC_IMPORT] into [music]'s `.meta`, keeping its GUID and engine-copy keys. */
+        fun writeMusicSettings(music: File) {
+            val meta = AssetMeta.read(music) ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(music))
+            AssetMeta.write(music, MUSIC_IMPORT.applyTo(meta))
         }
 
         /**
