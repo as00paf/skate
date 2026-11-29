@@ -11,7 +11,7 @@ import kotlinx.serialization.Transient
 
 /**
  * Marks an object as player-driven. Holds no tuning: on foot the player walks with its `LocomotionComponent`;
- * [behaviorId] optionally selects a registered game [CharacterBehavior] (the skater, until GPL-40e) whose
+ * [behaviorId] optionally selects a registered game [CharacterBehavior] (none ships since GPL-40e: the skater is driven by its own components) whose
  * standalone config file is [configPath].
  */
 @Serializable

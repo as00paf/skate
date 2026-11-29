@@ -15,7 +15,8 @@ import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.gameplay.CharacterInput
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateCharacter
+import com.pafoid.skate.game.player.drive
 import com.pafoid.skate.game.player.SkateControllerConfig
 import com.pafoid.skate.game.prefabs.Skater
 import org.joml.Matrix4f
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * ANI-25 on the real skater: the Skater prefab with its real clips (the engine's FBX files) and its bundled
- * controller, driven every frame by the real SkateBehavior through CharacterAnimationDriver, as PlayerMotionSystem
+ * controller, driven every frame by the real SkateCharacter through CharacterAnimationDriver, as PlayerMotionSystem
  * does in play mode. A clip picked in Properties > Animator must show and win over the controller and gameplay,
  * then hand back on Stop / Reset.
  */
@@ -42,7 +43,7 @@ class SkaterInspectorPlaybackTest {
     private val skeleton: SkeletonComponent = skater.skeletonComponent
     private val scene = Scene("S").apply { addChild(skater) }
     private val systems = SystemManager().apply { addSystem(AnimationSystem()); loadScene(scene) }
-    private val behavior = SkateBehavior(SkateControllerConfig())
+    private val behavior = SkateCharacter.standalone(SkateControllerConfig())
     private var gameplayState = ""
 
     init {
