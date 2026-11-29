@@ -421,3 +421,42 @@ Slice b landed as `engine/ecs/systems/InputSampleSystem.kt` (the §11.2 name; §
 - **Saved content.** A scene saved before this slice has no `CharacterAnimationComponent`: its characters get one at
   Play with no blend times (the skater's controller fades are then the controller's own). The Skater prefab and
   MainScene of a new project carry it. No schema bump (GPL-40h).
+
+## 17. GPL-40g (= ANI-34) as built
+
+- **Cause of the distorted walk (found by reading and confirmed by the outcome tests).** The old targets were
+  absolute points probed *beside the body* (body position + `lateral` along the heading), applied at weight 1 while
+  walking. A walk cycle swings each foot forward and back, so the solve pinned both feet beside the hips and cancelled
+  the stride. §4's hypotheses 1 and 2 are both symptoms of that; 3 (no pelvis offset) was also true.
+- **Fix: targets are offsets of the animated foot.** `TwoBoneIkConstraint.relative`: the target is added to the end
+  bone's pre-IK position in the same solve (`IkPass`, `sourceEnd`), so the foot keeps the clip's motion and only moves
+  up or down by the ground's height difference from the character's floor (the model origin). On flat ground the pose
+  is unchanged. `BoneOffsetConstraint` (new, `IkRig.boneOffsets`) lowers the pelvis by the lowest leg's offset
+  (`hipDrop`), before the legs solve. Both are animation primitives, usable by any character.
+- **Component (engine).** `FootIkComponent`: saved `weight`, `rampSeconds`, `activeBelowSpeed` (0.5 m/s),
+  `speedFade` (0.5 m/s), `onlyGrounded`, `notWhileMounted`, `legs` (`LegIk` root/mid/end, humanoid slots or bone
+  names, edited in the list editor), `probeUp`, `probeDown`, `maxReach`, `pelvisBone` (`HIPS`), `hipDrop`,
+  `smoothing`, `debugDraw`; on/off is the component's own enabled toggle. `@Transient` per-leg state (resolved
+  bones, probe, hit, offset, weight), `appliedWeight`, `pelvisOffset`, `resolvedPelvis`, `speed`, `frozen`, shown
+  read-only under **Runtime**. EN+FR strings for every field and tooltip.
+- **System (engine).** `FootIkSystem` (LATE_UPDATE after `TransformSystem`): per character, binds the legs and the
+  pelvis to the rig (rebinds when the legs or pelvis bone are edited; a removed component takes its constraints),
+  reads the animated pose (`IkRig.sourcePose`, the pre-IK pose of the last solve), probes the ground under each
+  foot and eases the offsets (`smoothing`) and weights (`rampSeconds`) for the next solve in `AnimationSystem`.
+  Weight = `weight` x `1 - smoothstep(activeBelowSpeed, activeBelowSpeed + speedFade, speed)`, 0 when off, airborne
+  or mounted; above `activeBelowSpeed` the targets hold still. Debug view: probes, hits, targets, solved legs and
+  pelvis drop through the engine's debug lines.
+- **Deviations from §2.1/§4.** `lateral` and `ankleHeight` are gone (the probe is under the animated foot, and the
+  foot keeps its animated height above the ground); `hipSmoothing` is the shared `smoothing`; "only grounded" and
+  "not while mounted" are two booleans; bones are text fields (slot or name), no dropdown, with the resolved bones
+  listed under Runtime.
+- **Removed.** `FootIkConfig`, `FootTarget`, `FootPlacement.compute`, the old `FootIkBinder.update`,
+  `PlayerController.footIk`/`footTargets`, the foot target code in `GroundProbeSystem` and the foot IK in
+  `PlayerMotionSystem`.
+- **Default.** On for the Skater (the prefab adds the component): on flat ground it does not change the pose and it
+  is faded out at walking speed, so the walk plays as authored; standing on uneven ground the feet are planted.
+  Q5 (0.5 m/s) kept; the human confirms the look in `docs/testing/GPL-40g.md`.
+- **Tests.** `FootIkTest` (probe, weight ramp, speed factor, smoothing, hip drop, binder, relative solve keeps the
+  stride, pelvis offset), `FootIkSystemTest` (flat ground untouched, uneven ground planted, live toggle and retune,
+  targets hold still above the threshold, airborne/mounted, removal, debug view), `SkaterFootIkTest` ported (james
+  rig, the Skater through `FootIkSystem` + `AnimationSystem`), and a MainScene-from-disk test on real physics.

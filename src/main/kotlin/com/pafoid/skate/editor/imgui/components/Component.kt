@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -74,6 +75,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is PlayerController -> this.imgui(engine)
         is LocomotionComponent -> this.imgui(engine)
         is CharacterAnimationComponent -> this.imgui(engine)
+        is FootIkComponent -> this.imgui(engine)
         is MountRiderComponent -> this.imgui(engine)
         is SkateStateComponent -> this.imgui(engine)
         is PrefabInstance -> this.imgui(engine)
@@ -89,7 +91,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     ScriptComponent::class.java, JointComponent::class.java, ReverbZone::class.java, AudioComponent::class.java,
     Animator::class.java, SkeletonComponent::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java,
     EnvironmentComponent::class.java, PostProcessComponent::class.java,
-    PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java,
+    PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java, FootIkComponent::class.java,
     MountRiderComponent::class.java, SkateStateComponent::class.java, PrefabInstance::class.java,
 )
 

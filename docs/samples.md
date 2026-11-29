@@ -125,7 +125,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | ANI-23, ANI-26 | Animator blend trees, published parameters | **Showcase** `Animation` `[Animation] Blend tree` (round 44) |
 | ANI-13..ANI-22, ANI-24, ANI-25 | `.skanim`, Animation editor, curve editor, video to animation, Animator window | **Editor** |
 | ANI-19 | Clothing remap by bone name | **missing**: ANI-19 is a pure remap function; `AppearanceSystem` does not show skinned items until GPL-24f, so there is nothing to see in a scene yet |
-| ANI-28, GPL-38 | Foot IK | **MainScene** skater |
+| ANI-28, GPL-38, ANI-34 (GPL-40g) | Foot IK (FootIkComponent, inspector and debug view) | **MainScene** skater |
 | GPL-04, GPL-20 | Prefab library | **Showcase** `Prefabs`, **MainScene** |
 | ECS-28 | Prefab instance overrides: listed in the inspector, revert per property (undoable) | **Showcase** `Prefabs` (`[Prefabs] Instance`) |
 | GPL-05, GPL-21, GPL-22, GPL-25, GPL-30, GPL-31, GPL-32 | Follow camera, control schemes, camera cycle, water bail | **MainScene** (rule 12) |
