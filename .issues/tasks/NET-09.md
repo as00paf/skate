@@ -1,8 +1,8 @@
 id: NET-09
 title: Network components inspector
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-online
 deps: ECS-29
 note: 
 created: 2026-11-28
