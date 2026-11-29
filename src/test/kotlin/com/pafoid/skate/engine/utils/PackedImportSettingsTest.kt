@@ -6,7 +6,14 @@ import com.pafoid.skate.engine.assets.AssetMeta
 import com.pafoid.skate.engine.assets.AssetPaths
 import com.pafoid.skate.engine.assets.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.ProjectLayout
-import com.pafoid.skate.engine.assets.pack.PackedSoundSettings
+import com.pafoid.skate.engine.assets.TextureFilter
+import com.pafoid.skate.engine.assets.TextureImportSettings
+import com.pafoid.skate.engine.assets.TextureWrap
+import com.pafoid.skate.engine.assets.loaders.TextureLoader
+import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.engine.render.rhi.Filter
+import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.BusId
@@ -16,6 +23,7 @@ import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -24,8 +32,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-52: an exported game keeps each sound's AUD-14 import settings through a packed `.meta` sidecar. */
-class PackedSoundSettingsTest {
+/** AST-52 / AST-45: an exported game keeps each sound's and texture's import settings through a packed `.meta` sidecar. */
+class PackedImportSettingsTest {
     @TempDir
     lateinit var dir: File
 
@@ -72,7 +80,7 @@ class PackedSoundSettingsTest {
         val guid = AssetMeta.read(file)!!.guid
 
         val game = export()
-        val packed = AssetMeta.decode(game.readText(PackedSoundSettings.sidecarPath("Assets/Sounds/music.mp3"))!!)
+        val packed = AssetMeta.decode(game.readText(PackedImportSettings.sidecarPath("Assets/Sounds/music.mp3"))!!)
 
         assertEquals(guid, packed.guid)
         assertEquals(looped.toSettings(), packed.settings)
@@ -85,8 +93,8 @@ class PackedSoundSettingsTest {
 
         val game = export()
 
-        assertNull(game.readBytes(PackedSoundSettings.sidecarPath("Assets/Sounds/plain.wav")))
-        assertNull(game.readBytes(PackedSoundSettings.sidecarPath("Assets/Sounds/default.wav")))
+        assertNull(game.readBytes(PackedImportSettings.sidecarPath("Assets/Sounds/plain.wav")))
+        assertNull(game.readBytes(PackedImportSettings.sidecarPath("Assets/Sounds/default.wav")))
         assertEquals(SoundImportSettings(), SoundImportSettings.read(File(game.localPath("Assets/Sounds/plain.wav"))))
     }
 
@@ -94,10 +102,39 @@ class PackedSoundSettingsTest {
     fun Input_OnlyForSoundsWithSettings() {
         val texture = File(dir, "a.png").apply { writeBytes(byteArrayOf(1)) }
         AssetMeta.write(texture, looped.applyTo(AssetMeta(guid = AssetId.generate())))
-        assertNull(PackedSoundSettings.input(texture, "Assets/a.png"))
+        assertNull(PackedImportSettings.input(texture, "Assets/a.png"))
 
-        val input = PackedSoundSettings.input(sound("s.ogg", looped), "Assets/Sounds/s.ogg")
+        val input = PackedImportSettings.input(sound("s.ogg", looped), "Assets/Sounds/s.ogg")
         assertNotNull(input)
         assertEquals("Assets/Sounds/s.ogg.meta", input!!.relativePath)
+    }
+
+    @Test
+    fun ExportedGame_UploadsTheTextureWithItsFilterWrapAndMipmaps() {
+        val png = File(ProjectLayout.assetsDir(projectDir), "Textures/pixel.png").apply { parentFile.mkdirs() }
+        File("src/main/resources/textures/lightbulb.png").copyTo(png)
+        val pixelArt = TextureImportSettings(filter = TextureFilter.POINT, mipmaps = false, wrap = TextureWrap.CLAMP)
+        AssetMeta.write(png, pixelArt.applyTo(AssetMeta(guid = AssetId.generate(), importer = "texture")))
+
+        val game = export()
+        // What AssetsManager.getTexture does in the game: localPath, then decode and upload the extracted file.
+        val device = FakeRhiDevice()
+        val loader = TextureLoader { device }
+        loader.upload(loader.decodeFromFile(game.localPath("Assets/Textures/pixel.png")))
+
+        val rhi = device.textures.single()
+        assertEquals(Filter.NEAREST, rhi.sampler.minFilter)
+        assertEquals(Filter.NEAREST, rhi.sampler.magFilter)
+        assertEquals(Wrap.CLAMP_TO_EDGE, rhi.sampler.wrap)
+        assertEquals(1, rhi.desc.mipLevels)
+        assertFalse(rhi.mipsGenerated)
+    }
+
+    @Test
+    fun TexturesWithDefaultSettings_PackNoSidecar() {
+        val png = File(ProjectLayout.assetsDir(projectDir), "Textures/plain.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+        AssetMeta.write(png, AssetMeta(guid = AssetId.generate(), importer = "texture"))
+
+        assertNull(export().readBytes(PackedImportSettings.sidecarPath("Assets/Textures/plain.png")))
     }
 }
