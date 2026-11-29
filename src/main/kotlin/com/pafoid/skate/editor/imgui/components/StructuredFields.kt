@@ -39,7 +39,7 @@ object StructuredFields {
     fun field(engine: Engine, owner: Component, field: Field, label: String, tooltipKey: String) {
         field.isAccessible = true
         ImGui.pushID(field.name)
-        value(engine, field.name, label, tooltipKey, field.genericType, field.get(owner)) { field.set(owner, it) }
+        value(engine, field.name, label, tooltipKey, field.genericType, field.get(owner), color = FieldKind.isColorName(field.name)) { field.set(owner, it) }
         ImGui.popID()
     }
 
@@ -57,6 +57,8 @@ object StructuredFields {
         FieldKind.Vec2Field -> Vector2f()
         FieldKind.Vec3Field -> Vector3f()
         FieldKind.Vec4Field -> Vector4f()
+        FieldKind.ColorRgb -> Vector3f(1f)
+        FieldKind.ColorRgba -> Vector4f(1f)
         FieldKind.JsonValue -> JsonNull
         is FieldKind.EnumValue -> kind.type.enumConstants.firstOrNull()
         is FieldKind.ListOf -> ArrayList<Any?>()
@@ -67,14 +69,14 @@ object StructuredFields {
 
     private fun value(
         engine: Engine, id: String, label: String, tooltipKey: String?, type: Type, value: Any?,
-        range: FieldRange = FieldRange.NONE, set: (Any?) -> Unit,
+        range: FieldRange = FieldRange.NONE, color: Boolean = false, set: (Any?) -> Unit,
     ) {
         val strings = engine.stringManager
         fun row(control: () -> Unit) = MImGui.row(label, id) {
             control()
             tooltipKey?.let { Tooltips.showIfPresent(strings, it) }
         }
-        when (val kind = FieldKind.of(type)) {
+        when (val kind = if (color) FieldKind.of(type).asColor() else FieldKind.of(type)) {
             FieldKind.IntField -> row {
                 val v = intArrayOf((value as? Int) ?: 0)
                 if (MImGui.dragIntRanged("##value", v, 1f, range)) set(range.clamp(v[0]))
@@ -103,6 +105,14 @@ object StructuredFields {
             FieldKind.Vec4Field -> (value as? Vector4f)?.let { v ->
                 val a = floatArrayOf(v.x, v.y, v.z, v.w)
                 row { if (ImGui.dragFloat4("##value", a)) v.set(a[0], a[1], a[2], a[3]) }
+            }
+            FieldKind.ColorRgb -> (value as? Vector3f)?.let { v ->
+                val a = floatArrayOf(v.x, v.y, v.z)
+                row { if (ImGui.colorEdit3("##value", a)) v.set(a[0], a[1], a[2]) }
+            }
+            FieldKind.ColorRgba -> (value as? Vector4f)?.let { v ->
+                val a = floatArrayOf(v.x, v.y, v.z, v.w)
+                row { if (ImGui.colorEdit4("##value", a)) v.set(a[0], a[1], a[2], a[3]) }
             }
             is FieldKind.EnumValue -> row {
                 val constants = kind.type.enumConstants.map { it as Enum<*> }
@@ -222,7 +232,7 @@ object StructuredFields {
             }
             ImGui.pushID(f.name)
             if (readOnly) ImGui.beginDisabled()
-            value(engine, f.name, label, labelKey + Tooltips.SUFFIX, f.genericType, f.get(target), FieldRange.of(f)) { f.set(target, it) }
+            value(engine, f.name, label, labelKey + Tooltips.SUFFIX, f.genericType, f.get(target), FieldRange.of(f), FieldKind.isColorName(f.name)) { f.set(target, it) }
             if (readOnly) ImGui.endDisabled()
             ImGui.popID()
         }

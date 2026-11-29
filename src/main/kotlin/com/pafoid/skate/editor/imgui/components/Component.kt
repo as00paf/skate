@@ -184,15 +184,17 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
 
                 Vector3f::class.java -> {
                     val typedValue = value as Vector3f
-                    MImGui.drawVec3Control(localizedName, typedValue)
+                    if (FieldKind.isColorName(name)) MImGui.colorPicker3(localizedName, typedValue) else MImGui.drawVec3Control(localizedName, typedValue)
                 }
 
                 Vector4f::class.java -> {
                     val typedValue = value as Vector4f
-                    val imVec = floatArrayOf(typedValue.x, typedValue.y, typedValue.z, typedValue.w)
-                    var changed = false
-                    MImGui.row(localizedName, name) { changed = ImGui.dragFloat4("##value", imVec) }
-                    if (changed) typedValue.set(imVec[0], imVec[1], imVec[2], imVec[3])
+                    if (FieldKind.isColorName(name)) MImGui.colorPicker4(localizedName, typedValue) else {
+                        val imVec = floatArrayOf(typedValue.x, typedValue.y, typedValue.z, typedValue.w)
+                        var changed = false
+                        MImGui.row(localizedName, name) { changed = ImGui.dragFloat4("##value", imVec) }
+                        if (changed) typedValue.set(imVec[0], imVec[1], imVec[2], imVec[3])
+                    }
                 }
 
                 else -> {
