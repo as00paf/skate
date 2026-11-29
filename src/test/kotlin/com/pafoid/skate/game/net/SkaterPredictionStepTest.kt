@@ -159,11 +159,18 @@ class SkaterPredictionStepTest {
     }
 
     @Test
+    fun SkaterNet_ReadsTheSkatersOwnComponentTuning() {
+        val go = skater().also { it.addComponent(com.pafoid.skate.game.player.SkateStateComponent().apply { push.maxSpeed = 1f }) }
+        repeat(120) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
+        assertEquals(1f, SkaterPredictionStep.speed(go), 1e-2f, "capped at the component's push speed, not the config's")
+    }
+
+    @Test
     fun SkaterNet_SteeringRightTurnsTheRiderLikeTheStick() {
         val go = skater()
         repeat(60) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
         repeat(30) { step.step(go, SkaterNetInput(steer = 1f).encode(), dt) }
-        // Same sign as SkateBehavior: stick right (x > 0) lowers the yaw.
+        // Same sign as SkateCharacter: stick right (x > 0) lowers the yaw.
         assertTrue(go.getComponent<Transform>()!!.rotation.y < -10f)
     }
 

@@ -1,0 +1,188 @@
+package com.pafoid.skate.engine.scripting
+
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WheelState
+import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.PhysicsHit
+import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.getComponent
+import com.pafoid.skate.engine.scripting.host.LuaScriptHost
+import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
+import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
+import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
+import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
+import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import org.joml.Quaternionf
+import org.joml.Vector3f
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** SCR-12: scripts drive a VehicleComponent and run overlap queries. */
+class ScriptVehiclePhysicsTest {
+
+    /** Records the last overlap query and answers it with [found]. */
+    private class FakeQueries(var found: List<GameObject> = emptyList(), var rayHit: PhysicsHit? = null) : ScenePhysicsQueries {
+        var shape: ColliderShape? = null
+        val position = Vector3f()
+        val rotation = Quaternionf()
+
+        override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) = rayHit
+        override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) = listOfNotNull(rayHit)
+        override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? = null
+        override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?): List<GameObject> {
+            this.shape = shape
+            this.position.set(position)
+            this.rotation.set(rotation)
+            return found
+        }
+    }
+
+    private fun car(yawDegrees: Float = 0f): Pair<GameObject, VehicleComponent> {
+        val vehicle = VehicleComponent()
+        val go = GameObject("Car").addComponent(Transform(Vector3f(), Vector3f(1f), Vector3f(0f, yawDegrees, 0f))).addComponent(vehicle)
+        return go to vehicle
+    }
+
+    @Test
+    fun OverlapBox_QueriesABoxTurnedByYaw_AndReturnsEntitiesNearestFirst() {
+        val queries = FakeQueries(listOf(GameObject("A"), GameObject("B")))
+        val physics = SceneScriptPhysics(queries) { Vector3f(0f, -9.81f, 0f) }
+
+        val hits = physics.overlapBox(Vector3f(1f, 2f, 3f), Vector3f(0.5f, 1f, 2f), 90f)
+
+        assertEquals(listOf("A", "B"), hits.map { it.name })
+        assertEquals(ColliderShape.Box(Vector3f(0.5f, 1f, 2f)), queries.shape)
+        assertEquals(Vector3f(1f, 2f, 3f), queries.position)
+        val turned = Vector3f(0f, 0f, 1f).rotate(queries.rotation)
+        assertEquals(1f, turned.x, 1e-5f)
+        assertEquals(0f, turned.z, 1e-5f)
+    }
+
+    @Test
+    fun OverlapBox_ClampsDegenerateExtents() {
+        val queries = FakeQueries()
+        SceneScriptPhysics(queries) { Vector3f() }.overlapBox(Vector3f(), Vector3f(-2f, 0f, 1f))
+
+        val half = (queries.shape as ColliderShape.Box).halfExtents
+        assertEquals(2f, half.x)
+        assertTrue(half.y > 0f)
+        assertEquals(1f, half.z)
+    }
+
+    @Test
+    fun OverlapBox_NonFiniteInput_ReturnsNothingWithoutQuerying() {
+        val queries = FakeQueries(listOf(GameObject("A")))
+        val physics = SceneScriptPhysics(queries) { Vector3f() }
+
+        assertEquals(emptyList(), physics.overlapBox(Vector3f(Float.NaN, 0f, 0f), Vector3f(1f)))
+        assertEquals(emptyList(), physics.overlapBox(Vector3f(), Vector3f(1f, Float.POSITIVE_INFINITY, 1f)))
+        assertEquals(emptyList(), physics.overlapBox(Vector3f(), Vector3f(1f), Float.NaN))
+        assertEquals(emptyList(), physics.overlapBox(Vector3f(), Vector3f(1f), Float.NEGATIVE_INFINITY))
+        assertNull(queries.shape)
+    }
+
+    @Test
+    fun Raycast_NonFiniteEndpoints_ReturnNoHitWithoutQuerying() {
+        var queried = false
+        val queries = object : ScenePhysicsQueries by FakeQueries() {
+            override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? {
+                queried = true
+                return PhysicsHit(null, Vector3f(), Vector3f(0f, 1f, 0f), 0.5f)
+            }
+        }
+        val physics = SceneScriptPhysics(queries) { Vector3f() }
+
+        assertNull(physics.raycast(Vector3f(Float.NaN, 0f, 0f), Vector3f(0f, -1f, 0f)))
+        assertNull(physics.raycast(Vector3f(), Vector3f(0f, Float.NEGATIVE_INFINITY, 0f)))
+        assertTrue(!queried)
+    }
+
+    @Test
+    fun Raycast_ReturnsDistanceAndGravityIsLive() {
+        val queries = FakeQueries(rayHit = PhysicsHit(null, Vector3f(), Vector3f(0f, 1f, 0f), 0.25f))
+        val gravity = Vector3f(0f, -9.81f, 0f)
+        val physics = SceneScriptPhysics(queries) { gravity }
+
+        assertEquals(2.5f, physics.raycast(Vector3f(), Vector3f(0f, -10f, 0f)))
+        gravity.y = -3f
+        assertEquals(-3f, physics.gravity.y)
+        queries.rayHit = null
+        assertNull(physics.raycast(Vector3f(), Vector3f(1f, 0f, 0f)))
+    }
+
+    @Test
+    fun VehicleFacade_ClampsInputsAndReportsWheels() {
+        val (go, vehicle) = car()
+        val facade = assertNotNull(ScriptEntityImpl(go).getComponent<ScriptVehicle>())
+
+        facade.throttle = 3f
+        facade.steering = -4f
+        facade.brake = -1f
+        assertEquals(1f, vehicle.throttle)
+        assertEquals(-1f, vehicle.steering)
+        assertEquals(0f, vehicle.brake)
+        facade.throttle = Float.NaN
+        assertEquals(0f, vehicle.throttle)
+
+        assertEquals(0, facade.groundedWheels)
+        assertEquals(0f, facade.speed)
+        assertNull(ScriptEntityImpl(GameObject("NoVehicle").addComponent(Transform())).getComponent<ScriptVehicle>())
+    }
+
+    @Test
+    fun VehicleFacade_ForwardFollowsTheTransformWithoutABody() {
+        val (go, _) = car(yawDegrees = 90f)
+        val forward = ScriptEntityImpl(go).getComponent<ScriptVehicle>()!!.forward
+
+        assertEquals(1f, forward.x, 1e-5f)
+        assertEquals(0f, forward.z, 1e-5f)
+    }
+
+    @Test
+    fun LuaScript_DrivesTheVehicleAndRunsAnOverlapQuery() {
+        val (go, vehicle) = car()
+        vehicle.wheelStates = listOf(WheelState().apply { grounded = true }, WheelState())
+        val component = ScriptComponent("drive.lua").also { go.addComponent(it) }
+        val queries = FakeQueries(listOf(GameObject("Wall")))
+        val errors = mutableListOf<ScriptError>()
+        val logs = mutableListOf<String>()
+        val source = """
+            function onUpdate(ctx, dt)
+              local car = ctx.entity.getComponent("Vehicle")
+              car.throttle = 0.5
+              car.steering = -0.25
+              car.brake = 2
+              local hits = ctx.physics.overlapBox({x = 0, y = 0, z = 2}, {x = 1, y = 0.5, z = 1}, 45)
+              ctx.log.info(hits[1].name .. " " .. car.groundedWheels .. " " .. tostring(car.forward.z > 0.9))
+            end
+        """.trimIndent()
+        val runtime = ScriptRuntime(
+            ScriptHostRegistry().apply { register(LuaScriptHost()) },
+            services = ScriptServices(physics = SceneScriptPhysics(queries) { Vector3f() }),
+            sceneRoot = { Scene() },
+            onError = { errors += it },
+            logSink = { _, m -> logs += m },
+            readSource = { source },
+        )
+
+        runtime.update(listOf(component), 0.1f)
+
+        assertEquals(emptyList(), errors)
+        assertEquals(0.5f, vehicle.throttle)
+        assertEquals(-0.25f, vehicle.steering)
+        assertEquals(1f, vehicle.brake)
+        assertEquals(Vector3f(0f, 0f, 2f), queries.position)
+        assertTrue(logs.any { it.endsWith("Wall 1 true") }, logs.toString())
+    }
+}

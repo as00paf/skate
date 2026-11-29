@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.InteractionFocusChanged
@@ -16,7 +15,8 @@ import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.game.input.SkateControls
 import com.pafoid.skate.game.player.ComboMove
 import com.pafoid.skate.game.player.ComboOutcome
-import com.pafoid.skate.game.player.SkateBehavior
+import com.pafoid.skate.game.player.SkateCharacter
+import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.game.player.TrickType
 import org.joml.Vector4f
 
@@ -56,12 +56,13 @@ class SkateHudSystem(
 
     private var seenLanded = 0
     private var seenResults = 0
-    private var rider: SkateBehavior? = null
+    /** The skater followed (its state component: the view is made anew each frame). */
+    private var rider: SkateStateComponent? = null
     private var trickShownFor = 0f
     private var comboShownFor = 0f
     private var comboBailed = false
 
-    private val riders = query(PlayerController::class)
+    private val riders = query(SkateStateComponent::class)
     private val texts = HashMap<String, MutableList<UITextComponent>>()
     private val meters = mutableListOf<Pair<UIElementComponent, UIProgressBarComponent>>()
     private var textsVersion = -1L
@@ -92,8 +93,8 @@ class SkateHudSystem(
             balanceFill = null
             return writeTexts()
         }
-        if (behavior !== rider) {
-            rider = behavior
+        if (behavior.skate !== rider) {
+            rider = behavior.skate
             seenLanded = behavior.landedTricks
             seenResults = behavior.combo.resultCount
         }
@@ -104,7 +105,7 @@ class SkateHudSystem(
         writeTexts()
     }
 
-    private fun updateTrick(behavior: SkateBehavior, dt: Float) {
+    private fun updateTrick(behavior: SkateCharacter, dt: Float) {
         val inAir = behavior.trick
         val spin = behavior.airSpin
         when {
@@ -127,7 +128,7 @@ class SkateHudSystem(
         }
     }
 
-    private fun updateCombo(behavior: SkateBehavior, dt: Float) {
+    private fun updateCombo(behavior: SkateCharacter, dt: Float) {
         val combo = behavior.combo
         val result = combo.lastResult
         when {
@@ -156,8 +157,7 @@ class SkateHudSystem(
         Line(COMBO_KEY, listOf(moves.joinToString(" + ") { it.label(string) }, moves.size.toString()))
 
     /** The first skate rider anywhere in the scene, e.g. a skater parented under its board (GPL-25). */
-    private fun findRider(): SkateBehavior? =
-        riders.entities.firstNotNullOfOrNull { it.getComponent<PlayerController>()?.behavior as? SkateBehavior }
+    private fun findRider(): SkateCharacter? = riders.entities.firstNotNullOfOrNull { SkateCharacter.of(it) }
 
     private fun writeTexts() {
         if (textsVersion != EcsChanges.version) {
