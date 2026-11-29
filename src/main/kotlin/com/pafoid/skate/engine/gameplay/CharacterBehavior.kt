@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.gameplay
 
-import com.pafoid.skate.engine.animation.graph.AnimParameters
-import com.pafoid.skate.engine.animation.graph.ParameterDef
 import org.joml.Vector2f
 import org.joml.Vector3f
 import java.util.concurrent.ConcurrentHashMap
@@ -62,18 +60,6 @@ interface CharacterBehavior {
 
 
     fun update(input: CharacterInput, dt: Float): CharacterMotion
-
-    /** Fade time in seconds into each animation request / controller state (see [CharacterMotion.animation]). */
-    val animationBlendTimes: Map<String, Float> get() = emptyMap()
-
-    /** Writes per-frame values (speed, air time...) to the animation controller's parameters, after [update]. */
-    fun writeAnimationParameters(parameters: AnimParameters) {}
-
-    /**
-     * The parameters [writeAnimationParameters] writes (GPL-31), so the Animator window can offer them under
-     * "Written by the character". Request bools named after states (`Animator.play`) are not listed.
-     */
-    val animationParameters: List<ParameterDef> get() = emptyList()
 
     /**
      * Starts a bail (water with [WaterResponse.BAIL], hazards) and returns the seconds before the character may be

@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.animation.graph.AnimParameters
-import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -19,7 +16,8 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
  * The player driver: foot IK for every player (until GPL-40g) and, for a player whose `PlayerController` still names
  * a registered behavior (none ships since GPL-40e; the registry goes in GPL-40h), the behavior adapter: it feeds the
  * behavior the [InputStateComponent] (filled by [InputSampleSystem]) and writes the returned motion as the player's
- * `MotionIntent`, which [CharacterMotionSystem] applies and [MountSystem] completes. The skater is driven by its
+ * `MotionIntent`, which [CharacterMotionSystem] applies and [MountSystem] completes (no animation: behaviors lost
+ * their animation hooks in GPL-40f; characters animate through `CharacterAnimationComponent`). The skater is driven by its
  * game systems (`SkateIntentSystem`, `SkateStateSystem`); other players walk through [LocomotionSystem]; water bails
  * and respawns are [RespawnSystem]'s.
  */
@@ -47,10 +45,6 @@ class PlayerMotionSystem(
                 val input = CharacterInputs.build(inputState, groundState, body, cameraManager.camera, inputSample, rider)
                 val motion = behavior.update(input, dt)
                 CharacterInputs.intentOf(go).set(motion)
-                // The behavior writes into an AnimParameters; its published floats go to the animation component.
-                val animation = CharacterAnimationComponent.of(go).apply { request(motion) }
-                val written = AnimParameters().also(behavior::writeAnimationParameters)
-                behavior.animationParameters.filter { it.type == ParameterType.FLOAT }.forEach { animation.setFloat(it.name, written.getFloat(it.name)) }
             }
 
             go.getComponent<Animator>()?.let { animator ->
