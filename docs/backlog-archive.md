@@ -184,6 +184,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): a picker for `EnvironmentComponent.skyTexture`.
   - Done when: The sky can be picked or dropped, with undo; test.
   - Deps: EDT-108
+- [x] **REN-48** `P2` `.skmat` file inspector
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): select a material in the Project window to edit it (a `FileInspector`).
+  - Done when: A material file can be edited and saved from the inspector; test.
+  - Round 46c dispatched 2026-11-29.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -347,6 +351,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: an exported game plays a streamed, looped sound with the .meta settings; pack/export tests cover the sidecar or table.
   - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
   - Deps: AUD-14
+- [x] **AST-45** `P2` Texture import settings
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): sRGB, filtering, mipmaps, wrap, compression in the inspector.
+  - Done when: Settings save and apply on reimport; tests.
+  - Round 46c dispatched 2026-11-29.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -439,6 +447,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (human, Discord 2026-11-17): new scenes already get a sun; also add a default camera (positioned to see the origin), in the editor's + scene path and the project templates.
   - Done when: A new scene has a sun and a camera; test.
   - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
+- [x] **ECS-27** `P2` StreamingFocus inspector keys
+  - Do: (QA-20 gap, docs/design/QA-20.md) `StreamingFocus` (physics, radiusScale, priority) has no label or tooltip keys.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Round 46a dispatched 2026-11-29.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -555,6 +567,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
   - Human test of 45a (2026-11-29): FAILED. Showcase [Physics] Ragdoll collapses into a crumpled heap with limbs stretched into long spikes (screenshot in Discord). Reopened.
   - Fixed after human test (45a): Mixamo names without prefix fell to a generic layout; bind-pose layout, bone-length capsules, RagdollShowcaseScreenshotGpuTest.
+- [x] **PHY-42** `P2` BUG-022: JOLT-parameterized physics tests fail intermittently
+  - Do: (docs/bugs.md BUG-022): capture the failure message from `build/test-results/test/TEST-*.xml` on a failing first run and make Jolt native init idempotent and thread-safe across test JVM forks.
+  - Done when: Two consecutive full test runs after a test recompile pass all JOLT cases.
+  - Round 46a dispatched 2026-11-29.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -769,6 +785,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-13** `P3` Rumble test in the Input Testing panel
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): pad, strength, duration, pattern.
   - Done when: Rumble can be tested from the panel; test.
+- [x] **INP-19** `P2` InputSystem subscribes to ApplyMappings once, not per scene load
+  - Do: (NEEDS from skate-scripting, SCR-12) InputSystem subscribes to EngineAction.ApplyMappings inside init(scene): the event is missed before the first scene loads and the listener is added again on every scene load. Nothing publishes it any more; remove it or subscribe once in the constructor.
+  - Done when: no duplicate listeners after several scene loads; mappings apply with no scene loaded; test.
+  - Round 46a dispatched 2026-11-29.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -1398,6 +1418,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-52) in InspectorEditTracker.track, use if (field in changes) changes.getValue(field).before else old instead of changes[field]?.before ?: old, so undo of an edit that started from null (the REN-52 nullable water audio fields) restores null; add a test.
   - Done when: editing a nullable field from null and undoing restores null; test.
   - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
+- [x] **EDT-119** `P1` Review the INP-12 input action picker UI
+  - Do: (NEEDS from INP-12) review the action picker branch in editor/imgui/components/StringFields.kt and the new InputActionRefPicker.kt against editor conventions (widgets, strings EN+FR, undo, tooltips); fix or report issues.
+  - Done when: the review is written in the task result and any fixes are merged with tests.
+  - Round 46a dispatched 2026-11-29.
+  - Deps: INP-12
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1472,6 +1497,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (from TLG-21, docs/samples.md § Feature checklist, lines marked missing and not covered by TLG-23): a post-processing toggle area; throttle and steering input for the Vehicle; a scene overlap query demo (PHY-22); a blend-tree character (ANI-23, ANI-26); a generic items area (GPL-27); an OSM city demo from a small bundled tile (AST-34); a ragdoll built with RagdollBuilder from the scene. Update the checklist lines as each lands.
   - Done when: every listed gap has a labeled showcase demo or a checklist line explaining why not; samples tests pass.
   - Deps: TLG-21
+- [x] **TLG-26** `P3` Feature Showcase music writes sound import settings
+  - Do: (NEEDS from skate-assets, AST-52) have the Feature Showcase write sound import settings for its music copy (stream Always, loop 5-10 s) so the exported-game check in docs/testing/AST-52.md needs no manual setup.
+  - Done when: a new Feature Showcase project's music .meta holds those settings; the AST-52 test doc uses it; test.
+  - Round 46a dispatched 2026-11-29.
+  - Deps: AST-52
 
 ## Quality — `QA` (`skate-qa`)
 
