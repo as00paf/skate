@@ -8,19 +8,10 @@ import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.gameplay.ActionPresets
-import com.pafoid.skate.engine.gameplay.CameraPreset
 import com.pafoid.skate.game.input.SkateActions
 import com.pafoid.skate.game.input.SkateInputContext
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
-import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
-import com.pafoid.skate.engine.ecs.systems.HealthSystem
-import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.ecs.systems.InteractionSystem
-import com.pafoid.skate.engine.gameplay.interaction.Interaction
-import com.pafoid.skate.engine.ecs.systems.InventorySystem
-import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
-import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.input.SkateControls
 import com.pafoid.skate.game.camera.SpotCameraSystem
@@ -41,7 +32,8 @@ import com.pafoid.skate.engine.gameplay.WalksWithLocomotion
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
-import com.pafoid.skate.engine.gameplay.Mountable
+import com.pafoid.skate.engine.gameplay.RidesMount
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.StateMachine
 import org.joml.Vector3f
 import kotlin.math.PI
@@ -109,10 +101,21 @@ class SkateContext(var config: SkateControllerConfig) {
  */
 class SkateBehavior(
     val config: SkateControllerConfig,
-) : CharacterBehavior, Mountable, WalksWithLocomotion {
+) : CharacterBehavior, RidesMount, WalksWithLocomotion {
 
     /** On-foot tuning and state; a standalone copy of [SkateControllerConfig.onFoot] until a component is bound. */
     override var locomotion: LocomotionComponent = LocomotionComponent.of(config.onFoot)
+
+    /**
+     * Mount tuning and the mounted state (GPL-40d); a standalone copy of [SkateControllerConfig.mount] until the
+     * entity's `MountRiderComponent` is bound. Binding one that is mounted puts the board in IDLE.
+     */
+    override var rider: MountRiderComponent = config.mountRider()
+        set(value) {
+            val was = mounted
+            field = value
+            if (value.mounted && !was) machine.force(SkateState.IDLE, context)
+        }
     private val onFoot = LocomotionStep()
 
     private val context = SkateContext(config)
@@ -152,17 +155,19 @@ class SkateBehavior(
             (context.manualAngle / config.manual.bailAngleDeg).coerceIn(-1f, 1f)
         } else null
 
-    /** Board rotation of the trick in progress, in the board's frame ([Mountable.mountSpin]). */
-    override val mountSpin: Quaternionf?
+    /** Board rotation of the trick in progress, in the board's frame (copied to [MountRiderComponent.mountSpin]). */
+    val mountSpin: Quaternionf?
         get() = trick?.let { t ->
             val duration = config.tricks.duration(t)
             TrickSpin.of(t, if (duration > 0f) context.trickTime / duration else 1f)
         }
 
-    override var mounted: Boolean = config.startMounted
+    /** On the board: the rider component's state. */
+    var mounted: Boolean
+        get() = rider.mounted
         set(value) {
-            if (field == value) return
-            field = value
+            if (rider.mounted == value) return
+            rider.mounted = value
             if (value) machine.force(SkateState.IDLE, context)
         }
 
@@ -171,11 +176,6 @@ class SkateBehavior(
 
     override val state: String get() = if (mounted) machine.current.name else locomotion.state.name
 
-    override val mountTargetName: String get() = config.mount.targetName
-    override val cameraPreset: CameraPreset
-        get() = (if (mounted) config.mount.rideCamera else config.mount.walkCamera).let { CameraPreset(it.distance, it.height) }
-    override val mountOffset = Vector3f(config.mount.stanceOffsetX, config.mount.offsetY, config.mount.stanceOffsetZ)
-    override val rideHeight: Float get() = config.mount.rideHeight
 
     override val animationBlendTimes: Map<String, Float> get() = config.blendTimes
 
@@ -220,11 +220,12 @@ class SkateBehavior(
         spinning = false
         combo.reset()
         if (mounted) machine.force(SkateState.IDLE, context)
+        rider.mountSpin = null
         onFoot.respawn(locomotion)
     }
 
     override fun update(input: CharacterInput, dt: Float): CharacterMotion {
-        val request = MountMath.toggle(mounted, input.mountPressed, input.mountDistance, config.mount.range)
+        val request = MountMath.toggle(mounted, input.mountPressed, input.mountDistance, rider.range)
         when (request) {
             MountRequest.MOUNT -> mounted = true
             MountRequest.DISMOUNT -> mounted = false
@@ -237,7 +238,7 @@ class SkateBehavior(
         val tricks = trickInput.update(input.actions, input.move, scheme, dt)
         context.spinWithTrick = scheme.style == TrickStyle.FLICK_IT
         val intent = SkateIntent.read(input, config.input, if (mounted) tricks else SkateTrickInput.Frame())
-        return step(input, intent, dt).copy(mount = request)
+        return step(input, intent, dt).copy(mount = request).also { rider.mountSpin = mountSpin }
     }
 
     private fun step(input: CharacterInput, intent: SkateIntent, dt: Float): CharacterMotion {
@@ -457,8 +458,8 @@ class SkateBehavior(
 object SkateGameplay {
     /**
      * Per-engine setup, called by each host (editor and exported game) once the engine has started: the control
-     * scheme and control hint options in the pause menu, the trick and combo HUD (GPL-21, GPL-23) and the item systems (GPL-24a, e); the water bail
-     * (GPL-32) is engine wiring (ECS-18). Call [register] first. Safe to call again.
+     * scheme and control hint options in the pause menu, and the trick and combo HUD (GPL-21, GPL-23); the water bail
+     * (GPL-32) and the item systems (GPL-27) are engine wiring (ECS-18, ECS-20). Call [register] first. Safe to call again.
      */
     fun install(engine: Engine) {
         engine.gameOptions.register(SkateControls.option())
@@ -471,27 +472,12 @@ object SkateGameplay {
                 if (args.isEmpty()) strings.getString(key) else strings.getString(key, *args)
             })
         }
-        // Items, equipment, health and interaction (GPL-24a, b, d, e); the item set reloads on each scene init. One database for both systems.
-        if (engine.systemManager.getSystem<InventorySystem>() == null) {
-            val items = ItemDatabase()
-            engine.systemManager.addSystem(
-                InventorySystem(
-                    engine.eventSystem, items,
-                    slotsOf = SkeletonConfigs::slotsOf,
-                    reload = { SkateItems.load(it, engine.assetsManager.paths.projectRoot) },
-                ),
-            )
-            engine.systemManager.addSystem(AppearanceSystem(engine.eventSystem, items) { engine.assetsManager.loadModel(it) })
-            engine.systemManager.addSystem(BoneAttachmentSystem())
-            engine.systemManager.addSystem(HealthSystem(engine.eventSystem, items))
-            val reader = engine.systemManager.getSystem<InputSystem>()?.reader
-            engine.systemManager.addSystem(InteractionSystem(engine.eventSystem, pressed = { reader?.wasActionPressed(Interaction.ACTION) == true }))
-        }
     }
 
     fun register() {
         ActionPresets.register(SkateActions.CATEGORY, SkateActions::register)
-        ActionPresets.register(Interaction.PRESET, Interaction::bindDefaults)
+        // The skater's hat and glasses (GPL-24e); the engine's item systems load them on each scene init (ECS-20).
+        ItemSets.register(SkateItems.SET_ID, SkateItems.BUNDLED)
         CharacterBehaviors.register(SkateBehavior.ID) { path ->
             SkateBehavior(CharacterConfigs.load(path) { SkateControllerConfig() })
         }

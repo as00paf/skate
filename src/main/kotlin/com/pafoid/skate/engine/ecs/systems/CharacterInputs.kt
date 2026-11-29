@@ -3,10 +3,10 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
-import com.pafoid.skate.engine.gameplay.Mountable
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
@@ -26,8 +26,7 @@ internal object CharacterInputs {
         body: IPhysicsBody3D,
         camera: CameraComponent,
         inputSample: InputSampleSystem?,
-        mountable: Mountable? = null,
-        mountDistance: Float = Float.NaN,
+        rider: MountRiderComponent? = null,
     ): CharacterInput {
         val velocity = body.linearVelocity
         val speed = Vector2f(velocity.x, velocity.z).length()
@@ -37,9 +36,9 @@ internal object CharacterInputs {
             jumpPressed = input.jumpPressed,
             jumpHeld = input.jumpHeld,
             mountPressed = input.mountPressed,
-            mountDistance = mountDistance,
+            mountDistance = rider?.mountDistance ?: Float.NaN,
             crouch = input.crouchPressed,
-            grounded = MountMath.grounded(ground.ground, mountable?.mounted == true, mountable?.rideHeight ?: 0f, ground.groundedDistance),
+            grounded = MountMath.grounded(ground.ground, rider?.mounted == true, rider?.rideHeight ?: 0f, ground.groundedDistance),
             horizontalSpeed = speed,
             verticalSpeed = velocity.y,
             groundTag = ground.groundTag,

@@ -11,6 +11,8 @@ import java.io.File
  * folder, whose files override bundled ones with the same id.
  */
 object SkateItems {
+    /** Id of this set in [com.pafoid.skate.engine.gameplay.items.ItemSets] (ECS-20). */
+    const val SET_ID = "skate"
     const val HAT = "skate.hat"
     const val GLASSES = "skate.glasses"
 
