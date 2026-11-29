@@ -18,6 +18,9 @@ import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIMapComponent
+import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.game.player.SkateComboComponent
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.SkateStateComponent
@@ -82,6 +85,20 @@ class AddComponentMenuTest {
         assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(skater, "skate st", strings::getString).map { it.first.type }, "filter by shown name")
         assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(skater, "SkateStateComp", strings::getString).map { it.first.type }, "or by class")
         assertTrue(GameComponents.isRegistered(SkateStateComponent::class))
+    }
+
+    @Test
+    fun Menu_OffersTheMapAndMapMarker_OnAUiObject_AndCreatesThem() {
+        val ui = GameObject("Panel").addComponent(Transform()).addComponent(UIElementComponent())
+        val rows = AddableComponents.menu(ui, "", strings::getString).associate { it.first.type to it.second }
+        assertEquals("UI Map", rows[UIMapComponent::class])
+        assertEquals("UI Map Marker", rows[UIMapMarkerComponent::class])
+        val all = AddableComponents.all()
+        assertTrue(all.single { it.type == UIMapComponent::class }.create() is UIMapComponent)
+        assertTrue(all.single { it.type == UIMapMarkerComponent::class }.create() is UIMapMarkerComponent)
+        strings.setLocale("fr")
+        assertEquals("Carte d'interface", strings.getString(AddableComponent.nameKey(UIMapComponent::class)))
+        strings.setLocale("en")
     }
 
     // --- the human's path: select the skater, open Add Component, click Skate State, undo ---

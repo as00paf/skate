@@ -128,6 +128,8 @@ abstract class Component {
                 is com.pafoid.skate.engine.ui.UIElementComponent -> ComponentType.UI_ELEMENT
                 is com.pafoid.skate.engine.ui.UIImageComponent -> ComponentType.UI_IMAGE
                 is com.pafoid.skate.engine.ui.UIListComponent -> ComponentType.UI_LIST
+                is com.pafoid.skate.engine.ui.UIMapComponent -> ComponentType.UI_MAP
+                is com.pafoid.skate.engine.ui.UIMapMarkerComponent -> ComponentType.UI_MAP_MARKER
                 is com.pafoid.skate.engine.ui.UIProgressBarComponent -> ComponentType.UI_PROGRESS_BAR
                 is com.pafoid.skate.engine.ui.UISliderComponent -> ComponentType.UI_SLIDER
                 is com.pafoid.skate.engine.ui.UITextComponent -> ComponentType.UI_TEXT
