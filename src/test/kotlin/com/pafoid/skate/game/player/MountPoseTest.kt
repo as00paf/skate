@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -117,7 +119,7 @@ class MountPoseTest {
         assertFalse(probe(MountMath.characterMask(ALL_LAYERS)).found)
     }
 
-    // --- Player systems (adapter + CharacterMotionSystem): mount snap and physics state switch ------------------------------------
+    // --- Player systems (adapter + CharacterMotionSystem + MountSystem): mount snap and physics state switch ------------------------------------
 
     private class FakeHandle(location: Vector3f, yaw: Float = 0f) : IRigidBodyHandle {
         val location = Vector3f(location)
@@ -149,6 +151,7 @@ class MountPoseTest {
     private class Rig(val scene: Scene, val system: CharacterSystemsChain, val skater: GameObject, val rider: FakeHandle, val board: FakeHandle) {
         val behavior get() = skater.getComponentOf<PlayerController>().behavior as SkateBehavior
         val input get() = skater.getComponentOf<InputStateComponent>()
+        val mountRider get() = skater.getComponentOf<MountRiderComponent>()
     }
 
     private fun rig(boardAt: Vector3f, boardYaw: Float): Rig {
@@ -162,6 +165,7 @@ class MountPoseTest {
             .addComponent(InputStateComponent())
             .addComponent(GroundStateComponent())
             .addComponent(PlayerController(SkateBehavior.ID, Skater.CONFIG_PATH))
+            .addComponent(CharacterConfigs.load(Skater.CONFIG_PATH) { SkateControllerConfig() }.mountRider())
         val skateboard = GameObject("Skateboard")
             .addComponent(Transform())
             .addComponent(RigidBody3D(2f).apply { rawBody = board })
@@ -181,14 +185,44 @@ class MountPoseTest {
         r.system.update(0.016f)
 
         assertTrue(r.behavior.mounted)
+        assertTrue(r.mountRider.mounted, "the behavior's mounted state is the component's")
         assertEquals(yaw, MotionMath.yawOfRotation(r.rider.rotation), 1e-5f)
         // Board stays where it was and the rider's feet are on its deck
         assertVec(Vector3f(0.5f, 0.06f, 0.8f), r.board.location)
-        assertVec(MountMath.riderFeet(r.board.location, yaw, r.behavior.mountOffset), r.rider.location)
+        assertVec(MountMath.riderFeet(r.board.location, yaw, r.mountRider.mountOffset), r.rider.location)
         assertTrue(r.board.isKinematic)
         assertEquals(0, r.board.collisionMask)
         assertEquals(MountMath.MOUNT_LAYER, r.board.collisionLayer)
         assertEquals(0, r.rider.collisionMask and MountMath.MOUNT_LAYER)
+    }
+
+    @Test
+    fun MountRider_SkaterPrefabCarriesItsConfigsMountTuning() {
+        val model = com.pafoid.skate.engine.assets.data.models.`3dModel`(
+            skeleton = com.pafoid.skate.engine.assets.data.models.animations.Skeleton(
+                com.pafoid.skate.engine.assets.data.models.animations.Bone(0, "root"), 1,
+            ),
+        )
+        val mount = CharacterConfigs.load(Skater.CONFIG_PATH) { SkateControllerConfig() }.mount
+        val rider = Skater("Skater", model).getComponentOf<MountRiderComponent>()
+        assertEquals(mount.targetName, rider.mountTargetName)
+        assertEquals(mount.range, rider.range)
+        assertEquals(mount.rideHeight, rider.rideHeight)
+        assertVec(Vector3f(mount.stanceOffsetX, mount.offsetY, mount.stanceOffsetZ), rider.mountOffset)
+        assertEquals(mount.rideCamera.distance, rider.rideCameraDistance)
+        assertTrue(rider.cameraPresets)
+    }
+
+    @Test
+    fun MountRider_BehaviorTunedFromTheComponent() {
+        // The range comes from the entity's component, not the config file: out of range for the component, no mount.
+        val r = rig(Vector3f(1f, 0.06f, 0f), 0f)
+        r.mountRider.range = 0.5f
+        r.input.mountPressed = true
+        r.system.update(0.016f)
+        assertFalse(r.mountRider.mounted)
+        assertEquals(Vector3f(1f, 0.06f, 0f).length(), r.mountRider.mountDistance, 1e-5f)
+        assertFalse(r.board.isKinematic)
     }
 
     @Test

@@ -309,3 +309,30 @@ Slice b landed as `engine/ecs/systems/InputSampleSystem.kt` (the §11.2 name; §
   `CharacterBehavior.look` is gone.
 - **Not done here** (kept for later slices): `respawnDelay` on `PlayerController` (no consumer yet), the schema bump
   (GPL-40h), the Feature Showcase demo "Locomotion without skate" (GPL-40h).
+
+## 14. GPL-40d as built
+
+- **Component.** `MountRiderComponent` (engine): serialized `mountTargetName` (`@GameObjectRef`; blank = no mount),
+  `range`, `mountOffset`, `rideHeight`, `startMounted`, `cameraPresets` and the walk/ride camera distance and height
+  (flat fields, so the generic inspector draws them); `@Transient` `mounted` (starts as `startMounted`, also on
+  `reset()`), `mountDistance`, `mountSpin`, shown read-only (mounted, distance) in its inspector. It replaces the
+  `Mountable` interface, which is deleted: `CharacterMotionSystem` (hover at ride height), `MountFollowSystem`,
+  `FollowCameraSystem` (camera preset, only when `cameraPresets` is on) and foot IK read the component.
+- **Who decides, who places.** The game logic decides when to get on and off: until GPL-40e the skater's toggle stays
+  in `SkateBehavior`, which implements `RidesMount` (the adapter hands it the entity's component, like
+  `WalksWithLocomotion`; without one, old scenes and unit tests, it rides a private copy built from its config by
+  `SkateControllerConfig.mountRider()`). Its `mounted` and range are the component's; it copies the trick spin to
+  `mountSpin`. The adapter writes `mountDistance` before the behavior runs. A plain character with a Mount Rider
+  and no behavior never mounts in this slice (no engine toggle; add one with a generic mount action if a game needs it).
+- **`MountSystem`** (UPDATE, after `CharacterMotionSystem`, before `PhysicsFrameSystem` and `MountFollowSystem`): on
+  the intent's `MOUNT` request it snaps the rider onto the deck, then carries a ridden mount (kinematic, collides
+  with nothing) or leaves a free one dynamic. It consumes `MotionIntent.mount`. `findMountObject` moved here.
+- **`RespawnSystem`** (UPDATE, before `PlayerMotionSystem` and `LocomotionSystem`): listens to `WaterEntered`
+  (wired by `EngineWiring.connectWater`, which now takes it), counts the bail down and respawns at the spawn point
+  or the Play start pose. The countdown is `PlayerController.respawnIn` (`@Transient`, shown in its inspector while
+  pending); `WaterRespawns` is now a stateless helper over it. `PlayerController.respawnDelay` (serialized) is the
+  minimum wait: the wait is the longer of it and the behavior's own bail (the skater's recovery time), so the
+  default 0 keeps the old timing. The Play start poses stay a system cache (not character state).
+- **`PlayerMotionSystem`** is down to the behavior adapter and foot IK (foot IK moves in GPL-40g).
+- **Skater prefab:** gets `config.mountRider()` (camera framing on). No saved scene or prefab in the repo holds a
+  `PlayerController`, so nothing else is regenerated; the schema bump stays in GPL-40h.

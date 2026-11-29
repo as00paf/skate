@@ -15,7 +15,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.systems.BuoyancySystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
-import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
+import com.pafoid.skate.engine.ecs.systems.CharacterSystemsChain
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.WaterResponse
@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * GPL-32: riding into a pool (a [WaterComponent] volume) publishes PHY-16's `WaterEntered` through the real
- * [BuoyancySystem]; a player with [WaterResponse.BAIL] bails, then respawns standing still.
+ * [BuoyancySystem]; a player with [WaterResponse.BAIL] bails, then respawns standing still (`RespawnSystem`, GPL-40d).
  */
 class SkateWaterBailTest {
     private val dt = 1f / 60f
@@ -82,7 +82,7 @@ class SkateWaterBailTest {
             .addComponent(WaterComponent(sizeX = 10f, sizeZ = 10f, depth = 3f))
         val buoyancy = BuoyancySystem(events)
         val waters = WaterQueries()
-        val system: PlayerMotionSystem
+        val system: CharacterSystemsChain
 
         val behavior get() = skater.getComponent<PlayerController>()!!.behavior as SkateBehavior
 
@@ -98,17 +98,19 @@ class SkateWaterBailTest {
             }
             val cameras = mockk<CameraManager>(relaxed = true)
             every { cameras.camera } returns CameraComponent()
-            system = PlayerMotionSystem(cameras).also { it.init(scene) }
-            system.listenTo(events)
-            system.listenTo(events) // a second call (both hosts call install) must stay harmless
+            system = CharacterSystemsChain(cameras).init(scene)
+            system.respawns.listenTo(events)
+            system.respawns.listenTo(events) // a second call (both hosts call install) must stay harmless
             waters.refresh(listOf(pool), null)
             behavior.mounted = true
         }
 
-        /** One frame: the physics step (water events), then the motion system. */
+        /** One frame: the physics step (water events), then the player systems. */
         fun frame() {
             buoyancy.step(listOf(skater), waters, 0f, dt, Vector3f(0f, -9.81f, 0f))
-            system.update(dt)
+            // Respawn, then the behavior; the body is not moved by velocity here (no physics step).
+            system.respawns.update(dt)
+            system.players.update(dt)
         }
 
         /** Rides at 6 m/s along +X until the body is chest-deep in the pool. */

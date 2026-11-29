@@ -7,33 +7,13 @@ import org.joml.Vector3f
 enum class MountRequest { NONE, MOUNT, DISMOUNT }
 
 /**
- * Implemented by a [CharacterBehavior] that can be mounted on and off something in the scene.
- * The motion system resolves [mountTargetName] to an object, reports its distance through
- * [CharacterInput.mountDistance] and carries out the [MountRequest] the behavior returns.
+ * A game behavior that rides with the entity's own `MountRiderComponent` (GPL-40d): the motion system hands it the
+ * component every frame, so the mount tuning and the mounted state are the component's, edited in the inspector.
+ * The behavior decides when to get on and off (it sets [MountRiderComponent.mounted] and returns the [MountRequest]);
+ * `MountSystem` places the rider and the mount.
  */
-interface Mountable {
-    var mounted: Boolean
-
-    /** Name of the scene object that is mounted. */
-    val mountTargetName: String
-
-    /**
-     * Mount centre relative to the rider's feet, in the rider's heading frame (local axes at yaw 0; +Z is forward, the board's nose).
-     * Mounting snaps the rider onto the mount with this offset; while ridden the mount follows it.
-     */
-    val mountOffset: Vector3f
-
-    /** Height in meters the character stands above the ground while mounted (the mount's thickness). */
-    val rideHeight: Float get() = 0f
-
-    /** Camera framing for the current mode (mounted or not), or null to leave the camera alone. */
-    val cameraPreset: CameraPreset? get() = null
-
-    /**
-     * Extra rotation of the ridden mount in its own frame (+Z forward), e.g. a board spinning through a trick, or
-     * null for none. Visual only: [com.pafoid.skate.engine.ecs.systems.MountFollowSystem] applies it to the drawn pose.
-     */
-    val mountSpin: org.joml.Quaternionf? get() = null
+interface RidesMount {
+    var rider: com.pafoid.skate.engine.ecs.components.MountRiderComponent
 }
 
 /** Physics state of a mount body: carried (kinematic, collides with nothing) while ridden, a free body otherwise. */

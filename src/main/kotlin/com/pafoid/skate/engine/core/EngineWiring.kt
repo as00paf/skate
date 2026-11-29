@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
 import com.pafoid.skate.engine.ecs.systems.HealthSystem
 import com.pafoid.skate.engine.ecs.systems.InteractionSystem
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
-import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
+import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
@@ -31,9 +31,9 @@ object EngineWiring {
         options.register(FrameRateOption.option(FrameLimiter(), projectFps = 0))
     }
 
-    /** Water reactions (PHY-16 `WaterEntered`) for every game: the player's water response (GPL-32). */
-    fun connectWater(playerMotion: PlayerMotionSystem, eventSystem: EventSystem): PlayerMotionSystem =
-        playerMotion.also { it.listenTo(eventSystem) }
+    /** Water reactions (PHY-16 `WaterEntered`) for every game: the player's water response (GPL-32, GPL-40d). */
+    fun connectWater(respawns: RespawnSystem, eventSystem: EventSystem): RespawnSystem =
+        respawns.also { it.listenTo(eventSystem) }
 
     /** The interact action preset (F, D-pad up) for every game, applied with the other presets (GPL-27, ECS-20). */
     fun registerInteraction() {
