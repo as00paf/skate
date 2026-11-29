@@ -156,7 +156,7 @@ class TerrainCommandsTest {
     @Test
     fun AddComponent_NamesTheTerrainSeedAfterItsObject() {
         val go = GameObject("Hills").apply { addComponent(Transform()) }
-        AddComponentCommand(go, ComponentType.TERRAIN, LoggerService().apply { consoleSink = { _, _ -> } }).execute()
+        AddComponentCommand(go, { ComponentType.TERRAIN.instantiate()!! }, LoggerService().apply { consoleSink = { _, _ -> } }).execute()
         assertEquals("terrain/Hills", go.getComponent<TerrainComponent>()!!.seedName)
     }
 

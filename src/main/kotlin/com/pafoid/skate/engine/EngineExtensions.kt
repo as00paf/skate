@@ -104,6 +104,8 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.UI_ELEMENT -> getComponent<UIElementComponent>()
         ComponentType.UI_IMAGE -> getComponent<UIImageComponent>()
         ComponentType.UI_LIST -> getComponent<UIListComponent>()
+        ComponentType.UI_MAP -> getComponent<UIMapComponent>()
+        ComponentType.UI_MAP_MARKER -> getComponent<UIMapMarkerComponent>()
         ComponentType.UI_PROGRESS_BAR -> getComponent<UIProgressBarComponent>()
         ComponentType.UI_SLIDER -> getComponent<UISliderComponent>()
         ComponentType.UI_TEXT -> getComponent<UITextComponent>()

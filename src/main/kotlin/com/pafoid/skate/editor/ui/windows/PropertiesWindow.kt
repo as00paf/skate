@@ -25,8 +25,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
-import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiPopupFlags
@@ -50,6 +48,15 @@ class PropertiesWindow(
 
     /** Set by the empty-space menu; the Add Component popup opens in the window's own ID scope. */
     private var openAddComponent = false
+
+    /** A drawn Add Component row: its shown [name] and rectangle (min x, min y, max x, max y). */
+    internal class MenuRow(val name: String, val rect: FloatArray)
+
+    /** Last drawn Add Component rows by component class, and the add button, for tests. */
+    internal val lastAddMenu = LinkedHashMap<String, MenuRow>()
+    internal var lastAddButton: FloatArray? = null
+
+    private fun itemRect() = floatArrayOf(ImGui.getItemRectMinX(), ImGui.getItemRectMinY(), ImGui.getItemRectMaxX(), ImGui.getItemRectMaxY())
 
     override val icon: String = Icons.SLIDERS
     override val relatedWindows = listOf("window.hierarchy", "window.game_viewport", "window.project")
@@ -217,6 +224,7 @@ class PropertiesWindow(
             ImGui.openPopup("add_component_popup")
         }
         Tooltips.text(stringManager.getString("tooltip.properties.add_component"))
+        lastAddButton = itemRect()
     }
 
     /** Right-click on empty space (EDT-51 §2.3): add a component. */
@@ -235,14 +243,15 @@ class PropertiesWindow(
 
     private fun contextualMenu(go: GameObject) {
         if (ImGui.beginPopup("add_component_popup")) {
-            ComponentType.entries.forEach { type ->
-                if (searchString.get().isEmpty() || type.toString().contains(searchString.get(), ignoreCase = true)) {
-                    if (go.getComponent(type) == null) {
-                        if (ImGui.menuItem(type.toString())) {
-                            eventSystem.publish(AddComponent(go, type))
-                            ImGui.closeCurrentPopup()
-                        }
-                    }
+            lastAddMenu.clear()
+            // EDT-124: engine components and the game's registered ones, by translated name.
+            AddableComponents.menu(go, searchString.get(), stringManager::getString).forEach { (entry, name) ->
+                val clicked = ImGui.menuItem("$name##add_${entry.type.java.simpleName}")
+                Tooltips.always(entry.type.java.simpleName)
+                lastAddMenu[entry.type.java.simpleName] = MenuRow(name, itemRect())
+                if (clicked) {
+                    eventSystem.publish(AddComponent(go, entry.create))
+                    ImGui.closeCurrentPopup()
                 }
             }
             ImGui.endPopup()
