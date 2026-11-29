@@ -3,6 +3,9 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.GameObjectRef
+import com.pafoid.skate.engine.ecs.components.Range
+import com.pafoid.skate.engine.ecs.components.Readout
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
@@ -103,20 +106,21 @@ class LoopbackPredictionSession(
  */
 @Serializable
 class LoopbackPredictionComponent(
-    var modelId: String = "",
-    /** One-way simulated latency in milliseconds (round trip is twice this). */
-    var latencyMs: Int = 120,
-    /** Share of datagrams dropped, 0..90. */
-    var lossPercent: Int = 0,
-    var serverView: String = "",
-    var predictedView: String = "",
-    var interpolatedView: String = "",
+    @PredictionModelRef var modelId: String = "",
+    /** One-way simulated latency in milliseconds (round trip is twice this); bounds are [LoopbackPredictionSystem.MAX_LATENCY_MS]. */
+    @Range(min = 0.0, max = 1000.0) var latencyMs: Int = 120,
+    /** Share of datagrams dropped, 0..[LoopbackPredictionSystem.MAX_LOSS_PERCENT]. */
+    @Range(min = 0.0, max = 90.0) var lossPercent: Int = 0,
+    /** Names of the scene objects that mirror the three views; empty hides that view. */
+    @GameObjectRef var serverView: String = "",
+    @GameObjectRef var predictedView: String = "",
+    @GameObjectRef var interpolatedView: String = "",
 ) : Component() {
     @Transient @kotlin.jvm.Transient var session: LoopbackPredictionSession? = null
 
     /** Live readouts (inspector): meters from the prediction to the server state, and from the interpolated copy to it. */
-    @Transient var predictionError = 0f
-    @Transient var interpolationLag = 0f
+    @Transient @Readout var predictionError = 0f
+    @Transient @Readout var interpolationLag = 0f
 }
 
 /** Drives every [LoopbackPredictionComponent] while the scene runs; sessions stop with the scene. */
@@ -163,7 +167,7 @@ class LoopbackPredictionSystem : System() {
 
     private fun mirror(name: String, from: Transform, origin: org.joml.Vector3f) {
         if (name.isEmpty()) return
-        val target = scene.children.firstOrNull { it.name == name }?.getComponent<Transform>() ?: return
+        val target = scene.findFirstByName(name)?.getComponent<Transform>() ?: return
         target.translation.set(from.translation).add(origin)
         target.rotation.set(from.rotation)
     }

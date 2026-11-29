@@ -27,6 +27,7 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -184,6 +185,41 @@ class AnimationEditorCleanupTest {
         assertNull(noLegs.legChain(left = true))
         noLegs.footLock(left = true, blendFrames = 0f)
         assertEquals(mocap, noLegs.clip, "nothing to lock without legs")
+    }
+
+    @Test
+    fun Mirror_IsAToggleThatShowsItsStateAndUndoes() {
+        val c = opened()
+        assertFalse(c.mirrored)
+        c.mirror()
+        assertTrue(c.mirrored, "the toggle shows the clip is mirrored")
+        assertTrue(c.clip!!.mirrored)
+        assertEquals("mirror", lastAction())
+
+        undo.undo()
+        assertFalse(c.mirrored, "undo turns the toggle back off")
+        assertEquals(mocap, c.clip)
+        undo.redo()
+        assertTrue(c.mirrored, "redo turns it back on")
+
+        c.mirror()
+        assertFalse(c.mirrored, "a second click mirrors the clip back")
+        assertNotNull(c.clip!!.track("mixamorig:LeftUpLeg", ROTATION), "the left leg has its motion again")
+        assertNull(c.clip!!.track("mixamorig:RightUpLeg", ROTATION))
+        val back = foot(c.clip!!, 1f)
+        val original = foot(mocap, 1f)
+        assertEquals(original.x, back.x, 1e-3f); assertEquals(original.y, back.y, 1e-3f); assertEquals(original.z, back.z, 1e-3f)
+        undo.undo()
+        assertTrue(c.mirrored, "undoing the second click shows mirrored again")
+    }
+
+    @Test
+    fun Mirrored_SurvivesSaveAndReload() {
+        val mirrored = mocap.copy(mirrored = true)
+        assertEquals(mirrored, SkAnimFormat.decode(SkAnimFormat.encode(mirrored)))
+        val old = SkAnimFormat.encode(mocap).replace(Regex(",?\\s*\"mirrored\"\\s*:\\s*false"), "")
+        assertTrue("mirrored" !in old)
+        assertFalse(SkAnimFormat.decode(old).mirrored, "clips saved before ANI-27 read as not mirrored")
     }
 
     @Test

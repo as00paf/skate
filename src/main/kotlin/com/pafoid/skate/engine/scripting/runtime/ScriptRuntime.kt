@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptLog
+import com.pafoid.skate.engine.scripting.api.ScriptParameter
+import com.pafoid.skate.engine.scripting.api.ScriptParameters
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptInstantiationException
@@ -46,6 +48,8 @@ class ScriptRuntime(
         var context: ScriptContext? = null
         var failed = false
         var sourceHash = 0
+        /** Parameters the source declares (SCR-08); their defaults fill `ctx.properties`. */
+        var parameters: List<ScriptParameter> = emptyList()
         var reloads = 0
         var compiling = false
         /** Bumped per compile request; a result from an older request is dropped. */
@@ -141,6 +145,7 @@ class ScriptRuntime(
         val text = readSource(path)
             ?: return fail(instance, ScriptError(path, null, null, "Script file not found"))
         instance.sourceHash = text.hashCode()
+        instance.parameters = ScriptParameters.parse(text)
         compile(instance, text, reload = false)
     }
 
@@ -195,6 +200,7 @@ class ScriptRuntime(
             val text = readSource(component.path) ?: return@forEach
             if (text.hashCode() == instance.sourceHash) return@forEach
             instance.sourceHash = text.hashCode()
+            instance.parameters = ScriptParameters.parse(text)
             compile(instance, text, reload = true)
         }
     }
@@ -298,7 +304,7 @@ class ScriptRuntime(
             events = events,
             time = time,
             log = log,
-            properties = component.properties.toMap(),
+            properties = ScriptParameters.resolve(owner.parameters, component.properties),
             state = owner.state,
             reloadCount = owner.reloads,
             random = ScriptRandomImpl(services.random, path),

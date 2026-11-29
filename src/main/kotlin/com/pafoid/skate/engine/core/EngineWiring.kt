@@ -1,6 +1,20 @@
 package com.pafoid.skate.engine.core
 
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
+import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
+import com.pafoid.skate.engine.ecs.systems.HealthSystem
+import com.pafoid.skate.engine.ecs.systems.InteractionSystem
+import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
+import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
+import com.pafoid.skate.engine.gameplay.interaction.Interaction
+import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import java.io.File
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
@@ -20,4 +34,28 @@ object EngineWiring {
     /** Water reactions (PHY-16 `WaterEntered`) for every game: the player's water response (GPL-32, GPL-40d). */
     fun connectWater(respawns: RespawnSystem, eventSystem: EventSystem): RespawnSystem =
         respawns.also { it.listenTo(eventSystem) }
+
+    /** The interact action preset (F, D-pad up) for every game, applied with the other presets (GPL-27, ECS-20). */
+    fun registerInteraction() {
+        ActionPresets.register(Interaction.PRESET, Interaction::bindDefaults)
+    }
+
+    /**
+     * Items, equipment, appearance, bone attachments, health and interaction for every game (ECS-20, GPL-27), all
+     * sharing [items]. The database reloads from [ItemSets] and the project's item folder on each scene init.
+     * `Equip:*` children are runtime-only, so they are never saved (AppearanceSystem, design Q3).
+     */
+    fun itemSystems(
+        eventSystem: EventSystem,
+        items: ItemDatabase,
+        loadModel: (String) -> `3dModel`?,
+        projectRoot: () -> File?,
+        interactPressed: (GameObject) -> Boolean,
+    ): List<System> = listOf(
+        InventorySystem(eventSystem, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, projectRoot()) }),
+        AppearanceSystem(eventSystem, items, loadModel),
+        BoneAttachmentSystem(),
+        HealthSystem(eventSystem, items),
+        InteractionSystem(eventSystem, pressed = interactPressed),
+    )
 }

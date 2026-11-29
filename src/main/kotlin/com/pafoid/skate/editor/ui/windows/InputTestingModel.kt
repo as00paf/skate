@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
+import com.pafoid.skate.engine.input.RumbleManager
+import com.pafoid.skate.engine.input.RumblePattern
 import com.pafoid.skate.engine.input.StickDeadZone
 import com.pafoid.skate.engine.input.TriggerDeadZone
 import org.joml.Vector2f
@@ -128,5 +130,22 @@ object InputContextRows {
                 if (e.blocking == ContextBlocking.ALL) silenced = true
             }
         }
+    }
+}
+
+/** Key Bindings › Test › Rumble (INP-13): what the Play button sends. Motor strengths 0..1, duration in seconds. */
+data class RumbleTestSettings(
+    var strong: Float = 0.8f,
+    var weak: Float = 0.5f,
+    var duration: Float = 1f,
+    var pattern: RumblePattern = RumblePattern.CONSTANT,
+) {
+    fun play(manager: RumbleManager, pad: Int) = manager.play(pad, strong, weak, duration, pattern)
+
+    companion object {
+        const val MAX_DURATION = 5f
+
+        /** [selected] if it is still connected, else the first connected pad, else -1. */
+        fun targetPad(selected: Int, pads: List<Int>): Int = if (selected in pads) selected else pads.firstOrNull() ?: -1
     }
 }

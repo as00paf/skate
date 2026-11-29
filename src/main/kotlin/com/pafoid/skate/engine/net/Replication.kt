@@ -2,16 +2,21 @@ package com.pafoid.skate.engine.net
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.Readout
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
-/** Marks a [GameObject] as network replicated. [netId] is allocated by the server and never reused. */
+/**
+ * Marks a [GameObject] as network replicated. [netId] is allocated by the server and never reused; it and
+ * [ownerClientId] are runtime state set when the server spawns the object, so scene files do not save them (NET-09).
+ */
 @Serializable
 class NetworkIdentity(
-    var netId: Int = 0,
+    @Transient @Readout var netId: Int = 0,
     /** Owning client id, [SERVER_OWNER] for server-owned objects. */
-    var ownerClientId: Int = SERVER_OWNER,
+    @Transient @Readout var ownerClientId: Int = SERVER_OWNER,
     /** Key the client's spawner uses to instantiate the matching prefab. */
     var prefabId: String = "",
 ) : Component() {
@@ -20,7 +25,7 @@ class NetworkIdentity(
 
 /** Game-defined integer state replicated without interpolation (e.g. skate state enum, flags, score). */
 @Serializable
-class NetState(val values: IntArray = IntArray(SIZE)) : Component() {
+class NetState(@Transient @Readout val values: IntArray = IntArray(SIZE)) : Component() {
     companion object { const val SIZE = 8 }
 }
 

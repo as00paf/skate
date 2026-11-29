@@ -25,9 +25,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       # --warning-mode=fail: Gradle deprecations fail CI; Kotlin warnings are errors in build.gradle.kts (QA-17).
-      # GitHub sets CI=true: tests annotated @GpuTest (need an OpenGL context) are skipped here, run them locally.
+      # test: unit tests in parallel forks. testGpu: the @GpuTest tests, serial; GitHub sets CI=true, so they are
+      # skipped here (no GPU), run them locally. jacocoTestReport: naming it turns on the coverage agent (QA-24).
       - name: Build and test
-        run: .\gradlew.bat build test jacocoTestReport --console=plain --warning-mode=fail
+        run: .\gradlew.bat build test testGpu jacocoTestReport --console=plain --warning-mode=fail
 
       - name: Upload test and coverage reports
         if: always()
@@ -37,5 +38,7 @@ jobs:
           path: |
             build/reports/tests/test
             build/test-results/test
+            build/reports/tests/testGpu
+            build/test-results/testGpu
             build/reports/jacoco/test
           if-no-files-found: ignore

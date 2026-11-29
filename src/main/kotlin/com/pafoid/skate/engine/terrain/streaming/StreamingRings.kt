@@ -49,3 +49,18 @@ class Focus {
         return this
     }
 }
+
+/**
+ * The streaming rings the graphics quality picked (REN-28 §15.4, GUI-19), like the other quality settings: the editor
+ * (project graphics quality) and the exported game (`game.settings.json`, else the project's) call [applyQuality].
+ * [com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem] streams and prefetches with them unless it pins its own.
+ */
+object TerrainStreamingSettings {
+    @Volatile
+    var rings: StreamingRings = StreamingRings()
+
+    /** Rings for the quality preset [quality] (LOW, MEDIUM, HIGH, ULTRA; anything else: the defaults). */
+    fun applyQuality(quality: String?) {
+        rings = StreamingRings.forQuality(quality)
+    }
+}

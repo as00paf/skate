@@ -14,7 +14,14 @@ import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
+import com.pafoid.skate.engine.animation.graph.Blend1DChild
+import com.pafoid.skate.engine.animation.graph.Blend1DDef
+import com.pafoid.skate.engine.animation.graph.ClipRef
+import com.pafoid.skate.engine.animation.graph.ParameterDef
+import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.getComponent
@@ -22,6 +29,9 @@ import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
@@ -52,11 +62,15 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.render.post.PostProcessParam
+import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.BiomeClimate
 import com.pafoid.skate.engine.terrain.BiomePresets
@@ -74,6 +88,7 @@ import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SkaterPredictionModel
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.MaterialType
@@ -134,6 +149,8 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             Area("fog", "Fog", Vector3f(24f, 0f, FRONT), Vector3f(4f, 0f, 4f), Vector4f(0.5f, 0.55f, 0.6f, 1f)),
             Area("nature", "Nature", Vector3f(-15f, 0f, FAR), Vector3f(7.5f, 0f, 5f), Vector4f(0.55f, 0.72f, 0.78f, 1f)),
             Area("terrain", "Terrain", Vector3f(6f, 0f, FAR), Vector3f(6f, 0f, 5f), Vector4f(0.4f, 0.45f, 0.3f, 1f)),
+            Area("items", "Items", Vector3f(17f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.5f, 0.4f, 0.25f, 1f)),
+            Area("postfx", "PostFX", Vector3f(25.5f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.2f, 0.2f, 0.25f, 1f)),
         )
 
         /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 20. */
@@ -219,6 +236,52 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          */
         const val FIRST_PERSON_CAMERA = "[Camera] FirstPerson"
         const val FIRST_PERSON_TARGET = "[Animation] Character"
+
+        /**
+         * TLG-24 (ANI-23, ANI-26): a character whose controller ([blendController], written to
+         * `Assets/Animations/`[BLEND_CONTROLLER]) plays one state, a 1D blend tree from walking (-1) to running (+1) on
+         * the float parameter [BLEND_PARAMETER]. Parameters start at 0, so it jogs half-and-half until one is set.
+         */
+        const val BLEND_CHARACTER = "[Animation] Blend tree"
+        const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
+        const val BLEND_PARAMETER = "speed"
+        const val BLEND_STATE = "locomotion"
+
+        fun blendController(): AnimationControllerAsset = AnimationControllerAsset(
+            name = "Showcase blend tree",
+            defaultState = BLEND_STATE,
+            states = listOf(StateDef(BLEND_STATE, BLEND_STATE)),
+            motions = mapOf(BLEND_STATE to Blend1DDef(BLEND_PARAMETER, listOf(
+                Blend1DChild(-1f, ClipRef(clipName(EngineDefaults.Animations.WALKING))),
+                Blend1DChild(1f, ClipRef(clipName(EngineDefaults.Animations.RUNNING))),
+            ))),
+            parameters = listOf(ParameterDef(BLEND_PARAMETER, ParameterType.FLOAT)),
+        )
+
+        /** A clip's name in the Animator: its file name without the extension. */
+        private fun clipName(path: String) = path.substringAfterLast('/').substringBeforeLast('.')
+
+        /** Writes [blendController] into [assetsDir]`/Animations`. */
+        fun writeControllers(assetsDir: File) {
+            File(File(assetsDir, "Animations").also { it.mkdirs() }, BLEND_CONTROLLER).writeText(blendController().toJson())
+        }
+
+        /**
+         * TLG-24 (GPL-27): a character wearing the bundled hat and glasses ([ITEMS_WEARER], `EquipmentComponent`,
+         * shown in Play by `AppearanceSystem`), with an inventory and health, and a chest holding items.
+         */
+        const val ITEMS_WEARER = "[Items] Mannequin"
+        const val ITEMS_CHEST = "[Items] Chest"
+
+        /**
+         * TLG-24 (REN-45): the scene's [PostProcessComponent] turns SSAO on and raises bloom, so the PostFX area's
+         * corner darkens and its glow cubes bloom. Untick the overrides on the scene to compare with the project look.
+         */
+        val POST_PROCESS_OVERRIDES = setOf(PostProcessParam.SSAO_ENABLED, PostProcessParam.BLOOM_INTENSITY)
+        fun postProcess() = PostProcessComponent(
+            overrides = POST_PROCESS_OVERRIDES,
+            values = PostProcessProfile(ssaoEnabled = true, bloomIntensity = 0.2f),
+        )
 
         const val NETCODE_SERVER = "[Netcode] Server"
         const val NETCODE_PREDICTED = "[Netcode] Predicted"
@@ -315,8 +378,8 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             AREAS.map { "showcase.map.${it.key}" }
 
         const val OVERVIEW = "overview"
-        /** Height of a legend row; 15 rows (overview + 14 areas) stay above the minimap at 1080p. */
-        const val LEGEND_ROW = 40f
+        /** Height of a legend row; 17 rows (overview + 16 areas) stay above the minimap at 1080p. */
+        const val LEGEND_ROW = 35f
         private val OVERVIEW_EYE = Vector3f(0f, 32f, 55f)
         private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, -2f)
 
@@ -352,6 +415,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         scene = target
         scene.addComponent(ScenePhysicsComponent())
             .addComponent(GridLines())
+            .addComponent(postProcess())
             .addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), fogColor = Vector3f(0.75f, 0.78f, 0.82f), renderFog = false, fogCycleButton = FOG_TOGGLE_BUTTON, windCycleButton = WIND_TOGGLE_BUTTON))
         // Ambient light in the environment, a "Sun" entity linked to the day/night cycle (REN-26)
         SceneSun.addDefaults(scene)
@@ -369,13 +433,16 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         lights(); shadows(); materials(); particles()
         physics(); joints(); vehicle(); audio()
         prefabLibrary(); netcode(); animation(); fog()
-        nature(); terrainArea(); ui()
+        nature(); terrainArea(); items(); postFx(); ui()
         add(GameObject(FIRST_PERSON_CAMERA)
             .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
             .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
             .addComponent(FirstPersonCameraComponent(targetName = FIRST_PERSON_TARGET)))
         // Tests build the scene without a project folder; the script reference is still there.
-        if (assets.isNotBlank() && File(assets).isDirectory) writeScripts(File(assets))
+        if (assets.isNotBlank() && File(assets).isDirectory) {
+            writeScripts(File(assets))
+            writeControllers(File(assets))
+        }
         add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
         add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
         return scene
@@ -600,6 +667,9 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
                 mask = AnimatorMaskDef(MaskPreset.UPPER_BODY)
             }
         })
+        add(prefabs.spawnAnimatedCharacter(
+            BLEND_CHARACTER, at("animation", -1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, listOf(EngineDefaults.Animations.RUNNING),
+        ).apply { getComponent<Animator>()?.controllerPath = assets + "Animations/" + BLEND_CONTROLLER })
     }
 
     private fun fog() {
@@ -678,6 +748,35 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(StreamingFocus()))
     }
 
+    private fun items() {
+        add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
+            .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
+            .addComponent(InventoryComponent(capacity = 4).apply { inventory.put(ItemStack(SkateItems.GLASSES, 1)) })
+            .addComponent(HealthComponent(max = 100f, current = 65f)))
+        add(mesh(ITEMS_CHEST, EngineDefaults.Models.CUBE, at("items", 1.5f, 0.35f, 0f), Vector3f(0.6f, 0.35f, 0.4f),
+            Material(baseColor = Vector4f(0.55f, 0.35f, 0.15f, 1f), roughnessFactor = 0.8f))
+            .addComponent(InventoryComponent(capacity = 8).apply {
+                inventory.put(ItemStack(SkateItems.HAT, 2))
+                inventory.put(ItemStack(SkateItems.GLASSES, 1))
+            }))
+    }
+
+    /** REN-45: a corner for SSAO, glowing cubes for bloom and thin bars for FXAA; the scene's overrides drive them. */
+    private fun postFx() {
+        val wall = Vector4f(0.8f, 0.8f, 0.8f, 1f)
+        add(mesh("[PostFX] BackWall", EngineDefaults.Models.CUBE, at("postfx", -1f, 1f, -2f), Vector3f(2f, 1f, 0.1f), Material(baseColor = wall)))
+        add(mesh("[PostFX] SideWall", EngineDefaults.Models.CUBE, at("postfx", -2.9f, 1f, -1f), Vector3f(0.1f, 1f, 1f), Material(baseColor = wall)))
+        add(mesh("[PostFX] CornerSphere", EngineDefaults.Models.SPHERE, at("postfx", -2.2f, 0.5f, -1.4f), Vector3f(0.7f), Material(baseColor = wall)))
+        listOf(Vector3f(3f, 1.5f, 0.3f), Vector3f(0.3f, 2.5f, 3f), Vector3f(1f, 0.4f, 2.5f)).forEachIndexed { i, glow ->
+            add(mesh("[PostFX] Glow_$i", EngineDefaults.Models.CUBE, at("postfx", 0.5f + i * 0.9f, 0.3f, 1.8f), Vector3f(0.3f),
+                Material(baseColor = Vector4f(0.1f, 0.1f, 0.1f, 1f), emissiveFactor = glow)))
+        }
+        (0 until 4).forEach { i ->
+            add(mesh("[PostFX] Bar_$i", EngineDefaults.Models.CUBE, at("postfx", 2.2f, 0.8f, -1.6f + i * 0.5f), Vector3f(0.02f, 0.8f, 0.02f),
+                Material(baseColor = Vector4f(0.05f, 0.05f, 0.05f, 1f)), rotation = Vector3f(0f, 0f, 30f)))
+        }
+    }
+
     private fun GameObject.labelled(area: String) = apply { name = "[$area] $name" }
 
     private fun uiNode(name: String, anchorX: Float, anchorY: Float, x: Float, y: Float, w: Float, h: Float) =
@@ -704,7 +803,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
                     .addComponent(UITextComponent("showcase.areas", fontSize = 36f)))
                 legend.forEachIndexed { i, (key, labelKey) ->
                     addChild(uiNode(focusButtonName(key), 0f, 0f, 10f, 60f + i * legendRow, 540f, legendRow - 6f)
-                        .addComponent(UIButtonComponent(labelKey, fontSize = 24f)))
+                        .addComponent(UIButtonComponent(labelKey, fontSize = 22f)))
                 }
             })
 

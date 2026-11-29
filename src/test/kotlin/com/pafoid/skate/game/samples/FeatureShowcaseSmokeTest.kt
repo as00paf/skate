@@ -31,6 +31,17 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
+import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
+import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
+import com.pafoid.skate.engine.animation.graph.Blend1DDef
+import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.engine.render.post.PostProcessResolver
+import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentSystem
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -160,6 +171,7 @@ class FeatureShowcaseSmokeTest {
             AudioSystem(audioEngine, logger, assets, cameraManager),
             physics, PhysicsFrameSystem(physics),
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
+            AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { `3dModel`(it) },
             CameraControlSystem { FlyInput() },
             UiMapSystem(),
             UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }),
@@ -508,6 +520,45 @@ class FeatureShowcaseSmokeTest {
         // Free fall reaches the floor (y = 0.3) in about 1.05 s; within 0.9 s it must have stopped on the mound.
         val landing = heights.getValue(FeatureShowcase.TERRAIN_BALL).take((0.9f / DT).toInt()).min()
         assertTrue(landing > ground + 0.3f - 0.2f, "the ball went through the terrain: lowest y $landing, ground $ground")
+    }
+
+    /** TLG-24 (ANI-23): the blend-tree controller is written under Assets and plays a walking/running 1D blend. */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_BlendTreeControllerIsInTheProject() {
+        val animator = obj(FeatureShowcase.BLEND_CHARACTER).getComponent<Animator>()!!
+        val file = File(animator.controllerPath!!)
+        assertEquals(File(dir, "Smoke/Assets/Animations/${FeatureShowcase.BLEND_CONTROLLER}").canonicalFile, file.canonicalFile)
+        val asset = AnimationControllerAsset.fromJson(file.readText())
+        assertEquals(emptyList<String>(), asset.issues(setOf("walking", "running")))
+        val tree = asset.motions.getValue(asset.states.single { it.name == asset.defaultState }.motion) as Blend1DDef
+        assertEquals(FeatureShowcase.BLEND_PARAMETER, tree.parameter)
+        assertEquals(listOf("walking", "running"), tree.children.map { it.motion.clipNames().single() })
+    }
+
+    /** TLG-24 (GPL-27): the mannequin shows its hat and glasses in Play; inventories and health load from disk. */
+    @Test
+    @Order(14)
+    fun Showcase_Items_MannequinWearsHatAndGlasses() {
+        val wearer = obj(FeatureShowcase.ITEMS_WEARER)
+        assertEquals(setOf("HEAD", "EYES"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
+        val worn = wearer.children.map { it.name }
+        assertTrue(AppearanceSystem.PREFIX + "HEAD" in worn && AppearanceSystem.PREFIX + "EYES" in worn, "not shown: $worn")
+        assertEquals(65f, wearer.getComponent<HealthComponent>()!!.current)
+        val chest = obj(FeatureShowcase.ITEMS_CHEST).getComponent<InventoryComponent>()!!.slots.filterNotNull()
+        assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })
+    }
+
+    /** TLG-24 (REN-45): the scene's saved post-processing overrides turn SSAO on and raise bloom. */
+    @Test
+    @Order(15)
+    fun Showcase_PostFx_SceneOverridesTurnSsaoOnAndRaiseBloom() {
+        val component = scene.components.filterIsInstance<PostProcessComponent>().single()
+        assertEquals(FeatureShowcase.POST_PROCESS_OVERRIDES, component.overrides)
+        val look = PostProcessResolver.authored(PostProcessProfile(), component)
+        assertTrue(look.ssaoEnabled)
+        assertTrue(look.bloomIntensity > PostProcessProfile().bloomIntensity)
+        assertTrue(area("PostFX").any { it.getComponent<RenderComponent>()!!.material!!.emissiveFactor.length() > 1f }, "no glow cube")
     }
 
     private companion object {

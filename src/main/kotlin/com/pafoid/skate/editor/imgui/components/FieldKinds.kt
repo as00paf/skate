@@ -44,9 +44,7 @@ sealed interface FieldKind {
 
     companion object {
         /** Saved fields hidden on purpose (`Class.field` to the reason); the guard test allows exactly these. */
-        val NOT_EDITABLE: Map<String, String> = mapOf(
-            "NetState.values" to "replicated network state, written by the network layer",
-        )
+        val NOT_EDITABLE: Map<String, String> = emptyMap()
 
         fun isHidden(owner: Class<*>, field: Field): Boolean = "${owner.simpleName}.${field.name}" in NOT_EDITABLE
 

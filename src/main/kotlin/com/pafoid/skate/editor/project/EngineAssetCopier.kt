@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.assets.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.assets.ProjectLayout
 import java.io.File
+import java.security.DigestInputStream
+import java.security.MessageDigest
 
 /**
  * Copies engine defaults into a new project (AST-26 §4.3, §5.2). Copy mode copies the whole [EngineDefaults.CATALOG];
@@ -49,12 +51,14 @@ class EngineAssetCopier(
         if (projectResolver.overrideFile(logical) != null) return null
         val target = freeTarget(File(ProjectLayout.assetsDir(projectDir), logical))
         target.parentFile.mkdirs()
-        val bytes = source.readBytes()
-        target.writeBytes(bytes)
+        // Streamed: engine assets reach tens of MB, a whole-file array per copy is avoidable heap (QA-24)
+        val digest = MessageDigest.getInstance("SHA-256")
+        DigestInputStream(source.inputStream(), digest).use { input -> target.outputStream().use { input.copyTo(it) } }
+        val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
         AssetMeta.write(target, AssetMeta(
             guid = AssetId.generate(),
             importer = AssetMeta.importerFor(target),
-            settings = mapOf(EngineDefaults.META_SOURCE to logical, EngineDefaults.META_SHA256 to EngineDefaultResolver.sha256(bytes)),
+            settings = mapOf(EngineDefaults.META_SOURCE to logical, EngineDefaults.META_SHA256 to sha256),
         ))
         projectResolver.invalidate()
         return target
