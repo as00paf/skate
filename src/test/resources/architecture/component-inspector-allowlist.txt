@@ -29,7 +29,6 @@ NetworkIdentity.netId  # NET-09
 NetworkIdentity.ownerClientId  # NET-09
 PrefabInstance.overrides  # ECS-28
 ScriptComponent.path  # SCR-11
-ScriptComponent.properties  # SCR-11
 StreamingFocus.physics  # ECS-27
 StreamingFocus.radiusScale  # ECS-27
 StreamingFocus.priority  # ECS-27

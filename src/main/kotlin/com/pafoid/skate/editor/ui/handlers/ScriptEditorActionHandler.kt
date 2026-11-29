@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.commands.objects.EditScriptPropertiesCommand
 import com.pafoid.skate.editor.commands.project.SaveScriptCommand
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.WindowAction
@@ -22,6 +23,10 @@ class ScriptEditorActionHandler(
             if (command.wasSuccessful()) eventSystem.publish(ScriptEditorAction.Saved(event.file, event.text))
         }
         eventSystem.subscribe<ScriptEditorAction.Create> { event -> create(event.directory, event.input) }
+        eventSystem.subscribe<ScriptEditorAction.EditProperties> { event ->
+            val command = EditScriptPropertiesCommand(event.component, event.properties)
+            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+        }
     }
 
     private fun create(directory: File, input: String) {

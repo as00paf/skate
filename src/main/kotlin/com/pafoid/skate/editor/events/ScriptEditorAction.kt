@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.events
 
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.events.Event
 import java.io.File
 
@@ -15,4 +16,8 @@ sealed class ScriptEditorAction(eventName: String) : Event(eventName) {
 
     /** Creates a script from the template in [directory] and opens it. */
     data class Create(val directory: File, val input: String) : ScriptEditorAction("script_editor.create")
+
+    /** Sets [component]'s parameter values to [properties] as one undoable command (SCR-08). */
+    data class EditProperties(val component: ScriptComponent, val properties: Map<String, String>) :
+        ScriptEditorAction("script_editor.edit_properties")
 }
