@@ -81,6 +81,34 @@ class ScriptVehiclePhysicsTest {
     }
 
     @Test
+    fun OverlapBox_NonFiniteInput_ReturnsNothingWithoutQuerying() {
+        val queries = FakeQueries(listOf(GameObject("A")))
+        val physics = SceneScriptPhysics(queries) { Vector3f() }
+
+        assertEquals(emptyList(), physics.overlapBox(Vector3f(Float.NaN, 0f, 0f), Vector3f(1f)))
+        assertEquals(emptyList(), physics.overlapBox(Vector3f(), Vector3f(1f, Float.POSITIVE_INFINITY, 1f)))
+        assertEquals(emptyList(), physics.overlapBox(Vector3f(), Vector3f(1f), Float.NaN))
+        assertEquals(emptyList(), physics.overlapBox(Vector3f(), Vector3f(1f), Float.NEGATIVE_INFINITY))
+        assertNull(queries.shape)
+    }
+
+    @Test
+    fun Raycast_NonFiniteEndpoints_ReturnNoHitWithoutQuerying() {
+        var queried = false
+        val queries = object : ScenePhysicsQueries by FakeQueries() {
+            override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? {
+                queried = true
+                return PhysicsHit(null, Vector3f(), Vector3f(0f, 1f, 0f), 0.5f)
+            }
+        }
+        val physics = SceneScriptPhysics(queries) { Vector3f() }
+
+        assertNull(physics.raycast(Vector3f(Float.NaN, 0f, 0f), Vector3f(0f, -1f, 0f)))
+        assertNull(physics.raycast(Vector3f(), Vector3f(0f, Float.NEGATIVE_INFINITY, 0f)))
+        assertTrue(!queried)
+    }
+
+    @Test
     fun Raycast_ReturnsDistanceAndGravityIsLive() {
         val queries = FakeQueries(rayHit = PhysicsHit(null, Vector3f(), Vector3f(0f, 1f, 0f), 0.25f))
         val gravity = Vector3f(0f, -9.81f, 0f)

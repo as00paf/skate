@@ -14,7 +14,8 @@ import org.joml.Vector3f
 
 /**
  * [ScriptPhysics] over the scene's physics queries (SCR-12). [gravity] is read live. Overlap shapes are clamped to a
- * small positive size so a zero or negative extent never reaches the backend.
+ * small positive size so a zero or negative extent never reaches the backend. A NaN or infinite input returns no hit
+ * (raycast) or no entities (overlapBox) without querying, so it never reaches the Bullet or Jolt query.
  */
 class SceneScriptPhysics(
     private val queries: ScenePhysicsQueries,
@@ -23,9 +24,11 @@ class SceneScriptPhysics(
     override val gravity: Vector3f get() = Vector3f(currentGravity())
 
     override fun raycast(from: Vector3f, to: Vector3f): Float? =
-        queries.raycast(Vector3f(from), Vector3f(to))?.let { it.fraction * from.distance(to) }
+        if (!from.isFinite() || !to.isFinite()) null
+        else queries.raycast(Vector3f(from), Vector3f(to))?.let { it.fraction * from.distance(to) }
 
     override fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float): List<ScriptEntity> {
+        if (!center.isFinite() || !halfExtents.isFinite() || !yawDegrees.isFinite()) return emptyList()
         val half = Vector3f(halfExtents).absolute().max(Vector3f(MIN_EXTENT))
         val rotation = Quaternionf().rotationY(Math.toRadians(yawDegrees.toDouble()).toFloat())
         return queries.overlap(ColliderShape.Box(half), Vector3f(center), rotation).map { ScriptEntityImpl(it) }
