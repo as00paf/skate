@@ -22,6 +22,8 @@ data class SkClip(
     val loop: Boolean = true,
     /** Hint for tools: the clip targets a humanoid rig (see `HumanoidBone`). */
     val humanoid: Boolean = false,
+    /** The clip was mirrored left ↔ right in the Animation editor (its Mirror toggle shows this; ANI-27). */
+    val mirrored: Boolean = false,
     val tracks: List<SkTrack> = emptyList(),
     val events: List<SkEvent> = emptyList(),
 ) {
