@@ -196,12 +196,15 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          * TLG-23 (REN-36, REN-37, REN-43, PHY-26): a small streamed terrain, an island mound [TERRAIN_SIZE] m wide and
          * up to [TERRAIN_HEIGHT] m high in 4 m chunks, with one biome whose rock scatter rule uses the engine's grey
          * rock material. [TERRAIN_BALL] carries a [StreamingFocus] so the physics ring (the heightfield collider)
-         * streams around it; it drops onto the mound and rolls off.
+         * streams around it; it drops onto the mound, rolls off and comes to rest beside it ([TERRAIN_BALL_DAMPING]).
+         * Undamped it would roll off the floor and fall forever, taking the physics ring and its colliders with it.
          */
         const val TERRAIN = "[Terrain] Hills"
         const val TERRAIN_BALL = "[Terrain] Ball"
         const val TERRAIN_SIZE = 8f
         const val TERRAIN_HEIGHT = 2.5f
+        /** Linear and angular damping of [TERRAIN_BALL]: it stops within a few metres of the mound. */
+        const val TERRAIN_BALL_DAMPING = 0.6f
         const val TERRAIN_ROCK_RULE = "rocks"
         /** Above the area pad, so the pad does not show through the low ground. */
         private const val TERRAIN_LIFT = 0.03f
@@ -744,7 +747,8 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         // Off centre so it rolls down the mound after landing; sphere.obj has radius 0.7 (0.3 m ball).
         add(mesh(TERRAIN_BALL, EngineDefaults.Models.SPHERE, at("terrain", 0.6f, TERRAIN_HEIGHT + 3f, 0.4f), Vector3f(0.43f),
             Material(baseColor = Vector4f(0.9f, 0.85f, 0.2f, 1f)))
-            .addComponent(RigidBody3D(1f)).addComponent(CapsuleCollider3D(0.7f, 0.01f))
+            .addComponent(RigidBody3D(1f).apply { linearDamping = TERRAIN_BALL_DAMPING; angularDamping = TERRAIN_BALL_DAMPING })
+            .addComponent(CapsuleCollider3D(0.7f, 0.01f))
             .addComponent(StreamingFocus()))
     }
 

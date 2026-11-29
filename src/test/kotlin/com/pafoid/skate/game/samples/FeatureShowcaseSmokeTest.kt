@@ -508,6 +508,11 @@ class FeatureShowcaseSmokeTest {
         val runtime = terrain.runtime
         assertTrue(runtime.streamed, "the showcase terrain streams")
         assertEquals(4, runtime.chunks.size, "resident chunks")
+        // PHY-28: colliders follow the physics ring around the ball, so the ball must come to rest near the terrain
+        val rest = obj(FeatureShowcase.TERRAIN_BALL).getComponent<Transform>()!!.pos()
+        val terrainAt = start.getValue(FeatureShowcase.TERRAIN)
+        val away = Vector3f(rest).sub(terrainAt).setComponent(1, 0f).length()
+        assertTrue(away < 4f * FeatureShowcase.TERRAIN_SIZE && rest.y > -1f, "the ball rolled away to $rest ($away m from the terrain)")
         assertTrue(physics.terrainColliderBodyCount > 0, "no heightfield collider streamed around the ball")
         val rockRule = terrain.biomes.single().scatter.indexOfFirst { it.material == EngineDefaults.Materials.ROCK }
         val rocks = runtime.chunks.sumOf { c -> c.scatter.count { it.rule == rockRule } }
