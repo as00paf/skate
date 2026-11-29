@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.ProjectLayout
-import com.pafoid.skate.engine.assets.pack.PackedSoundSettings
+import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
@@ -89,7 +89,7 @@ class FeatureShowcaseMusicTest {
         assertEquals(EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC), meta.settings[EngineDefaults.META_SOURCE])
 
         // What an export packs next to the music (AssetsPacker packs the resolved file under the reference).
-        val packed = requireNotNull(PackedSoundSettings.input(music, EngineDefaults.Sounds.MUSIC)) { "an export packs no music settings" }
+        val packed = requireNotNull(PackedImportSettings.input(music, EngineDefaults.Sounds.MUSIC)) { "an export packs no music settings" }
         assertEquals(expected, SoundImportSettings.from(AssetMeta.decode(packed.bytes.toString(Charsets.UTF_8)).settings))
     }
 }
