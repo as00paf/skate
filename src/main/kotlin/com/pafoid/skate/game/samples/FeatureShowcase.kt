@@ -101,6 +101,9 @@ import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SkaterPredictionModel
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.MaterialType
+import com.pafoid.skate.engine.assets.PrefabStore
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.game.prefabs.Skater
 import com.pafoid.skate.game.prefabs.PrefabCatalog
 import com.pafoid.skate.game.prefabs.PrefabType
@@ -308,6 +311,13 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          * TLG-24 (GPL-27): a character wearing the bundled hat and glasses ([ITEMS_WEARER], `EquipmentComponent`,
          * shown in Play by `AppearanceSystem`), with an inventory and health, and a chest holding items.
          */
+        /** ECS-28: the prefab instance with overrides, its prefab id and its file under `Assets/`. */
+        const val PREFAB_INSTANCE = "[Prefabs] Instance"
+        const val PREFAB_ID = "showcase.crate"
+        const val PREFAB_FILE = "Prefabs/ShowcaseCrate.prefab"
+        private const val PREFAB_HALF = 0.5f
+        val PREFAB_OVERRIDE_COLOR: Vector4f get() = Vector4f(0.95f, 0.5f, 0.1f, 1f)
+
         const val ITEMS_WEARER = "[Items] Mannequin"
         const val ITEMS_CHEST = "[Items] Chest"
 
@@ -739,6 +749,26 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
                 else listOf(MaterialType.CONCRETE, MaterialType.WOOD_BROWN, MaterialType.WOOD_LIGHT)[i % 3]
             add(prefabs.spawn(type, at("prefabs", -12.4f + col * 3.1f, 0f, -2f + row * 4f), material).labelled("Prefabs"))
         }
+        prefabInstance()
+    }
+
+    /**
+     * ECS-28: an instance of a project `.prefab` (a grey crate) that overrides its name, colour and place. Select it:
+     * the inspector lists the three overrides; Revert on the material turns it grey again, Ctrl+Z brings the orange back.
+     * Without a project folder (tests) the prefab file is not written.
+     */
+    private fun prefabInstance() {
+        val serializer = Serializer()
+        val service = PrefabService(serializer)
+        val asset = service.createAsset(PREFAB_ID, mesh("Crate", EngineDefaults.Models.CUBE, Vector3f(0f, PREFAB_HALF, 0f),
+            Vector3f(PREFAB_HALF), Material(baseColor = Vector4f(0.55f, 0.55f, 0.55f, 1f))))
+        if (assets.isNotBlank() && File(assets).isDirectory) PrefabStore(serializer).save(asset, File(assets, PREFAB_FILE))
+        val instance = service.instantiate(asset)
+        instance.name = PREFAB_INSTANCE
+        instance.getComponent<Transform>()!!.translation.set(at("prefabs", 12.4f, PREFAB_HALF, 2f))
+        instance.getComponent<RenderComponent>()!!.material!!.baseColor.set(PREFAB_OVERRIDE_COLOR)
+        service.captureOverrides(instance, asset)
+        add(instance)
     }
 
     private fun netcode() {

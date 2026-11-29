@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.physics3d.LayerMask
 import imgui.ImGui
 import imgui.flag.ImGuiDataType
@@ -75,6 +76,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is CharacterAnimationComponent -> this.imgui(engine)
         is MountRiderComponent -> this.imgui(engine)
         is SkateStateComponent -> this.imgui(engine)
+        is PrefabInstance -> this.imgui(engine)
 
         else -> if (this.isUiComponent()) this.uiImgui(engine) else reflectedImgui(engine)
     }
@@ -88,7 +90,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     Animator::class.java, SkeletonComponent::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java,
     EnvironmentComponent::class.java, PostProcessComponent::class.java,
     PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java,
-    MountRiderComponent::class.java, SkateStateComponent::class.java,
+    MountRiderComponent::class.java, SkateStateComponent::class.java, PrefabInstance::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (EDT-107 guard: it must draw every saved field). */

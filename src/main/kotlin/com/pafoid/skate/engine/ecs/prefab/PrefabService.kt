@@ -20,6 +20,20 @@ class PrefabAsset(val id: String, val template: JsonObject)
  */
 object PrefabOverrideKey {
     const val OBJECT = "@object"
+
+    /**
+     * A readable name for [key]: `Post › Transform › scale`. Ordinals show only when they tell same-named items
+     * apart (`#0` is dropped); the GameObject's own fields show without a component.
+     */
+    fun label(key: String): String {
+        val (path, component, property) = parse(key)
+        val nodes = if (path.isEmpty()) emptyList() else path.split('/').map(::withoutFirstOrdinal)
+        val comp = if (component == OBJECT) emptyList() else listOf(withoutFirstOrdinal(component))
+        return (nodes + comp + property).joinToString(" › ")
+    }
+
+    private fun withoutFirstOrdinal(segment: String) = segment.removeSuffix("#0")
+
     fun of(nodePath: String, component: String, property: String) = "$nodePath|$component|$property"
     fun parse(key: String): Triple<String, String, String> {
         val p = key.split('|')
@@ -40,7 +54,7 @@ class PrefabService(private val serializer: Serializer) {
     }
 
     fun createAsset(id: String, source: GameObject): PrefabAsset =
-        PrefabAsset(id, stripMarkers(encode(source)))
+        PrefabAsset(id, referenced(stripMarkers(encode(source))))
 
     /** Creates a new instance of [asset] (fresh ids) with the given [overrides] applied on top of the template. */
     fun instantiate(asset: PrefabAsset, overrides: Map<String, JsonElement> = emptyMap()): GameObject {
@@ -53,12 +67,26 @@ class PrefabService(private val serializer: Serializer) {
         return go
     }
 
-    /** Recomputes the instance's overrides by diffing its current state against [asset]. */
-    fun captureOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {
+    /**
+     * The properties [instance] currently changes from [asset], by diffing its live state against the template.
+     * Reads only: the stored [PrefabInstance.overrides] are left as they are (ECS-28, the inspector's overrides list).
+     */
+    fun liveOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {
         val out = LinkedHashMap<String, JsonElement>()
-        diff(asset.template, stripMarkers(encode(instance)), "", out)
+        diff(referenced(asset.template), referenced(stripMarkers(encode(instance))), "", out)
+        return out
+    }
+
+    /** Recomputes the instance's overrides by diffing its current state against [asset], and stores them. */
+    fun captureOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {
+        val out = liveOverrides(instance, asset)
         instance.marker().overrides.apply { clear(); putAll(out) }
         return out
+    }
+
+    /** Replaces the stored overrides with [overrides] (applied on the next [update]). */
+    fun restoreOverrides(instance: GameObject, overrides: Map<String, JsonElement>) {
+        instance.marker().overrides.apply { clear(); putAll(overrides) }
     }
 
     fun setOverride(instance: GameObject, key: String, value: JsonElement) {
@@ -105,7 +133,14 @@ class PrefabService(private val serializer: Serializer) {
         serializer.json.encodeToJsonElement(GameObject.serializer(), go) as JsonObject
 
     private fun decode(json: JsonObject): GameObject =
-        serializer.json.decodeFromJsonElement(GameObject.serializer(), json)
+        serializer.json.decodeFromJsonElement(GameObject.serializer(), serializer.assetPaths.absoluteJson(json))
+
+    /**
+     * [node] with its asset paths as saved references (`engine:…`, project-relative), as in a `.prefab` file. A loaded
+     * scene holds absolute paths and a template the references it was saved with; comparing both forms would list
+     * every model and texture as an override.
+     */
+    private fun referenced(node: JsonObject): JsonObject = serializer.assetPaths.relativizeJson(node) as JsonObject
 
     private fun initTree(go: GameObject) {
         go.generateUid()

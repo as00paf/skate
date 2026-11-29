@@ -20,7 +20,6 @@ MeshCollider3D.vertices  # PHY-37
 MeshCollider3D.indices  # PHY-37
 MeshCollider3D.offset  # PHY-37
 MeshCollider3D.meshRef  # PHY-37
-PrefabInstance.overrides  # ECS-28
 ScriptComponent.path  # SCR-11
 TerrainComponent.recipe  # REN-51
 TerrainComponent.stamps  # REN-51
