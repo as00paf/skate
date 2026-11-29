@@ -1,14 +1,12 @@
 package com.pafoid.skate.engine.assets.loaders
 
-import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
-import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
-import com.pafoid.skate.engine.render.rhi.Wrap
 import org.lwjgl.stb.STBImage.stbi_failure_reason
+import com.pafoid.skate.engine.assets.TextureImportSettings
 import com.pafoid.skate.engine.assets.data.Texture
 import org.lwjgl.BufferUtils
 import org.lwjgl.stb.STBImage.stbi_image_free
@@ -19,18 +17,28 @@ import org.lwjgl.stb.STBImage.stbi_set_flip_vertically_on_load_thread
 import org.lwjgl.system.MemoryStack
 import java.nio.ByteBuffer
 
-/** CPU-side decoded pixels (owned by stb); hand to [TextureLoader.upload] or [TextureLoader.discard]. */
-class TextureData(val width: Int, val height: Int, val pixels: ByteBuffer, val flip: Boolean, val filePath: String?)
+/**
+ * CPU-side decoded pixels (owned by stb); hand to [TextureLoader.upload] or [TextureLoader.discard]. [settings] are the
+ * file's import settings (AST-45), read with the pixels so the upload needs no file access.
+ */
+class TextureData(
+    val width: Int,
+    val height: Int,
+    val pixels: ByteBuffer,
+    val flip: Boolean,
+    val filePath: String?,
+    val settings: TextureImportSettings = TextureImportSettings(),
+)
 
 class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
 
-    /** Thread-safe: touches no GL state. */
+    /** Thread-safe: touches no GL state. Reads the file's import settings from its `.meta` sidecar (AST-45). */
     fun decodeFromFile(filePath: String, flipOnLoad: Boolean = false): TextureData = MemoryStack.stackPush().use { stack ->
         val w = stack.mallocInt(1); val h = stack.mallocInt(1); val c = stack.mallocInt(1)
         stbi_set_flip_vertically_on_load_thread(if (flipOnLoad) 1 else 0)
         val image = stbi_load(filePath, w, h, c, 4)
             ?: throw IllegalStateException("Could not decode texture $filePath")
-        TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath)
+        TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
     }
 
     /** Thread-safe: decodes an encoded image (PNG, JPEG, ...) held in [buffer]; touches no GL state. */
@@ -46,7 +54,7 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
     /** Must be called on the GL thread. Frees the decoded pixels. */
     fun upload(data: TextureData): Texture {
         val texture = Texture(data.width, data.height, 1, 4, data.flip, data.filePath)
-        uploadToGPU(texture, data.pixels)
+        uploadToGPU(texture, data.pixels, data.settings)
         return texture
     }
 
@@ -59,7 +67,7 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         texture.height = data.height
         texture.channels = 4
         texture.flip = data.flip
-        uploadToGPU(texture, data.pixels)
+        uploadToGPU(texture, data.pixels, data.settings)
     }
 
     fun delete(texture: Texture) {
@@ -76,7 +84,7 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         val image = stbi_load(filePath, width, height, channels, 4) // Force 4 channels
             ?: throw IllegalStateException("Could not decode texture $filePath: ${stbi_failure_reason()}")
         val texture = Texture(width.get(0), height.get(0), 1, 4, flipOnLoad, filePath)
-        uploadToGPU(texture, image)
+        uploadToGPU(texture, image, TextureImportSettings.forPath(filePath))
 
         return texture
     }
@@ -89,22 +97,17 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         val image = stbi_load_from_memory(buffer, width, height, channels, 4) // Force 4 channels
             ?: throw IllegalStateException("Could not decode texture data: ${stbi_failure_reason()}")
         val texture = Texture(width.get(0), height.get(0), 1, 4, flipOnLoad)
-        uploadToGPU(texture, image)
+        uploadToGPU(texture, image, TextureImportSettings())
 
         return texture
     }
 
-    private fun uploadToGPU(texture: Texture, pixels: ByteBuffer) { // Must be called on the GL thread
+    private fun uploadToGPU(texture: Texture, pixels: ByteBuffer, settings: TextureImportSettings) { // GL thread only
         try {
             texture.rhi?.close()
-            val rhi = device().createTexture(
-                TextureDesc(
-                    TextureType.TEXTURE_2D, PixelFormat.RGBA8, texture.width, texture.height,
-                    mipLevels = TextureDesc.fullMipChain(texture.width, texture.height), sampler = SAMPLER,
-                ),
-            )
+            val rhi = device().createTexture(desc(texture.width, texture.height, settings))
             rhi.upload(0, 0, pixels)
-            rhi.generateMips()
+            if (rhi.desc.mipLevels > 1) rhi.generateMips()
             texture.rhi = rhi
             texture.texId = rhi.nativeHandle.toInt()
         } finally {
@@ -112,8 +115,14 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         }
     }
 
-    private companion object {
-        /** Mipmapped, repeating: what every loaded image texture uses (TextureQualitySettings may change it). */
-        val SAMPLER = SamplerDesc(minFilter = Filter.LINEAR_MIPMAP_LINEAR, magFilter = Filter.LINEAR, wrap = Wrap.REPEAT)
+    companion object {
+        /**
+         * The GPU texture of a [width] x [height] image with [settings]: filtering, wrap and mip levels. sRGB and
+         * compression are saved but not applied yet: the RHI has no sRGB or compressed [PixelFormat] (REN).
+         */
+        fun desc(width: Int, height: Int, settings: TextureImportSettings): TextureDesc = TextureDesc(
+            TextureType.TEXTURE_2D, PixelFormat.RGBA8, width, height,
+            mipLevels = settings.mipLevels(width, height), sampler = settings.sampler(),
+        )
     }
 }

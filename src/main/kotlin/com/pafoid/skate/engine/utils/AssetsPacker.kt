@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.pack.PackedGuids
-import com.pafoid.skate.engine.assets.pack.PackedSoundSettings
+import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -253,9 +253,9 @@ class AssetsPacker(
             AssetMeta.read(file)?.guid?.let { it.value to file.canonicalFile.relativeTo(projectDir).invariantSeparatorsPath }
         }.toMap() + folderAssetGuids(files, projectDir)
         lastPackedIds = guids.keys
-        // AST-52: sounds keep their import settings (stream mode, bus, loop points) through a packed sidecar.
-        val soundSidecars = (projectInputs + engineInputs).mapNotNull { PackedSoundSettings.input(File(it.path), it.relativePath) }
-        val inputs = projectInputs + engineInputs + soundSidecars + gameStringInputs(projectInputs) + PackedGuids.input(guids)
+        // AST-52 / AST-45: sounds and textures keep their import settings through a packed sidecar.
+        val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
+        val inputs = projectInputs + engineInputs + importSidecars + gameStringInputs(projectInputs) + PackedGuids.input(guids)
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
             val type = FileType.valueOf(input.type)
