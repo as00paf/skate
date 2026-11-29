@@ -10,7 +10,6 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.AudioComponent
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 
@@ -55,7 +54,7 @@ class AudioInspectorWindow(private val engine: Engine, private val projectManage
                 EmptyState.render(
                     stringManager, Icons.MUSIC, "lbl.audio.no_audio_component_selected",
                     actions = listOf(EmptyState.Action("btn.audio.add_component", Icons.PLUS) {
-                        selected?.let { engine.eventSystem.publish(ViewportAction.AddComponent(it, ComponentType.AUDIO)) }
+                        selected?.let { engine.eventSystem.publish(ViewportAction.AddComponent(it) { AudioComponent() }) }
                     }),
                 )
             }

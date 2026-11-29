@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.render.data.LightType
 import com.pafoid.skate.game.prefabs.MaterialType
@@ -19,7 +18,8 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
         ViewportAction("viewport.create_primitive")
     data class CreateUi(val kind: com.pafoid.skate.engine.ui.UiKind, val parent: GameObject? = null) : ViewportAction("viewport.create_ui")
     data class CreateEmptyChild(val parent: GameObject) : ViewportAction("viewport.create_empty_child")
-    data class AddComponent(val gameObject: GameObject, val componentType: ComponentType) : ViewportAction("viewport.add_component")
+    /** Adds the component [create] makes (an engine type or a game's registered component, EDT-124). */
+    data class AddComponent(val gameObject: GameObject, val create: () -> Component) : ViewportAction("viewport.add_component")
     data class RemoveComponent(val component: Component) :
         ViewportAction("viewport.remove_component")
     data class Duplicate(val gameObject: GameObject) : ViewportAction("viewport.duplicate")
