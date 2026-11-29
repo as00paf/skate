@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.settings
 
 import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
-import com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset
+import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.texture.TextureQualityLevel
@@ -30,6 +30,8 @@ data class GraphicsSettings(
         ShadowSettings.quality = shadowQualityLevel
         MsaaSettings.samples = msaa.coerceIn(0, 8)
         TextureQualitySettings.apply(textureQualityLevel, emptyList())
+        // REN-45 / EDT-120: the quality only caps the post-processing stack (switches effects off, sets SSR steps).
+        PostProcessConfig.shared.quality = postProcessQuality
     }
 }
 

@@ -1,7 +1,10 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
 /**
- * Runtime state of the post-processing stack.
+ * Resolved state of the post-processing stack: what runs this frame.
+ *
+ * Since REN-45 the pass rewrites it every frame from the project defaults, the scene's overrides and the quality cap
+ * ([com.pafoid.skate.engine.render.post.PostProcessResolver]); edit those, not this object.
  *
  * Holds the enable flag and the tunable parameters of every [PostEffect] and
  * resolves which effects have to run for the current frame, in the canonical
@@ -147,50 +150,18 @@ class PostProcessSettings {
 }
 
 /**
- * Maps [PostProcessQuality] presets to post-processing effect configurations.
- *
- * These presets define which effects are enabled at each quality tier:
- * - **LOW**: no post-processing (FXAA handled by MSAA or disabled)
- * - **MEDIUM**: bloom only
- * - **HIGH**: bloom + SSAO (FXAA always enabled as the last pass)
- * - **ULTRA**: same as HIGH but with tuned parameters
+ * Former preset table. Since REN-45 the quality tier no longer writes effect values: it only caps the stack
+ * ([com.pafoid.skate.engine.render.post.PostProcessQualityCap]) and the authored values come from the project and
+ * scene ([com.pafoid.skate.engine.render.post.PostProcessResolver]).
  */
 object PostProcessQualityPreset {
 
-    /** Applies the post-processing configuration for [quality] to [settings]. */
+    /**
+     * Sets the shared config's quality tier; [settings] is ignored (the pass re-resolves it every frame).
+     * Kept for `GameMain` until it sets `PostProcessConfig.shared.quality` itself; new code uses the config.
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun apply(quality: PostProcessQuality, settings: PostProcessSettings) {
-        when (quality) {
-            PostProcessQuality.LOW -> {
-                settings.ssrSteps = 0
-                settings.bloomEnabled = false
-                settings.ssaoEnabled = false
-                settings.fxaaEnabled = false
-            }
-            PostProcessQuality.MEDIUM -> {
-                settings.ssrSteps = PostProcessSettings.SSR_STEPS_MEDIUM
-                settings.bloomEnabled = true
-                settings.bloomIntensity = 0.05f
-                settings.ssaoEnabled = false
-                settings.fxaaEnabled = true
-            }
-            PostProcessQuality.HIGH -> {
-                settings.ssrSteps = PostProcessSettings.SSR_STEPS_HIGH
-                settings.bloomEnabled = true
-                settings.bloomIntensity = 0.05f
-                settings.ssaoEnabled = true
-                settings.ssaoRadius = 1.5f
-                settings.ssaoIntensity = 0.8f
-                settings.fxaaEnabled = true
-            }
-            PostProcessQuality.ULTRA -> {
-                settings.ssrSteps = PostProcessSettings.SSR_STEPS_HIGH
-                settings.bloomEnabled = true
-                settings.bloomIntensity = 0.1f
-                settings.ssaoEnabled = true
-                settings.ssaoRadius = 2.0f
-                settings.ssaoIntensity = 1.0f
-                settings.fxaaEnabled = true
-            }
-        }
+        com.pafoid.skate.engine.render.post.PostProcessConfig.shared.quality = quality
     }
 }

@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.gameplay
 
 import kotlinx.serialization.Serializable
 
-/** Camera look sensitivities of a character, part of its config ([LocomotionConfig.look]) so they are tunable. */
+/** Camera look sensitivities of a character, tuned on `LocomotionComponent` (and stored in presets as [LocomotionConfig.look]). */
 @Serializable
 data class LookTuning(
     /** Degrees of camera turn per frame at full stick deflection (the look actions, -1..1). */

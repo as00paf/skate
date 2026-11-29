@@ -6,12 +6,12 @@ import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.gameplay.CharacterBehaviors
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
-import com.pafoid.skate.engine.gameplay.LocomotionBehavior
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.game.prefabs.Skater
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -49,7 +49,8 @@ class SkateBehaviorTest {
     fun Skate_RegisteredBehaviorIsCreatedFromConfig() {
         SkateGameplay.register()
         assertTrue(CharacterBehaviors.create(SkateBehavior.ID, Skater.CONFIG_PATH) is SkateBehavior)
-        assertTrue(CharacterBehaviors.create("does-not-exist", "") is LocomotionBehavior)
+        assertNull(CharacterBehaviors.create("does-not-exist", ""), "unknown: no behavior, the player walks with its LocomotionComponent")
+        assertNull(CharacterBehaviors.create("", ""))
     }
 
     @Test

@@ -29,7 +29,9 @@ enum class ComponentType {
     INTERACTABLE,
     INVENTORY,
     JOINT,
+    LOCOMOTION,
     MESH_COLLIDER,
+    MOTION_INTENT,
     NATIVE_SCRIPT,
     NON_PICKABLE,
     PARTICLE_EMITTER,
@@ -87,7 +89,9 @@ enum class ComponentType {
             IK_TARGET -> IkTarget()
             INPUT_STATE -> InputStateComponent()
             JOINT -> JointComponent()
+            LOCOMOTION -> LocomotionComponent()
             MESH_COLLIDER -> MeshCollider3D()
+            MOTION_INTENT -> MotionIntent()
             NATIVE_SCRIPT -> NativeScriptComponent()
             NON_PICKABLE -> NonPickable()
             PARTICLE_EMITTER -> ParticleEmitter()

@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
@@ -18,6 +20,8 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
@@ -25,6 +29,10 @@ import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.StreamingFocus
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -49,6 +57,12 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.engine.terrain.Biome
+import com.pafoid.skate.engine.terrain.BiomeClimate
+import com.pafoid.skate.engine.terrain.BiomePresets
+import com.pafoid.skate.engine.terrain.LayerRule
+import com.pafoid.skate.engine.terrain.ScatterRule
+import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.MapBounds
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -119,6 +133,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             Area("animation", "Animation", Vector3f(13.5f, 0f, FRONT), Vector3f(3.5f, 0f, 4f), Vector4f(0.4f, 0.3f, 0.4f, 1f)),
             Area("fog", "Fog", Vector3f(24f, 0f, FRONT), Vector3f(4f, 0f, 4f), Vector4f(0.5f, 0.55f, 0.6f, 1f)),
             Area("nature", "Nature", Vector3f(-15f, 0f, FAR), Vector3f(7.5f, 0f, 5f), Vector4f(0.55f, 0.72f, 0.78f, 1f)),
+            Area("terrain", "Terrain", Vector3f(6f, 0f, FAR), Vector3f(6f, 0f, 5f), Vector4f(0.4f, 0.45f, 0.3f, 1f)),
         )
 
         /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 20. */
@@ -156,6 +171,54 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         private const val SPHERE_MODEL_RADIUS = 0.7f
 
         fun crateName(suffix: String) = "[Nature] Crate$suffix"
+
+        /** PHY-38: a breakable crate whose inspector shows every DestructibleComponent field. */
+        const val DESTRUCTIBLE = "[Physics] Destructible"
+
+        /**
+         * TLG-23 (REN-36, REN-37, REN-43, PHY-26): a small streamed terrain, an island mound [TERRAIN_SIZE] m wide and
+         * up to [TERRAIN_HEIGHT] m high in 4 m chunks, with one biome whose rock scatter rule uses the engine's grey
+         * rock material. [TERRAIN_BALL] carries a [StreamingFocus] so the physics ring (the heightfield collider)
+         * streams around it; it drops onto the mound and rolls off.
+         */
+        const val TERRAIN = "[Terrain] Hills"
+        const val TERRAIN_BALL = "[Terrain] Ball"
+        const val TERRAIN_SIZE = 8f
+        const val TERRAIN_HEIGHT = 2.5f
+        const val TERRAIN_ROCK_RULE = "rocks"
+        /** Above the area pad, so the pad does not show through the low ground. */
+        private const val TERRAIN_LIFT = 0.03f
+
+        /** The Terrain area's terrain; [TERRAIN]'s component (tests build and query it headless). */
+        fun terrain(): TerrainComponent {
+            val rocks = ScatterRule(
+                id = TERRAIN_ROCK_RULE, model = BiomePresets.ROCK_MODEL, material = BiomePresets.ROCK_MATERIAL,
+                densityPer100m2 = 30f, minSpacing = 1.2f, minHeight = 0.1f, scaleMin = 0.25f, scaleMax = 0.45f,
+            )
+            val hills = Biome(
+                name = "Showcase hills",
+                debugColor = listOf(0.4f, 0.6f, 0.3f),
+                // Default layers: 0 sand, 1 grass, 2 rock, 3 snow.
+                layerRules = listOf(LayerRule(1, maxSlope = 30f, blendSlope = 8f), LayerRule(2, minSlope = 30f, blendSlope = 8f)),
+                scatter = listOf(rocks),
+            )
+            return TerrainComponent(
+                sizeMetres = TERRAIN_SIZE, sampleSpacing = 0.5f, heightScaleMetres = TERRAIN_HEIGHT, chunkQuads = 8,
+                recipe = TerrainPreset.ISLAND.recipe(),
+                biomes = mutableListOf(hills),
+                // Every climate cell is the one biome.
+                climate = BiomeClimate(grid = List(9) { 0 }),
+                streaming = TerrainStreaming.ON,
+                seedName = "terrain/showcase-hills",
+            )
+        }
+
+        /**
+         * TLG-23 (ECS-21): a secondary first-person camera on `[Animation] Character`. Select it while playing and edit
+         * its `FirstPersonCameraComponent`: the Game Viewport follows on the next frame.
+         */
+        const val FIRST_PERSON_CAMERA = "[Camera] FirstPerson"
+        const val FIRST_PERSON_TARGET = "[Animation] Character"
 
         const val NETCODE_SERVER = "[Netcode] Server"
         const val NETCODE_PREDICTED = "[Netcode] Predicted"
@@ -306,7 +369,11 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         lights(); shadows(); materials(); particles()
         physics(); joints(); vehicle(); audio()
         prefabLibrary(); netcode(); animation(); fog()
-        nature(); ui()
+        nature(); terrainArea(); ui()
+        add(GameObject(FIRST_PERSON_CAMERA)
+            .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
+            .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
+            .addComponent(FirstPersonCameraComponent(targetName = FIRST_PERSON_TARGET)))
         // Tests build the scene without a project folder; the script reference is still there.
         if (assets.isNotBlank() && File(assets).isDirectory) writeScripts(File(assets))
         add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
@@ -421,6 +488,11 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(RigidBody3D(2f)).addComponent(CapsuleCollider3D(0.7f, 0.01f)))
         add(prefabs.spawn(PrefabType.CRATE, at("physics", 2f, 0f, 2f)).labelled("Physics"))
         add(prefabs.spawn(PrefabType.BARREL, at("physics", -2f, 0f, -2f)).labelled("Physics"))
+        add(mesh(DESTRUCTIBLE, EngineDefaults.Models.CUBE, at("physics", 0.5f, 0.4f, -2.5f), Vector3f(0.4f),
+            Material(baseColor = Vector4f(0.65f, 0.45f, 0.25f, 1f)))
+            .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
+            .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = 50f, impactThreshold = 100f,
+                maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood")))
         colliderKinds()
     }
 
@@ -555,6 +627,8 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         add(node(POOL, local(0f, POOL_DEPTH, 0f)).addComponent(WaterComponent(
             sizeX = POOL_SIZE_X, sizeZ = POOL_SIZE_Z, depth = POOL_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
             windDrivenWaves = true, material = WaterMaterials.POOL,
+            ambienceClip = WaterAudio.DEFAULT_AMBIENCE, ambienceVolume = WaterAudioConfig().ambienceVolume,
+            splashClips = WaterAudio.DEFAULT_SPLASHES,
         )))
         // Walls: the long ones run past the ends to close the corners.
         val w = POOL_WALL / 2f
@@ -593,6 +667,15 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             Material(baseColor = Vector4f(0.45f, 0.3f, 0.18f, 1f), roughnessFactor = 0.9f), rotation = Vector3f(0f, 0f, 90f))
             .addComponent(RigidBody3D(LOG_DENSITY * kotlin.math.PI.toFloat() * logRadius * logRadius * logLength))
             .addComponent(CylinderCollider3D(1f, CYLINDER_MODEL_HEIGHT, axis = 1)))
+    }
+
+    private fun terrainArea() {
+        add(node(TERRAIN, at("terrain", 0f, TERRAIN_LIFT, 0f)).addComponent(terrain()))
+        // Off centre so it rolls down the mound after landing; sphere.obj has radius 0.7 (0.3 m ball).
+        add(mesh(TERRAIN_BALL, EngineDefaults.Models.SPHERE, at("terrain", 0.6f, TERRAIN_HEIGHT + 3f, 0.4f), Vector3f(0.43f),
+            Material(baseColor = Vector4f(0.9f, 0.85f, 0.2f, 1f)))
+            .addComponent(RigidBody3D(1f)).addComponent(CapsuleCollider3D(0.7f, 0.01f))
+            .addComponent(StreamingFocus()))
     }
 
     private fun GameObject.labelled(area: String) = apply { name = "[$area] $name" }

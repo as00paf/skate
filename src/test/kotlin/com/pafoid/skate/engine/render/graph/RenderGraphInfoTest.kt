@@ -32,13 +32,15 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessProfile
 import java.util.Properties
 
 /** EDT-54 step 2a: the render graph's read-only description, timings and toggles for the Render Graph window. */
 class RenderGraphInfoTest {
 
-    private fun postProcess(useFbo: Boolean = true, settings: PostProcessSettings = PostProcessSettings()) =
-        PostProcessPass(mockk(relaxed = true), useFbo, mockk(), mockk(), mockk(), mockk(), mockk(), mockk(relaxed = true), settings)
+    private fun postProcess(useFbo: Boolean = true, config: PostProcessConfig = PostProcessConfig()) =
+        PostProcessPass(mockk(relaxed = true), useFbo, mockk(), mockk(), mockk(), mockk(), mockk(), mockk(relaxed = true), PostProcessSettings(), config)
 
     /** The real passes, in the order of `RenderResources.inExecutionOrder`, with mocked GPU dependencies. */
     private fun realPasses(shadow: RenderPass = ShadowPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), ShadowFrame())): List<RenderPass> = listOf(
@@ -108,8 +110,8 @@ class RenderGraphInfoTest {
 
     @Test
     fun Info_ListsEveryPostEffect_DisabledOnesIncluded() {
-        val settings = PostProcessSettings().apply { PostEffect.entries.forEach { setEnabled(it, false) } }
-        val graph = graphOf(listOf(postProcess(settings = settings)))
+        val config = PostProcessConfig(PostProcessProfile(bloomEnabled = false, fxaaEnabled = false))
+        val graph = graphOf(listOf(postProcess(config = config)))
 
         val stages = graph.info().passes.single().stages
         assertEquals(PostEffect.DEFAULT_PIPELINE.map { it.name }, stages.map { it.id })
@@ -120,7 +122,7 @@ class RenderGraphInfoTest {
         // A disabled effect can be switched back on, and setStageEnabled sets (it does not toggle).
         assertTrue(graph.setStageEnabled("PostProcessPass", "FXAA", true))
         assertTrue(graph.setStageEnabled("PostProcessPass", "FXAA", true))
-        assertTrue(settings.fxaaEnabled)
+        assertTrue(config.projectDefaults.fxaaEnabled, "REN-45: stage toggles edit the saved profile")
         assertTrue(graph.info().passes.single().stages.first { it.id == "FXAA" }.enabled)
         assertFalse(graph.setStageEnabled("PostProcessPass", "NOPE", true))
         assertFalse(graph.setStageEnabled("GeometryPass", "FXAA", true))
@@ -160,11 +162,11 @@ class RenderGraphInfoTest {
         passes.first { it.name == "DebugPass" }.toggleEnable()
         assertNewVersion("toggleEnable")
 
-        post.toggleEffect(PostEffect.SSAO)
-        assertNewVersion("toggleEffect")
+        post.setStageEnabled(PostEffect.DEFAULT_PIPELINE.indexOf(PostEffect.SSAO), true)
+        assertNewVersion("setStageEnabled")
 
-        post.updateSettings(PostProcessSettings().apply { setEnabled(PostEffect.BLOOM, false) })
-        assertNewVersion("updateSettings")
+        post.config.projectDefaults = post.config.projectDefaults.copy(bloomEnabled = false)
+        assertNewVersion("project defaults edited")
         assertFalse(last.passes.first { it.id == "PostProcessPass" }.stages.first { it.id == "BLOOM" }.enabled)
 
         graph.addPass(Pass("Extra"))
