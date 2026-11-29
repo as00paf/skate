@@ -57,6 +57,7 @@ import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiMapSystem
 import com.pafoid.skate.engine.render.ui.SdfFont
@@ -305,6 +306,14 @@ class Engine {
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
         return listOf(
             pauseMenu,
+            // GUI-19: the first playing frame waits for the spawn area's terrain behind a loading screen.
+            SpawnLoadingSystem(
+                playing = { runtimePlaying },
+                // Never lifts a pause the player chose in the pause menu meanwhile.
+                setFrozen = { frozen -> if (frozen || !pauseMenu.isOpen) setPaused(frozen) },
+                prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
+                report = { logger.log(it, LoggerService.LogLevel.WARN) },
+            ),
             // Map markers are placed before layout (GUI-13).
             UiMapSystem(),
             UiLayoutSystem(screen = { UiScreenSize(framebuffer.width, framebuffer.height) }),

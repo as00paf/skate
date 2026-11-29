@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.terrain.streaming.Focus
 import com.pafoid.skate.engine.terrain.streaming.StreamingBudget
 import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamer
+import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import org.joml.Vector3f
 import java.util.IdentityHashMap
 import java.util.concurrent.Executor
@@ -29,7 +30,8 @@ class TerrainStreamingSystem(
     private val cameraPosition: () -> Vector3f? = { null },
     private val executor: Executor = ForkJoinPool.commonPool(),
     private val source: (TerrainComponent) -> ChunkSource = { DEFAULT_SOURCE },
-    var rings: StreamingRings = StreamingRings(),
+    /** Null: the graphics quality's rings ([TerrainStreamingSettings.rings]); set to pin the rings (tests, tools). */
+    var rings: StreamingRings? = null,
     /** CPU budget for resident detail chunks (REN-28 §15.4: 256 MB High, 128 MB Low). */
     var cpuBudgetBytes: Long = 256L * 1024 * 1024,
     private val report: (String) -> Unit = {},
@@ -65,10 +67,32 @@ class TerrainStreamingSystem(
             val x = worldX - pos.x; val z = worldZ - pos.z
             if (!layout.contains(x, z)) return@forEach
             val streamer = streamers.getOrPut(terrain) { TerrainStreamer(terrain.runtime, executor, source(terrain)) }
-            futures += streamer.prefetch(x, z, rings, physicsOnly)
+            // The rings update() keeps: wider ones would be evicted again and never complete.
+            futures += streamer.prefetch(x, z, fittedRings(terrain.runtime), physicsOnly)
         }
         return java.util.concurrent.CompletableFuture.allOf(*futures.toTypedArray()).thenApply { }
     }
+
+    /**
+     * Prefetches the rings around every current focus (GUI-19): the active camera and each enabled [StreamingFocus],
+     * as they stand now. The loading screen of Play and of the exported game waits on it, so the spawn area is resident
+     * before the first simulated frame. Completes at once when nothing streams there.
+     */
+    fun prefetchFocuses(): java.util.concurrent.CompletableFuture<Unit> {
+        gatherWorldFocuses(0f)
+        val futures = worldFocus.map { prefetch(it.x, it.z) }
+        return java.util.concurrent.CompletableFuture.allOf(*futures.toTypedArray()).thenApply { }
+    }
+
+    /** The quality's (or pinned) rings with the detail ring fitted to the memory budget (REN-28 §15.4). */
+    private fun fittedRings(runtime: com.pafoid.skate.engine.terrain.TerrainRuntime): StreamingRings {
+        val rings = activeRings
+        val layout = runtime.layout ?: return rings
+        val bytesPerChunk = runtime.chunks.firstOrNull()?.approxBytes() ?: estimate(layout.chunkQuads)
+        return StreamingBudget.fit(rings, layout.chunkSize, bytesPerChunk, cpuBudgetBytes)
+    }
+
+    private val activeRings: StreamingRings get() = rings ?: TerrainStreamingSettings.rings
 
     /** One line per streamed terrain for the streaming overlay (REN-28 §15.5, task 22). */
     fun statsLines(): List<String> = streamers.map { (terrain, s) ->
@@ -94,12 +118,10 @@ class TerrainStreamingSystem(
                 val f = if (i < pool.size) pool[i] else Focus().also { pool += it }
                 focuses += f.set(w.x - terrainPosition.x, w.z - terrainPosition.z, w.vx, w.vz, w.physics, w.radiusScale, w.priority)
             }
-            val layout = runtime.layout!!
-            val bytesPerChunk = runtime.chunks.firstOrNull()?.approxBytes() ?: estimate(layout.chunkQuads)
-            val fitted = StreamingBudget.fit(rings, layout.chunkSize, bytesPerChunk, cpuBudgetBytes)
-            if (fitted.detail < rings.detail && !budgetWarned) {
+            val fitted = fittedRings(runtime)
+            if (fitted.detail < activeRings.detail && !budgetWarned) {
                 budgetWarned = true
-                report("Terrain streaming: detail radius reduced from ${rings.detail} m to ${fitted.detail} m to fit the memory budget")
+                report("Terrain streaming: detail radius reduced from ${activeRings.detail} m to ${fitted.detail} m to fit the memory budget")
             }
             streamer.update(focuses, focuses.size, fitted)
             resident += streamer.residentCount; queued += streamer.queued; bytes += streamer.residentBytes
