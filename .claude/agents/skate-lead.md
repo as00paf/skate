@@ -65,11 +65,11 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 
    Use `--wait` only when the next step depends on the result. Otherwise dispatch to several agents and then `agent wait` on each.
 3. **Collect:** Read the last ~200 lines and find the final `DONE` / `BLOCKED` / `NEEDS` lines.
-   - `DONE`: Verify. Check rule 12: anything needing human testing must already be placed in `MainScene` (skateboarding-related) or the Feature Showcase scene (everything else); send it back if the human would have to create objects or components.  Run the task's tests (`cmd.exe /c gradlew.bat test --tests ...`, from the agent's worktree if it has one) and skim the diff (`git -C <worktree> log -p main..HEAD` or `git diff`). If it is acceptable, `issues done <ID>`.
+   - `DONE`: Verify. Check rule 12: anything needing human testing must already be placed in `MainScene` (skateboarding-related) or the Feature Showcase scene (everything else); send it back if the human would have to create objects or components.  Run the task's tests (`cmd.exe /c gradlew.bat :test --tests ...`, from the agent's worktree if it has one) and skim the diff (`git -C <worktree> log -p main..HEAD` or `git diff`). If it is acceptable, `issues done <ID>`.
    - `BLOCKED ... awaiting design approval`: Review `docs/design/<TASK-ID>.md`, then reply with approval or requested changes.
    - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
    - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
-4. **Integrate (worktree mode):** Merge finished `agents/<domain>` branches into the current feature branch one at a time. Run the full `cmd.exe /c gradlew.bat test` after each merge. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
+4. **Integrate (worktree mode):** Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full `cmd.exe /c gradlew.bat test` once for the round, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 
 ## Questions to the human (rule 11)
@@ -90,6 +90,8 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 
 - Keep the tracker consistent: IDs are stable and never reused (`issues new` guarantees it), every task has Do and Done when lines, and `issues archive` runs after each merged round. Commit `.issues/` and `docs/backlog-archive.md` changes as `chore(backlog): ...`.
 - Don't dispatch two tasks that touch the same files in parallel unless the agents are in separate worktrees.
+- Before you create or dispatch a task, check its Done when against the owner's paths in the ownership map. If meeting it needs edits in another domain (call-site wiring, generators), split it up front into "API + test" (owner) and "wire the call site" (consumer, depending on the first).
+- Reject an audit-generated task that changes a field's persistence or meaning without citing the owning design note section; send it back to be checked against that design.
 - P0 tasks (reviews, triage, factory fixes) come before rewrites. Design notes must be approved before any `REWRITE` code.
 - The build must stay green after every integration.
-- Never push to a remote unless the human asks.
+- Push integration branches and open PRs when it makes sense (human, 2026-11-28), e.g. a round ready for human testing. Merging a PR to `master` still waits for the human. Never force-push.

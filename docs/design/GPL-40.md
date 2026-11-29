@@ -274,3 +274,38 @@ Slice b landed as `engine/ecs/systems/InputSampleSystem.kt` (the §11.2 name; §
 - **Open for EDT:** `actionBindings` and `contexts` are `List<String>`, which the generic inspector cannot draw yet;
   allowlisted in `component-inspector-allowlist.txt` with labels and tooltips (EN+FR) already in `ecs.properties`.
 - **Stale doc for INP:** `docs/testing/INP-10.md` still names `CharacterInputSampler`.
+
+## 13. GPL-40c as built
+
+- **Components.** `LocomotionComponent` (engine): the on-foot tuning as flat fields (look sensitivities included, so
+  the generic inspector draws everything) plus `animations` (state → clip; allowlisted until it moves to
+  `CharacterAnimationComponent` in GPL-40f), and `@Transient` `state`, `stateTime`, `previousState`, `speed`,
+  `airborneTime`, shown read-only in its inspector. `MotionIntent` (engine, runtime only, added by the systems when
+  missing) replaces `CharacterMotion` between the deciders and the applier. It is a registered component and so
+  shows in Add Component until ECS-24 hides code-only components.
+- **Logic.** `LocomotionBehavior` is deleted. `LocomotionStep` (pure, engine/gameplay) runs the on-foot rules on a
+  component and rebuilds its `StateMachine` from the component each update (`StateMachine.restore`); the rules it
+  uses are in `LocomotionMath`. `LocomotionConfig` stays only as the preset file format (and the skater config's
+  `onFoot` section); `LocomotionPresets` reads and writes it, keeping the rest of a game config on save.
+- **Systems** (UPDATE, in this order): `PlayerMotionSystem` (water bail and respawn for every player, foot IK, and
+  the behavior adapter for players with a game behavior) → `LocomotionSystem` (players with no behavior) →
+  `CharacterMotionSystem` (applies the intent: velocity, ground following and hover, yaw, impulse; and, until
+  GPL-40d, the mount snap and sync). `CharacterMotionSystem` runs before `PhysicsFrameSystem` and
+  `MountFollowSystem`, which used to rely on running after `PlayerMotionSystem`.
+- **The skater until GPL-40e.** `SkateBehavior` implements `WalksWithLocomotion`: the adapter hands it the entity's
+  `LocomotionComponent`, and on foot it calls the same `LocomotionStep` on it. So the Skater's walk is tuned in the
+  inspector and its state is visible, while riding is untouched. Without a component (old saved scenes, unit tests)
+  it walks on a private copy of its config's `onFoot`.
+- **Registry.** `CharacterBehaviors` no longer registers an on-foot behavior. A blank `behaviorId` (the new default)
+  means none; an unknown id logs a warning and also gives none (it used to fall back to locomotion).
+  `PlayerController.behavior` is nullable and re-created when the id or config path changes, so the GPL-34
+  dropdown takes effect at once. Removing the registry entirely is still GPL-40h.
+- **Inspector (closes GPL-34).** `PlayerController`: behavior dropdown (registered ids + None), then the generic rows
+  (config path as asset ref, water response). `LocomotionComponent`: preset row (load from any Data file, drop
+  target; Save writes back to a project preset, disabled for `engine:` presets), the tuning rows, the read-only
+  runtime section. Loading a preset copies only the on-foot values: the ground values stay on
+  `GroundStateComponent` (another component, another undo step). Saving includes them.
+- **Look tuning** is read by `InputSampleSystem` from `LocomotionComponent` (defaults without one);
+  `CharacterBehavior.look` is gone.
+- **Not done here** (kept for later slices): `respawnDelay` on `PlayerController` (no consumer yet), the schema bump
+  (GPL-40h), the Feature Showcase demo "Locomotion without skate" (GPL-40h).
