@@ -4,9 +4,11 @@ import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
+import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
+import imgui.flag.ImGuiWindowFlags
 
 /** An item of a window's tab / title-bar right-click menu (EDT-51 §2.3). */
 enum class TabMenuItem(val labelKey: String, val icon: String) {
@@ -262,8 +264,9 @@ object WindowHeader {
 
     /**
      * EDT-101: a docked window without tools gets its buttons over the top-right corner of its content instead of a
-     * row of their own. They are submitted first, as invisible buttons, so the content under them cannot take their
-     * hover or clicks; their look is drawn after the window's content ([drawCornerOverlay]) so it stays on top.
+     * row of their own. Here only their place is recorded and the content starts on their row; the buttons themselves
+     * are drawn after the content ([drawCornerOverlay]), in a child window of their own, so they stay on top of
+     * whatever the content drew there, a body child window included, for the look and for the mouse alike.
      */
     private fun corner(strings: StringManager, window: EditorWindow) {
         val style = ImGui.getStyle()
@@ -276,37 +279,28 @@ object WindowHeader {
             ImGui.getWindowDrawList().clipRectMinY, HelpButtonLayout.groupWidth(size.width, count, style.itemSpacingX),
             style.itemSpacingX, ImGui.getScrollY(),
         )
-        val buttons = ArrayList<CornerButton>()
-        var x = row.buttonX
-        if (window.canMaximize) {
-            val maximized = MaximizeSession.isMaximized(window.name)
-            val icon = if (maximized) Icons.WINDOW_RESTORE else Icons.WINDOW_MAXIMIZE
-            ImGui.setCursorScreenPos(x, row.top)
-            if (ImGui.invisibleButton(MAXIMIZE_BUTTON_ID, size.width, size.height)) MaximizeSession.request(window.name)
-            Tooltips.show(strings, if (maximized) "btn.window.restore.tooltip" else "btn.window.maximize.tooltip", EditorShortcuts.MAXIMIZE_WINDOW)
-            buttons += CornerButton(icon, Rect(x, row.top, x + size.width, row.top + size.height), ImGui.isItemHovered(), ImGui.isItemActive())
-            lastDrawnMaximize = drawnRect()
-            x += size.width + style.itemSpacingX
-        }
-        ImGui.setCursorScreenPos(x, row.top)
-        if (ImGui.invisibleButton(BUTTON_ID, size.width, size.height)) window.openHelp()
-        Tooltips.show(strings, "window.header.help.tooltip", EditorShortcuts.HELP)
-        buttons += CornerButton(Icons.QUESTION_CIRCLE, Rect(x, row.top, x + size.width, row.top + size.height), ImGui.isItemHovered(), ImGui.isItemActive())
-        lastDrawn = drawnRect()
-        window.cornerOverlay = CornerOverlay(ImGui.getFrameCount(), buttons)
+        window.cornerOverlay = CornerOverlay(strings, ImGui.getFrameCount(), row.buttonX, row.top, size.width, size.height, count)
         // The content starts where the header would have: on the same row as the buttons.
         ImGui.setCursorScreenPos(startX, startY)
     }
 
-    /** One corner button's look, drawn over the content after the window drew ([drawCornerOverlay]). */
-    data class CornerButton(val icon: String, val rect: Rect, val hovered: Boolean, val held: Boolean)
+    /**
+     * Where [corner] puts a window's corner buttons this frame: [count] buttons of [width] x [height] from ([x], [y]),
+     * with the [strings] of their tooltips.
+     */
+    class CornerOverlay(val strings: StringManager, val frame: Int, val x: Float, val y: Float, val width: Float, val height: Float, val count: Int)
 
-    data class CornerOverlay(val frame: Int, val buttons: List<CornerButton>)
+    /** The corner buttons' child window (EDT-101). */
+    private const val CORNER_CHILD_ID = "##window_corner"
 
     /**
      * Draws [window]'s corner buttons on top of its content (EDT-101): re-opens the window in ImGui's append mode
-     * (`begin` with the same title again in the frame) and paints the buttons' frames and icons. Call after the
-     * window's `imgui()`; does nothing when the window drew no corner buttons this frame.
+     * (`begin` with the same title again in the frame) and submits Maximize and `?` in a small child window at the
+     * place [corner] recorded. A child window submitted last is drawn over the window's other children and takes the
+     * mouse before them, so neither a full-width item nor a body child window under the corner can hide the buttons or
+     * take their clicks. The child keeps [HelpButtonLayout.MIN_CLIP_CLEARANCE] of margin left, above and below the
+     * buttons (their border and focus outline), none on the right: it must not reach past the content edge (EDT-100).
+     * Call after the window's `imgui()`; does nothing when the window drew no corner buttons this frame.
      */
     fun drawCornerOverlay(window: EditorWindow) {
         val overlay = window.cornerOverlay ?: return
@@ -314,22 +308,30 @@ object WindowHeader {
         val title = window.lastTitle ?: return
         if (overlay.frame != ImGui.getFrameCount()) return
         ImGui.begin(title)
-        val list = ImGui.getWindowDrawList()
-        list.pushClipRect(ImGui.getWindowPosX(), ImGui.getWindowPosY(), ImGui.getWindowPosX() + ImGui.getWindowWidth(), ImGui.getWindowPosY() + ImGui.getWindowHeight(), true)
-        val rounding = ImGui.getStyle().frameRounding
-        for (b in overlay.buttons) {
-            val r = b.rect
-            list.addRectFilled(r.minX, r.minY, r.maxX, r.maxY, ImGui.getColorU32(imgui.flag.ImGuiCol.WindowBg), rounding)
-            val col = when {
-                b.held -> imgui.flag.ImGuiCol.ButtonActive
-                b.hovered -> imgui.flag.ImGuiCol.ButtonHovered
-                else -> imgui.flag.ImGuiCol.Button
+        val style = ImGui.getStyle()
+        val margin = HelpButtonLayout.MIN_CLIP_CLEARANCE
+        val groupWidth = HelpButtonLayout.groupWidth(overlay.width, overlay.count, style.itemSpacingX)
+        ImGui.setCursorScreenPos(overlay.x - margin, overlay.y - margin)
+        ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 0f, 0f)
+        val flags = ImGuiWindowFlags.NoScrollbar or ImGuiWindowFlags.NoScrollWithMouse or ImGuiWindowFlags.NoBackground or
+            ImGuiWindowFlags.NoSavedSettings
+        if (ImGui.beginChild(CORNER_CHILD_ID, groupWidth + margin, overlay.height + margin * 2f, false, flags)) {
+            // The window's own background under the buttons: the content they cover does not show through them.
+            ImGui.getWindowDrawList().addRectFilled(
+                overlay.x, overlay.y, overlay.x + groupWidth, overlay.y + overlay.height,
+                ImGui.getColorU32(ImGuiCol.WindowBg), style.frameRounding,
+            )
+            var x = overlay.x
+            if (overlay.count > 1) {
+                ImGui.setCursorScreenPos(x, overlay.y)
+                maximizeButton(overlay.strings, window, overlay.width, overlay.height)
+                x += overlay.width + style.itemSpacingX
             }
-            list.addRectFilled(r.minX, r.minY, r.maxX, r.maxY, ImGui.getColorU32(col), rounding)
-            val text = ImGui.calcTextSize(b.icon)
-            list.addText(r.minX + (r.maxX - r.minX - text.x) / 2f, r.minY + (r.maxY - r.minY - text.y) / 2f, ImGui.getColorU32(imgui.flag.ImGuiCol.Text), b.icon)
+            ImGui.setCursorScreenPos(x, overlay.y)
+            button(overlay.strings, window, overlay.width, overlay.height)
         }
-        list.popClipRect()
+        ImGui.endChild()
+        ImGui.popStyleVar()
         ImGui.end()
     }
 

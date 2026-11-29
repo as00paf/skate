@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.editor.imgui.EnumLabels
@@ -13,6 +14,8 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Component.Companion.getCachedFields
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
@@ -63,6 +66,9 @@ private fun Component.dispatchInspector(engine: Engine) {
         is TerrainComponent -> this.imgui(engine)
         is WaterComponent -> this.imgui(engine)
         is EnvironmentComponent -> this.imgui(engine)
+        is PostProcessComponent -> this.imgui(engine)
+        is PlayerController -> this.imgui(engine)
+        is LocomotionComponent -> this.imgui(engine)
 
         else -> if (this.isUiComponent()) this.uiImgui(engine) else reflectedImgui(engine)
     }
@@ -74,7 +80,8 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     Transform::class.java, RenderComponent::class.java, SpriteRenderer::class.java, CameraComponent::class.java,
     ScriptComponent::class.java, JointComponent::class.java, ReverbZone::class.java, AudioComponent::class.java,
     Animator::class.java, SkeletonComponent::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java,
-    EnvironmentComponent::class.java,
+    EnvironmentComponent::class.java, PostProcessComponent::class.java,
+    PlayerController::class.java, LocomotionComponent::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (EDT-107 guard: it must draw every saved field). */

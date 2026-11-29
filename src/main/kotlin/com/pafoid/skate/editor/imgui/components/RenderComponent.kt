@@ -8,6 +8,8 @@ import com.pafoid.skate.editor.events.MaterialAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.engine.assets.AssetFolder
+import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.AssetPaths
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -65,6 +67,39 @@ private fun RenderComponent.modelPicker(engine: Engine) {
     ImGui.popID()
 }
 
+/**
+ * The linked `.skmat` (REN-50, field `materialPath`): label with its tooltip, the linked file, and a Materials asset
+ * picker and drop target. Picking loads the file into the override as one undoable command (like Load...).
+ */
+private fun RenderComponent.materialAssetRow(engine: Engine) {
+    val strings = engine.stringManager
+    val kind = AssetFolder.MATERIALS
+    val key = "component.RenderComponent.materialPath"
+    val linked = materialPath
+    fun pick(path: String?) {
+        if (path == null) {
+            if (linked != null) engine.eventSystem.publish(MaterialAction.Unlink(this))
+            return
+        }
+        val file = materialFile(engine.assetsManager.paths, path) ?: return
+        engine.eventSystem.publish(MaterialAction.Load(this, file))
+    }
+    ImGui.pushTextWrapPos(0f)
+    ImGui.textUnformatted(strings.getString(key))
+    Tooltips.showIfPresent(strings, key + Tooltips.SUFFIX)
+    ImGui.textDisabled(linked?.let { File(it).name } ?: strings.getString("material.asset.none"))
+    linked?.let { Tooltips.always(it) }
+    ImGui.popTextWrapPos()
+    AssetRefPicker.dropTarget(kind, ::pick)
+    AssetRefPicker.combo(engine, "materialPath.${System.identityHashCode(this)}", null, kind, ::pick)
+    AssetRefPicker.dropTarget(kind, ::pick)
+}
+
+/** The absolute file of a picked material [path] (project-relative, absolute or an `engine:` default), or null. */
+internal fun materialFile(paths: AssetPaths, path: String): String? =
+    if (EngineDefaults.isReference(path)) paths.engineDefaults.resolve(path)?.absolutePath
+    else File(paths.absolute(path)).takeIf { it.isFile }?.absolutePath
+
 /** The Shader combo's choices, scanned once per opening (EDT-80). */
 private val shaderOptions = ProjectShaders.OptionsCache()
 
@@ -102,9 +137,7 @@ private fun RenderComponent.materialInspector(engine: Engine) {
         return
     }
 
-    // Asset row
-    MImGui.wrappedText("${s("asset")}: ${materialPath?.let { File(it).name } ?: s("asset.none")}")
-    materialPath?.let { Tooltips.always(it) }
+    materialAssetRow(engine)
     if (materialPath != null) {
         if (MImGui.fitButton("${s("asset.save")}##asset_save")) publish(MaterialAction.Save(this))
         tooltip(s("asset.save.tooltip"))

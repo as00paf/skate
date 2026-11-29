@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
+import com.pafoid.skate.engine.render.post.useSettings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
@@ -29,7 +30,7 @@ class PostProcessSharpnessGpuTest {
     private val geometryOnly = { pass: String -> pass == "GeometryPass" }
     private val withPost = { pass: String -> pass == "GeometryPass" || pass == "PostProcessPass" }
 
-    private fun Engine.defaultPost() = renderer.renderResources.renderPasses.postProcess.updateSettings(PostProcessSettings())
+    private fun Engine.defaultPost() = renderer.renderResources.renderPasses.postProcess.useSettings(PostProcessSettings())
 
     private val setups: List<Pair<String, Pair<String, (Engine) -> Unit>>> = listOf(
         "main" to (MAIN to { e: Engine -> e.look(Vector3f(6f, 4f, 8f), Vector3f(0f, 0.8f, 0f)) }),

@@ -5,13 +5,14 @@ description: Merge finished agents/<domain> worktree branches into an integratio
 
 # Integrate a round
 
-Used by `skate-lead` after domain agents report `DONE`. Never push to a remote or open a PR unless the human asked (or this skill was explicitly invoked for a release). Never force-push, never rewrite `master`.
+Used by `skate-lead` after domain agents report `DONE`. Push the integration branch and open its PR when the round is ready for human testing (human, 2026-11-28); merge to `master` only when the human says so. Never force-push, never rewrite `master`.
 
 ## Preconditions
 
 - `gh auth status` succeeds. If not, run `gh auth login -h github.com -p https -w -s repo,workflow` in the background, read the one-time code from its output, and ask the human to enter it at https://github.com/login/device. Do not continue until it succeeds.
 - Git identity is set repo-locally (`git config --local user.name` / `user.email`). If missing, ask the human; do not invent one.
 - Every task being integrated is `DONE` and was verified (tests run in the agent's worktree).
+- After an interrupted lead session, the backlog and the branches have been reconciled (`herdr-dispatch`, "Resume after an interruption").
 
 ## PR size (human, 2026-11-06)
 
@@ -26,7 +27,7 @@ Keep each PR small enough to test in one sitting: **aim for at most ~60 changed 
 4. **Verify.** The full test run must show no failures beyond those already listed in `docs/bugs.md`. Record the test counts for the PR body.
 5. **PR.** `git push -u origin integration/<round-name>` then
    `gh pr create --base master --head integration/<round-name> --title "Round <name>: <summary>" --body-file <file>`.
-   The body lists tasks completed (IDs), test results, known pre-existing failures, and a human test checklist (what to run, what to look for). The checklist must be clear but concise: state once that every test starts from a NEW project (and the launch command), then at most 5-8 short numbered steps per task with the key expected result, focusing on the highest-risk checks. Do not over-detail. Per GameEngine.md rule 12, every item to test is already placed in `MainScene` (skateboarding-related) or the Feature Showcase scene: steps name the scene and object to look at, and never ask the human to create game objects or components. Ask agents for brief steps in `docs/testing/<TASK-ID>.md` (max ~8 steps) and put only the short version in the PR body and the Discord DM.
+   The body lists tasks completed (IDs), test results, known pre-existing failures, and a human test checklist (what to run, what to look for). The checklist must be clear but concise: open with how to get the code: the directory to run from and the branch to check out there (e.g. `cd ../skate-worktrees/integration; git checkout integration/<round-name>`; the human's main checkout is on `master` and does not have the PR, and with two PRs open the integration worktree holds only one), then state once that every test starts from a NEW project (and the launch command), then at most 5-8 short numbered steps per task with the key expected result, focusing on the highest-risk checks. Do not over-detail. Per GameEngine.md rule 12, every item to test is already placed in `MainScene` (skateboarding-related) or the Feature Showcase scene: steps name the scene and object to look at and where it shows up (viewport, Play-only overlay, panel, hierarchy parent), and never ask the human to create game objects or components. Ask agents for brief steps in `docs/testing/<TASK-ID>.md` (max ~8 steps) and put only the short version in the PR body and the Discord DM.
 6. **Merge.** Once the human has tested (or delegated the merge):
    - Check CI first: `gh pr checks <n>`. Wait for pending runs (`gh run watch <id>`); a failing CI is reported to the human, never ignored silently.
    - Merge with `gh pr merge <n> --merge`, then **verify** with `gh api repos/<owner>/<repo>/pulls/<n> -q .merged` that it returned `true`. `gh pr merge` can exit quietly without merging, e.g. while checks are pending.

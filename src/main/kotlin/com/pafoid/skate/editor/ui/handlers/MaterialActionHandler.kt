@@ -96,7 +96,7 @@ class MaterialActionHandler(
             val command = SetRenderModelCommand(e.component, model)
             if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
-        eventSystem.subscribe<MaterialAction.Load> { e -> load(e.component) }
+        eventSystem.subscribe<MaterialAction.Load> { e -> load(e.component, e.path) }
     }
 
     private fun assign(component: RenderComponent, material: Material?, path: String?, kind: AssignMaterialCommand.Kind) {
@@ -129,9 +129,11 @@ class MaterialActionHandler(
         }
     }
 
-    private fun load(component: RenderComponent) {
+    private fun load(component: RenderComponent, picked: String? = null) {
         val start = component.materialPath?.let { File(it).parentFile } ?: materialsDir()?.takeIf { it.isDirectory } ?: projectDir()
-        val path = dialogs.open(start) ?: return
+        val path = picked ?: dialogs.open(start) ?: return
+        // The picker re-picking the linked file changes nothing; Load... always re-reads it (refresh from disk)
+        if (picked != null && component.material != null && component.materialPath?.let { File(it).absolutePath } == File(path).absolutePath) return
         val material = try {
             MaterialAsset.load(File(path)).toMaterial(resolveTexture)
         } catch (e: Exception) {
