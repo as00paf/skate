@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.physics3d.ContactImpulse
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.physics3d.PreparedShape
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.FixedConstraint3D
@@ -337,8 +338,19 @@ class BulletPhysics3D(
         }
     }
 
-    override fun createRigidBody(shape: ColliderShape, mass: Float): IRigidBodyHandle {
-        val body = PhysicsRigidBody(createShape(shape), if (shape is ColliderShape.Heightfield) 0f else mass)
+    override fun createRigidBody(shape: ColliderShape, mass: Float): IRigidBodyHandle = addStandalone(createShape(shape), shape, mass)
+
+    /** Libbulletjme shapes are plain native objects with no world state, so they can be built on any thread. */
+    override fun prepareShape(shape: ColliderShape): PreparedShape = PreparedShape(shape, createShape(shape))
+
+    override fun createRigidBody(prepared: PreparedShape, mass: Float): IRigidBodyHandle {
+        check(prepared.consume()) { "PreparedShape already used" }
+        val native = prepared.native as? CollisionShape ?: createShape(prepared.shape)
+        return addStandalone(native, prepared.shape, mass)
+    }
+
+    private fun addStandalone(native: CollisionShape, shape: ColliderShape, mass: Float): IRigidBodyHandle {
+        val body = PhysicsRigidBody(native, if (shape is ColliderShape.Heightfield) 0f else mass)
         physicsSpace.add(body)
         return BulletRigidBodyHandle(body)
     }
