@@ -1,6 +1,6 @@
 id: ECS-20
 title: Engine.kt: register the item, appearance and attachment systems (GPL-27)
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: ECS-19

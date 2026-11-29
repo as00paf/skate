@@ -1,6 +1,6 @@
 id: INP-13
 title: Rumble test in the Input Testing panel
-status: doing
+status: done
 priority: P3
 assignee: skate-input
 deps: 
