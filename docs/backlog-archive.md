@@ -180,6 +180,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-55** `P1` Showcase terrain mound casts a shadow but is invisible in the colour pass (no grass, no grey rocks)
   - Do: human report testing PR 43a (TLG-23): the Feature Showcase Terrain area shows only the island-shaped shadow of [Terrain] Hills on the pad; the mound surface and the rock scatter are not drawn (editor viewport, OpenGL). Screenshot: /tmp/claude-1000/-mnt-c-workspace-kotlin-skate/d1a65b3e-0bd1-44b5-9742-c5fdbe7f07dc/scratchpad/dm/image.png. The shadow proves chunks are generated and synced (TerrainPass.shadowCaster draws them), so the fault is in the TerrainPass main draw, terrain shader or splat material, or the rock scatter draw, not in the TLG-23 values. Also check why the inspector shows Sample Spacing 1.4 / Height Scale 8.6 when FeatureShowcase.terrain() sets 0.5 / 2.5 (the human may have edited them; if not, report it). Reproduce on FeatureShowcase, find the root cause, fix, add a regression test (GPU test if needed). Base the fix on integration/43a; it ships in PR 43a.
   - Done when: a fresh Feature Showcase shows a grassy mound with grey rocks in the Terrain area, in the editor and in Play; a regression test covers the cause; existing terrain tests green.
+- [x] **REN-46** `P2` Sky / HDRI picker
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): a picker for `EnvironmentComponent.skyTexture`.
+  - Done when: The sky can be picked or dropped, with undo; test.
+  - Deps: EDT-108
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -333,6 +337,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-45) register PostProcessComponent (engine/render/post/) as a Component subclass in engine/assets/serialization/Serializer.kt so scenes with a post-processing override save and load.
   - Done when: a scene with a PostProcessComponent and per-field overrides round-trips through save and load; ComponentRegistrationGuardTest passes; tests.
   - Deps: REN-45
+- [x] **AST-31** `P2` Native launcher with bundled runtime (jpackage)
+  - Do: From AST-15 Q5 (human, 2026-11-10): replace `run-game.bat` by a jpackage `.exe` with the project icon and a bundled Java runtime, so players need no Java install.
+  - Done when: The exported `.exe` shows the icon and starts on a machine without Java; tests for the packaging step.
+  - Priority raised to P2 (human, 2026-11-18): Steam publishing (NET-07) waits for the native launcher.
+  - Deps: AST-29
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -416,6 +425,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: Project actions load in both hosts; test.
   - Human test of PR #75 (2026-11-28): the Feature Showcase ping action (P / gamepad Y) never counts. Cause: Engine.kt:172 builds InputSystem(inputProvider, eventSystem) without readText, so ProjectActions.load gets null and no project action exists at runtime (editor Play and exported game). Unit tests faked InputReader and missed it.
   - Deps: INP-11
+- [x] **ECS-20** `P2` Engine.kt: register the item, appearance and attachment systems (GPL-27)
+  - Do: (NEEDS from GPL-27): in `engine/core/Engine.kt`, register `InventorySystem` (shared `ItemDatabase`, `slotsOf = SkeletonConfigs::slotsOf`), `AppearanceSystem` (`loadModel = assetsManager::loadModel`) and `BoneAttachmentSystem` (and `playerMotionSystem.listenTo(eventSystem)` if ECS-18 missed it), then remove the temporary registrations in `SkateGameplay.install`. Mark `Equip:*` children runtime-only (`GameObject.isRuntimeOnly`, ECS-19) so they are never saved (design Q3).
+  - Done when: Every game gets inventory, appearance and attachments; equipped items are never saved; tests.
+  - Also (GPL-27 final): register `HealthSystem(eventSystem, items)` and `InteractionSystem(eventSystem, pressed = { reader.wasActionPressed(Interaction.ACTION) })`, sharing the `ItemDatabase` with `InventorySystem`, and the `Interaction.PRESET` action preset (`Interaction::bindDefaults`); then remove the temporary registrations in `SkateGameplay.install` and `SkateGameplay.register`.
+  - Deps: ECS-19 (needs the GPL-27 checkpoint, round 38)
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -522,6 +536,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
   - Sent back 2026-11-28 (rule 12): no scene has a DestructibleComponent, so the inspector cannot be tested without building one by hand. Add a labeled demo object in the Feature Showcase.
   - Deps: ECS-29
+- [x] **PHY-28** `P2` Streamed terrain physics (REN-37 task 17, PHY part)
+  - Do: (NEEDS from REN-37): freeze and unfreeze bodies on Bullet, Jolt and Simple, keeping and restoring velocities; `HeightfieldCollider3D` and `ScatterCollider3D` follow only physics-ring chunks (planner `physicsWanted`), at most 2 adds/removes per fixed step, with a "collider present" bitset. Bodies over a chunk without a collider freeze until it arrives; nothing outside the terrain bounds freezes. Off-thread shape building per backend.
+  - Done when: Bodies on a streamed terrain never fall through a missing chunk and resume with their velocity; tests on every backend.
+  - Deps: PHY-27 (needs the REN-37 checkpoint, round 38)
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -630,6 +648,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-20 gap, docs/design/QA-20.md) `Animator` currentTime/previousTime/blendTime/blendDuration/isPlaying, `SkeletonComponent.pose` and `RagdollComponent.state` are runtime state serialized to scene files: mark `@Transient` or show read-only (rule 8: no migration).
   - Done when: Scenes no longer store that runtime state or the inspector shows it read-only; tests.
   - Deps: ECS-29
+- [x] **ANI-27** `P2` Animation Editor: Mirror as a toggle, steady frame indicator
+  - Do: (human, Discord 2026-11-17): the Mirror button becomes a toggle that shows whether the clip is mirrored; the frame indicator gets a fixed width for the clip's largest frame number so it no longer shifts when 9 becomes 10.
+  - Done when: Mirror shows its state and toggles back with undo; the indicator keeps its position; tests.
+  - Deps: ANI-15
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -685,6 +707,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: Selecting the pool in Properties shows an Audio section on `WaterComponent`; editing `ambienceClip` or `ambienceVolume` changes the runtime sound without restarting the editor; splashes still fire on `WaterEntered`; tests cover the per-entity override and the system-default fallback.
   - Round 43a: runtime overrides, fallback, live edits, splashes, tests and showcase pool fields done (a01f2992); the Properties Audio section waits for REN-52.
   - Deps: AUD-13, EDT-90
+- [x] **AUD-14** `P3` Sound import settings
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): stream vs. load, default bus, loop points.
+  - Done when: Settings save and apply; tests.
 
 ## Input — `INP` (`skate-input`)
 
@@ -726,6 +751,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): `@InputActionRef` on action-id fields (`CameraCycleComponent.actionId` first) and a dropdown of known actions.
   - Done when: Action fields pick from known actions; test.
   - Deps: INP-11
+- [x] **INP-13** `P3` Rumble test in the Input Testing panel
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): pad, strength, duration, pattern.
+  - Done when: Rumble can be tested from the panel; test.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -911,6 +939,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-20** `P1` The editor Play pause menu differs from the exported game's
   - Do: (human, Discord 2026-11-17): the in-game menu in editor Play is different from the exported game's menu. List every difference (rows, order, styling, actions) after ECS-18's frame-rate row and make them identical; extend PauseMenuParityTest to compare the full menus.
   - Done when: Both hosts build the same menu; parity test covers every row and style.
+- [x] **GUI-19** `P2` Prefetch streamed terrain behind the loading screen (REN-37 task 21)
+  - Do: (NEEDS from REN-37): Play and the exported game call `TerrainStreamingSystem.streamer(terrain)?.prefetch(spawnX, spawnZ, rings)` behind the loading screen, with radii scaled by the graphics quality.
+  - Done when: Play starts with the spawn area loaded, no pop-in; tests.
+  - Deps: none (needs the REN-37 checkpoint, round 38)
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -938,6 +970,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-07** `P1` Compile scripts off the main thread, with a disk cache
   - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): `ScriptRuntime` compiles on a `JobSystem` worker and starts the script (`onCreate`) on the main thread when ready; Play keeps drawing with "Compiling scripts…" shown. Precompile open scenes' scripts on open and save; give the host a `cacheDir` under the project cache. Hot reload uses the same path. Measured 7–13 s cold, 0.45–0.77 s warm on the main thread today.
   - Done when: The main thread never calls `KotlinScriptHost.load`/`reload`; a fake blocking host shows `ScriptRuntime.update` returning without waiting.
+- [x] **SCR-08** `P2` Script parameters in the inspector
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): show and edit `ScriptComponent.properties` from the script's declared parameters.
+  - Done when: Declared parameters are edited with undo; tests.
+  - Deps: EDT-107
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -966,6 +1002,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: From GPL-17: review `engine/net/PredictionModels.kt`, `engine/net/LoopbackPrediction.kt` and their registration in `Serializer`/`Engine.kt`; update `docs/testing/NET-03.md` (prediction is now wired into the game via the Netcode showcase demo).
   - Done when: Review fixes committed; docs updated; tests green.
   - Deps: GPL-17
+- [x] **NET-09** `P2` Network components inspector
+  - Do: (QA-20 gap, docs/design/QA-20.md) `NetworkIdentity`, `NetState.values` and `LoopbackPredictionComponent` have no keys and are mostly runtime state: `@Transient` or read-only.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Deps: ECS-29
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -1322,6 +1362,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-45) add Project.postProcess: PostProcessProfile; on project load set PostProcessConfig.shared.projectDefaults from it and write changes back with addDefaultsListener, marking the project dirty; GraphicsSettings.applyToEngine sets PostProcessConfig.shared.quality = postProcessQuality; GameMain sets the project defaults from the packed project; make SetRenderPassEnabledCommand an undoable Command and remove it from the execute-only list in UndoCoverageGuardTest; update step 4 of the Render Graph help article; review the REN-45 editor wiring (Post-Processing window, scene override inspector).
   - Done when: post-processing edits in the Post-Processing window persist in the project, apply in an exported game, follow the quality preset, and render graph toggles undo/redo; tests; docs/testing/REN-45.md covers the whole feature in the Feature Showcase.
   - Deps: REN-45
+- [x] **EDT-113** `P1` Tool window sidebar polish: separators, centered icons, even padding
+  - Do: (human, 2026-11-18): the EDT-84 tool window sidebars need three visual fixes: (1) vertical separator lines between the icon buttons to visually group/divide them; (2) icons inside the sidebar buttons must be centered both horizontally and vertically, not offset; (3) the padding around each icon button must be equal on all four sides and slightly more generous than the current value. Fix all three in the sidebar rendering code; add a render test that checks button dimensions and icon centering.
+  - Done when: Sidebars show separator lines; icons are centered; all four sides of each button have equal padding; render/layout tests pass.
+  - Deps: EDT-84
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1392,6 +1436,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
     7. **TLG-17 existing pool** — verify the pool, floating props, ball and log all appear on a fresh New Project (run `ProjectLifecycleEndToEndTest` or equivalent); fix any missing references.
   - Done when: A fresh New Project opens `FeatureShowcase` and `MainScene`, presses Play, and every item above is present and working; `ProjectLifecycleEndToEndTest` passes or failures are pre-existing in `docs/bugs.md`; tests updated.
   - Deps: TLG-17, ECS-21, REN-43, EDT-90, GPL-27, ANI-19, AUD-15
+- [x] **TLG-24** `P2` Feature Showcase gaps from the TLG-21 audit
+  - Do: (from TLG-21, docs/samples.md § Feature checklist, lines marked missing and not covered by TLG-23): a post-processing toggle area; throttle and steering input for the Vehicle; a scene overlap query demo (PHY-22); a blend-tree character (ANI-23, ANI-26); a generic items area (GPL-27); an OSM city demo from a small bundled tile (AST-34); a ragdoll built with RagdollBuilder from the scene. Update the checklist lines as each lands.
+  - Done when: every listed gap has a labeled showcase demo or a checklist line explaining why not; samples tests pass.
+  - Deps: TLG-21
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -1462,6 +1510,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-22** `P1` BUG-023 again: NoiseFieldTest allocation check fails on CI
   - Do: NoiseFieldTest.sampling_AllocatesNothingOnceWarm (NoiseFieldTest.kt:122) failed on CI for PR #75 (run 46180063573, Windows runner) and passed on the parallel run of the same commit; QA-18 had only mitigated it. Make the allocation check deterministic (measure per-thread allocated bytes of the sampling thread only, warm the JIT enough, or tolerate a bounded allocation) or move it to a non-blocking check, and update BUG-023 in docs/bugs.md.
   - Done when: the test runs 50 times in a full suite run (or under -Dtest parallelism matching CI) without a failure, and BUG-023 is marked fixed.
+- [x] **QA-23** `P2` ComponentRegistrationGuardTest covers scene components
+  - Do: (NEEDS from AST-51) extend ComponentRegistrationGuardTest to also scan ': SceneComponent()' declarations and fully-qualified subclass(a.b.C::class) registrations, so future scene components cannot be left unregistered.
+  - Done when: an unregistered SceneComponent subclass makes the guard fail (mutation-checked); test.
+- [x] **QA-24** `P1` Faster test runs: parallel forks, gpu tag, quiet logging, opt-in coverage, fix two slow guard tests
+  - Do: (human, 2026-11-28) the full suite takes ~5 min (246 s of tests in one fork, 4328 tests). In build.gradle.kts: maxParallelForks ~ cores/2 for tasks.test; tag GPU/Vulkan tests (@Tag("gpu"), ~60 s) and run them in a separate serial Test task (testGpu) that `check` and CI still run; testLogging prints failures only (no passed events, no showStandardStreams); jacocoTestReport only in CI or on request, not finalizedBy test. Fix the slow tests: AssetBrowserSelectGuardTest (50 s for 3 tests) and ComponentInspectorStackGuardTest (18 s for 1) — wait on conditions, not sleeps/timeouts. Find and fix any test that breaks under parallel forks (shared files, temp dirs, native libs, static state). Update .github/workflows CI so it runs test, testGpu and coverage. Update the build commands in .github/copilot-instructions.md (lead updates agent files).
+  - Done when: cmd.exe /c gradlew.bat test passes reliably 3 runs in a row with parallel forks; wall time and test time before/after reported; testGpu passes; CI runs both plus coverage; the two guard tests take under 2 s each.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -1501,3 +1555,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-36): terrain splat shading on Vulkan (sampler2DArray units 0–4, the stream at location 1 is now vec4, `uBiomeColor0..7` as separate uniforms) and instanced scatter, including the instanced shadow pipeline.
   - Done when: Splat-shaded terrain and scatter render on Vulkan at parity with GL; GPU parity tests.
   - Deps: VK-09, REN-36
+- [x] **VK-11** `P2` Vulkan parity for the streamed far field (REN-37 task 12)
+  - Do: (NEEDS from REN-37): far field (`uFarTile`, `uMacro` on unit 0, `uMacroArea`) and the streamed upload path on Vulkan.
+  - Done when: A streamed terrain with far field renders on Vulkan at parity with GL; GPU parity tests.
+  - Deps: VK-10 (needs the REN-37 checkpoint, round 38)

@@ -10,10 +10,13 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Vector4f
 import java.util.concurrent.CompletableFuture
 
-/** The runtime loading screen shown while the spawn area streams in (GUI-19): an opaque canvas with a title. */
+/**
+ * The runtime loading screen shown while the spawn area streams in (GUI-19): an opaque canvas with a title. [TITLE_KEY]
+ * lives in the game tables: the editor's own `loading.title` is not shipped in game.bin.
+ */
 object LoadingOverlay {
     const val NAME = "LoadingScreen"
-    const val TITLE_KEY = "loading.title"
+    const val TITLE_KEY = "loading.game.title"
 
     fun create(): GameObject = GameObject(NAME).apply {
         // Above the pause menu (100): nothing of the scene shows until it is ready.
