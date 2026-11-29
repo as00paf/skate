@@ -56,6 +56,8 @@ enum class ComponentType {
     UI_ELEMENT,
     UI_IMAGE,
     UI_LIST,
+    UI_MAP,
+    UI_MAP_MARKER,
     UI_PROGRESS_BAR,
     UI_SLIDER,
     UI_TEXT,
@@ -119,6 +121,8 @@ enum class ComponentType {
             UI_ELEMENT -> UIElementComponent()
             UI_IMAGE -> UIImageComponent()
             UI_LIST -> UIListComponent()
+            UI_MAP -> UIMapComponent()
+            UI_MAP_MARKER -> UIMapMarkerComponent()
             UI_PROGRESS_BAR -> UIProgressBarComponent()
             UI_SLIDER -> UISliderComponent()
             UI_TEXT -> UITextComponent()
