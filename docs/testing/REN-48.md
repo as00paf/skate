@@ -16,7 +16,7 @@ Start from a project that has the Feature Showcase (`.\gradlew.bat run`, File > 
 3. **Texture.** Drag a texture from the Asset Browser onto the Base Color texture row (or pick it in the combo), then
    Apply: the sphere shows it, and the file stores the project-relative path (`Assets/Textures/...`).
 4. **Undo.** Ctrl+Z: the file and the sphere go back to the previous values in one step (Edit > Command History shows
-   "Edit Material ShowcaseJade.skmat"). Ctrl+Y redoes it.
+   "Edit Material" / "Modifier le matériau" on `ShowcaseJade.skmat`). Ctrl+Y redoes it.
 5. **Revert.** Change a value, then press **Revert**: the rows show the file's values again and nothing was saved.
 6. **Selection.** Click an object in the Hierarchy: the Properties window shows that object again.
 7. **Automated.** `.\gradlew.bat :test --tests "*MaterialFileInspectorTest"`

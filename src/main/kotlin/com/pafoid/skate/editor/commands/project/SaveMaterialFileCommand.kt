@@ -29,6 +29,6 @@ class SaveMaterialFileCommand(
 
     override fun wasSuccessful(): Boolean = write.wasSuccessful()
     override fun getFailureReason(): String? = write.getFailureReason()
-    override fun getDisplayName(): String = "Edit Material ${file.name}"
+    override fun getDisplayName(): String = "Edit Material"
     override fun getTargetName(): String? = file.name
 }
