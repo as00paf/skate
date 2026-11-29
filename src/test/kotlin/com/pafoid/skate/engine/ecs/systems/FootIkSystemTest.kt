@@ -41,10 +41,11 @@ class FootIkSystemTest {
     /** Ground height by side: x > 0 is under the left foot of the test humanoid. */
     private var leftGround = 0f
     private var rightGround = 0f
+    private var groundNormal = Vector3f(0f, 1f, 0f)
     private val queries = object : GroundQueries {
         override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): PhysicsHit {
             val y = if (from.x > 0f) leftGround else rightGround
-            return PhysicsHit(null, Vector3f(from.x, y, from.z), Vector3f(0f, 1f, 0f), (from.y - y) / (from.y - to.y))
+            return PhysicsHit(null, Vector3f(from.x, y, from.z), Vector3f(groundNormal), (from.y - y) / (from.y - to.y))
         }
         override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): PhysicsHit? = null
     }
@@ -131,6 +132,27 @@ class FootIkSystemTest {
         assertEquals(animated.getValue("Hips").y - 0.08f, now.getValue("Hips").y, 1e-3f, "the pelvis drops for the lower foot")
         assertEquals(-0.08f, footIk.pelvisOffset, 1e-5f)
         assertEquals("mixamorig:Hips", footIk.resolvedPelvis)
+    }
+
+    @Test
+    fun Ramp_FeetRollToTheSlope_AndFlatGroundLeavesThemAlone() {
+        fun footUp(name: String): Vector3f {
+            val pose = character.getComponent<SkeletonComponent>()!!.pose
+            val i = pose.skeleton.getBoneByName("mixamorig:$name")!!.index
+            return IkSolvers.globalOf(IkPass.parentsOf(pose.skeleton), pose.localTransforms, i).transformDirection(Vector3f(0f, 1f, 0f)).normalize()
+        }
+        frames()
+        val flat = footUp("LeftFoot")
+
+        groundNormal = Vector3f(0.3f, 1f, 0f).normalize() // a ramp rising toward +x
+        frames()
+        assertEquals(0f, footUp("LeftFoot").angle(groundNormal), 0.02f, "left foot rests on the ramp")
+        assertEquals(0f, footUp("RightFoot").angle(groundNormal), 0.02f, "right foot rests on the ramp")
+        assertTrue(footUp("LeftFoot").angle(flat) > 0.2f)
+
+        footIk.footRoll = 0f
+        frames()
+        assertEquals(0f, footUp("LeftFoot").angle(flat), 0.02f, "no roll leaves the foot as animated")
     }
 
     @Test
