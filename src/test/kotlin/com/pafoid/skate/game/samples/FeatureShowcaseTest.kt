@@ -183,6 +183,13 @@ class FeatureShowcaseTest {
     }
 
     @Test
+    fun `animation area has an IkSetup example with chains and targets`() {
+        val ik = scene.children.single { it.name == FeatureShowcase.IK_CHARACTER }.getComponent<com.pafoid.skate.engine.ecs.components.IkSetup>()!!
+        assertTrue(ik.chains.size >= 2)
+        ik.chains.forEach { c -> assertTrue(scene.children.any { it.name == c.target && it.getComponent<com.pafoid.skate.engine.ecs.components.IkTarget>() != null }) }
+    }
+
+    @Test
     fun `physics area has a destructible crate for the inspector`() {
         val crate = scene.children.single { it.name == FeatureShowcase.DESTRUCTIBLE }
         val d = crate.getComponent<com.pafoid.skate.engine.ecs.components.DestructibleComponent>()!!
