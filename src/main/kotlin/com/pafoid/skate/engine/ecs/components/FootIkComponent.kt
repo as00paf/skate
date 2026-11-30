@@ -25,7 +25,7 @@ class FootIkComponent(
     @Range(min = 0.0) var speedFade: Float = 0.5f,
     /** Only while the character stands on ground. */
     var onlyGrounded: Boolean = true,
-    /** Not while the character rides a mount (the board's own IK places the feet). */
+    /** Not while the character rides a mount (the deck lock places the feet). */
     var notWhileMounted: Boolean = true,
     /** Leg bones ([HumanoidBone] slot names or raw bone names). */
     var legs: MutableList<LegIk> = LegIk.humanoid(),
@@ -45,9 +45,30 @@ class FootIkComponent(
     @Range(min = 0.0, max = 1.0) var footRoll: Float = 1f,
     /** Largest roll away from the animated foot orientation (degrees). */
     @Range(min = 0.0, max = 90.0) var maxRollDegrees: Float = 35f,
+    /** While mounted, the feet stand on the deck of the mount (the board), through ollies, pushes and landings. */
+    var deckLock: Boolean = true,
+    /** Overall weight of the deck lock, 0..1. */
+    @Range(min = 0.0, max = 1.0) var deckLockWeight: Float = 1f,
+    /** The left foot is the front one (a "regular" stance). Off: the right foot leads. */
+    var leftFootForward: Boolean = true,
+    /** Distance of the front foot from the deck's centre, toward the nose (m). */
+    @Range(min = 0.0) var deckFrontFoot: Float = 0.2f,
+    /** Distance of the back foot from the deck's centre, toward the tail (m). */
+    @Range(min = 0.0) var deckBackFoot: Float = 0.2f,
+    /** Height of the deck's top above the mount object's origin (m). */
+    var deckHeight: Float = 0.05f,
+    /** The feet follow the board's trick spin (a shuvit turns them with it). Off: the board turns under the feet. */
+    var deckFollowSpin: Boolean = false,
     /** Draws the probes, ground hits, targets and the solved legs in the game view. */
     var debugDraw: Boolean = false,
 ) : Component() {
+
+    /** Gameplay's weight (0..1) for the front foot's deck lock; the skater lowers the back foot's while pushing. */
+    @Transient
+    var frontFootDeckWeight: Float = 1f
+
+    @Transient
+    var backFootDeckWeight: Float = 1f
 
     /** One entry per bound leg, in [legs] order (empty until bound to a skeleton). */
     @Transient
@@ -74,15 +95,17 @@ class FootIkComponent(
     var frozen: Boolean = false
 
     override fun reset() {
-        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f) }
+        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f }
         appliedWeight = 0f
         pelvisOffset = 0f
         speed = 0f
         frozen = false
+        frontFootDeckWeight = 1f
+        backFootDeckWeight = 1f
     }
 
     companion object {
         /** Runtime fields, shown read-only by the inspector instead of as editable rows. */
-        val RUNTIME_FIELDS = setOf("legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen")
+        val RUNTIME_FIELDS = setOf("legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight", "backFootDeckWeight")
     }
 }

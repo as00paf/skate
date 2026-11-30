@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.audio.WaterAudio
@@ -28,8 +29,19 @@ import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.IkChainDef
+import com.pafoid.skate.engine.ecs.components.IkChainKind
+import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.IkTarget
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.AudioListener
+import com.pafoid.skate.engine.ecs.components.BoneAttachment
+import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.InputContextComponent
+import com.pafoid.skate.engine.ecs.components.NonPickable
+import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
@@ -69,7 +81,6 @@ import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
@@ -93,6 +104,8 @@ import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
+import com.pafoid.skate.engine.ui.UIListComponent
+import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
@@ -199,10 +212,19 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         private const val CYLINDER_MODEL_HEIGHT = 2.85f
         private const val SPHERE_MODEL_RADIUS = 0.7f
 
+        const val IK_CHARACTER = "[Animation] IK Setup (select me: IkSetup chains)"
+        const val IK_TARGET_LEFT = "[Animation] IK target left foot"
+        const val IK_TARGET_RIGHT = "[Animation] IK target right foot"
+        const val IK_TARGET_LOOK = "[Animation] IK target look"
         fun crateName(suffix: String) = "[Nature] Crate$suffix"
 
         /** PHY-38: a breakable crate whose inspector shows every DestructibleComponent field. */
         const val DESTRUCTIBLE = "[Physics] Destructible"
+        const val CUSTOM_HULL = "[Physics] Custom hull"
+        const val NON_PICKABLE = "[Physics] Click-through glass"
+        const val REVERB_ZONE = "[Audio] Reverb zone"
+        const val INPUT_CONTEXT = "[Input] Context"
+        const val ATTACHED = "[Animation] Head attachment"
 
         /**
          * PHY-43: a walking character with a scene `RagdollComponent`. Its bones are built from the skeleton when Play
@@ -296,10 +318,10 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         }
 
         /**
-         * TLG-26 (AST-52): import settings of the project's copy of the emitter's music: always streamed, and once
-         * played from 0 to 10 s it repeats 5-10 s, in the editor and in an exported game.
+         * TLG-26 (AST-52): import settings of the project's copy of the emitter's music: always streamed, and no loop
+         * region, so the song plays to its end before the emitter loops it (TLG-31), in the editor and in an exported game.
          */
-        val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS, loopStart = 5f, loopEnd = 10f)
+        val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS)
 
         /** Writes [MUSIC_IMPORT] into [music]'s `.meta`, keeping its GUID and engine-copy keys. */
         fun writeMusicSettings(music: File) {
@@ -453,7 +475,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         )
 
         /** String keys the overlay uses; they live in the bundled game and editor string tables. */
-        val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.seed", "showcase.input") +
+        val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.seed", "showcase.input", "showcase.font") +
             AREAS.map { "showcase.area.${it.key}" } +
             listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
             AREAS.map { "showcase.map.${it.key}" }
@@ -505,14 +527,15 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(CameraComponent(isDefault = true))
             .addComponent(Transform(Vector3f(overview.position), rotation = Vector3f(overview.rotation)))
             .addComponent(CameraFocusComponent(mutableListOf(overview).apply { AREAS.forEach { add(focusTarget(it)) } }))
-            .addComponent(FreeFlyCameraComponent()))
+            .addComponent(FreeFlyCameraComponent())
+            .addComponent(AudioListener())) // explicit listener: the audio follows this camera
         add(staticBox("Floor", Vector3f(FLOOR_CENTER), Vector3f(FLOOR_HALF), Vector4f(0.5f, 0.5f, 0.5f, 1f)))
         AREAS.forEach { area ->
             add(mesh("[${area.label}] Area", EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
                 Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false))
         }
         lights(); shadows(); materials(); particles()
-        physics(); joints(); vehicle(); audio()
+        physics(); joints(); vehicle(); audio(); input()
         prefabLibrary(); netcode(); animation(); fog()
         nature(); terrainArea(); items(); postFx(); ui()
         add(GameObject(FIRST_PERSON_CAMERA)
@@ -637,6 +660,15 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         // Capsules only take a uniform scale; sphere.obj has radius 0.7.
         add(mesh("[Physics] Ball", EngineDefaults.Models.SPHERE, at("physics", 2f, 6f, 0f), Vector3f(0.5f))
             .addComponent(RigidBody3D(2f)).addComponent(CapsuleCollider3D(0.7f, 0.01f)))
+        // A convex hull given by its points (here the unit cube's corners, scaled with the transform like a box).
+        val corners = listOf(-1f, 1f).flatMap { x -> listOf(-1f, 1f).flatMap { y -> listOf(-1f, 1f).map { z -> Vector3f(x, y, z) } } }
+        add(mesh(CUSTOM_HULL, EngineDefaults.Models.CUBE, at("physics", -4f, 3f, 1f), Vector3f(0.4f),
+            Material(baseColor = Vector4f(0.4f, 0.7f, 0.9f, 1f)))
+            .addComponent(RigidBody3D(1f)).addComponent(CustomCollider3D(corners)))
+        // Click-through: the viewport never selects it, so it cannot get in the way of the crate behind it.
+        add(mesh(NON_PICKABLE, EngineDefaults.Models.CUBE, at("physics", 2f, 0.9f, 3.2f), Vector3f(0.9f, 0.9f, 0.02f),
+            Material(baseColor = Vector4f(0.7f, 0.9f, 1f, 0.25f), alphaMode = AlphaMode.BLEND), castShadow = false)
+            .addComponent(NonPickable()))
         add(prefabs.spawn(PrefabType.CRATE, at("physics", 2f, 0f, 2f)).labelled("Physics"))
         add(prefabs.spawn(PrefabType.BARREL, at("physics", -2f, 0f, -2f)).labelled("Physics"))
         add(mesh(DESTRUCTIBLE, EngineDefaults.Models.CUBE, at("physics", 0.5f, 0.4f, -2.5f), Vector3f(0.4f),
@@ -738,6 +770,13 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
                 EngineDefaults.Sounds.MUSIC, is3D = true, loops = true, volume = 0.6f, bus = BusId.MUSIC,
                 maxDistance = 25f, dopplerFactor = 0f, playOnAwake = true,
             )))
+        // Reverb zone: while the camera (the listener) is inside the 4 m sphere, the music gets a cave reverb.
+        add(node(REVERB_ZONE, at("audio", 0f, 1f, 0f)).addComponent(ReverbZone(preset = ReverbPreset.CAVE, radius = 4f)))
+    }
+
+    /** INP-15: a plain input context held while the scene plays (the project defines no context of this id). */
+    private fun input() {
+        add(node(INPUT_CONTEXT, at("audio", 0f, 0f, 0f)).addComponent(InputContextComponent(contextId = "showcase")))
     }
 
     private fun prefabLibrary() {
@@ -789,7 +828,11 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
     }
 
     private fun animation() {
-        add(prefabs.spawnAnimatedCharacter("[Animation] Character", at("animation", 0f, 0f, 0f), EngineDefaults.Animations.WALKING))
+        add(prefabs.spawnAnimatedCharacter("[Animation] Character", at("animation", 0f, 0f, 0f), EngineDefaults.Animations.WALKING).apply {
+            // GPL-24: a child pinned to the HEAD socket follows the head through the walk cycle.
+            addChild(mesh(ATTACHED, EngineDefaults.Models.SPHERE, Vector3f(), Vector3f(0.05f), Material(baseColor = Vector4f(0.9f, 0.2f, 0.2f, 1f)))
+                .addComponent(BoneAttachment("HEAD", offset = Vector3f(0f, 0.2f, 0f))))
+        })
         // EDT-16: the walking clip drives the legs; the skater controller (default state: idle) only the upper body.
         add(prefabs.spawnAnimatedCharacter(
             "[Animation] Upper-body mask", at("animation", 1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, Skater.DEFAULT_ANIMATIONS,
@@ -802,6 +845,22 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         add(prefabs.spawnAnimatedCharacter(
             BLEND_CHARACTER, at("animation", -1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, listOf(EngineDefaults.Animations.RUNNING),
         ).apply { getComponent<Animator>()?.controllerPath = assets + "Animations/" + BLEND_CONTROLLER })
+        ikExample()
+    }
+
+    // ANI-40: an IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.
+    private fun ikExample() {
+        val base = at("animation", 0f, 0f, 2.5f)
+        add(prefabs.spawnAnimatedCharacter(IK_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
+            addComponent(IkSetup(mutableListOf(
+                IkChainDef("Left foot", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = IK_TARGET_LEFT),
+                IkChainDef("Right foot", IkChainKind.LIMB, listOf(HumanoidBone.RIGHT_UPPER_LEG, HumanoidBone.RIGHT_LOWER_LEG, HumanoidBone.RIGHT_FOOT), target = IK_TARGET_RIGHT),
+                IkChainDef("Look", IkChainKind.LOOK, listOf(HumanoidBone.HEAD), target = IK_TARGET_LOOK),
+            )))
+        })
+        add(node(IK_TARGET_LEFT, Vector3f(base).add(-0.2f, 0.15f, 0.3f)).addComponent(IkTarget("Left foot")))
+        add(node(IK_TARGET_RIGHT, Vector3f(base).add(0.2f, 0.05f, 0.1f)).addComponent(IkTarget("Right foot")))
+        add(node(IK_TARGET_LOOK, Vector3f(base).add(1f, 1.6f, 1f)).addComponent(IkTarget("Look")))
     }
 
     private fun fog() {
@@ -954,10 +1013,14 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         })
 
         // Widget samples, placed from the panel's bottom-right corner.
-        canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 330f)
+        canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 450f)
             .addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.2f, 0.4f, 0.8f))).apply {
+                addChild(uiNode("List", 1f, 1f, -40f, -310f, 400f, 108f)
+                    .addComponent(UIListComponent(List(3) { UiListItem("showcase.list.row", listOf("${it + 1}")) }, itemHeight = 36f)))
                 addChild(uiNode("FormattedText", 1f, 1f, -20f, -260f, 440f, 44f)
                     .addComponent(UITextComponent("showcase.text", listOf("42"), Vector4f(1f, 0.8f, 0.2f, 1f), 32f)))
+                addChild(uiNode("FontSample", 1f, 1f, -20f, -360f, 440f, 40f)
+                    .addComponent(UITextComponent("showcase.font", color = Vector4f(0.7f, 1f, 0.8f, 1f), fontSize = 26f, fontPath = EngineDefaults.Fonts.VICTOR_MONO)))
                 addChild(uiNode("Button", 1f, 1f, -90f, -160f, 300f, 76f)
                     .addComponent(UIButtonComponent("showcase.button")))
                 addChild(uiNode("Progress", 1f, 1f, -40f, -90f, 400f, 30f)

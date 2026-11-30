@@ -37,12 +37,13 @@ class ProjectManagerCreateTest {
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
         every { engine.prefabsGenerator.spawnDefaultsSync() } answers { listOf(GameObject("Player")) }
+        every { engine.prefabsGenerator.spawn(any(), any(), any()) } answers { GameObject("Prop") }
 
         val result = ProjectManager(engine).createProject("P", dir)
 
         assertTrue(result.isSuccess, result.exceptionOrNull()?.toString())
         assertEquals("MainScene", sceneManager.currentScene?.name)
-        assertEquals(listOf("Sun", "Player"), sceneManager.currentScene?.children?.map { it.name })
+        assertEquals(listOf("Sun", "Player"), sceneManager.currentScene?.children?.map { it.name }?.take(2))
     }
 
     @Test

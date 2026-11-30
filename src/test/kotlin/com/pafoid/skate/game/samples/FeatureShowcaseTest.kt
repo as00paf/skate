@@ -183,6 +183,13 @@ class FeatureShowcaseTest {
     }
 
     @Test
+    fun `animation area has an IkSetup example with chains and targets`() {
+        val ik = scene.children.single { it.name == FeatureShowcase.IK_CHARACTER }.getComponent<com.pafoid.skate.engine.ecs.components.IkSetup>()!!
+        assertTrue(ik.chains.size >= 2)
+        ik.chains.forEach { c -> assertTrue(scene.children.any { it.name == c.target && it.getComponent<com.pafoid.skate.engine.ecs.components.IkTarget>() != null }) }
+    }
+
+    @Test
     fun `physics area has a destructible crate for the inspector`() {
         val crate = scene.children.single { it.name == FeatureShowcase.DESTRUCTIBLE }
         val d = crate.getComponent<com.pafoid.skate.engine.ecs.components.DestructibleComponent>()!!
@@ -223,7 +230,7 @@ class FeatureShowcaseTest {
         assertEquals(listOf("LegendTitle") + legendButtons, group(FeatureShowcase.LEGEND_PANEL))
         assertEquals(listOf("Title", "Hint"), group(FeatureShowcase.HEADER))
         assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL), group(FeatureShowcase.TOOLBAR))
-        assertEquals(listOf("FormattedText", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
+        assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
         assertEquals(listOf(FeatureShowcase.MINIMAP, FeatureShowcase.MAP_BUTTON), group(FeatureShowcase.MAP_CORNER))
         val map = withComponent<UICanvasComponent>().single { it.name == FeatureShowcase.MAP_CANVAS }
         assertEquals(listOf("Dim", FeatureShowcase.HEADER, "FullMap", FeatureShowcase.MAP_CLOSE), map.children.map { it.name })
