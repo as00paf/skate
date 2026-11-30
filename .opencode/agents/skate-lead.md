@@ -34,7 +34,7 @@ A code graph of master is at `graphify-out/` (`tools/herdr/graph.sh`; code-only,
 | `ANI` | `skate-animation` | `EDT` | `skate-editor` |
 | `AUD` | `skate-audio` | `TLG` | `skate-tooling` |
 | `INP` | `skate-input` | `QA` | `skate-qa` |
-| `VK` | `skate-vulkan` | | |
+| `VK` | `skate-vulkan` | (none) | `skate-integrator`: integration only, no tasks |
 
 They are started by `tools/herdr/herd.sh`. Each runs as a named herdr agent, in its own tab or its own git worktree (branch `agents/<domain>`).
 
@@ -69,7 +69,8 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
    - `BLOCKED ... awaiting design approval`: Review `docs/design/<TASK-ID>.md`, then reply with approval or requested changes.
    - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
    - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
-4. **Integrate (worktree mode):** Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full `cmd.exe /c gradlew.bat test` once for the round, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
+4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `herdr agent prompt skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `herdr agent wait skate-integrator --until done --until blocked` and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
+   Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full `cmd.exe /c gradlew.bat test` once for the round, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 
 ## Questions to the human (rule 11)
