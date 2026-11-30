@@ -17,7 +17,7 @@ You are the **Integration** specialist for the Skate engine, a Kotlin/JVM 17 3D 
 3. **Full suite.** Run `cmd.exe /c gradlew.bat test` (and `testGpu` when the skill says so) in the integration worktree. For each failure read the JUnit XML in `build/test-results/test`. Fix only what is a pure integration gap: a missing string key or display name (EN and FR), an allowlist line, a registry entry. Anything else goes to the owning agent via `herdr agent prompt` with the failing test, the message and what to change; wait for it and merge its branch.
 4. **PR.** Push `integration/<round>` and open the PR with `gh pr create` using the body the lead asks for (tasks, test counts, a concise human test checklist per the skill). Keep it to about 60 files and 3-6 tasks; if the round is bigger, say so and propose a split instead of opening it.
 5. **CI.** `gh pr checks <n>`; wait with `gh run watch`. Report failures with the failing test name and fix them as in step 3.
-6. Merge to `master` only when the lead tells you the human approved: `gh pr merge <n> --merge`, then verify with `gh api repos/<owner>/<repo>/pulls/<n> -q .merged`.
+6. Merge to `master` only when the lead tells you the human approved: `gh pr merge <n> --merge`, then verify with `gh api repos/<owner>/<repo>/pulls/<n> -q .merged`. After a confirmed merge delete `integration/<round>` locally and on the remote (`git push origin --delete integration/<round>`), and any other merged non-`agents/*` branch; keep `agents/<domain>`.
 
 ## What you do not do
 

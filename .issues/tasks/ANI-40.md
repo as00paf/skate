@@ -1,8 +1,8 @@
 id: ANI-40
 title: Place an IkSetup example in the Feature Showcase scene (ANI-36)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: 
 note: 
 created: 2026-11-29
