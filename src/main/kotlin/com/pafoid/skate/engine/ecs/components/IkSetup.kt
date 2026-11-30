@@ -35,13 +35,13 @@ data class IkChainDef(
     val pole: String = "",
     /** Named goal gameplay sets ([IkSetup.setGoal]); it wins over [target] while set. */
     val goal: String = "",
-    val weight: Float = 1f,
+    @Range(min = 0.0, max = 1.0, step = 0.01) val weight: Float = 1f,
     /** Seconds to blend the chain in or out when its target appears, disappears or its weight changes. */
-    val rampSeconds: Float = 0.15f,
+    @Range(min = 0.0, max = 5.0, step = 0.01) val rampSeconds: Float = 0.15f,
     /** LIMB: also turn the end bone (foot, hand) to the target's rotation. */
     val alignRotation: Boolean = false,
     /** LOOK: largest turn, in degrees. */
-    val maxAngleDegrees: Float = 70f,
+    @Range(min = 0.0, max = 180.0, step = 1.0) val maxAngleDegrees: Float = 70f,
     /** LOOK: the bone's local axis that points at the target. */
     @Contextual val axis: Vector3f = Vector3f(0f, 0f, 1f),
     val enabled: Boolean = true,

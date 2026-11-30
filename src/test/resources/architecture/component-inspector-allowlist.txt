@@ -13,7 +13,6 @@ FreeFlyCameraComponent.speed  # GPL-41
 FreeFlyCameraComponent.fastMultiplier  # GPL-41
 FreeFlyCameraComponent.lookSensitivity  # GPL-41
 HealthComponent.resistances  # GPL-42
-IkSetup.chains  # ANI-36
 InventoryComponent.slots  # GPL-42
 JointComponent.connectedBodyGuid  # PHY-39
 MeshCollider3D.vertices  # PHY-37
