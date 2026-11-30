@@ -101,6 +101,7 @@ abstract class Component {
                 is PickupComponent -> ComponentType.PICKUP
                 is GridLines -> ComponentType.GRID_LINES
                 is GroundStateComponent -> ComponentType.GROUND_STATE
+                is InputContextComponent -> ComponentType.INPUT_CONTEXT
                 is InputStateComponent -> INPUT_STATE
                 is JointComponent -> JOINT
                 is LocomotionComponent -> ComponentType.LOCOMOTION

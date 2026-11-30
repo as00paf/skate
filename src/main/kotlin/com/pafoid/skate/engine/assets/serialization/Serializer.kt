@@ -181,6 +181,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             // Custom
             subclass(PlayerController::class)
             subclass(InputStateComponent::class)
+            subclass(com.pafoid.skate.engine.ecs.components.InputContextComponent::class)
             subclass(PrefabInstance::class)
 
             // Game components (GPL-40e), registered by the game at startup

@@ -45,6 +45,7 @@ import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
+import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -212,6 +213,7 @@ class Engine {
             cameraManager,
             inputSystem,
             inputSampleSystem,
+            InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context),
             // eventSystem: splashes on PHY-16's WaterEntered (AUD-01).
             AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem),
             EnvironmentSystem(),

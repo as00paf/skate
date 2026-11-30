@@ -74,6 +74,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.GROUND_STATE -> getComponent<com.pafoid.skate.engine.ecs.components.GroundStateComponent>()
         ComponentType.IK_SETUP -> getComponent<IkSetup>()
         ComponentType.IK_TARGET -> getComponent<IkTarget>()
+        ComponentType.INPUT_CONTEXT -> getComponent<com.pafoid.skate.engine.ecs.components.InputContextComponent>()
         ComponentType.INPUT_STATE -> getComponent<InputStateComponent>()
         ComponentType.JOINT -> getComponent<JointComponent>()
         ComponentType.LOCOMOTION -> getComponent<com.pafoid.skate.engine.ecs.components.LocomotionComponent>()
