@@ -78,6 +78,8 @@ object ShaderConst {
         const val VIEW = "uView"
         const val ENTITY_ID = "uEntityId"
         const val SELECTED = "uSelected"
+        const val OUTLINE_WIDTH = "uOutlineWidth"
+        const val OUTLINE_COLOR = "uOutlineColor"
 
         const val CAMERA_POSITION = "uCameraPos"
         const val PROJECTION = "uProjection"

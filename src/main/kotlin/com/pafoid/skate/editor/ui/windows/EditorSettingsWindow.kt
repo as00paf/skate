@@ -17,6 +17,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.settings.EditorCameraSettings
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.settings.GizmoSnapSettings
+import com.pafoid.skate.editor.settings.SelectionOutlineSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.tools.external.BlenderTestResult
 import com.pafoid.skate.editor.tools.external.BlenderVersion
@@ -82,6 +83,7 @@ class EditorSettingsWindow(
     private var tempLoadLastProject = true
     private var tempSnap = GizmoSnapSettings()
     private var tempCamera = EditorCameraSettings()
+    private var tempOutline = SelectionOutlineSettings()
     private val tempBlenderPath = ImString("", 512)
     private val tempProjectsPath = ImString("", 512)
     private var tempBlenderTimeout = 120
@@ -193,6 +195,7 @@ class EditorSettingsWindow(
             tempLoadLastProject = editor.loadLastProjectOnStartup
             tempSnap = editor.gizmoSnap
             tempCamera = editor.camera
+            tempOutline = editor.selectionOutline
             tempBlenderPath.set(editor.blenderPath.orEmpty())
             tempProjectsPath.set(editor.defaultProjectsPath.orEmpty())
             tempBlenderTimeout = editor.blenderTimeoutSeconds
@@ -416,6 +419,24 @@ class EditorSettingsWindow(
             "settings.editor.scene_view.look_sensitivity", tempCamera.lookSensitivity, EditorCameraSettings.DEFAULT_LOOK_SENSITIVITY,
             EditorCameraSettings.MIN_LOOK_SENSITIVITY, EditorCameraSettings.MAX_LOOK_SENSITIVITY, "%.2fx",
         ) { tempCamera = tempCamera.copy(lookSensitivity = it) }
+
+        ImGui.spacing()
+        ImGui.text(stringManager.getString("settings.editor.scene_view.outline"))
+        floatRow(
+            "settings.editor.scene_view.outline_width", tempOutline.width, SelectionOutlineSettings.DEFAULT_WIDTH,
+            0f, SelectionOutlineSettings.MAX_WIDTH, "%.3f",
+        ) { tempOutline = tempOutline.copy(width = it) }
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.editor.scene_view.outline_color"),
+            helpTooltip = stringManager.getString("settings.editor.scene_view.outline_color.desc"),
+            onReset = { tempOutline = tempOutline.copy(color = SelectionOutlineSettings.DEFAULT_COLOR); hasPendingChanges = true },
+        ) {
+            val rgb = floatArrayOf(tempOutline.color[0], tempOutline.color[1], tempOutline.color[2])
+            if (ImGui.colorEdit3("##settings.editor.scene_view.outline_color", rgb)) {
+                tempOutline = tempOutline.copy(color = rgb.toList())
+                hasPendingChanges = true
+            }
+        }
     }
 
     /** A checkbox row with its explanation (`<key>.desc`) and a reset to [default]. */
@@ -582,6 +603,7 @@ class EditorSettingsWindow(
                 loadLastProjectOnStartup = tempLoadLastProject,
                 gizmoSnap = tempSnap,
                 camera = tempCamera,
+                selectionOutline = tempOutline.sanitized(),
                 blenderPath = tempBlenderPath.get().trim().ifBlank { null },
                 defaultProjectsPath = tempProjectsPath.get().trim().ifBlank { null },
                 blenderTimeoutSeconds = tempBlenderTimeout,
