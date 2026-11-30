@@ -1,6 +1,6 @@
 id: GUI-22
 title: Font asset preview and settings
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: 
