@@ -355,6 +355,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): sRGB, filtering, mipmaps, wrap, compression in the inspector.
   - Done when: Settings save and apply on reimport; tests.
   - Round 46c dispatched 2026-11-29.
+- [x] **AST-46** `P2` Model import settings
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): scale, up axis, collision, material extraction, like EDT-66 for `.blend`.
+  - Done when: Settings save and apply on reimport; tests.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -451,6 +454,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-20 gap, docs/design/QA-20.md) `StreamingFocus` (physics, radiusScale, priority) has no label or tooltip keys.
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
   - Round 46a dispatched 2026-11-29.
+- [x] **ECS-28** `P2` PrefabInstance overrides viewer
+  - Do: (QA-20 gap, docs/design/QA-20.md) `PrefabInstance.overrides` has no viewer: list the overridden fields with a per-field revert to prefab, through a Command.
+  - Done when: Overrides are visible and revertable in the inspector; tests.
+  - Round 47a dispatched 2026-11-29.
+  - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -571,6 +579,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (docs/bugs.md BUG-022): capture the failure message from `build/test-results/test/TEST-*.xml` on a failing first run and make Jolt native init idempotent and thread-safe across test JVM forks.
   - Done when: Two consecutive full test runs after a test recompile pass all JOLT cases.
   - Round 46a dispatched 2026-11-29.
+- [x] **PHY-31** `P2` Collider gizmos
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): wireframe of the selected object's colliders and handles for size and offset.
+  - Done when: Colliders of the selection draw and resize with undo; tests.
+  - Round 47c dispatched 2026-11-29.
+  - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -683,6 +696,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (human, Discord 2026-11-17): the Mirror button becomes a toggle that shows whether the clip is mirrored; the frame indicator gets a fixed width for the clip's largest frame number so it no longer shifts when 9 becomes 10.
   - Done when: Mirror shows its state and toggles back with undo; the indicator keeps its position; tests.
   - Deps: ANI-15
+- [x] **ANI-29** `P2` IK solvers: pelvis offset, foot roll, FABRIK chain, look spread (ANI-28 slice c)
+  - Do: (ANI-28 §6 slice c): pelvis offset, foot roll to surface normal, FABRIK n-bone chain with joint limits, look-at spread over spine+neck+head, solve order (pelvis before legs); tests.
+  - Done when: All solvers pass the solver test suite; the skater's feet follow a ramp slope.
+  - Deps: ANI-28b
+- [x] **ANI-34** `P1` Foot IK is editable in the inspector and the walk looks right again (off by default since round 41a via FootIkConfig.enabled; do after GPL-40)
+  - Do: (human, round 41a test): since GPL-38 foot IK runs on the skater and the walk looks wrong, and `PlayerController.footIk` (`FootIkConfig`) is not editable in the editor. Expose it in the PlayerController inspector: enabled toggle, global weight, per-leg bones and probe offset, blend speed, plus a debug view of the targets and resolved bones (strings and tooltips EN+FR). Find why the walk is distorted (targets, hip offset, weight while moving) and fix it; default to IK only when standing or slow if needed.
+  - Done when: The Skater in MainScene can toggle and tune foot IK live from the inspector; walking looks natural with IK on and off; tests.
+  - Round 47b (own PR) = GPL-40g dispatched 2026-11-29 to skate-animation; GPL and EDT review.
+  - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
+  - Deps: GPL-38
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -741,6 +764,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-14** `P3` Sound import settings
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): stream vs. load, default bus, loop points.
   - Done when: Settings save and apply; tests.
+- [x] **AUD-16** `P2` Sound import settings Apply becomes an undoable Command
+  - Do: (skate-editor review of AST-45, 2026-11-29) the sound import settings panel (AUD-14) saves the .meta directly on Apply, with no Command and no undo; make it a Command with a translated command.* name, like SaveMaterialFileCommand (REN-48).
+  - Done when: Apply in the sound import settings can be undone and redone from Command History; test through the inspector.
+  - Round 47a dispatched 2026-11-29.
+  - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
 
 ## Input — `INP` (`skate-input`)
 
@@ -789,6 +817,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from skate-scripting, SCR-12) InputSystem subscribes to EngineAction.ApplyMappings inside init(scene): the event is missed before the first scene loads and the listener is added again on every scene load. Nothing publishes it any more; remove it or subscribe once in the constructor.
   - Done when: no duplicate listeners after several scene loads; mappings apply with no scene loaded; test.
   - Round 46a dispatched 2026-11-29.
+- [x] **INP-14** `P3` InputStateComponent read-only while playing
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): remove it from Add Component and show it read-only (live values) while playing (EDT-106 Q2).
+  - Done when: It is not addable and shows live values in Play; test.
+  - Decision (human, 2026-11-18): code-only components are hidden from Add Component and shown read-only with live values (also ECS-24).
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -983,6 +1015,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
   - Round 45a (PR group: round-44 follow-ups) dispatched 2026-11-28.
   - Deps: ECS-29
+- [x] **GUI-21** `P2` Map components in the editor
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): UIMapComponent and UIMapMarkerComponent in the Create UI menu, `@GameObjectRef` on `target`, `openButton`, `closeButton`.
+  - Done when: Maps are created and wired from the editor; tests.
+  - Round 47a dispatched 2026-11-29.
+  - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -1022,6 +1059,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Fixed after human test (45a): look-ahead touched barrier at rest, no speed cap; car moved to 5 m, 4 m/s limiter, slow-compile console message, FeatureShowcaseDrivingTest.
   - Human retest (2026-11-29): right after creating a Feature Showcase project, Play: no script runs (car does not move, the input presses indicator does not change). Close and reopen the project: works. Project-creation session bug, affects every ScriptComponent.
   - Fixed after 2nd human test: create published ApplyMappings before InputSystem subscribed; create/open share applyInputMappings; FeatureShowcaseCreateAndPlayTest.
+- [x] **SCR-11** `P2` ScriptComponent properties in the inspector
+  - Do: (QA-20 gap, docs/design/QA-20.md) `ScriptComponent.properties` is not shown: list script-exposed properties and edit them by type; `path` needs a tooltip.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Deps: ECS-29
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -1423,6 +1464,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the review is written in the task result and any fixes are merged with tests.
   - Round 46a dispatched 2026-11-29.
   - Deps: INP-12
+- [x] **EDT-102** `P2` Every color property uses a color picker
+  - Do: (human, Discord 2026-11-17): every component color property in the Properties window uses the color picker (ColorEdit with picker), not raw numbers. Add a guard test over all registered components.
+  - Done when: The guard finds no color field without a picker; test.
+- [x] **EDT-124** `P2` Add Component menu lists GameComponents entries
+  - Do: (NEEDS from skate-gameplay, GPL-40e) list the GameComponents registry entries (name and factory) in the Add Component menu; AddComponent/AddComponentCommand only take a ComponentType today.
+  - Done when: game components (e.g. SkateStateComponent) can be added from the Add Component menu with undo; test.
+  - Round 47a dispatched 2026-11-29.
+  - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
