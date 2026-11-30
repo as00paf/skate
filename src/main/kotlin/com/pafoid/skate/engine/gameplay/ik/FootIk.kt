@@ -70,6 +70,15 @@ class FootIkLeg {
 
     /** Weight of this leg's constraint, ramped. */
     var weight = 0f
+
+    /** Weight of this leg's deck-lock constraint, ramped. */
+    var deckWeight = 0f
+
+    /** Height of the foot bone above the model origin in the bind pose, in the model's units: the sole to ankle gap. */
+    var ankleHeight = 0f
+
+    /** Where the deck lock puts the foot bone (world); meaningful while [deckWeight] > 0. */
+    val deckGoal = Vector3f()
 }
 
 /**
@@ -179,6 +188,9 @@ class FootIkBinder {
 
     /** One per bound leg, null for a leg that did not resolve. */
     val legs = ArrayList<TwoBoneIkConstraint?>()
+
+    /** The deck-lock constraint of each leg (absolute targets on the mount's deck), parallel to [legs]. */
+    val deck = ArrayList<TwoBoneIkConstraint?>()
     var pelvis: BoneOffsetConstraint? = null
         private set
 
@@ -200,9 +212,15 @@ class FootIkBinder {
             if (resolved == null) {
                 logger.warning("Foot IK: leg ${leg.rootBone} > ${leg.midBone} > ${leg.endBone} not found in the rig; that foot is not planted")
             }
-            state += FootIkLeg().also { it.resolved = resolved }
+            state += FootIkLeg().also { it.resolved = resolved; it.ankleHeight = resolved?.let { r -> DeckFeet.ankleHeight(skeleton, r.endBone) } ?: 0f }
             legs += resolved?.let {
                 rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true))
+            }
+        }
+        // After the ground constraints, so those keep their indices.
+        state.forEach { leg ->
+            deck += leg.resolved?.let {
+                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = false))
             }
         }
         pelvis = FootIkLegs.boneName(skeleton, pelvisBone)?.let { rig.addBoneOffset(BoneOffsetConstraint(it, space = IkSpace.WORLD)) }
@@ -213,6 +231,8 @@ class FootIkBinder {
     fun detach(rig: IkRig) {
         legs.forEach { c -> if (c != null) rig.twoBone.remove(c) }
         legs.clear()
+        deck.forEach { c -> if (c != null) rig.twoBone.remove(c) }
+        deck.clear()
         pelvis?.let { rig.boneOffsets.remove(it) }
         pelvis = null
         boundLegs = null

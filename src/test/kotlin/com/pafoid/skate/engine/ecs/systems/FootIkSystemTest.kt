@@ -175,7 +175,7 @@ class FootIkSystemTest {
         footIk.legs.removeAt(0) // only the right leg now
         frames()
         val rig = character.getComponent<Animator>()!!.ik
-        assertEquals(listOf("mixamorig:RightFoot"), rig.twoBone.map { it.endBone })
+        assertEquals(listOf("mixamorig:RightFoot", "mixamorig:RightFoot"), rig.twoBone.map { it.endBone })
         assertEquals(1, footIk.legStates.size)
     }
 
@@ -222,11 +222,63 @@ class FootIkSystemTest {
         assertEquals(1f, footIk.appliedWeight)
     }
 
+    private fun mountedOnABoard(): Transform {
+        val board = GameObject("Board").addComponent(Transform()).also(scene::addChild)
+        character.addComponent(MountRiderComponent(mountTargetName = "Board").also { it.mounted = true })
+        return board.getComponent<Transform>()!!
+    }
+
+    @Test
+    fun Mounted_FeetStandOnTheDeckThroughAnOllie() {
+        val board = mountedOnABoard()
+        val feet = listOf("LeftFoot", "RightFoot")
+        for (height in listOf(0f, 0.1f, 0.2f, 0.05f)) {
+            board.worldMatrix.translation(0f, height, 0f)
+            frames(4)
+            val now = positions()
+            val ankle = footIk.legStates.first().ankleHeight
+            val offsets = listOf(footIk.deckFrontFoot, -footIk.deckBackFoot)
+            feet.zip(offsets).forEach { (foot, along) ->
+                val expected = Vector3f(0f, height + footIk.deckHeight + ankle, along)
+                assertNear(expected, now.getValue(foot), 0.02f, "$foot at board height $height")
+            }
+        }
+        assertTrue(footIk.legStates.all { it.deckWeight == 1f })
+    }
+
+    @Test
+    fun Mounted_BoardSpinMovesTheFeetOnlyWhenTheyFollowIt() {
+        val board = mountedOnABoard()
+        val rider = character.getComponent<MountRiderComponent>()!!
+        board.worldMatrix.translation(0f, 0f, 0f)
+        rider.mountSpin = Quaternionf().rotateY(Math.PI.toFloat())
+        board.worldMatrix.rotation(rider.mountSpin!!)
+        frames(4)
+        val front = positions().getValue("LeftFoot")
+        assertTrue(front.z > 0f, "the feet keep their spots while the board turns under them: $front")
+        footIk.deckFollowSpin = true
+        frames(4)
+        assertTrue(positions().getValue("LeftFoot").z < 0f, "the feet turned with the board")
+    }
+
+    @Test
+    fun Mounted_PushingBackFootGetsItsWeightFromGameplay_AndDismountReleasesTheFeet() {
+        val board = mountedOnABoard()
+        board.worldMatrix.translation(0f, 0f, 0f)
+        footIk.backFootDeckWeight = 0f
+        frames(4)
+        val weights = footIk.legStates.map { it.deckWeight }
+        assertEquals(listOf(1f, 0f), weights, "front (left) foot held, back foot free to push")
+        character.getComponent<MountRiderComponent>()!!.mounted = false
+        frames(4)
+        assertTrue(footIk.legStates.all { it.deckWeight == 0f })
+    }
+
     @Test
     fun RemovingTheComponent_RemovesItsConstraints() {
         frames()
         val rig = character.getComponent<Animator>()!!.ik
-        assertEquals(2, rig.twoBone.size)
+        assertEquals(4, rig.twoBone.size, "ground and deck constraints of both legs")
         character.removeComponent(footIk)
         frames()
         assertTrue(rig.twoBone.isEmpty() && rig.boneOffsets.isEmpty())
