@@ -79,6 +79,19 @@ class AssetPaths {
         return File(absolute(path)).takeIf { it.isFile }?.readBytes()
     }
 
+    /**
+     * [length] bytes at [offset] of the uncompressed packed file [path], read without loading the rest of the pack
+     * (AST-40: terrain region records). Null when [path] is not packed, is gzipped, or the range is outside it.
+     */
+    fun readPackedRange(path: String, offset: Int, length: Int): ByteArray? {
+        val resolver = pack?.takeIf { it.initialized } ?: return null
+        val info = resolver.find(path) ?: return null
+        return resolver.readRange(info, offset, length)
+    }
+
+    /** Stored size of the packed file [path], or null when it is not packed. */
+    fun packedSize(path: String): Int? = pack?.takeIf { it.initialized }?.find(path)?.size
+
     fun readText(path: String): String? = readBytes(path)?.toString(Charsets.UTF_8)
 
     /**
