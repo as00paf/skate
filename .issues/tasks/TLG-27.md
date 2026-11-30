@@ -1,8 +1,8 @@
 id: TLG-27
 title: Skate project template: everything skateboarding
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-11-29

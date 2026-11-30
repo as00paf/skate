@@ -1,8 +1,8 @@
 id: INP-20
 title: Skate template: keyboard OR gamepad, one at a time
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-input
 deps: 
 note: 
 created: 2026-11-29

@@ -1,8 +1,8 @@
 id: REN-57
 title: Selection highlight: outline only, do not paint the whole object
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-11-29

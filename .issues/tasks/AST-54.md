@@ -1,8 +1,8 @@
 id: AST-54
 title: Support WebP textures (asset store thumbnails fail to decode)
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-assets
 deps: 
 note: 
 created: 2026-11-29
