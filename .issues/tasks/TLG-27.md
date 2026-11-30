@@ -1,6 +1,6 @@
 id: TLG-27
 title: Skate project template: everything skateboarding
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: 

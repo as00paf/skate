@@ -1,6 +1,6 @@
 id: AUD-17
 title: Looping audio restarts before the clip ends
-status: doing
+status: done
 priority: P1
 assignee: skate-audio
 deps: 

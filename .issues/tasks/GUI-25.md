@@ -1,6 +1,6 @@
 id: GUI-25
 title: Bundle Victor Mono as an engine default font asset
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 

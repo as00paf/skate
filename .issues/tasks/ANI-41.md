@@ -1,6 +1,6 @@
 id: ANI-41
 title: Improve feet inverse kinematics for skateboarding
-status: doing
+status: done
 priority: P1
 assignee: skate-animation
 deps: 

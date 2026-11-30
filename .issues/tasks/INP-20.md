@@ -1,6 +1,6 @@
 id: INP-20
 title: Skate template: keyboard OR gamepad, one at a time
-status: doing
+status: done
 priority: P1
 assignee: skate-input
 deps: 
