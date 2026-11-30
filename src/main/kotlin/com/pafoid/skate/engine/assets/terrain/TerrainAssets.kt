@@ -19,6 +19,13 @@ interface TerrainAssetSource {
     fun read(reference: String, relativePath: String): ByteArray?
     fun folder(reference: String): File? = null
 
+    /**
+     * [length] bytes at [offset] of the file, without reading the rest of it (an exported game reads a chunk's record
+     * from the pack this way, AST-40). Null when the source cannot (the default), the file is absent, or the range is
+     * outside it; the caller then falls back to [read].
+     */
+    fun readRange(reference: String, relativePath: String, offset: Int, length: Int): ByteArray? = null
+
     companion object {
         val NONE = object : TerrainAssetSource {
             override fun read(reference: String, relativePath: String): ByteArray? = null
@@ -48,6 +55,11 @@ interface TerrainAssetSource {
                 val folder = PackedGuids.resolve(table, reference) ?: return null
                 return paths.readBytes("${folder.trimEnd('/')}/$relativePath")
             }
+
+            override fun readRange(reference: String, relativePath: String, offset: Int, length: Int): ByteArray? {
+                val folder = PackedGuids.resolve(table, reference) ?: return null
+                return paths.readPackedRange("${folder.trimEnd('/')}/$relativePath", offset, length)
+            }
         }
     }
 }
@@ -75,6 +87,7 @@ object TerrainAssets {
 
     private val documents = ConcurrentHashMap<String, Result<TerrainDocument>>()
     private val regions = ConcurrentHashMap<String, Result<ByteArray?>>()
+    private val headers = ConcurrentHashMap<String, Result<TerrainRegionFile.Header?>>()
     private val versions = ConcurrentHashMap<String, Long>()
     private val watched = ConcurrentHashMap<String, Watch>()
     private val applied = WeakHashMap<TerrainRuntime, Pair<String, Long>>()
@@ -95,22 +108,44 @@ object TerrainAssets {
         }.getOrNull()
     }
 
-    /** Chunk ([cx], [cz]) from the asset's region files (heights, painted biomes), or null when it has none. */
+    /**
+     * Chunk ([cx], [cz]) from the asset's region files (heights, painted biomes), or null when it has none. Safe from
+     * worker threads (streamed chunks): the caches are concurrent and a source reads without shared state. Where the
+     * source supports ranged reads (the pack) only the region header and that chunk's record are read.
+     */
     fun chunk(reference: String, cx: Int, cz: Int, chunkQuads: Int, sampleSpacing: Float): TerrainRegionFile.ChunkRecord? {
         val path = TerrainAssetStore.regionPath(cx, cz)
-        val bytes = regions.getOrPut("$reference|$path") { runCatching { source.read(reference, path) } }.getOrNull() ?: return null
+        val key = "$reference|$path"
+        val header = headers.getOrPut(key) { runCatching { readHeader(reference, path) } }.getOrNull()
+        if (header != null) {
+            return runCatching {
+                if (header.chunkQuads != chunkQuads || header.sampleSpacing != sampleSpacing) return null
+                val slot = TerrainRegionFile.slotOf(cx, cz)
+                val entry = header.entries[slot]
+                if (!entry.present) return null
+                val stored = source.readRange(reference, path, entry.offset, entry.storedSize) ?: return null
+                val raw = TerrainRegionFile.unpackRecord(header, slot, stored)
+                TerrainRegionFile.decodeChunk(TerrainRegionFile.Record(raw, entry.flags), chunkQuads)
+            }.getOrNull()
+        }
+        val bytes = regions.getOrPut(key) { runCatching { source.read(reference, path) } }.getOrNull() ?: return null
         return runCatching { TerrainAssetStore.chunkFrom(bytes, cx, cz, chunkQuads, sampleSpacing) }.getOrNull()
     }
+
+    /** The region file's header by a ranged read, or null when the source has no ranged reads (whole-file fallback). */
+    private fun readHeader(reference: String, path: String): TerrainRegionFile.Header? =
+        source.readRange(reference, path, 0, TerrainRegionFile.HEADER_BYTES)?.let(TerrainRegionFile::readHeader)
 
     /** Forgets cached data of [reference] and bumps its version (hot reload, after a save elsewhere). */
     fun invalidate(reference: String) {
         documents.remove(reference)
         regions.keys.removeIf { it.startsWith("$reference|") }
+        headers.keys.removeIf { it.startsWith("$reference|") }
         versions.merge(reference, 1L, Long::plus)
     }
 
     fun clear() {
-        documents.clear(); regions.clear(); watched.clear()
+        documents.clear(); regions.clear(); headers.clear(); watched.clear()
         synchronized(applied) { applied.clear() }
         versions.replaceAll { _, v -> v + 1 }
     }
@@ -125,6 +160,7 @@ object TerrainAssets {
         val result = TerrainAssetStore(folder).save(terrain)
         documents.remove(ref)
         regions.keys.removeIf { it.startsWith("$ref|") }
+        headers.keys.removeIf { it.startsWith("$ref|") }
         watched[ref]?.let { it.stamp = stamp(folder); it.pending = null }
         // The runtime already holds what was saved: mark it applied at the current version.
         synchronized(applied) { applied[terrain.runtime] = ref to version(ref) }
