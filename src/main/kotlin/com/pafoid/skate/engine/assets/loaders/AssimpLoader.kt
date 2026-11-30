@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.assets.ModelImportSettings
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIBone
@@ -209,12 +210,13 @@ class AssimpLoader(
             }
         }
 
-        val rootTransform = Matrix4f()
+        val importSettings = ModelImportSettings.forPath(filePath)
+        val rootTransform = importSettings.rootTransform()
         val rootNode = scene.mRootNode() ?: throw RuntimeException("Error loading model: " + aiGetErrorString())
         processNode(rootNode, scene, rootTransform, meshParts, embeddedTextures, filePath, boneInfoMap)
 
         // Build Skeleton Hierarchy
-        val rootBone = buildHierarchy(rootNode, boneInfoMap)
+        val rootBone = buildHierarchy(rootNode, boneInfoMap, rootTransform)
 
         // Recalculate Inverse Bind Matrices (IBMs) to match our modified hierarchy (Scale/Rotation)
         // This ensures the skinning equation (BoneWorld * IBM) is Identity at Bind Pose.
@@ -244,14 +246,16 @@ class AssimpLoader(
 
         val skeleton = if (rootBone != null) Skeleton(rootBone, boneNames.size) else null
 
-        return `3dModel`(mesh = meshParts, skeleton = skeleton, path = filePath)
+        return `3dModel`(mesh = meshParts, skeleton = skeleton, path = filePath).also { it.importSettings = importSettings }
     }
 
-    private fun buildHierarchy(aiNode: AINode, boneInfoMap: Map<String, BoneInfo>): Bone? {
+    /** [import] is the AST-46 import transform, applied above the scene root so the skeleton matches the meshes. */
+    private fun buildHierarchy(aiNode: AINode, boneInfoMap: Map<String, BoneInfo>, import: Matrix4f? = null): Bone? {
         val name = BoneNameMapper.map(aiNode.mName().dataString())
         val boneInfo = boneInfoMap[name]
 
         val localTransform = aiNode.mTransformation().toJomlMatrix()
+        if (import != null) import.mul(localTransform, localTransform)
 
         val bone = Bone(boneInfo?.index ?: -1, name, localTransform)
         boneInfo?.let { bone.inverseBindMatrix.set(it.offsetMatrix) }
@@ -379,6 +383,7 @@ class AssimpLoader(
                 val normal = norms.get(v)
                 val nVec = Vector3f(normal.x(), normal.y(), normal.z())
                 transform.transformDirection(nVec)
+                if (nVec.lengthSquared() > 0f) nVec.normalize()
                 normals[v * 3] = nVec.x
                 normals[v * 3 + 1] = nVec.y
                 normals[v * 3 + 2] = nVec.z
@@ -390,6 +395,7 @@ class AssimpLoader(
                 val tangent = meshTangents.get(v)
                 val tVec = Vector3f(tangent.x(), tangent.y(), tangent.z())
                 transform.transformDirection(tVec)
+                if (tVec.lengthSquared() > 0f) tVec.normalize()
                 tangents[v * 3] = tVec.x
                 tangents[v * 3 + 1] = tVec.y
                 tangents[v * 3 + 2] = tVec.z

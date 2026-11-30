@@ -26,7 +26,7 @@ class AddableComponent(val type: KClass<out Component>, val create: () -> Compon
 object AddableComponents {
     /** The engine's creatable component types; their classes need one instance each, so they are made once. */
     private val engine: List<AddableComponent> by lazy {
-        ComponentType.entries.mapNotNull { type ->
+        ComponentType.entries.filter { it.addable }.mapNotNull { type ->
             type.instantiate()?.let { sample -> AddableComponent(sample::class) { type.instantiate()!! } }
         }
     }

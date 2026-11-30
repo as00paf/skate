@@ -84,6 +84,20 @@ object IkPass {
             val pole = c.pole?.let { toModel(it, c.space, worldToModel) }
             val rotation = c.endRotation?.let { toModel(it, c.space, worldToModel) }
             if (IkSolvers.solveTwoBone(parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight)) solved++
+            c.endNormal?.let { n ->
+                val up = toModelDirection(WORLD_UP, c.space, worldToModel)
+                val normal = toModelDirection(n, c.space, worldToModel)
+                val maxRoll = Math.toRadians(c.maxRollDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+                IkSolvers.solveFootRoll(parents, locals, end, up, normal, c.weight * c.endNormalWeight, maxRoll)
+            }
+        }
+
+        for (c in rig.chains) {
+            if (c.weight <= 0f) continue
+            val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: return@map -1 }
+            if (bones.size < 2 || -1 in bones || bones.zipWithNext().any { (a, b) -> parents[b] != a }) continue
+            val maxBend = Math.toRadians(c.maxBendDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+            if (IkSolvers.solveChain(parents, locals, bones.toIntArray(), toModel(c.target, c.space, worldToModel), c.weight, maxBend, c.falloff, c.iterations)) solved++
         }
 
         for (c in rig.lookAt) {
@@ -93,8 +107,19 @@ object IkPass {
             val maxAngle = Math.toRadians(c.maxAngleDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
             if (IkSolvers.solveLookAt(parents, locals, bone, c.axis, target, c.weight, maxAngle)) solved++
         }
+
+        for (c in rig.lookSpreads) {
+            if (c.weight <= 0f) continue
+            val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: -1 }
+            if (bones.isEmpty() || -1 in bones) continue
+            val maxAngle = Math.toRadians(c.maxAngleDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+            val target = toModel(c.target, c.space, worldToModel)
+            if (IkSolvers.solveLookSpread(parents, locals, bones.toIntArray(), c.shares.toFloatArray(), c.axis, target, c.weight, maxAngle)) solved++
+        }
         return solved
     }
+
+    private val WORLD_UP = Vector3f(0f, 1f, 0f)
 
     private fun toModel(p: Vector3f, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
         if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformPosition(Vector3f(p)) else Vector3f(p)

@@ -25,6 +25,11 @@ class TwoBoneIkConstraint(
      * animation's motion and only shifts it (foot IK: lift a foot onto a step without cancelling the stride, GPL-40g).
      */
     var relative: Boolean = false,
+    /** Optional surface normal (in [space]) the end bone rolls to rest on (foot roll); null: no roll. */
+    var endNormal: Vector3f? = null,
+    var endNormalWeight: Float = 1f,
+    /** Largest roll away from the animated orientation. */
+    var maxRollDegrees: Float = 35f,
 ) {
     /** End bone position before IK in model space, written by `IkPass` on each solve of a [relative] constraint. */
     val sourceEnd = Vector3f()
@@ -51,11 +56,38 @@ class LookAtConstraint(
     var maxAngleDegrees: Float = 70f,
 )
 
+/**
+ * An n-bone chain ([bones], root first) whose tip reaches for [target] (FABRIK): a spine leaning toward a point, a tail.
+ * [maxBendDegrees] limits each joint's bend; [falloff] under 1 keeps the bones near the root stiffer.
+ */
+class ChainIkConstraint(
+    val bones: List<String>,
+    val target: Vector3f = Vector3f(),
+    var weight: Float = 0f,
+    var space: IkSpace = IkSpace.WORLD,
+    var maxBendDegrees: Float = 40f,
+    var falloff: Float = 0.8f,
+    var iterations: Int = 12,
+)
+
+/** A look-at spread over [bones] (root first, e.g. spine, neck, head) by [shares], within one total cone. */
+class LookSpreadConstraint(
+    val bones: List<String>,
+    val shares: List<Float> = emptyList(),
+    val target: Vector3f = Vector3f(),
+    var weight: Float = 0f,
+    var space: IkSpace = IkSpace.WORLD,
+    val axis: Vector3f = Vector3f(0f, 0f, 1f),
+    var maxAngleDegrees: Float = 70f,
+)
+
 /** Runtime IK setup for one character. Not serialized; gameplay code registers constraints at spawn. */
 class IkRig {
     val twoBone = mutableListOf<TwoBoneIkConstraint>()
     val lookAt = mutableListOf<LookAtConstraint>()
     val boneOffsets = mutableListOf<BoneOffsetConstraint>()
+    val chains = mutableListOf<ChainIkConstraint>()
+    val lookSpreads = mutableListOf<LookSpreadConstraint>()
 
     /** Pre-IK local pose, kept so a non-re-evaluated pose is not corrected twice. */
     internal var basePose: Array<Matrix4f>? = null
@@ -64,9 +96,12 @@ class IkRig {
     val sourcePose: Array<Matrix4f>? get() = basePose
 
     val isActive: Boolean
-        get() = twoBone.any { it.weight > 0f } || lookAt.any { it.weight > 0f } || boneOffsets.any { it.weight > 0f }
+        get() = twoBone.any { it.weight > 0f } || lookAt.any { it.weight > 0f } || boneOffsets.any { it.weight > 0f } ||
+            chains.any { it.weight > 0f } || lookSpreads.any { it.weight > 0f }
 
     fun addTwoBone(constraint: TwoBoneIkConstraint) = constraint.also { twoBone += it }
     fun addBoneOffset(constraint: BoneOffsetConstraint) = constraint.also { boneOffsets += it }
     fun addLookAt(constraint: LookAtConstraint) = constraint.also { lookAt += it }
+    fun addChain(constraint: ChainIkConstraint) = constraint.also { chains += it }
+    fun addLookSpread(constraint: LookSpreadConstraint) = constraint.also { lookSpreads += it }
 }

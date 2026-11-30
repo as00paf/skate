@@ -43,6 +43,10 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     private val binders = IdentityHashMap<FootIkComponent, Pair<FootIkBinder, Animator>>()
     private val tmp = Matrix4f()
 
+    private companion object {
+        val UP = Vector3f(0f, 1f, 0f)
+    }
+
     override fun update(dt: Float) {
         if (!scene.isRunning) return
         val seen = java.util.Collections.newSetFromMap(IdentityHashMap<FootIkComponent, Boolean>())
@@ -79,6 +83,10 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             if (!ik.frozen) leg.offset = FootPlacement.smooth(leg.offset, if (leg.valid) leg.targetOffset else 0f, dt, ik.smoothing)
             leg.weight = FootPlacement.weightStep(leg.weight, if (leg.valid) ik.appliedWeight else 0f, dt, ik.rampSeconds)
             constraint.target.set(0f, leg.offset, 0f)
+            if (!ik.frozen) FootPlacement.smoothNormal(leg.normal, if (leg.valid) leg.targetNormal else UP, dt, ik.smoothing)
+            constraint.endNormal = leg.normal
+            constraint.endNormalWeight = ik.footRoll.coerceIn(0f, 1f)
+            constraint.maxRollDegrees = ik.maxRollDegrees
             constraint.weight = leg.weight
             pelvisWeight = maxOf(pelvisWeight, leg.weight)
         }

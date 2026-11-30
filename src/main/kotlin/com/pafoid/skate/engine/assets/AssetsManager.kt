@@ -168,6 +168,25 @@ class AssetsManager(
         }
     }
 
+    /**
+     * Reloads [file] when it is a loaded model, so new import settings (AST-46: scale, up axis) apply to every user of
+     * the same model object: decoded on a worker with async loading attached, else right away. False when it is not loaded.
+     */
+    fun reimportModel(file: File): Boolean {
+        val key = file.absolutePath
+        val model = models[key] ?: return false
+        if (jobSystem != null) reloadModel(key, file) else swapModel(model, codec.buildModel(codec.decodeModel(file.path), key))
+        return true
+    }
+
+    private fun swapModel(model: `3dModel`, fresh: `3dModel`) {
+        val old = model.mesh
+        model.mesh = fresh.mesh
+        model.skeleton = fresh.skeleton
+        model.importSettings = fresh.importSettings
+        old.forEach { vaoLoader.deleteVAO(it.vaoId) }
+    }
+
     private fun reloadModel(key: String, file: File) {
         val jobs = jobSystem ?: return
         jobs.runAsync {
@@ -181,11 +200,7 @@ class AssetsManager(
                 val model = models[key]
                 if (model == null) { codec.discardModel(decoded); return@runOnMain }
                 try {
-                    val fresh = codec.buildModel(decoded, key)
-                    val old = model.mesh
-                    model.mesh = fresh.mesh
-                    model.skeleton = fresh.skeleton
-                    old.forEach { vaoLoader.deleteVAO(it.vaoId) }
+                    swapModel(model, codec.buildModel(decoded, key))
                     eventSystem?.publish(AssetEvent.Reloaded(key))
                 } catch (e: Exception) {
                     reloadFailed(key, e)
