@@ -27,6 +27,7 @@ object SkateGameplay {
      */
     fun install(engine: Engine) {
         engine.gameOptions.register(SkateControls.option())
+        engine.gameOptions.register(SkateControls.deviceOption(engine.inputSchemes))
         engine.gameOptions.register(ControlHints.option())
         val systems = engine.systemManager
         if (systems.getSystem<SkateStateSystem>() == null) {
