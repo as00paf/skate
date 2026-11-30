@@ -1,6 +1,6 @@
 id: SCR-09
 title: Open `.glsl` files in the Script Editor
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: 

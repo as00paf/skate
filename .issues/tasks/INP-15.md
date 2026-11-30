@@ -1,6 +1,6 @@
 id: INP-15
 title: InputContext component
-status: doing
+status: done
 priority: P3
 assignee: skate-input
 deps: INP-11
