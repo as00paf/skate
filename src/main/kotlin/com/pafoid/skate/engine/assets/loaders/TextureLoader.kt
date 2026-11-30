@@ -15,6 +15,7 @@ import org.lwjgl.stb.STBImage.stbi_load_from_memory
 import org.lwjgl.stb.STBImage.stbi_set_flip_vertically_on_load
 import org.lwjgl.stb.STBImage.stbi_set_flip_vertically_on_load_thread
 import org.lwjgl.system.MemoryStack
+import java.io.File
 import java.nio.ByteBuffer
 
 /**
@@ -37,8 +38,10 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         val w = stack.mallocInt(1); val h = stack.mallocInt(1); val c = stack.mallocInt(1)
         stbi_set_flip_vertically_on_load_thread(if (flipOnLoad) 1 else 0)
         val image = stbi_load(filePath, w, h, c, 4)
+        if (image != null) return@use TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
+        val webp = WebpDecoder.decodeFile(File(filePath), flipOnLoad)
             ?: throw IllegalStateException("Could not decode texture $filePath")
-        TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
+        TextureData(webp.width, webp.height, webp.pixels, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
     }
 
     /** Thread-safe: decodes an encoded image (PNG, JPEG, ...) held in [buffer]; touches no GL state. */
@@ -47,8 +50,10 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
             val w = stack.mallocInt(1); val h = stack.mallocInt(1); val c = stack.mallocInt(1)
             stbi_set_flip_vertically_on_load_thread(if (flipOnLoad) 1 else 0)
             val image = stbi_load_from_memory(buffer, w, h, c, 4)
+            if (image != null) return@use TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath)
+            val webp = WebpDecoder.decode(buffer, flipOnLoad)
                 ?: throw IllegalStateException("Could not decode texture data: ${stbi_failure_reason()}")
-            TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath)
+            TextureData(webp.width, webp.height, webp.pixels, flipOnLoad, filePath)
         }
 
     /** Must be called on the GL thread. Frees the decoded pixels. */
@@ -82,7 +87,13 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         val channels = BufferUtils.createIntBuffer(1)
         stbi_set_flip_vertically_on_load(flipOnLoad)
         val image = stbi_load(filePath, width, height, channels, 4) // Force 4 channels
-            ?: throw IllegalStateException("Could not decode texture $filePath: ${stbi_failure_reason()}")
+        if (image == null) {
+            val webp = WebpDecoder.decodeFile(File(filePath), flipOnLoad)
+                ?: throw IllegalStateException("Could not decode texture $filePath: ${stbi_failure_reason()}")
+            val texture = Texture(webp.width, webp.height, 1, 4, flipOnLoad, filePath)
+            uploadToGPU(texture, webp.pixels, TextureImportSettings.forPath(filePath))
+            return texture
+        }
         val texture = Texture(width.get(0), height.get(0), 1, 4, flipOnLoad, filePath)
         uploadToGPU(texture, image, TextureImportSettings.forPath(filePath))
 
@@ -95,7 +106,13 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         val channels = BufferUtils.createIntBuffer(1)
         stbi_set_flip_vertically_on_load(flipOnLoad)
         val image = stbi_load_from_memory(buffer, width, height, channels, 4) // Force 4 channels
-            ?: throw IllegalStateException("Could not decode texture data: ${stbi_failure_reason()}")
+        if (image == null) {
+            val webp = WebpDecoder.decode(buffer, flipOnLoad)
+                ?: throw IllegalStateException("Could not decode texture data: ${stbi_failure_reason()}")
+            val texture = Texture(webp.width, webp.height, 1, 4, flipOnLoad)
+            uploadToGPU(texture, webp.pixels, TextureImportSettings())
+            return texture
+        }
         val texture = Texture(width.get(0), height.get(0), 1, 4, flipOnLoad)
         uploadToGPU(texture, image, TextureImportSettings())
 
