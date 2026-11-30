@@ -14,10 +14,17 @@ class FpsOverlayLayoutTest {
     fun FpsOverlay_TextIsInsideTheViewportRectAtEveryLayout() {
         for ((x, y, w, h) in layouts) {
             val o = FpsOverlayLayout.origin(x, y, w, h, 56f, 14f, 10f)
-            val outline = 1f
+            val outline = FpsOverlayLayout.OUTLINE_THICKNESS
             assertTrue(o.x - outline >= x && o.y - outline >= y, "top-left of $x,$y")
             assertTrue(o.x + 56f + outline <= x + w && o.y + 14f + outline <= y + h || w < 60f || h < 20f, "bottom-right of $x,$y")
         }
+    }
+
+    @Test
+    fun FpsOverlay_OutlineReachesItsThicknessInEveryDirection() {
+        val max = FpsOverlayLayout.OUTLINE_OFFSETS.maxOf { maxOf(kotlin.math.abs(it.first), kotlin.math.abs(it.second)) }
+        assertEquals(FpsOverlayLayout.OUTLINE_THICKNESS, max)
+        assertTrue(FpsOverlayLayout.OUTLINE_OFFSETS.none { it == 0f to 0f })
     }
 
     @Test

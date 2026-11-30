@@ -46,6 +46,7 @@ uniform mat4 projectionMatrix;     // View-to-Clip Matrix
 uniform mat4 viewMatrix;           // World-to-View (Camera) Matrix
 
 uniform float uTextureScale;
+uniform float uOutlineWidth; // SelectionOutline hull pass: world-space offset along the normal, 0 = normal draw
 
 const int MAX_BONES = 100;
 layout(std140) uniform SkinBlock {
@@ -76,6 +77,9 @@ void main()
 #ifdef WIND
     worldPos.xyz += windDisplacement(worldPos.xyz, modelMatrix()[3].xyz, aPos.y, aColor);
 #endif
+    if (uOutlineWidth > 0.0) {
+        worldPos.xyz += normalize(vec3(modelMatrix() * skinMatrix * vec4(aNormal, 0.0))) * uOutlineWidth;
+    }
     fWorldPos = worldPos.xyz;
 
     // 2. View Space: Transform world coordinates relative to the camera
@@ -139,11 +143,18 @@ uniform bool u_HasAOTexture;
 uniform bool u_HasEmissiveTexture;
 
 uniform float uSelected; // SelectionHighlight: 0.0 = none, 1.0 = selected, 2.0 = hovered
+uniform float uOutlineWidth;
+uniform vec3 uOutlineColor;
 
 out vec4 color;
 
 void main()
 {
+    if (uOutlineWidth > 0.0) {
+        color = vec4(uOutlineColor, 1.0);
+        return;
+    }
+
     // 1. Albedo & Alpha Setup
     vec4 baseColorSample = texture(u_BaseColorTexture, fTexCoords);
     vec4 albedo = uBaseColor * u_BaseColorFactor * fColor;
@@ -216,13 +227,10 @@ void main()
 
     vec4 finalColor = vec4(colorOut, alpha);
 
-    // Selection highlight: green tint on colour only. Lowering alpha here made selected opaque objects see-through,
-    // because the editor viewport composites the scene texture with its alpha.
-    // Hover is a lighter tint of the same colour so it reads as "would select" without looking selected.
+    // Selected objects are outlined by a hull pass (SelectionOutline), so the surface stays visible.
+    // Hover is a light tint of the colour so it reads as "would select".
     if (uSelected > 1.5) {
         finalColor.rgb = mix(finalColor.rgb, vec3(0.0, 1.0, 0.0), 0.15);
-    } else if (uSelected > 0.5) {
-        finalColor.rgb = mix(finalColor.rgb, vec3(0.0, 1.0, 0.0), 0.4);
     }
 
     // 7. Atmospheric fog (fog.glsl), per fragment so large floor triangles fog correctly

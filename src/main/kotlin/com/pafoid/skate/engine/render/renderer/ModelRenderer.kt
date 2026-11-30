@@ -44,6 +44,8 @@ class ModelRenderer(
         PipelineCache(PipelineStates.MESH_BLENDED_DOUBLE_SIDED, device),
     )
 
+    private val outlinePipeline = PipelineCache(PipelineStates.MESH_OUTLINE, device)
+
     private fun sinkFor(shader: Shader) = sinks.getOrPut(shader) { ShaderUniformSink(shader) }
 
     private val boneColor = Vector3f(0f, 1f, 1f) // Cyan for bones
@@ -57,7 +59,8 @@ class ModelRenderer(
         shader: Shader,
         cameraPosition: Vector3f? = null,
         skeletonComponent: SkeletonComponent? = null,
-        simple: Boolean = false
+        simple: Boolean = false,
+        outline: Boolean = false,
     ) {
         val model = renderComponent.model ?: return // No model to render
         val textureScale = renderComponent.textureScale
@@ -78,7 +81,8 @@ class ModelRenderer(
                 if (simple) renderMeshPartSimple(part, shader) else renderMeshPart(
                     part,
                     shader,
-                    renderComponent.material
+                    renderComponent.material,
+                    outline,
                 )
             }
         }
@@ -100,9 +104,17 @@ class ModelRenderer(
         part: MeshPart,
         shader: Shader,
         overrideMaterial: Material? = null,
+        outline: Boolean = false,
     ) {
         val input = part.input ?: return
         val material = overrideMaterial ?: part.material
+        if (outline) {
+            val cmd = device().commandList()
+            cmd.setPipeline(outlinePipeline.get(shader, input.layout) ?: return)
+            cmd.setVertexInput(input)
+            cmd.drawIndexed(part.vertexCount)
+            return
+        }
         materialBinder.bind(material, sinkFor(shader))
         draw(part, input, shader, blended = material.alphaMode == AlphaMode.BLEND, doubleSided = material.doubleSided)
     }
@@ -178,6 +190,7 @@ class ModelRenderer(
     fun destroy() {
         pipelines.forEach { it.close() }
         shadowPipelines.close()
+        outlinePipeline.close()
     }
 
     private fun visualizeBoneRecursive(bone: Bone, skeleton: Skeleton, modelMatrix: Matrix4f) {
