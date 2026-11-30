@@ -77,6 +77,8 @@ class UITextComponent(
     var alignY: Float = 0.5f,
     /** When set, [key] is a plural base (`key.one`, `key.few`, `key.other`, ...) chosen for this count in the current locale. */
     var quantity: Int? = null,
+    /** A font asset (`engine:Fonts/VictorMono-Regular.ttf`, a project path) for this text; null uses the default UI font. */
+    var fontPath: String? = null,
 ) : Component()
 
 /** Solid color and/or textured rect; 9-slice when any inset is positive. */

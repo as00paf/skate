@@ -124,6 +124,14 @@ object EngineDefaults {
         val ALL = listOf(ASPHALT, CONCRETE_SIMPLE, METAL, WOOD_BROWN, WOOD_LIGHT, WOOD_TAN, WOOD_DARK, SKY_HDRI, APP_ICON, SPLASH_SCREEN)
     }
 
+    /** Default fonts (GUI-25): Victor Mono (SIL OFL 1.1), shipped with its licence text. Pick it as a text's `fontPath`. */
+    object Fonts {
+        const val VICTOR_MONO = "engine:Fonts/VictorMono-Regular.ttf"
+        const val VICTOR_MONO_LICENSE = "engine:Fonts/VictorMono-OFL.txt"
+
+        val ALL = listOf(VICTOR_MONO, VICTOR_MONO_LICENSE)
+    }
+
     object Sounds {
         /** Background music for the default MainScene (by the project author). */
         const val MUSIC = "engine:Sounds/Music/aquarela do brasil.mp3"
@@ -200,13 +208,13 @@ object EngineDefaults {
 
     /** Every engine default a project can copy or reference, in copy order. */
     val CATALOG: List<String> =
-        Models.ALL + Animations.ALL + Animations.CONTROLLERS + Data.ALL + Materials.ALL + Textures.ALL + Sounds.ALL + Shaders.BASIC
+        Models.ALL + Animations.ALL + Animations.CONTROLLERS + Data.ALL + Materials.ALL + Textures.ALL + Fonts.ALL + Sounds.ALL + Shaders.BASIC
 
     /**
-     * Defaults every new project gets a copy of, in both copy modes: the basic shaders (AST-26 §5.1) and the skater
-     * configs, which users edit in the editor (GPL-26).
+     * Defaults every new project gets a copy of, in both copy modes: the basic shaders (AST-26 §5.1), the skater
+     * configs, which users edit in the editor (GPL-26), and the default fonts (GUI-25).
      */
-    val ALWAYS_COPIED: List<String> = Shaders.BASIC + Data.ALL + Animations.CONTROLLERS
+    val ALWAYS_COPIED: List<String> = Shaders.BASIC + Data.ALL + Animations.CONTROLLERS + Fonts.ALL
 
     fun isReference(path: String?): Boolean = path != null && path.startsWith(PREFIX)
 

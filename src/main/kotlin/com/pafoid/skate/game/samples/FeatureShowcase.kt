@@ -484,7 +484,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         )
 
         /** String keys the overlay uses; they live in the bundled game and editor string tables. */
-        val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.seed", "showcase.input") +
+        val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.seed", "showcase.input", "showcase.font") +
             AREAS.map { "showcase.area.${it.key}" } +
             listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
             AREAS.map { "showcase.map.${it.key}" }
@@ -1040,6 +1040,8 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
                     .addComponent(UIListComponent(List(3) { UiListItem("showcase.list.row", listOf("${it + 1}")) }, itemHeight = 36f)))
                 addChild(uiNode("FormattedText", 1f, 1f, -20f, -260f, 440f, 44f)
                     .addComponent(UITextComponent("showcase.text", listOf("42"), Vector4f(1f, 0.8f, 0.2f, 1f), 32f)))
+                addChild(uiNode("FontSample", 1f, 1f, -20f, -360f, 440f, 40f)
+                    .addComponent(UITextComponent("showcase.font", color = Vector4f(0.7f, 1f, 0.8f, 1f), fontSize = 26f, fontPath = EngineDefaults.Fonts.VICTOR_MONO)))
                 addChild(uiNode("Button", 1f, 1f, -90f, -160f, 300f, 76f)
                     .addComponent(UIButtonComponent("showcase.button")))
                 addChild(uiNode("Progress", 1f, 1f, -40f, -90f, 400f, 30f)
