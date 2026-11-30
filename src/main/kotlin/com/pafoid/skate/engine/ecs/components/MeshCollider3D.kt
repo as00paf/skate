@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.assets.AssetFolder
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
 import kotlinx.serialization.Contextual
@@ -21,13 +22,15 @@ data class MeshCollider3D(
     val vertices: List<@Contextual Vector3f> = DEFAULT_VERTICES,
     val indices: List<Int> = DEFAULT_INDICES,
     @Contextual override val offset: Vector3f = Vector3f(),
-    val meshRef: String? = null,
+    @field:AssetRef(AssetFolder.MODELS) var meshRef: String? = null,
 ) : Component(), Collider3D {
 
     override val staticOnly: Boolean get() = true
 
-    override fun toShapeOrNull(): ColliderShape? =
-        if (meshRef.isNullOrBlank()) inlineShape() else CollisionMeshes.get(meshRef)
+    override fun toShapeOrNull(): ColliderShape? {
+        val ref = meshRef
+        return if (ref.isNullOrBlank()) inlineShape() else CollisionMeshes.get(ref)
+    }
 
     /** The simulated shape; an unavailable [meshRef] model gives the 1 m quad here (bodies use [toShapeOrNull]). */
     override fun toShape(): ColliderShape = toShapeOrNull() ?: ColliderShape.TriangleMesh(DEFAULT_VERTICES, DEFAULT_INDICES)

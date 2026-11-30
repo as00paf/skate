@@ -2,6 +2,7 @@ package com.pafoid.skate.game
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.utils.AssetsPacker
+import com.pafoid.skate.engine.assets.pack.FileChannelPackSource
 import java.io.File
 
 /**
@@ -18,8 +19,14 @@ object GameBin {
     /** System property that overrides the pack location: `-Dskate.bin=<path>`. */
     const val PATH_PROPERTY = "skate.bin"
 
-    /** A located pack: where it was found (its folder also holds `game.settings.json`) and its bytes. */
-    class Pack(val file: File, val bytes: ByteArray)
+    /**
+     * A located pack: where it was found (its folder also holds `game.settings.json`) and a [source] that reads only
+     * the ranges asked for (AST-40). [bytes] reads the whole file, for tools and tests that want it all.
+     */
+    class Pack(val file: File, val source: FileChannelPackSource) : java.io.Closeable {
+        val bytes: ByteArray by lazy { file.readBytes() }
+        override fun close() = source.close()
+    }
 
     /** Where the pack is looked for, in order, without duplicates. */
     fun candidates(
@@ -46,7 +53,7 @@ object GameBin {
             )
             return null
         }
-        return runCatching { Pack(file, file.readBytes()) }
+        return runCatching { Pack(file, FileChannelPackSource(file)) }
             .onFailure { logger.logError("Could not read game data ${file.path}", it, source = "game") }
             .getOrNull()
     }

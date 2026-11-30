@@ -36,7 +36,7 @@ class GameViewWindow(
     private val stringManager = engine.stringManager
     private val sceneManager = engine.sceneManager
 
-    private val viewportOverlays = ViewportOverlays(TrickUIWindow(engine.eventSystem), editor.settingsManager)
+    private val viewportOverlays = ViewportOverlays(TrickUIWindow(engine.eventSystem), editor.settingsManager, engine.stringManager)
 
     private val viewportRenderer = ViewportRenderer(engine) { ScreenshotFolder.resolve(projectDir()) }
     private val uiRectGizmo = UiRectGizmo(
@@ -111,7 +111,11 @@ class GameViewWindow(
         }
 
         uiRectGizmo.render(sceneManager.currentScene)
-        viewportOverlays.render(windowPos, windowSize, sceneManager.currentScene)
+        viewportOverlays.render(
+            windowPos, windowSize,
+            floatArrayOf(viewportRenderer.imageScreenPosX, viewportRenderer.imageScreenPosY, viewportRenderer.imageSizeX, viewportRenderer.imageSizeY),
+            sceneManager.currentScene,
+        )
 
         if (editor.settingsManager.editorSettings.showGamepadOverlay) {
             gamepadOverlay.imgui(

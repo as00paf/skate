@@ -1,6 +1,6 @@
 id: TLG-31
 title: Feature Showcase music: remove the 5-10 s loop region (loops before the end)
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: 

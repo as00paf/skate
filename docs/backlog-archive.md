@@ -188,6 +188,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): select a material in the Project window to edit it (a `FileInspector`).
   - Done when: A material file can be edited and saved from the inspector; test.
   - Round 46c dispatched 2026-11-29.
+- [x] **REN-57** `P2` Selection highlight: outline only, do not paint the whole object
+  - Do: (human 2026-11-29): the selection overlay hides too much of the selected object. Draw an outline instead of a full fill.
+  - Done when: Selected objects show an outline with the surface visible; colour and thickness configurable in editor settings; test.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -358,6 +361,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-46** `P2` Model import settings
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): scale, up axis, collision, material extraction, like EDT-66 for `.blend`.
   - Done when: Settings save and apply on reimport; tests.
+- [x] **AST-40** `P2` Random-access pack reads for streamed terrain (REN-37 task 19)
+  - Do: (NEEDS from REN-37): read pack entries through a `FileChannel` (uncompressed region entries) so streamed chunks don't load all of `game.bin`; confirm `TerrainAssets.chunk` is safe from worker threads (streamed chunks call it from the common pool).
+  - Done when: An exported streamed terrain loads chunks without reading the whole pack; thread-safety test.
+  - Deps: AST-38 (needs the REN-37 checkpoint, round 38)
+- [x] **AST-54** `P1` Support WebP textures (asset store thumbnails fail to decode)
+  - Do: (human 2026-11-29): opening the asset store logs 'Failed to load texture ...assetstore-cache/thumbs/<hash>.webp: Could not decode texture'. Add WebP decoding (loader or decode-on-cache) for textures and thumbnails.
+  - Done when: Asset store thumbnails in WebP show; WebP can be imported as a texture; test with a small .webp fixture.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -584,6 +594,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: Colliders of the selection draw and resize with undo; tests.
   - Round 47c dispatched 2026-11-29.
   - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
+- [x] **PHY-37** `P2` MeshCollider, CustomCollider and CompoundHull inspector
+  - Do: (QA-20 gap, docs/design/QA-20.md) `MeshCollider3D` (baked vertices/indices, `meshRef` asset picker, offset), `CustomCollider3D.hullPoints`, `CompoundHullCollider3D.hulls`: show baked counts read-only plus a mesh-source picker and rebake.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -706,6 +719,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Round 47b (own PR) = GPL-40g dispatched 2026-11-29 to skate-animation; GPL and EDT review.
   - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
   - Deps: GPL-38
+- [x] **ANI-36** `P2` IkSetup chains editor
+  - Do: (QA-20 gap, docs/design/QA-20.md) `IkSetup.chains` (`IkChainDef`: bones, pole, weights) has no list editor or bone pickers.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Deps: ECS-29
+- [x] **ANI-40** `P2` Place an IkSetup example in the Feature Showcase scene (ANI-36)
+  - Do: (human 2026-11-29): the ANI-36 chains editor cannot be found by the tester. Add an object with an IkSetup (with at least two chains) to the Feature Showcase scene, named so it is obvious, plus a showcase label naming it (rule 12).
+  - Done when: Opening the Feature Showcase scene, the IkSetup object is present and its chains show in the inspector; test.
+- [x] **ANI-41** `P1` Improve feet inverse kinematics for skateboarding
+  - Do: (human 2026-11-29): improve feet IK for skateboarding (foot placement on deck, pushing, tricks). Coordinate with GPL on the board/foot targets.
+  - Done when: Feet stay on the deck through ollie, push and landing in the showcase skate scene; tests.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -769,6 +792,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: Apply in the sound import settings can be undone and redone from Command History; test through the inspector.
   - Round 47a dispatched 2026-11-29.
   - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
+- [x] **AUD-17** `P1` Looping audio restarts before the clip ends
+  - Do: (human 2026-11-29): in the Feature Showcase, audio with loop enabled restarts before the clip finishes. Reproduce (likely loop point/buffer length or streaming restart), fix, and check streamed and non-streamed sources.
+  - Done when: A looping source plays to its full end before restarting, streamed and not; regression test.
 
 ## Input — `INP` (`skate-input`)
 
@@ -821,6 +847,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): remove it from Add Component and show it read-only (live values) while playing (EDT-106 Q2).
   - Done when: It is not addable and shows live values in Play; test.
   - Decision (human, 2026-11-18): code-only components are hidden from Add Component and shown read-only with live values (also ECS-24).
+- [x] **INP-15** `P3` InputContext component
+  - Do: (INP-11 Q4, human 2026-11-18): an `InputContext` component that pushes its context while its object is enabled, for games without scripts.
+  - Done when: Enabling/disabling the object pushes/pops its context; tests.
+  - Deps: INP-11
+- [x] **INP-20** `P1` Skate template: keyboard OR gamepad, one at a time
+  - Do: (human 2026-11-29): the skate template must not support gamepad and keyboard simultaneously; pick one scheme at a time (switch on last-used device or setting) and update the template's bindings.
+  - Done when: Only the active scheme drives the player; switching works and is shown in the UI; test.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -1020,6 +1053,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: Maps are created and wired from the editor; tests.
   - Round 47a dispatched 2026-11-29.
   - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
+- [x] **GUI-22** `P3` Font asset preview and settings
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): preview, size and atlas settings.
+  - Done when: Fonts preview and their settings save; test.
+- [x] **GUI-25** `P2` Bundle Victor Mono as an engine default font asset
+  - Do: (human 2026-11-29): add Victor Mono (OFL licence, bundle the licence text and attribution) as an engine default font asset available in every project, so font preview/settings (GUI-22) can be tested.
+  - Done when: Victor Mono is listed among default font assets in a new project, loads in the Font asset preview, and is placed in the Feature Showcase scene (a text sample using it); licence file shipped; test.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -1063,6 +1102,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-20 gap, docs/design/QA-20.md) `ScriptComponent.properties` is not shown: list script-exposed properties and edit them by type; `path` needs a tooltip.
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
   - Deps: ECS-29
+- [x] **SCR-09** `P3` Open `.glsl` files in the Script Editor
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor).
+  - Done when: Shaders open in the built-in Script Editor; test.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -1472,6 +1514,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: game components (e.g. SkateStateComponent) can be added from the Add Component menu with undo; test.
   - Round 47a dispatched 2026-11-29.
   - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
+- [x] **EDT-103** `P2` Editor FPS counter over the Game Viewport, gray with a white outline
+  - Do: (human, Discord 2026-11-17): move the editor FPS counter so it sits over the Game Viewport (it is too far left), draw it gray instead of green, with a white outline if possible.
+  - Done when: The counter is inside the viewport rect at every layout, gray with an outline; test for its placement.
+- [x] **EDT-126** `P2` FPS counter too large and hard to read (EDT-103 follow-up)
+  - Do: (human 2026-11-29): the FPS counter drawn over the Game Viewport is too big and hard to read. Use a smaller font size and a readable contrast (gray fill, outline thick enough for any background).
+  - Done when: Counter is clearly smaller and legible over bright and dark scenes at every layout; placement test still passes.
+- [x] **EDT-130** `P0` Crash opening a project from the project wizard window
+  - Do: (human 2026-11-29): opening a project from the project wizard window crashes the editor. Reproduce, fix the root cause, log it clearly.
+  - Done when: Opening an existing project from the wizard loads it without crashing; regression test.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1551,6 +1602,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: a new Feature Showcase project's music .meta holds those settings; the AST-52 test doc uses it; test.
   - Round 46a dispatched 2026-11-29.
   - Deps: AST-52
+- [x] **TLG-27** `P2` Skate project template: everything skateboarding
+  - Do: (human 2026-11-29): update the skate template so it contains all skateboarding features that now exist.
+  - Done when: New skate project includes all skating features, builds and plays; template test.
 
 ## Quality — `QA` (`skate-qa`)
 

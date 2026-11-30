@@ -16,7 +16,9 @@ import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.FrameLimiter
 import org.lwjgl.glfw.GLFW
+import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackBuilder
+import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.render.rhi.Filter
@@ -31,7 +33,7 @@ private val frameLimiter = FrameLimiter()
 fun main(args: Array<String>) {
     SkateGameplay.register()
     val pack = GameBin.read(engine.logger) ?: return
-    val binFile = pack.bytes
+    val binFile = pack.source
     val (header, headerSize) = readFileHeader(binFile)
     if (header == null || headerSize <= 0) return
 
@@ -149,10 +151,13 @@ fun testDraw(width: Int, height: Int) {// TODO : is working but needs to move
 
 private var presentRect = IntRect(0, 0, 0, 0)
 
-fun readFileHeader(binFile: ByteArray): Pair<Atlas?, Int> {
-    val headerSizeData = ByteBuffer.wrap(binFile.copyOfRange(0, Int.SIZE_BYTES))
+fun readFileHeader(binFile: ByteArray): Pair<Atlas?, Int> = readFileHeader(ByteArrayPackSource(binFile))
+
+/** Reads the atlas header (its size, then the atlas) from [binFile]; the entries after it are not read (AST-40). */
+fun readFileHeader(binFile: PackSource): Pair<Atlas?, Int> {
+    val headerSizeData = ByteBuffer.wrap(binFile.read(0, Int.SIZE_BYTES))
     val headerSize = headerSizeData.int + Int.SIZE_BYTES
-    val rawData = binFile.copyOfRange(Int.SIZE_BYTES, headerSize)
+    val rawData = binFile.read(Int.SIZE_BYTES.toLong(), headerSize - Int.SIZE_BYTES)
     val data = rawData.toString(Charsets.UTF_8)
     try {
         val parsedData = engine.serializer.decode<Atlas?>(data)
@@ -163,13 +168,16 @@ fun readFileHeader(binFile: ByteArray): Pair<Atlas?, Int> {
     return null to 0
 }
 
-fun loadProjectAndIcon(binFile: ByteArray, atlas: Atlas, offset: Int): Pair<Project?, ByteArray?> {
+fun loadProjectAndIcon(binFile: ByteArray, atlas: Atlas, offset: Int): Pair<Project?, ByteArray?> =
+    loadProjectAndIcon(ByteArrayPackSource(binFile), atlas, offset)
+
+fun loadProjectAndIcon(binFile: PackSource, atlas: Atlas, offset: Int): Pair<Project?, ByteArray?> {
     var currentOffset = offset
     var project: Project? = null
     atlas.keys.forEach { key ->
         atlas[key]?.forEach { info ->
             if (key in FileType.PROJECT_FILE.extensions) {
-                val data = PackBuilder.extract(binFile, info.position + offset, info.size, info.compressed)
+                val data = PackBuilder.unpack(binFile.read(info.position.toLong() + offset, info.size), info.compressed)
                     .toString(Charsets.UTF_8)
                 try {
                     project = engine.serializer.decodeFile<Project?>(FileKind.PROJECT, data)
@@ -187,7 +195,7 @@ fun loadProjectAndIcon(binFile: ByteArray, atlas: Atlas, offset: Int): Pair<Proj
             it.path == iconPath
         }
         info?.let {
-            PackBuilder.extract(binFile, info.position + offset, info.size, info.compressed)
+            PackBuilder.unpack(binFile.read(info.position.toLong() + offset, info.size), info.compressed)
         }
     }
 
