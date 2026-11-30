@@ -1,6 +1,6 @@
 id: PHY-37
 title: MeshCollider, CustomCollider and CompoundHull inspector
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 

@@ -5,7 +5,7 @@ description: Merge finished agents/<domain> worktree branches into an integratio
 
 # Integrate a round
 
-Used by `skate-lead` after domain agents report `DONE`. Push the integration branch and open its PR when the round is ready for human testing (human, 2026-11-28); merge to `master` only when the human says so. Never force-push, never rewrite `master`.
+Run by `skate-integrator` (dispatched by `skate-lead`) after domain agents report `DONE`; the lead runs it only when the integrator is not running, and keeps steps 3 (backlog) and the decision to merge. Push the integration branch and open its PR when the round is ready for human testing (human, 2026-11-28); merge to `master` only when the human says so. Never force-push, never rewrite `master`.
 
 ## Preconditions
 
