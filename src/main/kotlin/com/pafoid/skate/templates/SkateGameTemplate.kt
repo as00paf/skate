@@ -9,17 +9,29 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.GridLines
+import com.pafoid.skate.engine.ecs.components.InteractableComponent
+import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.game.items.SkateItems
+import com.pafoid.skate.game.prefabs.PrefabType
+import org.joml.Vector3f
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
 
 /**
  * The "Skate Game" template (EDT-59, preselected in the wizard): the skate `MainScene` every new project used to get
  * from `PrefabsGenerator.spawnDefaults` (GPL-23 park, skater, board, cameras, HUD), without the Feature
- * Showcase, which is its own template now.
+ * Showcase, which is its own template now. TLG-27: on top of that park it adds what the skate game has gained since: a
+ * respawn point, loose props (crate, barrel, bench) to ride past and push, and the skate set's hat and glasses as
+ * pickups. The skater prefab itself already carries the full skate kit (tricks, combos, foot IK, inventory,
+ * equipment).
  */
 object SkateGameTemplate : ProjectTemplate {
     const val ID = "skate-game"
     const val SCENE_NAME = "MainScene"
+    private const val PICKUP_PROMPT = "prompt.pickup"
 
     override val id = ID
     override val category = TemplateCategory.GAME
@@ -35,6 +47,26 @@ object SkateGameTemplate : ProjectTemplate {
             .addComponent(DayNightCycleComponent())
         SceneSun.addDefaults(scene) // the "Sun" entity, driven by the day/night cycle (REN-26)
         prefabs.spawnDefaultsSync().forEach { scene.addChild(it) }
+        extras(prefabs).forEach { scene.addChild(it) }
         return listOf(scene)
+    }
+
+    /** Respawn point, props and item pickups placed on the plaza around the spawn, clear of the park's obstacles. */
+    internal fun extras(prefabs: PrefabsGenerator): List<GameObject> {
+        fun at(type: PrefabType, x: Float, z: Float) = prefabs.spawn(type, Vector3f(x, 0f, z), null)
+        fun pickup(name: String, itemId: String, x: Float, z: Float) = at(PrefabType.CRATE, x, z).also {
+            it.name = name
+            it.getComponent<Transform>()?.scale?.set(0.4f)
+            it.addComponent(PickupComponent(itemId = itemId))
+            it.addComponent(InteractableComponent(actionId = "pickup", promptKey = PICKUP_PROMPT))
+        }
+        return listOf(
+            at(PrefabType.SPAWN_POINT, 0f, 0f),
+            at(PrefabType.BENCH, -5f, -2f).also { it.name = "Bench" },
+            at(PrefabType.CRATE, 6f, -1f).also { it.name = "Crate" },
+            at(PrefabType.BARREL, 7.2f, -1.5f).also { it.name = "Barrel" },
+            pickup("Pickup_Hat", SkateItems.HAT, -2f, 2f),
+            pickup("Pickup_Glasses", SkateItems.GLASSES, 2f, 2f),
+        )
     }
 }
