@@ -35,15 +35,10 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
-import com.pafoid.skate.engine.ecs.components.IkChainDef
-import com.pafoid.skate.engine.ecs.components.IkChainKind
-import com.pafoid.skate.engine.ecs.components.IkSetup
-import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.InputContextComponent
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.ReverbZone
@@ -86,7 +81,6 @@ import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
@@ -231,9 +225,6 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         const val REVERB_ZONE = "[Audio] Reverb zone"
         const val INPUT_CONTEXT = "[Input] Context"
         const val ATTACHED = "[Animation] Head attachment"
-        const val IK_CHARACTER = "[Animation] IK character"
-        const val IK_LOOK_TARGET = "[Animation] IK look target"
-        const val IK_REACH_TARGET = "[Animation] IK reach target"
 
         /**
          * PHY-43: a walking character with a scene `RagdollComponent`. Its bones are built from the skeleton when Play
@@ -842,18 +833,6 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             addChild(mesh(ATTACHED, EngineDefaults.Models.SPHERE, Vector3f(), Vector3f(0.05f), Material(baseColor = Vector4f(0.9f, 0.2f, 0.2f, 1f)))
                 .addComponent(BoneAttachment("HEAD", offset = Vector3f(0f, 0.2f, 0f))))
         })
-        // ANI-28: the idle character's head turns toward one target and its right hand reaches for another; move the
-        // spheres (IkTarget) with the gizmo.
-        add(prefabs.spawnAnimatedCharacter(IK_CHARACTER, at("animation", -1.5f, 0f, 2.5f), EngineDefaults.Animations.IDLE_0)
-            .addComponent(IkSetup(mutableListOf(
-                IkChainDef("look", IkChainKind.LOOK, slots = listOf(HumanoidBone.HEAD), target = IK_LOOK_TARGET),
-                IkChainDef("reach", IkChainKind.LIMB,
-                    slots = listOf(HumanoidBone.RIGHT_UPPER_ARM, HumanoidBone.RIGHT_LOWER_ARM, HumanoidBone.RIGHT_HAND), target = IK_REACH_TARGET),
-            ))))
-        add(mesh(IK_LOOK_TARGET, EngineDefaults.Models.SPHERE, at("animation", 0.6f, 1.7f, 3.2f), Vector3f(0.08f),
-            Material(emissiveFactor = Vector3f(1f, 0.45f, 0.1f)), castShadow = false).addComponent(IkTarget("look")))
-        add(mesh(IK_REACH_TARGET, EngineDefaults.Models.SPHERE, at("animation", -2.3f, 1.3f, 3.1f), Vector3f(0.08f),
-            Material(emissiveFactor = Vector3f(0.2f, 0.8f, 1f)), castShadow = false).addComponent(IkTarget("reach")))
         // EDT-16: the walking clip drives the legs; the skater controller (default state: idle) only the upper body.
         add(prefabs.spawnAnimatedCharacter(
             "[Animation] Upper-body mask", at("animation", 1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, Skater.DEFAULT_ANIMATIONS,
