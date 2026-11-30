@@ -43,7 +43,7 @@ internal object BakedColliders {
 private fun Engine.count(key: String, id: String, labelKey: String, vararg args: Any) {
     val strings = stringManager
     inspectorRow(strings, id, labelKey) {
-        ImGui.textDisabled(strings.getString(key, *args))
+        wrappedHint(strings.getString(key, *args))
     }
 }
 
