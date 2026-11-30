@@ -296,10 +296,10 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         }
 
         /**
-         * TLG-26 (AST-52): import settings of the project's copy of the emitter's music: always streamed, and once
-         * played from 0 to 10 s it repeats 5-10 s, in the editor and in an exported game.
+         * TLG-26 (AST-52): import settings of the project's copy of the emitter's music: always streamed, and no loop
+         * region, so the song plays to its end before the emitter loops it (TLG-31), in the editor and in an exported game.
          */
-        val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS, loopStart = 5f, loopEnd = 10f)
+        val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS)
 
         /** Writes [MUSIC_IMPORT] into [music]'s `.meta`, keeping its GUID and engine-copy keys. */
         fun writeMusicSettings(music: File) {
