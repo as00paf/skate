@@ -4,10 +4,6 @@
 
 CameraFocusComponent.targets  # GPL-41
 CameraFocusComponent.sharpness  # GPL-41
-CompoundHullCollider3D.hulls  # PHY-37
-CompoundHullCollider3D.offset  # PHY-37
-CustomCollider3D.hullPoints  # PHY-37
-CustomCollider3D.offset  # PHY-37
 EquipmentComponent.equipped  # GPL-42
 FreeFlyCameraComponent.speed  # GPL-41
 FreeFlyCameraComponent.fastMultiplier  # GPL-41
@@ -15,10 +11,6 @@ FreeFlyCameraComponent.lookSensitivity  # GPL-41
 HealthComponent.resistances  # GPL-42
 InventoryComponent.slots  # GPL-42
 JointComponent.connectedBodyGuid  # PHY-39
-MeshCollider3D.vertices  # PHY-37
-MeshCollider3D.indices  # PHY-37
-MeshCollider3D.offset  # PHY-37
-MeshCollider3D.meshRef  # PHY-37
 TerrainComponent.recipe  # REN-51
 TerrainComponent.stamps  # REN-51
 TerrainComponent.layers  # REN-51
