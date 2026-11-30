@@ -31,6 +31,7 @@ class ProjectPostProcessWiringTest {
         every { it.sceneManager } returns sceneManager
         every { it.serializer } returns serializer
         every { it.prefabsGenerator.spawnDefaultsSync() } answers { listOf(GameObject("Player")) }
+        every { it.prefabsGenerator.spawn(any(), any(), any()) } answers { GameObject("Prop") }
     }
     private val config = PostProcessConfig()
     private val projects = ProjectManager(engine, config)

@@ -46,8 +46,9 @@ object SkateGameTemplate : ProjectTemplate {
             .addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI)))
             .addComponent(DayNightCycleComponent())
         SceneSun.addDefaults(scene) // the "Sun" entity, driven by the day/night cycle (REN-26)
-        prefabs.spawnDefaultsSync().forEach { scene.addChild(it) }
-        extras(prefabs).forEach { scene.addChild(it) }
+        val park = prefabs.spawnDefaultsSync()
+        park.forEach { scene.addChild(it) }
+        if (park.isNotEmpty()) extras(prefabs).forEach { scene.addChild(it) }
         return listOf(scene)
     }
 
