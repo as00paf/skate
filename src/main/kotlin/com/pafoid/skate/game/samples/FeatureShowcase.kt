@@ -28,6 +28,11 @@ import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.IkChainDef
+import com.pafoid.skate.engine.ecs.components.IkChainKind
+import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.IkTarget
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
@@ -199,6 +204,10 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         private const val CYLINDER_MODEL_HEIGHT = 2.85f
         private const val SPHERE_MODEL_RADIUS = 0.7f
 
+        const val IK_CHARACTER = "[Animation] IK Setup (select me: IkSetup chains)"
+        const val IK_TARGET_LEFT = "[Animation] IK target left foot"
+        const val IK_TARGET_RIGHT = "[Animation] IK target right foot"
+        const val IK_TARGET_LOOK = "[Animation] IK target look"
         fun crateName(suffix: String) = "[Nature] Crate$suffix"
 
         /** PHY-38: a breakable crate whose inspector shows every DestructibleComponent field. */
@@ -802,6 +811,22 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         add(prefabs.spawnAnimatedCharacter(
             BLEND_CHARACTER, at("animation", -1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, listOf(EngineDefaults.Animations.RUNNING),
         ).apply { getComponent<Animator>()?.controllerPath = assets + "Animations/" + BLEND_CONTROLLER })
+        ikExample()
+    }
+
+    // ANI-40: an IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.
+    private fun ikExample() {
+        val base = at("animation", 0f, 0f, 2.5f)
+        add(prefabs.spawnAnimatedCharacter(IK_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
+            addComponent(IkSetup(mutableListOf(
+                IkChainDef("Left foot", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = IK_TARGET_LEFT),
+                IkChainDef("Right foot", IkChainKind.LIMB, listOf(HumanoidBone.RIGHT_UPPER_LEG, HumanoidBone.RIGHT_LOWER_LEG, HumanoidBone.RIGHT_FOOT), target = IK_TARGET_RIGHT),
+                IkChainDef("Look", IkChainKind.LOOK, listOf(HumanoidBone.HEAD), target = IK_TARGET_LOOK),
+            )))
+        })
+        add(node(IK_TARGET_LEFT, Vector3f(base).add(-0.2f, 0.15f, 0.3f)).addComponent(IkTarget("Left foot")))
+        add(node(IK_TARGET_RIGHT, Vector3f(base).add(0.2f, 0.05f, 0.1f)).addComponent(IkTarget("Right foot")))
+        add(node(IK_TARGET_LOOK, Vector3f(base).add(1f, 1.6f, 1f)).addComponent(IkTarget("Look")))
     }
 
     private fun fog() {
