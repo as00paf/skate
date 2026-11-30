@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test
 class AddUiComponentCommandTest {
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
 
-    private fun add(go: GameObject, type: ComponentType) = AddComponentCommand(go, type, logger).also { it.execute() }
+    private fun add(go: GameObject, type: ComponentType) = AddComponentCommand(go, { type.instantiate()!! }, logger).also { it.execute() }
 
     @Test
     fun AddButtonToPlainObject_AddsRectAndCanvas_UndoRemovesAll() {

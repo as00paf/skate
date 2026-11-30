@@ -22,7 +22,7 @@ class AddTerrainComponentCommandTest {
     fun AddComponent_TerrainIsAddedToGameObject_UndoRemovesIt() {
         val go = GameObject("Ground").apply { addComponent(Transform()) }
 
-        val cmd = AddComponentCommand(go, ComponentType.TERRAIN, logger).also { it.execute() }
+        val cmd = AddComponentCommand(go, { ComponentType.TERRAIN.instantiate()!! }, logger).also { it.execute() }
 
         val terrain = go.getComponent<TerrainComponent>()
         assertNotNull(terrain)

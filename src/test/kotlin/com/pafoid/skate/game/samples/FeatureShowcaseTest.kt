@@ -193,7 +193,9 @@ class FeatureShowcaseTest {
 
     @Test
     fun `prefab library pieces come from the prefab catalog`() {
-        val pieces = scene.children.filter { it.name.startsWith("[Prefabs] ") && it.name != "[Prefabs] Area" }
+        val pieces = scene.children.filter {
+            it.name.startsWith("[Prefabs] ") && it.name != "[Prefabs] Area" && it.name != FeatureShowcase.PREFAB_INSTANCE
+        }
         assertEquals(FeatureShowcase.PREFAB_PIECES.size, pieces.size)
         assertTrue(pieces.all { it.getComponent<RigidBody3D>() != null })
     }

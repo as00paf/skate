@@ -17,7 +17,7 @@
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first; silent otherwise |
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
 
-Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`.
+Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks).
 
 ## Requirements
 
@@ -108,3 +108,14 @@ tools/herdr/graph.sh status   # age of the graph and which worktrees are linked
 - Every agent definition has a `## Code navigation: graphify` section (`sync-agents.sh` refuses one without it), so the rule reaches Copilot, Claude Code, OpenCode, Kiro and agy alike: `graphify explain "Symbol"`, `graphify affected "Symbol"`, `graphify path "A" "B"`, `graphify query "..." --seed Symbol`, then read only the lines named. Only the lead rebuilds the graph.
 - Claude Code also gets graphify's PreToolUse nudge hooks in `.claude/settings.json` (`graphify hook-guard`; they never block a tool call).
 - Do not run `graphify <platform> install`: its generated rules tell every agent to run `graphify update .` after each edit, which would make 15 agents rebuild one shared graph at the same time.
+
+## Copilot status detection
+
+herdr only classifies Copilot CLI as working when its footer shows "esc to cancel"; Copilot CLI 1.0.117 shows "ctrl+c interrupt", so agents read as `idle` mid-task and `agent wait` returns early. Install the local override (it wins over the remote manifest and does not affect other agents), then reload:
+
+```bash
+mkdir -p ~/.config/herdr/agent-detection && cp tools/herdr/agent-detection/copilot.toml ~/.config/herdr/agent-detection/
+herdr server reload-agent-manifests
+```
+
+Check with `herdr agent get <agent>` while it works: `working`, then `done`.

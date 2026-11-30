@@ -54,16 +54,50 @@ object IkPass {
         val parents = parentsOf(skeleton)
         var solved = 0
 
+        // Relative targets follow the animated end bone: read it before any bone moves.
+        for (c in rig.twoBone) {
+            if (!c.relative || c.weight <= 0f) continue
+            val end = skeleton.getBoneByName(c.endBone)?.index ?: continue
+            IkSolvers.globalOf(parents, locals, end).getTranslation(c.sourceEnd)
+        }
+
+        for (c in rig.boneOffsets) {
+            if (c.weight <= 0f) continue
+            val bone = skeleton.getBoneByName(c.bone)?.index ?: continue
+            val offset = toModelDirection(c.offset, c.space, worldToModel).mul(c.weight)
+            // A local translation is in the parent's space.
+            val parent = parents[bone]
+            if (parent >= 0) IkSolvers.globalOf(parents, locals, parent).invert().transformDirection(offset)
+            val local = locals[bone]
+            local.setTranslation(local.m30() + offset.x, local.m31() + offset.y, local.m32() + offset.z)
+            solved++
+        }
+
         for (c in rig.twoBone) {
             if (c.weight <= 0f) continue
             val root = skeleton.getBoneByName(c.rootBone)?.index ?: continue
             val mid = skeleton.getBoneByName(c.midBone)?.index ?: continue
             val end = skeleton.getBoneByName(c.endBone)?.index ?: continue
             if (parents[mid] != root || parents[end] != mid) continue
-            val target = toModel(c.target, c.space, worldToModel)
+            val target = if (c.relative) Vector3f(c.sourceEnd).add(toModelDirection(c.target, c.space, worldToModel))
+            else toModel(c.target, c.space, worldToModel)
             val pole = c.pole?.let { toModel(it, c.space, worldToModel) }
             val rotation = c.endRotation?.let { toModel(it, c.space, worldToModel) }
             if (IkSolvers.solveTwoBone(parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight)) solved++
+            c.endNormal?.let { n ->
+                val up = toModelDirection(WORLD_UP, c.space, worldToModel)
+                val normal = toModelDirection(n, c.space, worldToModel)
+                val maxRoll = Math.toRadians(c.maxRollDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+                IkSolvers.solveFootRoll(parents, locals, end, up, normal, c.weight * c.endNormalWeight, maxRoll)
+            }
+        }
+
+        for (c in rig.chains) {
+            if (c.weight <= 0f) continue
+            val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: return@map -1 }
+            if (bones.size < 2 || -1 in bones || bones.zipWithNext().any { (a, b) -> parents[b] != a }) continue
+            val maxBend = Math.toRadians(c.maxBendDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+            if (IkSolvers.solveChain(parents, locals, bones.toIntArray(), toModel(c.target, c.space, worldToModel), c.weight, maxBend, c.falloff, c.iterations)) solved++
         }
 
         for (c in rig.lookAt) {
@@ -73,11 +107,25 @@ object IkPass {
             val maxAngle = Math.toRadians(c.maxAngleDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
             if (IkSolvers.solveLookAt(parents, locals, bone, c.axis, target, c.weight, maxAngle)) solved++
         }
+
+        for (c in rig.lookSpreads) {
+            if (c.weight <= 0f) continue
+            val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: -1 }
+            if (bones.isEmpty() || -1 in bones) continue
+            val maxAngle = Math.toRadians(c.maxAngleDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+            val target = toModel(c.target, c.space, worldToModel)
+            if (IkSolvers.solveLookSpread(parents, locals, bones.toIntArray(), c.shares.toFloatArray(), c.axis, target, c.weight, maxAngle)) solved++
+        }
         return solved
     }
 
+    private val WORLD_UP = Vector3f(0f, 1f, 0f)
+
     private fun toModel(p: Vector3f, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
         if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformPosition(Vector3f(p)) else Vector3f(p)
+
+    private fun toModelDirection(d: Vector3f, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
+        if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformDirection(Vector3f(d)) else Vector3f(d)
 
     private fun toModel(q: Quaternionf, space: IkSpace, worldToModel: Matrix4f?): Quaternionf =
         if (space == IkSpace.WORLD && worldToModel != null) {

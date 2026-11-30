@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.gizmos.ColliderGizmo
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.gizmos.EditorVisuals
 import com.pafoid.skate.editor.gizmos.GizmoMath
@@ -57,6 +58,9 @@ class GizmoSystem(
     private val selectionGizmo by lazy { SelectionGizmo(undoRedoManager, engine) }
     val sceneVisuals by lazy { SceneVisualsGizmo(debugRenderer) }
 
+    /** Wireframes and size/offset handles of the selection's colliders (PHY-31); a handle drag wins over the tools. */
+    val colliderGizmo by lazy { ColliderGizmo(engine.inputProvider, undoRedoManager, debugRenderer) }
+
     /** Editor camera axes for this frame, taken from its transform (EDT-44: `camera.view` is one frame behind). */
     private var viewBasis = EditorVisuals.viewBasis(editorCamera.transform.rotation)
 
@@ -83,6 +87,7 @@ class GizmoSystem(
 
         if (scene.isRunning) {
             terrainTool.endStroke()
+            colliderGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation) // ends a drag
             return
         }
 
@@ -137,6 +142,15 @@ class GizmoSystem(
             return
         }
         terrainTool.endStroke()
+
+        if (colliderGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation)) {
+            selectionGizmo.inUse = false
+            translateGizmo.inUse = false
+            rotationGizmo.inUse = false
+            scaleGizmo.inUse = false
+            measureGizmo.inUse = false
+            return
+        }
 
         // Update only the active gizmo
         when (usingGizmo) {

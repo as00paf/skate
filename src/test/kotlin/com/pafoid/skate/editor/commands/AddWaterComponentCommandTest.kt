@@ -21,7 +21,7 @@ class AddWaterComponentCommandTest {
     fun AddComponent_WaterIsListedAndAddedToGameObject_UndoRemovesIt() {
         val go = GameObject("Pool").apply { addComponent(Transform()) }
 
-        val cmd = AddComponentCommand(go, ComponentType.WATER, logger).also { it.execute() }
+        val cmd = AddComponentCommand(go, { ComponentType.WATER.instantiate()!! }, logger).also { it.execute() }
 
         assertNotNull(go.getComponent<WaterComponent>())
         cmd.undo()

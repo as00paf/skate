@@ -44,7 +44,11 @@ object IkDebugDraw {
             val a = bonePos(root)
             val b = bonePos(mid)
             val e = bonePos(end)
-            val t = targetPos(c.target, c.space)
+            val t = if (c.relative) {
+                // The offset was added to the animated end bone (model space) in the solve.
+                if (c.space == IkSpace.WORLD) toWorld.transformPosition(Vector3f(c.sourceEnd)).add(c.target)
+                else toWorld.transformPosition(Vector3f(c.sourceEnd).add(c.target))
+            } else targetPos(c.target, c.space)
             sink.line(a, b, CHAIN)
             sink.line(b, e, CHAIN)
             cross(t, TARGET, sink)

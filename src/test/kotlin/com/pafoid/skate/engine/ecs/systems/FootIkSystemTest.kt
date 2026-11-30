@@ -1,0 +1,247 @@
+package com.pafoid.skate.engine.ecs.systems
+
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.ik.IkDebugSink
+import com.pafoid.skate.engine.animation.ik.IkPass
+import com.pafoid.skate.engine.animation.ik.IkSolvers
+import com.pafoid.skate.engine.animation.procedural.TestHumanoid
+import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.gameplay.ground.GroundInfo
+import com.pafoid.skate.engine.gameplay.ground.GroundQueries
+import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.physics3d.PhysicsHit
+import com.pafoid.skate.engine.removeComponent
+import org.joml.Quaternionf
+import org.joml.Vector3f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * GPL-40g (ANI-34) outcome: through the systems the game runs (foot IK after the animation, the solve in the next
+ * animation update), the feet stay on uneven ground, the pose is untouched on flat ground, IK can be turned off and
+ * retuned live, and while the character moves fast the targets hold still and IK fades out.
+ */
+class FootIkSystemTest {
+    private val dt = 1f / 60f
+
+    /** Ground height by side: x > 0 is under the left foot of the test humanoid. */
+    private var leftGround = 0f
+    private var rightGround = 0f
+    private var groundNormal = Vector3f(0f, 1f, 0f)
+    private val queries = object : GroundQueries {
+        override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): PhysicsHit {
+            val y = if (from.x > 0f) leftGround else rightGround
+            return PhysicsHit(null, Vector3f(from.x, y, from.z), Vector3f(groundNormal), (from.y - y) / (from.y - to.y))
+        }
+        override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): PhysicsHit? = null
+    }
+
+    private val scene = Scene("Feet").apply { isRunning = true }
+    private val footIk = FootIkComponent(rampSeconds = 0f, smoothing = 0f)
+    private val character = GameObject("Walker")
+        .addComponent(Transform())
+        .addComponent(SkeletonComponent(SkeletonPose(TestHumanoid.skeleton())))
+        .addComponent(Animator())
+        .addComponent(footIk)
+        .also(scene::addChild)
+    private val ikSystem = FootIkSystem(queries).also { it.init(scene) }
+    private val animation = AnimationSystem().also { it.init(scene) }
+
+    /** The animated pose (no IK) the clip would show, for comparison. */
+    private val animated: Map<String, Vector3f> = positions()
+
+    /** One game frame in the engine's order: the animation solves with last frame's targets, then foot IK probes. */
+    private fun frames(n: Int = 3) = repeat(n) { animation.update(dt); ikSystem.update(dt) }
+
+    private fun positions(): Map<String, Vector3f> {
+        val pose = character.getComponent<SkeletonComponent>()!!.pose
+        val parents = IkPass.parentsOf(pose.skeleton)
+        return listOf("Hips", "LeftFoot", "RightFoot").associateWith { name ->
+            val i = pose.skeleton.getBoneByName("mixamorig:$name")!!.index
+            IkSolvers.globalOf(parents, pose.localTransforms, i).getTranslation(Vector3f())
+        }
+    }
+
+    private fun assertNear(expected: Vector3f, actual: Vector3f, tolerance: Float, what: String) =
+        assertTrue(expected.distance(actual) <= tolerance, "$what: expected $expected, was $actual")
+
+    /** A body moving at a fixed velocity (mockk cannot stub this interface's Vector3f property). */
+    private class MovingHandle(speed: Float) : IRigidBodyHandle {
+        override val mass = 80f
+        override val linearDamping = 0f
+        override val angularDamping = 0f
+        override var friction = 0f
+        override var restitution = 0f
+        override var collisionLayer = 1
+        override var collisionMask = -1
+        override var isTrigger = false
+        override var isKinematic = false
+        override var linearVelocity = Vector3f(speed, 0f, 0f)
+        override var angularVelocity = Vector3f()
+        override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {}
+        override fun setDamping(linear: Float, angular: Float) {}
+        override fun setAngularFactor(factor: Vector3f) {}
+        override fun applyCentralForce(force: Vector3f) {}
+        override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) {}
+        override fun applyTorqueImpulse(torque: Vector3f) {}
+        override fun applyForce(force: Vector3f, relPos: Vector3f) {}
+        override fun getLocation(out: Vector3f): Vector3f = out.set(0f, 0f, 0f)
+        override fun setLocation(location: Vector3f) {}
+        override fun getRotation(out: Quaternionf): Quaternionf = out.identity()
+        override fun setRotation(rotation: Quaternionf) {}
+    }
+
+    private fun moving(speed: Float) {
+        val handle = MovingHandle(speed)
+        character.getComponent<RigidBody3D>()?.let { it.rawBody = handle } ?: character.addComponent(RigidBody3D(80f).also { it.rawBody = handle })
+    }
+
+    @Test
+    fun FlatGround_LeavesTheAnimatedPoseAlone() {
+        frames()
+        val now = positions()
+        for ((bone, p) in animated) assertNear(p, now.getValue(bone), 1e-4f, bone)
+        assertEquals(1f, footIk.appliedWeight)
+        assertTrue(footIk.legStates.all { it.valid && it.weight == 1f })
+    }
+
+    @Test
+    fun UnevenGround_FeetStayOnTheGround() {
+        leftGround = 0.1f   // a step under the left foot
+        rightGround = -0.08f // a dip under the right one
+        frames()
+        val now = positions()
+        val left = animated.getValue("LeftFoot")
+        val right = animated.getValue("RightFoot")
+        assertNear(Vector3f(left).add(0f, 0.1f, 0f), now.getValue("LeftFoot"), 0.01f, "left foot on the step")
+        assertNear(Vector3f(right).add(0f, -0.08f, 0f), now.getValue("RightFoot"), 0.01f, "right foot in the dip")
+        assertEquals(animated.getValue("Hips").y - 0.08f, now.getValue("Hips").y, 1e-3f, "the pelvis drops for the lower foot")
+        assertEquals(-0.08f, footIk.pelvisOffset, 1e-5f)
+        assertEquals("mixamorig:Hips", footIk.resolvedPelvis)
+    }
+
+    @Test
+    fun Ramp_FeetRollToTheSlope_AndFlatGroundLeavesThemAlone() {
+        fun footUp(name: String): Vector3f {
+            val pose = character.getComponent<SkeletonComponent>()!!.pose
+            val i = pose.skeleton.getBoneByName("mixamorig:$name")!!.index
+            return IkSolvers.globalOf(IkPass.parentsOf(pose.skeleton), pose.localTransforms, i).transformDirection(Vector3f(0f, 1f, 0f)).normalize()
+        }
+        frames()
+        val flat = footUp("LeftFoot")
+
+        groundNormal = Vector3f(0.3f, 1f, 0f).normalize() // a ramp rising toward +x
+        frames()
+        assertEquals(0f, footUp("LeftFoot").angle(groundNormal), 0.02f, "left foot rests on the ramp")
+        assertEquals(0f, footUp("RightFoot").angle(groundNormal), 0.02f, "right foot rests on the ramp")
+        assertTrue(footUp("LeftFoot").angle(flat) > 0.2f)
+
+        footIk.footRoll = 0f
+        frames()
+        assertEquals(0f, footUp("LeftFoot").angle(flat), 0.02f, "no roll leaves the foot as animated")
+    }
+
+    @Test
+    fun Inspector_TogglesAndRetunesLive() {
+        leftGround = 0.1f
+        frames()
+        footIk.enabled = false // the component's toggle in the inspector
+        frames()
+        assertNear(animated.getValue("LeftFoot"), positions().getValue("LeftFoot"), 1e-4f, "off: the clip as authored")
+        assertEquals(0f, footIk.appliedWeight)
+
+        footIk.enabled = true
+        footIk.weight = 0.5f
+        frames()
+        // The solve blends joint rotations, so half weight lands partway, not exactly halfway.
+        val half = positions().getValue("LeftFoot").y - animated.getValue("LeftFoot").y
+        assertTrue(half > 0.02f && half < 0.09f, "half weight: partway onto the step ($half m)")
+
+        footIk.weight = 1f
+        footIk.legs.removeAt(0) // only the right leg now
+        frames()
+        val rig = character.getComponent<Animator>()!!.ik
+        assertEquals(listOf("mixamorig:RightFoot"), rig.twoBone.map { it.endBone })
+        assertEquals(1, footIk.legStates.size)
+    }
+
+    @Test
+    fun Walking_TargetsHoldStillAboveTheThresholdAndIkFadesOut() {
+        leftGround = 0.1f
+        frames()
+        val held = footIk.legStates.map { it.offset }
+
+        moving(0.75f) // between activeBelowSpeed (0.5) and fully faded (1.0)
+        leftGround = 0.3f
+        frames()
+        assertTrue(footIk.frozen)
+        assertEquals(held, footIk.legStates.map { it.offset }, "targets do not move while speed > threshold")
+        assertEquals(0.5f, footIk.appliedWeight, 1e-4f)
+
+        moving(2.5f) // walk speed
+        frames()
+        assertEquals(held, footIk.legStates.map { it.offset })
+        assertEquals(0f, footIk.appliedWeight)
+        assertNear(animated.getValue("LeftFoot"), positions().getValue("LeftFoot"), 1e-4f, "walking plays the clip as authored")
+
+        moving(0f)
+        frames()
+        assertFalse(footIk.frozen)
+        assertEquals(0.3f, footIk.legStates[0].offset, 1e-5f, "standing again: the targets follow the ground")
+    }
+
+    @Test
+    fun AirborneOrMounted_FeetFollowTheClip() {
+        leftGround = 0.1f
+        val ground = GroundStateComponent().also { character.addComponent(it) }
+        ground.ground = GroundInfo(found = true, distance = 0.5f, grounded = false)
+        frames()
+        assertEquals(0f, footIk.appliedWeight, "in the air")
+
+        ground.ground = GroundInfo(found = true, distance = 0f, grounded = true)
+        val rider = MountRiderComponent().also { character.addComponent(it) }
+        rider.mounted = true
+        frames()
+        assertEquals(0f, footIk.appliedWeight, "on the board")
+        rider.mounted = false
+        frames()
+        assertEquals(1f, footIk.appliedWeight)
+    }
+
+    @Test
+    fun RemovingTheComponent_RemovesItsConstraints() {
+        frames()
+        val rig = character.getComponent<Animator>()!!.ik
+        assertEquals(2, rig.twoBone.size)
+        character.removeComponent(footIk)
+        frames()
+        assertTrue(rig.twoBone.isEmpty() && rig.boneOffsets.isEmpty())
+    }
+
+    @Test
+    fun DebugView_DrawsProbesTargetsAndLegs() {
+        val lines = ArrayList<Vector3f>()
+        ikSystem.debugSink = IkDebugSink { _, _, color -> lines += color }
+        frames()
+        assertTrue(lines.isEmpty(), "off by default")
+        footIk.debugDraw = true
+        frames(1)
+        assertTrue(FootIkDebugDraw.PROBE in lines)
+        assertTrue(FootIkDebugDraw.TARGET in lines)
+        assertTrue(FootIkDebugDraw.LEG in lines)
+    }
+}
