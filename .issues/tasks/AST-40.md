@@ -1,6 +1,6 @@
 id: AST-40
 title: Random-access pack reads for streamed terrain (REN-37 task 19)
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: AST-38

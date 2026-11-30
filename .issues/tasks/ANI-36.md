@@ -1,6 +1,6 @@
 id: ANI-36
 title: IkSetup chains editor
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ECS-29
