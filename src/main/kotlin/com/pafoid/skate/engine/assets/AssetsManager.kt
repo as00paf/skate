@@ -26,6 +26,8 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.events.AssetEvent
 import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
+import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
 import org.lwjgl.system.MemoryUtil
@@ -349,8 +351,11 @@ class AssetsManager(
 
     private fun decodeModelNow(key: String): `3dModel` = codec.buildModel(codec.decodeModel(key), key)
 
-    fun initAssetsResolver(assetsAtlas: Atlas, binData: ByteArray, headerOffset: Int) {
-        assetsResolver.initialize(assetsAtlas, binData, headerOffset)
+    fun initAssetsResolver(assetsAtlas: Atlas, binData: ByteArray, headerOffset: Int) = initAssetsResolver(assetsAtlas, ByteArrayPackSource(binData), headerOffset)
+
+    /** [source] gives random access to the pack (AST-40), so only the entries that are used get read. */
+    fun initAssetsResolver(assetsAtlas: Atlas, source: PackSource, headerOffset: Int) {
+        assetsResolver.initialize(assetsAtlas, source, headerOffset)
         paths.pack = assetsResolver
     }
 
