@@ -17,7 +17,7 @@
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first; silent otherwise |
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
 
-Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`.
+Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks).
 
 ## Requirements
 
