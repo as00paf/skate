@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -109,6 +110,8 @@ class AudioSystemShowcaseTest {
         }
 
     private fun frame(system: AudioSystem, scene: Scene) {
+        // The showcase camera object carries the explicit AudioListener (TLG-28): it stands for the moving camera here.
+        scene.children.firstOrNull { it.getComponent<AudioListener>() != null }?.getComponent<Transform>()?.translation?.set(camera.translation)
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
         transforms.updateTransform(camera)
         system.update(1f / 60f)
