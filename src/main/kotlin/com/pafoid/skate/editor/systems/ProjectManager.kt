@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
+import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
+import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
@@ -219,6 +221,15 @@ class ProjectManager(
         assetAtlas: Atlas? = null,
         headerSize: Int = 0,
         scenes: DecodedScenes? = null,
+    ): Boolean = openProject(project, binData?.let(::ByteArrayPackSource), assetAtlas, headerSize, scenes)
+
+    /** [pack] gives random access to the exported game's `game.bin` (AST-40); null opens the project from its folder. */
+    fun openProject(
+        project: Project,
+        pack: PackSource?,
+        assetAtlas: Atlas? = null,
+        headerSize: Int = 0,
+        scenes: DecodedScenes? = null,
     ): Boolean {
         if (hasProject()) closeProject()
 
@@ -228,17 +239,17 @@ class ProjectManager(
         // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
         engine.random.reseed(RandomService.resolve(project.randomSeed))
         // Editor: references resolve in the project folder. Exported game: they stay relative and come from the pack.
-        assetPaths.projectRoot = if (binData == null) project.getProjectDirectory().absoluteFile else null
+        assetPaths.projectRoot = if (pack == null) project.getProjectDirectory().absoluteFile else null
         applyInputMappings(project)
 
-        if (binData == null || assetAtlas == null || headerSize <= 0) {
+        if (pack == null || assetAtlas == null || headerSize <= 0) {
             // PHY-24 / AST-35: meshRef GUIDs resolve through the project's registry (scanned once on the first miss).
             CollisionMeshes.source = assetRegistry()?.let { editorCollisionMeshSource(it, assetPaths) } ?: CollisionMeshSource.NONE
             // AST-36: `.skterrain` GUIDs resolve to folders in the project (hot reloaded).
             TerrainAssets.source = assetRegistry()?.let { TerrainAssetSource.forRegistry(it) } ?: TerrainAssetSource.NONE
             loadDefaultScenes(project, scenes)
         } else {
-            engine.assetsManager.initAssetsResolver(assetAtlas, binData, headerSize)
+            engine.assetsManager.initAssetsResolver(assetAtlas, pack, headerSize)
             // AST-35: an exported game resolves meshRef GUIDs through the pack's GUID table.
             CollisionMeshes.source = PackedGuids.collisionMeshSource(assetPaths)
             TerrainAssets.source = TerrainAssetSource.forPack(assetPaths)

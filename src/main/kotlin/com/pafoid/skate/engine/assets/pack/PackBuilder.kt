@@ -84,6 +84,9 @@ object PackBuilder {
         return if (compressed) gunzip(slice) else slice
     }
 
+    /** The original bytes of an entry whose [stored] bytes were read from a pack. */
+    fun unpack(stored: ByteArray, compressed: Boolean): ByteArray = if (compressed) gunzip(stored) else stored
+
     /** Returns a description of every mismatch between [data] and [manifest]; empty when intact. */
     fun verify(data: ByteArray, manifest: PackManifest): List<String> {
         val problems = ArrayList<String>()

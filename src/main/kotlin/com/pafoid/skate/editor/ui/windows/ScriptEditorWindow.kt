@@ -446,6 +446,10 @@ class ScriptEditorWindow(
     /** Compiles off the UI thread; results arrive through [pendingRuntime]. */
     private fun check(doc: ScriptDocument?) {
         doc ?: return
+        if (!doc.isCompiled) {
+            doc.clearDiagnostics(DiagnosticSource.COMPILE)
+            return
+        }
         val source = ScriptSource(doc.file.path, doc.text)
         compiler.execute {
             val errors = when (val result = host.reload(source)) {
@@ -504,7 +508,7 @@ class ScriptEditorWindow(
         val first = ((scrollY - padY) / lineHeight).toInt().coerceAtLeast(0)
         val last = minOf(lineCount, first + (viewH / lineHeight).toInt() + 2)
         val lines = doc.text.split('\n')
-        val tokens = ScriptSyntax.tokenize(doc.text)
+        val tokens = ScriptSyntax.tokenize(doc.text, doc.language)
         val colors = SyntaxColors
         val markers = doc.gutterMarkers()
         val query = if (findOpen) findText.get() else ""
@@ -573,6 +577,7 @@ class ScriptEditorWindow(
 
     /** Starts/polls completion requests (off the UI thread) and shows the popup. Never blocks the frame. */
     private fun completionFrame(doc: ScriptDocument, focused: Boolean) {
+        if (!doc.isCompiled) { autoRequestAt = -1.0; return }
         if (!focused) { autoRequestAt = -1.0; if (pendingRequest == null) return }
         val ctrlSpace = focused && ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.Space, false)
         val auto = autoRequestAt in 0.0..ImGui.getTime()
