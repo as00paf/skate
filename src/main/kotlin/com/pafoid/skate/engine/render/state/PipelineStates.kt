@@ -24,6 +24,9 @@ object PipelineStates {
     val MESH_OPAQUE = PipelineState()
     val MESH_OPAQUE_DOUBLE_SIDED = PipelineState(cull = CullMode.NONE)
 
+    /** Selection outline hull (REN-57): the mesh grown along its normals, front faces culled so only the rim shows. */
+    val MESH_OUTLINE = PipelineState(cull = CullMode.FRONT)
+
     /** Transparent parts test depth without writing it and blend with an opaque target alpha (REN-19). */
     val MESH_BLENDED = PipelineState(
         depth = DepthState(write = false),

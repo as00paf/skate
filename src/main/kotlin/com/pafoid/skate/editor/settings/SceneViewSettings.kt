@@ -55,3 +55,21 @@ data class EditorCameraSettings(
         const val MAX_LOOK_SENSITIVITY = 5f
     }
 }
+
+/** Selection outline (REN-57): [color] as RGB in 0..1 and [width] in world units; a width of 0 draws no outline. */
+@Serializable
+data class SelectionOutlineSettings(
+    val width: Float = DEFAULT_WIDTH,
+    val color: List<Float> = DEFAULT_COLOR,
+) {
+    fun sanitized() = SelectionOutlineSettings(
+        if (width.isNaN()) DEFAULT_WIDTH else width.coerceIn(0f, MAX_WIDTH),
+        if (color.size == 3) color.map { if (it.isNaN()) 0f else it.coerceIn(0f, 1f) } else DEFAULT_COLOR,
+    )
+
+    companion object {
+        const val DEFAULT_WIDTH = 0.03f
+        const val MAX_WIDTH = 0.5f
+        val DEFAULT_COLOR = listOf(1f, 0.6f, 0.1f)
+    }
+}

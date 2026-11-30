@@ -22,6 +22,7 @@ import com.pafoid.skate.editor.vcs.VcsRunner
 import com.pafoid.skate.editor.vcs.auth.CredentialStores
 import com.pafoid.skate.editor.vcs.auth.GitCredentials
 import com.pafoid.skate.editor.vcs.VcsSession
+import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
 import com.pafoid.skate.engine.assets.Assets.Strings.GAME_STRINGS
 import com.pafoid.skate.editor.assetimport.blender.BlenderSync
 import com.pafoid.skate.engine.core.Engine
@@ -155,6 +156,9 @@ class Editor(
             gizmoSystem.update(dt)
         }
         blenderSync.update()
+        settingsManager.editorSettings.selectionOutline.sanitized().let {
+            SelectionOutline.configure(it.width, it.color[0], it.color[1], it.color[2])
+        }
         imGuiLayer.update(dt)
     }
 

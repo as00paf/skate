@@ -97,8 +97,17 @@ data class BufferDesc(val usage: BufferUsage, val size: Long, val update: Buffer
 
 enum class TextureType { TEXTURE_2D, TEXTURE_2D_ARRAY, CUBE }
 
+/**
+ * [bytesPerPixel] is the size of the uncompressed texels uploaded. The SRGBA8 formats are sampled gamma-correct (the
+ * hardware converts sRGB to linear). The COMPRESSED formats take RGBA8 data and let the backend store it block
+ * compressed where it can (OpenGL: driver compression on upload; Vulkan keeps RGBA8 until a block encoder lands).
+ */
 enum class PixelFormat(val bytesPerPixel: Int, val isDepth: Boolean = false) {
-    R8(1), RGB8(3), RGBA8(4), RGB32F(12), RGBA16F(8), DEPTH32F(4, isDepth = true)
+    R8(1), RGB8(3), RGBA8(4), RGB32F(12), RGBA16F(8), DEPTH32F(4, isDepth = true),
+    SRGBA8(4), COMPRESSED_RGBA(4), COMPRESSED_SRGBA(4);
+
+    val isSrgb: Boolean get() = this == SRGBA8 || this == COMPRESSED_SRGBA
+    val isCompressed: Boolean get() = this == COMPRESSED_RGBA || this == COMPRESSED_SRGBA
 }
 
 enum class Filter { NEAREST, LINEAR, NEAREST_MIPMAP_LINEAR, LINEAR_MIPMAP_LINEAR }

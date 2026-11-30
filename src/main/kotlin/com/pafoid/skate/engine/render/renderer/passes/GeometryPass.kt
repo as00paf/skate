@@ -149,7 +149,8 @@ class GeometryPass(
                     current = program
                 }
                 // Hover & Selected states, inherited from ancestors so a mesh-less root highlights its children
-                program.uploadFloat(Uniforms.SELECTED, SelectionHighlight.stateOf(go, scene))
+                val highlight = SelectionHighlight.stateOf(go, scene)
+                program.uploadFloat(Uniforms.SELECTED, highlight)
                 frame.selectObjectLights(program, renderComponent.model, transform)
                 modelRenderer.render(
                     transform = transform,
@@ -158,6 +159,18 @@ class GeometryPass(
                     cameraPosition = frame.cameraPosition,
                     skeletonComponent = go.getComponent<SkeletonComponent>(),
                 )
+                if (highlight == SelectionHighlight.SELECTED && SelectionOutline.enabled) {
+                    program.uploadFloat(Uniforms.OUTLINE_WIDTH, SelectionOutline.width)
+                    program.uploadVec3f(Uniforms.OUTLINE_COLOR, SelectionOutline.color)
+                    modelRenderer.render(
+                        transform = transform,
+                        renderComponent = renderComponent,
+                        shader = program,
+                        skeletonComponent = go.getComponent<SkeletonComponent>(),
+                        outline = true,
+                    )
+                    program.uploadFloat(Uniforms.OUTLINE_WIDTH, 0f)
+                }
             }
             current?.stop()
         }
