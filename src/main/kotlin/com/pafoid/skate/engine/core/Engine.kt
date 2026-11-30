@@ -309,6 +309,14 @@ class Engine {
         inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
     )
 
+    /** The SDF font of the font asset at [path] with its import settings (GUI-22); null, logged, when it cannot load. */
+    private fun loadFont(path: String): UiFont? {
+        val file = java.io.File(assetsManager.paths.localPath(path)).takeIf { it.isFile }
+        if (file == null) { logger.log("UI font not found: $path", LoggerService.LogLevel.WARN); return null }
+        return runCatching { SdfFont.create(file, com.pafoid.skate.engine.ui.FontImportSettings.read(file)) }
+            .onFailure { logger.log("UI font $path failed to load: ${it.message}", LoggerService.LogLevel.WARN) }.getOrNull()
+    }
+
     private fun uiSystems(inputSystem: InputSystem): List<System> {
         val framebuffer = renderer.frameBuffer
         val geometry = renderer.renderResources.renderPasses.geometry
@@ -317,6 +325,7 @@ class Engine {
             CameraCycle.bindDefaults(it.actions)
         }
         var font: UiFont? = null
+        val customFonts = HashMap<String, UiFont?>() // a null entry: loaded and failed, not retried each frame
         val pauseMenu = createPauseMenu()
         // GPL-25: saved game options (control scheme) take effect as soon as the settings store attaches.
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
@@ -344,6 +353,7 @@ class Engine {
                 drawList = { geometry.renderer2D.ui },
                 strings = gameStrings,
                 font = { font ?: SdfFont.create().also { font = it } },
+                fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
                 textures = { assetsManager.getTexture(it) },
             ),
         )
