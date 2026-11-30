@@ -38,11 +38,15 @@ class ViewportOverlays(
         val text = strings.getString("lbl.viewport.fps", ImGui.getIO().framerate.toInt())
         val size = ImVec2()
         ImGui.calcTextSize(size, text)
+        size.x *= FpsOverlayLayout.FONT_SCALE
+        size.y *= FpsOverlayLayout.FONT_SCALE
         val origin = FpsOverlayLayout.origin(imageX, imageY, imageW, imageH, size.x, size.y, OVERLAY_PADDING)
         val draw = ImGui.getWindowDrawList()
+        val font = ImGui.getFont()
+        val fontSize = (ImGui.getFontSize() * FpsOverlayLayout.FONT_SCALE).toInt()
         val outline = ImGui.getColorU32(1f, 1f, 1f, 1f)
-        for ((dx, dy) in FpsOverlayLayout.OUTLINE_OFFSETS) draw.addText(origin.x + dx, origin.y + dy, outline, text)
-        draw.addText(origin.x, origin.y, ImGui.getColorU32(0.5f, 0.5f, 0.5f, 1f), text)
+        for ((dx, dy) in FpsOverlayLayout.OUTLINE_OFFSETS) draw.addText(font, fontSize, origin.x + dx, origin.y + dy, outline, text)
+        draw.addText(font, fontSize, origin.x, origin.y, ImGui.getColorU32(0.4f, 0.4f, 0.4f, 1f), text)
     }
 
     private fun renderSpeedometerOverlay(windowPos: ImVec2, windowSize: ImVec2, scene: Scene?) {
@@ -94,14 +98,20 @@ class ViewportOverlays(
 
 /** Where the FPS text goes: inside the game image, whatever its size or position. */
 object FpsOverlayLayout {
-    /** The eight offsets that stamp the white outline around the gray text. */
+    /** The counter is drawn smaller than the default UI font. */
+    const val FONT_SCALE = 0.75f
+
+    /** Outline thickness in pixels. */
+    const val OUTLINE_THICKNESS = 2f
+
+    /** Offsets on the 1 px and 2 px rings that stamp a solid white outline around the gray text. */
     val OUTLINE_OFFSETS: List<Pair<Float, Float>> =
-        listOf(-1f to -1f, 0f to -1f, 1f to -1f, -1f to 0f, 1f to 0f, -1f to 1f, 0f to 1f, 1f to 1f)
+        (-2..2).flatMap { x -> (-2..2).map { y -> x.toFloat() to y.toFloat() } }.filter { it != 0f to 0f }
 
     /** The text's top-left corner: [padding] inside the image's top-left, kept inside a rect too small for it. */
     fun origin(imageX: Float, imageY: Float, imageW: Float, imageH: Float, textW: Float, textH: Float, padding: Float): ImVec2 {
-        val x = (imageX + padding).coerceAtMost(imageX + imageW - textW - 1f).coerceAtLeast(imageX + 1f)
-        val y = (imageY + padding).coerceAtMost(imageY + imageH - textH - 1f).coerceAtLeast(imageY + 1f)
+        val x = (imageX + padding).coerceAtMost(imageX + imageW - textW - OUTLINE_THICKNESS).coerceAtLeast(imageX + OUTLINE_THICKNESS)
+        val y = (imageY + padding).coerceAtMost(imageY + imageH - textH - OUTLINE_THICKNESS).coerceAtLeast(imageY + OUTLINE_THICKNESS)
         return ImVec2(x, y)
     }
 }
