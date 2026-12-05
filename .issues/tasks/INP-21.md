@@ -1,8 +1,8 @@
 id: INP-21
 title: Input: device switch must not eat the first press; read pads via glfwGetGamepadState
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-input
 deps: GPL-47
 note: 
 created: 2026-12-05
