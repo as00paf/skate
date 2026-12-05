@@ -71,6 +71,8 @@ class EditorSettingsWindow(
     private var tempTheme = EditorTheme.DEFAULT_ID
     private var tempUnitSystem = UnitSystem.METRIC
     private var tempShowOverlay = true
+    private var tempShowFps = true
+    private var tempShowFrameTime = true
     private var tempOverlaySize = 0.225f
     private var tempAutoSaveEnabled = true
     private var tempAutoSaveInterval = 5
@@ -98,6 +100,7 @@ class EditorSettingsWindow(
             Category("general", "settings.editor.general", arrayOf("general", "language", "unit", "metric", "imperial", "startup", "project", "last")) { renderGeneral() },
             Category("keybindings", "settings.editor.keybindings", arrayOf("key", "binding", "gizmo", "translate", "rotate", "scale", "select", "measure", "deselect", "camera", "reset")) { renderKeyBindings() },
             Category("gamepad_overlay", "settings.editor.gamepad_overlay", arrayOf("gamepad", "overlay", "show", "size", "scale")) { renderGamepadOverlay() },
+            Category("game_view", "settings.editor.game_view", arrayOf("game", "viewport", "fps", "frame", "time", "counter", "ms", "overlay")) { renderGameView() },
             Category("interface", "settings.editor.interface", arrayOf("interface", "theme", "tooltip", "scale", "font", "size", "text", "appearance", "density", "padding", "spacing", "rounding", "compact", "spacious", "menu", "maximize")) { renderInterface() },
             Category("scene_view", "settings.editor.scene_view", arrayOf("scene", "view", "snap", "gizmo", "grid", "camera", "speed", "sensitivity", "mouse")) { renderSceneView() },
             Category("autosave", "settings.editor.autosave", arrayOf("auto", "save", "autosave", "interval")) { renderAutoSave() },
@@ -183,6 +186,8 @@ class EditorSettingsWindow(
             tempUnitSystem = editor.unitSystem
             tempShowOverlay = editor.showGamepadOverlay
             tempShowOverlayBool.set(tempShowOverlay)
+            tempShowFps = editor.showFpsCounter
+            tempShowFrameTime = editor.showFrameTime
             tempOverlaySize = editor.gamepadOverlaySize
             tempAutoSaveEnabled = editor.autoSaveEnabled
             tempAutoSaveInterval = editor.autorSaveIntervalMinutes
@@ -283,6 +288,12 @@ class EditorSettingsWindow(
                 hasPendingChanges = true
             }
         }
+    }
+
+    /** The Game Viewport counter: FPS and frame time shown or hidden apart; both off draws no counter. */
+    private fun renderGameView() {
+        boolRow("settings.editor.game_view.show_fps", tempShowFps, true) { tempShowFps = it }
+        boolRow("settings.editor.game_view.show_frame_time", tempShowFrameTime, true) { tempShowFrameTime = it }
     }
 
     private fun renderInterface() {
@@ -605,6 +616,8 @@ class EditorSettingsWindow(
         settingsManager.update {
             it.copy(
                 showTooltips = tempShowTooltips,
+                showFpsCounter = tempShowFps,
+                showFrameTime = tempShowFrameTime,
                 maximizeMode = tempMaximizeMode,
                 fontSize = tempUiScale,
                 appearance = tempAppearance,

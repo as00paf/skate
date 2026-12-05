@@ -38,8 +38,8 @@ class ViewportOverlays(
      */
     private fun renderFpsOverlay(imageX: Float, imageY: Float, imageW: Float, imageH: Float) {
         if (imageW <= 0f || imageH <= 0f) return
-        val fps = ImGui.getIO().framerate
-        val text = strings.getString("lbl.viewport.fps", fps.toInt(), FpsOverlayLayout.frameMs(fps))
+        val settings = settingsManager.editorSettings
+        val text = FpsOverlayLayout.text(ImGui.getIO().framerate, settings.showFpsCounter, settings.showFrameTime, strings::getString) ?: return
         val size = ImVec2()
         ImGui.calcTextSize(size, text)
         val panel = FpsOverlayLayout.panel(imageX, imageY, imageW, imageH, size.x, size.y, OVERLAY_PADDING)
@@ -109,6 +109,17 @@ object FpsOverlayLayout {
 
     /** Text colour, RGBA. */
     val TEXT_COLOR = floatArrayOf(1f, 1f, 1f, 1f)
+
+    /**
+     * The counter text with only the parts that are shown ([format] is `StringManager.getString`), or null when both
+     * are hidden and no panel is drawn.
+     */
+    fun text(fps: Float, showFps: Boolean, showFrameTime: Boolean, format: (String, Array<out Any>) -> String): String? = when {
+        showFps && showFrameTime -> format("lbl.viewport.fps", arrayOf(fps.toInt(), frameMs(fps)))
+        showFps -> format("lbl.viewport.fps_only", arrayOf(fps.toInt()))
+        showFrameTime -> format("lbl.viewport.frame_ms", arrayOf(frameMs(fps)))
+        else -> null
+    }
 
     /** Frame time in milliseconds for [fps]; 0 when the framerate is not known yet. */
     fun frameMs(fps: Float): Float = if (fps > 0f) 1000f / fps else 0f
