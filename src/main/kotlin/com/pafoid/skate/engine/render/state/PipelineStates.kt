@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.state
 
+import com.pafoid.skate.engine.render.rhi.BlendFactor
 import com.pafoid.skate.engine.render.rhi.BlendState
 import com.pafoid.skate.engine.render.rhi.CompareFunc
 import com.pafoid.skate.engine.render.rhi.CullMode
@@ -23,6 +24,19 @@ object PipelineStates {
 
     val MESH_OPAQUE = PipelineState()
     val MESH_OPAQUE_DOUBLE_SIDED = PipelineState(cull = CullMode.NONE)
+
+    /**
+     * Selection mask (REN-58): every face of the selected meshes, without depth test, added together so the sub-meshes
+     * merge into one silhouette (the channels saturate at 1).
+     */
+    val SELECTION_MASK = PipelineState(
+        depth = DepthState.DISABLED,
+        blend = BlendState(true, BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ONE),
+        cull = CullMode.NONE,
+    )
+
+    /** Selection outline composite (REN-58): a full-screen quad blended over the final image, keeping it opaque. */
+    val SELECTION_OUTLINE = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA_KEEP_TARGET_OPAQUE, cull = CullMode.NONE)
 
     /** Transparent parts test depth without writing it and blend with an opaque target alpha (REN-19). */
     val MESH_BLENDED = PipelineState(

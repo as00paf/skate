@@ -25,10 +25,11 @@ Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
 - Construct backends only through `Physics3DFactory` (architecture guard `EngineLayeringGuardTest`).
 - Use a fixed timestep with interpolation. Never couple simulation to the render frame rate.
 - Physics events go through `engine/events/PhysicsEvents.kt`.
+- Your pre-DONE tier also runs the cross-domain smoke tests that consume what you changed: for terrain physics (`HeightfieldCollider3D`, `ScatterCollider3D`, PhysicsSystem terrain or freeze code), add `--tests "com.pafoid.skate.game.samples.FeatureShowcaseSmokeTest"`.
 
 ## Session start: task-observer
 
-Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool (allowed even under the shell-only rule); if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
+Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool; if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
 
 ## Code navigation: graphify
 
@@ -43,12 +44,13 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 
 ## Ground rules
 
-- **Tool calls:** do every file read, search, edit and command through the shell tool (`bash`/`shell`): `cat`, `sed -n`, `rg`/`grep`, `find`, `git`, `./gradlew`. Emit one tool call at a time with plain-string arguments, never nested JSON or markup inside arguments, and wait for its result before the next call. Do not use dedicated read/edit/glob/grep/task tools or sub-agents. Python edits open files with `newline=''` (the repo mixes CRLF and LF; text mode rewrites every line ending), and `git diff --stat` must match the size of your change before you commit.
+- **Tool calls:** use your CLI's own read, search and edit tools or the shell, whichever fits the job; prefer an exact-replacement edit tool for changes. Do not start sub-agents. Python edits open files with `newline=''` (the repo mixes CRLF and LF; text mode rewrites every line ending), and `git diff --stat` must match the size of your change before you commit.
 - Read `.github/copilot-instructions.md` and the rules in `GameEngine.md` before you change anything, then `issues show <task ID>` for your task.
 - Stay inside your domain. If you need changes elsewhere, report them to the lead as `NEEDS <PREFIX>: <what and why>` in your final message instead of making them.
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/`.
 - Add focused unit tests for every behavior you add or fix. No integration tests.
+- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), follow your own `docs/testing/<TASK-ID>.md` steps yourself, in the real scene with the real asset, the way the human will. The steps must be clear and complete enough for the human to follow without asking.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
 ## Build & test
@@ -67,6 +69,7 @@ cmd.exe /c gradlew.bat test
 - `NoSuchMethodError` or `NoClassDefFoundError` in a test run right after a branch update means stale incremental classes: run `cmd.exe /c gradlew.bat :<module>:clean :<module>:test` before you investigate.
 - Run the full suite in the foreground (split it across calls if one call's timeout is too short). If it must run in the background, do not end your turn while it runs: end with `BLOCKED <TASK-ID>: verification running (<job id>)`, and on the next prompt stop or await that job before you touch the tree. A test result only describes the tree it started on.
 - Stopping the WSL shell of a background `cmd.exe /c gradlew.bat` run leaves the Windows test JVM alive, and it locks `build/test-results` for the next run. Kill only your own worktree's executor: `powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | ? { $_.CommandLine -like '*Gradle Test Executor*' -and $_.CommandLine -like '*skate-worktrees\\<domain>*' } | % { Stop-Process -Id $_.ProcessId -Force }"`. Never run `gradlew --stop`: it stops the daemons the other agents share.
+- Herd contention failures are not your code: `stop command received` means another session stopped the shared daemons, so rerun. `OutOfMemoryError: GC overhead limit exceeded` or `Not enough memory to run compilation` in a compile task: rerun once with `"-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8"` on the command line; do not edit `gradle.properties`. Never wrap Gradle in `timeout`: it kills the WSL side and leaves the Windows client running.
 
 ## herdr protocol
 

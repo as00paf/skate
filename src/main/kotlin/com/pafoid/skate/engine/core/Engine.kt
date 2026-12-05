@@ -34,6 +34,7 @@ import com.pafoid.skate.engine.ecs.systems.FollowCameraSystem
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
@@ -184,11 +185,15 @@ class Engine {
      * The engine's [InputSystem] (ECS-26): project actions (INP-11) are read through [assetsManager], so they come from
      * the project folder in the editor and from the pack in an exported game.
      */
+    /** Active device family (INP-20), shared with the game's pause menu option. */
+    val inputSchemes = InputSchemeTracker()
+
     internal fun createInputSystem(): InputSystem = InputSystem(
         inputProvider,
         eventSystem,
         readText = assetsManager::readText,
         warn = { logger.log(it, LogLevel.WARN) },
+        schemes = inputSchemes,
     )
 
     private fun initializeSystems() {

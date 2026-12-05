@@ -9,7 +9,7 @@ enum class FileType(val extensions: List<String>) {
     SCENE(listOf("scene")),
     SCRIPT_KOTLIN(listOf("kt", "kts")),
     SCRIPT_JAVA(listOf("java")),
-    TEXTURE(listOf("jpg", "jpeg", "png", "tga", "bmp", "psd", "gif", "hdr", "pic", "pnm")),
+    TEXTURE(listOf("jpg", "jpeg", "png", "webp", "tga", "bmp", "psd", "gif", "hdr", "pic", "pnm")),
     MODEL_3D(listOf("obj", "glb", "dae", "gltf", "fbx")),
     ANIMATION(listOf("fbx", "skanim")),
     SOUND(listOf("wav", "ogg", "mp3")),

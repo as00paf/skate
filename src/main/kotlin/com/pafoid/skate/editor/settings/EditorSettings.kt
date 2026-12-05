@@ -43,6 +43,7 @@ data class EditorSettings(
     var showTooltips: Boolean = true,
     var gizmoSnap: GizmoSnapSettings = GizmoSnapSettings(),
     var camera: EditorCameraSettings = EditorCameraSettings(),
+    var selectionOutline: SelectionOutlineSettings = SelectionOutlineSettings(),
     /** Spacing presets and overrides over the theme (EDT-76). */
     var appearance: AppearanceSettings = AppearanceSettings(),
     /** Where Maximize, a tab double-click and the shortcut put a tool window (EDT-88). */

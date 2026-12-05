@@ -22,7 +22,7 @@ Kotlin/JVM 17 game engine + editor ("Skate") using LWJGL (OpenGL, GLFW, OpenAL, 
 
 Source root: `src/main/kotlin/com/pafoid/skate/`
 
-- `engine/` – runtime: `core` (Engine, Window, JobSystem, EventSystem), `ecs` (Scene, GameObject, SceneManager, components, systems), `assets` (loaders, serialization), `render` (render graph, renderer passes; GLSL in `src/main/resources/shaders`), `physics3d`, `audio`, `input`.
+- `engine/` – runtime: `core` (Engine, Window, JobSystem, EventSystem), `ecs` (Scene, GameObject, SceneManager, components, systems), `assets` (loaders, serialization), `render` (render graph, renderer passes; GLSL in `assets/Shaders`), `physics3d`, `audio`, `input`.
 - `editor/` – ImGui editor built on the engine: `commands`, `systems` (UndoRedoManager), `ui` (windows, menus, handlers, service), `imgui`, `project`, `search`, `gizmos`, `settings`.
 - `game/` – sample game (player, skateboard, camera, prefabs).
 - `app/` – application/screen wiring.

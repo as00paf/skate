@@ -79,6 +79,18 @@ object ShaderConst {
         const val ENTITY_ID = "uEntityId"
         const val SELECTED = "uSelected"
 
+        // Selection outline (REN-58): selection_mask.glsl and selection_outline.glsl
+        const val SCENE_DEPTH = "uSceneDepth"
+        const val INVERSE_PROJECTION = "uInverseProjection"
+        const val INV_TARGET_SIZE = "uInvTargetSize"
+        const val OUTLINE_HOVER = "uOutlineHover"
+        const val SELECTION_MASK = "uSelectionMask"
+        const val OUTLINE_WIDTH = "uOutlineWidth"
+        const val HOVER_WIDTH = "uHoverWidth"
+        const val OUTLINE_COLOR = "uOutlineColor"
+        const val HOVER_OPACITY = "uHoverOpacity"
+        const val OCCLUDED_OPACITY = "uOccludedOpacity"
+
         const val CAMERA_POSITION = "uCameraPos"
         const val PROJECTION = "uProjection"
         const val PROJECTION_MATRIX = "projectionMatrix"
