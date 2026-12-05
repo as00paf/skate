@@ -1,6 +1,6 @@
 id: AST-43
 title: Single-jar game packaging review
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: AST-40
