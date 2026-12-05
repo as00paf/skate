@@ -18,6 +18,10 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.systems.FlickSystem
+import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -147,5 +151,50 @@ class MainScenePlayTest {
         assertTrue(riding == SkateState.PUSH || riding == SkateState.RIDE, "riding after pushing: $riding")
         val rolled = horizontal(skater).distance(mounted)
         assertTrue(rolled > 1f, "the skater pushes off on the board: $rolled m")
+    }
+
+    @Test
+    fun MainScene_BoardFlickIsTunedAndTheFirstPersonCameraStepsWhileWalking() {
+        SkateGameplay.register()
+        val physics = PhysicsSystem(debug, physics3d = world)
+        val text = saveMainScene(physics, SystemManager())
+        val scene: Scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
+        val skater = scene.children.single { it.name == "Skater" }
+
+        // GPL-46: the pop and trick flicks are saved with the skater, at their defaults, for the inspector to tune.
+        val tricks = skater.getComponent<SkateStateComponent>()!!.tricks
+        assertEquals(TrickTuning.DEFAULT_POP_FLICK, tricks.popFlick)
+        assertEquals(TrickTuning.DEFAULT_TRICK_FLICK, tricks.trickFlick)
+
+        val camera = scene.children.single { it.name == PrefabsGenerator.CAMERA_FIRST_PERSON }
+        val flick = camera.getComponent<FlickComponent>()
+        assertNotNull(flick, "the first-person camera reuses the flick as a step")
+        assertEquals("Skater", flick!!.characterName)
+
+        val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
+        val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
+        val chain = CharacterSystemsChain(cameras).init(scene)
+        val restore = FlickRestoreSystem().also { it.init(scene) }
+        val flicks = FlickSystem().also { it.init(scene) }
+        scene.start()
+        scene.isRunning = true
+        val dt = 1f / 60f
+        val eye = camera.getComponent<Transform>()!!.translation
+        val rest = Vector3f(eye)
+        var highest = 0f
+        fun frames(n: Int) = repeat(n) {
+            restore.update(dt)
+            assertEquals(rest, eye, "last frame's step is taken off before anything reads the camera")
+            physics.fixedUpdate(dt)
+            probe.fixedUpdate(dt)
+            chain.update(dt)
+            flicks.update(dt)
+            highest = maxOf(highest, eye.y - rest.y)
+        }
+        frames(30)
+        assertEquals(0f, highest, "standing: no step")
+        skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        frames(60)
+        assertTrue(highest > 0.5f * flick.profile.lift, "walking: the camera rises by up to ${flick.profile.lift} m, saw $highest")
     }
 }
