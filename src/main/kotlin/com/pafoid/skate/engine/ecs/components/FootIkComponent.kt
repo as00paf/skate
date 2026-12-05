@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.components
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.gameplay.ik.FootIkLeg
 import com.pafoid.skate.engine.gameplay.ik.LegIk
+import com.pafoid.skate.engine.gameplay.ik.PushStride
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -59,16 +60,58 @@ class FootIkComponent(
     var deckHeight: Float = 0.05f,
     /** The feet follow the board's trick spin (a shuvit turns them with it). Off: the board turns under the feet. */
     var deckFollowSpin: Boolean = false,
+    /** While pushing, the back foot steps off the deck onto the ground beside the board and back (ANI-42). */
+    var pushStep: Boolean = true,
+    /** Animator state (or clip) whose normalized time is the push cycle; gameplay can drive it with `pushPhase`. */
+    var pushState: String = "push",
+    /** Push cycle time (0..1) by which the push foot has left the deck and reached the ground. */
+    @Range(min = 0.0, max = 1.0) var pushLiftEnd: Float = 0.2f,
+    /** Push cycle time until which the push foot stays planted on the ground. */
+    @Range(min = 0.0, max = 1.0) var pushPlantEnd: Float = 0.55f,
+    /** Push cycle time by which the push foot is back on the deck; it rests there for the rest of the cycle. */
+    @Range(min = 0.0, max = 1.0) var pushReturnEnd: Float = 0.8f,
+    /** Where the push foot plants along the board, from the deck's centre toward the nose (m). */
+    var pushPlantAlong: Float = 0.05f,
+    /** How far beside the board's centreline the push foot plants, on the rider's toe side (m). */
+    @Range(min = 0.0) var pushPlantSide: Float = 0.25f,
+    /** How high the push foot rises while it steps between the deck and the ground (m). */
+    @Range(min = 0.0) var pushStepHeight: Float = 0.06f,
+    /** Farthest the planted foot stays behind its spot beside the board before it slides along (m). */
+    @Range(min = 0.0) var pushMaxStride: Float = 0.5f,
     /** Draws the probes, ground hits, targets and the solved legs in the game view. */
     var debugDraw: Boolean = false,
 ) : Component() {
 
-    /** Gameplay's weight (0..1) for the front foot's deck lock; the skater lowers the back foot's while pushing. */
+    /** Gameplay's weight (0..1) for the front foot's deck lock (1: on the deck). */
     @Transient
     var frontFootDeckWeight: Float = 1f
 
+    /** Gameplay's weight (0..1) for the back foot's deck lock. A push does not need it: see [pushPhase]. */
     @Transient
     var backFootDeckWeight: Float = 1f
+
+    /**
+     * Push cycle time (0..1) set by gameplay to drive the push foot itself; negative (the default) takes it from the
+     * animator while it plays [pushState].
+     */
+    @Transient
+    var pushPhase: Float = -1f
+
+    /** Push cycle time used this frame, -1 when not pushing. */
+    @Transient
+    var pushCycle: Float = -1f
+
+    /** Phase of the push foot this frame. */
+    @Transient
+    var pushStepPhase: PushStride.Phase = PushStride.Phase.DECK
+
+    /** Timing of the push cycle from the tuning fields, kept in order. */
+    val pushTiming: PushStride.Timing
+        get() {
+            val lift = pushLiftEnd.coerceIn(0f, 1f)
+            val plant = pushPlantEnd.coerceIn(lift, 1f)
+            return PushStride.Timing(lift, plant, pushReturnEnd.coerceIn(plant, 1f))
+        }
 
     /** One entry per bound leg, in [legs] order (empty until bound to a skeleton). */
     @Transient
@@ -95,17 +138,20 @@ class FootIkComponent(
     var frozen: Boolean = false
 
     override fun reset() {
-        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f }
+        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f; it.pushHeld = false }
         appliedWeight = 0f
         pelvisOffset = 0f
         speed = 0f
         frozen = false
         frontFootDeckWeight = 1f
         backFootDeckWeight = 1f
+        pushPhase = -1f
+        pushCycle = -1f
+        pushStepPhase = PushStride.Phase.DECK
     }
 
     companion object {
         /** Runtime fields, shown read-only by the inspector instead of as editable rows. */
-        val RUNTIME_FIELDS = setOf("legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight", "backFootDeckWeight")
+        val RUNTIME_FIELDS = setOf("legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight", "backFootDeckWeight", "pushPhase", "pushCycle", "pushStepPhase", "pushTiming")
     }
 }

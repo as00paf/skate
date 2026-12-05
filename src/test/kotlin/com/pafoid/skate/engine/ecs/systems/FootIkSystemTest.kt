@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -18,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
+import com.pafoid.skate.engine.gameplay.ik.PushStride
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
@@ -272,6 +274,110 @@ class FootIkSystemTest {
         character.getComponent<MountRiderComponent>()!!.mounted = false
         frames(4)
         assertTrue(footIk.legStates.all { it.deckWeight == 0f })
+    }
+
+    /** ANI-42 setup: the board rides 0.15 m up on ground 0.1 m high; returns the board and the deck/ground goals. */
+    private fun pushingOnABoard(): Transform {
+        leftGround = 0.1f
+        rightGround = 0.1f
+        return mountedOnABoard().also { it.worldMatrix.translation(0f, 0.15f, 0f) }
+    }
+
+    private val ankle get() = footIk.legStates.first().ankleHeight
+    private fun deckSpot(boardZ: Float, along: Float) = Vector3f(0f, 0.15f + footIk.deckHeight + ankle, boardZ + along)
+
+    /** Right (push) foot planted beside the board: the right of a rider facing along +Z, at ground height. */
+    private fun groundSpot(z: Float) = Vector3f(-footIk.pushPlantSide, 0.1f + ankle, z)
+
+    @Test
+    fun Pushing_DeckPhase_BothFeetOnTheDeck() {
+        pushingOnABoard()
+        footIk.pushPhase = 0.9f
+        frames(4)
+        assertEquals(PushStride.Phase.DECK, footIk.pushStepPhase)
+        assertNear(deckSpot(0f, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f, "push foot rests on the deck")
+        assertNear(deckSpot(0f, footIk.deckFrontFoot), positions().getValue("LeftFoot"), 0.02f, "front foot")
+    }
+
+    @Test
+    fun Pushing_LiftPhase_PushFootStepsDownBesideTheBoard() {
+        pushingOnABoard()
+        footIk.pushPhase = 0.1f
+        frames(4)
+        assertEquals(PushStride.Phase.LIFT, footIk.pushStepPhase)
+        val foot = positions().getValue("RightFoot")
+        val deck = deckSpot(0f, -footIk.deckBackFoot)
+        val ground = groundSpot(footIk.pushPlantAlong)
+        assertTrue(foot.x < deck.x - 0.05f && foot.x > ground.x + 0.05f, "half way off the deck: $foot")
+        assertTrue(foot.y > (deck.y + ground.y) / 2f + 0.03f, "raised by the step arc: $foot")
+        assertNear(deckSpot(0f, footIk.deckFrontFoot), positions().getValue("LeftFoot"), 0.02f, "front foot stays locked")
+    }
+
+    @Test
+    fun Pushing_PlantedPhase_PushFootOnTheGround_HoldsItsSpotWhileTheBoardRolls() {
+        val board = pushingOnABoard()
+        footIk.pushPhase = 0.1f
+        frames(2)
+        footIk.pushPhase = 0.3f
+        frames(4)
+        assertEquals(PushStride.Phase.PLANTED, footIk.pushStepPhase)
+        assertNear(groundSpot(footIk.pushPlantAlong), positions().getValue("RightFoot"), 0.02f, "push foot planted on the ground")
+        assertNear(deckSpot(0f, footIk.deckFrontFoot), positions().getValue("LeftFoot"), 0.02f, "front foot stays locked")
+        assertEquals(1f, footIk.legStates[1].deckWeight, "the push foot keeps a full-weight goal: the ground spot")
+
+        board.worldMatrix.translation(0f, 0.15f, 0.2f)
+        footIk.pushPhase = 0.4f
+        frames(4)
+        assertNear(groundSpot(footIk.pushPlantAlong), positions().getValue("RightFoot"), 0.02f, "the planted foot does not slide with the board")
+        assertNear(deckSpot(0.2f, footIk.deckFrontFoot), positions().getValue("LeftFoot"), 0.02f, "front foot rides with the board")
+
+        board.worldMatrix.translation(0f, 0.15f, 1f)
+        frames(1)
+        assertEquals(1f + footIk.pushPlantAlong - footIk.pushMaxStride, footIk.legStates[1].pushGround.z, 1e-4f, "dragged at the stride limit")
+    }
+
+    @Test
+    fun Pushing_ReturnPhase_PushFootGoesBackToTheDeck() {
+        pushingOnABoard()
+        footIk.pushPhase = 0.3f
+        frames(2)
+        footIk.pushPhase = 0.7f
+        frames(4)
+        assertEquals(PushStride.Phase.RETURN, footIk.pushStepPhase)
+        val foot = positions().getValue("RightFoot")
+        assertTrue(foot.x > -footIk.pushPlantSide + 0.03f && foot.x < -0.03f, "on its way back: $foot")
+        footIk.pushPhase = 0.8f
+        frames(4)
+        assertEquals(PushStride.Phase.DECK, footIk.pushStepPhase)
+        assertNear(deckSpot(0f, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f, "back on the deck")
+        assertFalse(footIk.legStates[1].pushHeld)
+    }
+
+    @Test
+    fun Pushing_FollowsTheAnimatorsPushClip_WithoutGameplay() {
+        pushingOnABoard()
+        val animator = character.getComponent<Animator>()!!
+        animator.currentAnimation = Animation("skater_push", emptyList(), 1f, "push.glb")
+        animator.currentTime = 0.3f
+        frames(4)
+        assertEquals(PushStride.Phase.PLANTED, footIk.pushStepPhase)
+        assertEquals(0.3f, footIk.pushCycle, 1e-4f)
+        assertNear(groundSpot(footIk.pushPlantAlong), positions().getValue("RightFoot"), 0.02f, "planted from the clip's time")
+
+        animator.currentAnimation = Animation("ride", emptyList(), 1f, "ride.glb")
+        frames(4)
+        assertEquals(-1f, footIk.pushCycle)
+        assertNear(deckSpot(0f, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f, "riding: on the deck")
+    }
+
+    @Test
+    fun Pushing_PushStepOff_FootStaysOnTheDeck() {
+        pushingOnABoard()
+        footIk.pushPhase = 0.3f
+        footIk.pushStep = false
+        frames(4)
+        assertEquals(-1f, footIk.pushCycle)
+        assertNear(deckSpot(0f, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f, "push step off")
     }
 
     @Test
