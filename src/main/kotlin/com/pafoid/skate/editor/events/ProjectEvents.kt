@@ -38,6 +38,9 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class SetDefaultSceneRequested(val scenePath: String) : ProjectEvent("project.action.set_default_scene")
     /** Project Settings (EDT-57): physics steps per second, as an undoable command applied to the engine. */
     data class SetPhysicsRateRequested(val stepsPerSecond: Int) : ProjectEvent("project.action.set_physics_rate")
+    /** Project Settings (PHY-40): constraint solver iterations per physics step, as an undoable command. */
+    data class SetPhysicsSolverIterationsRequested(val iterations: Int) :
+        ProjectEvent("project.action.set_physics_solver_iterations")
     /** Project Settings (EDT-57): the language the game starts in, as an undoable command. */
     data class SetGameLanguageRequested(val locale: String) : ProjectEvent("project.action.set_game_language")
     /** Change the open project's overall graphics quality preset (REN-30). */

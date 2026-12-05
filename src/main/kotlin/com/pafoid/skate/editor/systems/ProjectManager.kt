@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
@@ -135,6 +136,7 @@ class ProjectManager(
             currentProject = project
             applyPostProcessDefaults(project)
             Physics3DFactory.defaultBackend = project.physicsBackend
+            Physics3DFactory.solverIterations = project.physicsSolverIterations
             engine.random.reseed(RandomService.resolve(project.randomSeed))
             applyInputMappings(project)
 
@@ -236,6 +238,7 @@ class ProjectManager(
         currentProject = project
         applyPostProcessDefaults(project)
         Physics3DFactory.defaultBackend = project.physicsBackend
+        Physics3DFactory.solverIterations = project.physicsSolverIterations
         // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
         engine.random.reseed(RandomService.resolve(project.randomSeed))
         // Editor: references resolve in the project folder. Exported game: they stay relative and come from the pack.
@@ -316,6 +319,7 @@ class ProjectManager(
         postProcessConfig.projectDefaults = PostProcessProfile()
         isProjectDirty = false
         Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
+        Physics3DFactory.solverIterations = SolverIterations.DEFAULT
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE
         TerrainAssets.source = TerrainAssetSource.NONE

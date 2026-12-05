@@ -16,6 +16,7 @@ import com.pafoid.skate.editor.commands.project.SetProjectShadowQualityCommand
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.project.CloseProjectCommand
 import com.pafoid.skate.editor.commands.project.PhysicsRates
+import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
 import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
 import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
@@ -155,6 +156,10 @@ class ProjectActionHandler(
             val project = projectManager.currentProject ?: return@subscribe
             val command = SetPhysicsRateCommand(project, event.stepsPerSecond, ::applyPhysicsRate)
             if (!command.isNoOp) undoRedoManager.executeCommand(command)
+        }
+        eventSystem.subscribe<ProjectEvent.SetPhysicsSolverIterationsRequested> { event ->
+            val project = projectManager.currentProject ?: return@subscribe
+            SetPhysicsSolverIterationsCommand(project, event.iterations).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
         }
         eventSystem.subscribe<ProjectEvent.SetGameLanguageRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
