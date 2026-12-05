@@ -63,6 +63,9 @@ class EngineAssetCopierTest {
         // GPL-26: users edit the skater configs in the editor, so every project has them.
         assertTrue(File(assets, "Data/skater.character.json").isFile)
         assertTrue(File(assets, "Animations/skater.controller.json").isFile)
+        // GUI-25: Victor Mono and its licence are default fonts of every project.
+        assertTrue(File(assets, "Fonts/VictorMono-Regular.ttf").isFile)
+        assertTrue(File(assets, "Fonts/VictorMono-OFL.txt").isFile)
         assertFalse(File(assets, "Animations/idle_0.fbx").exists())
         assertFalse(File(assets, "Models/cube.obj").exists())
     }
@@ -102,6 +105,7 @@ class EngineAssetCopierTest {
         val engine = File(dir, "engine")
         val engineShaders = File(engine, "assets/Shaders").apply { mkdirs() }
         EngineDefaults.Shaders.BASIC.forEach { File(engineShaders, it.substringAfterLast('/')).writeText("// v1 $it") }
+        File(engine, "assets/Fonts").apply { mkdirs() }.let { fonts -> EngineDefaults.Fonts.ALL.forEach { File(fonts, it.substringAfterLast('/')).writeText("font") } }
         val copier = EngineAssetCopier(engine)
         copier.copyEngineDefaults(project, copyAll = false).getOrThrow()
         val skybox = File(assets, "Shaders/skybox.glsl")

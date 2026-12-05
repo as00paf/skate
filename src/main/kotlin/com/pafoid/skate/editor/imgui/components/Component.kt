@@ -14,9 +14,12 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Component.Companion.getCachedFields
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -29,7 +32,11 @@ import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
+import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.physics3d.LayerMask
 import imgui.ImGui
 import imgui.flag.ImGuiDataType
@@ -73,8 +80,15 @@ private fun Component.dispatchInspector(engine: Engine) {
         is PlayerController -> this.imgui(engine)
         is LocomotionComponent -> this.imgui(engine)
         is CharacterAnimationComponent -> this.imgui(engine)
+        is FootIkComponent -> this.imgui(engine)
         is MountRiderComponent -> this.imgui(engine)
         is SkateStateComponent -> this.imgui(engine)
+        is PrefabInstance -> this.imgui(engine)
+        is InputStateComponent -> this.imgui(engine)
+        is IkSetup -> this.imgui(engine)
+        is MeshCollider3D -> this.imgui(engine)
+        is CustomCollider3D -> this.imgui(engine)
+        is CompoundHullCollider3D -> this.imgui(engine)
 
         else -> if (this.isUiComponent()) this.uiImgui(engine) else reflectedImgui(engine)
     }
@@ -87,8 +101,9 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     ScriptComponent::class.java, JointComponent::class.java, ReverbZone::class.java, AudioComponent::class.java,
     Animator::class.java, SkeletonComponent::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java,
     EnvironmentComponent::class.java, PostProcessComponent::class.java,
-    PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java,
-    MountRiderComponent::class.java, SkateStateComponent::class.java,
+    PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java, FootIkComponent::class.java,
+    MountRiderComponent::class.java, SkateStateComponent::class.java, PrefabInstance::class.java,
+    InputStateComponent::class.java, IkSetup::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (EDT-107 guard: it must draw every saved field). */
@@ -177,15 +192,17 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
 
                 Vector3f::class.java -> {
                     val typedValue = value as Vector3f
-                    MImGui.drawVec3Control(localizedName, typedValue)
+                    if (FieldKind.isColorName(name)) MImGui.colorPicker3(localizedName, typedValue) else MImGui.drawVec3Control(localizedName, typedValue)
                 }
 
                 Vector4f::class.java -> {
                     val typedValue = value as Vector4f
-                    val imVec = floatArrayOf(typedValue.x, typedValue.y, typedValue.z, typedValue.w)
-                    var changed = false
-                    MImGui.row(localizedName, name) { changed = ImGui.dragFloat4("##value", imVec) }
-                    if (changed) typedValue.set(imVec[0], imVec[1], imVec[2], imVec[3])
+                    if (FieldKind.isColorName(name)) MImGui.colorPicker4(localizedName, typedValue) else {
+                        val imVec = floatArrayOf(typedValue.x, typedValue.y, typedValue.z, typedValue.w)
+                        var changed = false
+                        MImGui.row(localizedName, name) { changed = ImGui.dragFloat4("##value", imVec) }
+                        if (changed) typedValue.set(imVec[0], imVec[1], imVec[2], imVec[3])
+                    }
                 }
 
                 else -> {

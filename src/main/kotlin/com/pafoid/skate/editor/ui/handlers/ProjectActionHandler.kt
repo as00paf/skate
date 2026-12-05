@@ -95,8 +95,8 @@ class ProjectActionHandler(
         val file = File(event.projectPath)
         openWithLoading(file, { OpenProjectFileCommand(projectManager, file, it) }) { opened ->
             if (opened) {
-                eventSystem.publish(WindowAction.Hide("project_switcher"))
-                eventSystem.publish(WindowAction.Hide("project_wizard"))
+                eventSystem.publish(WindowAction.Hide("window.project_switcher"))
+                eventSystem.publish(WindowAction.Hide("window.project_wizard"))
                 eventSystem.publish(WindowAction.ShowDefault)
                 eventSystem.publish(OpenProjectSucceeded(event.projectPath))
             } else {

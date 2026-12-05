@@ -21,11 +21,13 @@ enum class ComponentType {
     EQUIPMENT,
     FIRST_PERSON_CAMERA,
     FOLLOW_CAMERA,
+    FOOT_IK,
     GRID_LINES,
     GROUND_STATE,
     HEALTH,
     IK_SETUP,
     IK_TARGET,
+    INPUT_CONTEXT,
     INPUT_STATE,
     INTERACTABLE,
     INVENTORY,
@@ -56,11 +58,20 @@ enum class ComponentType {
     UI_ELEMENT,
     UI_IMAGE,
     UI_LIST,
+    UI_MAP,
+    UI_MAP_MARKER,
     UI_PROGRESS_BAR,
     UI_SLIDER,
     UI_TEXT,
     VEHICLE,
     WATER;
+
+    /** False for code-only components (INP-14, EDT-106 Q2): the systems own them, so the editor never offers them in Add Component. */
+    val addable: Boolean get() = this !in CODE_ONLY
+
+    companion object {
+        val CODE_ONLY: Set<ComponentType> = setOf(INPUT_STATE)
+    }
 
     fun instantiate(): Component? {
         return when (this) {
@@ -86,10 +97,12 @@ enum class ComponentType {
             ENVIRONMENT -> EnvironmentComponent()
             FIRST_PERSON_CAMERA -> FirstPersonCameraComponent()
             FOLLOW_CAMERA -> FollowCameraComponent()
+            FOOT_IK -> FootIkComponent()
             GRID_LINES -> GridLines()
             GROUND_STATE -> GroundStateComponent()
             IK_SETUP -> IkSetup()
             IK_TARGET -> IkTarget()
+            INPUT_CONTEXT -> InputContextComponent()
             INPUT_STATE -> InputStateComponent()
             JOINT -> JointComponent()
             LOCOMOTION -> LocomotionComponent()
@@ -119,6 +132,8 @@ enum class ComponentType {
             UI_ELEMENT -> UIElementComponent()
             UI_IMAGE -> UIImageComponent()
             UI_LIST -> UIListComponent()
+            UI_MAP -> UIMapComponent()
+            UI_MAP_MARKER -> UIMapMarkerComponent()
             UI_PROGRESS_BAR -> UIProgressBarComponent()
             UI_SLIDER -> UISliderComponent()
             UI_TEXT -> UITextComponent()

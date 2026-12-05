@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.ui.UiRectF
 import com.pafoid.skate.engine.ui.UiTree
 import com.pafoid.skate.engine.ui.UiLayout
+import com.pafoid.skate.engine.ui.UiCanvasScaler
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.SceneSun
@@ -57,6 +58,7 @@ import com.pafoid.skate.engine.ui.UITextComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -183,6 +185,13 @@ class FeatureShowcaseTest {
     }
 
     @Test
+    fun `animation area has an IkSetup example with chains and targets`() {
+        val ik = scene.children.single { it.name == FeatureShowcase.IK_CHARACTER }.getComponent<com.pafoid.skate.engine.ecs.components.IkSetup>()!!
+        assertTrue(ik.chains.size >= 2)
+        ik.chains.forEach { c -> assertTrue(scene.children.any { it.name == c.target && it.getComponent<com.pafoid.skate.engine.ecs.components.IkTarget>() != null }) }
+    }
+
+    @Test
     fun `physics area has a destructible crate for the inspector`() {
         val crate = scene.children.single { it.name == FeatureShowcase.DESTRUCTIBLE }
         val d = crate.getComponent<com.pafoid.skate.engine.ecs.components.DestructibleComponent>()!!
@@ -193,7 +202,9 @@ class FeatureShowcaseTest {
 
     @Test
     fun `prefab library pieces come from the prefab catalog`() {
-        val pieces = scene.children.filter { it.name.startsWith("[Prefabs] ") && it.name != "[Prefabs] Area" }
+        val pieces = scene.children.filter {
+            it.name.startsWith("[Prefabs] ") && it.name != "[Prefabs] Area" && it.name != FeatureShowcase.PREFAB_INSTANCE
+        }
         assertEquals(FeatureShowcase.PREFAB_PIECES.size, pieces.size)
         assertTrue(pieces.all { it.getComponent<RigidBody3D>() != null })
     }
@@ -221,7 +232,7 @@ class FeatureShowcaseTest {
         assertEquals(listOf("LegendTitle") + legendButtons, group(FeatureShowcase.LEGEND_PANEL))
         assertEquals(listOf("Title", "Hint"), group(FeatureShowcase.HEADER))
         assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL), group(FeatureShowcase.TOOLBAR))
-        assertEquals(listOf("FormattedText", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
+        assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
         assertEquals(listOf(FeatureShowcase.MINIMAP, FeatureShowcase.MAP_BUTTON), group(FeatureShowcase.MAP_CORNER))
         val map = withComponent<UICanvasComponent>().single { it.name == FeatureShowcase.MAP_CANVAS }
         assertEquals(listOf("Dim", FeatureShowcase.HEADER, "FullMap", FeatureShowcase.MAP_CLOSE), map.children.map { it.name })
@@ -247,10 +258,10 @@ class FeatureShowcaseTest {
         assertEquals(flat(1f, 0f, -20f, 96f, 320f, 64f), rect(FeatureShowcase.WIND_TOGGLE_BUTTON))
         assertEquals(flat(1f, 0f, -20f, 172f, 520f, 36f), rect(FeatureShowcase.SEED_LABEL))
         assertEquals(flat(1f, 0f, -20f, 216f, 520f, 36f), rect(FeatureShowcase.INPUT_LABEL))
-        assertEquals(flat(1f, 1f, -40f, -280f, 440f, 44f), rect("FormattedText"))
-        assertEquals(flat(1f, 1f, -110f, -180f, 300f, 76f), rect("Button"))
-        assertEquals(flat(1f, 1f, -60f, -110f, 400f, 30f), rect("Progress"))
-        assertEquals(flat(1f, 1f, -60f, -50f, 400f, 30f), rect("Slider"))
+        assertEquals(flat(1f, 1f, -40f, -240f, 440f, 44f), rect("FormattedText"))
+        assertEquals(flat(1f, 1f, -110f, -144f, 300f, 76f), rect("Button"))
+        assertEquals(flat(1f, 1f, -60f, -94f, 400f, 30f), rect("Progress"))
+        assertEquals(flat(1f, 1f, -60f, -44f, 400f, 30f), rect("Slider"))
         assertEquals(flat(0f, 1f, 20f, -20f, FeatureShowcase.MINIMAP_SIZE, FeatureShowcase.MINIMAP_SIZE), rect(FeatureShowcase.MINIMAP))
     }
 
@@ -423,6 +434,37 @@ class FeatureShowcaseTest {
         assertEquals(FeatureShowcase.WIND_TOGGLE_BUTTON, env.windCycleButton)
         val button = withComponent<UIButtonComponent>().single { it.name == env.windCycleButton }
         assertEquals("showcase.wind_toggle", button.getComponent<UIButtonComponent>()!!.labelKey)
+    }
+
+    /** TLG-32: the widget samples (Victor Mono line included) never overlap each other, stay inside their panel, and the panel clears the rest of the overlay. */
+    @Test
+    fun `widget panel items do not overlap at the reference resolution and others`() {
+        val canvasGo = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
+        val canvas = canvasGo.getComponent<UICanvasComponent>()!!
+        val panelGo = canvasGo.getAllChildren().single { it.name == FeatureShowcase.WIDGET_PANEL }
+        val widgets = panelGo.children
+        assertEquals(6, widgets.size)
+        fun overlaps(a: UiRectF, b: UiRectF) = a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
+        val groups = setOf(FeatureShowcase.HEADER, FeatureShowcase.TOOLBAR, FeatureShowcase.MAP_CORNER, FeatureShowcase.WIDGET_PANEL)
+        val others = canvasGo.getAllChildren().filter { it.name !in groups && it !in widgets }
+        for ((sw, sh) in listOf(1920f to 1080f, 1280f to 720f, 2560f to 1440f, 1280f to 1024f, 1024f to 768f, 3440f to 1440f)) {
+            val scale = UiCanvasScaler.scale(canvas.scaleMode, canvas.referenceWidth, canvas.referenceHeight, sw, sh, canvas.match)
+            val rects = UiLayout.resolve(UiTree.spec(canvasGo), sw / scale, sh / scale)
+            val panel = rects.getValue(panelGo.uId)
+            widgets.forEachIndexed { i, a ->
+                val ra = rects.getValue(a.uId)
+                assertTrue(ra.x >= panel.x && ra.right <= panel.right && ra.y >= panel.y && ra.bottom <= panel.bottom,
+                    "${sw}x$sh: ${a.name} $ra leaves the panel $panel")
+                widgets.drop(i + 1).forEach { b ->
+                    val rb = rects.getValue(b.uId)
+                    assertFalse(overlaps(ra, rb), "${sw}x$sh: ${a.name} $ra overlaps ${b.name} $rb")
+                }
+            }
+            others.forEach { o ->
+                val ro = rects.getValue(o.uId)
+                assertFalse(overlaps(panel, ro), "${sw}x$sh: widget panel $panel overlaps ${o.name} $ro")
+            }
+        }
     }
 
     @Test

@@ -65,7 +65,7 @@ class LightingShaderIncludeTest {
             "uCascadeNormalOffset", "uCascadeDepthBias", "uShadowTexelSize", "uShadowFadeStart", "uPcfRadius",
             "uShadowedLightCount", "uShadowLightIndex", "uShadowLightBase", "uShadowLightTexel", "uLocalShadowMatrices",
             "uLocalShadowTexelSize", "uHasBaseColorTexture", "u_HasNormalMap", "u_HasMetallicRoughnessTexture",
-            "u_HasAOTexture", "u_HasEmissiveTexture", "uSelected", "uLightCount", "uObjLightCount", "uObjLights",
+            "u_HasAOTexture", "u_HasEmissiveTexture", "uLightCount", "uObjLightCount", "uObjLights",
             Uniforms.FOG_MODE, Uniforms.FOG_COLOR,
         )
         val now = declaredUniforms(defaultFragment).toSet()

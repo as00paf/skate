@@ -79,6 +79,19 @@ class AssetPaths {
         return File(absolute(path)).takeIf { it.isFile }?.readBytes()
     }
 
+    /**
+     * [length] bytes at [offset] of the uncompressed packed file [path], read without loading the rest of the pack
+     * (AST-40: terrain region records). Null when [path] is not packed, is gzipped, or the range is outside it.
+     */
+    fun readPackedRange(path: String, offset: Int, length: Int): ByteArray? {
+        val resolver = pack?.takeIf { it.initialized } ?: return null
+        val info = resolver.find(path) ?: return null
+        return resolver.readRange(info, offset, length)
+    }
+
+    /** Stored size of the packed file [path], or null when it is not packed. */
+    fun packedSize(path: String): Int? = pack?.takeIf { it.initialized }?.find(path)?.size
+
     fun readText(path: String): String? = readBytes(path)?.toString(Charsets.UTF_8)
 
     /**
@@ -126,7 +139,7 @@ class AssetPaths {
         /** JSON keys whose string values (or string arrays) are asset references. */
         val PATH_KEYS = setOf(
             "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath", "configPath",
-            "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips",
+            "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips", "fontPath",
         )
 
         private val MODEL_EXTENSIONS = setOf("obj", "gltf", "dae", "fbx")

@@ -75,7 +75,6 @@ import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -173,7 +172,7 @@ class ViewportActionHandler(
             undoRedoManager.executeCommand(SetComponentEnabledCommand(event.component, event.enabled))
         }
         eventSystem.subscribe<AddComponent> { event ->
-            undoRedoManager.executeCommand(AddComponentCommand(event.gameObject, event.componentType, logger))
+            undoRedoManager.executeCommand(AddComponentCommand(event.gameObject, event.create, logger))
             sceneManager.currentScene?.isDirty = true
         }
         eventSystem.subscribe<RemoveComponent> { event ->
@@ -253,7 +252,7 @@ class ViewportActionHandler(
 
     private fun handleCreateCamera(scene: Scene) {
         val cameraObj = CameraComponent()
-        undoRedoManager.executeCommand(AddComponentCommand(scene, ComponentType.CAMERA, logger))
+        undoRedoManager.executeCommand(AddComponentCommand(scene, { CameraComponent() }, logger))
         logger.logEditor("Created camera: ${cameraObj.name}")
         scene.isDirty = true
     }

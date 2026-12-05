@@ -4,12 +4,11 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 
 /**
- * Highlight state uploaded as `SELECTED` for each draw. An object is tinted when it or any ancestor below
- * the [Scene] is selected or hovered, so a physics root without a mesh of its own (the skateboard) lights up
- * its visual children. When a child is selected directly, only that child's subtree is tinted.
- * Selection takes precedence over hover. Nothing is tinted while the scene runs (play mode / exported game),
- * matching the grid, which the debug pass also hides then. The default shader tints selected objects at full
- * strength and hovered ones lighter.
+ * Selection state of a drawn object. An object is highlighted when it or any ancestor below the [Scene] is selected
+ * or hovered, so a physics root without a mesh of its own (the skateboard) highlights its visual children. When a
+ * child is selected directly, only that child's subtree is. Selection takes precedence over hover. Nothing is
+ * highlighted while the scene runs (play mode / exported game), matching the grid, which the debug pass also hides
+ * then. Meshes are outlined by [SelectionOutlinePass] (REN-58); terrain chunks are tinted (`SELECTED` uniform).
  */
 object SelectionHighlight {
     const val NONE = 0.0f

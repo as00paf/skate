@@ -22,6 +22,8 @@ class UiRenderSystem(
     private val strings: StringManager,
     private val font: () -> UiFont?,
     private val textures: (String) -> Texture?,
+    /** The font for a [UITextComponent.fontPath]; null (not loadable) falls back to [font]. */
+    private val fontFor: (String) -> UiFont? = { null },
 ) : System(priority = ExecutionPriority.LATE) {
 
     override val phase = SystemPhase.RENDER
@@ -56,7 +58,7 @@ class UiRenderSystem(
         go.getComponent<UIListComponent>()?.let { drawRows(list, it, x, y, w, h, s, o) }
         go.getComponent<UITextComponent>()?.let { t ->
             if (t.key.isNotEmpty()) {
-                label(list, resolve(t.key, t.args, t.quantity), x, y, w, h, t.fontSize * s, t.alignX, t.alignY, t.color, o)
+                label(list, resolve(t.key, t.args, t.quantity), x, y, w, h, t.fontSize * s, t.alignX, t.alignY, t.color, o, t.fontPath)
             }
         }
         if (n.element.focused) outline(list, x, y, w, h, 3f * s, focusColorOf(go), o)
@@ -137,9 +139,9 @@ class UiRenderSystem(
 
     private fun label(
         list: UiDrawList, text: String, x: Float, y: Float, w: Float, h: Float,
-        cellH: Float, alignX: Float, alignY: Float, c: Vector4f, o: Float,
+        cellH: Float, alignX: Float, alignY: Float, c: Vector4f, o: Float, fontPath: String? = null,
     ) {
-        val f = font() ?: return
+        val f = fontPath?.takeIf { it.isNotBlank() }?.let(fontFor) ?: font() ?: return
         if (text.isEmpty() || cellH <= 0f) return
         val px = (x + (w - f.measure(text, cellH)) * alignX).roundToInt().toFloat()
         val py = (y + (h - f.lineHeight(cellH)) * alignY).roundToInt().toFloat()

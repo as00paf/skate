@@ -1,12 +1,14 @@
 package com.pafoid.skate.editor.ui.windows
 
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.project.SaveSoundImportSettingsCommand
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
@@ -45,24 +47,15 @@ class SoundSettingsDraft {
     }
 }
 
-/** Writes [value] into [sound]'s sidecar (created with a GUID when missing). False when no project is open. */
-fun saveSoundImportSettings(registry: AssetRegistry?, sound: File, value: SoundImportSettings): Boolean {
-    if (registry == null) return false
-    val meta = AssetMeta.read(sound) ?: run {
-        registry.register(sound)
-        AssetMeta.read(sound)
-    } ?: return false
-    AssetMeta.write(sound, value.applyTo(meta))
-    return true
-}
-
 /**
  * The Properties window section for a selected sound file (AUD-14, from the EDT-106 audit): stream vs. load, default
- * bus and loop points, saved in the sidecar with Apply. They apply from the sound's next play.
+ * bus and loop points. Apply runs the undoable command [newCommand] makes (a [SaveSoundImportSettingsCommand], AUD-16)
+ * through [execute], which writes the sidecar; the settings apply from the sound's next play.
  */
 class SoundImportPanel(
     private val strings: StringManager,
-    private val save: (File, SoundImportSettings) -> Boolean,
+    private val execute: (Command) -> Unit,
+    private val newCommand: (File, SoundImportSettings) -> Command,
 ) : FileInspector {
     private val draft = SoundSettingsDraft()
     private var cachedFor: Pair<File, Long>? = null
@@ -105,14 +98,20 @@ class SoundImportPanel(
         ImGui.endDisabled()
     }
 
-    private fun apply(file: File) {
+    /** Runs the save command for the draft; public for the outcome test (the Apply button calls it). */
+    fun apply(file: File): Boolean {
         val value = draft.value.sanitized()
-        if (save(file, value)) {
-            draft.value = value
-            draft.applied()
-            cachedFor = null
-        }
+        val command = newCommand(file, value)
+        execute(command)
+        if ((command as? ExecutionTrackedCommand)?.wasSuccessful() == false) return false
+        draft.value = value
+        draft.applied()
+        cachedFor = null
+        return true
     }
+
+    /** The draft being edited, for tests. */
+    internal val editing: SoundSettingsDraft get() = draft
 
     /** The sidecar's settings, read again only when the sidecar changes on disk. */
     private fun stored(file: File): SoundImportSettings {

@@ -12,46 +12,65 @@ import com.pafoid.skate.engine.ui.UiKind
 
 /**
  * Creates a UI canvas or element. Elements go under [preferredParent] when it is part of a UI tree, otherwise under
- * the scene's first canvas, which is created on demand.
+ * the scene's first canvas, which is created on demand. A map marker goes under the map [preferredParent] is in,
+ * otherwise the scene's first map, which is created on demand (GUI-21).
  */
 class CreateUiCommand(
     private val kind: UiKind,
     private val scene: Scene,
     private val preferredParent: GameObject?,
 ) : Command {
+    /** Every object this command added, with its parent, in the order added; redo replays them, undo reverts them. */
+    private val attached = ArrayList<Pair<GameObject, GameObject>>()
     private var created: GameObject? = null
-    private var createdCanvas: GameObject? = null
-    private var parent: GameObject? = null
     private var previousSelection: GameObject? = null
 
     override fun execute() {
         previousSelection = scene.selectedGameObject
-        val target: GameObject = if (kind == UiKind.CANVAS) scene else resolveParent()
-        val obj = created ?: UiFactory.create(kind).also { it.addComponent(Transform()); created = it }
-        parent = target
-        target.addChild(obj)
-        scene.selectedGameObject = obj
+        if (attached.isEmpty()) {
+            val obj = new(kind)
+            attach(when (kind) {
+                UiKind.CANVAS -> scene
+                UiKind.MAP_MARKER -> resolveMap()
+                else -> resolveParent()
+            }, obj)
+            created = obj
+        } else {
+            attached.forEach { (parent, child) -> parent.addChild(child) }
+        }
+        scene.selectedGameObject = created
         scene.isDirty = true
+    }
+
+    private fun new(kind: UiKind) = UiFactory.create(kind).also { it.addComponent(Transform()) }
+
+    private fun attach(parent: GameObject, child: GameObject) {
+        parent.addChild(child)
+        attached += parent to child
     }
 
     private fun resolveParent(): GameObject {
         preferredParent?.takeIf { UiFactory.isUi(it) }?.let { return it }
-        findCanvas(scene)?.let { return it }
-        val canvas = createdCanvas ?: UiFactory.create(UiKind.CANVAS).also { it.addComponent(Transform()); createdCanvas = it }
-        scene.addChild(canvas)
-        return canvas
+        find(scene) { it.getComponent<UICanvasComponent>() != null }?.let { return it }
+        return new(UiKind.CANVAS).also { attach(scene, it) }
     }
 
-    private fun findCanvas(node: GameObject): GameObject? {
-        if (node.getComponent<UICanvasComponent>() != null) return node
-        node.children.forEach { child -> findCanvas(child)?.let { return it } }
+    private fun resolveMap(): GameObject {
+        generateSequence(preferredParent) { it.parent }.firstOrNull { UiFactory.isMap(it) }?.let { return it }
+        find(scene) { UiFactory.isMap(it) }?.let { return it }
+        val parent = resolveParent()
+        return new(UiKind.MAP).also { attach(parent, it) }
+    }
+
+    private fun find(node: GameObject, match: (GameObject) -> Boolean): GameObject? {
+        if (match(node)) return node
+        node.children.forEach { child -> find(child, match)?.let { return it } }
         return null
     }
 
     override fun undo() {
-        val obj = created ?: return
-        parent?.removeChild(obj)
-        createdCanvas?.let { scene.removeChild(it) }
+        if (created == null) return
+        attached.asReversed().forEach { (parent, child) -> parent.removeChild(child) }
         scene.selectedGameObject = previousSelection
         scene.isDirty = true
     }

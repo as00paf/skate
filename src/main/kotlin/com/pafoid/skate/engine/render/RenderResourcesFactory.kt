@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
 import com.pafoid.skate.engine.render.renderer.passes.PresentedViewport
 import com.pafoid.skate.engine.render.renderer.passes.ShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.SceneFrame
+import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
 import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
 import com.pafoid.skate.engine.render.renderer.passes.WaterPass
@@ -314,6 +315,15 @@ class RenderResourcesFactory(
             postProcess = postProcessPass,
             ui = uiPass,
             particles = particlePass,
+            selectionOutline = SelectionOutlinePass(
+                maskShader = { assetsManager.getShader(EngineDefaults.Shaders.SELECTION_MASK) },
+                outlineShader = { assetsManager.getShader(EngineDefaults.Shaders.SELECTION_OUTLINE) },
+                modelRenderer = renderers.model,
+                frameBuffer = frameBuffer,
+                cameraManager = cameraManager,
+                useFbo = useFbo,
+                vaoLoader = assetsManager.vaoLoader,
+            ),
         )
     }
 }

@@ -5,7 +5,7 @@ description: Merge finished agents/<domain> worktree branches into an integratio
 
 # Integrate a round
 
-Used by `skate-lead` after domain agents report `DONE`. Push the integration branch and open its PR when the round is ready for human testing (human, 2026-11-28); merge to `master` only when the human says so. Never force-push, never rewrite `master`.
+Run by `skate-integrator` (dispatched by `skate-lead`) after domain agents report `DONE`; the lead runs it only when the integrator is not running, and keeps steps 3 (backlog) and the decision to merge. Push the integration branch and open its PR when the round is ready for human testing (human, 2026-11-28); merge to `master` only when the human says so. Never force-push, never rewrite `master`.
 
 ## Preconditions
 
@@ -31,7 +31,7 @@ Keep each PR small enough to test in one sitting: **aim for at most ~60 changed 
 6. **Merge.** Once the human has tested (or delegated the merge):
    - Check CI first: `gh pr checks <n>`. Wait for pending runs (`gh run watch <id>`); a failing CI is reported to the human, never ignored silently.
    - Merge with `gh pr merge <n> --merge`, then **verify** with `gh api repos/<owner>/<repo>/pulls/<n> -q .merged` that it returned `true`. `gh pr merge` can exit quietly without merging, e.g. while checks are pending.
-   - Only after a confirmed merge: `git pull --ff-only origin master`, refresh the shared code graph with `tools/herdr/graph.sh update` (run it in the background; ~2 min), then sync the agent branches. Syncing on an unmerged master hands agents a stale base. Afterwards bring every `agents/<domain>` branch up to date with `git merge master` (the lead can do it when the only conflict is `GameEngine.md`; otherwise ask the owning agent). Keep the integration worktree; the next round's `integrate.sh` switches it to the new branch.
+   - Only after a confirmed merge: `git pull --ff-only origin master`, refresh the shared code graph with `tools/herdr/graph.sh update` (run it in the background; ~2 min), then sync the agent branches. Syncing on an unmerged master hands agents a stale base. Afterwards bring every `agents/<domain>` branch up to date with `git merge master` (the lead can do it when the only conflict is `GameEngine.md`; otherwise ask the owning agent). Keep the integration worktree; the next round's `integrate.sh` switches it to the new branch. **Delete merged branches** (human, 2026-11-29): after a confirmed merge delete the round's `integration/<round>` branch locally and on the remote (`git push origin --delete integration/<round>`, `git branch -d`), plus any other merged non-`agents/*` branch. The persistent `agents/<domain>` worktree branches stay.
 
 ## Discord DMs (two-way)
 

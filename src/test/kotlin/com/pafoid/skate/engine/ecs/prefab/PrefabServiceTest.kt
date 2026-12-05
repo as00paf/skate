@@ -112,4 +112,55 @@ class PrefabServiceTest {
         assertEquals("rail", copy.components.filterIsInstance<PrefabInstance>().single().prefabId)
         assertEquals(1, copy.components.filterIsInstance<PrefabInstance>().single().overrides.size)
     }
+
+    @Test
+    fun Prefab_LiveOverridesListTheChangesWithoutStoringThem() {
+        val asset = service.createAsset("rail", source())
+        val inst = service.instantiate(asset)
+        inst.getComponent<Transform>()!!.scale.set(2f, 1f, 1f)
+        inst.children.single().getComponent<Transform>()!!.translation.set(0f, 3f, 0f)
+
+        val live = service.liveOverrides(inst, asset)
+
+        assertEquals(setOf(scaleKey, PrefabOverrideKey.of("Post#0", "Transform#0", "translation")), live.keys)
+        assertTrue(inst.components.filterIsInstance<PrefabInstance>().single().overrides.isEmpty())
+    }
+
+    @Test
+    fun Prefab_RestoreOverridesReplacesTheStoredOnes() {
+        val asset = service.createAsset("rail", source())
+        val name = PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "name")
+        val visible = PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "isVisible")
+        val inst = service.instantiate(asset, mapOf(visible to JsonPrimitive(false)))
+
+        service.restoreOverrides(inst, mapOf(name to JsonPrimitive("Other")))
+        service.update(inst, asset)
+
+        assertEquals(setOf(name), inst.components.filterIsInstance<PrefabInstance>().single().overrides.keys)
+        assertEquals("Other", inst.name)
+        assertTrue(inst.isVisible)
+    }
+
+    @Test
+    fun PrefabOverrideKey_LabelNamesNodeComponentAndProperty() {
+        assertEquals("Transform › scale", PrefabOverrideKey.label(scaleKey))
+        assertEquals("name", PrefabOverrideKey.label(PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "name")))
+        assertEquals("Post › Light#1 › color", PrefabOverrideKey.label(PrefabOverrideKey.of("Post#0", "Light#1", "color")))
+        assertEquals("Post › Post#1 › Transform › scale", PrefabOverrideKey.label(PrefabOverrideKey.of("Post#0/Post#1", "Transform#0", "scale")))
+    }
+
+    @Test
+    fun Prefab_AbsoluteAndProjectRelativePathsOfTheSameAssetAreNoOverride(@org.junit.jupiter.api.io.TempDir project: java.io.File) {
+        val ser = Serializer().apply { assetPaths.projectRoot = project }
+        val projectService = PrefabService(ser)
+        val model = java.io.File(project, "Assets/Models/crate.obj").absolutePath
+        val source = GameObject("Crate").addComponent(Transform())
+            .addComponent(com.pafoid.skate.engine.ecs.components.RenderComponent(com.pafoid.skate.engine.assets.data.models.`3dModel`("Assets/Models/crate.obj")))
+        val asset = projectService.createAsset("crate", source)
+        val inst = projectService.instantiate(asset)
+        // As after a scene load: the live path is absolute.
+        inst.getComponent<com.pafoid.skate.engine.ecs.components.RenderComponent>()!!.model!!.path = model
+
+        assertTrue(projectService.liveOverrides(inst, asset).isEmpty(), projectService.liveOverrides(inst, asset).toString())
+    }
 }

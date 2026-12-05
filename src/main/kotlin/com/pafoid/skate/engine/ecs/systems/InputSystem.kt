@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputHistory
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.ProviderRawInput
@@ -31,6 +32,8 @@ class InputSystem(
     /** Reads a project asset (`AssetsManager.readText`); used to load the project's own actions (INP-11). */
     readText: (String) -> String? = { null },
     warn: (String) -> Unit = {},
+    /** Which device family drives the actions (INP-20): the last used one, or the one a setting pins. */
+    val schemes: InputSchemeTracker = InputSchemeTracker(),
 ) : System(priority = ExecutionPriority.EARLY) {
 
     /** Keeps reading actions while paused so the pause menu can be driven. */
@@ -43,7 +46,7 @@ class InputSystem(
     val actionMap: ActionMap = UiNavigationActions.register(ActionMap())
 
     private val actionReader =
-        ActionInputReader(ProviderRawInput(inputProvider), actionMap, deadZones = { mappings.deadZones })
+        ActionInputReader(ProviderRawInput(inputProvider), actionMap, deadZones = { mappings.deadZones }, schemes = schemes)
 
     /** Editor-independent key/action read API for scripts and runtime code. */
     val reader: InputReader get() = actionReader

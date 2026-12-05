@@ -13,7 +13,7 @@ You coordinate a herd of domain agents working on the Skate engine (a Kotlin/JVM
 
 ## Session start: task-observer
 
-Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool (allowed even under the shell-only rule); if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
+Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool; if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
 
 ## Code navigation: graphify
 
@@ -37,7 +37,7 @@ A code graph of master is at `graphify-out/` (`tools/herdr/graph.sh`; code-only,
 | `ANI` | `skate-animation` | `EDT` | `skate-editor` |
 | `AUD` | `skate-audio` | `TLG` | `skate-tooling` |
 | `INP` | `skate-input` | `QA` | `skate-qa` |
-| `VK` | `skate-vulkan` | | |
+| `VK` | `skate-vulkan` | (none) | `skate-integrator`: integration only, no tasks |
 
 They are started by `tools/herdr/herd.sh`. Each runs as a named herdr agent, in its own tab or its own git worktree (branch `agents/<domain>`).
 
@@ -71,8 +71,10 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
    - `DONE`: Verify. Check rule 12: anything needing human testing must already be placed in `MainScene` (skateboarding-related) or the Feature Showcase scene (everything else); send it back if the human would have to create objects or components.  Run the task's tests (`cmd.exe /c gradlew.bat :test --tests ...`, from the agent's worktree if it has one) and skim the diff (`git -C <worktree> log -p main..HEAD` or `git diff`). If it is acceptable, `issues done <ID>`.
    - `BLOCKED ... awaiting design approval`: Review `docs/design/<TASK-ID>.md`, then reply with approval or requested changes.
    - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
+   - A review finding framed as compatibility ("regression for existing games", "older projects"): grep for a live user of that path before relaying it. With none, rule 8 applies: ask for deletion, not preservation.
    - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
-4. **Integrate (worktree mode):** Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full `cmd.exe /c gradlew.bat test` once for the round, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
+4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `herdr agent prompt skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `herdr agent wait skate-integrator --until done --until blocked` and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
+   Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full `cmd.exe /c gradlew.bat test` once for the round, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 
 ## Questions to the human (rule 11)

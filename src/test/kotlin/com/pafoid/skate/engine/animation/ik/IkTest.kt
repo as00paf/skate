@@ -132,4 +132,123 @@ class IkTest {
         rig.addTwoBone(TwoBoneIkConstraint("nope", "knee", "ankle", Vector3f(), weight = 1f))
         assertEquals(0, IkPass.apply(rig, skeleton, locals))
     }
+
+    // A spine: four bones, each 0.5 above the last, rooted at the origin.
+    private fun spine(): Pair<IntArray, Array<Matrix4f>> {
+        val locals = Array(4) { Matrix4f().translation(0f, if (it == 0) 0f else 0.5f, 0f) }
+        return intArrayOf(-1, 0, 1, 2) to locals
+    }
+
+    private fun spinePos(locals: Array<Matrix4f>, bone: Int) =
+        IkSolvers.globalOf(intArrayOf(-1, 0, 1, 2), locals, bone).getTranslation(Vector3f())
+
+    @Test
+    fun `Chain_TipReachesTarget_RootStaysAndLengthsHold`() {
+        val (parents, locals) = spine()
+        val target = Vector3f(0.6f, 1.0f, 0.2f)
+
+        assertTrue(IkSolvers.solveChain(parents, locals, intArrayOf(0, 1, 2, 3), target))
+
+        assertEquals(0f, spinePos(locals, 3).distance(target), 2e-3f)
+        assertEquals(0f, spinePos(locals, 0).length(), 1e-4f)
+        for (b in 1..3) assertEquals(0.5f, spinePos(locals, b).distance(spinePos(locals, b - 1)), 1e-3f)
+    }
+
+    @Test
+    fun `Chain_UnreachableTargetStretchesStraightTowardsIt`() {
+        val (parents, locals) = spine()
+        IkSolvers.solveChain(parents, locals, intArrayOf(0, 1, 2, 3), Vector3f(5f, 0f, 0f))
+        val tip = spinePos(locals, 3)
+        assertEquals(1.5f, tip.x, 3e-2f)
+        assertEquals(0f, tip.y, 1e-2f)
+    }
+
+    @Test
+    fun `Chain_JointLimitsKeepEveryBendWithinTheCone`() {
+        val (parents, locals) = spine()
+        val limit = Math.toRadians(20.0).toFloat()
+        IkSolvers.solveChain(parents, locals, intArrayOf(0, 1, 2, 3), Vector3f(1.2f, 0.2f, 0f), maxBendRad = limit)
+        var previous = Vector3f(0f, 1f, 0f)
+        for (b in 1..3) {
+            val dir = spinePos(locals, b).sub(spinePos(locals, b - 1)).normalize()
+            assertTrue(dir.angle(previous) <= limit + 1e-2f, "bone $b bends ${dir.angle(previous)}")
+            previous = dir
+        }
+        assertTrue(spinePos(locals, 3).distance(Vector3f(1.2f, 0.2f, 0f)) > 0.3f, "the limits stop the tip short of the target")
+    }
+
+    @Test
+    fun `Chain_FalloffKeepsTheRootStifferThanTheTip`() {
+        val (parents, locals) = spine()
+        IkSolvers.solveChain(parents, locals, intArrayOf(0, 1, 2, 3), Vector3f(0.8f, 0.9f, 0f), falloff = 0.3f)
+        val rootBend = spinePos(locals, 1).normalize().angle(Vector3f(0f, 1f, 0f))
+        val tipBend = spinePos(locals, 3).sub(spinePos(locals, 2)).normalize().angle(Vector3f(0f, 1f, 0f))
+        assertTrue(rootBend < tipBend, "root $rootBend, tip $tipBend")
+    }
+
+    @Test
+    fun `Chain_ZeroWeightLeavesThePoseAlone_HalfWeightBlends`() {
+        val (parents, locals) = spine()
+        assertTrue(!IkSolvers.solveChain(parents, locals, intArrayOf(0, 1, 2, 3), Vector3f(1f, 0.5f, 0f), weight = 0f))
+        assertEquals(1.5f, spinePos(locals, 3).y, 1e-5f)
+
+        IkSolvers.solveChain(parents, locals, intArrayOf(0, 1, 2, 3), Vector3f(1f, 0.5f, 0f), weight = 0.5f)
+        val tip = spinePos(locals, 3)
+        assertTrue(tip.x > 0.1f && tip.y > 0.6f && tip.distance(Vector3f(1f, 0.5f, 0f)) > 0.1f)
+    }
+
+    @Test
+    fun `LookSpread_SharesTheTurnAndTheBonesTogetherFaceTheTarget`() {
+        val (parents, locals) = spine()
+        val bones = intArrayOf(1, 2, 3)
+        val forward = Vector3f(0f, 0f, 1f)
+        val target = Vector3f(5f, 1.5f, 0f)
+
+        assertTrue(IkSolvers.solveLookSpread(parents, locals, bones, floatArrayOf(1f, 1f, 2f), forward, target))
+
+        fun facing(b: Int) = IkSolvers.globalOf(parents, locals, b).transformDirection(Vector3f(forward)).normalize()
+        assertTrue(facing(3).angle(Vector3f(1f, 0f, 0f)) < 0.05f, "the head faces the target")
+        val first = facing(1).angle(forward)
+        val head = facing(3).angle(forward)
+        assertTrue(first > 0.1f && first < head, "the first bone turns part of the way ($first of $head)")
+    }
+
+    @Test
+    fun `LookSpread_TotalConeLimitsTheWholeTurn`() {
+        val (parents, locals) = spine()
+        val forward = Vector3f(0f, 0f, 1f)
+        val max = Math.toRadians(40.0).toFloat()
+        IkSolvers.solveLookSpread(parents, locals, intArrayOf(1, 2, 3), floatArrayOf(1f, 1f, 1f), forward, Vector3f(5f, 1.5f, 0f), maxAngleRad = max)
+        val head = IkSolvers.globalOf(parents, locals, 3).transformDirection(Vector3f(forward)).normalize()
+        assertEquals(max, head.angle(forward), 0.03f)
+    }
+
+    @Test
+    fun `FootRoll_TiltsTheFootToTheSurfaceNormal_WithinTheLimit`() {
+        val (_, locals) = leg()
+        val slope = Vector3f(0.5f, 1f, 0f).normalize()
+        val up = Vector3f(0f, 1f, 0f)
+
+        assertTrue(IkSolvers.solveFootRoll(parents, locals, 2, up, slope))
+        val footUp = IkSolvers.globalOf(parents, locals, 2).transformDirection(Vector3f(up)).normalize()
+        assertEquals(0f, footUp.angle(slope), 1e-3f)
+
+        val (_, limited) = leg()
+        IkSolvers.solveFootRoll(parents, limited, 2, up, slope, maxAngleRad = 0.1f)
+        val tilted = IkSolvers.globalOf(parents, limited, 2).transformDirection(Vector3f(up)).normalize()
+        assertEquals(0.1f, tilted.angle(up), 1e-3f)
+        assertEquals(0f, pos(limited, 2).distance(pos(locals, 2)), 1e-4f)
+    }
+
+    @Test
+    fun `Solvers_PelvisOffsetThenLegsThenRollThenChains_RunInOrder`() {
+        val (skeleton, locals) = leg()
+        val rig = IkRig()
+        rig.addBoneOffset(BoneOffsetConstraint("hip", Vector3f(0f, -0.1f, 0f), weight = 1f))
+        rig.addTwoBone(TwoBoneIkConstraint("hip", "knee", "ankle", Vector3f(0f, 0f, 0f), weight = 1f, endNormal = Vector3f(0.5f, 1f, 0f).normalize()))
+        assertEquals(2, IkPass.apply(rig, skeleton, locals))
+        assertEquals(0f, pos(locals, 0).distance(Vector3f(0f, 0.9f, 0f)), 1e-4f)
+        val footUp = IkSolvers.globalOf(parents, locals, 2).transformDirection(Vector3f(0f, 1f, 0f)).normalize()
+        assertTrue(footUp.x > 0.2f, "the foot rolled toward the slope")
+    }
 }
