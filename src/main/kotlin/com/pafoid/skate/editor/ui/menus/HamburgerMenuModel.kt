@@ -117,6 +117,8 @@ object HamburgerMenuModel {
             ),
             Item("show_tooltips", "menu.settings.show_tooltips", kind = Kind.CHECK),
             Item("show_gamepad_overlay", "menu.settings.show_gamepad_overlay", kind = Kind.CHECK),
+            Item("show_fps_counter", "menu.settings.show_fps_counter", kind = Kind.CHECK),
+            Item("show_frame_time", "menu.settings.show_frame_time", kind = Kind.CHECK),
             Separator,
             Item("editor_settings", "menu.settings.editor_settings", Icons.GEAR),
             Item("project_settings", "menu.settings.project_settings", Icons.SLIDERS),
