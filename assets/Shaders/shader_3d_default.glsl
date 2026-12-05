@@ -138,7 +138,6 @@ uniform bool u_HasMetallicRoughnessTexture;
 uniform bool u_HasAOTexture;
 uniform bool u_HasEmissiveTexture;
 
-uniform float uSelected; // SelectionHighlight: 0.0 = none, 1.0 = selected, 2.0 = hovered
 
 out vec4 color;
 
@@ -215,15 +214,6 @@ void main()
     colorOut = pow(colorOut, vec3(1.0/2.2));
 
     vec4 finalColor = vec4(colorOut, alpha);
-
-    // Selection highlight: green tint on colour only. Lowering alpha here made selected opaque objects see-through,
-    // because the editor viewport composites the scene texture with its alpha.
-    // Hover is a lighter tint of the same colour so it reads as "would select" without looking selected.
-    if (uSelected > 1.5) {
-        finalColor.rgb = mix(finalColor.rgb, vec3(0.0, 1.0, 0.0), 0.15);
-    } else if (uSelected > 0.5) {
-        finalColor.rgb = mix(finalColor.rgb, vec3(0.0, 1.0, 0.0), 0.4);
-    }
 
     // 7. Atmospheric fog (fog.glsl), per fragment so large floor triangles fog correctly
     color = vec4(applyFog(finalColor.rgb, uCameraPos, fWorldPos), finalColor.a);

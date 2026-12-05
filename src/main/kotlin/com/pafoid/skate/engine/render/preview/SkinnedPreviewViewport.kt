@@ -114,7 +114,6 @@ class SkinnedPreviewViewport(
         program.uploadInt(Uniforms.OBJECT_LIGHT_COUNT, 0)
         program.uploadInt(Uniforms.FOG_MODE, 0)
         program.uploadInt(Uniforms.ENV_ENABLED, 0)
-        program.uploadFloat(Uniforms.SELECTED, 0f)
         LightingUniformsLoader.disableShadows(program)
     }
 

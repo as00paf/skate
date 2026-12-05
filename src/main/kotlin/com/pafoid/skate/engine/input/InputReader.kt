@@ -65,6 +65,8 @@ class ActionInputReader(
     private val deadZones: () -> DeadZoneSettings = { DeadZoneSettings() },
     /** Which contexts are read and which sources each one sees (INP-10). */
     val contexts: InputContextStack = InputContextStack.withDefaults(),
+    /** When set (INP-20), only bindings of its active scheme are read: keyboard/mouse or gamepad, never both. */
+    val schemes: InputSchemeTracker? = null,
 ) : InputReader, RawInput by raw {
 
     private val wasDown = HashMap<String, Boolean>()
@@ -84,7 +86,8 @@ class ActionInputReader(
      * report a press: a press that carries over stays held, but a new press is needed for [wasActionPressed].
      */
     fun update() {
-        val key = (contexts.revision.toLong() shl 32) or (actions.revision.toLong() and 0xffffffffL)
+        schemes?.update(raw)
+        val key = (contexts.revision.toLong() shl 32) or ((actions.revision + (schemes?.revision ?: 0) * 31).toLong() and 0xffffffffL)
         val changed = key != lastUpdateKey
         lastUpdateKey = key
         wasDown.clear(); wasDown.putAll(downNow)
@@ -112,7 +115,8 @@ class ActionInputReader(
     private fun bindingsOf(name: String): List<ActionBinding> {
         val def = actions.definition(name) ?: return emptyList()
         val hidden = resolution()[def.context] ?: return emptyList()
-        val all = actions.bindings(name)
+        val scheme = schemes?.active
+        val all = actions.bindings(name).let { list -> if (scheme == null) list else list.filter { it.scheme() == scheme } }
         return if (hidden.isEmpty()) all else all.filter { it.physicalSourceId() !in hidden }
     }
     override fun actionValue(name: String): Float {

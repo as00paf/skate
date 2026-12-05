@@ -79,6 +79,12 @@ class FootIkLeg {
 
     /** Where the deck lock puts the foot bone (world); meaningful while [deckWeight] > 0. */
     val deckGoal = Vector3f()
+
+    /** Where the push foot is planted on the ground (world); meaningful while [pushHeld]. */
+    val pushGround = Vector3f()
+
+    /** True while the push foot holds its planted spot (ANI-42). */
+    var pushHeld = false
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.settings
 
+import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
 import kotlinx.serialization.Serializable
 
 /**
@@ -53,5 +54,34 @@ data class EditorCameraSettings(
         const val MAX_MOVE_SPEED = 100f
         const val MIN_LOOK_SENSITIVITY = 0.1f
         const val MAX_LOOK_SENSITIVITY = 5f
+    }
+}
+
+/**
+ * Selection outline (REN-58): [widthPx] of the selected outline and [hoverWidthPx] of the hover outline in screen
+ * pixels (0 draws none), [color] as RGB in 0..1 for both, [hoverOpacity] of the hover outline in 0..1.
+ */
+@Serializable
+data class SelectionOutlineSettings(
+    val widthPx: Float = DEFAULT_WIDTH,
+    val color: List<Float> = DEFAULT_COLOR,
+    val hoverWidthPx: Float = DEFAULT_HOVER_WIDTH,
+    val hoverOpacity: Float = DEFAULT_HOVER_OPACITY,
+) {
+    fun sanitized() = SelectionOutlineSettings(
+        width(widthPx, DEFAULT_WIDTH),
+        if (color.size == 3) color.map { if (it.isNaN()) 0f else it.coerceIn(0f, 1f) } else DEFAULT_COLOR,
+        width(hoverWidthPx, DEFAULT_HOVER_WIDTH),
+        if (hoverOpacity.isNaN()) DEFAULT_HOVER_OPACITY else hoverOpacity.coerceIn(0f, 1f),
+    )
+
+    private fun width(value: Float, default: Float) = if (value.isNaN()) default else value.coerceIn(0f, MAX_WIDTH)
+
+    companion object {
+        const val DEFAULT_WIDTH = SelectionOutline.DEFAULT_WIDTH
+        const val DEFAULT_HOVER_WIDTH = SelectionOutline.DEFAULT_HOVER_WIDTH
+        const val DEFAULT_HOVER_OPACITY = SelectionOutline.DEFAULT_HOVER_OPACITY
+        const val MAX_WIDTH = SelectionOutline.MAX_WIDTH
+        val DEFAULT_COLOR = SelectionOutline.DEFAULT_COLOR.toList()
     }
 }
