@@ -1,6 +1,6 @@
 id: GPL-46
 title: Board flick: noticeable, configurable, also for other actions
-status: doing
+status: done
 priority: P1
 assignee: skate-gameplay
 deps: 
