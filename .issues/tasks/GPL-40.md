@@ -1,6 +1,6 @@
 id: GPL-40
 title: REWRITE Player and skater control in the standard ECS way (design first)
-status: doing
+status: done
 priority: P0
 assignee: skate-gameplay
 deps: EDT-107, EDT-108
