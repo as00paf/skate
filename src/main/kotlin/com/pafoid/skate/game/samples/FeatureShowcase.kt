@@ -1012,20 +1012,22 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
                 .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
         })
 
-        // Widget samples, placed from the panel's bottom-right corner.
-        canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 450f)
+        // Widget samples, placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows
+        // stack upwards (bottom..top): Slider -54..-24, Progress -104..-74, Button -200..-124, FormattedText -264..-220,
+        // FontSample -318..-278, List -444..-336 (TLG-32: FontSample used to sit inside the List).
+        canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 470f)
             .addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.2f, 0.4f, 0.8f))).apply {
-                addChild(uiNode("List", 1f, 1f, -40f, -310f, 400f, 108f)
+                addChild(uiNode("List", 1f, 1f, -40f, -336f, 400f, 108f)
                     .addComponent(UIListComponent(List(3) { UiListItem("showcase.list.row", listOf("${it + 1}")) }, itemHeight = 36f)))
-                addChild(uiNode("FormattedText", 1f, 1f, -20f, -260f, 440f, 44f)
+                addChild(uiNode("FormattedText", 1f, 1f, -20f, -220f, 440f, 44f)
                     .addComponent(UITextComponent("showcase.text", listOf("42"), Vector4f(1f, 0.8f, 0.2f, 1f), 32f)))
-                addChild(uiNode("FontSample", 1f, 1f, -20f, -360f, 440f, 40f)
+                addChild(uiNode("FontSample", 1f, 1f, -20f, -278f, 440f, 40f)
                     .addComponent(UITextComponent("showcase.font", color = Vector4f(0.7f, 1f, 0.8f, 1f), fontSize = 26f, fontPath = EngineDefaults.Fonts.VICTOR_MONO)))
-                addChild(uiNode("Button", 1f, 1f, -90f, -160f, 300f, 76f)
+                addChild(uiNode("Button", 1f, 1f, -90f, -124f, 300f, 76f)
                     .addComponent(UIButtonComponent("showcase.button")))
-                addChild(uiNode("Progress", 1f, 1f, -40f, -90f, 400f, 30f)
+                addChild(uiNode("Progress", 1f, 1f, -40f, -74f, 400f, 30f)
                     .addComponent(UIProgressBarComponent(value = 0.6f)))
-                addChild(uiNode("Slider", 1f, 1f, -40f, -30f, 400f, 30f)
+                addChild(uiNode("Slider", 1f, 1f, -40f, -24f, 400f, 30f)
                     .addComponent(UISliderComponent(0f, 1f, 0.3f)))
             })
 
