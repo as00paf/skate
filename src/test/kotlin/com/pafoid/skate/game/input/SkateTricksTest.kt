@@ -8,6 +8,7 @@ import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
@@ -201,8 +202,11 @@ class SkateTricksTest {
         buttons(TrickType.SHOVE_IT).forEach { rider.frame(it) }
         repeat(9) { rider.frame(neutral, grounded = false) }
 
-        // 9 frames of a 0.3 s shove-it: half way, the board has turned 90 degrees around the vertical.
+        // 9 frames of a 0.3 s shove-it: half way, the trick flick's snap (GPL-46) has turned the board past 90 degrees
+        // around the vertical, as far as its timing says (135 degrees at the default snap of 2).
+        val turned = 180f * com.pafoid.skate.engine.gameplay.Flick.timing(config.tricks.trickFlick.snap, rider.skate.trickTime / config.tricks.shoveItSec)
         val nose = rider.mountSpin!!.transform(org.joml.Vector3f(0f, 0f, 1f))
-        assertEquals(1f, kotlin.math.abs(nose.x), 0.02f)
+        assertEquals(kotlin.math.sin(Math.toRadians(turned.toDouble())).toFloat(), kotlin.math.abs(nose.x), 0.01f)
+        assertTrue(turned > 90f, "the flick is fast at first")
     }
 }

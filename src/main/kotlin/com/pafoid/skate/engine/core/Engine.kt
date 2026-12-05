@@ -9,6 +9,8 @@ import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
+import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
+import com.pafoid.skate.engine.ecs.systems.FlickSystem
 import com.pafoid.skate.engine.ecs.systems.FootIkSystem
 import com.pafoid.skate.engine.ecs.systems.IkSetupSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
@@ -249,6 +251,9 @@ class Engine {
             // GPL-40d: riders step onto their mount, and a ridden mount is carried.
             MountSystem(),
             MountFollowSystem(),
+            // GPL-46: flicks (a camera's step while walking) on top of the poses the systems above and the cameras set.
+            FlickRestoreSystem(),
+            FlickSystem(),
             FollowCameraSystem(
                 CameraProbe { from, to, radius, exclude -> physicsSystem.sphereCast(from, to, radius, exclude.getComponent<RigidBody3D>()) },
                 eventSystem,

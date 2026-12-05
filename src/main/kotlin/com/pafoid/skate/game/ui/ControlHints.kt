@@ -1,17 +1,20 @@
 package com.pafoid.skate.game.ui
 
+import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.ui.GameOption
 import com.pafoid.skate.game.input.ControlScheme
 import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.SkateState
 
 /**
- * On-screen control hints (GPL-23 §6): what the rider can do now, in the selected scheme's terms. One game string per
- * scheme and situation, `hint.<scheme id>.<situation>`. On by default; the pause menu switches them off ([option]).
+ * On-screen control hints (GPL-23 §6, GPL-47): what the rider can do now, in the selected scheme's terms and on the
+ * active device only (INP-20: keyboard or gamepad, never both). One game string per scheme, situation and device,
+ * `hint.<scheme id>.<situation>.<device>`; on foot every scheme is the same, `hint.foot.<device>`. On by default; the
+ * pause menu switches them off ([option]).
  */
 object ControlHints {
     /** What the rider is doing, as far as the hints care. */
-    enum class Situation(val id: String) { ROLL("ride"), AIR("air"), GRIND("grind"), MANUAL("manual") }
+    enum class Situation(val id: String) { FOOT("foot"), ROLL("ride"), AIR("air"), GRIND("grind"), MANUAL("manual") }
 
     /** Id of the pause menu option and of its saved value. */
     const val OPTION_ID = "skate.hints"
@@ -30,9 +33,9 @@ object ControlHints {
         apply = { enabled = it != OFF },
     )
 
-    /** The situation of [rider], or null when there is nothing to hint (on foot, bailing). */
+    /** The situation of [rider], or null when there is nothing to hint (bailing). */
     fun situation(rider: SkateCharacter): Situation? {
-        if (!rider.mounted) return null
+        if (!rider.mounted) return Situation.FOOT
         return when (rider.current) {
             SkateState.IDLE, SkateState.PUSH, SkateState.RIDE -> Situation.ROLL
             SkateState.AIR -> Situation.AIR
@@ -42,7 +45,12 @@ object ControlHints {
         }
     }
 
-    /** Game string of the hint for [situation] in [scheme] ("" when hints are off or there is no situation). */
-    fun key(scheme: ControlScheme, situation: Situation?, on: Boolean = enabled): String =
-        if (!on || situation == null) "" else "hint.${scheme.id}.${situation.id}"
+    /** Game string of the hint for [situation] in [scheme] on [device] ("" when hints are off or there is no situation). */
+    fun key(scheme: ControlScheme, situation: Situation?, device: InputScheme, on: Boolean = enabled): String = when {
+        !on || situation == null -> ""
+        situation == Situation.FOOT -> "hint.foot.${deviceId(device)}"
+        else -> "hint.${scheme.id}.${situation.id}.${deviceId(device)}"
+    }
+
+    fun deviceId(device: InputScheme): String = if (device == InputScheme.GAMEPAD) "gamepad" else "keyboard"
 }

@@ -10,14 +10,18 @@ object LocomotionMath {
 
     fun hasInput(magnitude: Float, c: LocomotionComponent) = magnitude > c.moveDeadZone
 
-    fun wantsRun(magnitude: Float, sprint: Boolean, c: LocomotionComponent) =
-        hasInput(magnitude, c) && (sprint || magnitude > c.runInputThreshold)
+    /** Run on sprint, or with a stick pushed past the run threshold; keys ([digital]) always reach full length, so only sprint runs. */
+    fun wantsRun(magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false) =
+        hasInput(magnitude, c) && runs(magnitude, sprint, c, digital)
+
+    private fun runs(magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean) =
+        sprint || (!digital && magnitude > c.runInputThreshold)
 
     /** Speed the character accelerates toward in [state]; in the air it keeps the walk or run speed it asks for. */
-    fun targetSpeed(state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent): Float = when (state) {
+    fun targetSpeed(state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false): Float = when (state) {
         LocomotionState.RUN -> c.runSpeed
         LocomotionState.WALK -> c.walkSpeed
-        LocomotionState.TAKEOFF, LocomotionState.AIR -> if (sprint || magnitude > c.runInputThreshold) c.runSpeed else c.walkSpeed
+        LocomotionState.TAKEOFF, LocomotionState.AIR -> if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed
         LocomotionState.IDLE -> 0f
     }
 
@@ -64,7 +68,7 @@ class LocomotionStep {
         c.previousState = machine.previous
         val impulse = LocomotionMath.jumpImpulse(changed, machine.previous, current, c)
 
-        val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c)
+        val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove)
         val accel = LocomotionMath.acceleration(input.grounded, c)
         val controllable = LocomotionMath.hasInput(context.magnitude, c) && accel > 0f && current != LocomotionState.IDLE
 
@@ -97,7 +101,7 @@ class LocomotionStep {
     private fun buildMachine(): StateMachine<LocomotionState, Context> {
         val grounded = { x: Context -> x.input.grounded }
         val hasInput = { x: Context -> LocomotionMath.hasInput(x.magnitude, x.c) }
-        val wantsRun = { x: Context -> LocomotionMath.wantsRun(x.magnitude, x.input.sprint, x.c) }
+        val wantsRun = { x: Context -> LocomotionMath.wantsRun(x.magnitude, x.input.sprint, x.c, x.input.digitalMove) }
         val ground = listOf(LocomotionState.IDLE, LocomotionState.WALK, LocomotionState.RUN)
 
         return StateMachine<LocomotionState, Context>(LocomotionState.IDLE).apply {

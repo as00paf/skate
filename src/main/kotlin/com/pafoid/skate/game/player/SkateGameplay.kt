@@ -41,9 +41,9 @@ object SkateGameplay {
         if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(SpotCameraSystem())
         if (systems.getSystem<SkateHudSystem>() == null) {
             val strings = engine.gameStrings
-            systems.addSystem(SkateHudSystem(engine.eventSystem) { key, args ->
+            systems.addSystem(SkateHudSystem(engine.eventSystem, device = { engine.inputSchemes.active }, string = { key, args ->
                 if (args.isEmpty()) strings.getString(key) else strings.getString(key, *args)
-            })
+            }))
         }
     }
 

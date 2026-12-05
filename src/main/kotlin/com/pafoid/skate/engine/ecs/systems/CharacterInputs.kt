@@ -32,6 +32,7 @@ internal object CharacterInputs {
         val speed = Vector2f(velocity.x, velocity.z).length()
         return CharacterInput(
             move = Vector2f(input.moveDirection),
+            digitalMove = input.digitalMove,
             sprint = input.sprintPressed,
             jumpPressed = input.jumpPressed,
             jumpHeld = input.jumpHeld,

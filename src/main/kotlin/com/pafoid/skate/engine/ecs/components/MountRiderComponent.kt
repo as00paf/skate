@@ -47,6 +47,16 @@ class MountRiderComponent(
     @Transient
     var mountSpin: Quaternionf? = null
 
+    /**
+     * Flick of the ridden mount (GPL-46, a board's pop): meters in its heading frame (+Y up, +Z forward), then
+     * [mountFlickRotation] in its own frame, under [mountSpin]. The rider's feet follow it, not the spin. Visual only.
+     */
+    @Transient
+    val mountFlickOffset: Vector3f = Vector3f()
+
+    @Transient
+    val mountFlickRotation: Quaternionf = Quaternionf()
+
     /** Camera framing for the current mode, or null to leave the camera alone. */
     val cameraPreset: CameraPreset?
         get() = when {
@@ -60,5 +70,7 @@ class MountRiderComponent(
         mounted = startMounted
         mountDistance = Float.NaN
         mountSpin = null
+        mountFlickOffset.zero()
+        mountFlickRotation.identity()
     }
 }
