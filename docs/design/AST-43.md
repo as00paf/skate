@@ -1,6 +1,6 @@
 # AST-43: single-jar game packaging
 
-Status: design, awaiting approval.
+Status: approved by the human 2026-12-05 with changes (see Decisions); implemented.
 
 ## Goal
 
@@ -26,24 +26,31 @@ recompressing).
 
 ## Design
 
-### 1. A new export target: `SINGLE_JAR`
+### 1. The option: "Pack data inside the game file"
 
-`ExportTarget.SINGLE_JAR` writes `<name>.jar` (name from `JPackageLauncher.exeName`) into the output folder, and
-`CREDITS.txt` next to it when credits are needed (see question 3). It does not use jpackage: the player needs Java
-17+, as with the `run-game.bat` fallback. An `.exe` cannot be a single file: it needs its `runtime/` folder.
+A checkbox on the Windows target, `ExportOptions.embedPack` (remembered per project). It applies to both launchers
+of that target, now an explicit choice, `ExportOptions.launcher`:
 
-`WINDOWS` (exe + separate `game.bin`) stays the default. Its separate pack is still the right choice for patching:
-a data-only update replaces `game.bin` (`PACK_ONLY`) without touching the 148 MB jar.
+| Launcher | `embedPack` off (today) | `embedPack` on |
+|---|---|---|
+| `EXE` (jpackage, AST-31) | `<name>.exe`, `app/`, `runtime/`, `game.bin`, `manifest.json`, `game.settings.json`, `CREDITS.txt` | `<name>.exe`, `app/` (its `skate-game.jar` holds the pack), `runtime/` |
+| `JAR` (needs Java 17+) | `skate-game.jar`, `run-game.bat` + the loose pack files | **`<name>.jar` only** (plus `run-debug.bat` in Debug) |
+
+`EXE` without a JDK `jpackage` falls back to `JAR`, as before (warning `LAUNCHER_NO_JPACKAGE`).
+`PACK_ONLY` ignores the checkbox. The separate pack (`embedPack` off) is still the right choice for patching: a
+data-only update replaces `game.bin` (`PACK_ONLY`) without touching the 148 MB jar.
 
 ### 2. Jar layout
 
-The output jar is `skate-game.jar` plus these entries under `skate-pack/`:
+The game jar (`<name>.jar`, or `app/skate-game.jar` for the exe) is `skate-game.jar` plus these entries under
+`skate-pack/`:
 
 | Entry | Method | Content |
 |---|---|---|
 | `skate-pack/game.bin` | **STORED** | the pack, unchanged (atlas header + entries; each entry already gzipped when `compress`) |
 | `skate-pack/manifest.json` | deflated | checksums (`PackManifest`) |
 | `skate-pack/game.settings.json` | deflated | the export's settings defaults (backend, quality, language, ...) |
+| `skate-pack/CREDITS.txt` | deflated | the credits (only when something packed needs credit) |
 | `skate-pack/index.json` | deflated | `{ schema: 1, binOffset, binLength, debug }` |
 
 `game.bin` is **stored**, not deflated, so its bytes sit unchanged in one contiguous range of the jar file.
@@ -100,19 +107,12 @@ the game sets the property at startup when it is not already set. Debug exports 
 
 ### 5. Editor
 
-`ExportWizardWindow` already lists every `ExportTarget` with `lbl.export.target.<name>` keys. It needs:
-
-- two strings (EN + FR) in `editor/strings/assets.properties`: `lbl.export.target.single_jar` and its tooltip
-  ("One .jar file with the game and its data. Players need Java 17 or newer.");
-- the game-jar section (`gameJarSection()`) shown for `SINGLE_JAR` as well as `WINDOWS` (one condition);
-- `ExportWizard` validation: `SINGLE_JAR` needs the game jar, as `WINDOWS` does.
-
-The `ExportWizardWindow` condition is a one-line change in the EDT domain. It belongs to this feature, so I make it
-under rule 1 and list the file for EDT review (see question 4).
+`ExportWizardWindow` gets, under the Windows target: a Launcher row (`EXE` / `JAR` radios) and the checkbox
+"Pack data inside the game file". `ExportWizard` and `ExportPreferences` carry both. Strings (EN + FR) go in
+`editor/strings/assets.properties`. The window change is EDT's file, made under rule 1 and listed for EDT review.
 
 ### 6. Out of scope
 
-- An exe that embeds the pack (jpackage still needs `runtime/`, so the folder stays multi-file).
 - Signing the jar, or Linux/macOS launchers.
 - Removing `PACK_ONLY` or the separate layout.
 
@@ -124,20 +124,34 @@ under rule 1 and list the file for EDT review (see question 4).
 - `FileChannelPackSourceTest`: base offset and length, and reads past the window fail.
 - `GameBinTest`: an embedded index wins over a `game.bin` in the jar's folder; `-Dskate.bin` still wins over the
   embedded index; a wrong offset (bad local header) fails loudly.
-- `ProjectExporterTest`: `SINGLE_JAR` with a fake game jar writes exactly `<name>.jar` (+ `CREDITS.txt`); leftover
+- `ProjectExporterTest`: jar launcher + `embedPack` with a fake game jar writes exactly `<name>.jar`; leftover
   `game.bin`/`run-game.bat` from a `WINDOWS` export are removed; verification fails on a corrupt index; Debug writes
   `debug: true` and `run-debug.bat`.
 - `GameSettingsStoreTest`: packed defaults apply when no file exists; the first `update` writes the file next to
   the jar.
-- `ExportWizardTest`: `SINGLE_JAR` without a game jar is refused, as `WINDOWS` is.
+- `ExportWizardTest`: `embedPack` and the launcher reach `ExportOptions` and are remembered per project.
 
-Manual test (`docs/testing/AST-43.md`): export the Feature Showcase project with **Single jar**, copy only the
+Manual test (`docs/testing/AST-43.md`): export the default project with launcher **Jar** and **Pack data inside the game file**, copy only the
 `.jar` to an empty folder, double-click it (or `java -jar`), walk to the streamed terrain area, change the language
 in the pause menu, restart, and check that the language is kept (`game.settings.json` now next to the jar).
 
 Files: about 12 (3 engine, 1 game, 1 editor + strings, 6 tests, 1 testing doc).
 
-## Questions for the human
+## Decisions (human, 2026-12-05)
+
+1. Single-jar player settings: `game.settings.json` **next to the jar** (for the exe: next to the exe, through
+   `-Dskate.home=$APPDIR\..`), created on the first change; defaults come from inside the jar.
+2. **Changed:** no new target; a checkbox "Pack data inside the game file" that also applies to the exe.
+   *Assumption (skate-assets, for the lead to confirm):* with only a checkbox, an editor running on a JDK always
+   builds an exe, so a single jar could never be produced. The Windows target therefore gets an explicit launcher
+   choice (exe / jar); the jar launcher already existed as the no-jpackage fallback. Checkbox + jar launcher = one
+   `<name>.jar`.
+3. **Changed:** `CREDITS.txt` lives **inside the jar only** when the pack is embedded (a loose one from an earlier
+   export is removed).
+4. skate-assets makes the `ExportWizardWindow` change and lists it for EDT review.
+
+## Questions asked (answered above)
+
 
 1. **Where single-jar player settings are saved.** (a) *Recommended:* `game.settings.json` next to the jar,
    created on the first change, as the other targets do today. (b) A per-user folder

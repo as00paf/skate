@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportNotice
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportTarget
+import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.GameJarSearch
 import com.pafoid.skate.engine.utils.ProjectExporter
 import imgui.ImGui
@@ -138,7 +139,10 @@ class ExportWizardWindow(
                 wizard.target = target
             }
         }
-        if (wizard.target == ExportTarget.WINDOWS) gameJarSection()
+        if (wizard.target == ExportTarget.WINDOWS) {
+            launcherSection()
+            gameJarSection()
+        }
 
         gameSection(project)
 
@@ -367,6 +371,19 @@ class ExportWizardWindow(
     }
 
     /** Where the game jar was found (or every place searched), a stale-jar warning and the optional override (AST-11). */
+    /** The Windows build's launcher and whether the pack goes inside the game jar (AST-43). */
+    private fun launcherSection() {
+        MImGui.propertyRow(strings.getString("lbl.export.launcher"), strings.getString("lbl.export.launcher.tooltip")) {
+            GameLauncher.entries.forEachIndexed { i, launcher ->
+                if (i > 0) ImGui.sameLine()
+                val key = "lbl.export.launcher.${launcher.name.lowercase()}"
+                if (strings.tipped(ImGui.radioButton(strings.label(key), wizard.launcher == launcher), key)) wizard.launcher = launcher
+            }
+        }
+        if (ImGui.checkbox(strings.label("lbl.export.embed_pack"), wizard.embedPack)) wizard.embedPack = !wizard.embedPack
+        Tooltips.always(strings.getString("tip.export.embed_pack"))
+    }
+
     private fun gameJarSection() {
         val jar = gameJar
         if (jar != null && jar.isFile) {

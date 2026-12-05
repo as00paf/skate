@@ -8,6 +8,11 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.ProjectExporter
+import com.pafoid.skate.engine.utils.ExportOptions
+import com.pafoid.skate.engine.utils.GameLauncher
+import com.pafoid.skate.engine.utils.JarAddition
+import com.pafoid.skate.engine.utils.JarAppender
+import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -122,5 +127,67 @@ class GameBinTest {
         val atlas = Serializer().decode<Atlas>(pack.bytes.copyOfRange(Int.SIZE_BYTES, headerSize).toString(Charsets.UTF_8))
         assertTrue(atlas.values.flatten().any { it.path.endsWith(".skateproject") }, "the pack carries the project file GameMain opens")
         assertTrue(logger.logs.isEmpty())
+    }
+
+    private fun zipJar(): File = File(dir, "zip-game.jar").apply {
+        java.util.zip.ZipOutputStream(outputStream()).use { zip -> zip.putNextEntry(java.util.zip.ZipEntry("Main.class")); zip.write(ByteArray(10)); zip.closeEntry() }
+    }
+
+    private fun singleJarExport(): File {
+        val scene = File(dir, "Scenes/Main.scene").apply { parentFile.mkdirs(); writeText("{}") }
+        val projectFile = File(dir, "Game.skateproject").apply { writeText("{}") }
+        val project = Project(name = "Game", projectPath = projectFile.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath))
+        val options = ExportOptions(launcher = GameLauncher.JAR, embedPack = true)
+        assertTrue(ProjectExporter(mockk(relaxed = true), File(dir, "no-strings"), launcherBuilder = TestLaunchers.unavailable) { GameJarSearch(zipJar(), emptyList()) }.export(project, options).success)
+        return File(dir, "builds/Game.jar")
+    }
+
+    @Test
+    fun GameBin_ReadsThePackInsideTheRunningJar() {
+        val single = singleJarExport()
+        val copied = File(gameDir, "Game.jar").also { single.copyTo(it) }
+        bin(gameDir, 9) // a stray loose pack next to the jar loses to the one inside it
+
+        val pack = GameBin.read(logger, GameBin.candidates(override = null, codeSource = copied, workingDir = elsewhere), embeddedIn = copied, home = null)!!
+
+        assertEquals(copied, pack.file)
+        assertEquals(gameDir.absoluteFile, pack.dir, "player settings go next to the jar")
+        assertTrue(pack.settingsDefaults!!.contains("graphicsBackend"))
+        val headerSize = ByteBuffer.wrap(pack.bytes, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
+        val atlas = Serializer().decode<Atlas>(pack.bytes.copyOfRange(Int.SIZE_BYTES, headerSize).toString(Charsets.UTF_8))
+        assertTrue(atlas.values.flatten().any { it.path.endsWith(".skateproject") })
+        pack.close()
+        assertTrue(logger.logs.isEmpty())
+    }
+
+    @Test
+    fun GameBin_HomePropertyMovesTheSettingsFolderOfAnEmbeddedPack() {
+        val single = singleJarExport()
+        val home = File(dir, "exe-folder")
+        GameBin.readEmbedded(single, home.path)!!.use { assertEquals(home.absoluteFile, it.dir) }
+    }
+
+    @Test
+    fun GameBin_PathPropertyStillWinsOverAnEmbeddedPack() {
+        val single = singleJarExport()
+        val custom = bin(elsewhere, 4, 5)
+        // GameMain passes no embedded jar when -Dskate.bin is set.
+        val pack = GameBin.read(logger, GameBin.candidates(override = custom.path, codeSource = single, workingDir = elsewhere), embeddedIn = null)!!
+        assertEquals(custom.absoluteFile, pack.file)
+        pack.close()
+    }
+
+    @Test
+    fun GameBin_ABrokenEmbeddedPackIsAGameErrorNotASilentFallback() {
+        val loose = File(dir, "loose.bin").apply { writeBytes(ByteArray(200) { it.toByte() }) }
+        val broken = File(gameDir, "Broken.jar")
+        JarAppender.append(zipJar(), broken, listOf(
+            JarAddition.storedFile(EmbeddedPack.BIN, loose),
+            JarAddition.deflated(EmbeddedPack.INDEX) { o -> EmbeddedPack.encode(EmbeddedPack.Index(binOffset = o.getValue(EmbeddedPack.BIN) + 1, binLength = 200)) },
+        ))
+        bin(gameDir, 1)
+
+        assertNull(GameBin.read(logger, GameBin.candidates(override = null, codeSource = broken, workingDir = elsewhere), embeddedIn = broken))
+        assertEquals(LoggerService.LogLevel.ERROR, logger.logs.single().level)
     }
 }
