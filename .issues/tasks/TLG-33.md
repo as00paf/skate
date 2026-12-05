@@ -1,8 +1,8 @@
 id: TLG-33
 title: Design: build orchestrator agent for the herdr setup
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-05
