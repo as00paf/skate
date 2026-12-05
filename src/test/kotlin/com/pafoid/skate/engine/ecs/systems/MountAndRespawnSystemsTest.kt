@@ -268,7 +268,6 @@ class MountAndRespawnSystemsTest {
     @Test
     fun RespawnSystem_RunsBeforeThePlayersMove() {
         val system = RespawnSystem()
-        assertTrue(PlayerMotionSystem::class in system.runsBefore)
         assertTrue(LocomotionSystem::class in system.runsBefore)
     }
 }

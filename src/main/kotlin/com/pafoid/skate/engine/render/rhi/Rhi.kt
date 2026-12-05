@@ -20,6 +20,8 @@ data class RhiCaps(
     val maxArrayLayers: Int,
     val maxAnisotropy: Float,
     val timerQueries: Boolean,
+    /** Whether COMPRESSED textures are stored block compressed (BC3, RGBA and sRGB); otherwise uncompressed (REN-56). */
+    val blockCompression: Boolean = false,
 )
 
 /** The graphics device of the window's context. */
@@ -123,6 +125,12 @@ interface RhiTexture : RhiResource {
 
     /** Current sampler state; starts as [TextureDesc.sampler]. */
     val sampler: SamplerDesc
+
+    /**
+     * Whether the GPU stores this texture block compressed (a COMPRESSED format on a device with
+     * [RhiCaps.blockCompression]); uploads still take RGBA8 (REN-56).
+     */
+    val isBlockCompressed: Boolean get() = false
 
     /** (Re)specifies [level] of [layer] from [data] in [TextureDesc.format]; null allocates without contents. */
     fun upload(level: Int, layer: Int, data: ByteBuffer?)

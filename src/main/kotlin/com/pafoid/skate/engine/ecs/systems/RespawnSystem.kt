@@ -27,7 +27,7 @@ import kotlin.reflect.KClass
  */
 class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
 
-    override val runsBefore: List<KClass<out System>> get() = listOf(PlayerMotionSystem::class, LocomotionSystem::class)
+    override val runsBefore: List<KClass<out System>> get() = listOf(LocomotionSystem::class)
 
     private val players = query(PlayerController::class, RigidBody3D::class, topLevelOnly = true)
 
@@ -59,7 +59,7 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
         val character = event.body
         val controller = character.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return
         WaterRespawns.enter(controller) {
-            participants.fold(controller.behavior?.bail() ?: 0f) { wait, p -> maxOf(wait, p.bail(character)) }
+            participants.fold(0f) { wait, p -> maxOf(wait, p.bail(character)) }
         }
     }
 
@@ -90,7 +90,6 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
         body.linearVelocity = Vector3f()
         body.angularVelocity = Vector3f()
         locomotion?.reset()
-        controller.behavior?.respawn()
         participants.forEach { it.respawned(go) }
     }
 }

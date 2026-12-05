@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.gameplay.CharacterBehaviors
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.ConfigProperties
 import com.pafoid.skate.game.prefabs.Skater

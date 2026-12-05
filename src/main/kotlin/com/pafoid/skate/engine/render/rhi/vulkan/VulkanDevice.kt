@@ -55,6 +55,7 @@ class VulkanDevice private constructor(
         maxArrayLayers = core.maxImageArrayLayers,
         maxAnisotropy = if (core.anisotropy) core.maxAnisotropy else 1f,
         timerQueries = false,
+        blockCompression = core.textureCompressionBC,
     )
 
     /** Memory, uploads, samplers, descriptor layouts and per-frame transient resources (VK-02). */

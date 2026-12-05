@@ -8,6 +8,6 @@ enum class WaterResponse {
     /** Water does nothing to the character. */
     NONE,
 
-    /** The character bails ([CharacterBehavior.bail]) and respawns once the bail is over. */
+    /** The character bails (each `RespawnParticipant.bail`) and respawns once the bail is over. */
     BAIL,
 }

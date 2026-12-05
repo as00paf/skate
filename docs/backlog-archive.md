@@ -194,6 +194,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-58** `P1` Standard screen-space selection and hover outline (replaces REN-57 hull outline)
   - Do: (human 2026-12-05, PR #98 screenshot): the REN-57 per-mesh hull outline draws an outline around every sub-mesh (skateboard wheels, trucks) and looks wrong. Do it the standard way: render the selected hierarchy into a mask, then a fixed-pixel-width edge/dilate (or jump-flood) outline of the combined silhouette. Selected: orange, solid; occluded parts faint. Hovered (human choice): thinner, semi-transparent outline in the same colour family. No tint and no per-mesh hull. Keep the existing colour/width editor settings and add hover ones. Nothing in play mode. Collider gizmos stay as they are. Base on integration/48c-1.
   - Done when: Selecting the skateboard in MainScene shows one clean silhouette outline of constant pixel width at any distance; hover shows a thin faint outline; hull pass removed; GPU test of the mask and outline.
+- [x] **REN-56** `P2` RHI sRGB and compressed texture formats for texture import settings
+  - Do: (NEEDS from skate-assets, AST-45) add PixelFormat.SRGBA8 (GL_SRGB8_ALPHA8, VK_FORMAT_R8G8B8A8_SRGB) and a compressed RGBA format to the RHI (GL and Vulkan); then TextureLoader.desc() picks the format from settings.srgb / settings.compression (assets one-liner).
+  - Done when: a texture with sRGB on renders gamma-correct and one with compression uses the compressed format on both backends; parity/GPU tests; showcase Materials area shows an sRGB texture.
+  - Round 47c dispatched 2026-11-29.
+  - 2026-11-29: never started (prompt lost behind a usage panel); paused at usage credits cap. Re-dispatch on restart.
+  - 2026-11-29: skate-render committed the format plumbing on agents/render (loader, RHI GL mapping, tests). Remaining: Vulkan block compression (BC3 encoder?), GPU/parity tests, showcase sRGB texture. Not integrated yet; decide at the next round.
+  - Deps: AST-45
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -600,6 +607,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-37** `P2` MeshCollider, CustomCollider and CompoundHull inspector
   - Do: (QA-20 gap, docs/design/QA-20.md) `MeshCollider3D` (baked vertices/indices, `meshRef` asset picker, offset), `CustomCollider3D.hullPoints`, `CompoundHullCollider3D.hulls`: show baked counts read-only plus a mesh-source picker and rebake.
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+- [x] **PHY-44** `P2` Apply model import collision setting when placing a model
+  - Do: when a 3D model is placed in a scene, read 3dModel.importSettings.collision from its sidecar and give it a collider accordingly (via Physics3DFactory abstractions).
+  - Done when: placing a model whose import settings request a collider yields a GameObject with that collider; unit test covers none/convex/mesh.
+  - Deps: AST-46
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -977,6 +988,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-38** `P1` Foot IK never runs on the skater (ANI-28 bug F1, slice a)
   - Do: (ANI-28 review, approved (human, 2026-11-18)): the skater's ground foot IK never runs because of wrong bone names. Fix the bone names (or resolve by humanoid slot) and add a test that foot IK runs on the skater.
   - Done when: Foot IK runs on the skater in Play; test.
+- [x] **GPL-40** `P0` REWRITE Player and skater control in the standard ECS way (design first)
+  - Do: (human, 2026-11-25): player/skater control is not ECS-standard today (PlayerController holds config, behavior, ground state and foot IK; PlayerMotionSystem drives it). Write `docs/design/GPL-40.md`: split into small data components and systems (input state, motion/intent, ground and character state, skate state, foot IK, camera follow); systems read and write components, no behaviour object with hidden state, everything serialized and shown in the inspector. InputStateComponent is part of the refactor (who writes it, who reads it, how the project input actions of INP-11 feed it). Include migration of saved scenes and prefabs and the MainScene and Feature Showcase impact. Folds in GPL-34 and ANI-34. Needs human approval before code.
+  - Done when: The design `docs/design/GPL-40.md` is approved (slice GPL-40a done in round 41d; human, 2026-11-25, see its §11: one InputSampleSystem writes InputStateComponent from INP-11 actions; no migration, MainScene, Skater prefab and Showcase updated by hand; foot IK off by default until the walk is verified); the rewrite then lands in the slices of its §9 with tests, the Skater is fully editable in the inspector, and walking, riding and tricks behave as before.
+  - Slice GPL-40b done in round 42b (InputSampleSystem is the sole writer of InputStateComponent; CharacterInputSampler deleted). Next: GPL-40c.
+  - Round 43a: slice GPL-40c dispatched to skate-gameplay.
+  - Slice GPL-40c done in round 43a (LocomotionComponent/LocomotionSystem/CharacterMotionSystem/MotionIntent; PlayerController and Locomotion inspectors, closes GPL-34). Human test of slices a-c next, then d.
+  - Slice GPL-40d done in round 44 (MountRiderComponent, MountSystem, RespawnSystem). Next: GPL-40e after human test.
+  - Round 45b (own PR): slice GPL-40e dispatched to skate-gameplay 2026-11-28; NET review of SkaterPredictionModel changes.
+  - Slice GPL-40e done in round 45b (SkateBehavior replaced by SkateState/SkateCombo/SkateTrickInput components and SkateIntentSystem/SkateStateSystem; NET review OK). Human test of 45b next.
+  - Round 46b (own PR): slice GPL-40f dispatched to skate-gameplay 2026-11-29; ANI review.
+  - Slice GPL-40f done in round 46b (CharacterAnimationComponent/System; ANI review fixed). Next: GPL-40g = ANI-34 (foot IK), then h.
+  - Round 48e: slice GPL-40h dispatched to skate-gameplay 2026-12-05 (GPL-40g = ANI-34 done).
+  - Deps: EDT-107, EDT-108
+- [x] **GPL-47** `P0` Skate demo control schemes: rework (skateboarding only half works)
+  - Do: (human 2026-11-29): all control schemes in the skate demo are wrong and skateboarding only half works; audit each scheme (keyboard, gamepad) against the intended mapping and fix. Coordinate with GPL-40 and INP.
+  - Done when: Documented mapping per scheme; each action works in MainScene for both schemes; tests.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1532,6 +1559,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-133** `P1` FPS counter still unreadable (EDT-126 follow-up)
   - Do: (human 2026-12-05, PR #98 screenshot): the counter is now a tiny gray box with illegible text. Use the standard overlay style (Unity Stats / Godot frame-time overlay): dark semi-transparent rounded panel with padding, white text at the editor's normal font size, e.g. 'FPS 60 | 16.7 ms'. Base on integration/48c-1.
   - Done when: Counter reads clearly at a glance over the bright MainScene sky and a dark scene, at every layout; screenshot or pixel-contrast test plus the placement test.
+- [x] **EDT-127** `P2` Scene hierarchy keyboard navigation
+  - Do: (human 2026-11-29): navigate Scene hierarchy items with arrow keys, Page Up/Down, Home, End (selection follows, expand/collapse with left/right).
+  - Done when: Keys move the selection through visible items, scroll it into view, work with the window focused only; test.
+- [x] **EDT-134** `P2` Editor option to show/hide the FPS and frame-time counters
+  - Do: (human 2026-12-05): add editor settings to show or hide the Game Viewport FPS counter and the frame-time (ms) value independently (EDT-133 panel 'FPS 60 | 16.7 ms'). Both on by default, persisted in editor settings, English and French strings. If both are off, the panel isn't drawn. Also reachable from the viewport toolbar or menu if one already lists overlay toggles.
+  - Done when: Toggling each option in Editor Settings shows/hides its part of the counter immediately and survives a restart; test of the settings and the overlay text; testing steps in docs/testing.
+- [x] **EDT-135** `P2` Texture import panel: drop the 'saved only' note now REN-56 applies sRGB/compression
+  - Do: (NEEDS from skate-render, REN-56): remove the 'these settings only save for now' note under sRGB colour/Compression in TextureImportPanel (key lbl.texture_import.saved_only, EN+FR) and update docs/testing/AST-45.md step 7.
+  - Done when: Note and key gone, string table tests pass, testing doc updated.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1620,6 +1656,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-32** `P2` Feature Showcase: Victor Mono sample overlaps the widget list
   - Do: (human 2026-12-05, PR #99): the GUI-25 Victor Mono sample line still overlaps the List widget in the showcase widget panel, even after the integrator moved it to y -360. Lay the panel out so no widget overlaps at the reference resolution and others. Base on integration/48c-2.
   - Done when: Font sample and list don't overlap in Play; FeatureShowcaseTest asserts the panel's widget rects don't intersect.
+- [x] **TLG-28** `P2` Feature Showcase template: everything the engine can do
+  - Do: (human 2026-11-29): update the Feature Showcase template to include every engine capability added so far and each newly added feature.
+  - Done when: A coverage list of engine features vs showcase areas has no gaps; new project opens it; test.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -1696,6 +1735,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-24** `P1` Faster test runs: parallel forks, gpu tag, quiet logging, opt-in coverage, fix two slow guard tests
   - Do: (human, 2026-11-28) the full suite takes ~5 min (246 s of tests in one fork, 4328 tests). In build.gradle.kts: maxParallelForks ~ cores/2 for tasks.test; tag GPU/Vulkan tests (@Tag("gpu"), ~60 s) and run them in a separate serial Test task (testGpu) that `check` and CI still run; testLogging prints failures only (no passed events, no showStandardStreams); jacocoTestReport only in CI or on request, not finalizedBy test. Fix the slow tests: AssetBrowserSelectGuardTest (50 s for 3 tests) and ComponentInspectorStackGuardTest (18 s for 1) — wait on conditions, not sleeps/timeouts. Find and fix any test that breaks under parallel forks (shared files, temp dirs, native libs, static state). Update .github/workflows CI so it runs test, testGpu and coverage. Update the build commands in .github/copilot-instructions.md (lead updates agent files).
   - Done when: cmd.exe /c gradlew.bat test passes reliably 3 runs in a row with parallel forks; wall time and test time before/after reported; testGpu passes; CI runs both plus coverage; the two guard tests take under 2 s each.
+- [x] **QA-25** `P1` Triage the 4 GPU test failures already failing on master
+  - Do: (skate-render, REN-56 run 2026-12-05): 4 testGpu failures under SKATE_RHI=vulkan (and/or GL) fail on master too, and every agent pays a triage for them. Identify each, assign the owner (NEEDS <PREFIX> with the fix) or fix test-only causes, and list them in docs/bugs.md meanwhile.
+  - Done when: Each failure is fixed or listed in docs/bugs.md with an owner task; testGpu is green or its known failures are listed.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
