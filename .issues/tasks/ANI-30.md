@@ -1,6 +1,6 @@
 id: ANI-30
 title: Per-state IK weights in the controller asset (ANI-28 slice d)
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-28b
