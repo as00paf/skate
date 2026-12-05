@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
+import com.pafoid.skate.engine.render.rhi.BlockCompression
 import com.pafoid.skate.engine.render.rhi.BufferDesc
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
@@ -346,7 +347,14 @@ internal class VkRhiTexture(
     attachment: Boolean = false,
 ) : RhiTexture {
     private val core = factory.core
-    val format = VkTranslate.imageFormat(desc.format)
+
+    /** A COMPRESSED 2D texture on a device with BC formats: BC3 blocks encoded on the CPU, mips built there (REN-56). */
+    override val isBlockCompressed: Boolean =
+        core.textureCompressionBC && desc.format.isCompressed && desc.type == TextureType.TEXTURE_2D && !attachment
+    val format = VkTranslate.imageFormat(desc.format, isBlockCompressed)
+
+    /** Level 0 as uploaded (RGBA8), kept to build the compressed mip chain in [generateMips]. */
+    private var level0: ByteArray? = null
     val isDepth = desc.format.isDepth
     val aspect = if (isDepth) VK_IMAGE_ASPECT_DEPTH_BIT else VK_IMAGE_ASPECT_COLOR_BIT
     val sampledLayout = if (isDepth) VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL else VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
@@ -427,9 +435,21 @@ internal class VkRhiTexture(
         if (data == null) return // contents undefined: nothing to copy
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
-        val bytes = imageBytes(data)
-        val expected = w * h * VkTranslate.imageTexelSize(desc.format)
+        val bytes = if (isBlockCompressed) compressedBytes(level, w, h, data) else imageBytes(data)
+        val expected = if (isBlockCompressed) BlockCompression.size(w, h) else w * h * VkTranslate.imageTexelSize(desc.format)
         require(bytes.remaining() >= expected) { "Upload of level $level needs $expected bytes, got ${bytes.remaining()}" }
+        copyToImage(level, layer, w, h, bytes)
+    }
+
+    /** RGBA8 [data] of [level] encoded to BC3; level 0 is kept for [generateMips]. */
+    private fun compressedBytes(level: Int, w: Int, h: Int, data: ByteBuffer): ByteBuffer {
+        val rgba = ByteArray(w * h * 4).also { data.duplicate().get(it) }
+        if (level == 0) level0 = rgba
+        val blocks = BlockCompression.encode(rgba, w, h)
+        return ByteBuffer.allocateDirect(blocks.size).put(blocks).flip()
+    }
+
+    private fun copyToImage(level: Int, layer: Int, w: Int, h: Int, bytes: ByteBuffer) {
         val staging = factory.staging(bytes)
         try {
             core.oneShot { cmd ->
@@ -448,9 +468,13 @@ internal class VkRhiTexture(
         }
     }
 
-    /** Builds levels 1.. from level 0 of every layer (2D arrays and cube faces included) with blits. */
+    /**
+     * Builds levels 1.. from level 0 of every layer (2D arrays and cube faces included) with blits; block compressed
+     * images cannot be blitted, so their chain is downsampled and encoded on the CPU.
+     */
     override fun generateMips() {
         if (desc.mipLevels <= 1) return
+        if (isBlockCompressed) return generateCompressedMips()
         require(!isDepth) { "No mip generation for depth textures" }
         val filter = factory.blitFilter(format)
         core.oneShot { cmd ->
@@ -472,11 +496,24 @@ internal class VkRhiTexture(
         }
     }
 
-    /** Reads [level] of [layer] back as the image stores it, rows top-down (tests and diagnostics). */
+    private fun generateCompressedMips() {
+        var rgba = level0 ?: return
+        var w = desc.width
+        var h = desc.height
+        for (level in 1 until desc.mipLevels) {
+            rgba = BlockCompression.downsample(rgba, w, h, desc.format.isSrgb)
+            w = maxOf(1, w / 2)
+            h = maxOf(1, h / 2)
+            val blocks = BlockCompression.encode(rgba, w, h)
+            copyToImage(level, 0, w, h, ByteBuffer.allocateDirect(blocks.size).put(blocks).flip())
+        }
+    }
+
+    /** Reads [level] of [layer] back as the image stores it (BC3 blocks when compressed), rows top-down (tests). */
     fun read(level: Int, layer: Int): ByteArray {
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
-        val n = w * h * VkTranslate.imageTexelSize(desc.format)
+        val n = if (isBlockCompressed) BlockCompression.size(w, h) else w * h * VkTranslate.imageTexelSize(desc.format)
         val staging = factory.allocator.buffer(n.toLong(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryKind.HOST)
         try {
             core.oneShot { cmd ->

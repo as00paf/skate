@@ -2,7 +2,14 @@ package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.assets.AssetId
 import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.TextureCompression
+import com.pafoid.skate.engine.assets.TextureImportSettings
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+import com.pafoid.skate.engine.assets.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.ModelCollision
+import com.pafoid.skate.engine.assets.ModelImportSettings
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
@@ -228,6 +235,32 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         const val DESTRUCTIBLE = "[Physics] Destructible"
         const val CUSTOM_HULL = "[Physics] Custom hull"
         const val NON_PICKABLE = "[Physics] Click-through glass"
+
+        /**
+         * PHY-44: a copy of the engine bank (`Assets/Models/ShowcaseImportedBank.obj`) whose import settings ask for a
+         * triangle-mesh collider. Dragged from the Assets panel onto [IMPORTED_MODEL_PAD], it gets that collider and
+         * [IMPORTED_MODEL_BALL] rolls down it in Play.
+         */
+        const val IMPORTED_MODEL_NAME = "ShowcaseImportedBank"
+        const val IMPORTED_MODEL_PAD = "[Physics] Drop ShowcaseImportedBank here"
+        const val IMPORTED_MODEL_BALL = "[Physics] Ball over imported bank"
+        val IMPORTED_MODEL_IMPORT = ModelImportSettings(collision = ModelCollision.MESH)
+
+        /** The bank's copy under [assetsDir], in the engine bank's folder with its extension. */
+        fun importedModelFile(assetsDir: File): File {
+            val logical = EngineDefaults.logicalPath(EngineDefaults.Models.BANK)!!
+            return File(File(assetsDir, logical.substringBeforeLast('/')), "$IMPORTED_MODEL_NAME.${logical.substringAfterLast('.')}")
+        }
+
+        /** Copies the engine bank to [importedModelFile] with [IMPORTED_MODEL_IMPORT] in its `.meta`; null without one. */
+        fun writeImportedModel(assetsDir: File): File? {
+            val source = EngineDefaults.logicalPath(EngineDefaults.Models.BANK)?.let { EngineDefaultResolver().engineFile(it) } ?: return null
+            val target = importedModelFile(assetsDir).also { it.parentFile.mkdirs() }
+            source.copyTo(target, overwrite = true)
+            val meta = AssetMeta.read(target) ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(target))
+            AssetMeta.write(target, IMPORTED_MODEL_IMPORT.applyTo(meta))
+            return target
+        }
         const val REVERB_ZONE = "[Audio] Reverb zone"
         const val INPUT_CONTEXT = "[Input] Context"
         const val ATTACHED = "[Animation] Head attachment"
@@ -335,6 +368,43 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          * region, so the song plays to its end before the emitter loops it (TLG-31), in the editor and in an exported game.
          */
         val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS)
+
+        /** REN-56: the colour chart written into `Assets/Textures/` three times, each imported differently. */
+        const val CHART_DIR = "Textures"
+        val CHART_IMPORTS = listOf(
+            "Linear" to TextureImportSettings(),
+            "sRGB" to TextureImportSettings(srgb = true),
+            "Compressed" to TextureImportSettings(srgb = true, compression = TextureCompression.COMPRESSED),
+        )
+
+        /**
+         * A 64x64 chart of 4-pixel cells: eight brightness steps running diagonally, rows tinted neutral, warm and cool,
+         * so any part of it (cube faces map to parts of the texture) shows several steps. Imported as linear data the
+         * dark steps come out washed out; as sRGB colour they keep their contrast (the default shader re-encodes sRGB).
+         */
+        fun colorChart(): BufferedImage = BufferedImage(CHART_SIZE, CHART_SIZE, BufferedImage.TYPE_INT_RGB).apply {
+            val tints = arrayOf(floatArrayOf(1f, 1f, 1f), floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.4f, 0.7f, 1f))
+            for (y in 0 until CHART_SIZE) for (x in 0 until CHART_SIZE) {
+                val cx = x / CHART_CELL
+                val cy = y / CHART_CELL
+                val level = ((cx + cy) % 8) * 255f / 7f
+                val tint = tints[cy % tints.size]
+                val (r, g, b) = tint.map { (level * it).toInt().coerceIn(0, 255) }
+                setRGB(x, y, (r shl 16) or (g shl 8) or b)
+            }
+        }
+
+        private const val CHART_CELL = 4
+
+        private const val CHART_SIZE = 64
+
+        /** Writes the chart PNG to [file] with [settings] in its `.meta` (GUID kept on a rewrite). */
+        fun writeChart(file: File, settings: TextureImportSettings) {
+            file.parentFile.mkdirs()
+            ImageIO.write(colorChart(), "png", file)
+            val meta = AssetMeta.read(file) ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file))
+            AssetMeta.write(file, settings.applyTo(meta))
+        }
 
         /** Writes [MUSIC_IMPORT] into [music]'s `.meta`, keeping its GUID and engine-copy keys. */
         fun writeMusicSettings(music: File) {
@@ -565,6 +635,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         if (assets.isNotBlank() && File(assets).isDirectory) {
             writeScripts(File(assets))
             writeControllers(File(assets))
+            writeImportedModel(File(assets))
         }
         add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
         add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
@@ -630,6 +701,14 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             Material(emissiveFactor = Vector3f(2f, 0.5f, 0f))))
         add(mesh("[Materials] Textured", EngineDefaults.Models.CUBE, at("materials", 0f, 0.7f, -2f), Vector3f(0.7f),
             Material(baseColorTexture = Texture(filePath = EngineDefaults.Textures.ASPHALT))))
+        // REN-56: one colour chart imported as linear data, as sRGB colour, and as compressed sRGB colour; a low row in
+        // front of the metal spheres, chart faces (+Z) toward the area's focus camera
+        CHART_IMPORTS.forEachIndexed { i, (label, settings) ->
+            val file = File(File(assets, CHART_DIR), "ShowcaseChart$label.png")
+            if (File(assets).isDirectory) runCatching { writeChart(file, settings) }
+            add(mesh("[Materials] $label Texture", EngineDefaults.Models.CUBE, at("materials", -1.5f + 1.5f * i, 0.3f, 3.8f), Vector3f(0.45f),
+                Material(baseColorTexture = Texture(filePath = file.path))))
+        }
         add(mesh("[Materials] Transparent", EngineDefaults.Models.CUBE, at("materials", 3f, 0.7f, -2f), Vector3f(0.7f),
             Material(baseColor = Vector4f(0.2f, 0.6f, 1f, 0.4f), alphaMode = AlphaMode.BLEND)))
         // REN-27: a polished chrome sphere mirrors the sky and its surroundings (image-based lighting)
@@ -695,6 +774,11 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         add(prefabs.spawnAnimatedCharacter(RAGDOLL, at("physics", 4f, 0f, -1.5f), EngineDefaults.Animations.WALKING)
             .addComponent(RagdollComponent(ragdollAfterSeconds = RAGDOLL_AFTER_SECONDS)))
         colliderKinds()
+        add(mesh(IMPORTED_MODEL_PAD, EngineDefaults.Models.CUBE, at("physics", 0f, 0.02f, 3.5f), Vector3f(1f, 0.01f, 1.05f),
+            Material(baseColor = Vector4f(0.9f, 0.8f, 0.2f, 1f)), castShadow = false))
+        add(mesh(IMPORTED_MODEL_BALL, EngineDefaults.Models.SPHERE, at("physics", 0f, 2.5f, 3.2f), Vector3f(0.3f),
+            Material(baseColor = Vector4f(0.9f, 0.8f, 0.2f, 1f)))
+            .addComponent(RigidBody3D(1f)).addComponent(CapsuleCollider3D(0.7f, 0.01f)))
     }
 
     /** PHY-13: the same bank with a compound-hull collider and with a static triangle-mesh one, a ball rolling down each. */
