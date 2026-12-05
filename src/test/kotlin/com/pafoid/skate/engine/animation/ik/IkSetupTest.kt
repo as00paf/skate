@@ -69,6 +69,28 @@ class IkSetupTest {
     }
 
     @Test
+    fun Binder_StateWeightMultipliesAfterTheChainRamp() {
+        val setup = IkSetup(mutableListOf(leftLeg, look))
+        val rig = IkRig()
+        val binder = IkSetupBinder()
+        val targets = mapOf("LeftFootTarget" to Matrix4f().translation(0.25f, 0.2f, 0.3f), "Focus" to Matrix4f().translation(0f, 1.5f, 2f))
+        var state = mapOf("Left foot" to 0.25f)
+        repeat(2) { binder.update(setup, skeleton, rig, 0.05f, { state[it] ?: 1f }) { targets[it] } }
+        assertEquals(0.25f, rig.twoBone.single().weight, 1e-5f, "chain ramped to 1, times the state's 0.25")
+        assertEquals(1f, rig.lookAt.single().weight, 1e-5f, "a chain the state does not list keeps its weight")
+        // The controller already ramps the state weight over its transition: no second ramp here.
+        state = mapOf("Left foot" to 0.6f)
+        binder.update(setup, skeleton, rig, 0.01f, { state[it] ?: 1f }) { targets[it] }
+        assertEquals(0.6f, rig.twoBone.single().weight, 1e-5f)
+        state = mapOf("Left foot" to 0f)
+        binder.update(setup, skeleton, rig, 0.01f, { state[it] ?: 1f }) { targets[it] }
+        assertEquals(0f, rig.twoBone.single().weight, 1e-5f)
+        state = emptyMap()
+        binder.update(setup, skeleton, rig, 0.01f, { state[it] ?: 1f }) { targets[it] }
+        assertEquals(1f, rig.twoBone.single().weight, 1e-5f, "the chain's own ramp was not reset by the state weight")
+    }
+
+    @Test
     fun Binder_GoalWinsAndTargetLossBlendsOutWithoutJumping() {
         val setup = IkSetup(mutableListOf(leftLeg.copy(goal = "board", alignRotation = true)))
         val rig = IkRig()

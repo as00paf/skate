@@ -26,7 +26,9 @@ import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
+import com.pafoid.skate.engine.getComponent
 import java.io.File
 
 /** A controller found for a path: its text, and the file to save to (null for a read-only engine default). */
@@ -370,6 +372,34 @@ class AnimatorWindowController(
             s.copy(events = s.events.mapIndexed { i, ev -> if (i == index) event.copy(time = event.time.coerceIn(0f, 1f)) else ev }.sortedBy { it.time })
         }
     }
+
+    // ---- per-state IK weights (ANI-30) -------------------------------------------------------------------------
+
+    /** Chain names of the preview character's `IkSetup` that [state] does not list yet (the "add" picker). */
+    fun ikChainOptions(state: StateDef): List<String> =
+        preview?.gameObject?.getComponent<IkSetup>()?.chains?.map { it.name }?.filter { it !in state.ik }?.distinct() ?: emptyList()
+
+    /** True when the preview character has an `IkSetup` chain named [chain] (else the inspector warns). */
+    fun isKnownIkChain(chain: String): Boolean? = preview?.gameObject?.getComponent<IkSetup>()?.chains?.any { it.name == chain }
+
+    /**
+     * Adds an IK weight to [state] for [chain], or for the first chain on offer, else a placeholder name. It starts at
+     * 0: listing a chain is how a state turns it off, since unlisted chains keep weight 1.
+     */
+    fun addIkWeight(state: String, chain: String? = null): String? {
+        val s = asset?.states?.firstOrNull { it.name == state } ?: return null
+        val name = chain ?: ikChainOptions(s).firstOrNull() ?: generateSequence(1) { it + 1 }.map { if (it == 1) "chain" else "chain$it" }.first { it !in s.ik }
+        return name.takeIf { edit(ControllerAction.SET_STATE) { e -> e.setIkWeight(state, name, 0f) } }
+    }
+
+    fun setIkWeight(state: String, chain: String, weight: Float) = edit(ControllerAction.SET_STATE) { it.setIkWeight(state, chain, weight) }
+
+    fun renameIkWeight(state: String, old: String, new: String) = edit(ControllerAction.SET_STATE) { it.renameIkWeight(state, old, new.trim()) }
+
+    fun removeIkWeight(state: String, chain: String) = edit(ControllerAction.SET_STATE) { it.removeIkWeight(state, chain) }
+
+    /** The IK weight [chain] has on the playing preview character now, crossfades included (null when not playing). */
+    fun liveIkWeight(chain: String): Float? = liveMachine?.ikWeight(chain)
 
     // ---- drags ------------------------------------------------------------------------------------------------
 
