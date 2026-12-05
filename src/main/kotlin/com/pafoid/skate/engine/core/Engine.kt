@@ -43,7 +43,6 @@ import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
-import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
@@ -242,8 +241,7 @@ class Engine {
             DirectionalLightSystem(cameraManager),
             // GPL-40d: water bails and respawns, before the players move.
             EngineWiring.connectWater(RespawnSystem(), eventSystem),
-            PlayerMotionSystem(cameraManager, inputSampleSystem),
-            // GPL-40c: on-foot movement of players without a behavior, then every character's MotionIntent applied.
+            // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
             CharacterAnimationSystem(),

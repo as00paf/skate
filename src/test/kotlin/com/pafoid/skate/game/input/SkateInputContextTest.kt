@@ -55,7 +55,7 @@ class SkateInputContextTest {
     private val dt = 1f / 60f
     private val config = SkateControllerConfig()
 
-    /** One player on the engine's input path, as PlayerMotionSystem drives it. */
+    /** One player on the engine's input path, as SkateIntentSystem drives it. */
     private inner class Rig {
         val raw = FakeRaw()
         val map = SkateActions.register(CharacterActions.register(UiNavigationActions.register(ActionMap())))

@@ -2,6 +2,16 @@
 
 `engine:Animations/skater.controller.json` (repo file `assets/Animations/skater.controller.json`) is the skater's ANI-02 state machine. `Skater` sets it as `Animator.controllerPath`. Every new project gets a copy in `Assets/Animations/`, which overrides the engine file and is edited in the Properties window (select it in the Project window). Without a copy the engine file is used (GPL-26).
 
+## The skater as components (GPL-40)
+
+The Skater is plain ECS data: `InputStateComponent` (written by `InputSampleSystem`), `PlayerController` (water
+policy), `GroundStateComponent` (`GroundProbeSystem`), `LocomotionComponent` (on foot), `MountRiderComponent`,
+`SkateStateComponent`, `SkateComboComponent`, `SkateTrickInputComponent` (riding), `CharacterAnimationComponent` and
+`FootIkComponent`. Systems read and write them in this order: `RespawnSystem`, `SkateIntentSystem`,
+`SkateStateSystem`, `LocomotionSystem`, `CharacterAnimationSystem`, `CharacterMotionSystem`, `MountSystem`, then
+`FootIkSystem` in late update. Every tuning value is on a component and edited in the inspector; the
+`*.character.json` file is only the preset the Skater prefab starts from. There is no behavior object any more.
+
 ## How gameplay drives it
 
 `SkateStateSystem` reports a state per frame (GPL-40e). The skater's `SkateStateComponent.animations` (riding) and `LocomotionComponent.animations` (on foot) map each state to a name; both start from `engine:Data/skater.character.json` and are edited in the inspector. The system passes that name to `Animator.play(name)`. While a controller is active, `play` doesn't play a clip: it sets the bool parameter `name` to true and the previous one to false. Each state has an any-state transition that fires when its bool is true. Gameplay decides *which* state, and the controller decides *how* to blend to it.

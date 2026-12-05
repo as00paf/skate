@@ -19,7 +19,7 @@ import kotlin.reflect.KClass
  */
 class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
 
-    override val runsAfter: List<KClass<out System>> get() = listOf(PlayerMotionSystem::class, LocomotionSystem::class)
+    override val runsAfter: List<KClass<out System>> get() = listOf(LocomotionSystem::class)
 
     /** The mount placement, the physics frame sync and the board's visual follow read the body after it moved. */
     override val runsBefore: List<KClass<out System>> get() = listOf(MountSystem::class, PhysicsFrameSystem::class, MountFollowSystem::class)

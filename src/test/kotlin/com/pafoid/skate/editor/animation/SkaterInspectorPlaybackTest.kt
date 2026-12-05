@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * ANI-25 on the real skater: the Skater prefab with its real clips (the engine's FBX files) and its bundled
- * controller, driven every frame by the real SkateCharacter through CharacterAnimationDriver, as PlayerMotionSystem
+ * controller, driven every frame by the real SkateCharacter through CharacterAnimationDriver, as CharacterAnimationSystem
  * does in play mode. A clip picked in Properties > Animator must show and win over the controller and gameplay,
  * then hand back on Stop / Reset.
  */
