@@ -23,6 +23,10 @@ class ScriptDocument(val file: File, text: String) {
         private set
 
     val name: String get() = file.name
+    val language: ScriptLanguage get() = ScriptLanguage.of(file)
+
+    /** Only Kotlin scripts are compiled and completed; shaders are plain highlighted text. */
+    val isCompiled: Boolean get() = language == ScriptLanguage.KOTLIN
     val isDirty: Boolean get() = text != savedText
 
     fun edit(newText: String) {

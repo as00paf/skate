@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.utils
 
+import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackBuilder
+import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -8,6 +10,7 @@ import com.pafoid.skate.engine.fileExtension
 import org.lwjgl.system.MemoryUtil
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Reads assets out of an exported `game.bin`. Project files are packed under the absolute path they had at export
@@ -19,23 +22,46 @@ class AssetsResolver(
     val logger: LoggerService
 ) {
     lateinit var assetsAtlas: Atlas
-    lateinit var binData: ByteArray
+    lateinit var source: PackSource
     var headerOffset: Int = 0
+
+    @Volatile
     var initialized = false
 
-    fun read(info: AssetInfo): ByteArray =
-        PackBuilder.extract(binData, info.position + headerOffset, info.size, info.compressed)
+    /** Resolved entries by requested path (null results are not kept): chunk streaming looks the same paths up often. */
+    private val found = ConcurrentHashMap<String, AssetInfo>()
 
-    fun initialize(atlas: Atlas, binData: ByteArray, headerOffset: Int) {
+    fun read(info: AssetInfo): ByteArray =
+        PackBuilder.unpack(source.read(info.position.toLong() + headerOffset, info.size), info.compressed)
+
+    /**
+     * [length] bytes at [offset] inside the stored data of [info], read without touching the rest of the pack (AST-40).
+     * Null when the entry is gzipped (it has to be read whole) or the range lies outside it.
+     */
+    fun readRange(info: AssetInfo, offset: Int, length: Int): ByteArray? {
+        if (info.compressed || offset < 0 || length < 0 || offset.toLong() + length > info.size) return null
+        return source.read(info.position.toLong() + headerOffset + offset, length)
+    }
+
+    fun initialize(atlas: Atlas, binData: ByteArray, headerOffset: Int) = initialize(atlas, ByteArrayPackSource(binData), headerOffset)
+
+    /** Serves entries from [source], whose entries start [headerOffset] bytes in (after the atlas header). */
+    fun initialize(atlas: Atlas, source: PackSource, headerOffset: Int) {
         this.assetsAtlas = atlas
-        this.binData = binData
+        this.source = source
         this.headerOffset = headerOffset
+        found.clear()
         initialized = true
     }
 
     /** The packed entry for [path], or null (also before [initialize]). */
     fun find(path: String): AssetInfo? {
         if (!initialized || path.isBlank()) return null
+        found[path]?.let { return it }
+        return search(path)?.also { found[path] = it }
+    }
+
+    private fun search(path: String): AssetInfo? {
         val extension = path.fileExtension()
         val candidates = listOf(extension, extension.lowercase()).distinct().flatMap { assetsAtlas[it].orEmpty() }
         candidates.firstOrNull { it.path == path }?.let { return it }

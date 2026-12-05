@@ -319,8 +319,12 @@ class ProjectWindow(
                     openInExternalEditor(item.file)
                 }
             }
+            FileType.SHADER -> {
+                eventSystem.publish(ScriptEditorAction.Open(item.file))
+                eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+            }
             FileType.SCRIPT_JAVA, FileType.JSON,
-            FileType.CONFIG, FileType.TEXT, FileType.SHADER, FileType.UNKNOWN -> {
+            FileType.CONFIG, FileType.TEXT, FileType.UNKNOWN -> {
                 openInExternalEditor(item.file)
             }
             else -> {

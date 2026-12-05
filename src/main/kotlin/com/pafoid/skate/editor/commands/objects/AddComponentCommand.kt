@@ -5,16 +5,18 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.attachComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.ui.UiRequirements
 
+/**
+ * Adds a new component made by [create] to [gameObject] (an engine type or a game's registered component, EDT-124),
+ * replacing one of the same class; undo restores the replaced one.
+ */
 class AddComponentCommand(
     private val gameObject: GameObject,
-    private val componentType: ComponentType,
+    private val create: () -> Component,
     private val logger: LoggerService
 ) : Command {
     private var addedComponent: Component? = null
@@ -23,7 +25,7 @@ class AddComponentCommand(
     private var requiredComponents: List<Component> = emptyList()
 
     override fun execute() {
-        val component = componentType.instantiate() ?: return
+        val component = create()
 
         if ((gameObject is Scene && component !is SceneComponent) ||
             (gameObject !is Scene && component is SceneComponent)
@@ -32,7 +34,7 @@ class AddComponentCommand(
             return
         }
 
-        replacedComponent = gameObject.getComponent(componentType)
+        replacedComponent = gameObject.components.firstOrNull { it.javaClass == component.javaClass }
         replacedComponent?.let { gameObject.removeComponent(it) }
         gameObject.attachComponent(component)
         component.generateId()

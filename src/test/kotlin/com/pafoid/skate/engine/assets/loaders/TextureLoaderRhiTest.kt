@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.assets.loaders
 
+import com.pafoid.skate.engine.assets.TextureCompression
+import com.pafoid.skate.engine.assets.TextureImportSettings
 import com.pafoid.skate.engine.assets.data.CubeMap
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
@@ -37,6 +39,16 @@ class TextureLoaderRhiTest {
         assertEquals(Filter.LINEAR_MIPMAP_LINEAR, rhi.sampler.minFilter)
         assertEquals(Wrap.REPEAT, rhi.sampler.wrap)
         assertEquals(png, texture.filePath, "the resolved path is kept as given (AST-09 resolves it before)")
+    }
+
+    @Test
+    fun Desc_PicksTheFormatFromSrgbAndCompression() {
+        fun format(srgb: Boolean, c: TextureCompression) =
+            TextureLoader.desc(4, 4, TextureImportSettings(srgb = srgb, compression = c)).format
+        assertEquals(PixelFormat.RGBA8, format(false, TextureCompression.NONE))
+        assertEquals(PixelFormat.SRGBA8, format(true, TextureCompression.NONE))
+        assertEquals(PixelFormat.COMPRESSED_RGBA, format(false, TextureCompression.COMPRESSED))
+        assertEquals(PixelFormat.COMPRESSED_SRGBA, format(true, TextureCompression.COMPRESSED))
     }
 
     @Test

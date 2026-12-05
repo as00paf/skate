@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
+import com.pafoid.skate.engine.ecs.systems.FootIkSystem
 import com.pafoid.skate.engine.ecs.systems.IkSetupSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
@@ -33,6 +34,7 @@ import com.pafoid.skate.engine.ecs.systems.FollowCameraSystem
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
@@ -44,6 +46,7 @@ import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
+import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -182,11 +185,15 @@ class Engine {
      * The engine's [InputSystem] (ECS-26): project actions (INP-11) are read through [assetsManager], so they come from
      * the project folder in the editor and from the pack in an exported game.
      */
+    /** Active device family (INP-20), shared with the game's pause menu option. */
+    val inputSchemes = InputSchemeTracker()
+
     internal fun createInputSystem(): InputSystem = InputSystem(
         inputProvider,
         eventSystem,
         readText = assetsManager::readText,
         warn = { logger.log(it, LogLevel.WARN) },
+        schemes = inputSchemes,
     )
 
     private fun initializeSystems() {
@@ -211,6 +218,7 @@ class Engine {
             cameraManager,
             inputSystem,
             inputSampleSystem,
+            InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context),
             // eventSystem: splashes on PHY-16's WaterEntered (AUD-01).
             AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem),
             EnvironmentSystem(),
@@ -252,6 +260,10 @@ class Engine {
             AnimationSystem(FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }).also {
                 it.eventSystem = eventSystem
                 it.ikDebugSink = IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) }
+            },
+            // GPL-40g: foot IK probes the ground under the animated feet (LATE_UPDATE) for the next solve.
+            FootIkSystem(physicsSystem.groundQueries).also {
+                it.debugSink = IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) }
             },
             RagdollSystem(),
             ParticleSystem(),
@@ -304,6 +316,14 @@ class Engine {
         inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
     )
 
+    /** The SDF font of the font asset at [path] with its import settings (GUI-22); null, logged, when it cannot load. */
+    private fun loadFont(path: String): UiFont? {
+        val file = java.io.File(assetsManager.paths.localPath(path)).takeIf { it.isFile }
+        if (file == null) { logger.log("UI font not found: $path", LoggerService.LogLevel.WARN); return null }
+        return runCatching { SdfFont.create(file, com.pafoid.skate.engine.ui.FontImportSettings.read(file)) }
+            .onFailure { logger.log("UI font $path failed to load: ${it.message}", LoggerService.LogLevel.WARN) }.getOrNull()
+    }
+
     private fun uiSystems(inputSystem: InputSystem): List<System> {
         val framebuffer = renderer.frameBuffer
         val geometry = renderer.renderResources.renderPasses.geometry
@@ -312,6 +332,7 @@ class Engine {
             CameraCycle.bindDefaults(it.actions)
         }
         var font: UiFont? = null
+        val customFonts = HashMap<String, UiFont?>() // a null entry: loaded and failed, not retried each frame
         val pauseMenu = createPauseMenu()
         // GPL-25: saved game options (control scheme) take effect as soon as the settings store attaches.
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
@@ -339,6 +360,7 @@ class Engine {
                 drawList = { geometry.renderer2D.ui },
                 strings = gameStrings,
                 font = { font ?: SdfFont.create().also { font = it } },
+                fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
                 textures = { assetsManager.getTexture(it) },
             ),
         )

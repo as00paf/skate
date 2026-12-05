@@ -74,4 +74,10 @@ class StreamingLoopRegionTest {
         assertEquals(listOf<Short>(0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5), played.take(12))
         assertTrue(played.size > 12)
     }
+
+    @Test
+    fun `a looping stream without a region plays to its full end before restarting`() {
+        val played = play(null, looping = true, frames = 10)
+        assertEquals(listOf<Short>(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4), played.take(15))
+    }
 }

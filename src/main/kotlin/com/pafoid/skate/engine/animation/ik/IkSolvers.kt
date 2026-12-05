@@ -137,6 +137,133 @@ object IkSolvers {
         return true
     }
 
+    /**
+     * FABRIK for an n-bone chain ([bones], root first, parent-child links; e.g. spine or a tail). The tip is pulled
+     * toward [target] (clamped to the chain's reach) while the root stays put. Each bone's direction stays within
+     * [maxBendRad] of the direction of the bone above it (the root bone, of its rest direction), and bone `i` applies
+     * `falloff^(distance from the tip)` of its swing, so a falloff under 1 keeps the root stiff and the tip loose.
+     * [weight] 0..1 blends from the input pose. Returns false if the chain is degenerate.
+     */
+    fun solveChain(
+        parents: IntArray,
+        locals: Array<Matrix4f>,
+        bones: IntArray,
+        target: Vector3f,
+        weight: Float = 1f,
+        maxBendRad: Float = Math.PI.toFloat(),
+        falloff: Float = 1f,
+        iterations: Int = 12,
+    ): Boolean {
+        val w = weight.coerceIn(0f, 1f)
+        val n = bones.size
+        if (w <= 0f || n < 2) return false
+        for (i in 1 until n) require(parents[bones[i]] == bones[i - 1]) { "IK chain bones must be parent-child, root first" }
+
+        val p = Array(n) { globalOf(parents, locals, bones[it]).getTranslation(Vector3f()) }
+        val lengths = FloatArray(n - 1) { p[it].distance(p[it + 1]) }
+        if (lengths.any { it < EPS }) return false
+        val rest = Array(n - 1) { Vector3f(p[it + 1]).sub(p[it]).normalize() }
+        val root = Vector3f(p[0])
+        val goal = Vector3f(target)
+        val reach = lengths.sum()
+        val toGoal = Vector3f(goal).sub(root)
+        if (toGoal.length() > reach - EPS) goal.set(root).add(toGoal.normalize().mul(reach - EPS))
+
+        val solved = Array(n) { Vector3f(p[it]) }
+        repeat(iterations.coerceAtLeast(1)) {
+            if (solved[n - 1].distance(goal) < 1e-4f) return@repeat
+            solved[n - 1].set(goal)
+            for (i in n - 2 downTo 0) {
+                val dir = Vector3f(solved[i]).sub(solved[i + 1]).normalize()
+                solved[i].set(solved[i + 1]).add(dir.mul(lengths[i]))
+            }
+            solved[0].set(root)
+            for (i in 1 until n) {
+                val ref = if (i == 1) rest[0] else Vector3f(solved[i - 1]).sub(solved[i - 2]).normalize()
+                val dir = Vector3f(solved[i]).sub(solved[i - 1]).normalize()
+                solved[i].set(solved[i - 1]).add(limitCone(dir, ref, maxBendRad).mul(lengths[i - 1]))
+            }
+        }
+
+        val originals = Array(n) { rotationOf(locals[bones[it]]) }
+        for (i in 0 until n - 1) {
+            val pivot = globalOf(parents, locals, bones[i]).getTranslation(Vector3f())
+            val child = globalOf(parents, locals, bones[i + 1]).getTranslation(Vector3f())
+            val desired = Vector3f(solved[i + 1]).sub(solved[i])
+            val delta = Quaternionf().rotationTo(Vector3f(child).sub(pivot), desired)
+            val share = Math.pow(falloff.coerceIn(0f, 1f).toDouble(), (n - 2 - i).toDouble()).toFloat()
+            delta.set(Quaternionf().identity().slerp(delta, share))
+            applyGlobalDelta(parents, locals, bones[i], delta, pivot)
+        }
+        if (w < 1f) for (i in 0 until n) blendRotation(locals[bones[i]], originals[i], w)
+        return true
+    }
+
+    /**
+     * Distributes one look-at over [bones] (root first, e.g. spine, neck, head): each turns toward [target] by its
+     * share of [shares] (normalized; missing entries count 1) so together they turn the whole way, within a total
+     * cone of [maxAngleRad] split by the same shares. Returns false when nothing turned.
+     */
+    fun solveLookSpread(
+        parents: IntArray,
+        locals: Array<Matrix4f>,
+        bones: IntArray,
+        shares: FloatArray,
+        axis: Vector3f,
+        target: Vector3f,
+        weight: Float = 1f,
+        maxAngleRad: Float = Math.PI.toFloat(),
+    ): Boolean {
+        if (bones.isEmpty() || weight <= 0f) return false
+        val s = FloatArray(bones.size) { shares.getOrElse(it) { 1f }.coerceAtLeast(0f) }
+        val total = s.sum()
+        if (total <= EPS) return false
+        var remaining = total
+        var any = false
+        for (i in bones.indices) {
+            if (s[i] > 0f) {
+                val own = if (remaining > EPS) s[i] / remaining else 1f
+                any = solveLookAt(parents, locals, bones[i], axis, target, weight * own, maxAngleRad * s[i] / total / own) || any
+            }
+            remaining -= s[i]
+        }
+        return any
+    }
+
+    /**
+     * Rolls the foot [end] to rest on a surface: turns it by the rotation that takes [up] (the animated foot's
+     * support direction, model space) to [normal], scaled by [weight] and limited to [maxAngleRad].
+     */
+    fun solveFootRoll(
+        parents: IntArray,
+        locals: Array<Matrix4f>,
+        end: Int,
+        up: Vector3f,
+        normal: Vector3f,
+        weight: Float = 1f,
+        maxAngleRad: Float = Math.PI.toFloat(),
+    ): Boolean {
+        val w = weight.coerceIn(0f, 1f)
+        if (w <= 0f || up.lengthSquared() < EPS || normal.lengthSquared() < EPS) return false
+        val delta = Quaternionf().rotationTo(Vector3f(up).normalize(), Vector3f(normal).normalize())
+        val angle = 2f * acos(delta.w.coerceIn(-1f, 1f))
+        if (angle < EPS) return false
+        val turn = min(angle, maxAngleRad) * w
+        delta.set(Quaternionf().identity().slerp(delta, turn / angle))
+        applyGlobalDelta(parents, locals, end, delta, globalOf(parents, locals, end).getTranslation(Vector3f()))
+        return true
+    }
+
+    /** [dir] clamped to within [maxRad] of [ref] (both unit). */
+    private fun limitCone(dir: Vector3f, ref: Vector3f, maxRad: Float): Vector3f {
+        val cos = dir.dot(ref).coerceIn(-1f, 1f)
+        val angle = acos(cos)
+        if (angle <= maxRad) return dir
+        val t = maxRad / angle
+        val q = Quaternionf().rotationTo(ref, dir)
+        return Quaternionf().identity().slerp(q, t).transform(Vector3f(ref))
+    }
+
     private fun abs(v: Float) = if (v < 0f) -v else v
 
     private fun bendDirection(a: Vector3f, b: Vector3f, dirT: Vector3f, pole: Vector3f?): Vector3f {

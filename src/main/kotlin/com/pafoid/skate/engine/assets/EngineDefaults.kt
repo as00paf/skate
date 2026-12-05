@@ -124,6 +124,14 @@ object EngineDefaults {
         val ALL = listOf(ASPHALT, CONCRETE_SIMPLE, METAL, WOOD_BROWN, WOOD_LIGHT, WOOD_TAN, WOOD_DARK, SKY_HDRI, APP_ICON, SPLASH_SCREEN)
     }
 
+    /** Default fonts (GUI-25): Victor Mono (SIL OFL 1.1), shipped with its licence text. Pick it as a text's `fontPath`. */
+    object Fonts {
+        const val VICTOR_MONO = "engine:Fonts/VictorMono-Regular.ttf"
+        const val VICTOR_MONO_LICENSE = "engine:Fonts/VictorMono-OFL.txt"
+
+        val ALL = listOf(VICTOR_MONO, VICTOR_MONO_LICENSE)
+    }
+
     object Sounds {
         /** Background music for the default MainScene (by the project author). */
         const val MUSIC = "engine:Sounds/Music/aquarela do brasil.mp3"
@@ -189,24 +197,27 @@ object EngineDefaults {
         const val DEBUG_LINES_2D = "engine:Shaders/debugLine2D.glsl"
         const val SPLASH = "engine:Shaders/splash.glsl"
         const val IBL_CAPTURE = "engine:Shaders/ibl_capture.glsl"
+        /** Editor selection outline (REN-58): the silhouette mask, then the fixed-pixel-width outline over the image. */
+        const val SELECTION_MASK = "engine:Shaders/selection_mask.glsl"
+        const val SELECTION_OUTLINE = "engine:Shaders/selection_outline.glsl"
 
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKYBOX, SKY_DOME, PARTICLES, FOG, LIGHTING, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )
 
-        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE)
+        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, SELECTION_MASK, SELECTION_OUTLINE)
     }
 
     /** Every engine default a project can copy or reference, in copy order. */
     val CATALOG: List<String> =
-        Models.ALL + Animations.ALL + Animations.CONTROLLERS + Data.ALL + Materials.ALL + Textures.ALL + Sounds.ALL + Shaders.BASIC
+        Models.ALL + Animations.ALL + Animations.CONTROLLERS + Data.ALL + Materials.ALL + Textures.ALL + Fonts.ALL + Sounds.ALL + Shaders.BASIC
 
     /**
-     * Defaults every new project gets a copy of, in both copy modes: the basic shaders (AST-26 §5.1) and the skater
-     * configs, which users edit in the editor (GPL-26).
+     * Defaults every new project gets a copy of, in both copy modes: the basic shaders (AST-26 §5.1), the skater
+     * configs, which users edit in the editor (GPL-26), and the default fonts (GUI-25).
      */
-    val ALWAYS_COPIED: List<String> = Shaders.BASIC + Data.ALL + Animations.CONTROLLERS
+    val ALWAYS_COPIED: List<String> = Shaders.BASIC + Data.ALL + Animations.CONTROLLERS + Fonts.ALL
 
     fun isReference(path: String?): Boolean = path != null && path.startsWith(PREFIX)
 

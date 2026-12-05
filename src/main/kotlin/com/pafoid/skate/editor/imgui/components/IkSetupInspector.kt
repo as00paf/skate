@@ -1,0 +1,206 @@
+package com.pafoid.skate.editor.imgui.components
+
+import com.pafoid.skate.editor.imgui.EnumLabels
+import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.components.IkChainDef
+import com.pafoid.skate.engine.ecs.components.IkChainKind
+import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.getComponent
+import imgui.ImGui
+import imgui.flag.ImGuiDir
+import imgui.type.ImInt
+import imgui.type.ImString
+
+private const val IK_SETUP = "component.IkSetup"
+private const val IK_CHAIN = "component.IkChainDef"
+
+/**
+ * Pure edits of an [IkSetup]'s chains (ANI-36). [IkChainDef] is immutable, so every edit returns a copy that the
+ * inspector stores back in the list; nothing here touches ImGui.
+ */
+object IkChainEditing {
+    /** Bones a chain of [kind] has: a LIMB is upper, lower and end bone, a LOOK the one bone that turns. */
+    fun boneCount(kind: IkChainKind) = if (kind == IkChainKind.LIMB) 3 else 1
+
+    private fun defaultSlots(kind: IkChainKind) =
+        if (kind == IkChainKind.LIMB) listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT) else listOf(HumanoidBone.HEAD)
+
+    /** [base], or `base 2`, `base 3`... when [existing] already has a chain of that name. */
+    fun uniqueName(existing: List<IkChainDef>, base: String): String {
+        val used = existing.map { it.name }.toSet()
+        if (base !in used) return base
+        return generateSequence(2) { it + 1 }.map { "$base $it" }.first { it !in used }
+    }
+
+    /** A new left-leg chain named from [baseName]. */
+    fun newChain(existing: List<IkChainDef>, baseName: String) =
+        IkChainDef(uniqueName(existing, baseName), IkChainKind.LIMB, slots = defaultSlots(IkChainKind.LIMB))
+
+    /** [def] with another [kind]: the slots keep what fits and take the kind's defaults for the rest; overrides are cut to size. */
+    fun withKind(def: IkChainDef, kind: IkChainKind): IkChainDef {
+        if (kind == def.kind) return def
+        val n = boneCount(kind)
+        return def.copy(kind = kind, slots = fit(def.slots, n, defaultSlots(kind)), boneNames = if (def.boneNames.isEmpty()) emptyList() else fit(def.boneNames, n))
+    }
+
+    fun withSlot(def: IkChainDef, index: Int, slot: HumanoidBone): IkChainDef {
+        val slots = fit(def.slots, boneCount(def.kind), defaultSlots(def.kind)).toMutableList()
+        if (index !in slots.indices) return def
+        slots[index] = slot
+        return def.copy(slots = slots)
+    }
+
+    /** Sets the bone name override of bone [index]; clearing every override goes back to the humanoid slots. */
+    fun withBoneName(def: IkChainDef, index: Int, name: String): IkChainDef {
+        val n = boneCount(def.kind)
+        if (index !in 0 until n) return def
+        val names = fit(def.boneNames, n).toMutableList().also { it[index] = name }
+        return def.copy(boneNames = if (names.all { it.isBlank() }) emptyList() else names)
+    }
+
+    /** [def] renamed to [name]; null when [name] is blank or another chain has it (chains are told apart by name). */
+    fun rename(existing: List<IkChainDef>, index: Int, name: String): IkChainDef? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || existing.withIndex().any { (i, c) -> i != index && c.name == trimmed }) return null
+        return existing[index].copy(name = trimmed)
+    }
+
+    /** The [Range] of an [IkChainDef] number field, for the widget and its tests. */
+    fun range(field: String): FieldRange = FieldRange.of(runCatching { IkChainDef::class.java.getDeclaredField(field) }.getOrNull())
+
+    private fun <T> fit(list: List<T>, n: Int, pad: List<T>): List<T> = (list + pad.drop(list.size)).take(n)
+
+    private fun fit(list: List<String>, n: Int): List<String> = (list + List(n) { "" }).take(maxOf(n, 0))
+}
+
+/**
+ * IkSetup inspector (ANI-36): the chains as a list (add, remove, reorder), each with its name, kind, bones (humanoid
+ * slots, or bone names picked from the character's skeleton), target, pole, goal, weight, ramp, end alignment, look
+ * angle and axis, and its enabled toggle; then the chains the rig could not set up. Edits replace the immutable chain,
+ * and the inspector edit tracker turns each finished gesture into one undoable command.
+ */
+fun IkSetup.imgui(engine: Engine) {
+    val strings = engine.stringManager
+    ImGui.pushID(this.javaClass.simpleName + this.name)
+    val skeleton = gameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton
+    val boneNames = skeleton?.getAllBones()?.map { it.name }?.sorted().orEmpty()
+
+    val open = ImGui.treeNode("${strings.getString("$IK_SETUP.chains")} (${chains.size})###ikSetup.chains")
+    Tooltips.showIfPresent(strings, "$IK_SETUP.chains${Tooltips.SUFFIX}")
+    if (open) {
+        if (chains.isEmpty()) ImGui.textDisabled(strings.getString("inspector.list.empty"))
+        var remove = -1
+        var swap = -1
+        chains.indices.forEach { i ->
+            ImGui.pushID(i)
+            val chainOpen = ImGui.treeNode("${chains[i].name}###chain")
+            if (chainOpen) {
+                if (ImGui.arrowButton("##up", ImGuiDir.Up) && i > 0) swap = i - 1
+                Tooltips.showIfPresent(strings, "inspector.list.up.tooltip")
+                MImGui.sameLineIfFits(ImGui.getFrameHeight())
+                if (ImGui.arrowButton("##down", ImGuiDir.Down) && i < chains.size - 1) swap = i
+                Tooltips.showIfPresent(strings, "inspector.list.down.tooltip")
+                MImGui.sameLineIfFits(MImGui.buttonWidth("-"))
+                if (strings.tippedWith(ImGui.button("-##remove"), "inspector.list.remove.tooltip")) remove = i
+                chains[i] = chainFields(engine, chains, i, boneNames)
+                ImGui.treePop()
+            }
+            ImGui.popID()
+        }
+        if (strings.tippedWith(ImGui.button("+##add"), "inspector.list.add.tooltip")) {
+            chains += IkChainEditing.newChain(chains, strings.getString("$IK_SETUP.chain.default"))
+        }
+        if (remove >= 0) chains.removeAt(remove)
+        if (swap >= 0) java.util.Collections.swap(chains, swap, swap + 1)
+        ImGui.treePop()
+    }
+
+    if (problems.isNotEmpty()) {
+        sectionHeader(strings.getString("$IK_SETUP.problems"))
+        Tooltips.showIfPresent(strings, "$IK_SETUP.problems${Tooltips.SUFFIX}")
+        problems.forEach { wrappedHint(it) }
+    }
+    ImGui.popID()
+}
+
+/** One chain's rows; returns the (possibly edited) chain. */
+private fun chainFields(engine: Engine, chains: List<IkChainDef>, index: Int, skeletonBones: List<String>): IkChainDef {
+    val strings = engine.stringManager
+    var def = chains[index]
+
+    inspectorRow(strings, "ikChain.name", "$IK_CHAIN.name") {
+        val text = ImString(def.name, 128)
+        if (ImGui.inputText("##value", text)) IkChainEditing.rename(chains, index, text.get())?.let { def = it }
+    }
+    inspectorRow(strings, "ikChain.kind", "$IK_CHAIN.kind") {
+        val kinds = IkChainKind.entries
+        val labels = EnumLabels.all(strings, kinds)
+        val current = ImInt(def.kind.ordinal)
+        if (ImGui.combo("##value", current, labels, labels.size)) def = IkChainEditing.withKind(def, kinds[current.get()])
+    }
+
+    val slotLabels = EnumLabels.all(strings, HumanoidBone.entries)
+    for (bone in 0 until IkChainEditing.boneCount(def.kind)) {
+        val role = strings.getString(if (def.kind == IkChainKind.LIMB) "$IK_CHAIN.bone.limb.$bone" else "$IK_CHAIN.bone.look")
+        ImGui.pushID("bone$bone")
+        MImGui.row(role, "slot") {
+            val current = ImInt((def.slots.getOrNull(bone) ?: HumanoidBone.HIPS).ordinal)
+            if (ImGui.combo("##value", current, slotLabels, slotLabels.size)) def = IkChainEditing.withSlot(def, bone, HumanoidBone.entries[current.get()])
+            Tooltips.showIfPresent(strings, "$IK_CHAIN.slots${Tooltips.SUFFIX}")
+        }
+        MImGui.row(strings.getString("ik.setup.boneName", role), "name") {
+            val value = def.boneNames.getOrElse(bone) { "" }
+            if (skeletonBones.isEmpty()) {
+                val text = ImString(value, 128)
+                if (ImGui.inputText("##value", text)) def = IkChainEditing.withBoneName(def, bone, text.get())
+            } else {
+                val options = (listOf(strings.getString("ik.setup.boneName.none")) + skeletonBones).toTypedArray()
+                val current = ImInt(skeletonBones.indexOf(value) + 1)
+                if (ImGui.combo("##value", current, options, options.size)) {
+                    def = IkChainEditing.withBoneName(def, bone, if (current.get() == 0) "" else skeletonBones[current.get() - 1])
+                }
+            }
+            Tooltips.showIfPresent(strings, "$IK_CHAIN.boneNames${Tooltips.SUFFIX}")
+        }
+        ImGui.popID()
+    }
+
+    textRow(strings, "target", def.target) { def = def.copy(target = it) }
+    if (def.kind == IkChainKind.LIMB) textRow(strings, "pole", def.pole) { def = def.copy(pole = it) }
+    textRow(strings, "goal", def.goal) { def = def.copy(goal = it) }
+    floatRow(strings, "weight", def.weight) { def = def.copy(weight = it) }
+    floatRow(strings, "rampSeconds", def.rampSeconds) { def = def.copy(rampSeconds = it) }
+    if (def.kind == IkChainKind.LIMB) {
+        inspectorRow(strings, "ikChain.alignRotation", "$IK_CHAIN.alignRotation") {
+            if (ImGui.checkbox("##value", def.alignRotation)) def = def.copy(alignRotation = !def.alignRotation)
+        }
+    } else {
+        floatRow(strings, "maxAngleDegrees", def.maxAngleDegrees) { def = def.copy(maxAngleDegrees = it) }
+        MImGui.drawVec3Control(strings.getString("$IK_CHAIN.axis"), def.axis)
+        Tooltips.showIfPresent(strings, "$IK_CHAIN.axis${Tooltips.SUFFIX}")
+    }
+    inspectorRow(strings, "ikChain.enabled", "$IK_CHAIN.enabled") {
+        if (ImGui.checkbox("##value", def.enabled)) def = def.copy(enabled = !def.enabled)
+    }
+    return def
+}
+
+private fun textRow(strings: com.pafoid.skate.engine.core.StringManager, field: String, value: String, set: (String) -> Unit) {
+    inspectorRow(strings, "ikChain.$field", "$IK_CHAIN.$field") {
+        val text = ImString(value, 128)
+        if (ImGui.inputText("##value", text)) set(text.get())
+    }
+}
+
+private fun floatRow(strings: com.pafoid.skate.engine.core.StringManager, field: String, value: Float, set: (Float) -> Unit) {
+    val range = IkChainEditing.range(field)
+    inspectorRow(strings, "ikChain.$field", "$IK_CHAIN.$field") {
+        val v = floatArrayOf(value)
+        if (MImGui.dragFloatRanged("##value", v, 0.1f, range)) set(range.clamp(v[0]))
+    }
+}

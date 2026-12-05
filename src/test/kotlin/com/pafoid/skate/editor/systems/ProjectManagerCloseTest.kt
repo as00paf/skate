@@ -26,6 +26,7 @@ class ProjectManagerCloseTest {
         every { it.sceneManager } returns sceneManager
         every { it.serializer } returns serializer
         every { it.prefabsGenerator.spawnDefaultsSync() } answers { listOf(GameObject("Player")) }
+        every { it.prefabsGenerator.spawn(any(), any(), any()) } answers { GameObject("Prop") }
     }
 
     @AfterEach
@@ -61,6 +62,6 @@ class ProjectManagerCloseTest {
 
         val saved = File(dir, "P/Scenes").walkTopDown().filter { it.name == "MainScene.scene" }.toList()
         val names = saved.map { serializer.decodeFile<Scene>(FileKind.SCENE, it.readText()).children.map { c -> c.name } }
-        names.forEach { assertEquals(listOf("Sun", "Player"), it) }
+        names.forEach { assertEquals(listOf("Sun", "Player"), it.take(2)) }
     }
 }

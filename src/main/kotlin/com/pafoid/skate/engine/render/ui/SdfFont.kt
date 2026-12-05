@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.ui.FontImportSettings
 import java.awt.Color
 import java.awt.Font
 import java.awt.RenderingHints
@@ -64,8 +65,10 @@ object SdfGenerator {
         return out
     }
 
-    /** Rasterizes [chars] with Java2D at [basePx] and packs their distance fields into one atlas. */
-    fun generate(font: Font, chars: IntArray, basePx: Int = 48, spread: Int = 8, atlasWidth: Int = 1024): SdfFontData {
+    /** Where each glyph sits in the atlas, and the atlas size: the cheap half of [generate] (no rasterizing), for estimates. */
+    class Layout(val glyphs: Map<Int, SdfGlyph>, val atlasWidth: Int, val atlasHeight: Int, val lineHeight: Int, val ascent: Int)
+
+    fun layout(font: Font, chars: IntArray, basePx: Int = 48, spread: Int = 8, atlasWidth: Int = 1024): Layout {
         System.setProperty("java.awt.headless", "true")
         val scaled = font.deriveFont(basePx.toFloat())
         val probe = BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY).createGraphics()
@@ -77,21 +80,27 @@ object SdfGenerator {
         probe.dispose()
 
         val cellH = lineHeight + 2 * spread
-        class Pending(val code: Int, val cellW: Int, val advance: Float)
-        val pending = chars.distinct().filter { scaled.canDisplay(it) }.map {
-            val adv = scaled.getStringBounds(String(Character.toChars(it)), frc).width.toFloat()
-            Pending(it, kotlin.math.ceil(adv).toInt() + 2 * spread, adv)
-        }
-
-        val glyphs = HashMap<Int, SdfGlyph>()
+        val glyphs = LinkedHashMap<Int, SdfGlyph>()
         var penX = 0
         var penY = 0
-        for (p in pending) {
-            if (penX + p.cellW > atlasWidth) { penX = 0; penY += cellH }
-            glyphs[p.code] = SdfGlyph(penX, penY, p.cellW, cellH, p.advance)
-            penX += p.cellW
+        for (code in chars.distinct().filter { scaled.canDisplay(it) }) {
+            val adv = scaled.getStringBounds(String(Character.toChars(code)), frc).width.toFloat()
+            val cellW = kotlin.math.ceil(adv).toInt() + 2 * spread
+            if (penX + cellW > atlasWidth) { penX = 0; penY += cellH }
+            glyphs[code] = SdfGlyph(penX, penY, cellW, cellH, adv)
+            penX += cellW
         }
-        val atlasHeight = penY + cellH
+        return Layout(glyphs, atlasWidth, penY + cellH, lineHeight, ascent)
+    }
+
+    /** Rasterizes [chars] with Java2D at [basePx] and packs their distance fields into one atlas. */
+    fun generate(font: Font, chars: IntArray, basePx: Int = 48, spread: Int = 8, atlasWidth: Int = 1024): SdfFontData {
+        val layout = layout(font, chars, basePx, spread, atlasWidth)
+        val scaled = font.deriveFont(basePx.toFloat())
+        val glyphs = layout.glyphs
+        val ascent = layout.ascent
+        val lineHeight = layout.lineHeight
+        val atlasHeight = layout.atlasHeight
 
         val image = BufferedImage(atlasWidth, atlasHeight, BufferedImage.TYPE_BYTE_GRAY)
         val g = image.createGraphics()
@@ -99,9 +108,8 @@ object SdfGenerator {
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
         g.font = scaled
         g.color = Color.WHITE
-        for (p in pending) {
-            val glyph = glyphs.getValue(p.code)
-            g.drawString(String(Character.toChars(p.code)), (glyph.x + spread).toFloat(), (glyph.y + spread + ascent).toFloat())
+        for ((code, glyph) in glyphs) {
+            g.drawString(String(Character.toChars(code)), (glyph.x + spread).toFloat(), (glyph.y + spread + ascent).toFloat())
         }
         g.dispose()
         val coverage = ByteArray(atlasWidth * atlasHeight)
@@ -137,10 +145,23 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
          * Default UI font: proportional SDF atlas (Latin, Latin-1, Latin Extended-A) generated once with Java2D;
          * pass a TTF/OTF [file] for a custom typeface. Must run on the GL thread.
          */
-        fun create(file: File? = null): SdfFont {
-            val awt = if (file != null) Font.createFont(Font.TRUETYPE_FONT, file) else Font(Font.SANS_SERIF, Font.BOLD, 1)
-            val data = SdfGenerator.generate(awt, SdfGenerator.LATIN)
+        fun create(file: File? = null, settings: FontImportSettings = FontImportSettings()): SdfFont {
+            val data = generate(file, settings)
             return SdfFont(upload(data), data)
+        }
+
+        /** The atlas size and glyph count [file] would get under [settings], without rasterizing it (GUI-22). */
+        fun estimate(file: File?, settings: FontImportSettings = FontImportSettings()): SdfGenerator.Layout {
+            val awt = if (file != null) Font.createFont(Font.TRUETYPE_FONT, file) else Font(Font.SANS_SERIF, Font.BOLD, 1)
+            val s = settings.sanitized()
+            return SdfGenerator.layout(awt, s.charset.chars, s.basePx, s.spread, s.atlasWidth)
+        }
+
+        /** The CPU-side atlas for [file] (the default font when null) under [settings] (GUI-22); no GL. */
+        fun generate(file: File?, settings: FontImportSettings = FontImportSettings()): SdfFontData {
+            val awt = if (file != null) Font.createFont(Font.TRUETYPE_FONT, file) else Font(Font.SANS_SERIF, Font.BOLD, 1)
+            val s = settings.sanitized()
+            return SdfGenerator.generate(awt, s.charset.chars, s.basePx, s.spread, s.atlasWidth)
         }
 
         private fun upload(data: SdfFontData): Texture {

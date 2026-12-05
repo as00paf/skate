@@ -139,8 +139,14 @@ object TerrainRegionFile {
         val e = header.entries[slot]
         if (!e.present) return null
         require(e.offset >= HEADER_BYTES && e.offset + e.storedSize <= bytes.size) { "record $slot lies outside the file" }
+        return unpackRecord(header, slot, bytes.copyOfRange(e.offset, e.offset + e.storedSize))
+    }
+
+    /** The raw record in [slot] from its [stored] bytes alone (random access: only that range was read), CRC-checked. */
+    fun unpackRecord(header: Header, slot: Int, stored: ByteArray): ByteArray {
+        val e = header.entries[slot]
         val raw = try {
-            inflate(bytes, e.offset, e.storedSize, e.rawSize)
+            inflate(stored, 0, stored.size, e.rawSize)
         } catch (x: java.util.zip.DataFormatException) {
             throw IllegalArgumentException("record $slot is corrupt (${x.message})", x)
         }

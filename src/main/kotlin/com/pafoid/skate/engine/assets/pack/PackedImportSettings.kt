@@ -1,13 +1,15 @@
 package com.pafoid.skate.engine.assets.pack
 
 import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.ModelImportSettings
 import com.pafoid.skate.engine.assets.TextureImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.ui.FontImportSettings
 import java.io.File
 
 /**
  * Import settings in an exported game: a sound's (AST-52: stream mode, default bus, loop points) and a texture's
- * (AST-45: filtering, mipmaps, wrap, sRGB, compression). The pack stores a trimmed copy of the asset's `.meta` sidecar
+ * (AST-45: filtering, mipmaps, wrap, sRGB, compression) a model's (AST-46: scale, up axis, collision, materials) and a font's (GUI-22: size, spread, atlas width, charset). The pack stores a trimmed copy of the asset's `.meta` sidecar
  * under `<pack path>.meta`; [com.pafoid.skate.engine.assets.AssetPaths.localPath] extracts it next to the asset, so
  * the settings are read from it exactly as in the editor.
  */
@@ -33,6 +35,10 @@ object PackedImportSettings {
             SoundImportSettings.from(stored).takeIf { it != SoundImportSettings() }?.toSettings()
         TextureImportSettings.isTexture(asset) ->
             TextureImportSettings.from(stored).takeIf { it != TextureImportSettings() }?.toSettings()
+        ModelImportSettings.isModel(asset) ->
+            ModelImportSettings.from(stored).takeIf { it != ModelImportSettings() }?.toSettings()
+        FontImportSettings.isFont(asset) ->
+            FontImportSettings.from(stored).takeIf { it != FontImportSettings() }?.toSettings()
         else -> null
     }
 }

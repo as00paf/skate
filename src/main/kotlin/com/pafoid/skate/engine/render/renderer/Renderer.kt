@@ -85,6 +85,7 @@ class Renderer(
         renderResources.renderPasses.terrain.destroy()
         renderResources.renderPasses.particles.destroy()
         renderResources.renderPasses.debug.destroy()
+        renderResources.renderPasses.selectionOutline.destroy()
 
         // Destroy framebuffer (includes texture and depth buffer)
         renderResources.frameBuffer.destroy()
