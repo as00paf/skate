@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
+import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -65,7 +66,7 @@ class VulkanGeometryPassGpuTest {
             engine.start(window, device)
             engine.resizeFrameBuffer(width, height)
             val dir = kotlin.io.path.createTempDirectory("skate-ren13").toFile()
-            check(ProjectManager(engine).createProject("Ren13", dir).isSuccess)
+            check(ProjectManager(engine).createWithShowcase(engine, engine.serializer, "Ren13", dir).isSuccess)
             val main = engine.sceneManager.openScenes.first { if (sceneName == null) it.name != "FeatureShowcase" else it.name == sceneName }
             engine.sceneManager.switchScene(main)
             engine.cameraManager.transform.translation.set(6f, 4f, 8f)

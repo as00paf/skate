@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiScaleMode
 import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -168,7 +169,7 @@ class VulkanOverlayParityGpuTest {
             engine.start(window, device)
             engine.resizeFrameBuffer(width, height)
             engine.gameStrings.addStrings(com.pafoid.skate.engine.assets.Assets.Strings.GAME_STRINGS)
-            check(ProjectManager(engine).createProject("Vk06", dir).isSuccess)
+            check(ProjectManager(engine).createWithShowcase(engine, engine.serializer, "Vk06", dir).isSuccess)
             val scene = engine.sceneManager.openScenes.first { it.name == FeatureShowcase.SCENE_NAME }
             if (engine.sceneManager.currentScene !== scene) engine.sceneManager.switchScene(scene)
             for (view in views) {
