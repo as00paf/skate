@@ -147,11 +147,10 @@ class CharacterAnimationSystemTest {
         val animation = CharacterAnimationSystem()
         val animate = AnimationSystem()
         val order = SystemOrdering.resolve(
-            listOf(animate, animation, LocomotionSystem(cameras), SkateStateSystem(cameras), PlayerMotionSystem(cameras)),
+            listOf(animate, animation, LocomotionSystem(cameras), SkateStateSystem(cameras)),
         )
         val at = order.indexOf(animation)
         assertTrue(order.indexOfFirst { it is LocomotionSystem } < at)
-        assertTrue(order.indexOfFirst { it is PlayerMotionSystem } < at)
         assertTrue(order.indexOfFirst { it is SkateStateSystem } < at)
         assertTrue(order.indexOf(animate) > at)
     }

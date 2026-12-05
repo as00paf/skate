@@ -43,6 +43,12 @@ import com.pafoid.skate.engine.ecs.components.InputContextComponent
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
@@ -294,6 +300,13 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          * the float parameter [BLEND_PARAMETER]. Parameters start at 0, so it jogs half-and-half until one is set.
          */
         const val BLEND_CHARACTER = "[Animation] Blend tree"
+
+        /**
+         * GPL-40h: a player built from the engine's character components only (input state, player controller, ground
+         * state, locomotion, character animation; no skate component), proving on-foot control needs no game code. Its
+         * input source is None so it stands still while the free-fly camera uses WASD; set it to Local in Play to walk it.
+         */
+        const val WALKER = "[Gameplay] Walker (engine components only)"
         const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
         const val BLEND_PARAMETER = "speed"
         const val BLEND_STATE = "locomotion"
@@ -360,6 +373,9 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         const val NETCODE_LATENCY_MS = 120
         /** The views are boxes standing on the pad; the session's origin sits at their centre height. */
         private const val VIEW_HALF_HEIGHT = 0.7f
+        private const val WALKER_MASS = 80f
+        /** Half extents of the walker's box; the james model is 1.82 m tall with its origin at the feet. */
+        private val WALKER_HALF_EXTENTS = Vector3f(0.2f, 0.91f, 0.2f)
 
         /**
          * ECS-14: the overlay label showing the random seed, and the script that fills it (copied to
@@ -846,6 +862,20 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             BLEND_CHARACTER, at("animation", -1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, listOf(EngineDefaults.Animations.RUNNING),
         ).apply { getComponent<Animator>()?.controllerPath = assets + "Animations/" + BLEND_CONTROLLER })
         ikExample()
+        walker()
+    }
+
+    private fun walker() {
+        val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
+        add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", -1.8f, 0.05f, 2.5f), EngineDefaults.Animations.WALKING, clips).apply {
+            addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
+            addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
+            addComponent(InputStateComponent(source = InputSource.NONE))
+            addComponent(PlayerController())
+            addComponent(GroundStateComponent())
+            addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
+            addComponent(CharacterAnimationComponent())
+        })
     }
 
     // ANI-40: an IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.

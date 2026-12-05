@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
-import com.pafoid.skate.engine.ecs.systems.PlayerMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -84,11 +83,9 @@ class SkateStateSystem(
 ) : System(priority = ExecutionPriority.DEFAULT), RespawnParticipant {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class)
-    // Before PlayerMotionSystem: its foot IK reads the mounted state of this frame, as when the skater was a behavior.
     override val runsBefore: List<KClass<out System>> get() =
         listOf(
-            PlayerMotionSystem::class, LocomotionSystem::class, CharacterMotionSystem::class, MountSystem::class,
-            CharacterAnimationSystem::class,
+            LocomotionSystem::class, CharacterMotionSystem::class, MountSystem::class, CharacterAnimationSystem::class,
         )
 
     private val skaters = query(*SKATER, topLevelOnly = true)

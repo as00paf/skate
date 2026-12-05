@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
-import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -18,9 +18,9 @@ class StringFieldsTest {
 
     @Test
     fun StringFields_OnlySavedStringsAreEditable() {
-        val pc = PlayerController::class.java
-        assertTrue(StringFields.isEditable(pc, field(pc, "behaviorId")))
-        assertTrue(StringFields.isEditable(pc, field(pc, "configPath")))
+        val destructible = DestructibleComponent::class.java
+        assertTrue(StringFields.isEditable(destructible, field(destructible, "surface")))
+        assertTrue(StringFields.isEditable(destructible, field(destructible, "fracture")))
         val animation = com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent::class.java
         assertFalse(StringFields.isEditable(animation, field(animation, "state")), "runtime @Transient state must not be editable")
         val cam = FollowCameraComponent::class.java
@@ -31,7 +31,7 @@ class StringFieldsTest {
     fun StringFields_GameObjectRefMarksObjectNames() {
         assertTrue(StringFields.isGameObjectRef(field(FollowCameraComponent::class.java, "targetName")))
         assertTrue(StringFields.isGameObjectRef(field(EnvironmentComponent::class.java, "fogCycleButton")))
-        assertFalse(StringFields.isGameObjectRef(field(PlayerController::class.java, "configPath")))
+        assertFalse(StringFields.isGameObjectRef(field(DestructibleComponent::class.java, "fracture")))
     }
 
     @Test

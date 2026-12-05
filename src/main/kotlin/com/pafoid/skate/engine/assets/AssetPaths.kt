@@ -138,7 +138,7 @@ class AssetPaths {
     companion object {
         /** JSON keys whose string values (or string arrays) are asset references. */
         val PATH_KEYS = setOf(
-            "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath", "configPath",
+            "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath",
             "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips", "fontPath",
         )
 
