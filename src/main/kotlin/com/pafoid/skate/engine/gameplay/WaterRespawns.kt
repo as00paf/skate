@@ -11,7 +11,7 @@ object WaterRespawns {
 
     /**
      * Bails [controller] if its policy says so and it is not bailing already; true when a respawn is now pending.
-     * The wait is the longer of [PlayerController.respawnDelay] and [bail] (the game behavior's bail time, 0 = none).
+     * The wait is the longer of [PlayerController.respawnDelay] and [bail] (the game's bail time, 0 = none).
      */
     fun enter(controller: PlayerController, bail: () -> Float = { 0f }): Boolean {
         if (controller.waterResponse != WaterResponse.BAIL || isPending(controller)) return false

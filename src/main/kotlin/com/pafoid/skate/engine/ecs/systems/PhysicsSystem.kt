@@ -589,7 +589,7 @@ class PhysicsSystem(
 
 /** Per-frame companion of [PhysicsSystem], which itself only runs in the fixed-update phase. */
 class PhysicsFrameSystem(private val physicsSystem: PhysicsSystem) : System() {
-    override val runsAfter = listOf(PlayerMotionSystem::class)
+    override val runsAfter = listOf(CharacterMotionSystem::class)
 
     override fun update(dt: Float) = physicsSystem.onFrame(dt, fixedStepAlpha)
 }

@@ -231,7 +231,7 @@ class SimpleStaticBoxesTest {
         }
         val body = walker.getComponent<RigidBody3D>()!!
         fun walk(velocity: Vector3f, seconds: Float) = repeat((seconds / dt).toInt()) {
-            // Like PlayerMotionSystem: set the horizontal velocity, keep the vertical one
+            // Like CharacterMotionSystem: set the horizontal velocity, keep the vertical one
             body.linearVelocity = Vector3f(velocity.x, body.linearVelocity.y, velocity.z)
             world.step(dt)
             assertTrue(body.getWorldPosition().y > 0.5f, "fell through at ${body.getWorldPosition()}")

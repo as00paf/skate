@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.EditorFocus
+import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.label
@@ -32,20 +33,21 @@ import com.pafoid.skate.engine.events.SceneAction
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond
+import imgui.flag.ImGuiFocusedFlags
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiPopupFlags
 import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
 import imgui.flag.ImGuiTreeNodeFlags
 import imgui.type.ImString
-import org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN
-import org.lwjgl.glfw.GLFW.GLFW_KEY_END
 import org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
 import org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE
-import org.lwjgl.glfw.GLFW.GLFW_KEY_HOME
+import org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT
 import org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL
+import org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN
+import org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP
+import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT
 import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL
-import org.lwjgl.glfw.GLFW.GLFW_KEY_UP
 
 private const val SPECIAL_UID_SCENE_RENAME = -999
 
@@ -66,7 +68,11 @@ class SceneHierarchyWindow(
     private val editNameStr = ImString(128)
     private var focusEditInput = false
 
-    private var navigationIndex = -1
+    /** Open or close requests from Left/Right, applied to the node on its next draw (EDT-127). */
+    private val forcedOpen = mutableMapOf<Int, Boolean>()
+
+    /** The row to scroll into view when it is next drawn (EDT-127). */
+    private var scrollToUid: Int? = null
     private val expandedNodes = mutableSetOf<Int>()
     private var flatObjectList: List<GameObject> = emptyList()
 
@@ -76,6 +82,10 @@ class SceneHierarchyWindow(
 
     /** Rows drawn last frame (tests). Runtime-only objects (terrain scatter, ECS-19) are never rows (EDT-94). */
     internal val drawnRowsLastFrame: List<GameObject> get() = lastDrawnRows
+
+    /** The rows table's scroll offset and maximum after the last frame, for tests. */
+    internal var tableScrollLastFrame = 0f to 0f
+        private set
 
     /** Where the last plain or Ctrl click landed: one end of a Shift range. */
     private var selectionAnchor: GameObject? = null
@@ -163,7 +173,6 @@ class SceneHierarchyWindow(
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.name"), ImGuiTableColumnFlags.WidthStretch)
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.visibility"), ImGuiTableColumnFlags.WidthFixed, 24f)
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.lock"), ImGuiTableColumnFlags.WidthFixed, 24f)
-            lastDrawnRows = drawnRows.toList()
             drawnRows.clear()
 
             scene.persistentChildren.toList().forEach { obj ->
@@ -171,7 +180,11 @@ class SceneHierarchyWindow(
                     doTreeNode(obj, filter)
                 }
             }
+            lastDrawnRows = drawnRows.toList()
+            tableScrollLastFrame = ImGui.getScrollY() to ImGui.getScrollMaxY()
             ImGui.endTable()
+        } else {
+            lastDrawnRows = emptyList()
         }
         emptySpaceMenu(scene)
 
@@ -231,46 +244,41 @@ class SceneHierarchyWindow(
     }
 
     /**
-     * Handle navigation-only keyboard shortcuts (window-focused).
-     * These only work when the hierarchy window is focused and are for tree navigation.
+     * Navigation-only keyboard shortcuts (EDT-127), live only while the hierarchy is focused and no text field is
+     * being edited: the selection follows Up/Down/PageUp/PageDown/Home/End over the visible rows, Left/Right
+     * collapse and expand (or step to the parent / first child). The selected row is scrolled into view.
      */
     private fun handleWindowNavigation() {
-        if (!ImGui.isWindowFocused()) return
+        if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return
 
-        // Keys from the Key Bindings window; while focused, the hierarchy owns them (Home does not also reset the
-        // camera, EDT-10).
-        val up = EditorShortcuts.NAVIGATE_UP.combo()
-        val down = EditorShortcuts.NAVIGATE_DOWN.combo()
-        val first = EditorShortcuts.SELECT_FIRST.combo()
-        val last = EditorShortcuts.SELECT_LAST.combo()
-        EditorFocus.claim(up, down, first, last)
+        // Up, Down, Home and End come from the Key Bindings window; while focused, the hierarchy owns them (Home does
+        // not also reset the camera, EDT-10).
+        val keys = linkedMapOf(
+            EditorShortcuts.NAVIGATE_UP.combo() to HierarchyKeyNavigation.Key.UP,
+            EditorShortcuts.NAVIGATE_DOWN.combo() to HierarchyKeyNavigation.Key.DOWN,
+            EditorShortcuts.SELECT_FIRST.combo() to HierarchyKeyNavigation.Key.HOME,
+            EditorShortcuts.SELECT_LAST.combo() to HierarchyKeyNavigation.Key.END,
+            KeyCombo(GLFW_KEY_PAGE_UP) to HierarchyKeyNavigation.Key.PAGE_UP,
+            KeyCombo(GLFW_KEY_PAGE_DOWN) to HierarchyKeyNavigation.Key.PAGE_DOWN,
+            KeyCombo(GLFW_KEY_LEFT) to HierarchyKeyNavigation.Key.LEFT,
+            KeyCombo(GLFW_KEY_RIGHT) to HierarchyKeyNavigation.Key.RIGHT,
+        )
+        EditorFocus.claim(*keys.keys.toTypedArray())
+        if (editingObjUid != null || ImGui.isAnyItemActive()) return
 
         val ctrlDown = ImGui.isKeyDown(GLFW_KEY_LEFT_CONTROL) || ImGui.isKeyDown(GLFW_KEY_RIGHT_CONTROL)
+        if (ctrlDown) return
+        val key = keys.entries.firstOrNull { (combo, _) -> combo.isBound && ImGui.isKeyPressed(combo.key) }?.value ?: return
+        val scene = sceneManager.currentScene ?: return
 
-        // Navigate Up (only if not in Ctrl combination)
-        if (ImGui.isKeyPressed(up.key) && !ctrlDown) {
-            navigationIndex = (navigationIndex - 1).coerceAtLeast(0)
-            selectObjectAtIndex(navigationIndex)
-        }
-
-        // Navigate Down (only if not in Ctrl combination)
-        if (ImGui.isKeyPressed(down.key) && !ctrlDown) {
-            val maxIndex = flatObjectList.size - 1
-            navigationIndex = (navigationIndex + 1).coerceAtMost(maxIndex)
-            selectObjectAtIndex(navigationIndex)
-        }
-
-        // Select First (Home)
-        if (ImGui.isKeyPressed(first.key) && !ctrlDown) {
-            navigationIndex = 0
-            selectObjectAtIndex(0)
-        }
-
-        // Select Last (End)
-        if (ImGui.isKeyPressed(last.key) && !ctrlDown) {
-            val maxIndex = flatObjectList.size - 1
-            navigationIndex = maxIndex.coerceAtLeast(0)
-            selectObjectAtIndex(navigationIndex)
+        val rowHeight = ImGui.getFrameHeightWithSpacing().coerceAtLeast(1f)
+        val pageSize = (ImGui.getContentRegionAvailY() / rowHeight).toInt() - 1
+        val step = HierarchyKeyNavigation.step(key, lastDrawnRows, scene.selectedGameObject, { it.uId in expandedNodes }, pageSize)
+        step.toggle?.let { forcedOpen[it.uId] = step.open }
+        step.select?.let {
+            eventSystem.publish(GameObjectSelected(it))
+            selectionAnchor = it
+            scrollToUid = it.uId
         }
     }
 
@@ -314,13 +322,6 @@ class SceneHierarchyWindow(
         selectionAnchor = SelectionLogic.anchorAfter(selectionAnchor, obj, shift)
     }
 
-    private fun selectObjectAtIndex(index: Int) {
-        if (index in flatObjectList.indices) {
-            val go = flatObjectList[index]
-            eventSystem.publish(GameObjectSelected(go))
-        }
-    }
-
     private fun startRename(go: GameObject) {
         editingObjUid = go.uId
         editNameStr.set(go.name)
@@ -349,6 +350,8 @@ class SceneHierarchyWindow(
         if (filter.isNotEmpty() && hasMatchingChild) {
             ImGui.setNextItemOpen(true, ImGuiCond.Always)
         }
+
+        forcedOpen.remove(obj.uId)?.let { ImGui.setNextItemOpen(it, ImGuiCond.Always) }
 
         val isEditing = editingObjUid == obj.uId
         val nodeOpen = if (isEditing) {
@@ -393,13 +396,19 @@ class SceneHierarchyWindow(
             ImGui.treeNodeEx(obj.name, flags)
         }
 
+        if (scrollToUid == obj.uId) {
+            val viewTop = ImGui.getWindowPosY()
+            HierarchyKeyNavigation.scrollAlign(ImGui.getItemRectMinY(), ImGui.getItemRectMaxY(), viewTop, viewTop + ImGui.getWindowHeight())
+                ?.let { ImGui.setScrollHereY(it) }
+            scrollToUid = null
+        }
+
         if (!isEditing) {
             if (ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) {
                 startRename(obj)
                 eventSystem.publish(GameObjectSelected(obj))
             } else if (ImGui.isItemClicked()) {
                 onRowClicked(obj)
-                navigationIndex = flatObjectList.indexOf(obj)
             }
             if (pendingSingleClick === obj && ImGui.isMouseReleased(0)) {
                 pendingSingleClick = null
