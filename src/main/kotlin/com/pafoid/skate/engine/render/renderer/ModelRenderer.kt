@@ -44,12 +44,15 @@ class ModelRenderer(
         PipelineCache(PipelineStates.MESH_BLENDED_DOUBLE_SIDED, device),
     )
 
+    private val maskPipeline = PipelineCache(PipelineStates.SELECTION_MASK, device)
+
     private fun sinkFor(shader: Shader) = sinks.getOrPut(shader) { ShaderUniformSink(shader) }
 
     private val boneColor = Vector3f(0f, 1f, 1f) // Cyan for bones
 
     /**
-     * Renders a game object with full PBR shading and optional skeleton visualization.
+     * Renders a game object with full PBR shading and optional skeleton visualization. [simple] draws without PBR
+     * (picking); [mask] is [simple] with the selection mask state (REN-58: no depth test, additive).
      */
     fun render(
         transform: Transform,
@@ -57,7 +60,8 @@ class ModelRenderer(
         shader: Shader,
         cameraPosition: Vector3f? = null,
         skeletonComponent: SkeletonComponent? = null,
-        simple: Boolean = false
+        simple: Boolean = false,
+        mask: Boolean = false,
     ) {
         val model = renderComponent.model ?: return // No model to render
         val textureScale = renderComponent.textureScale
@@ -75,11 +79,11 @@ class ModelRenderer(
         // Render mesh if requested
         if (renderComponent.renderMode == RenderMode.MESH || renderComponent.renderMode == RenderMode.BOTH) {
             for (part in model.mesh) {
-                if (simple) renderMeshPartSimple(part, shader) else renderMeshPart(
-                    part,
-                    shader,
-                    renderComponent.material
-                )
+                when {
+                    mask -> renderMeshPartSimple(part, shader, maskPipeline)
+                    simple -> renderMeshPartSimple(part, shader)
+                    else -> renderMeshPart(part, shader, renderComponent.material)
+                }
             }
         }
 
@@ -109,11 +113,12 @@ class ModelRenderer(
 
     /**
      * Renders a mesh part with minimal state (no PBR, never blended): the picking pass. Alpha-masked parts keep their
-     * base color texture so cut-outs are not clickable.
+     * base color texture so cut-outs are not clickable. [pipeline] replaces the mesh state (the selection mask).
      */
     private fun renderMeshPartSimple(
         part: MeshPart,
-        shader: Shader
+        shader: Shader,
+        pipeline: PipelineCache? = null,
     ) {
         val input = part.input ?: return
         val material = part.material
@@ -133,12 +138,14 @@ class ModelRenderer(
         shader.uploadInt(Uniforms.ALPHA_MODE, alphaInt)
         shader.uploadFloat(Uniforms.ALPHA_CUTOFF, material.alphaCutoff)
 
-        draw(part, input, shader, blended = false, doubleSided = material.doubleSided)
+        draw(part, input, shader, blended = false, doubleSided = material.doubleSided, override = pipeline)
     }
 
-    private fun draw(part: MeshPart, input: RhiVertexInput, shader: Shader, blended: Boolean, doubleSided: Boolean) {
+    private fun draw(
+        part: MeshPart, input: RhiVertexInput, shader: Shader, blended: Boolean, doubleSided: Boolean, override: PipelineCache? = null,
+    ) {
         val index = (if (blended) 2 else 0) + (if (doubleSided) 1 else 0)
-        val pipeline = pipelines[index].get(shader, input.layout) ?: return
+        val pipeline = (override ?: pipelines[index]).get(shader, input.layout) ?: return
         val cmd = device().commandList()
         cmd.setPipeline(pipeline)
         cmd.setVertexInput(input)
@@ -178,6 +185,7 @@ class ModelRenderer(
     fun destroy() {
         pipelines.forEach { it.close() }
         shadowPipelines.close()
+        maskPipeline.close()
     }
 
     private fun visualizeBoneRecursive(bone: Bone, skeleton: Skeleton, modelMatrix: Matrix4f) {

@@ -1,8 +1,8 @@
 id: PHY-44
 title: Apply model import collision setting when placing a model
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: AST-46
 note: 
 created: 2026-11-29

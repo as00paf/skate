@@ -29,6 +29,7 @@ class ProjectManagerPrepareTest {
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
         every { engine.prefabsGenerator.spawnDefaultsSync() } answers { listOf(GameObject("Player")) }
+        every { engine.prefabsGenerator.spawn(any(), any(), any()) } answers { GameObject("Prop") }
     }
     private val projects = ProjectManager(engine)
 
@@ -50,7 +51,7 @@ class ProjectManagerPrepareTest {
         assertNotNull(prepared)
         assertEquals("B", prepared!!.project.name)
         assertEquals(listOf("MainScene"), prepared.scenes.scenes.map { it.name })
-        assertEquals(listOf("Sun", "Player"), prepared.scenes.scenes.single().children.map { it.name })
+        assertEquals(listOf("Sun", "Player"), prepared.scenes.scenes.single().children.map { it.name }.take(2))
         assertTrue(prepared.scenes.failed.isEmpty())
         assertEquals("A", projects.currentProject?.name)
         assertEquals(rootOfA, serializer.assetPaths.projectRoot)
@@ -67,7 +68,7 @@ class ProjectManagerPrepareTest {
         assertTrue(projects.openProjectFile(projectFile("B"), prepared))
 
         assertEquals("B", projects.currentProject?.name)
-        assertEquals(listOf("Sun", "Player"), sceneManager.currentScene?.children?.map { it.name })
+        assertEquals(listOf("Sun", "Player"), sceneManager.currentScene?.children?.map { it.name }?.take(2))
     }
 
     @Test

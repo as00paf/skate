@@ -7,23 +7,52 @@ import org.junit.jupiter.api.Test
 class FpsOverlayLayoutTest {
     private val layouts = listOf(
         floatArrayOf(5f, 65f, 1280f, 720f), floatArrayOf(400f, 90f, 300f, 200f),
-        floatArrayOf(1600f, 300f, 640f, 360f), floatArrayOf(0f, 0f, 60f, 20f),
+        floatArrayOf(1600f, 300f, 640f, 360f), floatArrayOf(0f, 0f, 120f, 30f),
     )
+    private val textW = 104f
+    private val textH = 16f
 
     @Test
-    fun FpsOverlay_TextIsInsideTheViewportRectAtEveryLayout() {
+    fun FpsOverlay_PanelIsInsideTheImageAtEveryLayout() {
         for ((x, y, w, h) in layouts) {
-            val o = FpsOverlayLayout.origin(x, y, w, h, 56f, 14f, 10f)
-            val outline = 1f
-            assertTrue(o.x - outline >= x && o.y - outline >= y, "top-left of $x,$y")
-            assertTrue(o.x + 56f + outline <= x + w && o.y + 14f + outline <= y + h || w < 60f || h < 20f, "bottom-right of $x,$y")
+            val (minX, minY, maxX, maxY) = FpsOverlayLayout.panel(x, y, w, h, textW, textH, 10f)
+            assertTrue(minX >= x && minY >= y, "top-left of $x,$y")
+            assertTrue(maxX <= x + w && maxY <= y + h, "bottom-right of $x,$y")
         }
     }
 
     @Test
-    fun FpsOverlay_SitsPaddedInTheImageCorner() {
-        val o = FpsOverlayLayout.origin(400f, 90f, 300f, 200f, 56f, 14f, 10f)
-        assertEquals(410f, o.x)
-        assertEquals(100f, o.y)
+    fun FpsOverlay_PanelSitsPaddedInTheImageCornerAndWrapsTheText() {
+        val (minX, minY, maxX, maxY) = FpsOverlayLayout.panel(400f, 90f, 300f, 200f, textW, textH, 10f)
+        assertEquals(410f, minX)
+        assertEquals(100f, minY)
+        assertEquals(textW + 2f * FpsOverlayLayout.INNER_PADDING_X, maxX - minX)
+        assertEquals(textH + 2f * FpsOverlayLayout.INNER_PADDING_Y, maxY - minY)
+    }
+
+    @Test
+    fun FpsOverlay_TextMeetsWcagAaaContrastOverBrightAndDarkScenes() {
+        val backgrounds = mapOf(
+            "white" to floatArrayOf(1f, 1f, 1f), "sky" to floatArrayOf(0.53f, 0.81f, 0.98f),
+            "grass" to floatArrayOf(0.35f, 0.6f, 0.45f), "gray" to floatArrayOf(0.5f, 0.5f, 0.5f),
+            "black" to floatArrayOf(0f, 0f, 0f),
+        )
+        for ((name, bg) in backgrounds) {
+            val ratio = FpsOverlayLayout.contrastOver(bg)
+            assertTrue(ratio >= 7.0, "contrast over $name is $ratio")
+        }
+    }
+
+    @Test
+    fun FpsOverlay_TextIsWhiteAndPanelIsDarkTranslucent() {
+        assertTrue(FpsOverlayLayout.TEXT_COLOR.all { it == 1f })
+        assertTrue(FpsOverlayLayout.PANEL_COLOR.take(3).all { it < 0.15f })
+        assertTrue(FpsOverlayLayout.PANEL_COLOR[3] in 0.6f..0.9f)
+    }
+
+    @Test
+    fun FpsOverlay_FrameTimeIsTheInverseOfFps() {
+        assertEquals(16.666f, FpsOverlayLayout.frameMs(60f), 0.01f)
+        assertEquals(0f, FpsOverlayLayout.frameMs(0f))
     }
 }

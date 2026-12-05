@@ -191,6 +191,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-57** `P2` Selection highlight: outline only, do not paint the whole object
   - Do: (human 2026-11-29): the selection overlay hides too much of the selected object. Draw an outline instead of a full fill.
   - Done when: Selected objects show an outline with the surface visible; colour and thickness configurable in editor settings; test.
+- [x] **REN-58** `P1` Standard screen-space selection and hover outline (replaces REN-57 hull outline)
+  - Do: (human 2026-12-05, PR #98 screenshot): the REN-57 per-mesh hull outline draws an outline around every sub-mesh (skateboard wheels, trucks) and looks wrong. Do it the standard way: render the selected hierarchy into a mask, then a fixed-pixel-width edge/dilate (or jump-flood) outline of the combined silhouette. Selected: orange, solid; occluded parts faint. Hovered (human choice): thinner, semi-transparent outline in the same colour family. No tint and no per-mesh hull. Keep the existing colour/width editor settings and add hover ones. Nothing in play mode. Collider gizmos stay as they are. Base on integration/48c-1.
+  - Done when: Selecting the skateboard in MainScene shows one clean silhouette outline of constant pixel width at any distance; hover shows a thin faint outline; hull pass removed; GPU test of the mask and outline.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -729,6 +732,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-41** `P1` Improve feet inverse kinematics for skateboarding
   - Do: (human 2026-11-29): improve feet IK for skateboarding (foot placement on deck, pushing, tricks). Coordinate with GPL on the board/foot targets.
   - Done when: Feet stay on the deck through ollie, push and landing in the showcase skate scene; tests.
+- [x] **ANI-42** `P1` Pushing: the push foot leaves the deck and plants on the ground
+  - Do: (human 2026-12-05, PR #99): with the ANI-41 deck lock, the skater's back foot stays on the board while pushing, which makes no sense. During a push the push foot must release the deck lock, follow the push animation, plant on the ground (ground raycast target) and return to the deck; the front foot stays locked. Expose the push phase or foot weight API that gameplay drives. Base on integration/48c-2.
+  - Done when: Push foot reaches the ground during the push and goes back to the deck after; front foot stays on the deck; tests on the IK weights and targets per phase. Gameplay wiring is a separate GPL task if the API needs a call from the controller.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1523,6 +1529,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-130** `P0` Crash opening a project from the project wizard window
   - Do: (human 2026-11-29): opening a project from the project wizard window crashes the editor. Reproduce, fix the root cause, log it clearly.
   - Done when: Opening an existing project from the wizard loads it without crashing; regression test.
+- [x] **EDT-133** `P1` FPS counter still unreadable (EDT-126 follow-up)
+  - Do: (human 2026-12-05, PR #98 screenshot): the counter is now a tiny gray box with illegible text. Use the standard overlay style (Unity Stats / Godot frame-time overlay): dark semi-transparent rounded panel with padding, white text at the editor's normal font size, e.g. 'FPS 60 | 16.7 ms'. Base on integration/48c-1.
+  - Done when: Counter reads clearly at a glance over the bright MainScene sky and a dark scene, at every layout; screenshot or pixel-contrast test plus the placement test.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1605,6 +1614,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-27** `P2` Skate project template: everything skateboarding
   - Do: (human 2026-11-29): update the skate template so it contains all skateboarding features that now exist.
   - Done when: New skate project includes all skating features, builds and plays; template test.
+- [x] **TLG-31** `P1` Feature Showcase music: remove the 5-10 s loop region (loops before the end)
+  - Do: (AUD-17 finding) FeatureShowcase.MUSIC_IMPORT sets a 5-10 s loop region, so the song repeats after 10 s. Remove it or make it opt-in; update FeatureShowcaseMusicTest and docs/testing/AST-52.md.
+  - Done when: Showcase music plays to its end before looping; tests updated.
+- [x] **TLG-32** `P2` Feature Showcase: Victor Mono sample overlaps the widget list
+  - Do: (human 2026-12-05, PR #99): the GUI-25 Victor Mono sample line still overlaps the List widget in the showcase widget panel, even after the integrator moved it to y -360. Lay the panel out so no widget overlaps at the reference resolution and others. Base on integration/48c-2.
+  - Done when: Font sample and list don't overlap in Play; FeatureShowcaseTest asserts the panel's widget rects don't intersect.
 
 ## Quality — `QA` (`skate-qa`)
 
