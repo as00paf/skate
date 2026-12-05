@@ -1,10 +1,10 @@
 id: AST-43
 title: Single-jar game packaging review
-status: doing
+status: blocked
 priority: P2
 assignee: skate-assets
 deps: AST-40
-note: 
+note: awaiting human answers to docs/design/AST-43.md questions 1-4
 created: 2026-11-28
 updated: 2026-12-05
 ---
