@@ -40,5 +40,4 @@ gamepad half; an Xbox-layout pad (XInput) gives the button names used here.
 1. With **Input: Keyboard**, press LT or A on the pad while riding: nothing happens. With **Input: Gamepad**, Shift
    and Space do nothing.
 2. With **Input: Auto**, use the pad, then the keyboard: the pause menu label follows (`Input: Auto (gamepad)` /
-   `(keyboard)`) and so does the hint. Known issue, reported to INP: the very first press on the newly used device
-   is ignored (press it again).
+   `(keyboard)`) and so does the hint. The very first press on the newly used device counts (INP-21).

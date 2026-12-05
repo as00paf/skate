@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -144,7 +143,6 @@ class MainSceneControlSchemesTest {
         }
     }
 
-    @Disabled("GPL-47 NEEDS INP: ActionInputReader.update() takes a device switch for a binding change and eats the press that switched")
     @Test
     fun AutoDevice_TheFirstPressOnTheOtherDeviceCounts() {
         MainSceneInputRig(InputScheme.KEYBOARD_MOUSE, ControlSchemes.DEFAULT).use { r ->
