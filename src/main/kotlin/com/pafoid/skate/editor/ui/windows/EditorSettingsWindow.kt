@@ -423,9 +423,9 @@ class EditorSettingsWindow(
         ImGui.spacing()
         ImGui.text(stringManager.getString("settings.editor.scene_view.outline"))
         floatRow(
-            "settings.editor.scene_view.outline_width", tempOutline.width, SelectionOutlineSettings.DEFAULT_WIDTH,
-            0f, SelectionOutlineSettings.MAX_WIDTH, "%.3f",
-        ) { tempOutline = tempOutline.copy(width = it) }
+            "settings.editor.scene_view.outline_width", tempOutline.widthPx, SelectionOutlineSettings.DEFAULT_WIDTH,
+            0f, SelectionOutlineSettings.MAX_WIDTH, "%.1f px",
+        ) { tempOutline = tempOutline.copy(widthPx = it) }
         MImGui.propertyRow(
             label = stringManager.getString("settings.editor.scene_view.outline_color"),
             helpTooltip = stringManager.getString("settings.editor.scene_view.outline_color.desc"),
@@ -437,6 +437,14 @@ class EditorSettingsWindow(
                 hasPendingChanges = true
             }
         }
+        floatRow(
+            "settings.editor.scene_view.outline_hover_width", tempOutline.hoverWidthPx, SelectionOutlineSettings.DEFAULT_HOVER_WIDTH,
+            0f, SelectionOutlineSettings.MAX_WIDTH, "%.1f px",
+        ) { tempOutline = tempOutline.copy(hoverWidthPx = it) }
+        floatRow(
+            "settings.editor.scene_view.outline_hover_opacity", tempOutline.hoverOpacity, SelectionOutlineSettings.DEFAULT_HOVER_OPACITY,
+            0f, 1f, "%.2f",
+        ) { tempOutline = tempOutline.copy(hoverOpacity = it) }
     }
 
     /** A checkbox row with its explanation (`<key>.desc`) and a reset to [default]. */

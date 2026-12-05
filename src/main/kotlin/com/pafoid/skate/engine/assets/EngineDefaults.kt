@@ -189,13 +189,16 @@ object EngineDefaults {
         const val DEBUG_LINES_2D = "engine:Shaders/debugLine2D.glsl"
         const val SPLASH = "engine:Shaders/splash.glsl"
         const val IBL_CAPTURE = "engine:Shaders/ibl_capture.glsl"
+        /** Editor selection outline (REN-58): the silhouette mask, then the fixed-pixel-width outline over the image. */
+        const val SELECTION_MASK = "engine:Shaders/selection_mask.glsl"
+        const val SELECTION_OUTLINE = "engine:Shaders/selection_outline.glsl"
 
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKYBOX, SKY_DOME, PARTICLES, FOG, LIGHTING, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )
 
-        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE)
+        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, SELECTION_MASK, SELECTION_OUTLINE)
     }
 
     /** Every engine default a project can copy or reference, in copy order. */

@@ -157,7 +157,7 @@ class Editor(
         }
         blenderSync.update()
         settingsManager.editorSettings.selectionOutline.sanitized().let {
-            SelectionOutline.configure(it.width, it.color[0], it.color[1], it.color[2])
+            SelectionOutline.configure(it.widthPx, it.color[0], it.color[1], it.color[2], it.hoverWidthPx, it.hoverOpacity)
         }
         imGuiLayer.update(dt)
     }
