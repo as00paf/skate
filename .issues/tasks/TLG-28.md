@@ -1,8 +1,8 @@
 id: TLG-28
 title: Feature Showcase template: everything the engine can do
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-11-29

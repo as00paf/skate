@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL12
 import org.lwjgl.opengl.GL13
+import org.lwjgl.opengl.GL21
 import org.lwjgl.opengl.GL30
 
 class GlFormatsTest {
@@ -19,6 +20,13 @@ class GlFormatsTest {
         assertEquals(Triple(GL11.GL_RGB8, GL11.GL_RGB, GL11.GL_UNSIGNED_BYTE), GlFormats.texture(PixelFormat.RGB8))
         assertEquals(Triple(GL30.GL_RGB32F, GL11.GL_RGB, GL11.GL_FLOAT), GlFormats.texture(PixelFormat.RGB32F))
         assertEquals(Triple(GL30.GL_DEPTH_COMPONENT32F, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT), GlFormats.texture(PixelFormat.DEPTH32F))
+    }
+
+    @Test
+    fun SrgbAndCompressedFormats_UseSrgbAndCompressedInternalFormats() {
+        assertEquals(Triple(GL21.GL_SRGB8_ALPHA8, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE), GlFormats.texture(PixelFormat.SRGBA8))
+        assertEquals(GL13.GL_COMPRESSED_RGBA, GlFormats.texture(PixelFormat.COMPRESSED_RGBA).first)
+        assertEquals(GL21.GL_COMPRESSED_SRGB_ALPHA, GlFormats.texture(PixelFormat.COMPRESSED_SRGBA).first)
     }
 
     @Test
