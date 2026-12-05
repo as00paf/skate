@@ -83,6 +83,10 @@ class SceneHierarchyWindow(
     /** Rows drawn last frame (tests). Runtime-only objects (terrain scatter, ECS-19) are never rows (EDT-94). */
     internal val drawnRowsLastFrame: List<GameObject> get() = lastDrawnRows
 
+    /** The rows table's scroll offset and maximum after the last frame, for tests. */
+    internal var tableScrollLastFrame = 0f to 0f
+        private set
+
     /** Where the last plain or Ctrl click landed: one end of a Shift range. */
     private var selectionAnchor: GameObject? = null
 
@@ -169,7 +173,6 @@ class SceneHierarchyWindow(
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.name"), ImGuiTableColumnFlags.WidthStretch)
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.visibility"), ImGuiTableColumnFlags.WidthFixed, 24f)
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.lock"), ImGuiTableColumnFlags.WidthFixed, 24f)
-            lastDrawnRows = drawnRows.toList()
             drawnRows.clear()
 
             scene.persistentChildren.toList().forEach { obj ->
@@ -177,7 +180,11 @@ class SceneHierarchyWindow(
                     doTreeNode(obj, filter)
                 }
             }
+            lastDrawnRows = drawnRows.toList()
+            tableScrollLastFrame = ImGui.getScrollY() to ImGui.getScrollMaxY()
             ImGui.endTable()
+        } else {
+            lastDrawnRows = emptyList()
         }
         emptySpaceMenu(scene)
 
@@ -390,7 +397,9 @@ class SceneHierarchyWindow(
         }
 
         if (scrollToUid == obj.uId) {
-            ImGui.setScrollHereY()
+            val viewTop = ImGui.getWindowPosY()
+            HierarchyKeyNavigation.scrollAlign(ImGui.getItemRectMinY(), ImGui.getItemRectMaxY(), viewTop, viewTop + ImGui.getWindowHeight())
+                ?.let { ImGui.setScrollHereY(it) }
             scrollToUid = null
         }
 

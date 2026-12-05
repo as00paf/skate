@@ -67,4 +67,18 @@ class HierarchyKeyNavigationTest {
         assertNull(none.select)
         assertNull(none.toggle)
     }
+
+    @Test
+    fun HierarchyKeys_ScrollOnlyWhenTheRowLeavesTheView() {
+        assertNull(HierarchyKeyNavigation.scrollAlign(120f, 140f, 100f, 400f))
+        assertEquals(0f, HierarchyKeyNavigation.scrollAlign(80f, 100f, 100f, 400f))
+        assertEquals(1f, HierarchyKeyNavigation.scrollAlign(390f, 410f, 100f, 400f))
+    }
+
+    @Test
+    fun HierarchyKeys_LeftOnACollapsedTopLevelLeafDoesNothing() {
+        val step = step(Key.LEFT, c)
+        assertNull(step.select)
+        assertNull(step.toggle)
+    }
 }

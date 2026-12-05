@@ -37,4 +37,14 @@ object HierarchyKeyNavigation {
             }
         }
     }
+
+    /**
+     * How to scroll a row spanning [itemTop]..[itemBottom] into a view spanning [viewTop]..[viewBottom]: null when it
+     * is fully visible (no jump), 0 to align it with the top when it is above, 1 to align it with the bottom when below.
+     */
+    fun scrollAlign(itemTop: Float, itemBottom: Float, viewTop: Float, viewBottom: Float): Float? = when {
+        itemTop < viewTop -> 0f
+        itemBottom > viewBottom -> 1f
+        else -> null
+    }
 }
