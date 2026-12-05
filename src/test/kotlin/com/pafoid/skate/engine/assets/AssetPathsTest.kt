@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
-import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.addComponent
@@ -99,7 +98,6 @@ class AssetPathsTest {
         "controller" to "Assets/Controllers/skater.controller.json",
         "material" to "Assets/Materials/rock.skmat",
         "script" to "Scripts/spin.kts",
-        "config" to "Configs/skater.json",
     ).associate { (k, rel) -> k to File(root, rel).also { it.parentFile.mkdirs(); it.writeText(k) } }
 
     private fun scene(f: Map<String, File>): Scene {
@@ -110,7 +108,6 @@ class AssetPathsTest {
             .addComponent(AudioComponent(soundFilePath = p("song")).apply { clips = listOf(p("sfx")) })
             .addComponent(ScriptComponent(path = p("script")))
             .addComponent(ParticleEmitter().apply { texturePath = p("spark") })
-            .addComponent(PlayerController(configPath = p("config")))
         return Scene("Main").apply {
             addComponent(EnvironmentComponent(skyTexture = Texture(filePath = p("sky"))))
             addChild(board)
@@ -151,7 +148,6 @@ class AssetPathsTest {
         inAfter(audio.soundFilePath); audio.clips.forEach(inAfter)
         inAfter(board.getComponent<ScriptComponent>()!!.path)
         inAfter(board.getComponent<ParticleEmitter>()!!.texturePath)
-        inAfter(board.getComponent<PlayerController>()!!.configPath)
         inAfter(loaded.getComponent<EnvironmentComponent>()!!.skyTexture?.filePath)
 
         // The linked .skmat and the controller load from the moved folder, textures included.

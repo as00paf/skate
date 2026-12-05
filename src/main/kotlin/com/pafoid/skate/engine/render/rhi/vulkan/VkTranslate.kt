@@ -35,6 +35,8 @@ import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32B32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32_SINT
+import org.lwjgl.vulkan.VK10.VK_FORMAT_BC3_SRGB_BLOCK
+import org.lwjgl.vulkan.VK10.VK_FORMAT_BC3_UNORM_BLOCK
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_SRGB
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_UNORM
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8_UNORM
@@ -93,9 +95,16 @@ object VkTranslate {
 
     /**
      * Image format of a [PixelFormat]. Three-channel formats are widened to four (optimal-tiling RGB8 and RGB32F are
-     * rarely sampleable or renderable); [widenedFrom] says how to expand uploads.
+     * rarely sampleable or renderable); [widenedFrom] says how to expand uploads. COMPRESSED formats are BC3 with
+     * [blockCompression] (the device's textureCompressionBC feature), else plain RGBA8 (REN-56).
      */
-    fun imageFormat(format: PixelFormat): Int = when (format) {
+    fun imageFormat(format: PixelFormat, blockCompression: Boolean = false): Int = when {
+        blockCompression && format == PixelFormat.COMPRESSED_RGBA -> VK_FORMAT_BC3_UNORM_BLOCK
+        blockCompression && format == PixelFormat.COMPRESSED_SRGBA -> VK_FORMAT_BC3_SRGB_BLOCK
+        else -> plainFormat(format)
+    }
+
+    private fun plainFormat(format: PixelFormat): Int = when (format) {
         PixelFormat.R8 -> VK_FORMAT_R8_UNORM
         PixelFormat.RGB8, PixelFormat.RGBA8, PixelFormat.COMPRESSED_RGBA -> VK_FORMAT_R8G8B8A8_UNORM
         PixelFormat.SRGBA8, PixelFormat.COMPRESSED_SRGBA -> VK_FORMAT_R8G8B8A8_SRGB

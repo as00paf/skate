@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.gameplay.appearance
 
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.ProvidesSkeletonConfig
@@ -27,8 +26,7 @@ object SkeletonConfigs {
 
     /** The skeleton config [character] uses. */
     fun configOf(character: GameObject): SkeletonConfig = load(
-        character.components.firstNotNullOfOrNull { it as? ProvidesSkeletonConfig }?.skeletonConfig
-            ?: character.getComponent<PlayerController>()?.behavior?.skeletonConfig.orEmpty()
+        character.components.firstNotNullOfOrNull { it as? ProvidesSkeletonConfig }?.skeletonConfig.orEmpty()
     )
 
     /** [config] bound to [skeleton], cached; unresolved sockets are logged once per rig. */

@@ -460,3 +460,28 @@ Slice b landed as `engine/ecs/systems/InputSampleSystem.kt` (the §11.2 name; §
   stride, pelvis offset), `FootIkSystemTest` (flat ground untouched, uneven ground planted, live toggle and retune,
   targets hold still above the threshold, airborne/mounted, removal, debug view), `SkaterFootIkTest` ported (james
   rig, the Skater through `FootIkSystem` + `AnimationSystem`), and a MainScene-from-disk test on real physics.
+
+## 18. GPL-40h as built
+
+- **Removed (rule 8).** `CharacterBehavior`, the `CharacterBehaviors` registry and the behavior adapter
+  `PlayerMotionSystem`; `PlayerController.behaviorId`, `configPath`, the cached behavior and `reloadConfig`; the
+  behavior hooks in `RespawnSystem` (bail and respawn now come only from `RespawnParticipant`s) and `SkeletonConfigs`
+  (the skeleton config comes only from a `ProvidesSkeletonConfig` component); the Behavior dropdown of the
+  `PlayerController` inspector and its strings; `configPath` in `AssetPaths.PATH_KEYS`. `PlayerController` keeps
+  `waterResponse`, `respawnDelay` and the runtime `respawnIn` (shown in the inspector while a respawn is pending).
+- **Kept.** `CharacterInput` and `CharacterMotion` are the data the state steps exchange (`LocomotionStep`,
+  `SkateStep`), now in `engine/gameplay/CharacterMotion.kt`.
+- **Ordering.** Without `PlayerMotionSystem`: `RespawnSystem` runs before `LocomotionSystem`; `CharacterMotionSystem`
+  and `CharacterAnimationSystem` after it; `PhysicsFrameSystem` after `CharacterMotionSystem`; `SkateStateSystem`
+  before locomotion, motion, mount and animation.
+- **Schema.** `FileKind.SCENE` 3 and `FileKind.PREFAB` 2: older files fail with `OutdatedSchemaException` (§6). The
+  default scenes and templates are generated from code (`Skater` prefab, `PrefabsGenerator`, `SkateGameTemplate`), so
+  a new project gets format 3 with the Skater of §7.
+- **Feature Showcase.** `[Gameplay] Walker (engine components only)` in the Animation area: input state (source
+  None, so the free-fly camera's WASD does not move it; Local in Play to walk it), player controller, ground state,
+  locomotion and character animation, no game component. The §7 foot IK demo is the MainScene ledge (GPL-40g); the
+  input state demo is folded into the walker.
+- **Tests.** `MainScenePlayTest` (a new project's MainScene saved at schema 3 with no behavior fields, decoded and
+  played on Bullet: the skater walks, mounts and pushes off), `FeatureShowcaseWalkerTest`, `SchemaMigrationsTest`
+  (schema 2 scenes are outdated), guards shrunk (`EngineGameLayeringGuardTest` legacy set,
+  `EngineWaterWiringGuardTest`).
