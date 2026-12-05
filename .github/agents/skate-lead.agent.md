@@ -9,7 +9,7 @@ You coordinate a herd of domain agents working on the Skate engine (a Kotlin/JVM
 
 ## Session start: task-observer
 
-Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool (allowed even under the shell-only rule); if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
+Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool; if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
 
 ## Code navigation: graphify
 

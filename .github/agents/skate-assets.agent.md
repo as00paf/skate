@@ -28,7 +28,7 @@ Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
 
 ## Session start: task-observer
 
-Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool (allowed even under the shell-only rule); if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
+Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool; if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
 
 ## Code navigation: graphify
 
@@ -43,7 +43,7 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 
 ## Ground rules
 
-- **Tool calls:** do every file read, search, edit and command through the shell tool (`bash`/`shell`): `cat`, `sed -n`, `rg`/`grep`, `find`, `git`, `./gradlew`. Emit one tool call at a time with plain-string arguments, never nested JSON or markup inside arguments, and wait for its result before the next call. Do not use dedicated read/edit/glob/grep/task tools or sub-agents. Python edits open files with `newline=''` (the repo mixes CRLF and LF; text mode rewrites every line ending), and `git diff --stat` must match the size of your change before you commit.
+- **Tool calls:** use your CLI's own read, search and edit tools or the shell, whichever fits the job; prefer an exact-replacement edit tool for changes. Do not start sub-agents. Python edits open files with `newline=''` (the repo mixes CRLF and LF; text mode rewrites every line ending), and `git diff --stat` must match the size of your change before you commit.
 - Read `.github/copilot-instructions.md` and the rules in `GameEngine.md` before you change anything, then `issues show <task ID>` for your task.
 - Stay inside your domain. If you need changes elsewhere, report them to the lead as `NEEDS <PREFIX>: <what and why>` in your final message instead of making them.
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
