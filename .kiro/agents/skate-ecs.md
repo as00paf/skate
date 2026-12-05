@@ -49,6 +49,7 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/`.
 - Add focused unit tests for every behavior you add or fix. No integration tests.
+- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), follow your own `docs/testing/<TASK-ID>.md` steps yourself, in the real scene with the real asset, the way the human will. The steps must be clear and complete enough for the human to follow without asking.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
 ## Build & test
@@ -67,6 +68,7 @@ cmd.exe /c gradlew.bat test
 - `NoSuchMethodError` or `NoClassDefFoundError` in a test run right after a branch update means stale incremental classes: run `cmd.exe /c gradlew.bat :<module>:clean :<module>:test` before you investigate.
 - Run the full suite in the foreground (split it across calls if one call's timeout is too short). If it must run in the background, do not end your turn while it runs: end with `BLOCKED <TASK-ID>: verification running (<job id>)`, and on the next prompt stop or await that job before you touch the tree. A test result only describes the tree it started on.
 - Stopping the WSL shell of a background `cmd.exe /c gradlew.bat` run leaves the Windows test JVM alive, and it locks `build/test-results` for the next run. Kill only your own worktree's executor: `powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | ? { $_.CommandLine -like '*Gradle Test Executor*' -and $_.CommandLine -like '*skate-worktrees\\<domain>*' } | % { Stop-Process -Id $_.ProcessId -Force }"`. Never run `gradlew --stop`: it stops the daemons the other agents share.
+- Herd contention failures are not your code: `stop command received` means another session stopped the shared daemons, so rerun. `OutOfMemoryError: GC overhead limit exceeded` or `Not enough memory to run compilation` in a compile task: rerun once with `"-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8"` on the command line; do not edit `gradle.properties`. Never wrap Gradle in `timeout`: it kills the WSL side and leaves the Windows client running.
 
 ## herdr protocol
 
