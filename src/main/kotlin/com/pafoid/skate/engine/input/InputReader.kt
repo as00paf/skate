@@ -71,6 +71,8 @@ class ActionInputReader(
 
     private val wasDown = HashMap<String, Boolean>()
     private val downNow = HashMap<String, Boolean>()
+    /** Held state of each watched action last frame, per scheme (index = ordinal), so a device switch keeps edges. */
+    private val downByScheme = HashMap<String, BooleanArray>()
     private val watched = HashSet<String>()
     private val stick = org.joml.Vector2f()
 
@@ -84,16 +86,32 @@ class ActionInputReader(
      * Only actions already queried through [wasActionPressed] are sampled, so unused actions cost nothing.
      * When the context stack or the bindings changed since the last call, an action that is already held does not
      * report a press: a press that carries over stays held, but a new press is needed for [wasActionPressed].
+     * A device switch (INP-20) is not a binding change: each action's held state is tracked per scheme, so the press
+     * that switches device counts (INP-21), and a key held through the other device's turn is not a new press.
      */
     fun update() {
         schemes?.update(raw)
-        val key = (contexts.revision.toLong() shl 32) or ((actions.revision + (schemes?.revision ?: 0) * 31).toLong() and 0xffffffffL)
+        val key = (contexts.revision.toLong() shl 32) or (actions.revision.toLong() and 0xffffffffL)
         val changed = key != lastUpdateKey
         lastUpdateKey = key
-        wasDown.clear(); wasDown.putAll(downNow)
+        val active = schemes?.active
+        wasDown.clear()
         downNow.clear()
         for (name in watched) {
-            val down = isActionDown(name)
+            val byScheme = downByScheme.getOrPut(name) { BooleanArray(InputScheme.entries.size) }
+            val down: Boolean
+            if (active == null) {
+                down = isActionDown(name)
+                wasDown[name] = byScheme[0]
+                byScheme[0] = down
+            } else {
+                for (s in InputScheme.entries) {
+                    val sDown = isActionDown(name, s)
+                    if (s == active) wasDown[name] = byScheme[s.ordinal]
+                    byScheme[s.ordinal] = sDown
+                }
+                down = byScheme[active.ordinal]
+            }
             downNow[name] = down
             if (changed && down) wasDown[name] = true
         }
@@ -112,10 +130,9 @@ class ActionInputReader(
         return resolved
     }
 
-    private fun bindingsOf(name: String): List<ActionBinding> {
+    private fun bindingsOf(name: String, scheme: InputScheme? = schemes?.active): List<ActionBinding> {
         val def = actions.definition(name) ?: return emptyList()
         val hidden = resolution()[def.context] ?: return emptyList()
-        val scheme = schemes?.active
         val all = actions.bindings(name).let { list -> if (scheme == null) list else list.filter { it.scheme() == scheme } }
         return if (hidden.isEmpty()) all else all.filter { it.physicalSourceId() !in hidden }
     }
@@ -130,12 +147,18 @@ class ActionInputReader(
 
     override fun isActionDown(name: String): Boolean = bindingsOf(name).any { isDown(it) }
 
+    private fun isActionDown(name: String, scheme: InputScheme): Boolean = bindingsOf(name, scheme).any { isDown(it) }
+
     override fun wasActionPressed(name: String): Boolean {
         if (watched.add(name)) {
             // The first query is never an edge: a key already held when play starts (E, Space) is not a press.
             val down = isActionDown(name)
             downNow[name] = down
             wasDown[name] = down
+            val active = schemes?.active
+            downByScheme[name] = BooleanArray(InputScheme.entries.size).also { a ->
+                if (active == null) a[0] = down else InputScheme.entries.forEach { s -> a[s.ordinal] = isActionDown(name, s) }
+            }
         }
         return (downNow[name] ?: false) && wasDown[name] != true
     }

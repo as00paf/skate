@@ -88,10 +88,48 @@ class InputSchemeTest {
     }
 
     @Test
-    fun InputScheme_SwitchingWhileHeldIsNotAPress() {
+    fun InputScheme_ThePressThatSwitchesDeviceCounts() {
         raw.keys.add(Keys.SPACE); reader.update()
         assertFalse(reader.wasActionPressed("jump"))
-        raw.keys.clear(); raw.pads.add(0); reader.update()
-        assertFalse(reader.wasActionPressed("jump"))
+        raw.keys.clear(); reader.update()
+        raw.pads.add(0); reader.update()
+        assertEquals(InputScheme.GAMEPAD, tracker.active)
+        assertTrue(reader.wasActionPressed("jump"), "A, the first pad input, jumps (INP-21)")
+        raw.pads.clear(); reader.update()
+        raw.keys.add(Keys.SPACE); reader.update()
+        assertEquals(InputScheme.KEYBOARD_MOUSE, tracker.active)
+        assertTrue(reader.wasActionPressed("jump"), "Space, the first key after the pad, jumps")
+        reader.update()
+        assertFalse(reader.wasActionPressed("jump"), "held: one press only")
+    }
+
+    @Test
+    fun InputScheme_AKeyHeldThroughThePadsTurnIsNotAPressOnReturn() {
+        raw.keys.add(Keys.SPACE); reader.update()
+        reader.wasActionPressed("jump")
+        tracker.mode = InputSchemeMode.GAMEPAD; reader.update()
+        assertFalse(reader.wasActionPressed("jump"), "the pad is idle")
+        tracker.mode = InputSchemeMode.KEYBOARD_MOUSE; reader.update()
+        assertFalse(reader.wasActionPressed("jump"), "Space was held all along")
+    }
+
+    @Test
+    fun InputScheme_PinningTheOtherDeviceWhileItsButtonIsHeldIsNotAPress() {
+        raw.keys.add(Keys.SPACE); raw.pads.add(0); reader.update()
+        reader.wasActionPressed("jump")
+        reader.update()
+        tracker.mode = InputSchemeMode.GAMEPAD; reader.update()
+        assertFalse(reader.wasActionPressed("jump"), "A was already held before the switch")
+    }
+
+    @Test
+    fun InputScheme_ABindingChangeStillNeedsANewPress() {
+        raw.pads.add(0); reader.update()
+        reader.wasActionPressed("jump")
+        raw.pads.clear(); raw.pads.add(1); reader.update()
+        assertFalse(reader.wasActionPressed("jump"), "B is not bound yet")
+        reader.actions.rebind("jump", 1, ActionBinding.GamepadButton(1))
+        reader.update()
+        assertFalse(reader.wasActionPressed("jump"), "B held across the rebind stays held, not pressed")
     }
 }
