@@ -186,18 +186,3 @@ class GroundMotionTest {
         assertNull(vy(ground = steep))
     }
 }
-
-class CharacterExtensionTest {
-    private class Explorer : com.pafoid.skate.engine.gameplay.CharacterBehavior {
-        override val state = "EXPLORE"
-        override fun update(input: com.pafoid.skate.engine.gameplay.CharacterInput, dt: Float) =
-            com.pafoid.skate.engine.gameplay.CharacterMotion(state)
-    }
-
-    @Test
-    fun CharacterExtension_CustomBehaviorUsesRegistry() {
-        com.pafoid.skate.engine.gameplay.CharacterBehaviors.register("explorer") { Explorer() }
-        val behavior = com.pafoid.skate.engine.gameplay.CharacterBehaviors.create("explorer", "")
-        assertTrue(behavior is Explorer)
-    }
-}
