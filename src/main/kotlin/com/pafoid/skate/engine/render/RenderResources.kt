@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.render.renderer.passes.ParticlePass
 import com.pafoid.skate.engine.render.renderer.passes.PickingPass
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
 import com.pafoid.skate.engine.render.renderer.passes.SceneFrame
+import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
 import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
@@ -84,6 +85,7 @@ data class Renderers(
  * @param particles Draws particle emitters into the scene colour after geometry, before post-processing
  * @param postProcess Applies the post-processing effect stack (bloom, tonemapping, gamma, FXAA, SSAO)
  * @param ui Draws the runtime UI last, over post-processing and debug visuals
+ * @param selectionOutline Outlines the selected and hovered objects in the editor, after post-processing (REN-58)
  */
 data class RenderPasses(
     val picking: PickingPass,
@@ -97,14 +99,15 @@ data class RenderPasses(
     val postProcess: PostProcessPass,
     val ui: UiPass,
     val particles: ParticlePass,
+    val selectionOutline: SelectionOutlinePass,
 ) {
     /**
      * Execution order of the frame. Terrain, water and then transparent meshes go after opaque geometry, particles before
-     * post-processing so they get bloom/tonemapping; the runtime UI is last so post effects and debug lines never
-     * touch it.
+     * post-processing so they get bloom/tonemapping; the selection outline after post-processing so it keeps its colour,
+     * under the debug visuals (gizmos, colliders); the runtime UI is last so post effects and debug lines never touch it.
      */
     fun inExecutionOrder(): List<RenderPass> =
-        listOf(shadow, picking, geometry, terrain, water, transparent, particles, postProcess, debug, ui)
+        listOf(shadow, picking, geometry, terrain, water, transparent, particles, postProcess, selectionOutline, debug, ui)
 }
 
 /**

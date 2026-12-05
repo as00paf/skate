@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.render.renderer.passes.PostEffect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.renderer.passes.RenderPass
+import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
 import com.pafoid.skate.engine.render.renderer.passes.ShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.StagedRenderPass
 import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
@@ -52,6 +53,7 @@ class RenderGraphInfoTest {
         TransparentPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true),
         ParticlePass(mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)) { null },
         postProcess(),
+        SelectionOutlinePass({ null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         DebugPass(mockk(relaxed = true), mockk(relaxed = true)),
         UiPass(mockk(relaxed = true), mockk(relaxed = true), {}, { 1 to 1 }),
     )
@@ -68,7 +70,7 @@ class RenderGraphInfoTest {
         val info = graphOf(realPasses()).info()
 
         assertEquals(
-            listOf("ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "WaterPass", "TransparentPass", "ParticlePass", "PostProcessPass", "DebugPass", "UiPass"),
+            listOf("ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "WaterPass", "TransparentPass", "ParticlePass", "PostProcessPass", "SelectionOutlinePass", "DebugPass", "UiPass"),
             info.passes.map { it.id },
         )
         val io = info.passes.associate { it.id to (it.reads to it.writes) }
@@ -83,6 +85,7 @@ class RenderGraphInfoTest {
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["TransparentPass"])
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["ParticlePass"])
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["PostProcessPass"])
+        assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["SelectionOutlinePass"])
         assertEquals(listOf(SCENE_DEPTH) to listOf(SCENE_COLOR), io["DebugPass"])
         assertEquals(emptyList<String>() to listOf(SCENE_COLOR), io["UiPass"])
         // Only resources the renderer really has (no FinalColor).
@@ -171,7 +174,7 @@ class RenderGraphInfoTest {
 
         graph.addPass(Pass("Extra"))
         assertNewVersion("pass added")
-        assertEquals(11, last.passes.size)
+        assertEquals(12, last.passes.size)
 
         // Setting a flag to its current value changes nothing.
         passes.first { it.name == "ShadowPass" }.isEnabled = true

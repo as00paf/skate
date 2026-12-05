@@ -65,7 +65,6 @@ object ShaderTemplates {
         |uniform bool u_HasMetallicRoughnessTexture;
         |uniform bool u_HasAOTexture;
         |uniform bool u_HasEmissiveTexture;
-        |uniform float uSelected;
         |
         |// Sun, lights, shadows, image-based lighting and fog: the same as the default mesh shader
         |#include "lighting.glsl"
@@ -91,7 +90,6 @@ object ShaderTemplates {
         |
         |    lit = lit / (lit + vec3(1.0));          // Reinhard, like the default shader
         |    lit = pow(lit, vec3(1.0 / 2.2));
-        |    if (uSelected > 0.5) lit = mix(lit, vec3(0.0, 1.0, 0.0), uSelected > 1.5 ? 0.15 : 0.4);
         |    color = vec4(applyFog(lit, uCameraPos, fWorldPos), u_AlphaMode == 2 ? albedo.a : 1.0);
         |}
         |""".trimMargin()
