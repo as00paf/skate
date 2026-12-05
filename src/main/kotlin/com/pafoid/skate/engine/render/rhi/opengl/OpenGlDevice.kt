@@ -89,7 +89,7 @@ class OpenGlDevice private constructor(
     override fun createVertexInput(layout: RhiVertexLayout, vertexBuffers: List<RhiBuffer>, indexBuffer: RhiBuffer?): RhiVertexInput =
         GlVertexInput(layout as GlVertexLayout, vertexBuffers, indexBuffer)
 
-    override fun createTexture(desc: TextureDesc): RhiTexture = GlTexture(desc, caps.maxAnisotropy > 1f)
+    override fun createTexture(desc: TextureDesc): RhiTexture = GlTexture(desc, caps.maxAnisotropy > 1f, caps.blockCompression)
 
     override fun createShader(desc: ShaderDesc): RhiShader = GlShader(desc)
 
@@ -146,6 +146,8 @@ class OpenGlDevice private constructor(
                 maxArrayLayers = glGetInteger(GL_MAX_ARRAY_TEXTURE_LAYERS),
                 maxAnisotropy = if (anisotropic) glGetFloat(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT) else 1f,
                 timerQueries = capabilities.OpenGL33 || capabilities.GL_ARB_timer_query,
+                // BC3 RGBA comes from S3TC, its sRGB variant from EXT_texture_sRGB: both or neither (REN-56)
+                blockCompression = capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
             )
             return OpenGlDevice(capabilities, caps).also { RhiContext.device = it }
         }

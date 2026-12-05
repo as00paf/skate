@@ -4,7 +4,12 @@ import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.rhi.BlockCompression
+import org.lwjgl.opengl.EXTTextureCompressionS3TC.GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
 import org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT
+import org.lwjgl.opengl.EXTTextureSRGB.GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
+import org.lwjgl.opengl.GL13.glCompressedTexImage2D
+import org.lwjgl.system.MemoryUtil
 import org.lwjgl.opengl.GL11.GL_NONE
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
 import org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER
@@ -33,12 +38,21 @@ import java.nio.ByteBuffer
  * A GL texture. Every call binds it on the active unit with raw GL, then invalidates [GLBindings] so the binding
  * cache never skips a later bind of what was there before.
  *
+ * A 2D texture in a COMPRESSED format is stored as BC3 blocks encoded on the CPU ([BlockCompression]) when
+ * [blockCompression] is available, with its mip chain built on the CPU too; otherwise the driver picks the storage.
+ *
  * @param anisotropyAvailable Whether the context has anisotropic filtering (otherwise anisotropy is ignored)
+ * @param blockCompression Whether the context has S3TC with its sRGB variants (REN-56)
  */
 internal class GlTexture(
     override val desc: TextureDesc,
     private val anisotropyAvailable: Boolean,
+    blockCompression: Boolean = false,
 ) : RhiTexture {
+    override val isBlockCompressed: Boolean = blockCompression && desc.format.isCompressed && desc.type == TextureType.TEXTURE_2D
+
+    /** Level 0 as uploaded (RGBA8), kept to build the compressed mip chain in [generateMips]. */
+    private var level0: ByteArray? = null
     val id: Int = glGenTextures()
     private val target = GlFormats.textureTarget(desc.type)
     private val layersAllocated = BooleanArray(desc.mipLevels)
@@ -69,6 +83,7 @@ internal class GlTexture(
         require(layer in 0 until desc.layers) { "Layer $layer outside 0..${desc.layers - 1}" }
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
+        if (isBlockCompressed) return uploadCompressed(level, w, h, data)
         val (internal, format, type) = GlFormats.texture(desc.format)
         withBound {
             when (desc.type) {
@@ -85,7 +100,32 @@ internal class GlTexture(
         }
     }
 
-    override fun generateMips() = withBound { glGenerateMipmap(target) }
+    private fun uploadCompressed(level: Int, w: Int, h: Int, data: ByteBuffer?) {
+        val rgba = ByteArray(w * h * 4).also { data?.duplicate()?.get(it) }
+        if (level == 0) level0 = rgba
+        val blocks = BlockCompression.encode(rgba, w, h)
+        val buffer = MemoryUtil.memAlloc(blocks.size)
+        try {
+            buffer.put(blocks).flip()
+            val internal = if (desc.format.isSrgb) GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT else GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+            withBound { glCompressedTexImage2D(GL_TEXTURE_2D, level, internal, w, h, 0, buffer) }
+        } finally {
+            MemoryUtil.memFree(buffer)
+        }
+    }
+
+    override fun generateMips() {
+        if (!isBlockCompressed) return withBound { glGenerateMipmap(target) }
+        var rgba = level0 ?: return
+        var w = desc.width
+        var h = desc.height
+        for (level in 1 until desc.mipLevels) {
+            rgba = BlockCompression.downsample(rgba, w, h, desc.format.isSrgb)
+            w = maxOf(1, w / 2)
+            h = maxOf(1, h / 2)
+            uploadCompressed(level, w, h, ByteBuffer.wrap(rgba))
+        }
+    }
 
     override fun setSampler(sampler: SamplerDesc) {
         val previous = this.sampler
