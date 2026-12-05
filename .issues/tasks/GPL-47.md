@@ -1,6 +1,6 @@
 id: GPL-47
 title: Skate demo control schemes: rework (skateboarding only half works)
-status: doing
+status: done
 priority: P0
 assignee: skate-gameplay
 deps: 
