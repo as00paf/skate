@@ -70,7 +70,6 @@ tools/herdr/build.sh test --tests "com.pafoid.skate.game.samples.*" --tests "com
 tools/herdr/build.sh test --module tools:cli             # :tools:cli:test
 tools/herdr/build.sh gpu  --tests "com.pafoid.skate.engine.render.*"   # testGpu lane (serial)
 tools/herdr/build.sh compile                             # compileKotlin compileTestKotlin
-tools/herdr/build.sh app                                 # installDist in a slot, then starts the editor OUTSIDE Gradle
 tools/herdr/build.sh full                                # test testGpu: lead/integrator only, runs alone
 tools/herdr/build.sh clean [--module m]                  # replaces ':<module>:clean' after stale classes
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
@@ -79,7 +78,7 @@ tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <i
 - **Worktree:** the git toplevel of the current directory. **Requester:** taken from the worktree
   (`skate-worktrees/<domain>` → `skate-<domain>`; main checkout → `skate-lead`; `integration` → `skate-integrator`).
   Agents never pass raw Gradle arguments. The verbs map to an allowlist of tasks (`test`, `testGpu`, `compileKotlin`,
-  `compileTestKotlin`, `installDist`, `clean`, `jacocoTestReport`, `:tools:cli:*`, `:tools:mcp:*`) with `--tests`
+  `compileTestKotlin`, `clean`, `jacocoTestReport`, `:tools:cli:*`, `:tools:mcp:*`) with `--tests`
   filters. `--stop`, `--no-daemon`, `-D`/`-P` heap flags and `--rerun-tasks` are refused (exit 2) with the reason.
   The builder sets the memory flags itself. `--rerun` is an allowed verb option that maps to `--rerun` on the test
   task.
@@ -143,7 +142,7 @@ Result:
 
 | Lane | Gradle invocation (by the builder) | Weight |
 |---|---|---|
-| `unit` (`test`, `compile`, `clean`, `app` build step) | `-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -Pkotlin.compiler.execution.strategy=in-process` (+ `-Pskate.testForks=2` if Q5 is approved) | 1 |
+| `unit` (`test`, `compile`, `clean`) | `-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -Pkotlin.compiler.execution.strategy=in-process` (+ `-Pskate.testForks=2` if Q5 is approved) | 1 |
 | `gpu` (`testGpu`) | same; at most one `gpu` job at a time (one GPU) | 1 |
 | `full` (`test testGpu`, lead/integrator only) | same, forks uncapped | all 3: the builder stops admitting new jobs once a `full` job reaches the head, then runs it alone |
 
@@ -163,10 +162,10 @@ Result:
 - **Per-job wall-clock limit** (unit 30 min, gpu 30 min, full 120 min, configurable). When it is hit, the builder
   kills **that job's** Windows process tree (it recorded the PID; the fallback is the existing
   `Gradle Test Executor` + worktree-path match) and reports `timed_out`. No `timeout` wrapper on the WSL side, ever.
-- **`app` lane:** rule 12 now asks agents to follow their testing steps in the real editor. `gradlew run` would hold
-  a Gradle daemon and a slot for as long as the editor is open, so the builder runs `installDist` in a slot, frees
-  the slot, then starts `build/install/skate/bin/skate.bat` from the worktree outside Gradle. That process belongs
-  to the agent.
+- **No launch verb:** agents never start the editor or the game on the human's machine (lead rule, master a8a63863).
+  They check their `docs/testing` steps with headless tests and by reading the steps against the code. So the
+  builder has no `run`/`runGame` verb, and the allowlist refuses `run`, `runGame` and any `JavaExec` task (exit 2,
+  with the rule as the reason).
 
 ## 7. Failure classification and retries
 
