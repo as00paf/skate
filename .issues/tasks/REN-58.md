@@ -1,6 +1,6 @@
 id: REN-58
 title: Standard screen-space selection and hover outline (replaces REN-57 hull outline)
-status: doing
+status: done
 priority: P1
 assignee: skate-render
 deps: 

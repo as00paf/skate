@@ -1,6 +1,6 @@
 id: TLG-32
 title: Feature Showcase: Victor Mono sample overlaps the widget list
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: 

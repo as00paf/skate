@@ -1,6 +1,6 @@
 id: ANI-42
 title: Pushing: the push foot leaves the deck and plants on the ground
-status: doing
+status: done
 priority: P1
 assignee: skate-animation
 deps: 
