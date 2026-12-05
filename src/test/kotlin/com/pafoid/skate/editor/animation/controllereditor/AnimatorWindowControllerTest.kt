@@ -18,7 +18,12 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.IkChainDef
+import com.pafoid.skate.engine.ecs.components.IkChainKind
+import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.addComponent
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -270,6 +275,33 @@ class AnimatorWindowControllerTest {
         assertTrue(w.asset!!.transitions.any { it.from == "a 2" && it.to == "b 2" })
         assertEquals(NodePos(40f, 40f), w.asset!!.layout["a 2"])
         assertEquals(1, undo.getUndoCount())
+    }
+
+    /** ANI-30: per-state IK weights, offered from the preview character's IK Setup, each edit one undo step. */
+    @Test
+    fun StateIkWeights_PickFromThePreviewsChains_AndUndo() {
+        val w = opened(twoStates)
+        val character = GameObject("Skater")
+        val animator = Animator()
+        character.addComponent(animator)
+        character.addComponent(IkSetup(mutableListOf(IkChainDef("Left foot"), IkChainDef("Look", IkChainKind.LOOK))))
+        w.preview = animator
+        val a = { w.asset!!.states.first { it.name == "a" } }
+        assertEquals(listOf("Left foot", "Look"), w.ikChainOptions(a()))
+        assertEquals("Look", w.addIkWeight("a", "Look"))
+        assertEquals(mapOf("Look" to 0f), a().ik, "a new entry turns the chain off in this state")
+        assertEquals(listOf("Left foot"), w.ikChainOptions(a()))
+        assertTrue(w.setIkWeight("a", "Look", 0.4f))
+        assertEquals(0.4f, a().ik["Look"])
+        assertTrue(w.renameIkWeight("a", "Look", "Gaze"))
+        assertEquals(false, w.isKnownIkChain("Gaze"), "the inspector warns about a name the character does not have")
+        assertTrue(w.removeIkWeight("a", "Gaze"))
+        assertTrue(a().ik.isEmpty())
+        undo.undo()
+        assertEquals(mapOf("Gaze" to 0.4f), a().ik)
+        w.preview = null
+        assertEquals("chain", w.addIkWeight("b"), "without a preview: a placeholder name")
+        assertNull(w.isKnownIkChain("chain"))
     }
 
     @Test

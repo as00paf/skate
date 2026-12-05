@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.ui.windows
 
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.components.IkChainDef
+import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.app.Editor
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
@@ -204,6 +207,42 @@ class AnimatorWindowBlendTreeRenderTest {
         character.stateMachine!!.parameters.setFloat("moveX", 0.5f)
         frames(window)
         controller.select("walk"); frames(window)
+        assertEquals(before, undo.getUndoCount(), "drawing alone never edits")
+    }
+
+    /** ANI-30: the state inspector's IK weights (chain picker, unknown chain warning, live weight in play mode). */
+    @Test
+    fun IkWeights_Render() {
+        val strings = mockk<StringManager>(relaxed = true)
+        every { strings.getString(any()) } answers { firstArg() }
+        every { strings.getString(any(), *anyVararg()) } answers { firstArg() }
+        val engine = mockk<Engine>(relaxed = true) { every { stringManager } returns strings }
+        val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
+        val asset = AnimationControllerAsset(
+            "c", "walk",
+            listOf(StateDef("walk", "walk"), StateDef("ride", "walk", ik = mapOf("Left foot" to 0f, "Gone" to 0.5f))),
+        )
+        val file = File(dir, "c.controller.json").apply { writeText(asset.toJson()) }
+        val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
+        val controller = AnimatorWindowController(
+            execute = { undo.executeCommand(it) },
+            resolve = { p -> File(p).takeIf { it.isFile }?.let { ResolvedController(p, it, it.readText()) } },
+        )
+        val animator = Animator(animations = mutableListOf(Animation("walk", emptyList(), 1f, "walk.glb")))
+        val character = com.pafoid.skate.engine.ecs.GameObject("Skater")
+        character.addComponent(animator)
+        character.addComponent(IkSetup(mutableListOf(IkChainDef("Left foot"), IkChainDef("Right foot"), IkChainDef("Look"))))
+        controller.preview = animator
+        val window = AnimatorWindow(engine, mockk<Editor>(relaxed = true), projects, controller).also { it.isOpen.set(true) }
+        assertTrue(controller.open(file.absolutePath))
+
+        controller.select("walk"); frames(window) // empty: hint and chain picker
+        controller.select("ride"); frames(window) // rows, one unknown chain
+        val before = undo.getUndoCount()
+        animator.controllerPath = file.absolutePath
+        assertTrue(animator.resolveController(LoggerService(), Skeleton(Bone(0, "root", Matrix4f()), 1)))
+        frames(window) // play mode: live weights
+        assertEquals(1f, controller.liveIkWeight("Left foot"))
         assertEquals(before, undo.getUndoCount(), "drawing alone never edits")
     }
 }
