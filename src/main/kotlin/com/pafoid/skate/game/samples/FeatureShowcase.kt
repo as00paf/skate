@@ -2,7 +2,10 @@ package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.assets.AssetId
 import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.ModelCollision
+import com.pafoid.skate.engine.assets.ModelImportSettings
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
@@ -222,6 +225,32 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         const val DESTRUCTIBLE = "[Physics] Destructible"
         const val CUSTOM_HULL = "[Physics] Custom hull"
         const val NON_PICKABLE = "[Physics] Click-through glass"
+
+        /**
+         * PHY-44: a copy of the engine bank (`Assets/Models/ShowcaseImportedBank.obj`) whose import settings ask for a
+         * triangle-mesh collider. Dragged from the Assets panel onto [IMPORTED_MODEL_PAD], it gets that collider and
+         * [IMPORTED_MODEL_BALL] rolls down it in Play.
+         */
+        const val IMPORTED_MODEL_NAME = "ShowcaseImportedBank"
+        const val IMPORTED_MODEL_PAD = "[Physics] Drop ShowcaseImportedBank here"
+        const val IMPORTED_MODEL_BALL = "[Physics] Ball over imported bank"
+        val IMPORTED_MODEL_IMPORT = ModelImportSettings(collision = ModelCollision.MESH)
+
+        /** The bank's copy under [assetsDir], in the engine bank's folder with its extension. */
+        fun importedModelFile(assetsDir: File): File {
+            val logical = EngineDefaults.logicalPath(EngineDefaults.Models.BANK)!!
+            return File(File(assetsDir, logical.substringBeforeLast('/')), "$IMPORTED_MODEL_NAME.${logical.substringAfterLast('.')}")
+        }
+
+        /** Copies the engine bank to [importedModelFile] with [IMPORTED_MODEL_IMPORT] in its `.meta`; null without one. */
+        fun writeImportedModel(assetsDir: File): File? {
+            val source = EngineDefaults.logicalPath(EngineDefaults.Models.BANK)?.let { EngineDefaultResolver().engineFile(it) } ?: return null
+            val target = importedModelFile(assetsDir).also { it.parentFile.mkdirs() }
+            source.copyTo(target, overwrite = true)
+            val meta = AssetMeta.read(target) ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(target))
+            AssetMeta.write(target, IMPORTED_MODEL_IMPORT.applyTo(meta))
+            return target
+        }
         const val REVERB_ZONE = "[Audio] Reverb zone"
         const val INPUT_CONTEXT = "[Input] Context"
         const val ATTACHED = "[Animation] Head attachment"
@@ -549,6 +578,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         if (assets.isNotBlank() && File(assets).isDirectory) {
             writeScripts(File(assets))
             writeControllers(File(assets))
+            writeImportedModel(File(assets))
         }
         add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
         add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
@@ -679,6 +709,11 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         add(prefabs.spawnAnimatedCharacter(RAGDOLL, at("physics", 4f, 0f, -1.5f), EngineDefaults.Animations.WALKING)
             .addComponent(RagdollComponent(ragdollAfterSeconds = RAGDOLL_AFTER_SECONDS)))
         colliderKinds()
+        add(mesh(IMPORTED_MODEL_PAD, EngineDefaults.Models.CUBE, at("physics", 0f, 0.02f, 3.5f), Vector3f(1f, 0.01f, 1.05f),
+            Material(baseColor = Vector4f(0.9f, 0.8f, 0.2f, 1f)), castShadow = false))
+        add(mesh(IMPORTED_MODEL_BALL, EngineDefaults.Models.SPHERE, at("physics", 0f, 2.5f, 3.2f), Vector3f(0.3f),
+            Material(baseColor = Vector4f(0.9f, 0.8f, 0.2f, 1f)))
+            .addComponent(RigidBody3D(1f)).addComponent(CapsuleCollider3D(0.7f, 0.01f)))
     }
 
     /** PHY-13: the same bank with a compound-hull collider and with a static triangle-mesh one, a ball rolling down each. */

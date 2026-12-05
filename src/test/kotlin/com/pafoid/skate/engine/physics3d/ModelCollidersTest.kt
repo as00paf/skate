@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.ModelImportSettings
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
@@ -39,14 +40,36 @@ class ModelCollidersTest {
 
     @Test
     fun ModelColliders_ConvexUsesVertices() {
-        val c = ModelColliders.colliderFor(model(ModelCollision.CONVEX)) as CustomCollider3D
+        val obj = GameObject("m")
+        val c = ModelColliders.applyTo(obj, model(ModelCollision.CONVEX)) as CustomCollider3D
         assertEquals(4, c.hullPoints.size)
+        assertSame(c, obj.getComponent<CustomCollider3D>())
+        assertEquals(BodyType.Static, obj.getComponent<RigidBody3D>()!!.bodyType)
     }
 
     @Test
     fun ModelColliders_MeshKeepsTriangles() {
-        val c = ModelColliders.colliderFor(model(ModelCollision.MESH)) as MeshCollider3D
+        val obj = GameObject("m")
+        val c = ModelColliders.applyTo(obj, model(ModelCollision.MESH)) as MeshCollider3D
         assertEquals(4, c.vertices.size)
         assertEquals(listOf(0, 1, 2, 0, 2, 3), c.indices)
+        assertSame(c, obj.getComponent<MeshCollider3D>())
+        assertEquals(BodyType.Static, obj.getComponent<RigidBody3D>()!!.bodyType)
+    }
+
+    @Test
+    fun ModelColliders_KeepsAnExistingBody() {
+        val body = RigidBody3D(2f)
+        val obj = GameObject("m").addComponent(body)
+        ModelColliders.applyTo(obj, model(ModelCollision.BOX))
+        assertSame(body, obj.getComponent<RigidBody3D>())
+    }
+
+    @Test
+    fun ModelColliders_ModelWithoutGeometryAddsNothing() {
+        val empty = `3dModel`().also { it.importSettings = ModelImportSettings(collision = ModelCollision.MESH) }
+        val obj = GameObject("m")
+        assertNull(ModelColliders.applyTo(obj, empty))
+        assertNull(obj.getComponent<RigidBody3D>())
     }
 }
