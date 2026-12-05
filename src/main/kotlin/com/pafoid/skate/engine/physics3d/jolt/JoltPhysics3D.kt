@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.github.stephengold.joltjni.AllHitCastRayCollector
 import com.github.stephengold.joltjni.AllHitCastShapeCollector
 import com.github.stephengold.joltjni.AllHitCollideShapeCollector
@@ -108,6 +109,19 @@ class JoltPhysics3D internal constructor(
     override var debugEnabled = false
 
     override var contactListener: PhysicsContactListener? = null
+
+    /**
+     * Jolt's velocity steps per update (PHY-40), its counterpart of Bullet's iterations (both default to 10). The
+     * position steps keep Jolt's default.
+     */
+    override var solverIterations: Int
+        get() = if (destroyed) 0 else system.physicsSettings.numVelocitySteps
+        set(value) {
+            if (destroyed) return
+            val settings = system.physicsSettings
+            settings.numVelocitySteps = SolverIterations.clamp(value)
+            system.setPhysicsSettings(settings)
+        }
 
     override val rigidBodyCount: Int get() = system.numBodies
 
