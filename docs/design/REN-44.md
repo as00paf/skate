@@ -1,8 +1,9 @@
 # REN-44: Terrain surface types (sand, snow and others) — design
 
-Status: **approved, rev 3** (human decisions 2026-11-18, §13). Rev 2 adds the skate-specific surfaces (§3.1) and
+Status: **approved, rev 4** (human decisions 2026-11-18, §13). Rev 2 adds the skate-specific surfaces (§3.1) and
 persistent, saved trails (§4.2). Rev 3 aligns the rest of the note with the decisions (no content change) and adds
-the backlog proposal (§14).
+the backlog proposal (§14). Rev 4 (2026-12-05) renumbers §14 to the IDs free on master after round 48e (the rev 3 IDs
+had been taken by other tasks) and drops versioning from the material field (GameEngine.md rule 8).
 Request (human, Discord 2026-11-17): plan sand and snow (and other surfaces) as part of `TerrainComponent`, next to
 water: material layers, deformation or footprints/trails, physics response (friction, sinking, skate grip), audio, and
 how biomes assign them.
@@ -309,25 +310,25 @@ Where each one landed:
 
 ## 14. Backlog proposal (for skate-lead)
 
-Proposed entries for `GameEngine.md`, one per §11 task. IDs are the next free number per domain at the time of
-writing; renumber if another agent claimed them first. Every entry links back to this note.
+Proposed entries, one per §11 task. IDs are the next free number per domain on master after round 48e (checked
+2026-12-05 with `issues show`); renumber if another task claims them first. Every entry links back to this note.
 
 | Proposed ID | §11 | Prio | Title | Done when | Deps |
 |---|---|---|---|---|---|
-| REN-50 | 1 | P2 | Surface types: `SurfaceType`, built-in registry (13 general + 6 skate surfaces), `TerrainLayer.surface`, `SurfaceQueries` (dominant layer, mesh, water, overview fallback, blend, hysteresis), surface debug view | Unit tests of §10 for the registry and queries; debug view tints terrain and meshes | REN-44, AST-49 |
-| AST-49 | 1 | P2 | `MaterialAsset.surface` (optional, default `concrete`), serialized with versioning | Old materials load as `concrete`; round-trip test | REN-44 |
-| PHY-36 | 2 | P2 | Per-contact friction and rolling resistance from `surfaceOf` on Bullet, Jolt and Simple | Box slides farther on ice than sand, ball stops sooner on sand, friction follows the splat at a border; every backend | REN-50 |
-| GPL-40 | 3 | P2 | Skater surface response: grip, rolling resistance, no-push surfaces, walking speed, soft landings, sink offset; step off on sand below walking speed, no bail (Q7) | GPL tests of §10 | REN-50, PHY-36 |
-| AUD-16 | 4 | P2 | Surface sound sets: footsteps from ANI events, wheel roll loop with border cross-fade, landing and slide sounds | AUD tests of §10; placeholder clips per built-in | REN-50 |
-| REN-51 | 5 | P2 | `TrailStore` (CPU tiles, stamping, decay + `EnvironmentComponent.trailDecay`, memory cap, world-change clear), `DeformationField` (clipmap, toroidal scroll, tile uploads), shading-only depth (normal, parallax, wetness) (Q5) | §10 trail tests; trails survive chunk unload | REN-50 |
-| REN-52 | 5b | P2 | `SKTR` save section and `TrailStateService` snapshot/restore, restored before spawn prefetch (Q2) | Byte-for-byte round-trip; restore after reload | REN-51, AST-41 |
-| GPL-41 | 6 | P2 | Stamp writers: wheel contacts, ANI foot plants, bail craters | Stamps queued per fixed step; tests | REN-51 |
-| REN-53 | 7 | P2 | Trail patch mesh for deep surfaces and LOD 0 vertex displacement (Q5: right after REN-51) | Real depth in deep snow within the §9 budget | REN-51 |
-| REN-54 | 8 | P3 | Surface particle presets (sand puff, snow spray, dirt kick, splash, grind sparks, concrete/brick dust); GPL triggers as a follow-up | Presets load and tint by macro colour; tests | REN-50 |
-| EDT-114 | 9 | P2 | Editor: surface pickers on layers and materials, debug view toggle, deformation overlay, clear trails | Pickers with undo | REN-50, REN-51 |
-| VK-12 | 10 | P2 | Vulkan parity: deformation field, stamp uploads, trail patch | GL/VK parity check | REN-51, REN-53 |
-| TLG-24 | 11 | P3 | Showcase "Surfaces" area: sand pit, snow slope, ice patch beside concrete and skate surfaces, with a board; `docs/samples.md` | Area playable in the showcase | PHY-36, GPL-40, AUD-16, REN-51 |
-| REN-55 | 13 | P3 | Global snow cover: `EnvironmentComponent.snowCover`, shader weight, `surfaceAt`, optional fresh-snowfall trail reset (Q3) | Tests; ECS reviews the field | REN-50, REN-51 |
-| AST-50 | 12 | P3 | Later: `.sksurface` project assets that add or override surfaces (Q4) | Parked until the built-ins ship | REN-50 |
+| REN-59 | 1 | P2 | Surface types: `SurfaceType`, built-in registry (13 general + 6 skate surfaces), `TerrainLayer.surface`, `SurfaceQueries` (dominant layer, mesh, water, overview fallback, blend, hysteresis), surface debug view | Unit tests of §10 for the registry and queries; debug view tints terrain and meshes | AST-55 |
+| AST-55 | 1 | P2 | `MaterialAsset.surface` (optional, default `concrete`) | A material without the field reads as `concrete` (plain default, no migration: rule 8); round-trip test | — |
+| PHY-45 | 2 | P2 | Per-contact friction and rolling resistance from `surfaceOf` on Bullet, Jolt and Simple (Q6) | Box slides farther on ice than sand, ball stops sooner on sand, friction follows the splat at a border; every backend | REN-59 |
+| GPL-48 | 3 | P2 | Skater surface response: grip, rolling resistance, no-push surfaces, walking speed, soft landings, sink offset; step off on sand below walking speed, no bail (Q7) | GPL tests of §10 | REN-59, PHY-45 |
+| AUD-18 | 4 | P2 | Surface sound sets: footsteps from ANI events, wheel roll loop with border cross-fade, landing and slide sounds | AUD tests of §10; placeholder clips per built-in | REN-59 |
+| REN-60 | 5 | P2 | `TrailStore` (CPU tiles, stamping, decay + `EnvironmentComponent.trailDecay`, memory cap, world-change clear), `DeformationField` (clipmap, toroidal scroll, tile uploads), shading-only depth (normal, parallax, wetness) (Q2, Q5) | §10 trail tests; trails survive chunk unload | REN-59 |
+| REN-61 | 5b | P2 | `SKTR` save section and `TrailStateService` snapshot/restore, restored before spawn prefetch (Q2) | Byte-for-byte round-trip; restore after reload | REN-60, AST-41 |
+| GPL-49 | 6 | P2 | Stamp writers: wheel contacts, ANI foot plants, bail craters | Stamps queued per fixed step; tests | REN-60 |
+| REN-62 | 7 | P2 | Trail patch mesh for deep surfaces and LOD 0 vertex displacement (Q5: right after REN-60) | Real depth in deep snow within the §9 budget | REN-60 |
+| REN-63 | 8 | P3 | Surface particle presets (sand puff, snow spray, dirt kick, splash, grind sparks, concrete/brick dust); GPL triggers as a follow-up | Presets load and tint by macro colour; tests | REN-59 |
+| EDT-136 | 9 | P2 | Editor: surface pickers on layers and materials, debug view toggle, deformation overlay, clear trails | Pickers with undo | REN-59, REN-60 |
+| VK-12 | 10 | P2 | Vulkan parity: deformation field, stamp uploads, trail patch | GL/VK parity check | REN-60, REN-62 |
+| TLG-34 | 11 | P3 | Showcase "Surfaces" area: sand pit, snow slope, ice patch beside concrete and skate surfaces, with a board; `docs/samples.md` | Area playable in the showcase | PHY-45, GPL-48, AUD-18, REN-60 |
+| REN-64 | 13 | P3 | Global snow cover: `EnvironmentComponent.snowCover`, shader weight, `surfaceAt`, optional fresh-snowfall trail reset (Q3) | Tests; ECS reviews the field | REN-59, REN-60 |
+| AST-56 | 12 | P3 | Later: `.sksurface` project assets that add or override surfaces (Q4) | Parked until the built-ins ship | REN-59 |
 
 REN-44 itself can close once these entries are in the backlog.
