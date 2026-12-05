@@ -13,10 +13,12 @@ import com.pafoid.skate.engine.gameplay.InputContextLeases
 import com.pafoid.skate.engine.gameplay.InputContextRequest
 import com.pafoid.skate.engine.gameplay.LookTuning
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.ProjectContext
 import java.util.IdentityHashMap
 
@@ -38,6 +40,8 @@ class InputSampleSystem(
     private val actionMap: ActionMap? = null,
     /** Project context by id (`ProjectActions.context`), for its priority and blocking; null: built-in defaults. */
     private val projectContext: (String) -> ProjectContext? = { null },
+    /** The device family that drives the actions (INP-20), or null when the reader reads every device. */
+    private val activeScheme: () -> InputScheme? = { (reader as? ActionInputReader)?.schemes?.active },
 ) : System(priority = ExecutionPriority.EARLY) {
 
     override val runsAfter get() = listOf(InputSystem::class)
@@ -127,6 +131,7 @@ class InputSampleSystem(
      */
     internal fun sample(state: InputStateComponent, look: LookTuning = LookTuning(), resample: Boolean = false) {
         state.moveDirection.set(reader.actionValue(CharacterActions.MOVE_X), reader.actionValue(CharacterActions.MOVE_Y))
+        state.digitalMove = activeScheme() == InputScheme.KEYBOARD_MOUSE
         state.cameraLook.set(
             reader.actionValue(CharacterActions.LOOK_X) * look.stickSensitivity,
             reader.actionValue(CharacterActions.LOOK_Y) * look.stickSensitivity,

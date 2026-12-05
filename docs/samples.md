@@ -81,6 +81,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 |------|---------|----------|
 | GPL-40h | A player from engine components only (no game code) | **Showcase** `Animation` `[Gameplay] Walker (engine components only)`: Input State source None; set it to Local in Play to walk it (`FeatureShowcaseWalkerTest`) |
 | GPL-40h | Skater as plain components, scene format 3 | **MainScene** Skater (`MainScenePlayTest`: loads from disk and walks, mounts and pushes on Play) |
+| GPL-47 | Control schemes per device, hints per device, keyboard walk | **MainScene** Skater: every action of every scheme on both devices (`MainSceneControlSchemesTest`); mapping in `docs/controls.md` |
 
 ### Round 48 (TLG-28: component coverage)
 
