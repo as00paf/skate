@@ -76,6 +76,18 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Cause: imgui-java extracts its DLL to one shared folder (`%TEMP%/imgui-java-natives/<version>`) in every JVM.
 - Fix: `testImguiNatives` unpacks the DLL once into `build/natives/imgui`; every `Test` task sets `imgui.library.path` to it.
 
+### BUG-026 — Three Vulkan GPU tests found no `FeatureShowcase` scene (P1, owner: QA) — FIXED by QA-25
+- Repro: `set SKATE_RHI=vulkan&& set SKATE_VK_VALIDATION=0&& gradlew.bat :testGpu --tests com.pafoid.skate.engine.render.*`: `VulkanGeometryPassGpuTest`, `VulkanShadowParityGpuTest` and `VulkanOverlayParityGpuTest` fail with `NoSuchElementException` (stack lines past the end of the file: Kotlin inlines `first { }`; not stale classes).
+- Cause: tests only. Since EDT-59/EDT-114 a new project opens only its template's scene (`MainScene` for the default Skate Game template); these tests still called `createProject` and looked for the showcase in it.
+- Fix: they create their project with `createWithShowcase` (`templates/DefaultScenesFixture.kt`), as `BackendParityHarness` already did.
+
+### BUG-027 — Showcase full-frame parity fails on the terrain hill (P1, owner: QA) — FIXED by QA-25
+- Repro: same command; `FeatureShowcaseVulkanParityGpuTest` misses 99.9 % within 2 on `showcase-terrain`, and on every view that sees the hill (shadows, materials, items, particles).
+- Cause: tests only, two of them. (1) `ProjectCreator` gives every new project a random seed (`RandomService.newSeed()`, by design), so the GL run and the Vulkan run each built a different hill (other rock scatter, another grass edge). (2) The showcase terrain streams on worker threads; three frames after switching scenes, one backend could still show the hill half built.
+- Fix: `BackendParityHarness` reseeds the engine to a fixed seed after creating the project; the showcase views wait until terrain streaming settles, with zero-length frames so the water and other timed content stay in step.
+
+Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos validation layer by default and says so; without the SDK, run with `SKATE_VK_VALIDATION=0` (docs/testing/VK-01.md). With that, the render GPU tier on Vulkan has no known failures (QA-25, 37 tests).
+
 ## Suspected (from source markers, to verify at runtime)
 
 | ID | Pri | Owner | File | Symptom / repro (to verify) |
