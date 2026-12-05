@@ -2,6 +2,10 @@ package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.assets.AssetId
 import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.TextureCompression
+import com.pafoid.skate.engine.assets.TextureImportSettings
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
@@ -323,6 +327,43 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          */
         val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS)
 
+        /** REN-56: the colour chart written into `Assets/Textures/` three times, each imported differently. */
+        const val CHART_DIR = "Textures"
+        val CHART_IMPORTS = listOf(
+            "Linear" to TextureImportSettings(),
+            "sRGB" to TextureImportSettings(srgb = true),
+            "Compressed" to TextureImportSettings(srgb = true, compression = TextureCompression.COMPRESSED),
+        )
+
+        /**
+         * A 64x64 chart of 4-pixel cells: eight brightness steps running diagonally, rows tinted neutral, warm and cool,
+         * so any part of it (cube faces map to parts of the texture) shows several steps. Imported as linear data the
+         * dark steps come out washed out; as sRGB colour they keep their contrast (the default shader re-encodes sRGB).
+         */
+        fun colorChart(): BufferedImage = BufferedImage(CHART_SIZE, CHART_SIZE, BufferedImage.TYPE_INT_RGB).apply {
+            val tints = arrayOf(floatArrayOf(1f, 1f, 1f), floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.4f, 0.7f, 1f))
+            for (y in 0 until CHART_SIZE) for (x in 0 until CHART_SIZE) {
+                val cx = x / CHART_CELL
+                val cy = y / CHART_CELL
+                val level = ((cx + cy) % 8) * 255f / 7f
+                val tint = tints[cy % tints.size]
+                val (r, g, b) = tint.map { (level * it).toInt().coerceIn(0, 255) }
+                setRGB(x, y, (r shl 16) or (g shl 8) or b)
+            }
+        }
+
+        private const val CHART_CELL = 4
+
+        private const val CHART_SIZE = 64
+
+        /** Writes the chart PNG to [file] with [settings] in its `.meta` (GUID kept on a rewrite). */
+        fun writeChart(file: File, settings: TextureImportSettings) {
+            file.parentFile.mkdirs()
+            ImageIO.write(colorChart(), "png", file)
+            val meta = AssetMeta.read(file) ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file))
+            AssetMeta.write(file, settings.applyTo(meta))
+        }
+
         /** Writes [MUSIC_IMPORT] into [music]'s `.meta`, keeping its GUID and engine-copy keys. */
         fun writeMusicSettings(music: File) {
             val meta = AssetMeta.read(music) ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(music))
@@ -614,6 +655,14 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             Material(emissiveFactor = Vector3f(2f, 0.5f, 0f))))
         add(mesh("[Materials] Textured", EngineDefaults.Models.CUBE, at("materials", 0f, 0.7f, -2f), Vector3f(0.7f),
             Material(baseColorTexture = Texture(filePath = EngineDefaults.Textures.ASPHALT))))
+        // REN-56: one colour chart imported as linear data, as sRGB colour, and as compressed sRGB colour; a low row in
+        // front of the metal spheres, chart faces (+Z) toward the area's focus camera
+        CHART_IMPORTS.forEachIndexed { i, (label, settings) ->
+            val file = File(File(assets, CHART_DIR), "ShowcaseChart$label.png")
+            if (File(assets).isDirectory) runCatching { writeChart(file, settings) }
+            add(mesh("[Materials] $label Texture", EngineDefaults.Models.CUBE, at("materials", -1.5f + 1.5f * i, 0.3f, 3.8f), Vector3f(0.45f),
+                Material(baseColorTexture = Texture(filePath = file.path))))
+        }
         add(mesh("[Materials] Transparent", EngineDefaults.Models.CUBE, at("materials", 3f, 0.7f, -2f), Vector3f(0.7f),
             Material(baseColor = Vector4f(0.2f, 0.6f, 1f, 0.4f), alphaMode = AlphaMode.BLEND)))
         // REN-27: a polished chrome sphere mirrors the sky and its surroundings (image-based lighting)
