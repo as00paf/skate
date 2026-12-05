@@ -1,6 +1,6 @@
 id: PHY-40
 title: Expose fixed timestep, backend and solver iterations
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
