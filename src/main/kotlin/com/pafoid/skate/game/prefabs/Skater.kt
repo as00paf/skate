@@ -88,7 +88,7 @@ class Skater(
         addComponent(SkateTrickInputComponent())
         // GPL-40f: the skater's states reach the animator through it, with the preset's blend times.
         addComponent(CharacterAnimationComponent(config.blendTimes))
-        // GPL-40g: feet planted on uneven ground while standing or walking slowly; off on the board (its own IK).
+        // GPL-40g: feet planted on uneven ground while standing or walking slowly; on the board the deck lock (ANI-41) holds them.
         addComponent(FootIkComponent())
         addComponent(InventoryComponent())
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.

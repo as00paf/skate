@@ -13,11 +13,16 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.gameplay.ik.DeckFeet
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
+import com.pafoid.skate.engine.gameplay.ik.FootIkLeg
 import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
 import com.pafoid.skate.engine.gameplay.ik.FootPlacement
+import com.pafoid.skate.engine.gameplay.ik.PushStride
 import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.IdentityHashMap
 import kotlin.math.sqrt
@@ -30,7 +35,8 @@ import kotlin.reflect.KClass
  * targets are offsets added to the animated feet, so a walk cycle keeps its stride.
  *
  * The weight is the component's weight, faded out above `activeBelowSpeed` (the targets hold still meanwhile) and
- * ramped to 0 when the component is off, the character is airborne or rides a mount.
+ * ramped to 0 when the component is off, the character is airborne or rides a mount. While it rides, the deck lock
+ * (ANI-41) puts the feet on the board instead.
  */
 class FootIkSystem(private val queries: GroundQueries) : System(priority = ExecutionPriority.DEFAULT) {
     override val phase = SystemPhase.LATE_UPDATE
@@ -42,9 +48,14 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     private val characters = query(FootIkComponent::class, Animator::class, SkeletonComponent::class, topLevelOnly = true)
     private val binders = IdentityHashMap<FootIkComponent, Pair<FootIkBinder, Animator>>()
     private val tmp = Matrix4f()
+    private val boardFrame = Quaternionf()
+    private val tmpScale = Vector3f()
 
     private companion object {
         val UP = Vector3f(0f, 1f, 0f)
+
+        /** Largest tilt of a sole to the deck, in degrees: the sole lies flat on it whatever the clip does. */
+        const val DECK_MAX_ROLL = 120f
     }
 
     override fun update(dt: Float) {
@@ -95,6 +106,94 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             ik.pelvisOffset = FootPlacement.smooth(ik.pelvisOffset, drop, dt, ik.smoothing)
         }
         binder.pelvis?.let { it.offset.set(0f, ik.pelvisOffset, 0f); it.weight = pelvisWeight }
+        deckLock(go, ik, binder, world, dt)
+    }
+
+    /**
+     * ANI-41: while mounted, puts each foot on its spot of the mount's deck (an absolute target, so the clip's own foot
+     * motion, a jump or a push, cannot lift it off), and turns the sole to the deck. Eases out when dismounted.
+     * ANI-42: while pushing, the back foot's target steps from the deck to the ground beside the board and back.
+     */
+    private fun deckLock(go: GameObject, ik: FootIkComponent, binder: FootIkBinder, world: Matrix4f, dt: Float) {
+        val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted }
+        val board = rider?.takeIf { ik.deckLock }?.let { findMountObject(scene, it.mountTargetName, go) }?.getComponent<Transform>()?.worldMatrix
+        val frame = board?.let { DeckFeet.frame(it, rider.mountSpin, ik.deckFollowSpin, boardFrame) }
+        val scale = world.getScale(tmpScale).y
+        ik.pushCycle = if (frame != null && ik.pushStep) pushCycle(ik, go.getComponent<Animator>()) else -1f
+        ik.pushStepPhase = PushStride.phase(ik.pushCycle, ik.pushTiming)
+        ik.legStates.forEachIndexed { i, leg ->
+            val constraint = binder.deck.getOrNull(i) ?: return@forEachIndexed
+            val front = isFrontFoot(ik, leg, i)
+            val gameplay = if (front) ik.frontFootDeckWeight else ik.backFootDeckWeight
+            leg.deckWeight = FootPlacement.weightStep(leg.deckWeight, if (frame != null) ik.deckLockWeight.coerceIn(0f, 1f) * gameplay.coerceIn(0f, 1f) else 0f, dt, ik.rampSeconds)
+            if (frame != null) {
+                val along = if (front) ik.deckFrontFoot else -ik.deckBackFoot
+                DeckFeet.footGoal(board, frame, along, ik.deckHeight, leg.ankleHeight * scale, leg.deckGoal)
+                constraint.target.set(leg.deckGoal)
+                val deckNormal = frame.transform(Vector3f(0f, 1f, 0f))
+                constraint.endNormal = deckNormal
+                constraint.endNormalWeight = ik.footRoll.coerceIn(0f, 1f)
+                constraint.maxRollDegrees = DECK_MAX_ROLL
+                if (!front) pushStep(go, ik, leg, i, board, frame, world, leg.ankleHeight * scale, constraint.target, deckNormal)
+            } else {
+                leg.pushHeld = false
+            }
+            constraint.weight = leg.deckWeight
+        }
+    }
+
+    /** Cycle time of the push: gameplay's `pushPhase`, else the animator's while it plays the push state; -1 otherwise. */
+    private fun pushCycle(ik: FootIkComponent, animator: Animator?): Float {
+        val machine = animator?.stateMachine
+        val clip = animator?.currentAnimation?.name
+        return when {
+            machine != null -> PushStride.cycle(machine.currentState, machine.normalizedTime, ik.pushState, ik.pushPhase)
+            clip != null && ik.pushState.isNotEmpty() && clip.contains(ik.pushState, ignoreCase = true) ->
+                PushStride.cycle(ik.pushState, animator.normalizedTime, ik.pushState, ik.pushPhase)
+            else -> PushStride.cycle(null, 0f, ik.pushState, ik.pushPhase)
+        }
+    }
+
+    /**
+     * ANI-42: moves the push foot's deck target ([target], [normal]) toward the ground beside the board by the push
+     * cycle's blend, with a small step arc. The planted foot holds its ground spot while the board rolls on. With no
+     * ground under the spot (over a gap) the foot stays on the deck.
+     */
+    private fun pushStep(
+        go: GameObject, ik: FootIkComponent, leg: FootIkLeg, index: Int, board: Matrix4f, frame: Quaternionf,
+        world: Matrix4f, ankle: Float, target: Vector3f, normal: Vector3f,
+    ) {
+        val timing = ik.pushTiming
+        val phase = ik.pushStepPhase
+        if (phase == PushStride.Phase.DECK) { leg.pushHeld = false; return }
+        val boardRight = frame.transform(Vector3f(1f, 0f, 0f))
+        val riderForward = world.transformDirection(Vector3f(0f, 0f, 1f)).normalize()
+        val riderRight = world.transformDirection(Vector3f(1f, 0f, 0f)).normalize()
+        val legSide = leg.resolved?.let { HumanoidBone.fromName(it.endBone) }?.name?.let { if (it.startsWith("LEFT")) 1f else -1f } ?: if (index == 0) 1f else -1f
+        val side = PushStride.plantSide(riderForward, riderRight, boardRight, legSide)
+        val spot = frame.transform(Vector3f(side * ik.pushPlantSide, 0f, ik.pushPlantAlong)).add(board.getTranslation(Vector3f()))
+        val body = go.getComponent<RigidBody3D>()
+        val hit = queries.raycast(Vector3f(spot.x, spot.y + ik.deckHeight + ik.probeUp, spot.z), Vector3f(spot.x, spot.y - ik.probeDown, spot.z), body?.collisionMask ?: -1, body)
+        if (hit == null) { leg.pushHeld = false; return }
+        val fresh = Vector3f(hit.point).add(0f, ankle, 0f)
+        if (phase == PushStride.Phase.LIFT) {
+            leg.pushHeld = false
+            leg.pushGround.set(fresh)
+        } else if (!leg.pushHeld) {
+            leg.pushGround.set(fresh)
+            leg.pushHeld = true
+        } else {
+            PushStride.hold(leg.pushGround, fresh, ik.pushMaxStride)
+        }
+        val blend = PushStride.groundBlend(ik.pushCycle, timing)
+        target.lerp(leg.pushGround, blend).add(0f, PushStride.stepHeight(ik.pushCycle, timing, ik.pushStepHeight), 0f)
+        normal.lerp(hit.normal, blend).normalize()
+    }
+
+    /** The leading foot is the left one for a regular stance; a leg of a non-humanoid setup counts by its index. */
+    private fun isFrontFoot(ik: FootIkComponent, leg: FootIkLeg, index: Int): Boolean {
+        val left = leg.resolved?.let { HumanoidBone.fromName(it.endBone) }?.name?.startsWith("LEFT") ?: (index == 0)
+        return left == ik.leftFootForward
     }
 
     /** Probes the ground under each animated foot; the floor is the model origin (the animation's ground). */
