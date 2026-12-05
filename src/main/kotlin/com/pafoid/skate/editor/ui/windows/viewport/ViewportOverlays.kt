@@ -32,17 +32,23 @@ class ViewportOverlays(
         renderTrickOverlay(windowPos, windowSize)
     }
 
-    /** The counter sits in the top-left corner of the game image itself (EDT-103), so it follows every dock layout. */
+    /**
+     * The counter sits in the top-left corner of the game image itself (EDT-103), so it follows every dock layout.
+     * Standard stats-overlay style (EDT-133): a dark translucent rounded panel with white text at the UI font size.
+     */
     private fun renderFpsOverlay(imageX: Float, imageY: Float, imageW: Float, imageH: Float) {
         if (imageW <= 0f || imageH <= 0f) return
-        val text = strings.getString("lbl.viewport.fps", ImGui.getIO().framerate.toInt())
+        val fps = ImGui.getIO().framerate
+        val text = strings.getString("lbl.viewport.fps", fps.toInt(), FpsOverlayLayout.frameMs(fps))
         val size = ImVec2()
         ImGui.calcTextSize(size, text)
-        val origin = FpsOverlayLayout.origin(imageX, imageY, imageW, imageH, size.x, size.y, OVERLAY_PADDING)
+        val panel = FpsOverlayLayout.panel(imageX, imageY, imageW, imageH, size.x, size.y, OVERLAY_PADDING)
         val draw = ImGui.getWindowDrawList()
-        val outline = ImGui.getColorU32(1f, 1f, 1f, 1f)
-        for ((dx, dy) in FpsOverlayLayout.OUTLINE_OFFSETS) draw.addText(origin.x + dx, origin.y + dy, outline, text)
-        draw.addText(origin.x, origin.y, ImGui.getColorU32(0.5f, 0.5f, 0.5f, 1f), text)
+        val bg = FpsOverlayLayout.PANEL_COLOR
+        draw.addRectFilled(panel[0], panel[1], panel[2], panel[3], ImGui.getColorU32(bg[0], bg[1], bg[2], bg[3]), FpsOverlayLayout.ROUNDING)
+        val fg = FpsOverlayLayout.TEXT_COLOR
+        draw.addText(panel[0] + FpsOverlayLayout.INNER_PADDING_X, panel[1] + FpsOverlayLayout.INNER_PADDING_Y,
+            ImGui.getColorU32(fg[0], fg[1], fg[2], fg[3]), text)
     }
 
     private fun renderSpeedometerOverlay(windowPos: ImVec2, windowSize: ImVec2, scene: Scene?) {
@@ -92,16 +98,44 @@ class ViewportOverlays(
     }
 }
 
-/** Where the FPS text goes: inside the game image, whatever its size or position. */
+/** Where and how the FPS panel is drawn: inside the game image, whatever its size or position. */
 object FpsOverlayLayout {
-    /** The eight offsets that stamp the white outline around the gray text. */
-    val OUTLINE_OFFSETS: List<Pair<Float, Float>> =
-        listOf(-1f to -1f, 0f to -1f, 1f to -1f, -1f to 0f, 1f to 0f, -1f to 1f, 0f to 1f, 1f to 1f)
+    const val INNER_PADDING_X = 8f
+    const val INNER_PADDING_Y = 4f
+    const val ROUNDING = 4f
 
-    /** The text's top-left corner: [padding] inside the image's top-left, kept inside a rect too small for it. */
-    fun origin(imageX: Float, imageY: Float, imageW: Float, imageH: Float, textW: Float, textH: Float, padding: Float): ImVec2 {
-        val x = (imageX + padding).coerceAtMost(imageX + imageW - textW - 1f).coerceAtLeast(imageX + 1f)
-        val y = (imageY + padding).coerceAtMost(imageY + imageH - textH - 1f).coerceAtLeast(imageY + 1f)
-        return ImVec2(x, y)
+    /** Panel fill, RGBA: near-black at 75% so white text stays readable over a white sky. */
+    val PANEL_COLOR = floatArrayOf(0.06f, 0.06f, 0.07f, 0.75f)
+
+    /** Text colour, RGBA. */
+    val TEXT_COLOR = floatArrayOf(1f, 1f, 1f, 1f)
+
+    /** Frame time in milliseconds for [fps]; 0 when the framerate is not known yet. */
+    fun frameMs(fps: Float): Float = if (fps > 0f) 1000f / fps else 0f
+
+    /**
+     * The panel rect as (minX, minY, maxX, maxY) around text of [textW] x [textH]: [padding] inside the image's
+     * top-left, and shifted back inside an image too small to hold it at that padding.
+     */
+    fun panel(imageX: Float, imageY: Float, imageW: Float, imageH: Float, textW: Float, textH: Float, padding: Float): FloatArray {
+        val w = textW + 2f * INNER_PADDING_X
+        val h = textH + 2f * INNER_PADDING_Y
+        val x = (imageX + padding).coerceAtMost(imageX + imageW - w).coerceAtLeast(imageX)
+        val y = (imageY + padding).coerceAtMost(imageY + imageH - h).coerceAtLeast(imageY)
+        return floatArrayOf(x, y, x + w, y + h)
+    }
+
+    /** WCAG contrast ratio of [TEXT_COLOR] over [PANEL_COLOR] composited on an opaque [background] (RGB, 0..1). */
+    fun contrastOver(background: FloatArray): Double {
+        val a = PANEL_COLOR[3]
+        val composite = FloatArray(3) { PANEL_COLOR[it] * a + background[it] * (1f - a) }
+        val l1 = luminance(TEXT_COLOR)
+        val l2 = luminance(composite)
+        return (maxOf(l1, l2) + 0.05) / (minOf(l1, l2) + 0.05)
+    }
+
+    private fun luminance(c: FloatArray): Double {
+        fun lin(v: Float): Double = if (v <= 0.04045f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
     }
 }

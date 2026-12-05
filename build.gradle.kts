@@ -103,6 +103,7 @@ dependencies {
     implementation(libs.steamworks4j)
     // MP3 decoding (MIT, pure Java, MPEG-1 Layer III), see engine/audio/Mp3Decoder.kt
     implementation(libs.javamp3)
+    implementation(libs.imageio.webp) // AST-54: pure-Java WebP decoder (stb has none)
 
     // Git for the editor's Version Control window (EDT-60); only editor/vcs imports it, the game jar leaves it out
     implementation(libs.jgit)

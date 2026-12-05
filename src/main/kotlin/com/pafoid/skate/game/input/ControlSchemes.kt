@@ -6,6 +6,9 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionBinding.GamepadAxis
 import com.pafoid.skate.engine.input.ActionBinding.GamepadButton
 import com.pafoid.skate.engine.input.ActionBinding.Key
+import com.pafoid.skate.engine.input.InputScheme
+import com.pafoid.skate.engine.input.InputSchemeMode
+import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
@@ -118,6 +121,25 @@ object SkateControls {
         default = ControlSchemes.DEFAULT.id,
         labelKey = { id -> (ControlSchemes.byId(id) ?: ControlSchemes.DEFAULT).labelKey },
         apply = ::select,
+    )
+
+    /** Id of the pause menu option that picks the input device (INP-20): auto (last used), keyboard or gamepad. */
+    const val DEVICE_OPTION_ID = "skate.inputDevice"
+
+    /**
+     * The pause menu entry "Input: <mode>" (INP-20): the template reads the keyboard or the gamepad, never both. Auto
+     * follows the last used device and names the active one in its label.
+     */
+    fun deviceOption(tracker: InputSchemeTracker): GameOption = GameOption(
+        id = DEVICE_OPTION_ID,
+        values = InputSchemeMode.entries.map { it.id },
+        default = InputSchemeMode.AUTO.id,
+        labelKey = { id ->
+            val mode = InputSchemeMode.byId(id)
+            if (mode != InputSchemeMode.AUTO) "input.${mode.id}"
+            else if (tracker.active == InputScheme.GAMEPAD) "input.auto.gamepad" else "input.auto.keyboard"
+        },
+        apply = { tracker.mode = InputSchemeMode.byId(it) },
     )
 
     /** Switches to [id] (unknown ids give the default); the skate actions are redefined on the next frame. */

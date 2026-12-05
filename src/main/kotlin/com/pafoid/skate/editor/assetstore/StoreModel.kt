@@ -67,7 +67,7 @@ data class ImportPlan(val entries: List<ImportEntry>, val material: MaterialSpec
 object StoreFormats {
     val MODELS_GLTF = setOf("gltf", "glb")
     val MODELS_OBJ = setOf("obj")
-    val IMPORTABLE = setOf("gltf", "glb", "bin", "obj", "mtl", "png", "jpg", "jpeg", "hdr")
+    val IMPORTABLE = setOf("gltf", "glb", "bin", "obj", "mtl", "png", "jpg", "jpeg", "webp", "hdr")
 
     fun extension(path: String): String = path.substringAfterLast('.', "").lowercase()
 

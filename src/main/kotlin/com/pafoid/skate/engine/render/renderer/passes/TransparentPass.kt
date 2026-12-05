@@ -29,7 +29,7 @@ class TransparentPass(
         if (!sceneFrame.began || queue.size == 0) return
         val cmd = RhiContext.require().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
-        GeometryPass.drawItems(queue, sceneFrame, modelRenderer, scene)
+        GeometryPass.drawItems(queue, sceneFrame, modelRenderer)
         cmd.endPass()
         queue.clear()
     }
