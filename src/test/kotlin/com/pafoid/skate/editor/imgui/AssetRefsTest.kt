@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.imgui.components.AssetRefs
 import com.pafoid.skate.engine.assets.AssetFolder
 import com.pafoid.skate.engine.assets.AssetPaths
-import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -16,9 +16,9 @@ class AssetRefsTest {
 
     @Test
     fun AssetRefs_AnnotationGivesTheFieldKind() {
-        val pc = PlayerController::class.java
-        assertEquals(AssetFolder.DATA, AssetRefs.kindOf(pc.getDeclaredField("configPath")))
-        assertNull(AssetRefs.kindOf(pc.getDeclaredField("behaviorId")))
+        val destructible = DestructibleComponent::class.java
+        assertEquals(AssetFolder.MODELS, AssetRefs.kindOf(destructible.getDeclaredField("fracture")))
+        assertNull(AssetRefs.kindOf(destructible.getDeclaredField("surface")))
     }
 
     @Test

@@ -3,7 +3,6 @@ package com.pafoid.skate.game.player
 import com.pafoid.skate.game.input.FakeActions
 
 import com.pafoid.skate.engine.assets.PrefabsGenerator
-import com.pafoid.skate.engine.gameplay.CharacterBehaviors
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.ecs.components.GameComponents
@@ -55,7 +54,6 @@ class SkateCharacterTest {
         assertTrue(GameComponents.isRegistered(SkateStateComponent::class))
         assertTrue(GameComponents.isRegistered(SkateComboComponent::class))
         assertTrue(GameComponents.isRegistered(SkateTrickInputComponent::class))
-        assertNull(CharacterBehaviors.create("", ""), "no behavior ships any more")
     }
 
     @Test

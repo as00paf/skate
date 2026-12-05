@@ -11,7 +11,8 @@ class SchemaMigrationsTest {
     @Test
     fun Migration_OldScene_FailsWithARecreateMessage_NoUpgradeOnLoad() {
         // Rule 8: scene layout changes (REN-26, schema 2) have no migration; old files give a clear error
-        for (old in listOf(serializer.encode(Scene("Unversioned")), """{"schema": 1, "name": "Old", "components": [], "children": []}""")) {
+        for (old in listOf(serializer.encode(Scene("Unversioned")), """{"schema": 1, "name": "Old", "components": [], "children": []}""",
+            """{"schema": 2, "name": "BeforeGpl40h", "components": [], "children": []}""")) {
             val e = assertThrows(OutdatedSchemaException::class.java) { serializer.decodeFile<Scene>(FileKind.SCENE, old) }
             assertEquals(FileKind.SCENE, e.kind)
             assertTrue(e.message!!.contains("older Skate version"), e.message)
@@ -21,7 +22,8 @@ class SchemaMigrationsTest {
 
     @Test
     fun Migration_CurrentScene_Loads() {
-        assertEquals(2, FileKind.SCENE.currentSchema)
+        assertEquals(3, FileKind.SCENE.currentSchema)
+        assertEquals(2, FileKind.PREFAB.currentSchema)
         val text = serializer.encodeFile(FileKind.SCENE, Scene("New"))
         assertEquals("New", serializer.decodeFile<Scene>(FileKind.SCENE, text).name)
     }
