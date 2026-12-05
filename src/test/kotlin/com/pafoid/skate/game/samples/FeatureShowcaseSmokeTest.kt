@@ -22,6 +22,16 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.audio.ReverbPreset
+import com.pafoid.skate.engine.ecs.components.AudioListener
+import com.pafoid.skate.engine.ecs.components.BoneAttachment
+import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.IkTarget
+import com.pafoid.skate.engine.ecs.components.InputContextComponent
+import com.pafoid.skate.engine.ecs.components.NonPickable
+import com.pafoid.skate.engine.ecs.components.ReverbZone
+import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -582,6 +592,24 @@ class FeatureShowcaseSmokeTest {
         assertTrue(look.ssaoEnabled)
         assertTrue(look.bloomIntensity > PostProcessProfile().bloomIntensity)
         assertTrue(area("PostFX").any { it.getComponent<RenderComponent>()!!.material!!.emissiveFactor.length() > 1f }, "no glow cube")
+    }
+
+    /** TLG-28: the components added for engine coverage (IK, attachment, reverb, list, hull, input context) load from disk. */
+    @Test
+    @Order(16)
+    fun Showcase_Coverage_NewDemosLoadFromTheSavedScene() {
+        val chains = obj(FeatureShowcase.IK_CHARACTER).getComponent<IkSetup>()!!.chains
+        assertEquals(listOf(FeatureShowcase.IK_TARGET_LEFT, FeatureShowcase.IK_TARGET_RIGHT, FeatureShowcase.IK_TARGET_LOOK), chains.map { it.target })
+        chains.forEach { assertNotNull(obj(it.target).getComponent<IkTarget>(), "no IkTarget for ${it.name}") }
+        assertEquals("HEAD", obj("[Animation] Character").children.single().getComponent<BoneAttachment>()!!.socket)
+        assertEquals(ReverbPreset.CAVE, obj(FeatureShowcase.REVERB_ZONE).getComponent<ReverbZone>()!!.preset)
+        assertEquals(8, obj(FeatureShowcase.CUSTOM_HULL).getComponent<CustomCollider3D>()!!.hullPoints.size)
+        assertNotNull(obj(FeatureShowcase.NON_PICKABLE).getComponent<NonPickable>())
+        assertEquals("showcase", obj(FeatureShowcase.INPUT_CONTEXT).getComponent<InputContextComponent>()!!.contextId)
+        assertNotNull(obj("Camera").getComponent<AudioListener>())
+        val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
+            .firstNotNullOf { it.getComponent<UIListComponent>() }
+        assertEquals(3, list.items.size)
     }
 
     private companion object {
