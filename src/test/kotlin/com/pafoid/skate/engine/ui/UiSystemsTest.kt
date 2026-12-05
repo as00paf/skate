@@ -268,6 +268,36 @@ class UiSystemsTest {
     }
 
     @Test
+    fun UiRender_TextWithFontPathUsesThatFont_AndFallsBackWhenItCannotLoad() {
+        val strings = mockk<StringManager>()
+        every { strings.getString("hud.title") } returns "Hi"
+        val drawn = mutableListOf<String>()
+        val custom = object : com.pafoid.skate.engine.render.ui.UiFont {
+            override fun measure(text: String, size: Float) = 0f
+            override fun draw(list: UiDrawList, text: String, x: Float, y: Float, size: Float, r: Float, g: Float, b: Float, a: Float): Float {
+                drawn += text
+                return 0f
+            }
+        }
+        val system = UiRenderSystem(
+            { null }, strings, { GridFont(Texture(256, 96, 1, 4), 16, 6) }, { null },
+            fontFor = { if (it == "engine:Fonts/VictorMono-Regular.ttf") custom else null },
+        )
+        val c = canvas()
+        for ((i, path) in listOf("engine:Fonts/VictorMono-Regular.ttf", "missing.ttf", null).withIndex()) {
+            c.addChild(GameObject("t$i").apply {
+                addComponent(UIElementComponent().placed(0f, 0f, 0f, i * 100f, 300f, 60f))
+                addComponent(UITextComponent(key = "hud.title", fontSize = 20f, fontPath = path))
+            })
+        }
+        layout.layoutCanvas(c, screen)
+        val list = UiDrawList()
+        system.draw(list, listOf(c))
+        assertEquals(listOf("Hi"), drawn)
+        assertEquals(4, list.quadCount, "the other two texts use the default grid font")
+    }
+
+    @Test
     fun UiRender_SkipsHiddenElementsAndCanvases() {
         val (system, list) = renderFixture()
         val c = canvas()

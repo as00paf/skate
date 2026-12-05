@@ -23,7 +23,6 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.state.DrawQueue
 import com.pafoid.skate.engine.render.state.SortKey
-import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector3f
 
 /**
@@ -98,7 +97,7 @@ class GeometryPass(
             }
         }
         drawQueue.sort()
-        drawItems(drawQueue, sceneFrame, modelRenderer, scene)
+        drawItems(drawQueue, sceneFrame, modelRenderer)
         drawQueue.clear()
 
         render2D(camera, renderables, batchShader)
@@ -138,7 +137,7 @@ class GeometryPass(
         }
 
         /** Draws [queue] in its order with the frame's lighting; shared by the geometry and transparent passes. */
-        internal fun drawItems(queue: DrawQueue<SceneFrame.DrawItem>, frame: SceneFrame, modelRenderer: ModelRenderer, scene: Scene) {
+        internal fun drawItems(queue: DrawQueue<SceneFrame.DrawItem>, frame: SceneFrame, modelRenderer: ModelRenderer) {
             var current: Shader? = null
             for (i in 0 until queue.size) {
                 val (go, renderComponent, transform, program) = queue.itemAt(i)
@@ -148,9 +147,6 @@ class GeometryPass(
                     frame.prepare(program)
                     current = program
                 }
-                // Hover & Selected states, inherited from ancestors so a mesh-less root highlights its children
-                val highlight = SelectionHighlight.stateOf(go, scene)
-                program.uploadFloat(Uniforms.SELECTED, highlight)
                 frame.selectObjectLights(program, renderComponent.model, transform)
                 modelRenderer.render(
                     transform = transform,
@@ -159,18 +155,6 @@ class GeometryPass(
                     cameraPosition = frame.cameraPosition,
                     skeletonComponent = go.getComponent<SkeletonComponent>(),
                 )
-                if (highlight == SelectionHighlight.SELECTED && SelectionOutline.enabled) {
-                    program.uploadFloat(Uniforms.OUTLINE_WIDTH, SelectionOutline.width)
-                    program.uploadVec3f(Uniforms.OUTLINE_COLOR, SelectionOutline.color)
-                    modelRenderer.render(
-                        transform = transform,
-                        renderComponent = renderComponent,
-                        shader = program,
-                        skeletonComponent = go.getComponent<SkeletonComponent>(),
-                        outline = true,
-                    )
-                    program.uploadFloat(Uniforms.OUTLINE_WIDTH, 0f)
-                }
             }
             current?.stop()
         }

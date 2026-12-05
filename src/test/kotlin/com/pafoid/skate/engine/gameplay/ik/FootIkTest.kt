@@ -110,15 +110,16 @@ class FootIkTest {
         assertTrue(binder.bind(rig, skeleton, config, "HIPS", state))
         assertFalse(binder.bind(rig, skeleton, config, "HIPS", state), "same setup: nothing to do")
 
-        assertEquals(2, rig.twoBone.size)
-        assertTrue(rig.twoBone.all { it.relative })
+        assertEquals(4, rig.twoBone.size, "a ground and a deck-lock constraint per leg")
+        assertTrue(rig.twoBone.filter { it in binder.legs }.all { it.relative })
+        assertTrue(rig.twoBone.filter { it in binder.deck }.none { it.relative })
         assertEquals(listOf("LeftUpLeg", "LeftLeg", "LeftFoot"), rig.twoBone[0].let { listOf(it.rootBone, it.midBone, it.endBone) })
         assertEquals("Hips", rig.boneOffsets.single().bone)
         assertEquals(listOf("LeftFoot", "RightFoot"), state.map { it.resolved!!.endBone })
 
         config.removeAt(1) // an inspector edit, in place
         assertTrue(binder.bind(rig, skeleton, config, "HIPS", state))
-        assertEquals(listOf("LeftFoot"), rig.twoBone.map { it.endBone }, "the old constraints are gone")
+        assertEquals(listOf("LeftFoot", "LeftFoot"), rig.twoBone.map { it.endBone }, "the old constraints are gone")
         assertEquals(1, rig.boneOffsets.size)
 
         binder.detach(rig)
@@ -131,7 +132,7 @@ class FootIkTest {
         val binder = FootIkBinder()
         val state = ArrayList<FootIkLeg>()
         binder.bind(rig, legs(withRight = false), LegIk.humanoid(), "Tail", state)
-        assertEquals(listOf("LeftFoot"), rig.twoBone.map { it.endBone })
+        assertEquals(listOf("LeftFoot", "LeftFoot"), rig.twoBone.map { it.endBone })
         assertNull(binder.legs[1])
         assertNull(state[1].resolved)
         assertNull(binder.pelvis)

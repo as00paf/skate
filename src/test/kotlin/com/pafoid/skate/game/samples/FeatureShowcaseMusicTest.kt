@@ -36,7 +36,7 @@ import java.nio.file.Files
 
 /**
  * TLG-26: a new Feature Showcase project's music (the `[Audio] Emitter3D` sound) is a project copy whose `.meta` holds
- * stream Always and the 5-10 s loop, so the AST-52 export check needs no manual setup. Created through
+ * stream Always and no loop region, so the AST-52 export check needs no manual setup. Created through
  * [ProjectCreator], the path of the editor wizard, `skate sample` and the MCP server.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -71,7 +71,7 @@ class FeatureShowcaseMusicTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun NewShowcaseProject_MusicStreamsAlwaysAndLoopsFiveToTenSeconds(copyEngineDefaults: Boolean) {
+    fun NewShowcaseProject_MusicStreamsAlwaysAndHasNoLoopRegion(copyEngineDefaults: Boolean) {
         val projectDir = create(copyEngineDefaults)
 
         // What the editor's AudioSystem plays and reads: the emitter's engine: reference resolved in the project.
@@ -81,7 +81,8 @@ class FeatureShowcaseMusicTest {
         }
         val music = File(paths.localPath(EngineDefaults.Sounds.MUSIC))
         assertTrue(music.startsWith(ProjectLayout.assetsDir(projectDir)), "the emitter plays the project copy: $music")
-        val expected = SoundImportSettings(streamMode = StreamMode.ALWAYS, loopStart = 5f, loopEnd = 10f)
+        val expected = SoundImportSettings(streamMode = StreamMode.ALWAYS)
+        assertTrue(!expected.hasLoopRegion)
         assertEquals(expected, SoundImportSettingsCache().get(music.path))
 
         // Still the override of the engine file, so the Asset Browser keeps its engine badge.

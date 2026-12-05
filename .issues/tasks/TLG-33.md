@@ -1,0 +1,12 @@
+id: TLG-33
+title: Design: build orchestrator agent for the herdr setup
+status: todo
+priority: P1
+assignee: 
+deps: 
+note: 
+created: 2026-12-05
+updated: 2026-12-05
+---
+- Do: (human 2026-12-05, skill review): parallel agents kill each other's builds (a shared 'gradlew --stop' kills every daemon; many concurrent compiles run the Kotlin daemon out of memory). Design a herdr build orchestrator agent (e.g. skate-builder) that owns every Gradle run and the daemon lifecycle: agents submit build/test requests (worktree, tasks, filters), it queues them with a concurrency cap, runs them, returns results, and is the only one allowed to stop or restart daemons. Cover the herd.sh/sync-agents.sh wiring, the request/response protocol, how Copilot/OpenCode agents use it, and the failure modes. Design note docs/design/TLG-33.md; no code before approval.
+- Done when: docs/design/TLG-33.md approved by the human.

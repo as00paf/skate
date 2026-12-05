@@ -75,6 +75,24 @@ GameEngine.md rule 9 points here. Every done task with a user-visible feature ha
 
 Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest` (5 s of Play with the real systems, one `Showcase_<Area>_<Effect>` test per area), `FeatureShowcaseInputTest` (project actions and the input script).
 
+### Round 48 (TLG-28: component coverage)
+
+`ShowcaseCoverageTest` builds the Feature Showcase and Skate Game scenes and fails when an addable component type appears in neither and is not listed there with a reason, so the list below has no gaps and a new component must get a demo or a reason.
+
+| Component | Coverage |
+|-----------|----------|
+| `AudioListener` | **Showcase** `Camera`: the audio follows it explicitly |
+| `ReverbZone` | **Showcase** `Audio` `[Audio] Reverb zone`: fly into the 4 m sphere around the music, which gets a cave reverb |
+| `InputContextComponent` | **Showcase** `[Input] Context` (plain context `showcase`, INP-15) |
+| `CustomCollider3D` | **Showcase** `Physics` `[Physics] Custom hull`: a convex hull from its points |
+| `NonPickable` | **Showcase** `Physics` `[Physics] Click-through glass`: a click in the viewport selects the crate behind it |
+| `BoneAttachment` | **Showcase** `Animation`: the red ball on `[Animation] Character` follows the HEAD socket |
+| `IkSetup`, `IkTarget` | **Showcase** `Animation` `[Animation] IK character`: the head looks at, and the right hand reaches for, the two target spheres; move them with the gizmo |
+| `UIListComponent` | **Showcase** UI: the `List` at the top of the widget panel |
+| Pickups, interactables, spawn point, props | **Skate Game** template (TLG-27) |
+| `MotionIntent`, `NativeScriptComponent` | no demo, by design: runtime-only state and code-set lambdas |
+| `SpriteRenderer` | **missing**: the 2D sprite pipeline has no sample; the showcase is a 3D scene |
+
 ### Round 44 (TLG-24: gaps from the TLG-21 audit)
 
 | Task | Feature | Coverage |
