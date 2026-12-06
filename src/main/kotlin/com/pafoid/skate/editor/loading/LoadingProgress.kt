@@ -64,8 +64,6 @@ class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
     fun isVisible(nowMs: Long): Boolean = isActive && nowMs - startedAtMs >= showDelayMs
 
     fun elapsedSeconds(nowMs: Long): Float = if (isActive) (nowMs - startedAtMs) / 1000f else 0f
-
-    companion object {
-        const val SHOW_DELAY_MS = 200L
-    }
 }
+
+private const val SHOW_DELAY_MS = 200L

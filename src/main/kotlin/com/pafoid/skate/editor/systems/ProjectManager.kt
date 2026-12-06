@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
@@ -10,7 +11,6 @@ import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.editor.data.FileType
@@ -137,7 +137,7 @@ class ProjectManager(
             applyPostProcessDefaults(project)
             Physics3DFactory.defaultBackend = project.physicsBackend
             Physics3DFactory.solverIterations = project.physicsSolverIterations
-            engine.random.reseed(RandomService.resolve(project.randomSeed))
+            engine.random.reseed(resolveSeed(project.randomSeed))
             applyInputMappings(project)
 
             saveProject()
@@ -240,7 +240,7 @@ class ProjectManager(
         Physics3DFactory.defaultBackend = project.physicsBackend
         Physics3DFactory.solverIterations = project.physicsSolverIterations
         // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
-        engine.random.reseed(RandomService.resolve(project.randomSeed))
+        engine.random.reseed(resolveSeed(project.randomSeed))
         // Editor: references resolve in the project folder. Exported game: they stay relative and come from the pack.
         assetPaths.projectRoot = if (pack == null) project.getProjectDirectory().absoluteFile else null
         applyInputMappings(project)

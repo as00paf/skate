@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.input
 
-import com.pafoid.skate.editor.ui.windows.InputLogAction
-import com.pafoid.skate.editor.ui.windows.InputLogEntry
-import com.pafoid.skate.editor.ui.windows.InputTestingModel
+import com.pafoid.skate.editor.ui.windows.input.InputLogAction
+import com.pafoid.skate.editor.ui.windows.input.InputLogEntry
+import com.pafoid.skate.editor.ui.windows.input.InputTestingModel
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition

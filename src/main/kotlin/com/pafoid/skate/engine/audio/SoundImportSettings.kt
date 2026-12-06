@@ -8,8 +8,8 @@ import kotlin.math.roundToLong
 data class LoopFrames(val start: Long, val end: Long)
 
 /**
- * Per-sound import settings (AUD-14), stored as `sound.*` keys in the file's `.meta` sidecar (no `AssetMeta` schema
- * change, like the Blender settings).
+ * Per-sound import settings, stored as `sound.*` keys in the file's `.meta` sidecar (no `AssetMeta` schema change,
+ * like the Blender settings).
  */
 data class SoundImportSettings(
     /** Used when an `AudioComponent` leaves its own stream mode on AUTO. WAV files are always loaded whole. */
@@ -55,48 +55,46 @@ data class SoundImportSettings(
     fun toSettings(): Map<String, String> {
         val s = sanitized()
         return mapOf(
-            STREAM_MODE to s.streamMode.name,
-            DEFAULT_BUS to (s.defaultBus?.name ?: ""),
-            LOOP_START to s.loopStart.toString(),
-            LOOP_END to s.loopEnd.toString(),
+            SOUND_STREAM_MODE_KEY to s.streamMode.name,
+            SOUND_DEFAULT_BUS_KEY to (s.defaultBus?.name ?: ""),
+            SOUND_LOOP_START_KEY to s.loopStart.toString(),
+            SOUND_LOOP_END_KEY to s.loopEnd.toString(),
         )
     }
 
     /** [meta] with these settings written over its sound keys; the GUID and other keys are kept. */
     fun applyTo(meta: AssetMeta): AssetMeta = meta.copy(settings = meta.settings + toSettings())
-
-    companion object {
-        const val STREAM_MODE = "sound.streamMode"
-        const val DEFAULT_BUS = "sound.defaultBus"
-        const val LOOP_START = "sound.loopStart"
-        const val LOOP_END = "sound.loopEnd"
-
-        val EXTENSIONS = setOf("wav", "ogg", "mp3")
-
-        fun isSound(file: File): Boolean = file.extension.lowercase() in EXTENSIONS
-
-        /** Missing or unreadable values fall back to the defaults. */
-        fun from(settings: Map<String, String>) = SoundImportSettings(
-            streamMode = enumOf<StreamMode>(settings[STREAM_MODE]) ?: StreamMode.AUTO,
-            defaultBus = enumOf<BusId>(settings[DEFAULT_BUS]),
-            loopStart = settings[LOOP_START]?.toFloatOrNull() ?: 0f,
-            loopEnd = settings[LOOP_END]?.toFloatOrNull() ?: 0f,
-        ).sanitized()
-
-        /** The settings in [sound]'s sidecar; the defaults when it has none. */
-        fun read(sound: File): SoundImportSettings = from(AssetMeta.read(sound)?.settings.orEmpty())
-
-        private inline fun <reified E : Enum<E>> enumOf(value: String?): E? =
-            value?.let { v -> enumValues<E>().firstOrNull { it.name.equals(v, ignoreCase = true) } }
-    }
 }
+
+const val SOUND_STREAM_MODE_KEY = "sound.streamMode"
+const val SOUND_DEFAULT_BUS_KEY = "sound.defaultBus"
+const val SOUND_LOOP_START_KEY = "sound.loopStart"
+const val SOUND_LOOP_END_KEY = "sound.loopEnd"
+
+val SOUND_EXTENSIONS = setOf("wav", "ogg", "mp3")
+
+fun isSoundFile(file: File): Boolean = file.extension.lowercase() in SOUND_EXTENSIONS
+
+/** Missing or unreadable values fall back to the defaults. */
+fun soundImportSettingsOf(settings: Map<String, String>) = SoundImportSettings(
+    streamMode = enumOf<StreamMode>(settings[SOUND_STREAM_MODE_KEY]) ?: StreamMode.AUTO,
+    defaultBus = enumOf<BusId>(settings[SOUND_DEFAULT_BUS_KEY]),
+    loopStart = settings[SOUND_LOOP_START_KEY]?.toFloatOrNull() ?: 0f,
+    loopEnd = settings[SOUND_LOOP_END_KEY]?.toFloatOrNull() ?: 0f,
+).sanitized()
+
+/** The settings in [sound]'s sidecar; the defaults when it has none. */
+fun readSoundImportSettings(sound: File): SoundImportSettings = soundImportSettingsOf(AssetMeta.read(sound)?.settings.orEmpty())
+
+private inline fun <reified E : Enum<E>> enumOf(value: String?): E? =
+    value?.let { v -> enumValues<E>().firstOrNull { it.name.equals(v, ignoreCase = true) } }
 
 /**
  * [SoundImportSettings] by local sound path, read again only when the sidecar changes on disk, so a setting saved in
  * the editor applies from the next play without a sidecar read on every play.
  */
 class SoundImportSettingsCache(
-    private val read: (File) -> SoundImportSettings = SoundImportSettings::read,
+    private val read: (File) -> SoundImportSettings = ::readSoundImportSettings,
     private val stamp: (File) -> Long = { AssetMeta.sidecarOf(it).lastModified() },
 ) {
     private val cache = HashMap<String, Pair<Long, SoundImportSettings>>()

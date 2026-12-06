@@ -70,10 +70,6 @@ class LocalProjection(val origin: GeoPoint) {
     fun z(lat: Double): Double = -(lat - origin.lat) * metresPerDegreeLat
 
     fun toGeo(x: Double, z: Double): GeoPoint = GeoPoint(origin.lat - z / metresPerDegreeLat, origin.lon + x / metresPerDegreeLon)
-
-    companion object {
-        const val EARTH_RADIUS = 6_371_008.8
-    }
 }
 
 /** Where a pasted link or coordinates point: a position and, for map links, a zoom. */
@@ -126,3 +122,5 @@ fun citySlug(name: String?, fallback: GeoPoint): String {
     fun f(v: Double) = String.format(Locale.ROOT, "%.4f", v).replace('-', 'm').replace('.', '_')
     return "city_${f(fallback.lat)}_${f(fallback.lon)}"
 }
+
+private const val EARTH_RADIUS = 6_371_008.8

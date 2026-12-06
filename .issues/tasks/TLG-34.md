@@ -1,8 +1,8 @@
 id: TLG-34
 title: CQ: companion objects and fully qualified names in tools/cli, tools/mcp and the sample projects
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-05

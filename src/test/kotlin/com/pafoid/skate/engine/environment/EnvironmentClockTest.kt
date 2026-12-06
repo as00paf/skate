@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.environment
 
+import com.pafoid.skate.engine.ecs.components.DEFAULT_WIND_DIRECTION
+import com.pafoid.skate.engine.ecs.components.DEFAULT_WIND_SPEED
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -52,8 +54,8 @@ class EnvironmentClockTest {
         val env = EnvironmentComponent(windSpeed = 16f, windDirection = 10f, animateInEditor = false)
         env.runtime.step(dt, running = true, animateInEditor = false)
         env.reset()
-        assertEquals(EnvironmentComponent.DEFAULT_WIND_SPEED, env.windSpeed)
-        assertEquals(EnvironmentComponent.DEFAULT_WIND_DIRECTION, env.windDirection)
+        assertEquals(DEFAULT_WIND_SPEED, env.windSpeed)
+        assertEquals(DEFAULT_WIND_DIRECTION, env.windDirection)
         assertEquals(true, env.animateInEditor)
         assertEquals(0f, env.runtime.animationTime)
     }

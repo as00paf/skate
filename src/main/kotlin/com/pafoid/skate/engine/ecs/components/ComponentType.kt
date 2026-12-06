@@ -68,11 +68,7 @@ enum class ComponentType {
     WATER;
 
     /** False for code-only components (INP-14, EDT-106 Q2): the systems own them, so the editor never offers them in Add Component. */
-    val addable: Boolean get() = this !in CODE_ONLY
-
-    companion object {
-        val CODE_ONLY: Set<ComponentType> = setOf(INPUT_STATE)
-    }
+    val addable: Boolean get() = this !in CODE_ONLY_COMPONENT_TYPES
 
     fun instantiate(): Component? {
         return when (this) {
@@ -142,3 +138,5 @@ enum class ComponentType {
         }
     }
 }
+
+val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(ComponentType.INPUT_STATE)

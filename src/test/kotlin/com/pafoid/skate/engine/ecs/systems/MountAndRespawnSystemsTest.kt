@@ -180,7 +180,7 @@ class MountAndRespawnSystemsTest {
             r.component.mounted = true
             r.system.update(dt)
             assertFalse(r.board.isKinematic, "'$name' names no mount")
-            assertTrue(MountSystem.mountDistance(scene, r.rider, r.component, r.rider.components.filterIsInstance<RigidBody3D>().first()).isNaN())
+            assertTrue(mountDistance(scene, r.rider, r.component, r.rider.components.filterIsInstance<RigidBody3D>().first()).isNaN())
             scene.children.toList().forEach(scene::removeChild)
         }
     }

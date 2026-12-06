@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.Scene
 
 /** EDT-82: the dirty-document registry and the close prompt's flow. */
 class UnsavedAssetsTest {
@@ -123,8 +124,8 @@ class UnsavedAssetsTest {
 class UnsavedAssetsReviewTest {
     @Test
     fun SceneDiscard_ClearsTheDirtyFlagSoClosingTheProjectDoesNotSaveIt() {
-        val main = com.pafoid.skate.engine.ecs.Scene("Main").apply { isDirty = true }
-        val other = com.pafoid.skate.engine.ecs.Scene("Other")
+        val main = Scene("Main").apply { isDirty = true }
+        val other = Scene("Other")
         val saved = ArrayList<String>()
         val registry = UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ listOf(main, other) }) { s -> saved += s.name }) }
         val guard = CloseGuard(registry)
@@ -143,7 +144,7 @@ class UnsavedAssetsReviewTest {
 
     @Test
     fun ScenesSave_GoesThroughTheSceneHandler() {
-        val main = com.pafoid.skate.engine.ecs.Scene("Main").apply { isDirty = true }
+        val main = Scene("Main").apply { isDirty = true }
         val registry = UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ listOf(main) }) { s -> s.isDirty = false }) }
         assertTrue(registry.saveAll().isEmpty())
     }

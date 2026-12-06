@@ -6,13 +6,13 @@ import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.ScenePlaySnapshot
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.engine.core.Window
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.fileExtension
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.ui.GameSettings
-import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.FrameLimiter
 import org.lwjgl.glfw.GLFW
@@ -24,7 +24,17 @@ import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.ProjectExporter
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
+import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
+import com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset
+import com.pafoid.skate.editor.settings.GraphicsQuality
+import com.pafoid.skate.engine.render.MsaaSettings
+import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
+import com.pafoid.skate.engine.render.shadow.ShadowSettings
+import com.pafoid.skate.engine.render.texture.TextureQualityLevel
+import com.pafoid.skate.engine.render.texture.TextureQualitySettings
+import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import java.nio.ByteBuffer
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 private val engine = Engine()
 
@@ -45,7 +55,7 @@ fun main(args: Array<String>) {
 
     val projectManager = ProjectManager(engine)
     // game.settings.json next to the pack (or the jar holding it): the player's backend choice (AST-12) and locale (GUI-10).
-    val settings = GameSettingsStore(GameSettings.fileIn(pack.dir), engine.logger, pack.settingsDefaults)
+    val settings = GameSettingsStore(gameSettingsFileIn(pack.dir), engine.logger, pack.settingsDefaults)
 
     // The player's language, else the editor's game language the export saved (GUI-15, GUI-20).
     GameStartup.applyLanguage(project, settings)
@@ -66,7 +76,6 @@ fun main(args: Array<String>) {
     window.windowController.setFullscreen(project.fullscreen)
     engine.start(window.glfwWindow, window.device)
 
-    // Apply the project's physics rate to the engine's fixed time step (GUI-15).
     if (project.physicsFPS > 0) {
         engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
     }
@@ -76,11 +85,10 @@ fun main(args: Array<String>) {
     if (projectManager.openProject(project, binFile, header, headerSize)) {
         // The project's mixer (bus volumes and mutes set in the editor) applies to the exported game too (EDT-14).
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
-        // Apply game-side graphics settings from game.settings.json (overrides project defaults).
         applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
         // ECS-14: -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
-        engine.random.reseed(RandomService.resolve(project.randomSeed, settings.settings.randomSeed))
+        engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         installGameUi(window, settings, project)
         window.show(onClose = {
             // Engine first: on Vulkan the device and its window are released right after (VK-01 shutdown order).
@@ -96,7 +104,7 @@ fun main(args: Array<String>) {
             val fb = engine.renderer.frameBuffer
             GameView.resize(w[0] to h[0], fb.width to fb.height)?.let { (fw, fh) -> engine.resizeFrameBuffer(fw, fh) }
             engine.update(dt)
-            testDraw(engine.renderer.frameBuffer.width, engine.renderer.frameBuffer.height)
+            present()
             frameLimiter.endFrame()
         }
     }
@@ -119,16 +127,15 @@ private fun installGameUi(window: Window, settings: GameSettingsStore, project: 
         engine.random.restart()
     }
     engine.pauseActions.quit = { GLFW.glfwSetWindowShouldClose(window.glfwWindow, true) }
-    // Apply the post-processing quality preset from game settings (if any).
     applyPostProcessQuality(settings.settings.graphicsQuality)
 }
 
 /** Applies the post-processing quality preset to the game's post-process pass. */
 private fun applyPostProcessQuality(qualityName: String?) {
     if (qualityName == null) return
-    val quality = com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality.fromGraphicsQuality(qualityName)
+    val quality = PostProcessQuality.fromGraphicsQuality(qualityName)
     val settings = engine.renderer.renderResources.renderPasses.postProcess.getSettings()
-    com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset.apply(quality, settings)
+    PostProcessQualityPreset.apply(quality, settings)
 }
 
 /** Game UI text ships only inside game.bin (AST-07); nothing is read from the working directory. */
@@ -145,11 +152,10 @@ private fun loadGameStrings() {
  * Presents the scene framebuffer over the whole window. It has the window's framebuffer size ([GameView]); the
  * Window's own width/height are only its initial size and stay 1920x1080 after going fullscreen.
  */
-fun testDraw(width: Int, height: Int) {// TODO : is working but needs to move
-    if (presentRect.width != width || presentRect.height != height) {
-        presentRect = IntRect(0, 0, width, height)
-    }
-    engine.device.commandList().blit(engine.renderer.frameBuffer.target, null, dstRect = presentRect, filter = Filter.LINEAR)
+private fun present() {
+    val frameBuffer = engine.renderer.frameBuffer
+    presentRect = GameView.presentRect(frameBuffer.width, frameBuffer.height, presentRect)
+    engine.device.commandList().blit(frameBuffer.target, null, dstRect = presentRect, filter = Filter.LINEAR)
 }
 
 private var presentRect = IntRect(0, 0, 0, 0)
@@ -213,40 +219,38 @@ fun loadProjectAndIcon(binFile: PackSource, atlas: Atlas, offset: Int): Pair<Pro
  */
 private fun applyGameGraphicsSettings(gameSettings: GameSettings, project: Project?) {
     // GUI-19: terrain streaming rings (and the loading screen's prefetch) follow the player's quality, else the project's.
-    com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings.applyQuality(
+    TerrainStreamingSettings.applyQuality(
         gameSettings.graphicsQuality ?: project?.graphicsQuality?.name
     )
-    // Project defaults (only when no game.settings.json override exists)
     if (gameSettings.graphicsQuality == null && project != null) {
-        val quality = com.pafoid.skate.editor.settings.GraphicsQuality.valueOf(project.graphicsQuality.name)
-        com.pafoid.skate.engine.render.shadow.ShadowSettings.quality = quality.shadowQualityLevel
-        com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset.apply(
-            com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality.fromGraphicsQuality(quality.name),
+        val quality = GraphicsQuality.valueOf(project.graphicsQuality.name)
+        ShadowSettings.quality = quality.shadowQualityLevel
+        PostProcessQualityPreset.apply(
+            PostProcessQuality.fromGraphicsQuality(quality.name),
             engine.renderer.renderResources.renderPasses.postProcess.getSettings()
         )
     }
     if (gameSettings.msaaSamples == null && project != null) {
-        com.pafoid.skate.engine.render.MsaaSettings.samples = project.msaaSamples.coerceIn(0, 8)
+        MsaaSettings.samples = project.msaaSamples.coerceIn(0, 8)
     }
     if (gameSettings.textureQuality == null && project != null) {
-        val level = com.pafoid.skate.engine.render.texture.TextureQualityLevel.fromName(project.textureQuality.name)
-        com.pafoid.skate.engine.render.texture.TextureQualitySettings.apply(level, emptyList())
+        val level = TextureQualityLevel.fromName(project.textureQuality.name)
+        TextureQualitySettings.apply(level, emptyList())
     }
 
-    // Game settings overrides (when explicitly set in game.settings.json)
     gameSettings.msaaSamples?.let {
-        com.pafoid.skate.engine.render.MsaaSettings.samples = it.coerceIn(0, 8)
+        MsaaSettings.samples = it.coerceIn(0, 8)
     }
     gameSettings.textureQuality?.let {
-        val level = com.pafoid.skate.engine.render.texture.TextureQualityLevel.fromName(it)
-        com.pafoid.skate.engine.render.texture.TextureQualitySettings.apply(level, emptyList())
+        val level = TextureQualityLevel.fromName(it)
+        TextureQualitySettings.apply(level, emptyList())
     }
     gameSettings.graphicsQuality?.let {
-        val quality = com.pafoid.skate.editor.settings.GraphicsQuality.valueOf(it)
-        com.pafoid.skate.engine.render.shadow.ShadowSettings.quality = quality.shadowQualityLevel
+        val quality = GraphicsQuality.valueOf(it)
+        ShadowSettings.quality = quality.shadowQualityLevel
         applyPostProcessQuality(it)
     }
 }
 
-private val com.pafoid.skate.editor.settings.GraphicsQuality.shadowQualityLevel: com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
-    get() = com.pafoid.skate.engine.render.shadow.ShadowQualityLevel.fromName(name)
+private val GraphicsQuality.shadowQualityLevel: ShadowQualityLevel
+    get() = ShadowQualityLevel.fromName(name)

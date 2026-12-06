@@ -18,12 +18,13 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
 import kotlin.math.max
+import com.pafoid.skate.engine.core.StringManager
 
 object MImGui {
     /** Confirmation message wrap width, in font heights (keeps the dialog readable at any DPI). */
 
     /** Editor strings for the few helpers that show their own text; set by [ImGuiLayer] at startup. */
-    var strings: com.pafoid.skate.engine.core.StringManager? = null
+    var strings: StringManager? = null
 
     private fun tr(key: String, fallback: String): String = strings?.getString(key) ?: fallback
 

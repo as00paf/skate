@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.getComponent
  * Server-authoritative replication. Drive it from a single thread, once per fixed step: [poll], then
  * [processInputs] (the game steps each client's objects with that input), then [tick].
  * Snapshots are sent every `snapshotIntervalTicks`, delta compressed against the last snapshot each client acked,
- * and tell each client the last input sequence applied for it (client-side prediction, NET-03).
+ * and tell each client the last input sequence applied for it (client-side prediction).
  */
 class ReplicationServer(
     private val transport: Transport,
@@ -47,7 +47,7 @@ class ReplicationServer(
     fun poll(nowMs: Long) = transport.poll(this, nowMs)
 
     /** Starts replicating [go]; returns its network id. [prefabId] tells clients what to instantiate. */
-    fun spawn(go: GameObject, prefabId: String, ownerClientId: Int = NetworkIdentity.SERVER_OWNER): Int {
+    fun spawn(go: GameObject, prefabId: String, ownerClientId: Int = SERVER_OWNER): Int {
         val id = nextNetId++
         val ident = go.getComponent<NetworkIdentity>() ?: NetworkIdentity().also { go.addComponent(it) }
         ident.netId = id
@@ -197,9 +197,7 @@ class ReplicationServer(
     private fun reject(slot: Slot, reason: String) {
         slot.connection.send(Channel.RELIABLE_ORDERED, NetWriter(32).also { it.writeByte(MessageType.REJECT); it.writeString(reason) }.toByteArray())
     }
-
-    private companion object {
-        const val PART_BUDGET = 800
-        const val HISTORY = 32
-    }
 }
+
+private const val PART_BUDGET = 800
+private const val HISTORY = 32

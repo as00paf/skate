@@ -60,10 +60,10 @@ internal class VkRhiPipeline(override val desc: PipelineDesc) : RhiPipeline {
 }
 
 /**
- * Recorded command list (REN-13, VK-01). Passes record into the current frame's command buffer ([VkFrameLoop]),
+ * Recorded command list. Passes record into the current frame's command buffer ([VkFrameLoop]),
  * submitted once per frame; a null target is the swapchain's back buffer. GL-style immediate state (textures per
  * unit, uniform buffers per slot, named parameters) is resolved into one descriptor set per draw by the frame
- * resources (VK-02, [VkFrameResources.bindDraw]).
+ * resources ([VkFrameResources.bindDraw]).
  */
 internal class VkCommandList(
     private val core: VkCore,
@@ -73,7 +73,7 @@ internal class VkCommandList(
     private lateinit var frames: VkFrameLoop
     private var cmd: VkCommandBuffer? = null
 
-    /** Per-frame-in-flight uniform/vertex rings and descriptor pools (VK-02). */
+    /** Per-frame-in-flight uniform/vertex rings and descriptor pools. */
     private val frameResources get() = device.resources.frames
 
     fun attach(frames: VkFrameLoop) {
@@ -162,7 +162,7 @@ internal class VkCommandList(
             return
         }
         vkCmdEndRenderPass(cmd!!)
-        if (passBackbuffer) frames.backbufferLayout = VkSwapchain.PRESENT_LAYOUT
+        if (passBackbuffer) frames.backbufferLayout = PRESENT_LAYOUT
     }
 
     override fun setPipeline(pipeline: RhiPipeline) {
@@ -292,13 +292,13 @@ internal class VkCommandList(
         from.transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, from.sampledLayout, 0, 1)
         if (to != null) to.transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, to.sampledLayout, 0, 1)
         else {
-            frames.swapchain!!.transition(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VkSwapchain.PRESENT_LAYOUT)
-            frames.backbufferLayout = VkSwapchain.PRESENT_LAYOUT
+            frames.swapchain!!.transition(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, PRESENT_LAYOUT)
+            frames.backbufferLayout = PRESENT_LAYOUT
         }
     }
 
     /**
-     * Depth half of [blit] (VK-08, the water pass's scene copy): vkCmdCopyImage, which needs only transfer support of
+     * Depth half of [blit] (the water pass's scene copy): vkCmdCopyImage, which needs only transfer support of
      * the depth format (blitting depth is optional in Vulkan). Equal formats and sizes; rows copy as stored.
      */
     private fun copyDepth(src: VkRhiRenderTarget, dst: VkRhiRenderTarget, srcRect: IntRect?, dstRect: IntRect?) {
@@ -327,7 +327,7 @@ internal class VkCommandList(
     override fun endTimer(timer: RhiTimer) {}
 
     fun destroy() {
-        // Command buffers belong to the frame loop; rings and pools to the resource factory (VK-02)
+        // Command buffers belong to the frame loop; rings and pools to the resource factory
     }
 }
 
@@ -335,7 +335,7 @@ internal class VkCommandList(
 internal object VkPipelineBuilder {
     /**
      * A render pass over a swapchain image: cleared (from undefined) or loaded from [initialLayout], ending ready to
-     * present ([VkSwapchain.PRESENT_LAYOUT]). Colour only: the back buffer has no depth.
+     * present ([PRESENT_LAYOUT]). Colour only: the back buffer has no depth.
      */
     fun backbufferPass(core: VkCore, format: Int, clear: Boolean, initialLayout: Int): Long = stackPush().use { s ->
         val attachments = VkAttachmentDescription.calloc(1, s)
@@ -343,7 +343,7 @@ internal object VkPipelineBuilder {
             .loadOp(if (clear) VK_ATTACHMENT_LOAD_OP_CLEAR else VK_ATTACHMENT_LOAD_OP_LOAD).storeOp(VK_ATTACHMENT_STORE_OP_STORE)
             .stencilLoadOp(VK_ATTACHMENT_LOAD_OP_DONT_CARE).stencilStoreOp(VK_ATTACHMENT_STORE_OP_DONT_CARE)
             .initialLayout(if (clear) VK_IMAGE_LAYOUT_UNDEFINED else initialLayout)
-            .finalLayout(VkSwapchain.PRESENT_LAYOUT)
+            .finalLayout(PRESENT_LAYOUT)
         val colorRefs = VkAttachmentReference.calloc(1, s)
         colorRefs[0].attachment(0).layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
         val subpass = VkSubpassDescription.calloc(1, s)

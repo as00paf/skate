@@ -261,21 +261,19 @@ class TerrainBrushTool(
         debugRenderer.addLine3D(Vector3f(p).add(0f, 0f, -s), Vector3f(p).add(0f, 0f, s), HANDLE)
         debugRenderer.addLine3D(p, Vector3f(p).add(0f, s * 2f, 0f), HANDLE)
     }
+}
 
-    companion object {
-        const val SEGMENTS = 48
-        const val LIFT = 0.05f
-        const val HANDLE_SIZE = 0.4f
-        private val STAMP = Vector3f(0.6f, 0.6f, 0.6f)
-        private val SELECTED = Vector3f(1f, 0.6f, 0.1f)
-        private val HANDLE = Vector3f(1f, 1f, 0.2f)
+private const val SEGMENTS = 48
+private const val LIFT = 0.05f
+private const val HANDLE_SIZE = 0.4f
+private val STAMP = Vector3f(0.6f, 0.6f, 0.6f)
+private val SELECTED = Vector3f(1f, 0.6f, 0.1f)
+private val HANDLE = Vector3f(1f, 1f, 0.2f)
 
-        fun brushColor(tool: TerrainTool): Vector3f = when (tool) {
-            TerrainTool.RAISE -> Vector3f(0.3f, 1f, 0.3f)
-            TerrainTool.LOWER -> Vector3f(1f, 0.35f, 0.3f)
-            TerrainTool.SMOOTH -> Vector3f(0.35f, 0.6f, 1f)
-            TerrainTool.FLATTEN -> Vector3f(1f, 0.9f, 0.3f)
-            else -> Vector3f(1f, 0.4f, 1f)
-        }
-    }
+private fun brushColor(tool: TerrainTool): Vector3f = when (tool) {
+    TerrainTool.RAISE -> Vector3f(0.3f, 1f, 0.3f)
+    TerrainTool.LOWER -> Vector3f(1f, 0.35f, 0.3f)
+    TerrainTool.SMOOTH -> Vector3f(0.35f, 0.6f, 1f)
+    TerrainTool.FLATTEN -> Vector3f(1f, 0.9f, 0.3f)
+    else -> Vector3f(1f, 0.4f, 1f)
 }

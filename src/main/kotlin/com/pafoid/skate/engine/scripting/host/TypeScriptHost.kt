@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
-import com.pafoid.skate.engine.scripting.completion.LanguageProfile
+import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.utils.Hashing
 import org.graalvm.polyglot.Context
 import org.graalvm.polyglot.Engine
+import org.graalvm.polyglot.EnvironmentAccess
 import org.graalvm.polyglot.HostAccess
 import org.graalvm.polyglot.PolyglotException
 import org.graalvm.polyglot.Source
@@ -30,6 +31,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -63,7 +65,7 @@ class TypeScriptHost : ScriptHost {
     var compilations = 0
         private set
 
-    override val completionProvider: CompletionProvider by lazy { ApiCompletionProvider(LanguageProfile.TYPESCRIPT) }
+    override val completionProvider: CompletionProvider by lazy { ApiCompletionProvider(LanguageProfiles.TYPESCRIPT) }
 
     override fun load(source: ScriptSource): ScriptLoadResult = compile(source, useCache = true)
 
@@ -102,7 +104,7 @@ class TypeScriptHost : ScriptHost {
         .allowIO(IOAccess.NONE)
         .allowCreateThread(false)
         .allowNativeAccess(false)
-        .allowEnvironmentAccess(org.graalvm.polyglot.EnvironmentAccess.NONE)
+        .allowEnvironmentAccess(EnvironmentAccess.NONE)
         .build()
         .also { it.eval(preludeSource) }
 
@@ -155,38 +157,36 @@ class TypeScriptHost : ScriptHost {
             throw ScriptExecutionException(e.message ?: "Script error", path, jsLine?.let { lines?.originalLine(it) ?: it })
         }
     }
-
-    private companion object {
-        val HANDLER_NAMES = listOf("onCreate", "onUpdate", "onFixedUpdate", "onDestroy")
-
-        /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */
-        fun buildHostAccess(): HostAccess {
-            val builder = HostAccess.newBuilder()
-                .allowMapAccess(true)
-                .allowListAccess(true)
-                .allowIterableAccess(true)
-                .allowArrayAccess(true)
-                .allowAllImplementations(true)
-                .allowAccessInheritance(true)
-            listOf(
-                ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class,
-                ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
-                ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
-            ).forEach { type ->
-                type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
-            }
-            Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
-            builder.allowAccess(Map::class.java.getMethod("get", Any::class.java))
-            builder.allowAccess(Map::class.java.getMethod("put", Any::class.java, Any::class.java))
-            return builder.build()
-        }
-    }
 }
 
-/** Script failure carrying the script file and line so [com.pafoid.skate.engine.scripting.runtime.ScriptRuntime] can report it. */
+private val HANDLER_NAMES = listOf("onCreate", "onUpdate", "onFixedUpdate", "onDestroy")
+
+/** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */
+private fun buildHostAccess(): HostAccess {
+    val builder = HostAccess.newBuilder()
+        .allowMapAccess(true)
+        .allowListAccess(true)
+        .allowIterableAccess(true)
+        .allowArrayAccess(true)
+        .allowAllImplementations(true)
+        .allowAccessInheritance(true)
+    listOf(
+        ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class,
+        ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
+        ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
+    ).forEach { type ->
+        type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
+    }
+    Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
+    builder.allowAccess(Map::class.java.getMethod("get", Any::class.java))
+    builder.allowAccess(Map::class.java.getMethod("put", Any::class.java, Any::class.java))
+    return builder.build()
+}
+
+/** Script failure carrying the script file and line so the script runtime can report it. */
 class ScriptExecutionException(message: String, val file: String, val line: Int?) : RuntimeException(message) {
     init {
-        stackTrace = arrayOf(StackTraceElement("script", "run", java.io.File(file).name, line ?: -1))
+        stackTrace = arrayOf(StackTraceElement("script", "run", File(file).name, line ?: -1))
     }
 }
 
@@ -253,11 +253,9 @@ class TypeScriptTranspiler(engine: Engine, hostAccess: HostAccess) : AutoCloseab
 
     @Synchronized
     override fun close() = context.close(true)
-
-    private companion object {
-        const val TS_RESOURCE = "/META-INF/resources/webjars/typescript/5.6.3/lib/typescript.js"
-    }
 }
+
+private const val TS_RESOURCE = "/META-INF/resources/webjars/typescript/5.6.3/lib/typescript.js"
 
 /** Maps generated (1-based) lines back to the original TypeScript lines using a v3 source map. */
 class SourceMapLines private constructor(private val firstSourceLine: Map<Int, Int>) {

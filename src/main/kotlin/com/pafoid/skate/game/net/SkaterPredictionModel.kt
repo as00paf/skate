@@ -8,9 +8,14 @@ import com.pafoid.skate.game.player.SkateControllerConfig
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
+const val SKATER_PREDICTION_MODEL_ID = "skate"
+private const val STEER_GAIN = 2.0
+private const val OLLIE_HOLD_TICKS = 3
+
 /**
- * The skater as a [PredictionModel] (registered as [ID]). Its demo input is a player who keeps pushing to
- * [cruiseSpeed], carves a circle of [radius] meters around the origin and ollies every [ollieEveryTicks] ticks.
+ * The skater as a [PredictionModel] (registered as [SKATER_PREDICTION_MODEL_ID]). Its demo input is a player who
+ * keeps pushing to [cruiseSpeed], carves a circle of [radius] meters around the origin and ollies every
+ * [ollieEveryTicks] ticks.
  */
 class SkaterPredictionModel(
     config: SkateControllerConfig = SkateControllerConfig(),
@@ -39,11 +44,5 @@ class SkaterPredictionModel(
             push = speed < cruiseSpeed,
             ollie = ollieEveryTicks > 0 && tick % ollieEveryTicks < OLLIE_HOLD_TICKS,
         ).encode()
-    }
-
-    companion object {
-        const val ID = "skate"
-        private const val STEER_GAIN = 2.0
-        private const val OLLIE_HOLD_TICKS = 3
     }
 }

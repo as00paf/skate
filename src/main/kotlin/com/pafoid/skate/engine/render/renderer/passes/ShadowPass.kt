@@ -176,10 +176,8 @@ class ShadowPass(
         }
         return true
     }
-
-    companion object {
-        /** Extra depth towards the sun so casters outside the view slice still land in the cascade. */
-        const val CASTER_EXTENSION = 50f
-        private const val MIN_NEAR = 0.05f
-    }
 }
+
+/** Extra depth towards the sun so casters outside the view slice still land in the cascade. */
+private const val CASTER_EXTENSION = 50f
+private const val MIN_NEAR = 0.05f

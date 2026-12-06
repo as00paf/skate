@@ -3,8 +3,10 @@ package com.pafoid.skate.editor.search.providers
 import com.pafoid.skate.game.prefabs.PrefabType
 import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
 import com.pafoid.skate.editor.events.ViewportAction.CreateLight
+import com.pafoid.skate.editor.events.ViewportAction.CreatePrimitive
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.events.ViewportAction.RenameGameObject
@@ -19,6 +21,8 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.render.data.LightType
+import org.joml.Vector3f
+import javax.swing.JOptionPane
 
 class ActionSearchProvider(
     val engine: Engine
@@ -126,15 +130,15 @@ class ActionSearchProvider(
             descriptionKey = "search.action.create_scene.desc",
             icon = Icons.PLUS,
             execute = { createScene() }
-        )/*,
+        ),
         EditorAction(
             actionId = "create_primitive",
             displayNameKey = "search.action.create_primitive",
-            keywords = listOf("create", "primitive", "cube", "sphere", "box", "cylinder", "plane", "3d", "object"),
+            keywords = listOf("create", "primitive", "cube", "box", "3d", "object"),
             descriptionKey = "search.action.create_primitive.desc",
             icon = Icons.CUBE,
             execute = { createPrimitive() }
-        )*/,
+        ),
         EditorAction(
             actionId = "create_light",
             displayNameKey = "search.action.create_light",
@@ -332,8 +336,8 @@ class ActionSearchProvider(
         logger.logEditor("Create scene requested")
     }
 
-    private fun createPrimitive() {// TODO: fix
-        //eventSystem.publish(CreatePrimitive("Cube", Vector3f(0.5f, 0.5f, 0.5f)))
+    private fun createPrimitive() {
+        eventSystem.publish(CreatePrimitive("Cube", PrimitiveType.CUBE, Vector3f(0.5f, 0.5f, 0.5f)))
         logger.logEditor("Create primitive executed")
     }
 
@@ -350,7 +354,7 @@ class ActionSearchProvider(
     private fun renameGameObject() {
         val scene = sceneManager.currentScene ?: return
         val selected = scene.selectedGameObject ?: return
-        val newName = javax.swing.JOptionPane.showInputDialog(
+        val newName = JOptionPane.showInputDialog(
             null,
             "Enter new name:",
             selected.name

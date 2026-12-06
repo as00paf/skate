@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.PackEstimate
 import com.pafoid.skate.engine.utils.ProjectExporter
 import java.io.File
+import com.pafoid.skate.engine.core.LoggerService
 
 /**
  * The export dialog's Summary (EDT-91, AST-15 §3): asset count, estimated size, the icon and splash that will ship
@@ -16,7 +17,7 @@ class ExportSummary(
     private val runAsync: (() -> Unit) -> Unit,
     private val runOnMain: (() -> Unit) -> Unit,
     private val compute: (Project, ExportOptions) -> Pair<ExportArt, PackEstimate> = { p, o ->
-        val exporter = ProjectExporter(com.pafoid.skate.engine.core.LoggerService())
+        val exporter = ProjectExporter(LoggerService())
         exporter.art(p) to exporter.estimate(p, o)
     },
 ) {

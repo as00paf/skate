@@ -159,12 +159,10 @@ abstract class DatagramTransport(
         pendingRemote = null
         closeSocket()
     }
-
-    private companion object {
-        const val CONNECT = 0
-        const val ACCEPT = 1
-        const val REJECT = 2
-        const val DATA = 3
-        const val DISCONNECT = 4
-    }
 }
+
+private const val CONNECT = 0
+private const val ACCEPT = 1
+private const val REJECT = 2
+private const val DATA = 3
+private const val DISCONNECT = 4

@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
@@ -37,7 +37,7 @@ class TerrainGpuTest {
         val scene = sceneManager.currentScene!!
         // The showcase island (REN-28 §11): beach, grass with rocks, rocky peak, a flattened pad
         scene.addChild(GameObject("Island").addComponent(Transform().apply { translation.set(0f, -0.5f, -60f) })
-            .addComponent(TerrainComponent.showcaseIsland()))
+            .addComponent(showcaseIslandTerrain()))
         for (feature in listOf(ShaderFeature.PICKING, ShaderFeature.DEPTH_ONLY)) {
             assertNotNull(assetsManager.getShaderVariant(EngineDefaults.Shaders.TERRAIN, setOf(feature)).rhi, feature.name)
         }

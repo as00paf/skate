@@ -15,9 +15,7 @@ class SteamLogFilter(username: String?) {
         if (userPattern != null) out = userPattern.replace(out, Regex.escapeReplacement(userMask))
         return out
     }
-
-    companion object {
-        const val REDACTED = "[redacted]"
-        private val TOKEN = Regex("[A-Za-z0-9+/=_-]{32,}")
-    }
 }
+
+const val REDACTED = "[redacted]"
+private val TOKEN = Regex("[A-Za-z0-9+/=_-]{32,}")

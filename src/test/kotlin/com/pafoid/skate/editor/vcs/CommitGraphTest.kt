@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.vcs
 import com.pafoid.skate.editor.vcs.CommitGraph.Row
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.editor.imgui.data.Theme
 
 class CommitGraphTest {
     private fun c(id: String, vararg parents: String, msg: String = id, author: String = "T") =
@@ -68,7 +69,7 @@ class CommitGraphTest {
 
     @Test
     fun GraphStyle_UsesThemeColours() {
-        val theme = com.pafoid.skate.editor.imgui.data.Theme()
+        val theme = Theme()
         val palette = GraphStyle.palette(theme)
         assertEquals(theme.accent, GraphStyle.laneColor(0, theme))
         assertEquals(palette[1], GraphStyle.laneColor(palette.size + 1, theme), "lanes cycle through the palette")

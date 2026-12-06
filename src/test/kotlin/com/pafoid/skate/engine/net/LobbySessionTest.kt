@@ -55,8 +55,8 @@ class LobbySessionTest {
         hostPlatform.update()
         val host = ready(hostSession)
         val lobbyId = assertNotNull(host.lobby).id
-        assertEquals("100", hub.lobbyData[lobbyId]!![LobbySession.KEY_HOST])
-        assertEquals(NetConfig().protocolVersion.toString(), hub.lobbyData[lobbyId]!![LobbySession.KEY_PROTOCOL])
+        assertEquals("100", hub.lobbyData[lobbyId]!![LOBBY_KEY_HOST])
+        assertEquals(NetConfig().protocolVersion.toString(), hub.lobbyData[lobbyId]!![LOBBY_KEY_PROTOCOL])
         assertIs<PeerTransport>(host.transport)
 
         clientSession.join(lobbyId)

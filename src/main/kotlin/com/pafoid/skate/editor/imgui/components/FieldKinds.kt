@@ -11,6 +11,7 @@ import java.lang.reflect.Modifier
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 import java.lang.reflect.WildcardType
+import com.pafoid.skate.editor.commands.objects.ComponentValues
 
 /**
  * How the generic inspector draws a saved field (EDT-107). Free of ImGui so a guard test can ask, for every component,
@@ -67,7 +68,7 @@ sealed interface FieldKind {
         fun isHidden(owner: Class<*>, field: Field): Boolean = "${owner.simpleName}.${field.name}" in NOT_EDITABLE
 
         /** Fields of a component class that carry saved values, as the scene file saves them (base [Component] state excluded). */
-        fun savedFields(type: Class<*>): List<Field> = com.pafoid.skate.editor.commands.objects.ComponentValues.fields(type)
+        fun savedFields(type: Class<*>): List<Field> = ComponentValues.fields(type)
             .filter { it.declaringClass != Component::class.java }
 
         fun of(type: Type): FieldKind {
@@ -109,7 +110,7 @@ sealed interface FieldKind {
         }
 
         /** Saved fields of the class a [Nested] value is drawn from. */
-        fun nestedFields(type: Class<*>): List<Field> = com.pafoid.skate.editor.commands.objects.ComponentValues.fields(type)
+        fun nestedFields(type: Class<*>): List<Field> = ComponentValues.fields(type)
     }
 }
 

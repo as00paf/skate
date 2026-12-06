@@ -7,11 +7,12 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ui.GameSettings
+import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /** What an export produces. */
 enum class ExportTarget {
@@ -287,7 +288,7 @@ class ProjectExporter(
         val additions = buildList {
             add(JarAddition.storedFile(EmbeddedPack.BIN, bin))
             add(JarAddition.deflated(EmbeddedPack.MANIFEST, File(packDir, AssetsPacker.MANIFEST_FILE).readBytes()))
-            File(packDir, GameSettings.FILE_NAME).takeIf { it.isFile }?.let { add(JarAddition.deflated(EmbeddedPack.SETTINGS, it.readBytes())) }
+            File(packDir, GAME_SETTINGS_FILE_NAME).takeIf { it.isFile }?.let { add(JarAddition.deflated(EmbeddedPack.SETTINGS, it.readBytes())) }
             File(packDir, CREDITS_FILE).takeIf { it.isFile }?.let { add(JarAddition.deflated(EmbeddedPack.CREDITS, it.readBytes())) }
             add(JarAddition.deflated(EmbeddedPack.INDEX) { offsets ->
                 EmbeddedPack.encode(EmbeddedPack.Index(binOffset = offsets.getValue(EmbeddedPack.BIN), binLength = bin.length(), debug = debug))
@@ -321,7 +322,7 @@ class ProjectExporter(
      * cannot pick up a stale `game.settings.json` or `game.bin`. A Debug build keeps its `atlas_report.txt`.
      */
     private fun removeLoosePack(outputDir: File, packDir: File, debug: Boolean) {
-        listOf(AssetsPacker.BIN_FILE, AssetsPacker.MANIFEST_FILE, GameSettings.FILE_NAME, CREDITS_FILE, AssetsPacker.REPORT_FILE)
+        listOf(AssetsPacker.BIN_FILE, AssetsPacker.MANIFEST_FILE, GAME_SETTINGS_FILE_NAME, CREDITS_FILE, AssetsPacker.REPORT_FILE)
             .forEach { JPackageLauncher.forceDelete(File(outputDir, it)) }
         if (debug) File(packDir, AssetsPacker.REPORT_FILE).takeIf { it.isFile }?.copyTo(File(outputDir, AssetsPacker.REPORT_FILE), overwrite = true)
     }
@@ -348,8 +349,8 @@ class ProjectExporter(
      * defaults, so the exported game starts as editor Play does (GUI-20).
      */
     private fun writeGameSettings(project: Project, outputDir: File) {
-        val editor = GameSettingsStore(GameSettings.fileIn(project.getProjectDirectory()), logger).settings
-        GameSettingsStore(GameSettings.fileIn(outputDir), logger).update {
+        val editor = GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), logger).settings
+        GameSettingsStore(gameSettingsFileIn(outputDir), logger).update {
             it.copy(
                 graphicsBackend = project.graphicsBackend,
                 graphicsQuality = project.graphicsQuality.name,

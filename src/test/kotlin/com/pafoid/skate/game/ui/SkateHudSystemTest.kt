@@ -86,8 +86,8 @@ class SkateHudSystemTest {
     fun aFlipInTheAir_IsNamed_ThenShownAfterLanding_WithNoScore() {
         kickflip()
         frame(grounded = false)
-        assertEquals(SkateHudSystem.LINE_KEY, text(SkateHudSystem.TRICK_TEXT).key)
-        assertEquals(listOf("[trick.kickflip]"), text(SkateHudSystem.TRICK_TEXT).args)
+        assertEquals(HUD_LINE_KEY, text(GameUi.TRICK_NAME).key)
+        assertEquals(listOf("[trick.kickflip]"), text(GameUi.TRICK_NAME).args)
 
         repeat(36) { frame(grounded = false) }
         frame()
@@ -97,14 +97,14 @@ class SkateHudSystemTest {
         assertTrue(scene.findFirstByName("ScoreText") == null)
         // The landed trick stays up briefly, then the text hides.
         repeat(40) { frame() }
-        assertEquals("", text(SkateHudSystem.TRICK_TEXT).key)
+        assertEquals("", text(GameUi.TRICK_NAME).key)
     }
 
     @Test
     fun aLandedCombo_ShowsTheChainAndCount_ThenHides() {
         landKickflip()
-        val combo = text(SkateHudSystem.COMBO_TEXT)
-        assertEquals(SkateHudSystem.COMBO_KEY, combo.key)
+        val combo = text(GameUi.COMBO_NAME)
+        assertEquals(HUD_COMBO_KEY, combo.key)
         assertEquals(listOf("[trick.kickflip]", "1"), combo.args)
 
         // The link window passes: the combo lands and stays up for showSec, in white.
@@ -120,7 +120,7 @@ class SkateHudSystemTest {
         landKickflip()
         frame(FakeActions(down = setOf(SkateActions.MANUAL)))
 
-        assertEquals(listOf("[trick.kickflip] + [trick.manual]", "2"), text(SkateHudSystem.COMBO_TEXT).args)
+        assertEquals(listOf("[trick.kickflip] + [trick.manual]", "2"), text(GameUi.COMBO_NAME).args)
         assertEquals(2, rider.combo.moves.size)
     }
 
@@ -134,8 +134,8 @@ class SkateHudSystemTest {
         }
         assertEquals("BAIL", rider.state)
 
-        val combo = text(SkateHudSystem.COMBO_TEXT)
-        assertEquals(SkateHudSystem.BAIL_KEY, combo.key)
+        val combo = text(GameUi.COMBO_NAME)
+        assertEquals(HUD_BAIL_KEY, combo.key)
         assertTrue(combo.color.y < 0.5f, "red")
     }
 
@@ -152,14 +152,14 @@ class SkateHudSystemTest {
     @Test
     fun hints_FollowTheSchemeAndSituation_AndTheOptionHidesThem() {
         frame()
-        assertEquals("hint.thps.ride.keyboard", text(SkateHudSystem.HINT_TEXT).key)
+        assertEquals("hint.thps.ride.keyboard", text(GameUi.HINT_NAME).key)
         kickflip()
         frame(grounded = false)
-        assertEquals("hint.thps.air.keyboard", text(SkateHudSystem.HINT_TEXT).key)
+        assertEquals("hint.thps.air.keyboard", text(GameUi.HINT_NAME).key)
 
         ControlHints.option().apply(ControlHints.OFF)
         frame(grounded = false)
-        assertEquals("", text(SkateHudSystem.HINT_TEXT).key)
+        assertEquals("", text(GameUi.HINT_NAME).key)
     }
 
     @Test
@@ -178,7 +178,7 @@ class SkateHudSystemTest {
 
     @Test
     fun theBalanceMeter_ShowsOnlyDuringAManual() {
-        val meter = scene.findFirstByName(SkateHudSystem.BALANCE_METER)!!.getComponent<UIElementComponent>()!!
+        val meter = scene.findFirstByName(GameUi.BALANCE_NAME)!!.getComponent<UIElementComponent>()!!
         frame()
         assertFalse(meter.visible)
         frame(FakeActions(down = setOf(SkateActions.MANUAL)))
@@ -209,7 +209,7 @@ class SkateHudSystemTest {
         step(FakeActions(pressed = setOf(SkateActions.FLIP)), Vector2f(-1f, 0f))
         step(grounded = false)
 
-        assertEquals(listOf(TrickType.KICKFLIP.nameKey), nested.findFirstByName(SkateHudSystem.TRICK_TEXT)!!.getComponent<UITextComponent>()!!.args)
+        assertEquals(listOf(TrickType.KICKFLIP.nameKey), nested.findFirstByName(GameUi.TRICK_NAME)!!.getComponent<UITextComponent>()!!.args)
     }
 
     @Test
@@ -220,7 +220,7 @@ class SkateHudSystemTest {
         frame()
         val texts = mutableListOf<UITextComponent>()
         fun walk(go: GameObject) {
-            go.children.forEach { c -> if (c.name == SkateHudSystem.HINT_TEXT) c.getComponent<UITextComponent>()?.let(texts::add); walk(c) }
+            go.children.forEach { c -> if (c.name == GameUi.HINT_NAME) c.getComponent<UITextComponent>()?.let(texts::add); walk(c) }
         }
         walk(scene)
         assertEquals(2, texts.size)

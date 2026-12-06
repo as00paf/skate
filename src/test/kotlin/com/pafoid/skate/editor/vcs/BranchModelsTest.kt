@@ -9,6 +9,10 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.editor.imgui.data.Theme
+import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
+import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
+import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 
 class BranchModelsTest {
     private val root = File("p")
@@ -178,7 +182,7 @@ class BranchModelsTest {
         assertEquals(DiffStyle.Style("- ", DiffStyle.Role.REMOVED), DiffStyle.of(DiffLine.Kind.REMOVED))
         assertEquals(DiffStyle.Style("", DiffStyle.Role.HUNK), DiffStyle.of(DiffLine.Kind.HUNK))
         assertEquals(DiffStyle.Style("  ", DiffStyle.Role.PLAIN), DiffStyle.of(DiffLine.Kind.CONTEXT))
-        val theme = com.pafoid.skate.editor.imgui.data.Theme()
+        val theme = Theme()
         assertNull(DiffStyle.color(DiffStyle.Role.PLAIN, theme))
         assertEquals(theme.success, DiffStyle.color(DiffStyle.Role.ADDED, theme))
         assertEquals(theme.danger, DiffStyle.color(DiffStyle.Role.REMOVED, theme))
@@ -191,8 +195,8 @@ class BranchModelsTest {
 
     @Test
     fun WindowNames_MatchTheDialogs() {
-        assertEquals(VcsWindows.COMMIT, com.pafoid.skate.editor.ui.windows.vcs.CommitDialog.NAME)
-        assertEquals(VcsWindows.CONFLICTS, com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog.NAME)
-        assertEquals(VcsWindows.LOG, com.pafoid.skate.editor.ui.windows.VersionControlWindow.NAME)
+        assertEquals(VcsWindows.COMMIT, CommitDialog.NAME)
+        assertEquals(VcsWindows.CONFLICTS, ConflictsDialog.NAME)
+        assertEquals(VcsWindows.LOG, VersionControlWindow.NAME)
     }
 }

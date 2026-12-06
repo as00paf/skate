@@ -27,10 +27,12 @@ import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.vulkan.VK10.*
 import org.lwjgl.vulkan.VkBufferImageCopy
+import org.lwjgl.vulkan.VkCommandBuffer
+import org.lwjgl.vulkan.VkImageMemoryBarrier
 import java.nio.ByteBuffer
 
 /**
- * Vulkan backend of the RHI (REN-13 spike, VK-01; docs/design/REN-13.md). Opt-in only ([RhiBackend]): the editor
+ * Vulkan backend of the RHI (docs/design/REN-13.md). Opt-in only ([RhiBackend]): the editor
  * always uses OpenGL. Implements buffers, textures with mips, render targets, the engine's shaders rewritten for
  * Vulkan ([GlslToVulkan]), pipelines, draws, blits and readback.
  *
@@ -58,7 +60,7 @@ class VulkanDevice private constructor(
         blockCompression = core.textureCompressionBC,
     )
 
-    /** Memory, uploads, samplers, descriptor layouts and per-frame transient resources (VK-02). */
+    /** Memory, uploads, samplers, descriptor layouts and per-frame transient resources. */
     internal val resources = VkResourceFactory(core, framesInFlight)
 
     private val commands = VkCommandList(core, this, framesInFlight)
@@ -90,7 +92,7 @@ class VulkanDevice private constructor(
     /** Whether the Khronos validation layer is active on this device. */
     val validation: Boolean get() = core.validation
 
-    /** The GPU is done with frame slot [slot]: its uniform/vertex rings and descriptor pools are reused (VK-02). */
+    /** The GPU is done with frame slot [slot]: its uniform/vertex rings and descriptor pools are reused. */
     private fun onFrameSlotReady(slot: Int) {
         resources.frames.beginFrame(slot)
     }
@@ -170,7 +172,7 @@ class VulkanDevice private constructor(
             restLayout = tex.sampledLayout
         } else {
             val sc = checkNotNull(frames.swapchain) { "An offscreen Vulkan device has no back buffer to read" }
-            check(frames.backbuffer >= 0 && frames.backbufferLayout == VkSwapchain.PRESENT_LAYOUT) {
+            check(frames.backbuffer >= 0 && frames.backbufferLayout == PRESENT_LAYOUT) {
                 "Read the back buffer after drawing to it and before endFrame"
             }
             check(sc.readable) { "This surface's swapchain images cannot be read back" }
@@ -178,7 +180,7 @@ class VulkanDevice private constructor(
             aspect = VK_IMAGE_ASPECT_COLOR_BIT
             texel = 4
             height = sc.height
-            restLayout = VkSwapchain.PRESENT_LAYOUT
+            restLayout = PRESENT_LAYOUT
             swapRedBlue = sc.format == VK_FORMAT_B8G8R8A8_UNORM || sc.format == VK_FORMAT_B8G8R8A8_SRGB
         }
         val rowBytes = rect.width * texel
@@ -210,8 +212,8 @@ class VulkanDevice private constructor(
         }
     }
 
-    private fun imageBarrier(cmd: org.lwjgl.vulkan.VkCommandBuffer, image: Long, aspect: Int, from: Int, to: Int) = stackPush().use { s ->
-        val barrier = org.lwjgl.vulkan.VkImageMemoryBarrier.calloc(1, s)
+    private fun imageBarrier(cmd: VkCommandBuffer, image: Long, aspect: Int, from: Int, to: Int) = stackPush().use { s ->
+        val barrier = VkImageMemoryBarrier.calloc(1, s)
         barrier[0].`sType$Default`().oldLayout(from).newLayout(to)
             .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).image(image)
             .subresourceRange { it.aspectMask(aspect).baseMipLevel(0).levelCount(1).baseArrayLayer(0).layerCount(1) }
@@ -247,7 +249,7 @@ class VulkanDevice private constructor(
         fun create(
             window: Long = NULL,
             vsync: Boolean = true,
-            framesInFlight: Int = FrameRing.DEFAULT_FRAMES_IN_FLIGHT,
+            framesInFlight: Int = DEFAULT_FRAMES_IN_FLIGHT,
             validation: Boolean = VkCore.validationRequested(),
         ): VulkanDevice {
             val core = VkCore.create(window, validation)
@@ -269,8 +271,7 @@ class VulkanDevice private constructor(
 
 /**
  * Which RHI backend a run asked for: `-Dskate.rhi=vulkan` or `SKATE_RHI=vulkan` selects Vulkan, anything else (the
- * default) OpenGL. Only the Vulkan tests honour it so far; the editor and game windows use OpenGL (GPL-19 wires the
- * exported game's choice).
+ * default) OpenGL. Only the Vulkan tests honour it so far; the editor and game windows use OpenGL.
  */
 object RhiBackend {
     const val OPENGL = "opengl"

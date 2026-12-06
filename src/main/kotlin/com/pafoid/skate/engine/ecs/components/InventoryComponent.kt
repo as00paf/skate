@@ -11,7 +11,7 @@ import kotlinx.serialization.Transient
  */
 @Serializable
 class InventoryComponent(
-    var capacity: Int = DEFAULT_CAPACITY,
+    var capacity: Int = DEFAULT_INVENTORY_CAPACITY,
     val slots: MutableList<ItemStack?> = MutableList(capacity) { null },
 ) : Component() {
 
@@ -25,8 +25,6 @@ class InventoryComponent(
             while (slots.size > capacity && slots.last() == null) slots.removeAt(slots.size - 1)
             return view ?: Inventory(slots).also { view = it }
         }
-
-    companion object {
-        const val DEFAULT_CAPACITY = 16
-    }
 }
+
+const val DEFAULT_INVENTORY_CAPACITY = 16

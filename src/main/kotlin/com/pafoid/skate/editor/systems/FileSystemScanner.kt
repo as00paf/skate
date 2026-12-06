@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.editor.gizmos.EditorCameraMemory
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import java.io.File
@@ -12,7 +13,7 @@ class FileSystemScanner(
     private val serializer: Serializer
 ) {
     private val favoritesFile: File?
-        get() = projectManager.getProjectDirectory()?.let { File(it, ".favorites.json") }// TODO: move
+        get() = projectManager.getProjectDirectory()?.let { favoritesFile(it) }
 
     private var _favorites: MutableSet<String> = mutableSetOf()
     val favorites: Set<String> get() = _favorites
@@ -29,7 +30,7 @@ class FileSystemScanner(
             ?: return emptyList()
 
         val children = projectDir.listFiles()
-            ?.filter { it.name !in SKIP_NAMES }
+            ?.filter { it.name !in PROJECT_SCAN_SKIP_NAMES }
             ?.sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
             ?.map { buildTree(it) }
             ?: emptyList()
@@ -50,7 +51,7 @@ class FileSystemScanner(
 
         val children = if (file.isDirectory && shouldScanDirectory(file)) {
             file.listFiles()
-                ?.filter { it.name !in SKIP_NAMES }
+                ?.filter { it.name !in PROJECT_SCAN_SKIP_NAMES }
                 ?.sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
                 ?.map { buildTree(it) }
                 ?: emptyList()
@@ -66,7 +67,7 @@ class FileSystemScanner(
 
 
     private fun shouldScanDirectory(dir: File): Boolean {
-        return dir.name !in SKIP_NAMES
+        return dir.name !in PROJECT_SCAN_SKIP_NAMES
     }
 
     fun toggleFavorite(path: String) {
@@ -81,8 +82,8 @@ class FileSystemScanner(
     fun isFavorite(path: String): Boolean = path in _favorites
 
     private fun loadFavorites() {
-        val file = favoritesFile ?: return
-        if (!file.exists()) return
+        val dir = projectManager.getProjectDirectory() ?: return
+        val file = favoritesFile(dir).takeIf { it.exists() } ?: File(dir, LEGACY_FAVORITES_FILE).takeIf { it.exists() } ?: return
         try {
             val paths = serializer.decode<List<String>>(file.readText())
             _favorites = paths.toMutableSet()
@@ -94,17 +95,23 @@ class FileSystemScanner(
     private fun saveFavorites() {
         val file = favoritesFile ?: return
         try {
+            file.parentFile.mkdirs()
             file.writeText(serializer.encode(_favorites.toList()))
+            projectManager.getProjectDirectory()?.let { File(it, LEGACY_FAVORITES_FILE).delete() }
         } catch (e: Exception) {
             logger.logEditor("Failed to save favorites: ${e.message}")
         }
     }
-
-    companion object {
-        /** Folders the Project window and the asset search skip (VCS, IDE and build output). */
-        val SKIP_NAMES = setOf(
-            ".git", ".idea", "build", "gradle", ".kotlin", ".gradle",
-            "out", ".vscode", ".settings", "target"
-        )
-    }
 }
+
+/** Folders the Project window and the asset search skip (VCS, IDE and build output). */
+val PROJECT_SCAN_SKIP_NAMES = setOf(
+    ".git", ".idea", "build", "gradle", ".kotlin", ".gradle",
+    "out", ".vscode", ".settings", "target"
+)
+
+/** Where favorites lived before they moved into the project's hidden editor folder; still read once. */
+private const val LEGACY_FAVORITES_FILE = ".favorites.json"
+
+/** The Project window's favorites of [projectDir], kept with the other per-project editor state. */
+fun favoritesFile(projectDir: File): File = File(projectDir, "${EditorCameraMemory.DIR}/favorites.json")

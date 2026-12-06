@@ -74,8 +74,8 @@ class UndoCoverageGuardTest {
      */
     private val inspectorCallsAllowed = mapOf(
         "imgui/components/GameObject.kt" to "receiver is a Component",
-        "ui/windows/PropertiesWindow.kt" to "receiver is a Component",
-        "ui/windows/AudioInspectorWindow.kt" to "AudioComponent inspector keeps a draft and commits through EditAudioComponentCommand",
+        "ui/windows/scene/PropertiesWindow.kt" to "receiver is a Component",
+        "ui/windows/audio/AudioInspectorWindow.kt" to "AudioComponent inspector keeps a draft and commits through EditAudioComponentCommand",
     )
 
     @Test

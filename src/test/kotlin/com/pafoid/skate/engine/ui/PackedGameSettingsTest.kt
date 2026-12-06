@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,7 +18,7 @@ class PackedGameSettingsTest {
 
     @Test
     fun GameSettingsStore_PackedDefaultsApplyUntilThePlayerChangesSomething() {
-        val file = GameSettings.fileIn(dir)
+        val file = gameSettingsFileIn(dir)
         val store = GameSettingsStore(file, logger, packed)
 
         assertEquals("fr", store.settings.locale)
@@ -32,7 +33,7 @@ class PackedGameSettingsTest {
 
     @Test
     fun GameSettingsStore_UnreadablePackedDefaultsFallBackToTheBuiltInOnes() {
-        val store = GameSettingsStore(GameSettings.fileIn(dir), logger, "not json")
+        val store = GameSettingsStore(gameSettingsFileIn(dir), logger, "not json")
         assertEquals(GameSettings(), store.settings)
         assertEquals(LoggerService.LogLevel.ERROR, logger.logs.single().level)
     }

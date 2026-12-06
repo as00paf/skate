@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.assets.procedural
 
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -284,11 +287,11 @@ class MeshBuilder {
     }
 
     companion object {
-        val UP: Vector3f get() = Vector3f(0f, 1f, 0f)
+        val UP: Vector3f get() = Vector3f(WORLD_UP)
         val DOWN: Vector3f get() = Vector3f(0f, -1f, 0f)
-        val FORWARD: Vector3f get() = Vector3f(0f, 0f, 1f)
+        val FORWARD: Vector3f get() = Vector3f(UNIT_Z)
         val BACK: Vector3f get() = Vector3f(0f, 0f, -1f)
-        val RIGHT: Vector3f get() = Vector3f(1f, 0f, 0f)
+        val RIGHT: Vector3f get() = Vector3f(UNIT_X)
         val LEFT: Vector3f get() = Vector3f(-1f, 0f, 0f)
 
         /** Texture repeats every 2 m. */

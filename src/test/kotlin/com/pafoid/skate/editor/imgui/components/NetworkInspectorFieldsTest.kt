@@ -5,17 +5,20 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.GameObjectRef
 import com.pafoid.skate.engine.ecs.components.Readout
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NET_STATE_SIZE
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.net.PredictionModel
 import com.pafoid.skate.engine.net.PredictionModels
 import com.pafoid.skate.engine.net.PredictionStep
+import com.pafoid.skate.engine.net.SERVER_OWNER
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.GameObject
 
 /** NET-09: network component inspector fields (runtime readouts, model and object pickers, ranges, translations). */
 class NetworkInspectorFieldsTest {
@@ -48,13 +51,13 @@ class NetworkInspectorFieldsTest {
         assertFalse(text.contains("ownerClientId"), text)
         val back = json.decodeFromString(NetworkIdentity.serializer(), text)
         assertEquals(0, back.netId)
-        assertEquals(NetworkIdentity.SERVER_OWNER, back.ownerClientId)
+        assertEquals(SERVER_OWNER, back.ownerClientId)
         assertEquals("player", back.prefabId)
 
         val state = NetState().also { it.values[0] = 5 }
         val stateText = json.encodeToString(NetState.serializer(), state)
         assertFalse(stateText.contains("values"), stateText)
-        assertEquals(NetState.SIZE, json.decodeFromString(NetState.serializer(), stateText).values.size)
+        assertEquals(NET_STATE_SIZE, json.decodeFromString(NetState.serializer(), stateText).values.size)
     }
 
     @Test
@@ -79,7 +82,7 @@ class NetworkInspectorFieldsTest {
     fun ModelRef_FlagsOnlyUnregisteredIds() {
         val model = object : PredictionModel {
             override val step = PredictionStep { _, _, _ -> }
-            override fun demoInput(view: com.pafoid.skate.engine.ecs.GameObject, tick: Int) = byteArrayOf()
+            override fun demoInput(view: GameObject, tick: Int) = byteArrayOf()
         }
         PredictionModels.register("net09-b", model)
         PredictionModels.register("net09-a", model)

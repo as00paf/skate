@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import com.pafoid.skate.engine.input.BindingProfile
 
 class EditProjectActionsCommandTest {
     private val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))
@@ -34,7 +35,7 @@ class EditProjectActionsCommandTest {
         files[p] = text
     }
 
-    private fun cmd(after: ProjectActionSet, profile: com.pafoid.skate.engine.input.BindingProfile? = null) =
+    private fun cmd(after: ProjectActionSet, profile: BindingProfile? = null) =
         EditProjectActionsCommand(map, mappings, actions, ::write, after, "command.project_actions.add", listOf("fire"), profile)
 
     @Test

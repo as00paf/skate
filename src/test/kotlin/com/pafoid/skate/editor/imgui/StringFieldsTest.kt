@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 
 class StringFieldsTest {
 
@@ -21,7 +22,7 @@ class StringFieldsTest {
         val destructible = DestructibleComponent::class.java
         assertTrue(StringFields.isEditable(destructible, field(destructible, "surface")))
         assertTrue(StringFields.isEditable(destructible, field(destructible, "fracture")))
-        val animation = com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent::class.java
+        val animation = CharacterAnimationComponent::class.java
         assertFalse(StringFields.isEditable(animation, field(animation, "state")), "runtime @Transient state must not be editable")
         val cam = FollowCameraComponent::class.java
         assertFalse(StringFields.isEditable(cam, field(cam, "distance")), "not a String")

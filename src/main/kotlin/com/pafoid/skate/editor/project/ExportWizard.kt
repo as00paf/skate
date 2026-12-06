@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.utils.GameJarLocator
 import com.pafoid.skate.engine.utils.ProjectExporter
 import kotlinx.serialization.Serializable
 import java.io.File
+import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 
 /**
  * The export choices remembered for one project (AST-29, `docs/design/AST-15.md` §2): build choices, so they live in
@@ -55,7 +56,7 @@ interface ExportMemory {
 
 /**
  * State of the export wizard (EDT-09): the options the user picks and the progress of the running export. It holds
- * no ImGui code so it can be unit tested; [com.pafoid.skate.editor.ui.windows.ExportWizardWindow] renders it.
+ * no ImGui code so it can be unit tested; [ExportWizardWindow] renders it.
  */
 class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     enum class Phase { EDITING, SAVING, RUNNING, SUCCEEDED, FAILED }

@@ -19,15 +19,13 @@ import kotlin.math.min
 data class MapBounds(val minX: Float, val minZ: Float, val maxX: Float, val maxZ: Float) {
     val width: Float get() = maxX - minX
     val depth: Float get() = maxZ - minZ
-
-    companion object {
-        /** A square [size] metres across centred on ([x], [z]): the minimap's view around the player. */
-        fun around(x: Float, z: Float, size: Float) = MapBounds(x - size / 2f, z - size / 2f, x + size / 2f, z + size / 2f)
-    }
 }
 
+/** A square [size] metres across centred on ([x], [z]): the minimap's view around the player. */
+fun mapBoundsAround(x: Float, z: Float, size: Float) = MapBounds(x - size / 2f, z - size / 2f, x + size / 2f, z + size / 2f)
+
 /**
- * World <-> map conversion (GUI-13). [bounds] are fitted into a map of [mapWidth] x [mapHeight] UI units with one
+ * World <-> map conversion. [bounds] are fitted into a map of [mapWidth] x [mapHeight] UI units with one
  * uniform scale (no stretching) and centred, so a 60 x 40 m floor in a square minimap leaves bands above and below.
  * Map coordinates have their origin at the map's top-left corner; world -Z is up.
  */
@@ -72,7 +70,7 @@ class MapTransform(val bounds: MapBounds, val mapWidth: Float, val mapHeight: Fl
 }
 
 /**
- * A map widget (GUI-13) on a UI element: its [UIMapMarkerComponent] children are placed from world positions every
+ * A map widget on a UI element: its [UIMapMarkerComponent] children are placed from world positions every
  * frame. With [follow], it is a minimap: a [viewSize]-metre square centred on the target. Otherwise it shows the world
  * rectangle [minX]..[maxX] x [minZ]..[maxZ].
  *
@@ -93,11 +91,11 @@ class UIMapComponent(
     @GameObjectRef var closeButton: String = "",
 ) : Component() {
     fun bounds(targetX: Float, targetZ: Float): MapBounds =
-        if (follow) MapBounds.around(targetX, targetZ, viewSize) else MapBounds(minX, minZ, maxX, maxZ)
+        if (follow) mapBoundsAround(targetX, targetZ, viewSize) else MapBounds(minX, minZ, maxX, maxZ)
 }
 
 /**
- * A marker on the parent [UIMapComponent] (GUI-13): a point of interest at ([worldX], [worldZ]), or, with
+ * A marker on the parent [UIMapComponent]: a point of interest at ([worldX], [worldZ]), or, with
  * [tracksTarget], the target's live position. With a [worldWidth] and [worldDepth], the marker covers that world area
  * (an area pad); otherwise it keeps its own UI size. Markers outside the shown area are hidden; areas are cut to it.
  */
@@ -110,7 +108,7 @@ class UIMapMarkerComponent(
     var tracksTarget: Boolean = false,
 ) : Component()
 
-/** Places map markers before layout and wires full-screen map open/close buttons (GUI-13). */
+/** Places map markers before layout and wires full-screen map open/close buttons. */
 class UiMapSystem : System(priority = ExecutionPriority.LATE) {
 
     override val phase = SystemPhase.LATE_UPDATE

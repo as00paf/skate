@@ -8,7 +8,7 @@ import org.lwjgl.vulkan.VkFenceCreateInfo
 import org.lwjgl.vulkan.VkSubmitInfo
 
 /**
- * Frames in flight on the device (VK-01). A frame is one primary command buffer per slot ([FrameRing]): every pass
+ * Frames in flight on the device. A frame is one primary command buffer per slot ([FrameRing]): every pass
  * of the frame records into it and [endFrame] submits it with the slot's fence, then presents the back buffer if the
  * frame drew to it. Opening a slot waits for its fence, then [onSlotReady] resets that slot's transient memory
  * (uniform ring, descriptor pools). The back buffer is acquired lazily by the first pass or blit that targets it.
@@ -103,9 +103,9 @@ internal class VkFrameLoop(
         val slot = ring.slot
         val cmd = commandBuffers[slot]
         val sc = swapchain
-        if (backbuffer >= 0 && backbufferLayout != VkSwapchain.PRESENT_LAYOUT) {
-            sc!!.transition(cmd, backbuffer, backbufferLayout, VkSwapchain.PRESENT_LAYOUT)
-            backbufferLayout = VkSwapchain.PRESENT_LAYOUT
+        if (backbuffer >= 0 && backbufferLayout != PRESENT_LAYOUT) {
+            sc!!.transition(cmd, backbuffer, backbufferLayout, PRESENT_LAYOUT)
+            backbufferLayout = PRESENT_LAYOUT
         }
         vk(vkEndCommandBuffer(cmd), "vkEndCommandBuffer")
         if (fenceUsed[slot]) vk(vkResetFences(core.device, fences[slot]), "vkResetFences") // finished: begin() saw to it

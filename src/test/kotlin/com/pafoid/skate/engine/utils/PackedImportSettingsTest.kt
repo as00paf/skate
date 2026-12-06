@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.LoggerService
@@ -70,7 +71,7 @@ class PackedImportSettingsTest {
         val local = File(game.localPath("Assets/Sounds/loop.ogg"))
 
         assertTrue(local.isFile)
-        assertEquals(looped, SoundImportSettings.read(local))
+        assertEquals(looped, readSoundImportSettings(local))
         assertEquals(looped, SoundImportSettingsCache().get(local.path), "what AudioSystem reads by the extracted path")
     }
 
@@ -95,7 +96,7 @@ class PackedImportSettingsTest {
 
         assertNull(game.readBytes(PackedImportSettings.sidecarPath("Assets/Sounds/plain.wav")))
         assertNull(game.readBytes(PackedImportSettings.sidecarPath("Assets/Sounds/default.wav")))
-        assertEquals(SoundImportSettings(), SoundImportSettings.read(File(game.localPath("Assets/Sounds/plain.wav"))))
+        assertEquals(SoundImportSettings(), readSoundImportSettings(File(game.localPath("Assets/Sounds/plain.wav"))))
     }
 
     @Test

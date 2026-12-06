@@ -80,8 +80,6 @@ data class SkeletonComponent(
         SkeletonMath.buildSkinMatrices(pose, matrixPalette)
         markPaletteDirty()
     }
-
-    companion object {
-        const val MAX_BONES = 100
-    }
 }
+
+const val MAX_BONES = 100

@@ -173,7 +173,7 @@ class DestructionSystemTest {
         props.forEach { system.breakNow(it, Vector3f()) }
 
         system.fixedUpdate(dt)
-        assertEquals(props.take(DestructionSystem.MAX_BREAKS_PER_STEP), fractured.map { it.target })
+        assertEquals(props.take(MAX_BREAKS_PER_STEP), fractured.map { it.target })
         assertEquals(2, system.queuedBreaks)
 
         system.fixedUpdate(dt)

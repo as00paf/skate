@@ -105,16 +105,6 @@ data class EnvironmentComponent(
     /** Ambient light reaching surfaces: [ambientColor] scaled by [ambientIntensity], written into [out]. */
     fun ambient(out: Vector3f): Vector3f = out.set(ambientColor).mul(ambientIntensity)
 
-    companion object {
-        const val DEFAULT_AMBIENT_INTENSITY = 0.25f
-        const val DEFAULT_SKY_LIGHT_INTENSITY = 0.35f
-        const val DEFAULT_WIND_DIRECTION = 45f
-        const val DEFAULT_WIND_SPEED = WindField.BREEZE
-        const val DEFAULT_WIND_GUST_STRENGTH = 0.4f
-        const val DEFAULT_WIND_GUST_SCALE = 20f
-        const val DEFAULT_WIND_TURBULENCE = 0.3f
-    }
-
     fun applyPreset(preset: EnvironmentPreset) {
         when (preset) {
             EnvironmentPreset.CLEAR_DAY -> {
@@ -153,3 +143,11 @@ data class EnvironmentComponent(
         fogHeightFalloff = falloff
     }
 }
+
+const val DEFAULT_AMBIENT_INTENSITY = 0.25f
+const val DEFAULT_SKY_LIGHT_INTENSITY = 0.35f
+const val DEFAULT_WIND_DIRECTION = 45f
+const val DEFAULT_WIND_SPEED = WindField.BREEZE
+const val DEFAULT_WIND_GUST_STRENGTH = 0.4f
+const val DEFAULT_WIND_GUST_SCALE = 20f
+const val DEFAULT_WIND_TURBULENCE = 0.3f

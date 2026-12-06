@@ -67,7 +67,7 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
     }
 
     /** All descendants whose layer is set in [layerMask] (bit i = layer i), pre-order. */
-    fun findByLayer(layerMask: Int): List<GameObject> = collectWhere { (layerMask and GameObject.layerBit(it.layer)) != 0 }
+    fun findByLayer(layerMask: Int): List<GameObject> = collectWhere { (layerMask and layerBit(it.layer)) != 0 }
 
     private fun collectWhere(predicate: (GameObject) -> Boolean): List<GameObject> {
         val out = ArrayList<GameObject>()

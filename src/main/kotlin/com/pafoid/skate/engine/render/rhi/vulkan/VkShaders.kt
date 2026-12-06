@@ -116,13 +116,6 @@ internal class VkRhiShader(
         compiledOrNull?.destroy()
         compiledOrNull = null
     }
-
-    companion object {
-        fun descriptorType(d: SpirvReflection.Descriptor) = when (d.kind) {
-            SpirvReflection.DescriptorKind.UNIFORM_BUFFER -> VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER
-            SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER -> VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-        }
-    }
 }
 
 /**

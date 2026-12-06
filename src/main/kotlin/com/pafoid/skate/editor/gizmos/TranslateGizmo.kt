@@ -8,6 +8,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.cos
@@ -69,8 +72,8 @@ class TranslateGizmo(
 
     private fun baseAxes(t: Transform): Array<Vector3f> =
         if (!localSpace) GizmoMath.axes(Vector3f(), false)
-        else arrayOf(Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f))
-            .map { t.worldMatrix.transformDirection(it).normalize() }.toTypedArray()
+        else arrayOf(UNIT_X, WORLD_UP, UNIT_Z)
+            .map { t.worldMatrix.transformDirection(it, Vector3f()).normalize() }.toTypedArray()
 
     private fun viewDirection(camera: CameraComponent, cameraPosition: Vector3f, pivot: Vector3f): Vector3f =
         if (camera.isOrthographic) Vector3f(-camera.view.m02(), -camera.view.m12(), -camera.view.m22())
@@ -146,7 +149,7 @@ class TranslateGizmo(
         val base = Vector3f(tip).sub(Vector3f(direction).mul(coneLength))
         debugRenderer.addLine3D(origin, base, color)
 
-        val helper = if (abs(direction.y) > 0.9f) Vector3f(1f, 0f, 0f) else Vector3f(0f, 1f, 0f)
+        val helper = if (abs(direction.y) > 0.9f) UNIT_X else WORLD_UP
         val u = Vector3f(direction).cross(helper).normalize().mul(radius)
         val v = Vector3f(direction).cross(u).normalize().mul(radius)
         val ring = Array(CONE_SEGMENTS) { k ->

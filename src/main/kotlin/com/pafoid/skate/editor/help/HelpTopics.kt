@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.help
 
 import java.text.Collator
 import java.util.Locale
+import com.pafoid.skate.editor.imgui.WindowRegistry
 
 /** A topic of the Help window's list: its id (`console`) and its title in the current language. */
 data class HelpTopic(val id: String, val title: String)
@@ -90,7 +91,7 @@ class HelpNavigation {
 
 /**
  * Routes "show help" from anywhere in the editor to the Help window (EDT-68): a window's `?`, its tab menu's Help,
- * the Help menu. [WindowRegistry][com.pafoid.skate.editor.imgui.WindowRegistry] connects it to the window.
+ * the Help menu. [WindowRegistry] connects it to the window.
  */
 object HelpRouter {
     /** Opens the Help window on a topic, or on the topic list when null. */

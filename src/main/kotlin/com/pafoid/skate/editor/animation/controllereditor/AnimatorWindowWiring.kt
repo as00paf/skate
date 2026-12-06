@@ -1,31 +1,19 @@
 package com.pafoid.skate.editor.animation.controllereditor
 
-import com.pafoid.skate.app.Editor
+import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.engine.animation.edit.SkAnimFormat
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.getComponent
 import java.io.File
-
-/**
- * Opens a controller in the Animator window and shows it (Animator inspector Edit button, Project window). With an
- * [animator], it becomes the window's preview character and [path] defaults to its controller.
- */
-data class OpenAnimatorController(val path: String?, val animator: Animator? = null) : Event("animator.open_controller")
-
-/** A controller file was saved from the Animator window: Animators using it are rebuilt (ANI-21 §5.4, Q5). */
-data class AnimatorControllerSaved(val path: String, val file: File) : Event("animator.controller_saved")
 
 /** Builds the Animator window's controller with the editor's services (ANI-21). */
 object AnimatorWindowWiring {
@@ -51,7 +39,6 @@ object AnimatorWindowWiring {
             engine.eventSystem.publish(WindowAction.Show(WINDOW))
         }
         engine.eventSystem.subscribe<AnimatorControllerSaved> { e -> reload(engine, projectManager.getProjectDirectory(), e.file) }
-        // EDT-82: unsaved controllers are listed by the editor's close prompt.
         editor.unsavedAssets.register {
             controller.unsavedDocuments().map { doc ->
                 UnsavedAsset(UnsavedKind.ANIMATOR_CONTROLLER, doc.file!!.path, doc.displayName, save = { controller.save(doc) }, discard = { controller.discard(doc) })
@@ -110,39 +97,5 @@ object AnimatorWindowWiring {
         }
         engine.sceneManager.openScenes.forEach { scene -> scene.children.forEach(::walk) }
         return count
-    }
-}
-
-/**
- * The project's `.skanim` clips for the clip picker, by the name stored in each file. Files are re-read only when
- * they change and the folder is scanned at most every [rescanMillis].
- */
-class ProjectClipScanner(private val rescanMillis: Long = 2000L, private val projectDir: () -> File?) {
-    private val names = HashMap<String, Pair<Long, String>>()
-    private var cached: List<ProjectClip> = emptyList()
-    private var scannedAt = 0L
-    private var scannedRoot: File? = null
-
-    fun clips(now: Long = System.currentTimeMillis()): List<ProjectClip> {
-        val root = projectDir()
-        if (root == scannedRoot && now - scannedAt < rescanMillis) return cached
-        scannedRoot = root
-        scannedAt = now
-        cached = root?.let { scan(it) } ?: emptyList()
-        return cached
-    }
-
-    private fun scan(root: File): List<ProjectClip> {
-        val assets = File(root, "Assets").takeIf { it.isDirectory } ?: return emptyList()
-        return assets.walkTopDown()
-            .filter { it.isFile && SkAnimFormat.isSkAnim(it.path) }
-            .mapNotNull { f ->
-                val key = f.absolutePath
-                val name = names[key]?.takeIf { it.first == f.lastModified() }?.second
-                    ?: runCatching { SkAnimFormat.decode(f.readText()).name }.getOrNull()?.also { names[key] = f.lastModified() to it }
-                name?.let { ProjectClip(it, AssetPaths.relativize(f.absolutePath, root)) }
-            }
-            .sortedBy { it.name.lowercase() }
-            .toList()
     }
 }

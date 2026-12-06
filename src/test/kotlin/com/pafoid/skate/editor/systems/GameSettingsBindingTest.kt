@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ui.GameLocale
-import com.pafoid.skate.engine.ui.GameSettings
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -15,6 +14,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.ui.DEFAULT_GAME_LOCALE
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /** EDT-39: the game locale follows the current project's game.settings.json, including newly created projects. */
 class GameSettingsBindingTest {
@@ -31,7 +32,7 @@ class GameSettingsBindingTest {
         return Project(name = name, projectPath = File(folder, "$name.skateproject").path, defaultScene = "", scenesPath = emptyList())
     }
 
-    private fun settingsOf(p: Project) = GameSettings.fileIn(p.getProjectDirectory())
+    private fun settingsOf(p: Project) = gameSettingsFileIn(p.getProjectDirectory())
 
     @Test
     fun Opened_AppliesTheProjectsSavedLocale() {
@@ -51,7 +52,7 @@ class GameSettingsBindingTest {
 
         val b = project("B")
         events.publish(ProjectEvent.Created(b))
-        assertEquals(GameSettings.DEFAULT_LOCALE, locale.strings.locale, "a new project starts in the default locale")
+        assertEquals(DEFAULT_GAME_LOCALE, locale.strings.locale, "a new project starts in the default locale")
         locale.set("fr")
         assertTrue(settingsOf(b).isFile)
 
@@ -66,7 +67,7 @@ class GameSettingsBindingTest {
         locale.set("fr")
         events.publish(ProjectEvent.Closed(a))
         assertNull(locale.store)
-        assertEquals(GameSettings.DEFAULT_LOCALE, locale.strings.locale)
+        assertEquals(DEFAULT_GAME_LOCALE, locale.strings.locale)
         locale.set("en")
         assertTrue(settingsOf(a).readText().contains("\"fr\""))
         assertFalse(locale.store != null)

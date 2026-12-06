@@ -1,47 +1,47 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.app.Editor
+import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.ui.windows.AnimationEditorWindow
-import com.pafoid.skate.editor.ui.windows.AnimatorWindow
-import com.pafoid.skate.editor.ui.windows.AssetBrowserWindow
-import com.pafoid.skate.editor.ui.windows.AudioInspectorWindow
-import com.pafoid.skate.editor.ui.windows.BlenderImportPanel
-import com.pafoid.skate.editor.ui.windows.ConfigFileInspector
-import com.pafoid.skate.editor.ui.windows.MaterialFileInspector
-import com.pafoid.skate.editor.ui.windows.FontImportPanel
-import com.pafoid.skate.editor.ui.windows.SoundImportPanel
-import com.pafoid.skate.editor.ui.windows.ModelImportPanel
-import com.pafoid.skate.editor.ui.windows.TextureImportPanel
+import com.pafoid.skate.editor.ui.windows.animation.AnimationEditorWindow
+import com.pafoid.skate.editor.ui.windows.animation.AnimatorWindow
+import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserWindow
+import com.pafoid.skate.editor.ui.windows.audio.AudioInspectorWindow
+import com.pafoid.skate.editor.ui.windows.assets.BlenderImportPanel
+import com.pafoid.skate.editor.ui.windows.assets.ConfigFileInspector
+import com.pafoid.skate.editor.ui.windows.assets.MaterialFileInspector
+import com.pafoid.skate.editor.ui.windows.assets.FontImportPanel
+import com.pafoid.skate.editor.ui.windows.assets.SoundImportPanel
+import com.pafoid.skate.editor.ui.windows.assets.ModelImportPanel
+import com.pafoid.skate.editor.ui.windows.assets.TextureImportPanel
 import com.pafoid.skate.editor.commands.project.SaveFontImportSettingsCommand
 import com.pafoid.skate.editor.commands.project.SaveSoundImportSettingsCommand
 import com.pafoid.skate.editor.commands.project.SaveModelImportSettingsCommand
 import com.pafoid.skate.editor.commands.project.SaveTextureImportSettingsCommand
-import com.pafoid.skate.editor.ui.windows.CommandHistoryWindow
-import com.pafoid.skate.editor.ui.windows.ConsoleWindow
-import com.pafoid.skate.editor.ui.windows.EditorSettingsWindow
-import com.pafoid.skate.editor.ui.windows.ExportWizardWindow
-import com.pafoid.skate.editor.ui.windows.VideoToAnimationWindow
+import com.pafoid.skate.editor.ui.windows.debug.CommandHistoryWindow
+import com.pafoid.skate.editor.ui.windows.debug.ConsoleWindow
+import com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow
+import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
+import com.pafoid.skate.editor.ui.windows.animation.VideoToAnimationWindow
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.help.HelpArticleLoader
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpRouter
-import com.pafoid.skate.editor.ui.windows.GameViewWindow
-import com.pafoid.skate.editor.ui.windows.HelpWindow
-import com.pafoid.skate.editor.ui.windows.KeyBindingsWindow
-import com.pafoid.skate.editor.ui.windows.ProfilerWindow
-import com.pafoid.skate.editor.ui.windows.ProjectSettingsWindow
-import com.pafoid.skate.editor.ui.windows.ProjectSwitcherDialog
-import com.pafoid.skate.editor.ui.windows.ProjectWindow
-import com.pafoid.skate.editor.ui.windows.ProjectWizardWindow
-import com.pafoid.skate.editor.ui.windows.PropertiesWindow
+import com.pafoid.skate.editor.ui.windows.scene.GameViewWindow
+import com.pafoid.skate.editor.ui.windows.help.HelpWindow
+import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
+import com.pafoid.skate.editor.ui.windows.debug.ProfilerWindow
+import com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow
+import com.pafoid.skate.editor.ui.windows.project.ProjectSwitcherDialog
+import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
+import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
+import com.pafoid.skate.editor.ui.windows.scene.PropertiesWindow
 import com.pafoid.skate.editor.ui.windows.rendergraph.RenderGraphWindow
-import com.pafoid.skate.editor.ui.windows.PostProcessWindow
-import com.pafoid.skate.editor.ui.windows.SceneHierarchyWindow
-import com.pafoid.skate.editor.ui.windows.SearchEverywhereWindow
-import com.pafoid.skate.editor.ui.windows.ScriptEditorWindow
-import com.pafoid.skate.editor.ui.windows.ShellWindow
-import com.pafoid.skate.editor.ui.windows.VersionControlWindow
+import com.pafoid.skate.editor.ui.windows.scene.PostProcessWindow
+import com.pafoid.skate.editor.ui.windows.scene.SceneHierarchyWindow
+import com.pafoid.skate.editor.ui.windows.search.SearchEverywhereWindow
+import com.pafoid.skate.editor.ui.windows.scripting.ScriptEditorWindow
+import com.pafoid.skate.editor.ui.windows.scripting.ShellWindow
+import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
 import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
@@ -64,7 +64,7 @@ class WindowRegistry(
         AssetBrowserWindow(engine, editor.undoRedoManager),
         ProfilerWindow(engine.stringManager),
         ConsoleWindow(engine),
-        EditorSettingsWindow(editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test) { engine.eventSystem.publish(com.pafoid.skate.editor.events.WindowAction.Show("window.keybindings")) },
+        EditorSettingsWindow(editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test) { engine.eventSystem.publish(WindowAction.Show("window.keybindings")) },
         ProjectSettingsWindow(engine, editor.settingsManager, projectManager),
         KeyBindingsWindow(engine, editor.settingsManager, engine.stringManager, projectManager),
         CommandHistoryWindow(engine, editor.undoRedoManager),

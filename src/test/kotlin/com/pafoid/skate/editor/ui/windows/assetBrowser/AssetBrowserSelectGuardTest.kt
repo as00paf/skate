@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.ui.windows.AssetBrowserWindow
+import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserWindow
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.loading.AssetState

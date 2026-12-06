@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /** GUI-20: the export carries the editor's game language and pause menu options into the game's settings. */
 class ExportEditorChoicesTest {
@@ -42,16 +42,16 @@ class ExportEditorChoicesTest {
     @Test
     fun Export_WritesTheEditorsLanguageAndOptions_KeepingThePlayersOwn() {
         val p = project()
-        GameSettingsStore(GameSettings.fileIn(dir), logger).update {
+        GameSettingsStore(gameSettingsFileIn(dir), logger).update {
             it.copy(locale = "fr", localeChosen = true, options = mapOf("skate.controls" to "thps", "engine.frameRate" to "60"))
         }
         // A player already picked a frame rate in an earlier export of the same folder.
         val out = File(dir, "Builds").apply { mkdirs() }
-        GameSettingsStore(GameSettings.fileIn(out), logger).update { it.copy(options = mapOf("engine.frameRate" to "144")) }
+        GameSettingsStore(gameSettingsFileIn(out), logger).update { it.copy(options = mapOf("engine.frameRate" to "144")) }
 
         assertTrue(exporter().export(p).success)
 
-        val game = GameSettingsStore(GameSettings.fileIn(out), logger).settings
+        val game = GameSettingsStore(gameSettingsFileIn(out), logger).settings
         assertEquals("fr", game.startupLanguage)
         assertEquals("fr", game.startLocale(p.supportedLanguages))
         assertEquals(mapOf("skate.controls" to "thps", "engine.frameRate" to "144"), game.options)

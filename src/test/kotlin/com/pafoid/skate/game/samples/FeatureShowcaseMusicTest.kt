@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.soundImportSettingsOf
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.Engine
@@ -91,6 +92,6 @@ class FeatureShowcaseMusicTest {
 
         // What an export packs next to the music (AssetsPacker packs the resolved file under the reference).
         val packed = requireNotNull(PackedImportSettings.input(music, EngineDefaults.Sounds.MUSIC)) { "an export packs no music settings" }
-        assertEquals(expected, SoundImportSettings.from(AssetMeta.decode(packed.bytes.toString(Charsets.UTF_8)).settings))
+        assertEquals(expected, soundImportSettingsOf(AssetMeta.decode(packed.bytes.toString(Charsets.UTF_8)).settings))
     }
 }

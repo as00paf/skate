@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.gameplay.camera
 
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
-import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.freeFlyForward
 import com.pafoid.skate.engine.gameplay.CameraPreset
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -58,7 +58,7 @@ class FollowCameraRigTest {
         // Target faces +Z: the camera is behind (-Z), above the pivot, at the full arm, and looks toward +Z.
         assertTrue(out.translation.z < -3.5f && out.translation.y > 1.5f, "camera at ${out.translation}")
         assertEquals(4f, armDistance(), 1e-4f)
-        assertTrue(FreeFlyCameraComponent.forward(out.rotation).z > 0.9f)
+        assertTrue(freeFlyForward(out.rotation).z > 0.9f)
         assertEquals(0f, out.translation.x, 1e-4f)
     }
 

@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Vector2f
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -104,7 +106,7 @@ internal object ShapeWireframe {
 
     /** Convex outline (monotone chain) of the coplanar points [face], projected on the plane with normal [n]. */
     private fun outline2d(face: List<Int>, pts: List<Vector3f>, n: Vector3f): List<Int> {
-        val u = (if (abs(n.y) < 0.9f) Vector3f(0f, 1f, 0f) else Vector3f(1f, 0f, 0f)).cross(n).normalize()
+        val u = (if (abs(n.y) < 0.9f) Vector3f(WORLD_UP) else Vector3f(UNIT_X)).cross(n).normalize()
         val v = Vector3f(n).cross(u)
         val proj = face.associateWith { Vector2f(pts[it].dot(u), pts[it].dot(v)) }
         val sorted = face.sortedWith(compareBy({ proj.getValue(it).x }, { proj.getValue(it).y }))

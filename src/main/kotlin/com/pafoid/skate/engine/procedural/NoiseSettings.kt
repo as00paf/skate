@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.procedural
 
 import kotlinx.serialization.Serializable
 
-/** Base noise function (FastNoiseLite's `NoiseType`). Kotlin names, so saved settings don't depend on the Java enum. */
+/** Base noise function (FastNoiseLite's `NoiseType`), kept separate so saved settings don't depend on the library's enum. */
 enum class NoiseKind { OPEN_SIMPLEX2, OPEN_SIMPLEX2S, CELLULAR, PERLIN, VALUE_CUBIC, VALUE }
 
 /** How octaves are combined (FastNoiseLite's `FractalType`, 2D/3D noise only; the warp has its own). */

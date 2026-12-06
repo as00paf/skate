@@ -8,7 +8,7 @@ import com.pafoid.skate.editor.imgui.MenuAction
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.ui.windows.ExportWizardWindow
+import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.SceneManager

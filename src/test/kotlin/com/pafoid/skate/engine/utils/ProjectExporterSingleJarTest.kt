@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
 import com.pafoid.skate.engine.ui.GameSettings
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -128,7 +129,7 @@ class ProjectExporterSingleJarTest {
         assertTrue(calls.single().embeddedPack)
         assertTrue(EmbeddedPack.index(File(builds, "${JPackageLauncher.APP_DIR}/${ProjectExporter.GAME_JAR}")) != null)
         assertFalse(File(builds, AssetsPacker.BIN_FILE).exists())
-        assertFalse(File(builds, GameSettings.FILE_NAME).exists())
+        assertFalse(File(builds, GAME_SETTINGS_FILE_NAME).exists())
         assertFalse(File(builds, ProjectExporter.EMBED_WORK_DIR).exists(), "the work folder is removed")
     }
 

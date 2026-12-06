@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.ln
@@ -23,8 +26,8 @@ internal object JoltConversions {
      * Returns null for Y, which needs no wrapper.
      */
     fun axisRotation(axis: Int): Quaternionf? = when (axis) {
-        0 -> Quaternionf().rotationTo(Vector3f(0f, 1f, 0f), Vector3f(1f, 0f, 0f))
-        2 -> Quaternionf().rotationTo(Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f))
+        0 -> Quaternionf().rotationTo(WORLD_UP, UNIT_X)
+        2 -> Quaternionf().rotationTo(WORLD_UP, UNIT_Z)
         else -> null
     }
 

@@ -1,5 +1,6 @@
 package com.pafoid.skate.game.samples
 
+import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -582,7 +583,7 @@ class FeatureShowcaseSmokeTest {
         val wearer = obj(FeatureShowcase.ITEMS_WEARER)
         assertEquals(setOf("HEAD", "EYES"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
         val worn = wearer.children.map { it.name }
-        assertTrue(AppearanceSystem.PREFIX + "HEAD" in worn && AppearanceSystem.PREFIX + "EYES" in worn, "not shown: $worn")
+        assertTrue(APPEARANCE_PREFIX + "HEAD" in worn && APPEARANCE_PREFIX + "EYES" in worn, "not shown: $worn")
         assertEquals(65f, wearer.getComponent<HealthComponent>()!!.current)
         val chest = obj(FeatureShowcase.ITEMS_CHEST).getComponent<InventoryComponent>()!!.slots.filterNotNull()
         assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })

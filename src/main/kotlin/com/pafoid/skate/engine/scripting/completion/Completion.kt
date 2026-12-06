@@ -1,16 +1,17 @@
 package com.pafoid.skate.engine.scripting.completion
 
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /*
- * Script code-completion service (SCR-06).
+ * Script code-completion service.
  *
  * Extension point for hosts: implement [CompletionProvider] and return it from
- * [com.pafoid.skate.engine.scripting.host.ScriptHost.completionProvider]. The editor (EDT-26) only talks to
+ * `ScriptHost.completionProvider`. The editor only talks to
  * [CompletionService], which finds the provider by file extension through the [ScriptHostRegistry].
  * Providers must be pure functions of the [CompletionRequest]: no ImGui, GL or editor types, tolerant of
  * incomplete/invalid text, and must poll [CancellationToken.throwIfCancelled] in any long loop.
@@ -41,7 +42,7 @@ class CancellationToken {
     val isCancelled: Boolean get() = flag.get()
     fun cancel() = flag.set(true)
     fun throwIfCancelled() {
-        if (isCancelled) throw java.util.concurrent.CancellationException("completion cancelled")
+        if (isCancelled) throw CancellationException("completion cancelled")
     }
 }
 
@@ -134,7 +135,7 @@ class CompletionService(
             if (future.isDone) return@execute
             try {
                 future.complete(provider?.complete(request).orEmpty())
-            } catch (c: java.util.concurrent.CancellationException) {
+            } catch (c: CancellationException) {
                 future.cancel(true)
             } catch (t: Throwable) {
                 future.complete(emptyList())
