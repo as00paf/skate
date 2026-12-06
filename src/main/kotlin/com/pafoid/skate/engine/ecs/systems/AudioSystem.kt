@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.io.File
@@ -220,7 +221,7 @@ class AudioSystem(
             val m = listenerObject.getComponent<Transform>()?.worldMatrix ?: Matrix4f()
             pos = m.getTranslation(Vector3f())
             forward = m.transformDirection(Vector3f(0f, 0f, -1f)).normalize()
-            up = m.transformDirection(Vector3f(0f, 1f, 0f)).normalize()
+            up = m.transformDirection(WORLD_UP, Vector3f()).normalize()
         } else {
             val camera = cameraManager.camera
             pos = cameraManager.transform.worldMatrix.getTranslation(Vector3f())
@@ -658,11 +659,9 @@ class AudioSystem(
         playbacks.clear()
         audioEngine.voices.clear()
     }
-
-    private companion object {
-        const val SPLASH_PICKER_OWNER = -1
-
-        /** Even negative voice keys for ambiences; splashes use odd negative ones, entities their (positive) ids. */
-        fun ambienceKey(waterId: Int) = -2 * (waterId + 1)
-    }
 }
+
+private const val SPLASH_PICKER_OWNER = -1
+
+/** Even negative voice keys for ambiences; splashes use odd negative ones, entities their (positive) ids. */
+private fun ambienceKey(waterId: Int) = -2 * (waterId + 1)

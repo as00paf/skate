@@ -16,13 +16,6 @@ class CameraFocusTarget(
     @Contextual val position: Vector3f = Vector3f(),
     @Contextual val rotation: Vector3f = Vector3f(),
 ) {
-    companion object {
-        /** The viewpoint at [eye] looking at [target] (camera convention of [Transform.lookAt]: +pitch looks down). */
-        fun lookingAt(name: String, eye: Vector3f, target: Vector3f, buttonName: String = ""): CameraFocusTarget {
-            val pose = Transform(Vector3f(eye)).also { it.lookAt(target) }
-            return CameraFocusTarget(name, buttonName, Vector3f(eye), Vector3f(pose.rotation))
-        }
-    }
 }
 
 /**
@@ -51,40 +44,44 @@ class CameraFocusComponent(
     /** Advances the active move on [transform] by one frame of [dt] seconds; clears [active] on arrival. */
     fun advance(transform: Transform, dt: Float) {
         val target = active ?: return
-        if (step(transform, target, smoothing(sharpness, dt))) active = null
+        if (stepCameraFocus(transform, target, focusSmoothing(sharpness, dt))) active = null
     }
+}
 
-    companion object {
-        private const val SNAP_DISTANCE = 0.01f
-        private const val SNAP_DEGREES = 0.05f
+/** The viewpoint at [eye] looking at [target] (camera convention of [Transform.lookAt]: +pitch looks down). */
+fun focusTargetLookingAt(name: String, eye: Vector3f, target: Vector3f, buttonName: String = ""): CameraFocusTarget {
+    val pose = Transform(Vector3f(eye)).also { it.lookAt(target) }
+    return CameraFocusTarget(name, buttonName, Vector3f(eye), Vector3f(pose.rotation))
+}
 
-        /** Fraction of the remaining distance to cover this frame; composes across frame splits. */
-        fun smoothing(sharpness: Float, dt: Float): Float = CameraMotion.smoothing(sharpness, dt)
+private const val SNAP_DISTANCE = 0.01f
+private const val SNAP_DEGREES = 0.05f
 
-        /** Signed shortest difference `to - from` in degrees, in (-180, 180]. */
-        fun deltaDegrees(from: Float, to: Float): Float {
-            var d = (to - from) % 360f
-            if (d > 180f) d -= 360f
-            if (d <= -180f) d += 360f
-            return d
-        }
+/** Fraction of the remaining distance to cover this frame; composes across frame splits. */
+fun focusSmoothing(sharpness: Float, dt: Float): Float = CameraMotion.smoothing(sharpness, dt)
 
-        /** Moves [transform] the fraction [k] towards [target]; snaps and returns true once there. */
-        fun step(transform: Transform, target: CameraFocusTarget, k: Float): Boolean {
-            transform.translation.lerp(target.position, k)
-            val r = transform.rotation
-            r.x += deltaDegrees(r.x, target.rotation.x) * k
-            r.y += deltaDegrees(r.y, target.rotation.y) * k
-            r.z += deltaDegrees(r.z, target.rotation.z) * k
-            val arrived = transform.translation.distance(target.position) < SNAP_DISTANCE &&
-                abs(deltaDegrees(r.x, target.rotation.x)) < SNAP_DEGREES &&
-                abs(deltaDegrees(r.y, target.rotation.y)) < SNAP_DEGREES &&
-                abs(deltaDegrees(r.z, target.rotation.z)) < SNAP_DEGREES
-            if (arrived) {
-                transform.translation.set(target.position)
-                r.set(target.rotation)
-            }
-            return arrived
-        }
+/** Signed shortest difference `to - from` in degrees, in (-180, 180]. */
+fun deltaDegrees(from: Float, to: Float): Float {
+    var d = (to - from) % 360f
+    if (d > 180f) d -= 360f
+    if (d <= -180f) d += 360f
+    return d
+}
+
+/** Moves [transform] the fraction [k] towards [target]; snaps and returns true once there. */
+fun stepCameraFocus(transform: Transform, target: CameraFocusTarget, k: Float): Boolean {
+    transform.translation.lerp(target.position, k)
+    val r = transform.rotation
+    r.x += deltaDegrees(r.x, target.rotation.x) * k
+    r.y += deltaDegrees(r.y, target.rotation.y) * k
+    r.z += deltaDegrees(r.z, target.rotation.z) * k
+    val arrived = transform.translation.distance(target.position) < SNAP_DISTANCE &&
+        abs(deltaDegrees(r.x, target.rotation.x)) < SNAP_DEGREES &&
+        abs(deltaDegrees(r.y, target.rotation.y)) < SNAP_DEGREES &&
+        abs(deltaDegrees(r.z, target.rotation.z)) < SNAP_DEGREES
+    if (arrived) {
+        transform.translation.set(target.position)
+        r.set(target.rotation)
     }
+    return arrived
 }

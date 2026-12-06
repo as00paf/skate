@@ -102,23 +102,21 @@ class ScriptingSystem(
         runtime.stop()
         super.destroy()
     }
+}
 
-    companion object {
-        const val SCRIPT_CACHE_DIR = ".skate/cache/scripts"
+const val SCRIPT_CACHE_DIR = ".skate/cache/scripts"
 
-        /** One thread: the Kotlin compiler is not thread-safe, and a cold compile blocks for seconds. */
-        private val compileThread: Executor by lazy {
-            Executors.newSingleThreadExecutor { r -> Thread(r, "skate-script-compiler").apply { isDaemon = true } }
-        }
+/** One thread: the Kotlin compiler is not thread-safe, and a cold compile blocks for seconds. */
+private val compileThread: Executor by lazy {
+    Executors.newSingleThreadExecutor { r -> Thread(r, "skate-script-compiler").apply { isDaemon = true } }
+}
 
-        fun scriptPaths(root: GameObject): List<String> {
-            val out = ArrayList<String>()
-            fun walk(node: GameObject) {
-                node.getComponent<ScriptComponent>()?.path?.takeIf { it.isNotBlank() }?.let(out::add)
-                node.children.forEach(::walk)
-            }
-            walk(root)
-            return out.distinct()
-        }
+fun scriptPaths(root: GameObject): List<String> {
+    val out = ArrayList<String>()
+    fun walk(node: GameObject) {
+        node.getComponent<ScriptComponent>()?.path?.takeIf { it.isNotBlank() }?.let(out::add)
+        node.children.forEach(::walk)
     }
+    walk(root)
+    return out.distinct()
 }

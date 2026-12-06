@@ -62,7 +62,7 @@ class AppearanceSystem(
         }
         walk(root)
         characters.forEach { character ->
-            character.children.filter { it.name.startsWith(PREFIX) }.forEach { remove(character, it) }
+            character.children.filter { it.name.startsWith(APPEARANCE_PREFIX) }.forEach { remove(character, it) }
             character.getComponent<EquipmentComponent>()?.equipped?.forEach { (slot, stack) -> show(character, slot, stack) }
         }
     }
@@ -77,7 +77,7 @@ class AppearanceSystem(
             ?: return logger.warning("Slot '$slotId' has no socket for rigid item '${stack.itemId}'")
         val model = runCatching { loadModel(equip.model) }.getOrNull()
             ?: return logger.warning("Item '${stack.itemId}': model '${equip.model}' could not be loaded")
-        val child = GameObject(PREFIX + slotId).apply { isRuntimeOnly = true }
+        val child = GameObject(APPEARANCE_PREFIX + slotId).apply { isRuntimeOnly = true }
             .addComponent(Transform())
             .addComponent(RenderComponent(model))
             .addComponent(BoneAttachment(socket, Vector3f(equip.offset), Vector3f(equip.rotationDeg), Vector3f(equip.scale)))
@@ -85,16 +85,14 @@ class AppearanceSystem(
     }
 
     private fun hide(owner: GameObject, slotId: String) {
-        owner.children.filter { it.name == PREFIX + slotId }.forEach { remove(owner, it) }
+        owner.children.filter { it.name == APPEARANCE_PREFIX + slotId }.forEach { remove(owner, it) }
     }
 
     private fun remove(owner: GameObject, child: GameObject) {
         owner.removeChild(child)
         child.destroy()
     }
-
-    companion object {
-        /** Name prefix of the runtime children that show equipped items. */
-        const val PREFIX = "Equip:"
-    }
 }
+
+/** Name prefix of the runtime children that show equipped items. */
+const val APPEARANCE_PREFIX = "Equip:"

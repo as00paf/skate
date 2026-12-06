@@ -10,9 +10,9 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
-import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.meshColliderFromTriangles
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.events.PhysicsBackendFellBack
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -162,7 +162,7 @@ class JoltPhysics3DTest {
             val a = Vector3f(-10f, 0f, -10f); val b = Vector3f(10f, 0f, -10f)
             val c = Vector3f(10f, 0f, 10f); val d = Vector3f(-10f, 0f, 10f)
             val triangles = if (flip) listOf(Triple(a, b, c), Triple(a, c, d)) else listOf(Triple(a, c, b), Triple(a, d, c))
-            w.body(Vector3f(), MeshCollider3D.fromTriangles(triangles), mass = 0f)
+            w.body(Vector3f(), meshColliderFromTriangles(triangles), mass = 0f)
             val box = w.body(Vector3f(0f, 2f, 0f), BoxCollider3D(Vector3f(0.5f)))
             w.steps(180)
             assertEquals(0.5f, box.y(), 0.05f, "flipped winding = $flip")

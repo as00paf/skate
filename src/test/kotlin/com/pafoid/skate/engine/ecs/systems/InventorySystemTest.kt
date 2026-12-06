@@ -66,7 +66,7 @@ class InventorySystemTest {
         val bare = InventoryRequest.Add(GameObject("Rock"), "wax")
         events.publish(unknown)
         events.publish(bare)
-        assertEquals(listOf(InventoryRefused(unknown, InventorySystem.UNKNOWN_ITEM), InventoryRefused(bare, InventorySystem.NO_INVENTORY)), log)
+        assertEquals(listOf(InventoryRefused(unknown, InventoryRefusals.UNKNOWN_ITEM), InventoryRefused(bare, InventoryRefusals.NO_INVENTORY)), log)
     }
 
     @Test
@@ -116,7 +116,7 @@ class InventorySystemTest {
         val tail = InventoryRequest.Equip(go, 1)
         events.publish(wax)
         events.publish(tail)
-        assertEquals(listOf(InventoryRefused(wax, InventorySystem.NOT_EQUIPPABLE), InventoryRefused(tail, InventorySystem.NO_SLOT)), log)
+        assertEquals(listOf(InventoryRefused(wax, InventoryRefusals.NOT_EQUIPPABLE), InventoryRefused(tail, InventoryRefusals.NO_SLOT)), log)
         assertTrue(go.worn.isEmpty())
     }
 

@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.meshColliderFromTriangles
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -72,7 +73,7 @@ class CompoundAndMeshColliderTest {
     @Test
     fun meshCollider_FromTriangles_SharesVertices_AndDropsBrokenTriangles() {
         val a = Vector3f(0f, 0f, 0f); val b = Vector3f(1f, 0f, 0f); val c = Vector3f(1f, 0f, 1f); val d = Vector3f(0f, 0f, 1f)
-        val mesh = MeshCollider3D.fromTriangles(listOf(Triple(a, b, c), Triple(a, c, d)))
+        val mesh = meshColliderFromTriangles(listOf(Triple(a, b, c), Triple(a, c, d)))
         assertEquals(4, mesh.vertices.size)
         assertEquals(listOf(0, 1, 2, 0, 2, 3), mesh.indices)
 
@@ -125,7 +126,7 @@ class CompoundAndMeshColliderTest {
 
     @Test
     fun bullet_MeshCollider_BuildsATriangleMesh() {
-        val mesh = MeshCollider3D.fromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
+        val mesh = meshColliderFromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
 
         val shape = shapeOf(body(mesh))
 
@@ -160,7 +161,7 @@ class CompoundAndMeshColliderTest {
         val deckTop = points.maxOf { it.y }
         val deck = points.filter { it.y == deckTop }.fold(Vector3f()) { acc, p -> acc.add(p) }.div(points.count { it.y == deckTop }.toFloat())
         listOf(
-            body(MeshCollider3D.fromTriangles(bank.mesh.triangles())),
+            body(meshColliderFromTriangles(bank.mesh.triangles())),
             body(CompoundHullCollider3D(bank.hulls), at = Vector3f(10f, 0f, 0f)),
         ).forEach { world.add(it) }
         val boxes = listOf(0f, 10f).map { x ->

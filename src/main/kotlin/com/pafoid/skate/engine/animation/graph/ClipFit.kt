@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.animation.graph
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.utils.WORLD_UP
 import kotlinx.serialization.Serializable
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -101,11 +102,11 @@ class FittedMotion(val inner: Motion, private val hips: Int, private val localSh
         }
 
         fun up(): Vector3f {
-            val hips = slot(HumanoidBone.HIPS) ?: return Vector3f(0f, 1f, 0f)
-            val head = slot(HumanoidBone.HEAD) ?: return Vector3f(0f, 1f, 0f)
+            val hips = slot(HumanoidBone.HIPS) ?: return Vector3f(WORLD_UP)
+            val head = slot(HumanoidBone.HEAD) ?: return Vector3f(WORLD_UP)
             val g = globals { i, m -> m.set(bind[i]) }
             val v = g[head].getTranslation(Vector3f()).sub(g[hips].getTranslation(Vector3f()))
-            return if (v.lengthSquared() < 1e-10f) Vector3f(0f, 1f, 0f) else v.normalize()
+            return if (v.lengthSquared() < 1e-10f) Vector3f(WORLD_UP) else v.normalize()
         }
     }
 }

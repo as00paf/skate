@@ -207,8 +207,6 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
 
     /** Number of bodies currently in water, for tests and stats. */
     val bodiesInWater: Int get() = inside.size
-
-    private companion object {
-        val ONE = Vector3f(1f)
-    }
 }
+
+private val ONE = Vector3f(1f)

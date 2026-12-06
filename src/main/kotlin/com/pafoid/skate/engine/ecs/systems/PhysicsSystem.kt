@@ -658,14 +658,6 @@ class PhysicsSystem(
         override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) =
             world.shapeCast(ColliderShape.Capsule(radius, SPHERE_CAPSULE_HEIGHT, 1), from, to, layerMask, exclude)
     }
-
-    private companion object {
-        /** Ground and scatter chunk bodies added or removed per fixed step on a streamed terrain (PHY-28). */
-        const val STREAMED_CHANGES_PER_STEP = 2
-
-        /** A capsule this short is a sphere for every practical purpose (not every backend has a sphere shape). */
-        const val SPHERE_CAPSULE_HEIGHT = 1e-3f
-    }
 }
 
 /** Per-frame companion of [PhysicsSystem], which itself only runs in the fixed-update phase. */
@@ -674,3 +666,9 @@ class PhysicsFrameSystem(private val physicsSystem: PhysicsSystem) : System() {
 
     override fun update(dt: Float) = physicsSystem.onFrame(dt, fixedStepAlpha)
 }
+
+/** Ground and scatter chunk bodies added or removed per fixed step on a streamed terrain. */
+private const val STREAMED_CHANGES_PER_STEP = 2
+
+/** A capsule this short is a sphere for every practical purpose (not every backend has a sphere shape). */
+private const val SPHERE_CAPSULE_HEIGHT = 1e-3f

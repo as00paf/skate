@@ -2,10 +2,12 @@ package com.pafoid.skate.engine.animation.ik
 
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.PI
+import org.joml.Vector3fc
 
 /** Applies an [IkRig] to a local pose. Pure: no scene or GL access. */
 object IkPass {
@@ -119,12 +121,10 @@ object IkPass {
         return solved
     }
 
-    private val WORLD_UP = Vector3f(0f, 1f, 0f)
-
     private fun toModel(p: Vector3f, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
         if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformPosition(Vector3f(p)) else Vector3f(p)
 
-    private fun toModelDirection(d: Vector3f, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
+    private fun toModelDirection(d: Vector3fc, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
         if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformDirection(Vector3f(d)) else Vector3f(d)
 
     private fun toModel(q: Quaternionf, space: IkSpace, worldToModel: Matrix4f?): Quaternionf =

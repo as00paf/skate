@@ -71,8 +71,6 @@ class JobSystem(
     fun destroy() {
         job.cancel()
     }
-
-    companion object {
-        private const val DEFAULT_MAX_MAIN_THREAD_TASKS_PER_UPDATE = 256
-    }
 }
+
+private const val DEFAULT_MAX_MAIN_THREAD_TASKS_PER_UPDATE = 256

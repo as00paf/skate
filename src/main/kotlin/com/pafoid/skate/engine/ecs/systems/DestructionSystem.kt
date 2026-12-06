@@ -233,12 +233,10 @@ class DestructionSystem(
         }
         done.forEach { inherited.remove(it) }
     }
-
-    companion object {
-        /** Breaks run per fixed step (§5.4, §12); the rest wait. */
-        const val MAX_BREAKS_PER_STEP = 4
-
-        /** Steps a swapped-in prefab may take to get its body before its inherited velocities are dropped. */
-        private const val INHERIT_STEPS = 4
-    }
 }
+
+/** Breaks run per fixed step (§5.4, §12); the rest wait. */
+const val MAX_BREAKS_PER_STEP = 4
+
+/** Steps a swapped-in prefab may take to get its body before its inherited velocities are dropped. */
+private const val INHERIT_STEPS = 4

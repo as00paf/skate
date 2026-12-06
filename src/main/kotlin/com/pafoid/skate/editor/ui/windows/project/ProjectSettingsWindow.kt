@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.engine.ecs.random.SEED_SYSTEM_PROPERTY
+import com.pafoid.skate.engine.ecs.random.newSeed
+import com.pafoid.skate.engine.ecs.random.parseSeed
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.editor.commands.project.PhysicsRates
 import com.pafoid.skate.editor.commands.project.TargetFpsChoices
@@ -19,7 +22,6 @@ import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
@@ -379,15 +381,15 @@ class ProjectSettingsWindow(
             ImGui.inputText("##seed", seedBuffer)
             Tooltips.show(stringManager, "settings.project.random.seed.tooltip")
             if (ImGui.isItemDeactivatedAfterEdit()) {
-                val parsed = RandomService.parse(seedBuffer.get())
+                val parsed = parseSeed(seedBuffer.get())
                 if (parsed != null) eventSystem.publish(ProjectEvent.SetRandomSeedRequested(parsed)) else seedBuffer.set(shown)
             }
             if (layout.buttonOnSameLine) sameLine()
             if (stringManager.tipped(button(randomize), "settings.project.random.randomize")) {
-                eventSystem.publish(ProjectEvent.SetRandomSeedRequested(RandomService.newSeed()))
+                eventSystem.publish(ProjectEvent.SetRandomSeedRequested(newSeed()))
             }
         }
-        RandomService.parse(System.getProperty(RandomService.SYSTEM_PROPERTY))?.let {
+        parseSeed(System.getProperty(SEED_SYSTEM_PROPERTY))?.let {
             ImGui.pushTextWrapPos(0f)
             MImGui.warningText(stringManager.getString("settings.project.random.overridden", it.toString()))
             ImGui.popTextWrapPos()

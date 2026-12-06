@@ -5,7 +5,9 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
+import com.pafoid.skate.engine.ecs.systems.scriptPaths
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
@@ -178,7 +180,7 @@ class ScriptAsyncCompileTest {
         scene.addChild(parent)
         scene.addChild(GameObject("blank").also { it.addComponent(ScriptComponent("")) })
 
-        assertEquals(listOf("a.kts", "b.kts"), ScriptingSystem.scriptPaths(scene))
+        assertEquals(listOf("a.kts", "b.kts"), scriptPaths(scene))
     }
 
     @Test
@@ -197,7 +199,7 @@ class ScriptAsyncCompileTest {
             while (system.isCompiling && System.nanoTime() < deadline) Thread.sleep(20)
 
             assertFalse(system.isCompiling)
-            val cache = java.io.File(project, ScriptingSystem.SCRIPT_CACHE_DIR)
+            val cache = java.io.File(project, SCRIPT_CACHE_DIR)
             assertTrue(cache.listFiles().orEmpty().any { it.extension == "jar" })
         } finally {
             project.deleteRecursively()

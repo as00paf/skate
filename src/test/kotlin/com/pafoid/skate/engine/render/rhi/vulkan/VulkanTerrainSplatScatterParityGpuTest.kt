@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
@@ -38,7 +38,7 @@ class VulkanTerrainSplatScatterParityGpuTest {
         random.reseed(SEED) // each harness run creates a project with a new seed: same heights, splat and scatter
         val scene = sceneManager.currentScene!!
         scene.addChild(GameObject("[VK-10] Island").addComponent(Transform().apply { translation.set(0f, -0.5f, -60f) })
-            .addComponent(TerrainComponent.showcaseIsland()))
+            .addComponent(showcaseIslandTerrain()))
         update(1f / 60f) // TerrainSystem builds the chunks, splat and scatter
         renderer.renderResources.renderPasses.picking.renderNow(scene) // terrain and scatter PICKING variants
     }

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
@@ -20,7 +21,7 @@ internal fun skaterPreset(): SkateControllerConfig = CharacterConfigs.load(Skate
  * mount components only when missing), as the Skater prefab does.
  */
 internal fun GameObject.withSkateComponents(config: SkateControllerConfig = skaterPreset()): GameObject {
-    if (getComponent<LocomotionComponent>() == null) addComponent(LocomotionComponent.of(config.onFoot))
+    if (getComponent<LocomotionComponent>() == null) addComponent(locomotionOf(config.onFoot))
     if (getComponent<MountRiderComponent>() == null) addComponent(config.mountRider())
     addComponent(SkateStateComponent.of(config))
     addComponent(SkateComboComponent.of(config))

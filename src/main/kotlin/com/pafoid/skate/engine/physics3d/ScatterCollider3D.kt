@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.terrain.ScatterInstance
 import com.pafoid.skate.engine.terrain.ScatterPlacer
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainChunkData
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.IdentityHashMap
@@ -115,7 +116,6 @@ class ScatterCollider3D(
         const val BASE_FRACTION = 0.25f
         /** A full footprint this many times the base area marks a canopy: only the trunk collides. */
         const val CANOPY_RATIO = 4f
-        private val UP = Vector3f(0f, 1f, 0f)
 
         /**
          * Rotation of a scattered item, as `TerrainScatterRenderer.matrixOf`: tilted towards the ground normal by
@@ -123,7 +123,7 @@ class ScatterCollider3D(
          */
         fun placement(item: ScatterInstance, rule: ScatterRule, out: Quaternionf): Quaternionf {
             val normal = Vector3f(item.nx, item.ny, item.nz)
-            return out.identity().rotationTo(UP, normal).nlerp(Quaternionf(), 1f - rule.alignToNormal.coerceIn(0f, 1f))
+            return out.identity().rotationTo(WORLD_UP, normal).nlerp(Quaternionf(), 1f - rule.alignToNormal.coerceIn(0f, 1f))
                 .rotateY(item.yaw)
         }
 

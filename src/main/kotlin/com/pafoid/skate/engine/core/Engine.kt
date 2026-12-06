@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.ecs.systems.TerrainScatterEntitySystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
+import com.pafoid.skate.engine.ecs.systems.storedChunks
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
@@ -227,7 +228,7 @@ class Engine {
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
             TerrainStreamingSystem(
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
-                source = TerrainStreamingSystem::storedChunks,
+                source = ::storedChunks,
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ), // streams terrain chunks around the camera and StreamingFocus entities (REN-28 §15)
             // Prefab scatter items as hidden, unsaved children of their terrain (ECS-19).
