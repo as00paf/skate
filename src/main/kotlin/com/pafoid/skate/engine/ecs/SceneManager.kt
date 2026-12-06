@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -9,9 +10,11 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import java.io.File
 
@@ -85,11 +88,24 @@ class SceneManager(
 
     private fun resolveAssets(obj: GameObject) {
         obj.getComponent<RenderComponent>()?.resolveModelFromPath(assetsManager)
+        addBindPoseSkeleton(obj)
         obj.getComponent<Animator>()?.let {
             it.resolveAnimationsFromPaths(assetsManager, logger)
             it.resolveController(logger, read = { path -> assetsManager.readText(path)?.ifEmpty { null } })
         }
         obj.getComponent<SpriteRenderer>()?.resolveTextureFromPaths(assetsManager, logger)
+    }
+
+    /**
+     * Gives an animated, skinned object without a [SkeletonComponent] one at its model's bind pose (ECS-33): scene
+     * generation keeps models as path references (GPL-37), so the skeleton is built once the model is loaded. An
+     * existing [SkeletonComponent] is kept; a model without bones is not skinned and gets none.
+     */
+    private fun addBindPoseSkeleton(obj: GameObject) {
+        if (obj.getComponent<Animator>() == null || obj.getComponent<SkeletonComponent>() != null) return
+        val skeleton = obj.getComponent<RenderComponent>()?.model?.skeleton ?: return
+        if (skeleton.boneCount <= 0) return
+        obj.addComponent(SkeletonComponent(SkeletonPose(skeleton)))
     }
 
     private fun resolveObjectReferences(obj: GameObject) {
