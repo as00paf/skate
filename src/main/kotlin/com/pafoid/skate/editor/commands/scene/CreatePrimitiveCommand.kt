@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.scene
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets

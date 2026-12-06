@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.audio
 
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import java.io.File
 import kotlin.math.roundToLong
 

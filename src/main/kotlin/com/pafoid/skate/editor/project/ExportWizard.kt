@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportResult
 import com.pafoid.skate.engine.utils.ExportTarget
+import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.GameJarLocator
 import com.pafoid.skate.engine.utils.ProjectExporter
 import kotlinx.serialization.Serializable
@@ -25,6 +26,8 @@ data class ExportPreferences(
     val onlyReferenced: Boolean = true,
     val outputDir: String = "",
     val excludedScenes: Set<String> = emptySet(),
+    val launcher: GameLauncher = GameLauncher.EXE,
+    val embedPack: Boolean = false,
 )
 
 /** Where [ExportWizard] keeps [ExportPreferences] between sessions. */
@@ -68,6 +71,10 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     var mode: BuildMode = BuildMode.RELEASE
     var compress: Boolean = true
     var onlyReferenced: Boolean = true
+    var launcher: GameLauncher = GameLauncher.EXE
+
+    /** Pack the data inside the game jar (AST-43); with [GameLauncher.JAR] the build is a single file. */
+    var embedPack: Boolean = false
 
     /** Output folder; blank means `<project>/builds`. */
     var outputDir: String = ""
@@ -121,10 +128,10 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
      * (not the editor's working directory, EDT-40).
      */
     fun options(project: Project? = null): ExportOptions =
-        ExportOptions(target, excluded.toSet(), compress, onlyReferenced, resolvedOutput(project), mode)
+        ExportOptions(target, excluded.toSet(), compress, onlyReferenced, resolvedOutput(project), mode, launcher, embedPack)
 
     /** The current choices as remembered per project. */
-    fun preferences(): ExportPreferences = ExportPreferences(target, mode, compress, onlyReferenced, outputDir.trim(), excluded.toSet())
+    fun preferences(): ExportPreferences = ExportPreferences(target, mode, compress, onlyReferenced, outputDir.trim(), excluded.toSet(), launcher, embedPack)
 
     private fun applyPreferences(preferences: ExportPreferences) {
         target = preferences.target
@@ -132,6 +139,8 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
         compress = preferences.compress
         onlyReferenced = preferences.onlyReferenced
         outputDir = preferences.outputDir
+        launcher = preferences.launcher
+        embedPack = preferences.embedPack
         excluded.clear()
         excluded += preferences.excludedScenes
     }

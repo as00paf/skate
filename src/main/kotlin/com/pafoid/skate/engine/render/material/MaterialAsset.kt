@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.render.material
 
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material

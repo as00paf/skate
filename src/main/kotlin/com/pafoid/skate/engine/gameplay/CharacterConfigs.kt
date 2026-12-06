@@ -10,8 +10,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 import java.util.logging.Logger
 

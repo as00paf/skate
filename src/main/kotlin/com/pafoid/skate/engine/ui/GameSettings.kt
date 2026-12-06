@@ -79,19 +79,25 @@ const val GAME_SETTINGS_FILE_NAME = "game.settings.json"
 /** The settings file in [dir]: the project directory in the editor, the game.bin directory when exported. */
 fun gameSettingsFileIn(dir: File): File = File(dir, GAME_SETTINGS_FILE_NAME)
 
-/** Loads and saves [GameSettings] as JSON in [file]; a missing or unreadable file gives the defaults. */
-class GameSettingsStore(val file: File, private val logger: LoggerService) {
+/**
+ * Loads and saves [GameSettings] as JSON in [file]. A missing file gives [defaults] (the JSON an export packed inside
+ * the game jar, AST-43), else the built-in defaults; nothing is written until [update].
+ */
+class GameSettingsStore(val file: File, private val logger: LoggerService, private val defaults: String? = null) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
 
     var settings: GameSettings = load()
         private set
 
     private fun load(): GameSettings {
-        if (!file.isFile) return GameSettings()
-        return runCatching { json.decodeFromString(GameSettings.serializer(), file.readText()) }
-            .onFailure { logger.logError("Could not read game settings ${file.absolutePath}; using defaults", it, source = "game") }
-            .getOrDefault(GameSettings())
+        if (!file.isFile) return defaults?.let { decode(it, "packed game settings") } ?: GameSettings()
+        return decode(file.readText(), "game settings ${file.absolutePath}") ?: GameSettings()
     }
+
+    private fun decode(text: String, what: String): GameSettings? =
+        runCatching { json.decodeFromString(GameSettings.serializer(), text) }
+            .onFailure { logger.logError("Could not read $what; using defaults", it, source = "game") }
+            .getOrNull()
 
     fun update(change: (GameSettings) -> GameSettings) {
         settings = change(settings)

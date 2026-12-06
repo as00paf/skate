@@ -2,10 +2,10 @@ package com.pafoid.skate.editor.assetimport.osm
 
 import com.pafoid.skate.editor.assetstore.AttributionLedger
 import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.AssetPaths
-import com.pafoid.skate.engine.assets.PrefabStore
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.gltf.GlbMesh
 import com.pafoid.skate.engine.assets.gltf.GlbWriter
 import com.pafoid.skate.engine.assets.serialization.FileKind

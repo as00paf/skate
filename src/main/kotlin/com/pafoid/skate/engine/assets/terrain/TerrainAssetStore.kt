@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.assets.terrain
 
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainSource
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder

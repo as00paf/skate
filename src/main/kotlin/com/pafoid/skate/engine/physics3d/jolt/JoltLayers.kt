@@ -37,13 +37,6 @@ internal class LayerSlots(val capacity: Int) {
 
     fun collides(a: Int, b: Int): Boolean =
         (layers[a] and masks[b]) != 0 && (layers[b] and masks[a]) != 0
-
-    companion object {
-        /** Object layer of [slot]: even for static bodies (non-moving broad phase), odd for moving ones. */
-        fun objectLayer(slot: Int, moving: Boolean) = slot * 2 + if (moving) 1 else 0
-
-        fun slotOf(objectLayer: Int) = objectLayer / 2
-    }
 }
 
 /**
@@ -65,11 +58,11 @@ internal class JoltLayers(slotCapacity: Int = DEFAULT_SLOTS) : AutoCloseable {
     fun objectLayer(layer: Int, mask: Int, moving: Boolean): Int {
         val slot = slots.slotFor(layer, mask) { a, b ->
             // Static-vs-static pairs never need testing
-            pairFilter.enableCollision(LayerSlots.objectLayer(a, true), LayerSlots.objectLayer(b, true))
-            pairFilter.enableCollision(LayerSlots.objectLayer(a, true), LayerSlots.objectLayer(b, false))
-            pairFilter.enableCollision(LayerSlots.objectLayer(a, false), LayerSlots.objectLayer(b, true))
+            pairFilter.enableCollision(objectLayerOf(a, true), objectLayerOf(b, true))
+            pairFilter.enableCollision(objectLayerOf(a, true), objectLayerOf(b, false))
+            pairFilter.enableCollision(objectLayerOf(a, false), objectLayerOf(b, true))
         }
-        return LayerSlots.objectLayer(slot, moving)
+        return objectLayerOf(slot, moving)
     }
 
     override fun close() {
@@ -77,11 +70,14 @@ internal class JoltLayers(slotCapacity: Int = DEFAULT_SLOTS) : AutoCloseable {
         broadPhaseLayers.close()
         pairFilter.close()
     }
-
-    companion object {
-        const val NON_MOVING = 0
-        const val MOVING = 1
-        const val BROAD_PHASE_LAYERS = 2
-        const val DEFAULT_SLOTS = 128
-    }
 }
+
+private const val NON_MOVING = 0
+private const val MOVING = 1
+private const val BROAD_PHASE_LAYERS = 2
+private const val DEFAULT_SLOTS = 128
+
+/** Object layer of [slot]: even for static bodies (non-moving broad phase), odd for moving ones. */
+internal fun objectLayerOf(slot: Int, moving: Boolean) = slot * 2 + if (moving) 1 else 0
+
+internal fun slotOfObjectLayer(objectLayer: Int) = objectLayer / 2

@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.animation.procedural.HumanoidPoseDef
 import com.pafoid.skate.engine.animation.procedural.PoseKeyDef
 import com.pafoid.skate.engine.animation.procedural.ProceduralClipDef
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator

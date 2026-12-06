@@ -1,9 +1,9 @@
 package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.ModelCollision
-import com.pafoid.skate.engine.assets.ModelImportSettings
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.meta.ModelCollision
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation

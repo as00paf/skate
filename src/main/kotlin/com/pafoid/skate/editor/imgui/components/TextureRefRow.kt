@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.engine.assets.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui

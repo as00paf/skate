@@ -6,7 +6,7 @@ import com.pafoid.skate.editor.commands.project.CreateFileCommand
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.components.MaterialEditSession
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.render.material.MaterialAsset

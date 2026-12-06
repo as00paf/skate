@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ReportsFailure
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
-import com.pafoid.skate.engine.assets.ModelImportSettings
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import java.io.File
 
 /**

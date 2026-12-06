@@ -8,11 +8,11 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.TextureCompression
-import com.pafoid.skate.engine.assets.TextureFilter
-import com.pafoid.skate.engine.assets.TextureImportSettings
-import com.pafoid.skate.engine.assets.TextureWrap
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.meta.TextureCompression
+import com.pafoid.skate.engine.assets.meta.TextureFilter
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.engine.assets.meta.TextureWrap
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImInt

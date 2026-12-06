@@ -1,8 +1,8 @@
 package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.engine.assets.PrefabsGenerator
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine

@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.assetstore
 
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 
 /**
  * Downloads a [DownloadPlan] into a staging folder (AST-16 §7): sanitised paths, size and MD5 checks, and reuse of
@@ -44,29 +44,14 @@ class StagingDownloader(private val http: StoreHttp) {
     }
 
     private fun matches(file: File, item: DownloadItem): Boolean =
-        (item.sizeBytes == null || file.length() == item.sizeBytes) && (item.md5 == null || md5(file).equals(item.md5, ignoreCase = true))
+        (item.sizeBytes == null || file.length() == item.sizeBytes) && (item.md5 == null || Hashing.md5(file).equals(item.md5, ignoreCase = true))
 
     private fun verify(file: File, item: DownloadItem) {
         if (item.sizeBytes != null && file.length() != item.sizeBytes) {
             throw IOException("Size mismatch for ${item.relativePath}: ${file.length()} != ${item.sizeBytes}")
         }
-        if (item.md5 != null && !md5(file).equals(item.md5, ignoreCase = true)) {
+        if (item.md5 != null && !Hashing.md5(file).equals(item.md5, ignoreCase = true)) {
             throw IOException("Checksum mismatch for ${item.relativePath}")
-        }
-    }
-
-    companion object {
-        fun md5(file: File): String {
-            val digest = MessageDigest.getInstance("MD5")
-            file.inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    digest.update(buffer, 0, n)
-                }
-            }
-            return digest.digest().joinToString("") { "%02x".format(it) }
         }
     }
 }

@@ -100,7 +100,7 @@ class BulletPhysics3D(
 
     override var contactListener: PhysicsContactListener? = null
 
-    /** Bullet's sequential-impulse iterations (PHY-40); Bullet's own default is 10. */
+    /** Bullet's sequential-impulse iterations; Bullet's own default is 10. */
     override var solverIterations: Int
         get() = physicsSpace.solverInfo.numIterations()
         set(value) {
@@ -650,15 +650,6 @@ class BulletPhysics3D(
         collisionsNow.retainWhere { (it shr 32).toInt() != go.uId && (it and 0xFFFFFFFFL).toInt() != go.uId }
     }
 
-    private companion object {
-        const val PENDING_COLLISION = 0
-        const val PENDING_TRIGGER_ENTER = 1
-        const val PENDING_TRIGGER_EXIT = 2
-
-        /** Contact distance (m) still counted as touching in [overlap]; Bullet reports points slightly apart too. */
-        const val OVERLAP_TOLERANCE = 1e-3f
-    }
-
     override fun debugDraw(dt: Float) {
         if (debugEnabled) {
             val debugColor = JomlVector3f(0f, 1f, 0f)
@@ -854,3 +845,10 @@ class BulletPhysics3D(
         physicsSpace.destroy()
     }
 }
+
+private const val PENDING_COLLISION = 0
+private const val PENDING_TRIGGER_ENTER = 1
+private const val PENDING_TRIGGER_EXIT = 2
+
+/** Contact distance (m) still counted as touching in [BulletPhysics3D.overlap]; Bullet reports points slightly apart too. */
+private const val OVERLAP_TOLERANCE = 1e-3f

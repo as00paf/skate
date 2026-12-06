@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.terrain
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.procedural.NoiseSettings
 import kotlinx.serialization.Serializable
 

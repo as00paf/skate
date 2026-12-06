@@ -1,10 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -128,6 +129,6 @@ class AssetBrowserListing(
     private fun hash(file: File): String {
         val stamp = Stamp(file.length(), file.lastModified())
         hashes[file.absolutePath]?.let { (s, h) -> if (s == stamp) return h }
-        return EngineDefaultResolver.sha256(file).also { hashes[file.absolutePath] = stamp to it }
+        return Hashing.sha256(file).also { hashes[file.absolutePath] = stamp to it }
     }
 }

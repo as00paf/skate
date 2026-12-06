@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.core
 
+import com.pafoid.skate.engine.assets.strings.StringTables
 import java.io.File
 import java.util.Properties
 

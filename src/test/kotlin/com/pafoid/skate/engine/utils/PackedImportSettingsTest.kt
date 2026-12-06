@@ -1,14 +1,14 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.AssetPaths
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.ProjectLayout
-import com.pafoid.skate.engine.assets.TextureFilter
-import com.pafoid.skate.engine.assets.TextureImportSettings
-import com.pafoid.skate.engine.assets.TextureWrap
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.TextureFilter
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.engine.assets.meta.TextureWrap
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter

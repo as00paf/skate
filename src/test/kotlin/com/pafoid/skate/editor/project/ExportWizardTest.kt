@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportResult
 import com.pafoid.skate.engine.utils.ExportStep
 import com.pafoid.skate.engine.utils.ExportTarget
+import com.pafoid.skate.engine.utils.GameLauncher
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -127,6 +128,8 @@ class ExportWizardTest {
         first.compress = false
         first.onlyReferenced = false
         first.outputDir = "C:/out"
+        first.launcher = GameLauncher.JAR
+        first.embedPack = true
         first.setIncluded(extra, false)
         first.start()
         assertEquals(1, store.saves)
@@ -138,6 +141,8 @@ class ExportWizardTest {
         assertFalse(next.compress)
         assertFalse(next.onlyReferenced)
         assertEquals("C:/out", next.outputDir)
+        assertEquals(GameLauncher.JAR, next.options().launcher)
+        assertTrue(next.options().embedPack)
         assertFalse(next.isIncluded(extra))
 
         next.load(other, scenes(other))
@@ -152,7 +157,7 @@ class ExportWizardTest {
 
     @Test
     fun ExportPreferences_SurviveTheEditorSettingsFile() {
-        val prefs = ExportPreferences(ExportTarget.PACK_ONLY, BuildMode.DEBUG, false, false, "out", setOf("C:/a.scene"))
+        val prefs = ExportPreferences(ExportTarget.PACK_ONLY, BuildMode.DEBUG, false, false, "out", setOf("C:/a.scene"), GameLauncher.JAR, embedPack = true)
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         val text = json.encodeToString(EditorSettings.serializer(), EditorSettings(exportPreferences = mapOf("C:/p/Game.skateproject" to prefs)))
         assertEquals(prefs, json.decodeFromString(EditorSettings.serializer(), text).exportPreferences["C:/p/Game.skateproject"])

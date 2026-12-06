@@ -1,8 +1,8 @@
 package com.pafoid.skate.game.items
 
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.PrefabsGenerator
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import java.io.File
 

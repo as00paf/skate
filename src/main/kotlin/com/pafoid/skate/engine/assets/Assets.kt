@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.assets
 
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+
 object Assets {
     /** Engine shader references (AST-26 §5): aliases of [EngineDefaults.Shaders], kept for existing callers. */
     object Shaders {

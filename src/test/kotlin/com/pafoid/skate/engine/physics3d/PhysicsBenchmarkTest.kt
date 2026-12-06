@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.render.EngineStats
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * PHY-17e manual benchmark, not part of CI: Bullet vs Jolt `physicsStepTime` on three load scenes. Run with
+ * Manual benchmark, not part of CI: Bullet vs Jolt `physicsStepTime` on three load scenes. Run with
  * `cmd.exe /c "set SKATE_BENCHMARK=1&& gradlew.bat :test --tests com.pafoid.skate.engine.physics3d.PhysicsBenchmarkTest --rerun"`.
  * Results go to stdout and build/reports/physics-benchmark.md.
  */

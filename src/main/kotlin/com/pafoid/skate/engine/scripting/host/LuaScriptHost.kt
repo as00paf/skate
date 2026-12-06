@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.utils.Hashing
 import org.joml.Vector3f
 import org.luaj.vm2.Globals
 import org.luaj.vm2.LoadState
@@ -50,7 +51,7 @@ class LuaScriptHost : ScriptHost {
     override fun reload(source: ScriptSource): ScriptLoadResult = compile(source, useCache = false)
 
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
-        val key = source.path + "\u0000" + sha256Hex(source.text)
+        val key = source.path + "\u0000" + Hashing.sha256(source.text)
         return try {
             synchronized(cache) {
                 if (!useCache || key !in cache) {

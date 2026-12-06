@@ -8,10 +8,10 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.ModelCollision
-import com.pafoid.skate.engine.assets.ModelUpAxis
-import com.pafoid.skate.engine.assets.ModelImportSettings
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.meta.ModelCollision
+import com.pafoid.skate.engine.assets.meta.ModelUpAxis
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImFloat
