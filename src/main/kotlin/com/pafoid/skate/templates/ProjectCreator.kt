@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.assets.EngineDefaults
 import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.assets.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.ecs.random.RandomService
+import com.pafoid.skate.engine.ecs.random.newSeed
 import org.joml.Vector2i
 import java.io.File
 
@@ -108,7 +108,7 @@ class ProjectCreator(
                 physicsBackend = settings.physicsBackend,
                 targetFps = settings.targetFps,
                 splashPath = settings.splashImage?.let { splashTarget(ctx.projectDir, it) }?.takeIf { it.isFile }?.path.orEmpty(),
-                randomSeed = RandomService.newSeed(),
+                randomSeed = newSeed(),
             )
             template.configure(project)
             files.writeProject(project)

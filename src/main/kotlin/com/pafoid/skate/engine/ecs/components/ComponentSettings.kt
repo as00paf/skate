@@ -15,7 +15,7 @@ object ComponentSettings {
     fun of(component: Component, skip: Set<String> = emptySet()): List<Any?> {
         val out = ArrayList<Any?>()
         out += component.enabled
-        for (field in Component.getCachedFields(component.javaClass)) {
+        for (field in getCachedFields(component.javaClass)) {
             if (Modifier.isStatic(field.modifiers) || field.name in skip) continue
             field.isAccessible = true
             out += when (val v = field.get(component)) {

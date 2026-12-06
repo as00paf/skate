@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.groundStateOf
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
@@ -119,7 +120,7 @@ class GroundProbeSystemTest {
         val state = GroundStateComponent(stepHeight = 0.7f, snapToGround = false)
         assertEquals(0.7f, state.config.stepHeight)
         assertFalse(state.config.snapToGround)
-        val copy = GroundStateComponent.of(state.config)
+        val copy = groundStateOf(state.config)
         assertEquals(state.config, copy.config)
     }
 }

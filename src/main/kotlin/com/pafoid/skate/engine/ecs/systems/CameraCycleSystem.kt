@@ -57,7 +57,7 @@ class CameraCycleSystem(
             if (!running && !edited) return@forEach
             if (paused && !edited) return@forEach
             val target = scene.findFirstByName(camera.targetName, exclude = go) ?: return@forEach
-            val pose = FollowCameraSystem.followTarget(target)
+            val pose = followTarget(target)
             if (edited) {
                 FirstPersonCameraRig.snap(camera, pose, transform)
                 if (!running) camera.state.initialized = false
@@ -112,9 +112,7 @@ class CameraCycleSystem(
             button.onClick = { cycle.pendingClicks++ }
         }
     }
-
-    private companion object {
-        /** Runtime state, not settings. */
-        val RUNTIME_FIELDS = setOf("state")
-    }
 }
+
+/** Runtime state, not settings. */
+private val RUNTIME_FIELDS = setOf("state")

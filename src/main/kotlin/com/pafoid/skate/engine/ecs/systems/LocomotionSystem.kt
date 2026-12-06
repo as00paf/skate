@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.LocomotionStep
 import com.pafoid.skate.engine.getComponent
@@ -43,7 +44,7 @@ class LocomotionSystem(
 
             val motion = step.update(locomotion, CharacterInputs.build(input, ground, body, cameraManager.camera, inputSample), dt)
             CharacterInputs.intentOf(go).set(motion)
-            CharacterAnimationComponent.of(go).request(motion)
+            characterAnimationOf(go).request(motion)
         }
     }
 }

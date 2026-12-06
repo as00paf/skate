@@ -57,8 +57,6 @@ class LoggerService {
         val timestamp: Long = System.currentTimeMillis(),
         val throwable: Throwable? = null
     )
-
-    private companion object {
-        const val MAX_ENTRIES = 2000
-    }
 }
+
+private const val MAX_ENTRIES = 2000

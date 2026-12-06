@@ -10,7 +10,7 @@ import kotlinx.serialization.Transient
 
 /**
  * Marks a [GameObject] as network replicated. [netId] is allocated by the server and never reused; it and
- * [ownerClientId] are runtime state set when the server spawns the object, so scene files do not save them (NET-09).
+ * [ownerClientId] are runtime state set when the server spawns the object, so scene files do not save them.
  */
 @Serializable
 class NetworkIdentity(
@@ -19,15 +19,15 @@ class NetworkIdentity(
     @Transient @Readout var ownerClientId: Int = SERVER_OWNER,
     /** Key the client's spawner uses to instantiate the matching prefab. */
     var prefabId: String = "",
-) : Component() {
-    companion object { const val SERVER_OWNER = 0 }
-}
+) : Component()
+
+const val SERVER_OWNER = 0
 
 /** Game-defined integer state replicated without interpolation (e.g. skate state enum, flags, score). */
 @Serializable
-class NetState(@Transient @Readout val values: IntArray = IntArray(SIZE)) : Component() {
-    companion object { const val SIZE = 8 }
-}
+class NetState(@Transient @Readout val values: IntArray = IntArray(NET_STATE_SIZE)) : Component()
+
+const val NET_STATE_SIZE = 8
 
 /** Converts a component's replicated fields to/from quantized ints so snapshots can be delta compressed generically. */
 interface ComponentReplicator {
@@ -85,7 +85,7 @@ object TransformReplicator : ComponentReplicator {
 }
 
 object NetStateReplicator : ComponentReplicator {
-    override val fieldCount = NetState.SIZE
+    override val fieldCount = NET_STATE_SIZE
 
     override fun capture(go: GameObject, out: IntArray, offset: Int) {
         val s = go.getComponent<NetState>() ?: return

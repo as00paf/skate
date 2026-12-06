@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
+import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,7 +39,7 @@ class BakedCollidersTest {
 
     @Test
     fun BakedColliders_BakeCopiesModelTrianglesAndClearsTheReference() {
-        val c = MeshCollider3D.fromModel("Assets/Models/park.glb")
+        val c = meshColliderFromModel("Assets/Models/park.glb")
         val changes = BakedColliders.bakeChanges(c, model)
         val edit = EditComponentFieldsCommand(c, changes)
 

@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.ecs.systems.TerrainScatterEntitySystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
+import com.pafoid.skate.engine.ecs.systems.storedChunks
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
@@ -85,6 +86,7 @@ import org.lwjgl.glfw.GLFW
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
+import com.pafoid.skate.engine.ui.readFontImportSettings
 
 class Engine {
     private val nativeLibraryLoader = NativeLibraryLoader()
@@ -227,7 +229,7 @@ class Engine {
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
             TerrainStreamingSystem(
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
-                source = TerrainStreamingSystem::storedChunks,
+                source = ::storedChunks,
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ), // streams terrain chunks around the camera and StreamingFocus entities (REN-28 §15)
             // Prefab scatter items as hidden, unsaved children of their terrain (ECS-19).
@@ -323,7 +325,7 @@ class Engine {
     private fun loadFont(path: String): UiFont? {
         val file = java.io.File(assetsManager.paths.localPath(path)).takeIf { it.isFile }
         if (file == null) { logger.log("UI font not found: $path", LoggerService.LogLevel.WARN); return null }
-        return runCatching { SdfFont.create(file, com.pafoid.skate.engine.ui.FontImportSettings.read(file)) }
+        return runCatching { SdfFont.create(file, readFontImportSettings(file)) }
             .onFailure { logger.log("UI font $path failed to load: ${it.message}", LoggerService.LogLevel.WARN) }.getOrNull()
     }
 

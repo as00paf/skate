@@ -19,7 +19,7 @@ import kotlinx.serialization.Transient
 class CharacterAnimationComponent(
     /**
      * Fade time in seconds into each clip or controller state. With a controller they replace its transition fades;
-     * without one they are the crossfade of the clip (default [DEFAULT_BLEND]).
+     * without one they are the crossfade of the clip (default [DEFAULT_CLIP_BLEND]).
      */
     var blendTimes: Map<String, Float> = emptyMap(),
 ) : Component() {
@@ -69,16 +69,14 @@ class CharacterAnimationComponent(
         pending = false
         floats.clear()
     }
-
-    companion object {
-        /** Crossfade of a clip with no entry in [blendTimes] (single-clip playback only). */
-        const val DEFAULT_BLEND = 0.2f
-
-        /**
-         * [go]'s component, added when missing (a character saved before GPL-40f animates with no blend times). The
-         * Skater prefab adds its own, with the skater's blend times.
-         */
-        fun of(go: GameObject): CharacterAnimationComponent =
-            go.getComponent<CharacterAnimationComponent>() ?: CharacterAnimationComponent().also { go.addComponent(it) }
-    }
 }
+
+/** Crossfade of a clip with no entry in [blendTimes] (single-clip playback only). */
+const val DEFAULT_CLIP_BLEND = 0.2f
+
+/**
+ * [go]'s component, added when missing (a character saved before GPL-40f animates with no blend times). The
+ * Skater prefab adds its own, with the skater's blend times.
+ */
+fun characterAnimationOf(go: GameObject): CharacterAnimationComponent =
+    go.getComponent<CharacterAnimationComponent>() ?: CharacterAnimationComponent().also { go.addComponent(it) }

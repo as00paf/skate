@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -116,7 +117,7 @@ object RagdollBuilder {// TODO: move
             val length = segment.length()
             val local = Vector3f(segment).rotate(Quaternionf(rotation).conjugate())
             val offset = Matrix4f().translate(Vector3f(local).mul(0.5f))
-            if (length > MIN_SEGMENT) offset.rotate(Quaternionf().rotationTo(Vector3f(0f, 1f, 0f), local))
+            if (length > MIN_SEGMENT) offset.rotate(Quaternionf().rotationTo(WORLD_UP, local))
             val radius = plan.radius ?: (length * 0.2f).coerceIn(0.02f, 0.1f)
             val shape = ColliderShape.Capsule(radius, (length - 2f * radius).coerceAtLeast(0.01f), 1)
             val body = physics.createRigidBody(shape, totalMass * plan.mass)

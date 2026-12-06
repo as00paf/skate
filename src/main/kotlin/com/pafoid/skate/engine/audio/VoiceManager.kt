@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.audio
 
+const val DEFAULT_MAX_VOICES = 32
+
 /**
  * Tracks which owners currently hold one of a limited number of voices and decides which voice to steal.
  * Higher [priority] is more important. Pure bookkeeping so it can be tested without OpenAL.
@@ -50,8 +52,4 @@ class VoiceManager<K : Any>(val maxVoices: Int = DEFAULT_MAX_VOICES) {
     // Ties are won by the newcomer so a steady stream of equal sounds replaces the oldest.
     private fun outranks(priority: Int, audibility: Float, victim: Voice): Boolean =
         priority > victim.priority || (priority == victim.priority && audibility >= victim.audibility)
-
-    companion object {
-        const val DEFAULT_MAX_VOICES = 32
-    }
 }

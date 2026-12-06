@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.ecs.ALL_LAYERS_MASK
 import com.pafoid.skate.engine.ecs.ComponentQuery
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
@@ -79,7 +79,7 @@ abstract class System(
         vararg required: KClass<*>,
         topLevelOnly: Boolean = false,
         includeDisabled: Boolean = false,
-        layerMask: Int = GameObject.ALL_LAYERS_MASK,
+        layerMask: Int = ALL_LAYERS_MASK,
     ): ComponentQuery =
         ComponentQuery({ scene }, required.toList(), topLevelOnly, includeDisabled, layerMask).also { queries.add(it) }
 

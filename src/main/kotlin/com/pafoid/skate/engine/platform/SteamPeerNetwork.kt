@@ -59,9 +59,7 @@ internal class SteamPeerNetwork(
     }
 
     fun dispose() = networking.dispose()
-
-    private companion object {
-        const val CHANNEL = 0
-        const val MAX_RECEIVE = 4096
-    }
 }
+
+private const val CHANNEL = 0
+private const val MAX_RECEIVE = 4096

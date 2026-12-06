@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.scatter.TerrainScatter
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.FrustumIntersection
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -46,7 +47,6 @@ class TerrainScatterRenderer(
     private val materials = HashMap<String, Material?>()
     private val world = Matrix4f()
     private val align = Quaternionf()
-    private val up = Vector3f(0f, 1f, 0f)
     private val normal = Vector3f()
     private val centre = Vector3f()
     private val frustum = FrustumIntersection()
@@ -93,7 +93,7 @@ class TerrainScatterRenderer(
     /** World matrix of [item]: on the ground, tilted towards the normal by `alignToNormal`, turned and scaled. */
     fun matrixOf(item: ScatterInstance, rule: ScatterRule, terrainPosition: Vector3f): Matrix4f {
         normal.set(item.nx, item.ny, item.nz)
-        align.identity().rotationTo(up, normal).nlerp(Quaternionf(), 1f - rule.alignToNormal.coerceIn(0f, 1f))
+        align.identity().rotationTo(WORLD_UP, normal).nlerp(Quaternionf(), 1f - rule.alignToNormal.coerceIn(0f, 1f))
         return world.translation(terrainPosition.x + item.x, terrainPosition.y + item.y, terrainPosition.z + item.z)
             .rotate(align).rotateY(item.yaw).scale(item.scale)
     }

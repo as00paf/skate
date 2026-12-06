@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
+import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
@@ -68,7 +69,7 @@ class PackedGuidsTest {
     @Test
     fun ExportedGame_ResolvesAReferencedMeshCollider() {
         val (_, guid) = collisionModel()
-        val scene = Scene("Main").apply { addChild(GameObject("Chunk").addComponent(MeshCollider3D.fromModel(guid.value))) }
+        val scene = Scene("Main").apply { addChild(GameObject("Chunk").addComponent(meshColliderFromModel(guid.value))) }
         val out = File(dir, "out")
         assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings")).pack(project(scene), outputDir = out))
         projectDir.renameTo(File(dir, "Hidden")) // the game has only the pack

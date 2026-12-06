@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.scripting.completion
 
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
+import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
@@ -20,9 +21,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class ScriptCompletionTest {
-    private val kotlin = ApiCompletionProvider(LanguageProfile.KOTLIN)
-    private val ts = ApiCompletionProvider(LanguageProfile.TYPESCRIPT)
-    private val lua = ApiCompletionProvider(LanguageProfile.LUA)
+    private val kotlin = ApiCompletionProvider(LanguageProfiles.KOTLIN)
+    private val ts = ApiCompletionProvider(LanguageProfiles.TYPESCRIPT)
+    private val lua = ApiCompletionProvider(LanguageProfiles.LUA)
 
     /** `|` marks the caret. */
     private fun at(provider: CompletionProvider, marked: String, explicit: Boolean = true): List<Completion> {
@@ -206,7 +207,7 @@ class ScriptCompletionTest {
         return CompletionRequest("x", marked.removeRange(offset, offset + 1), offset)
     }
 
-    private fun customHost(ext: String, provider: CompletionProvider) = object : com.pafoid.skate.engine.scripting.host.ScriptHost {
+    private fun customHost(ext: String, provider: CompletionProvider) = object : ScriptHost {
         override val language = ScriptLanguage.KOTLIN
         override val fileExtensions = setOf(ext)
         override val completionProvider = provider

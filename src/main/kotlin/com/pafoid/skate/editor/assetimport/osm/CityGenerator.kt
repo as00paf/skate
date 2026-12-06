@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -156,7 +157,7 @@ class CityGenerator(
                 GlbWriter.write(glb, "${chunk.name}_collision", listOf(mesh))
                 val guid = ensureMeta(glb); written += glb
                 node.addComponent(RigidBody3D(0f, bodyType = BodyType.Static))
-                node.addComponent(MeshCollider3D.fromModel(guid.value))
+                node.addComponent(meshColliderFromModel(guid.value))
             }
             root.addChild(node)
         }

@@ -14,7 +14,7 @@ class SteamLogFilterTest {
     @Test
     fun SteamLogFilter_RedactsTokens() {
         val token = "a1B2c3D4e5F6a7B8c9D0e1F2a3B4c5D6e7F8"
-        assertEquals("token ${SteamLogFilter.REDACTED} ok", SteamLogFilter(null).filter("token $token ok"))
+        assertEquals("token ${REDACTED} ok", SteamLogFilter(null).filter("token $token ok"))
     }
 
     @Test

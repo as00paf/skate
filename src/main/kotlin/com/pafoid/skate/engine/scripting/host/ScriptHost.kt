@@ -42,7 +42,7 @@ interface ScriptHost {
     /** Recompiles ignoring caches for [source] (used by hot reload). */
     fun reload(source: ScriptSource): ScriptLoadResult = load(source)
 
-    /** Code-completion for this language (SCR-06); null when the host offers none. */
+    /** Code-completion for this language; null when the host offers none. */
     val completionProvider: CompletionProvider? get() = null
 
     fun close() {}

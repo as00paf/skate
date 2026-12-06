@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
+import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.TextureType
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryStack.stackPush
@@ -17,9 +18,15 @@ import org.lwjgl.vulkan.VkDescriptorSetLayoutCreateInfo
 import org.lwjgl.vulkan.VkWriteDescriptorSet
 import java.nio.ByteBuffer
 
+const val STAGE_VERTEX = 1
+const val STAGE_FRAGMENT = 2
+
+private const val HOST_RING_CHUNK_SIZE = 4L shl 20
+private const val SETS_PER_POOL = 1024
+
 /**
  * One binding of a program's descriptor set, merged from both stages' SPIR-V reflection: [stages] says which stages
- * read it ([VERTEX] / [FRAGMENT] bits), so Vulkan only makes it visible where it is used.
+ * read it ([STAGE_VERTEX] / [STAGE_FRAGMENT] bits), so Vulkan only makes it visible where it is used.
  */
 data class LayoutBinding(
     val binding: Int,
@@ -27,14 +34,9 @@ data class LayoutBinding(
     val count: Int,
     val stages: Int,
     val descriptor: SpirvReflection.Descriptor,
-) {
-    companion object {
-        const val VERTEX = 1
-        const val FRAGMENT = 2
-    }
-}
+)
 
-/** Builds descriptor set layouts from reflection (VK-02). Pure Kotlin, unit-tested. */
+/** Builds descriptor set layouts from reflection. Pure Kotlin, unit-tested. */
 object DescriptorLayouts {
     /**
      * The program's bindings: the union of both stages, each visible to the stages that declare it. A binding both
@@ -55,8 +57,8 @@ object DescriptorLayouts {
             val keep = if (d.size > prev.descriptor.size) d else prev.descriptor
             out[d.binding] = prev.copy(stages = prev.stages or stage, descriptor = keep)
         }
-        vertex.forEach { add(it, LayoutBinding.VERTEX) }
-        fragment.forEach { add(it, LayoutBinding.FRAGMENT) }
+        vertex.forEach { add(it, STAGE_VERTEX) }
+        fragment.forEach { add(it, STAGE_FRAGMENT) }
         return out.values.toList()
     }
 
@@ -71,7 +73,7 @@ object DescriptorLayouts {
 }
 
 /**
- * Bookkeeping of a per-frame uniform ring (VK-02): aligned sub-allocations from a list of chunks, a new (larger)
+ * Bookkeeping of a per-frame uniform ring: aligned sub-allocations from a list of chunks, a new (larger)
  * chunk when the current one is full, and [reset] when the frame's GPU work is done. Pure Kotlin, unit-tested; the
  * Vulkan side ([UniformRing]) maps each chunk to a host buffer.
  */
@@ -129,7 +131,7 @@ internal class HostRing(
     private val usage: Int,
     alignment: Long,
 ) : AutoCloseable {
-    private val ring = RingAllocator(alignment, CHUNK_SIZE)
+    private val ring = RingAllocator(alignment, HOST_RING_CHUNK_SIZE)
     private val buffers = ArrayList<VkAllocBuffer>()
 
     /** VkBuffer of the last [push] (read right after it; no allocation per draw). */
@@ -166,10 +168,6 @@ internal class HostRing(
     val peak: Long get() = ring.peak
 
     override fun close() = buffers.forEach { it.close() }
-
-    private companion object {
-        const val CHUNK_SIZE = 4L shl 20
-    }
 }
 
 /**
@@ -211,10 +209,6 @@ internal class DescriptorPools(private val core: VkCore) : AutoCloseable {
     }
 
     override fun close() = pools.forEach { vkDestroyDescriptorPool(core.device, it, null) }
-
-    private companion object {
-        const val SETS_PER_POOL = 1024
-    }
 }
 
 /** Shared `VkDescriptorSetLayout`s, one per distinct [DescriptorLayouts.key]. */
@@ -226,8 +220,8 @@ internal class DescriptorLayoutCache(private val core: VkCore) : AutoCloseable {
             val vk = VkDescriptorSetLayoutBinding.calloc(bindings.size, s)
             bindings.forEachIndexed { i, b ->
                 var stages = 0
-                if (b.stages and LayoutBinding.VERTEX != 0) stages = stages or VK_SHADER_STAGE_VERTEX_BIT
-                if (b.stages and LayoutBinding.FRAGMENT != 0) stages = stages or VK_SHADER_STAGE_FRAGMENT_BIT
+                if (b.stages and STAGE_VERTEX != 0) stages = stages or VK_SHADER_STAGE_VERTEX_BIT
+                if (b.stages and STAGE_FRAGMENT != 0) stages = stages or VK_SHADER_STAGE_FRAGMENT_BIT
                 vk[i].binding(b.binding).descriptorType(descriptorType(b.kind)).descriptorCount(b.count).stageFlags(stages)
             }
             val info = VkDescriptorSetLayoutCreateInfo.calloc(s).`sType$Default`().pBindings(vk)
@@ -238,17 +232,15 @@ internal class DescriptorLayoutCache(private val core: VkCore) : AutoCloseable {
     }
 
     override fun close() = layouts.values.forEach { vkDestroyDescriptorSetLayout(core.device, it, null) }
+}
 
-    companion object {
-        fun descriptorType(kind: SpirvReflection.DescriptorKind) = when (kind) {
-            SpirvReflection.DescriptorKind.UNIFORM_BUFFER -> VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER
-            SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER -> VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-        }
-    }
+internal fun descriptorType(kind: SpirvReflection.DescriptorKind) = when (kind) {
+    SpirvReflection.DescriptorKind.UNIFORM_BUFFER -> VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER
+    SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER -> VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
 }
 
 /**
- * Transient per-frame resources of one frame in flight (VK-02): a uniform ring, a vertex ring and descriptor pools.
+ * Transient per-frame resources of one frame in flight: a uniform ring, a vertex ring and descriptor pools.
  * [VkFrameResources.beginFrame] resets the slot about to be recorded, once its fence says the GPU is done with it.
  */
 internal class FrameSlot(core: VkCore, allocator: VkAllocator) : AutoCloseable {
@@ -334,7 +326,7 @@ internal class VkFrameResources(
     /**
      * Allocates and fills this draw's descriptor set for [shader] and binds it on [cmd].
      *
-     * @param textures Texture per unit ([com.pafoid.skate.engine.render.rhi.RhiCommandList.setTexture])
+     * @param textures Texture per unit ([RhiCommandList.setTexture])
      * @param uniformBuffers Buffer per engine uniform slot, with [uniformOffsets]
      */
     fun bindDraw(
@@ -352,7 +344,7 @@ internal class VkFrameResources(
         compiled.bindings.forEachIndexed { i, b ->
             val d = b.descriptor
             val w = writes[i].`sType$Default`().dstSet(set).dstBinding(b.binding).dstArrayElement(0)
-                .descriptorType(DescriptorLayoutCache.descriptorType(b.kind)).descriptorCount(b.count)
+                .descriptorType(descriptorType(b.kind)).descriptorCount(b.count)
             if (b.kind == SpirvReflection.DescriptorKind.UNIFORM_BUFFER) {
                 val size = maxOf(d.size, 16).toLong()
                 val offset = if (b.binding == GlslToVulkan.PARAMS_BINDING) {
@@ -368,7 +360,7 @@ internal class VkFrameResources(
                 val units = params.units.of(b.binding)
                 val infos = VkDescriptorImageInfo.calloc(b.count, s)
                 for (e in 0 until b.count) {
-                    val tex = textures.getOrNull(units.getOrElse(e) { 0 })?.takeIf { compatible(it, d) } ?: dummyFor(d)
+                    val tex = textures.getOrNull(units.getOrElse(e) { 0 })?.takeIf { samplerCompatible(it, d) } ?: dummyFor(d)
                     infos[e].sampler(tex.vkSampler).imageView(tex.view).imageLayout(tex.sampledLayout)
                 }
                 w.pImageInfo(infos)
@@ -379,25 +371,23 @@ internal class VkFrameResources(
     }
 
     override fun close() = slots.forEach { it.close() }
+}
 
-    companion object {
-        /** Whether [t] can be read through sampler [d]; see the pure overload. */
-        fun compatible(t: VkRhiTexture, d: SpirvReflection.Descriptor): Boolean =
-            compatible(t.desc.type, t.isDepth, t.sampler.compare != null, d)
+/** Whether [t] can be read through sampler [d]; see the pure overload. */
+internal fun samplerCompatible(t: VkRhiTexture, d: SpirvReflection.Descriptor): Boolean =
+    samplerCompatible(t.desc.type, t.isDepth, t.sampler.compare != null, d)
 
-        /**
-         * Same image dimension, and: a shadow sampler ([SpirvReflection.Descriptor.depth]) reads a depth texture; a
-         * plain sampler reads a colour texture or a depth texture without depth compare (GL and Vulkan both allow
-         * sampling depth values directly, as SSAO does with the scene depth; VK-05).
-         */
-        fun compatible(type: TextureType, isDepth: Boolean, compares: Boolean, d: SpirvReflection.Descriptor): Boolean {
-            val dim = when (type) {
-                TextureType.TEXTURE_2D -> SpirvReflection.ImageDim.D2
-                TextureType.TEXTURE_2D_ARRAY -> SpirvReflection.ImageDim.D2_ARRAY
-                TextureType.CUBE -> SpirvReflection.ImageDim.CUBE
-            }
-            if (dim != d.dim) return false
-            return if (d.depth) isDepth else !compares
-        }
+/**
+ * Same image dimension, and: a shadow sampler ([SpirvReflection.Descriptor.depth]) reads a depth texture; a
+ * plain sampler reads a colour texture or a depth texture without depth compare (GL and Vulkan both allow
+ * sampling depth values directly, as SSAO does with the scene depth).
+ */
+internal fun samplerCompatible(type: TextureType, isDepth: Boolean, compares: Boolean, d: SpirvReflection.Descriptor): Boolean {
+    val dim = when (type) {
+        TextureType.TEXTURE_2D -> SpirvReflection.ImageDim.D2
+        TextureType.TEXTURE_2D_ARRAY -> SpirvReflection.ImageDim.D2_ARRAY
+        TextureType.CUBE -> SpirvReflection.ImageDim.CUBE
     }
+    if (dim != d.dim) return false
+    return if (d.depth) isDepth else !compares
 }

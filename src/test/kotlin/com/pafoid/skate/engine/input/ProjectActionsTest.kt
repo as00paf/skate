@@ -81,7 +81,7 @@ class ProjectActionsTest {
         )
         actions.pushStartContexts(stack)
         actions.pushStartContexts(stack) // held once only
-        val pushed = stack.entries().filter { it.owner == ProjectActions.OWNER }
+        val pushed = stack.entries().filter { it.owner == PROJECT_ACTIONS_OWNER }
         assertEquals(listOf(InputContext("vehicle")), pushed.map { it.context })
         assertEquals(10, pushed.single().priority)
         assertEquals(ContextBlocking.ALL, pushed.single().blocking)

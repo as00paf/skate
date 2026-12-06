@@ -149,9 +149,7 @@ class FootIkComponent(
         pushCycle = -1f
         pushStepPhase = PushStride.Phase.DECK
     }
-
-    companion object {
-        /** Runtime fields, shown read-only by the inspector instead of as editable rows. */
-        val RUNTIME_FIELDS = setOf("legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight", "backFootDeckWeight", "pushPhase", "pushCycle", "pushStepPhase", "pushTiming")
-    }
 }
+
+/** Runtime fields, shown read-only by the inspector instead of as editable rows. */
+val FOOT_IK_RUNTIME_FIELDS = setOf("legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight", "backFootDeckWeight", "pushPhase", "pushCycle", "pushStepPhase", "pushTiming")

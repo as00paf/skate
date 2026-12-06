@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.TERRAIN_MAX_SIZE
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainSource
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
@@ -139,7 +140,7 @@ class TerrainDataTest {
     fun Component_SanitizesItsKey_AndDataSourceIgnoresTheRecipe() {
         val t = TerrainComponent(sizeMetres = 1e6f, sampleSpacing = 0.9f, chunkQuads = 100, seedName = "terrain/X", streaming = com.pafoid.skate.engine.ecs.components.TerrainStreaming.OFF)
         val key = t.key(seed)
-        assertEquals(TerrainComponent.MAX_SIZE, key.size)
+        assertEquals(TERRAIN_MAX_SIZE, key.size)
         assertEquals(4f, key.spacing, "16 km at 1 m exceeds the resident sample cap (REN-42)")
         assertEquals(64, key.chunkQuads)
         t.source = TerrainSource.DATA

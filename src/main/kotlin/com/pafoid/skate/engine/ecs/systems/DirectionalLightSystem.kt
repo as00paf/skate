@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -22,7 +24,7 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
     private val lightView = Matrix4f()
     private val lightProjection = Matrix4f()
     private val lightTarget = Vector3f()
-    private val lightUp = Vector3f(0f, 1f, 0f)
+    private val lightUp = Vector3f(WORLD_UP)
     private val lightPosition = Vector3f()
 
     override fun update(dt: Float) {
@@ -39,9 +41,9 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
         // Choose up vector based on light direction to prevent lookAt failure (high noon)
         val config = config ?: return
         if (abs(config.direction.y) > 0.99f) {
-            lightUp.set(0f, 0f, 1f)
+            lightUp.set(UNIT_Z)
         } else {
-            lightUp.set(0f, 1f, 0f)
+            lightUp.set(WORLD_UP)
         }
         val shadowMapSize = 4096f
         if (config.autoCalculateBounds) {

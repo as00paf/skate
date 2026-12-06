@@ -84,8 +84,6 @@ class LocomotionComponent(
         speed = 0f
         airborneTime = 0f
     }
-
-    companion object {
-        fun of(config: LocomotionConfig) = LocomotionComponent().also { it.applyPreset(config) }
-    }
 }
+
+fun locomotionOf(config: LocomotionConfig) = LocomotionComponent().also { it.applyPreset(config) }

@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.ScriptInputScope
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.scripting.runtime.parseBlocking
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
@@ -116,7 +118,7 @@ class ScriptInputContextsTest {
         val errors = mutableListOf<ScriptError>()
         val component = ScriptComponent("ctx.lua").also { GameObject("e").apply { addComponent(Transform()); addComponent(it) } }
         val runtime = ScriptRuntime(
-            ScriptHostRegistry().apply { register(com.pafoid.skate.engine.scripting.host.LuaScriptHost()) },
+            ScriptHostRegistry().apply { register(LuaScriptHost()) },
             services = ScriptServices(inputContexts = stack),
             sceneRoot = { Scene() },
             onError = { errors += it },
@@ -152,8 +154,8 @@ class ScriptInputContextsTest {
         assertTrue(scope.popContext(h))
         assertFalse(scope.popContext(h))
         assertFalse(scope.popContext(999))
-        assertEquals(ContextBlocking.NONE, ScriptInputScope.parseBlocking(" none "))
-        assertEquals(ContextBlocking.CONSUME_BOUND, ScriptInputScope.parseBlocking("consume"))
+        assertEquals(ContextBlocking.NONE, parseBlocking(" none "))
+        assertEquals(ContextBlocking.CONSUME_BOUND, parseBlocking("consume"))
         assertFailsWith<IllegalArgumentException> { scope.pushContext("menu", 0, "modal") }
         assertFailsWith<IllegalArgumentException> { scope.pushContext(" ", 0, "none") }
     }

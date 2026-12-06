@@ -9,7 +9,7 @@ import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.BusId
-import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -103,7 +103,7 @@ fun AudioComponent.imgui(engine: Engine) {
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<String>(SOUND_PAYLOAD)?.let {
                 // The sound's default bus (AUD-14 import settings) comes with it.
-                val bus = SoundImportSettings.read(File(engine.assetsManager.paths.absolute(it))).defaultBus
+                val bus = readSoundImportSettings(File(engine.assetsManager.paths.absolute(it))).defaultBus
                 publishNow = draft.copy(soundFilePath = it, bus = bus ?: draft.bus)
             }
             ImGui.endDragDropTarget()

@@ -26,8 +26,8 @@ class TagLayerTest {
 
     @Test
     fun TagLayer_FindByLayerUsesMask() {
-        assertEquals(listOf(b, c), scene.findByLayer(GameObject.layerBit(2)))
-        assertEquals(listOf(a, b, c), scene.findByLayer(GameObject.layerBit(1) or GameObject.layerBit(2)))
+        assertEquals(listOf(b, c), scene.findByLayer(layerBit(2)))
+        assertEquals(listOf(a, b, c), scene.findByLayer(layerBit(1) or layerBit(2)))
     }
 
     @Test
@@ -39,7 +39,7 @@ class TagLayerTest {
     @Test
     fun TagLayer_QueryLayerMaskFiltersWithoutRebuild() {
         listOf(a, b, c).forEach { it.addComponent(Transform()) }
-        val q = ComponentQuery({ scene }, listOf(Transform::class), layerMask = GameObject.layerBit(2))
+        val q = ComponentQuery({ scene }, listOf(Transform::class), layerMask = layerBit(2))
         assertEquals(listOf(b, c), q.entities)
         c.layer = 1
         assertEquals(listOf(b), q.entities)

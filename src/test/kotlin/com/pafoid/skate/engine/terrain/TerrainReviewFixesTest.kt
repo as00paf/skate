@@ -5,9 +5,14 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.TERRAIN_MAX_LAYERS
+import com.pafoid.skate.engine.ecs.components.TERRAIN_MAX_RESIDENT_SAMPLES
+import com.pafoid.skate.engine.ecs.components.TERRAIN_MIN_SIZE
+import com.pafoid.skate.engine.ecs.components.TERRAIN_SPACINGS
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.ecs.components.terrainSamplesFor
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -25,7 +30,7 @@ class TerrainReviewFixesTest {
         val huge = TerrainComponent(sizeMetres = 16384f, sampleSpacing = 0.5f, streaming = TerrainStreaming.OFF)
         assertEquals(4f, huge.effectiveSpacing())
         assertTrue(huge.spacingCapped())
-        assertTrue(TerrainComponent.samplesFor(huge.effectiveSize(), huge.effectiveSpacing()) <= TerrainComponent.MAX_RESIDENT_SAMPLES)
+        assertTrue(terrainSamplesFor(huge.effectiveSize(), huge.effectiveSpacing()) <= TERRAIN_MAX_RESIDENT_SAMPLES)
         // Streamed terrains only hold their rings: they keep the requested spacing (REN-37)
         assertEquals(0.5f, TerrainComponent(sizeMetres = 16384f, sampleSpacing = 0.5f).effectiveSpacing())
         val big = TerrainComponent(sizeMetres = 4096f, sampleSpacing = 0.5f, streaming = TerrainStreaming.OFF)
@@ -33,9 +38,9 @@ class TerrainReviewFixesTest {
         val small = TerrainComponent(sizeMetres = 256f, sampleSpacing = 0.5f)
         assertEquals(0.5f, small.effectiveSpacing())
         assertFalse(small.spacingCapped())
-        for (size in listOf(8f, 1000f, 5000f, 9000f, 16384f)) for (spacing in TerrainComponent.SPACINGS) {
+        for (size in listOf(8f, 1000f, 5000f, 9000f, 16384f)) for (spacing in TERRAIN_SPACINGS) {
             val t = TerrainComponent(sizeMetres = size, sampleSpacing = spacing, streaming = TerrainStreaming.OFF)
-            assertTrue(TerrainComponent.samplesFor(t.effectiveSize(), t.effectiveSpacing()) <= TerrainComponent.MAX_RESIDENT_SAMPLES, "$size @ $spacing")
+            assertTrue(terrainSamplesFor(t.effectiveSize(), t.effectiveSpacing()) <= TERRAIN_MAX_RESIDENT_SAMPLES, "$size @ $spacing")
         }
     }
 
@@ -64,8 +69,8 @@ class TerrainReviewFixesTest {
         for (bad in listOf(Float.NaN, 0f, -5f, Float.POSITIVE_INFINITY)) {
             val t = TerrainComponent(sizeMetres = bad, sampleSpacing = bad, heightScaleMetres = bad, chunkQuads = 32)
             val key = t.key(seed)
-            assertTrue(key.size.isFinite() && key.size >= TerrainComponent.MIN_SIZE, "size from $bad")
-            assertTrue(key.spacing in TerrainComponent.SPACINGS, "spacing from $bad")
+            assertTrue(key.size.isFinite() && key.size >= TERRAIN_MIN_SIZE, "size from $bad")
+            assertTrue(key.spacing in TERRAIN_SPACINGS, "spacing from $bad")
             assertTrue(key.heightScale.isFinite() && key.heightScale > 0f, "height scale from $bad")
             TerrainRuntime().ensureBuilt(key, parallel = false)
         }
@@ -125,7 +130,7 @@ class TerrainReviewFixesTest {
     fun Layers_BeyondTheMaximumAreIgnored_NotDeleted() {
         val terrain = TerrainComponent()
         repeat(12) { terrain.layers += TerrainLayer(tilingMetres = it.toFloat()) }
-        assertEquals(TerrainComponent.MAX_LAYERS, terrain.effectiveLayers().size)
+        assertEquals(TERRAIN_MAX_LAYERS, terrain.effectiveLayers().size)
         assertEquals(16, terrain.layers.size, "the file keeps what the user wrote")
     }
 }

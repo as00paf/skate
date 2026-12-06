@@ -5,8 +5,8 @@ import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ui.GameLocale
-import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /**
  * Keeps the game's own locale (GUI-10) on the current project's `game.settings.json` (EDT-39).
@@ -22,6 +22,6 @@ object GameSettingsBinding {
     }
 
     private fun attach(project: Project, locale: GameLocale, logger: LoggerService) {
-        locale.attach(GameSettingsStore(GameSettings.fileIn(project.getProjectDirectory()), logger))
+        locale.attach(GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), logger))
     }
 }

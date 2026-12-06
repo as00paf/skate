@@ -1,9 +1,10 @@
 package com.pafoid.skate.editor.project
 
-import com.pafoid.skate.engine.ecs.random.RandomService
+import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.editor.settings.GraphicsQuality
 import com.pafoid.skate.editor.settings.ShadowQuality
 import com.pafoid.skate.editor.settings.TextureQuality
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.steampipe.SteamPublishTarget
@@ -32,8 +33,8 @@ data class Project(
     var gameplaySettings: GameplaySettings = GameplaySettings(),
     /** Backend the exported game renders with (AST-12); the editor always uses OpenGL. */
     var graphicsBackend: GraphicsBackend = GraphicsBackend.DEFAULT,
-    /** Seed of the engine's random streams in Play and in the exported game (ECS-14); see `RandomService.resolve`. */
-    var randomSeed: Long = RandomService.DEFAULT_SEED,
+    /** Seed of the engine's random streams in Play and in the exported game (ECS-14); see `resolveSeed`. */
+    var randomSeed: Long = DEFAULT_RANDOM_SEED,
     /** Graphics quality preset for the exported game (REN-30). */
     var graphicsQuality: GraphicsQuality = GraphicsQuality.HIGH,
     /** MSAA sample count for the exported game (REN-30). */

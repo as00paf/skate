@@ -59,8 +59,8 @@ class LobbySession(
         platform.lobbies.create(maxPlayers, visibility) { lobby ->
             if (token != attempt) { if (lobby != null) platform.lobbies.leave(); return@create }
             state = if (lobby == null) State.Failed("lobby create failed") else {
-                platform.lobbies.setData(KEY_HOST, peers.localPeerId.toString())
-                platform.lobbies.setData(KEY_PROTOCOL, protocolVersion.toString())
+                platform.lobbies.setData(LOBBY_KEY_HOST, peers.localPeerId.toString())
+                platform.lobbies.setData(LOBBY_KEY_PROTOCOL, protocolVersion.toString())
                 State.Ready(Role.HOST, peerTransport(peers), peers.localPeerId.toString(), 0, lobby)
             }
         }
@@ -82,8 +82,8 @@ class LobbySession(
     }
 
     private fun readyAsClient(peers: PeerNetwork, lobby: LobbyInfo): State {
-        val protocol = platform.lobbies.getData(KEY_PROTOCOL)?.toIntOrNull()
-        val host = platform.lobbies.getData(KEY_HOST)?.toLongOrNull()
+        val protocol = platform.lobbies.getData(LOBBY_KEY_PROTOCOL)?.toIntOrNull()
+        val host = platform.lobbies.getData(LOBBY_KEY_HOST)?.toLongOrNull()
         val failure = when {
             protocol != protocolVersion -> "protocol mismatch (lobby $protocol, client $protocolVersion)"
             host == null -> "lobby has no host"
@@ -110,10 +110,8 @@ class LobbySession(
         if (platform.lobbies.current != null) platform.lobbies.leave()
         state = State.Idle
     }
-
-    companion object {
-        const val DEFAULT_PORT = 27_015
-        const val KEY_HOST = "skate_host_peer"
-        const val KEY_PROTOCOL = "skate_protocol"
-    }
 }
+
+private const val DEFAULT_PORT = 27_015
+const val LOBBY_KEY_HOST = "skate_host_peer"
+const val LOBBY_KEY_PROTOCOL = "skate_protocol"

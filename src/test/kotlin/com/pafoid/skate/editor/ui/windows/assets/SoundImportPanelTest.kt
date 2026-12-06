@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.audio.BufferInfo
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -92,7 +93,7 @@ class SoundImportPanelTest {
 
         val history = UndoRedoManager(EventSystem(), LoggerService())
         val panel = panel(history, AssetRegistry(dir))
-        panel.editing.show(sound, SoundImportSettings.read(sound))
+        panel.editing.show(sound, readSoundImportSettings(sound))
         panel.editing.value = SoundImportSettings(StreamMode.NEVER, BusId.MUSIC, loopStart = 2f, loopEnd = 5f)
         assertTrue(panel.apply(sound))
         assertFalse(panel.editing.dirty)
@@ -104,14 +105,14 @@ class SoundImportPanelTest {
 
         history.undo()
         later()
-        assertEquals(SoundImportSettings(), SoundImportSettings.read(sound))
+        assertEquals(SoundImportSettings(), readSoundImportSettings(sound))
         assertEquals(guid, AssetMeta.read(sound)!!.guid, "the GUID made on the first Apply stays")
         replay()
         assertEquals(0L to 1000L, al.loopPoints[BUFFER], "the whole sound loops again")
 
         history.redo()
         later()
-        assertEquals(BusId.MUSIC, SoundImportSettings.read(sound).defaultBus)
+        assertEquals(BusId.MUSIC, readSoundImportSettings(sound).defaultBus)
         replay()
         assertEquals(200L to 500L, al.loopPoints[BUFFER])
     }
@@ -141,7 +142,7 @@ class SoundImportPanelTest {
         panel.editing.show(sound, SoundImportSettings())
         panel.editing.value = SoundImportSettings(loopStart = 4f, loopEnd = 3f)
         assertTrue(panel.apply(sound))
-        assertEquals(SoundImportSettings(loopStart = 4f), SoundImportSettings.read(sound))
+        assertEquals(SoundImportSettings(loopStart = 4f), readSoundImportSettings(sound))
         assertEquals("sound", AssetMeta.read(sound)!!.importer)
     }
 

@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
 import com.pafoid.skate.engine.utils.JomlVector3f
+import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -20,7 +21,7 @@ open class RigidBody3D(
     var mass: Float = 1.0f,
     var bodyType: BodyType = BodyType.Dynamic,
     var useCCD: Boolean = false
-) : Component(), IPhysicsBody3D {// TODO: cleanup
+) : Component(), IPhysicsBody3D {
 
     var friction: Float = 0.5f
         set(value) {
@@ -98,7 +99,7 @@ open class RigidBody3D(
 
     override fun init(gameObject: GameObject) {
         super.init(gameObject)
-        rawBody?.setAngularFactor(Vector3f(0f, 1f, 0f))
+        rawBody?.setAngularFactor(Vector3f(WORLD_UP))
     }
 
     override fun reset() {
@@ -113,7 +114,7 @@ open class RigidBody3D(
         linearVelocity = JomlVector3f()
         angularVelocity = JomlVector3f()
 
-        rawBody?.setAngularFactor(Vector3f(0f, 1f, 0f))
+        rawBody?.setAngularFactor(Vector3f(WORLD_UP))
         rawBody?.setLocation(position)
         rawBody?.setRotation(rotation)
     }

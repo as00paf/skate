@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.texture
 
+import com.pafoid.skate.engine.utils.WORLD_UP
 import kotlinx.serialization.Serializable
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -12,7 +13,6 @@ object Billboard {
     private val right = Vector3f()
     private val up = Vector3f()
     private val forward = Vector3f()
-    private val worldUp = Vector3f(0f, 1f, 0f)
 
     /**
      * Writes a model matrix for the unit sprite quad used by the 3D batch (corners at x,y in 0..1, z = 1) so it
@@ -31,7 +31,7 @@ object Billboard {
         if (mode == BillboardMode.CYLINDRICAL) forward.y = 0f
         if (forward.lengthSquared() < 1e-12f) forward.set(0f, 0f, 1f)
         forward.normalize()
-        val axisUp = if (mode == BillboardMode.CYLINDRICAL || kotlin.math.abs(forward.y) < 0.999f) worldUp else Vector3f(0f, 0f, -1f)
+        val axisUp = if (mode == BillboardMode.CYLINDRICAL || kotlin.math.abs(forward.y) < 0.999f) WORLD_UP else Vector3f(0f, 0f, -1f)
         right.set(axisUp).cross(forward).normalize()
         up.set(forward).cross(right)
         dest.set(

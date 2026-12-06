@@ -26,6 +26,7 @@ import org.lwjgl.vulkan.VkBufferCopy
 import org.lwjgl.vulkan.VkBufferImageCopy
 import org.lwjgl.vulkan.VkCommandBuffer
 import org.lwjgl.vulkan.VkFormatProperties
+import org.lwjgl.vulkan.VkFramebufferCreateInfo
 import org.lwjgl.vulkan.VkImageBlit
 import org.lwjgl.vulkan.VkImageCreateInfo
 import org.lwjgl.vulkan.VkImageMemoryBarrier
@@ -35,7 +36,7 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
 /**
- * Everything the Vulkan backend allocates (VK-02): the VMA allocator ([VkAllocator]), shared samplers and descriptor
+ * Everything the Vulkan backend allocates: the VMA allocator ([VkAllocator]), shared samplers and descriptor
  * set layouts, per-frame-in-flight transient resources ([frames]), the dummies standing in for unbound inputs, and the
  * `create*` bodies of [VulkanDevice]. Uploads go through host staging buffers and one-shot copies, so they belong at
  * load time or between frames (a one-shot runs before the commands already recorded in an open frame).
@@ -348,7 +349,7 @@ internal class VkRhiTexture(
 ) : RhiTexture {
     private val core = factory.core
 
-    /** A COMPRESSED 2D texture on a device with BC formats: BC3 blocks encoded on the CPU, mips built there (REN-56). */
+    /** A COMPRESSED 2D texture on a device with BC formats: BC3 blocks encoded on the CPU, mips built there. */
     override val isBlockCompressed: Boolean =
         core.textureCompressionBC && desc.format.isCompressed && desc.type == TextureType.TEXTURE_2D && !attachment
     val format = VkTranslate.imageFormat(desc.format, isBlockCompressed)
@@ -387,7 +388,7 @@ internal class VkRhiTexture(
             factory.allocator.image(info)
         }
         image = allocation.image
-        view = createView(viewType(desc.type), 0, desc.layers, desc.mipLevels)
+        view = createView(imageViewType(desc.type), 0, desc.layers, desc.mipLevels)
         // Start in the sampled layout so a texture never uploaded still reads (as zeros) without a validation error
         core.oneShot { cmd -> transition(cmd, VK_IMAGE_LAYOUT_UNDEFINED, sampledLayout) }
     }
@@ -542,14 +543,12 @@ internal class VkRhiTexture(
             allocation.close()
         }
     }
+}
 
-    companion object {
-        fun viewType(type: TextureType) = when (type) {
-            TextureType.TEXTURE_2D -> VK_IMAGE_VIEW_TYPE_2D
-            TextureType.TEXTURE_2D_ARRAY -> VK_IMAGE_VIEW_TYPE_2D_ARRAY
-            TextureType.CUBE -> VK_IMAGE_VIEW_TYPE_CUBE
-        }
-    }
+private fun imageViewType(type: TextureType) = when (type) {
+    TextureType.TEXTURE_2D -> VK_IMAGE_VIEW_TYPE_2D
+    TextureType.TEXTURE_2D_ARRAY -> VK_IMAGE_VIEW_TYPE_2D_ARRAY
+    TextureType.CUBE -> VK_IMAGE_VIEW_TYPE_CUBE
 }
 
 /** Colour attachments plus optional depth; framebuffers are created per render pass and layer on first use. */
@@ -582,7 +581,7 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
     fun framebuffer(renderPass: Long, layer: Int): Long = framebuffers.getOrPut(renderPass to layer) {
         stackPush().use { s ->
             val views = colors.map { it.layerView(layer) } + listOfNotNull(depth?.layerView(layer))
-            val info = org.lwjgl.vulkan.VkFramebufferCreateInfo.calloc(s).`sType$Default`()
+            val info = VkFramebufferCreateInfo.calloc(s).`sType$Default`()
                 .renderPass(renderPass).pAttachments(s.longs(*views.toLongArray()))
                 .width(width).height(height).layers(1)
             val p = s.mallocLong(1)

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.gameplay.FlickPlayback
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.ProvidesSkeletonConfig
 import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
+import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
 import com.pafoid.skate.game.input.SkateIntent
 import com.pafoid.skate.game.skateboard.PreferredStance
 import kotlinx.serialization.Serializable
@@ -40,7 +41,7 @@ class SkateStateComponent(
     /** `*.skeleton.json` (in `Assets/Data/`) with the skater's sockets and equip slots; blank = built-in humanoid. */
     override var skeletonConfig: String = "",
     /** Animation clip (controller state request) per [SkateState] name. */
-    var animations: Map<String, String> = SkateControllerConfig.DEFAULT_ANIMATIONS,
+    var animations: Map<String, String> = DEFAULT_SKATE_ANIMATIONS,
 ) : Component(), WritesAnimationParameters, ProvidesSkeletonConfig {
 
     /** Riding state (meaningful while the `MountRiderComponent` is mounted) and the seconds spent in it. */

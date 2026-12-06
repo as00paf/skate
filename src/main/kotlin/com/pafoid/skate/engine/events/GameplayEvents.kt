@@ -68,3 +68,6 @@ data class InteractionFocusChanged(val interactor: GameObject, val target: GameO
 /** [interactor] used [target]; game code and scripts handle their own [actionId]s. */
 data class InteractEvent(val interactor: GameObject, val target: GameObject, val actionId: String) :
     GameplayEvent("interaction.interact")
+
+/** A trick landed: [trickName] is its game string key. */
+data class TrickCompleted(val trickName: String, val score: Int, val style: Float) : GameplayEvent("trick.completed")

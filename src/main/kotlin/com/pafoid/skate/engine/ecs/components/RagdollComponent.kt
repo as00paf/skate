@@ -23,7 +23,7 @@ data class RagdollComponent(
     @Transient
     val joints: MutableList<IPhysicsConstraint> = mutableListOf<IPhysicsConstraint>(),
     /** Mass shared by the bones the physics system builds (kg). */
-    var totalMass: Float = DEFAULT_TOTAL_MASS,
+    var totalMass: Float = DEFAULT_RAGDOLL_MASS,
     /** Seconds of Play after which the ragdoll goes limp on its own; negative: only gameplay switches [state]. */
     var ragdollAfterSeconds: Float = -1f,
 ) : Component() {
@@ -61,8 +61,6 @@ data class RagdollComponent(
     /** Simulated seconds since the bones joined the world, for [ragdollAfterSeconds]. */
     @Transient
     internal var playTime = 0f
-
-    companion object {
-        const val DEFAULT_TOTAL_MASS = 70f
-    }
 }
+
+const val DEFAULT_RAGDOLL_MASS = 70f

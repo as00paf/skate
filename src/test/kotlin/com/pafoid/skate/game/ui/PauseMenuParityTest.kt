@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /**
  * GUI-12, GUI-20: Esc in the exported game shows the same menu as editor Play. Each host is set up as its entry
@@ -53,7 +54,7 @@ class PauseMenuParityTest {
         val folder = File(root, "P${projects++}").apply { mkdirs() }
         val project = Project(name = "P", projectPath = File(folder, "P.skateproject").path, defaultScene = "", scenesPath = emptyList())
         project.configure()
-        editorSettings?.let { s -> GameSettingsStore(GameSettings.fileIn(folder), LoggerService()).update { s } }
+        editorSettings?.let { s -> GameSettingsStore(gameSettingsFileIn(folder), LoggerService()).update { s } }
         return project
     }
 
@@ -128,9 +129,9 @@ class PauseMenuParityTest {
      * pack, [GameStartup], the store attached by installGameUi, and the game's Restart/Quit.
      */
     private fun exportedGame(project: Project = project(), screen: UiScreenSize = UiScreenSize(1920, 1080)) = Host(screen) {
-        val editor = GameSettingsStore(GameSettings.fileIn(project.getProjectDirectory()), engine.logger).settings
+        val editor = GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), engine.logger).settings
         val out = File(project.getProjectDirectory(), "builds").apply { mkdirs() }
-        val settings = GameSettingsStore(GameSettings.fileIn(out), engine.logger)
+        val settings = GameSettingsStore(gameSettingsFileIn(out), engine.logger)
         settings.update {
             it.copy(supportedLanguages = project.supportedLanguages)
                 .withEditorChoices(editor, project.supportedLanguages, project.startupLanguage)

@@ -20,7 +20,7 @@ import kotlinx.serialization.Transient
  */
 @Serializable
 data class TerrainComponent(
-    /** Square side in metres, up to [MAX_SIZE]; rounded up to whole chunks. */
+    /** Square side in metres, up to [TERRAIN_MAX_SIZE]; rounded up to whole chunks. */
     var sizeMetres: Float = 256f,
     /** Metres between height samples: 0.5, 1, 2 or 4. */
     var sampleSpacing: Float = 1f,
@@ -32,8 +32,8 @@ data class TerrainComponent(
     var recipe: TerrainRecipe = TerrainPreset.ISLAND.recipe(),
     /** Flattened areas applied after the recipe (REN-28 §5.4). */
     val stamps: MutableList<TerrainStamp> = mutableListOf(),
-    /** Up to [MAX_LAYERS] material layers (REN-28 §4.2, task 5). */
-    val layers: MutableList<TerrainLayer> = TerrainLayer.defaults(),
+    /** Up to [TERRAIN_MAX_LAYERS] material layers (REN-28 §4.2, task 5). */
+    val layers: MutableList<TerrainLayer> = defaultTerrainLayers(),
     /** Biomes (REN-28 §6): material layer rules and scatter rules; empty shades by height and slope only. */
     val biomes: MutableList<Biome> = BiomePresets.defaults(),
     var biomeSource: BiomeSource = BiomeSource.PROCEDURAL,
@@ -66,46 +66,46 @@ data class TerrainComponent(
      */
     fun resolvedSeedName(): String = seedName.ifEmpty { "terrain/" + (gameObject?.name ?: "Terrain") }
 
-    /** Size in metres actually built: finite, within [MIN_SIZE]..[MAX_SIZE] (NaN or 0 fall back to the default). */
-    fun effectiveSize(): Float = finite(sizeMetres, DEFAULT_SIZE).coerceIn(MIN_SIZE, MAX_SIZE)
+    /** Size in metres actually built: finite, within [TERRAIN_MIN_SIZE]..[TERRAIN_MAX_SIZE] (NaN or 0 fall back to the default). */
+    fun effectiveSize(): Float = finiteOr(sizeMetres, TERRAIN_DEFAULT_SIZE).coerceIn(TERRAIN_MIN_SIZE, TERRAIN_MAX_SIZE)
 
     /**
      * Sample spacing actually built: the nearest allowed spacing, coarsened until the terrain holds at most
-     * [MAX_RESIDENT_SAMPLES] samples, since every chunk is resident until streaming (REN-28 phase D). 16384 m at
+     * [TERRAIN_MAX_RESIDENT_SAMPLES] samples, since every chunk is resident until streaming (REN-28 phase D). 16384 m at
      * 0.5 m would be about 4.3 GB of heights; it builds at 4 m instead (REN-42).
      */
     fun effectiveSpacing(): Float {
-        val requested = SPACINGS.minBy { kotlin.math.abs(it - finite(sampleSpacing, 1f)) }
+        val requested = TERRAIN_SPACINGS.minBy { kotlin.math.abs(it - finiteOr(sampleSpacing, 1f)) }
         // A streamed terrain only holds its rings: no cap (REN-28 §15)
         if (streamsAt(requested)) return requested
         val size = effectiveSize()
-        for (i in SPACINGS.indexOf(requested) until SPACINGS.size) if (samplesFor(size, SPACINGS[i]) <= MAX_RESIDENT_SAMPLES) return SPACINGS[i]
-        return SPACINGS.last()
+        for (i in TERRAIN_SPACINGS.indexOf(requested) until TERRAIN_SPACINGS.size) if (terrainSamplesFor(size, TERRAIN_SPACINGS[i]) <= TERRAIN_MAX_RESIDENT_SAMPLES) return TERRAIN_SPACINGS[i]
+        return TERRAIN_SPACINGS.last()
     }
 
-    private fun quads(): Int = Integer.highestOneBit(chunkQuads.coerceIn(MIN_CHUNK_QUADS, MAX_CHUNK_QUADS))
+    private fun quads(): Int = Integer.highestOneBit(chunkQuads.coerceIn(TERRAIN_MIN_CHUNK_QUADS, TERRAIN_MAX_CHUNK_QUADS))
 
     private fun streamsAt(spacing: Float): Boolean = when (streaming) {
         TerrainStreaming.OFF -> false
         TerrainStreaming.ON -> true
         TerrainStreaming.AUTO -> {
             val perSide = kotlin.math.ceil(effectiveSize() / (quads() * spacing)).toLong()
-            perSide * perSide > AUTO_STREAMING_CHUNKS
+            perSide * perSide > TERRAIN_AUTO_STREAMING_CHUNKS
         }
     }
 
     /** True when [effectiveSpacing] is coarser than asked (the inspector can say why). */
-    fun spacingCapped(): Boolean = effectiveSpacing() > SPACINGS.minBy { kotlin.math.abs(it - finite(sampleSpacing, 1f)) }
+    fun spacingCapped(): Boolean = effectiveSpacing() > TERRAIN_SPACINGS.minBy { kotlin.math.abs(it - finiteOr(sampleSpacing, 1f)) }
 
-    /** The layers used: the first [MAX_LAYERS]; extra entries stay in the list (and the file) but are ignored. */
-    fun effectiveLayers(): List<TerrainLayer> = layers.take(MAX_LAYERS)
+    /** The layers used: the first [TERRAIN_MAX_LAYERS]; extra entries stay in the list (and the file) but are ignored. */
+    fun effectiveLayers(): List<TerrainLayer> = layers.take(TERRAIN_MAX_LAYERS)
 
     /** What the heights depend on, under [projectSeed]; every value sanitized, so building never throws on bad input. */
     fun key(projectSeed: Long): TerrainKey = TerrainKey(
         size = effectiveSize(),
         spacing = effectiveSpacing(),
-        chunkQuads = Integer.highestOneBit(chunkQuads.coerceIn(MIN_CHUNK_QUADS, MAX_CHUNK_QUADS)),
-        heightScale = finite(heightScaleMetres, DEFAULT_HEIGHT_SCALE),
+        chunkQuads = Integer.highestOneBit(chunkQuads.coerceIn(TERRAIN_MIN_CHUNK_QUADS, TERRAIN_MAX_CHUNK_QUADS)),
+        heightScale = finiteOr(heightScaleMetres, TERRAIN_DEFAULT_HEIGHT_SCALE),
         recipe = if (source == TerrainSource.PROCEDURAL) recipe else TerrainPreset.FLAT.recipe(),
         stamps = stamps.toList(),
         projectSeed = projectSeed,
@@ -118,7 +118,7 @@ data class TerrainComponent(
     )
 
     /**
-     * Whether chunks stream (REN-28 §15.1): ON, or AUTO with more than [AUTO_STREAMING_CHUNKS] chunks (about 1 km at
+     * Whether chunks stream (REN-28 §15.1): ON, or AUTO with more than [TERRAIN_AUTO_STREAMING_CHUNKS] chunks (about 1 km at
      * 1 m spacing). OFF keeps every chunk resident.
      */
     fun isStreamed(): Boolean = streamsAt(effectiveSpacing())
@@ -135,7 +135,7 @@ data class TerrainComponent(
         source = TerrainSource.PROCEDURAL
         recipe = TerrainPreset.ISLAND.recipe()
         stamps.clear()
-        layers.clear(); layers.addAll(TerrainLayer.defaults())
+        layers.clear(); layers.addAll(defaultTerrainLayers())
         biomes.clear(); biomes.addAll(BiomePresets.defaults())
         biomeSource = BiomeSource.PROCEDURAL
         climate = BiomeClimate()
@@ -144,60 +144,6 @@ data class TerrainComponent(
         castShadows = true; collider = true
         asset = ""
         runtime.clear()
-    }
-
-    companion object {
-        const val DEFAULT_SIZE = 256f
-        const val AUTO_STREAMING_CHUNKS = 256L
-        const val DEFAULT_HEIGHT_SCALE = 64f
-
-        /** Most samples a non-streamed terrain keeps resident (4097², 64 MB of heights); streamed ones only hold rings. */
-        const val MAX_RESIDENT_SAMPLES = 4097L * 4097L
-
-        fun samplesFor(size: Float, spacing: Float): Long {
-            val perSide = kotlin.math.ceil(size / spacing).toLong() + 1
-            return perSide * perSide
-        }
-
-        private fun finite(v: Float, fallback: Float): Float = if (v.isFinite() && v > 0f) v else fallback
-
-        const val MIN_SIZE = 8f
-        const val MAX_SIZE = 16384f
-        const val MAX_LAYERS = 8
-        const val MIN_CHUNK_QUADS = 8
-        const val MAX_CHUNK_QUADS = 256
-        val SPACINGS = listOf(0.5f, 1f, 2f, 4f)
-
-        /**
-         * The Feature Showcase terrain (REN-28 §11): a 96 m procedural island with the 3 default biomes (beach,
-         * grass with rocks, rocky peak) and one flattened pad at local ([padX], [padZ]) for a ramp. TLG places it and
-         * wires a "Reroll seed" button to [reroll].
-         */
-        /**
-         * The *Big Island* sample terrain (REN-28 §11, task 22): a 4 km streamed island at 2 m spacing with the default
-         * biomes and a flattened skatepark plateau at local ([plateauX], [plateauZ]), [plateauHeight] m up.
-         */
-        fun bigIsland(plateauX: Float = 0f, plateauZ: Float = 400f, plateauHeight: Float = 12f): TerrainComponent = TerrainComponent(
-            sizeMetres = 4096f,
-            sampleSpacing = 2f,
-            heightScaleMetres = 140f,
-            chunkQuads = 64,
-            recipe = TerrainPreset.ISLAND.recipe(),
-            stamps = mutableListOf(TerrainStamp(x = plateauX, y = plateauHeight, z = plateauZ, width = 160f, depth = 120f, falloff = 40f, priority = 10)),
-            streaming = TerrainStreaming.ON,
-            seedName = "terrain/big-island",
-        )
-
-        fun showcaseIsland(padX: Float = -18f, padZ: Float = 10f, padHeight: Float = 3f): TerrainComponent = TerrainComponent(
-            sizeMetres = 96f,
-            sampleSpacing = 0.5f,
-            heightScaleMetres = 20f,
-            chunkQuads = 64,
-            recipe = TerrainPreset.SHOWCASE_ISLAND.recipe(),
-            stamps = mutableListOf(TerrainStamp(x = padX, y = padHeight, z = padZ, width = 8f, depth = 12f, falloff = 4f)),
-            streaming = TerrainStreaming.OFF,
-            seedName = "terrain/showcase-island",
-        )
     }
 }
 
@@ -214,13 +160,64 @@ data class TerrainLayer(
     val tilingMetres: Float = 4f,
     val triplanar: Boolean = false,
 ) {
-    companion object {
-        /** Sand, grass, rock, snow (materials picked in the editor or by the biome presets, task 6). */
-        fun defaults(): MutableList<TerrainLayer> = mutableListOf(
-            TerrainLayer(tilingMetres = 4f),
-            TerrainLayer(tilingMetres = 6f),
-            TerrainLayer(tilingMetres = 8f, triplanar = true),
-            TerrainLayer(tilingMetres = 8f),
-        )
-    }
 }
+
+const val TERRAIN_DEFAULT_SIZE = 256f
+const val TERRAIN_AUTO_STREAMING_CHUNKS = 256L
+const val TERRAIN_DEFAULT_HEIGHT_SCALE = 64f
+
+/** Most samples a non-streamed terrain keeps resident (4097², 64 MB of heights); streamed ones only hold rings. */
+const val TERRAIN_MAX_RESIDENT_SAMPLES = 4097L * 4097L
+
+fun terrainSamplesFor(size: Float, spacing: Float): Long {
+    val perSide = kotlin.math.ceil(size / spacing).toLong() + 1
+    return perSide * perSide
+}
+
+private fun finiteOr(v: Float, fallback: Float): Float = if (v.isFinite() && v > 0f) v else fallback
+
+const val TERRAIN_MIN_SIZE = 8f
+const val TERRAIN_MAX_SIZE = 16384f
+const val TERRAIN_MAX_LAYERS = 8
+const val TERRAIN_MIN_CHUNK_QUADS = 8
+const val TERRAIN_MAX_CHUNK_QUADS = 256
+val TERRAIN_SPACINGS = listOf(0.5f, 1f, 2f, 4f)
+
+/**
+ * The Feature Showcase terrain (REN-28 §11): a 96 m procedural island with the 3 default biomes (beach,
+ * grass with rocks, rocky peak) and one flattened pad at local ([padX], [padZ]) for a ramp. TLG places it and
+ * wires a "Reroll seed" button to [reroll].
+ */
+/**
+ * The *Big Island* sample terrain (REN-28 §11, task 22): a 4 km streamed island at 2 m spacing with the default
+ * biomes and a flattened skatepark plateau at local ([plateauX], [plateauZ]), [plateauHeight] m up.
+ */
+fun bigIslandTerrain(plateauX: Float = 0f, plateauZ: Float = 400f, plateauHeight: Float = 12f): TerrainComponent = TerrainComponent(
+    sizeMetres = 4096f,
+    sampleSpacing = 2f,
+    heightScaleMetres = 140f,
+    chunkQuads = 64,
+    recipe = TerrainPreset.ISLAND.recipe(),
+    stamps = mutableListOf(TerrainStamp(x = plateauX, y = plateauHeight, z = plateauZ, width = 160f, depth = 120f, falloff = 40f, priority = 10)),
+    streaming = TerrainStreaming.ON,
+    seedName = "terrain/big-island",
+)
+
+fun showcaseIslandTerrain(padX: Float = -18f, padZ: Float = 10f, padHeight: Float = 3f): TerrainComponent = TerrainComponent(
+    sizeMetres = 96f,
+    sampleSpacing = 0.5f,
+    heightScaleMetres = 20f,
+    chunkQuads = 64,
+    recipe = TerrainPreset.SHOWCASE_ISLAND.recipe(),
+    stamps = mutableListOf(TerrainStamp(x = padX, y = padHeight, z = padZ, width = 8f, depth = 12f, falloff = 4f)),
+    streaming = TerrainStreaming.OFF,
+    seedName = "terrain/showcase-island",
+)
+
+/** Sand, grass, rock, snow (materials picked in the editor or by the biome presets, task 6). */
+fun defaultTerrainLayers(): MutableList<TerrainLayer> = mutableListOf(
+    TerrainLayer(tilingMetres = 4f),
+    TerrainLayer(tilingMetres = 6f),
+    TerrainLayer(tilingMetres = 8f, triplanar = true),
+    TerrainLayer(tilingMetres = 8f),
+)

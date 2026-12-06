@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.utils.ShaderConst
+import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -84,7 +85,7 @@ class ThumbnailRenderer(
         val projectionMatrix = Matrix4f().perspective(Math.toRadians(45.0).toFloat(), 1.0f, 0.1f, 100f)
         val viewMatrix = Matrix4f()
             .rotate(cameraTransform.rotation.x.toRadiansF(), Vector3f(1f, 0f, 0f))
-            .rotate(cameraTransform.rotation.y.toRadiansF(), Vector3f(0f, 1f, 0f))
+            .rotate(cameraTransform.rotation.y.toRadiansF(), WORLD_UP)
             .rotate(cameraTransform.rotation.z.toRadiansF(), Vector3f(0f, 0f, 1f))
             .translate(Vector3f(cameraPos).negate())
         shader.uploadMat4f(ShaderConst.Uniforms.PROJECTION_MATRIX, projectionMatrix)

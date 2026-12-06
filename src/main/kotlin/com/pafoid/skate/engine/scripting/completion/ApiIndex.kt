@@ -49,76 +49,74 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
         val t = byName[typeName] ?: return this
         return withType(t.copy(members = t.members.filter { it.name !in names }))
     }
+}
 
-    companion object {
-        private val API: List<KClass<*>> = listOf(
-            ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class,
-            ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
-            ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
+private val API: List<KClass<*>> = listOf(
+    ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class,
+    ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
+    ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
+)
+
+private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
+private val OBJECT_METHODS = setOf("equals", "hashCode", "toString")
+
+private fun render(t: KType) = t.toString().replace(PACKAGE_PREFIX, "")
+
+private fun typeName(t: KType): String? =
+    if (t.toString().startsWith("kotlin.collections.MutableMap")) "MutableMap" else (t.classifier as? KClass<*>)?.simpleName
+
+fun apiIndexFromReflection(): ApiIndex =
+    ApiIndex(API.map { build(it) } + vector() + mapType("Map", mutable = false) + mapType("MutableMap", mutable = true))
+
+private fun build(kc: KClass<*>): ApiType {
+    val owner = kc.simpleName!!
+    val members = mutableListOf<ApiMember>()
+    kc.members.filterIsInstance<KProperty1<*, *>>().forEach { p ->
+        val kw = if (p is KMutableProperty<*>) "var" else "val"
+        members += ApiMember(
+            p.name, CompletionKind.PROPERTY, typeName(p.returnType),
+            "$kw ${p.name}: ${render(p.returnType)}", Docs.of(owner, p.name),
         )
-
-        private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
-        private val OBJECT_METHODS = setOf("equals", "hashCode", "toString")
-
-        private fun render(t: KType) = t.toString().replace(PACKAGE_PREFIX, "")
-
-        private fun typeName(t: KType): String? =
-            if (t.toString().startsWith("kotlin.collections.MutableMap")) "MutableMap" else (t.classifier as? KClass<*>)?.simpleName
-
-        fun fromReflection(): ApiIndex =
-            ApiIndex(API.map { build(it) } + vector() + mapType("Map", mutable = false) + mapType("MutableMap", mutable = true))
-
-        private fun build(kc: KClass<*>): ApiType {
-            val owner = kc.simpleName!!
-            val members = mutableListOf<ApiMember>()
-            kc.members.filterIsInstance<KProperty1<*, *>>().forEach { p ->
-                val kw = if (p is KMutableProperty<*>) "var" else "val"
-                members += ApiMember(
-                    p.name, CompletionKind.PROPERTY, typeName(p.returnType),
-                    "$kw ${p.name}: ${render(p.returnType)}", Docs.of(owner, p.name),
-                )
-            }
-            kc.members.filterIsInstance<KFunction<*>>().filter { it.name !in OBJECT_METHODS }.forEach { f ->
-                val params = f.parameters.drop(1).joinToString(", ") { "${it.name}: ${render(it.type)}" }
-                val generics = f.typeParameters.takeIf { it.isNotEmpty() }
-                    ?.joinToString(prefix = "<", postfix = "> ") { tp ->
-                        tp.name + (tp.upperBounds.firstOrNull()?.let { " : ${render(it)}" } ?: "")
-                    }.orEmpty()
-                members += ApiMember(
-                    f.name, CompletionKind.METHOD, typeName(f.returnType),
-                    "fun $generics${f.name}($params): ${render(f.returnType)}", Docs.of(owner, f.name),
-                )
-            }
-            return ApiType(owner, members.sortedBy { it.name })
-        }
-
-        /** Scripts see JOML's Vector3f; only the commonly used, safe subset is suggested. */
-        private fun vector() = ApiType(
-            "Vector3f",
-            listOf(
-                ApiMember("x", CompletionKind.PROPERTY, null, "var x: Float", Docs.of("Vector3f", "x")),
-                ApiMember("y", CompletionKind.PROPERTY, null, "var y: Float", Docs.of("Vector3f", "y")),
-                ApiMember("z", CompletionKind.PROPERTY, null, "var z: Float", Docs.of("Vector3f", "z")),
-                ApiMember("length", CompletionKind.METHOD, null, "fun length(): Float", Docs.of("Vector3f", "length")),
-                ApiMember("normalize", CompletionKind.METHOD, "Vector3f", "fun normalize(): Vector3f", Docs.of("Vector3f", "normalize")),
-                ApiMember("add", CompletionKind.METHOD, "Vector3f", "fun add(v: Vector3f): Vector3f", Docs.of("Vector3f", "add")),
-                ApiMember("sub", CompletionKind.METHOD, "Vector3f", "fun sub(v: Vector3f): Vector3f", Docs.of("Vector3f", "sub")),
-                ApiMember("mul", CompletionKind.METHOD, "Vector3f", "fun mul(scalar: Float): Vector3f", Docs.of("Vector3f", "mul")),
-                ApiMember("dot", CompletionKind.METHOD, null, "fun dot(v: Vector3f): Float", Docs.of("Vector3f", "dot")),
-            ),
-        )
-
-        private fun mapType(name: String, mutable: Boolean): ApiType {
-            val members = mutableListOf(
-                ApiMember("get", CompletionKind.METHOD, null, "operator fun get(key: String): Any?", Docs.of("Map", "get")),
-                ApiMember("containsKey", CompletionKind.METHOD, null, "fun containsKey(key: String): Boolean", Docs.of("Map", "containsKey")),
-            )
-            if (mutable) {
-                members += ApiMember("put", CompletionKind.METHOD, null, "fun put(key: String, value: Any?): Any?", Docs.of("Map", "put"))
-            }
-            return ApiType(name, members)
-        }
     }
+    kc.members.filterIsInstance<KFunction<*>>().filter { it.name !in OBJECT_METHODS }.forEach { f ->
+        val params = f.parameters.drop(1).joinToString(", ") { "${it.name}: ${render(it.type)}" }
+        val generics = f.typeParameters.takeIf { it.isNotEmpty() }
+            ?.joinToString(prefix = "<", postfix = "> ") { tp ->
+                tp.name + (tp.upperBounds.firstOrNull()?.let { " : ${render(it)}" } ?: "")
+            }.orEmpty()
+        members += ApiMember(
+            f.name, CompletionKind.METHOD, typeName(f.returnType),
+            "fun $generics${f.name}($params): ${render(f.returnType)}", Docs.of(owner, f.name),
+        )
+    }
+    return ApiType(owner, members.sortedBy { it.name })
+}
+
+/** Scripts see JOML's Vector3f; only the commonly used, safe subset is suggested. */
+private fun vector() = ApiType(
+    "Vector3f",
+    listOf(
+        ApiMember("x", CompletionKind.PROPERTY, null, "var x: Float", Docs.of("Vector3f", "x")),
+        ApiMember("y", CompletionKind.PROPERTY, null, "var y: Float", Docs.of("Vector3f", "y")),
+        ApiMember("z", CompletionKind.PROPERTY, null, "var z: Float", Docs.of("Vector3f", "z")),
+        ApiMember("length", CompletionKind.METHOD, null, "fun length(): Float", Docs.of("Vector3f", "length")),
+        ApiMember("normalize", CompletionKind.METHOD, "Vector3f", "fun normalize(): Vector3f", Docs.of("Vector3f", "normalize")),
+        ApiMember("add", CompletionKind.METHOD, "Vector3f", "fun add(v: Vector3f): Vector3f", Docs.of("Vector3f", "add")),
+        ApiMember("sub", CompletionKind.METHOD, "Vector3f", "fun sub(v: Vector3f): Vector3f", Docs.of("Vector3f", "sub")),
+        ApiMember("mul", CompletionKind.METHOD, "Vector3f", "fun mul(scalar: Float): Vector3f", Docs.of("Vector3f", "mul")),
+        ApiMember("dot", CompletionKind.METHOD, null, "fun dot(v: Vector3f): Float", Docs.of("Vector3f", "dot")),
+    ),
+)
+
+private fun mapType(name: String, mutable: Boolean): ApiType {
+    val members = mutableListOf(
+        ApiMember("get", CompletionKind.METHOD, null, "operator fun get(key: String): Any?", Docs.of("Map", "get")),
+        ApiMember("containsKey", CompletionKind.METHOD, null, "fun containsKey(key: String): Boolean", Docs.of("Map", "containsKey")),
+    )
+    if (mutable) {
+        members += ApiMember("put", CompletionKind.METHOD, null, "fun put(key: String, value: Any?): Any?", Docs.of("Map", "put"))
+    }
+    return ApiType(name, members)
 }
 
 internal object Docs {

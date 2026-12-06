@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.Flick
@@ -228,7 +229,7 @@ class SkateCharacter(
         /** A skater made of fresh components filled from [config] (tests, tools). */
         fun standalone(config: SkateControllerConfig = SkateControllerConfig()) = SkateCharacter(
             SkateStateComponent.of(config), SkateComboComponent.of(config), SkateTrickInputComponent(),
-            config.mountRider(), LocomotionComponent.of(config.onFoot),
+            config.mountRider(), locomotionOf(config.onFoot),
         )
 
         /**
