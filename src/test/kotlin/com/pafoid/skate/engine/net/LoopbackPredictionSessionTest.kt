@@ -22,7 +22,7 @@ class LoopbackPredictionSessionTest {
 
     @Test
     fun LoopbackSession_MaxDemoLatencyReplaysWithoutDivergence() {
-        val session = LoopbackPredictionSession(walker, latencyMs = LoopbackPredictionSystem.MAX_LATENCY_MS, lossPercent = 0)
+        val session = LoopbackPredictionSession(walker, latencyMs = MAX_LOOPBACK_LATENCY_MS, lossPercent = 0)
         repeat(900) { session.step() }
         val predictor = assertNotNull(session.predicting.predictor)
         assertTrue(predictor.pendingCount >= 120, "in flight: ${predictor.pendingCount}") // the old fixed buffer was 128
@@ -33,7 +33,7 @@ class LoopbackPredictionSessionTest {
     @Test
     fun Prediction_BufferCoversTheDemoRoundTripWithHeadroomForLossAndQueueing() {
         val cfg = NetConfig()
-        val inFlightMs = 2 * LoopbackPredictionSystem.MAX_LATENCY_MS + 1000 / cfg.snapshotRate + 8 * 1000 / cfg.tickRate // RTT + snapshot gap + full server queue
+        val inFlightMs = 2 * MAX_LOOPBACK_LATENCY_MS + 1000 / cfg.snapshotRate + 8 * 1000 / cfg.tickRate // RTT + snapshot gap + full server queue
         assertTrue(cfg.maxPredictionMs >= inFlightMs + 500, "buffer ${cfg.maxPredictionMs} ms for $inFlightMs ms in flight")
 
         val client = ReplicationClient(InMemoryNetwork().createTransport(), config = cfg, spawner = { _, _, _ -> null }, prediction = walker.step)

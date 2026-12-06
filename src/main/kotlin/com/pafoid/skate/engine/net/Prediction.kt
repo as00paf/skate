@@ -133,12 +133,10 @@ class ClientPredictor(
         step.step(go, input, fixedDt)
         schema.capture(go, state)
     }
-
-    companion object {
-        /** Errors below this (meters) come from per-step quantization and are not counted as mispredictions. */
-        const val VISIBLE_ERROR = 0.01f
-    }
 }
+
+/** Errors below this (meters) come from per-step quantization and are not counted as mispredictions. */
+private const val VISIBLE_ERROR = 0.01f
 
 /**
  * Server-side per-client input queue: drops redundant copies, keeps order, and applies at most one input per
