@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.templates.TemplateRegistry
 
 class ProjectManagerCreateTest {
@@ -138,6 +139,32 @@ class ProjectManagerCreateTest {
             assertEquals(35, factory.solverIterations)
         } finally {
             factory.solverIterations = SolverIterations.DEFAULT
+        }
+    }
+
+    @Test
+    fun ProjectManager_SaveOpenAndClose_KeepAndApplyTheCollisionLayers() {
+        val serializer = Serializer()
+        val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
+        val engine = mockk<Engine>(relaxed = true)
+        every { engine.eventSystem } returns EventSystem()
+        every { engine.sceneManager } returns sceneManager
+        every { engine.serializer } returns serializer
+        val projects = ProjectManager(engine)
+        val table = CollisionLayerTable().withName(1, "Player").withPair(0, 1, false)
+        try {
+            assertTrue(projects.createProject("Layers", dir, NewProjectSettings(template = "empty")).isSuccess)
+            projects.currentProject!!.collisionLayers = table
+            assertTrue(projects.saveProject())
+
+            projects.closeProject()
+            assertEquals(CollisionLayerTable(), Physics3DFactory.collisionLayers)
+
+            assertTrue(projects.openProjectFile(File(dir, "Layers/Layers.skateproject")))
+            assertEquals(table, projects.currentProject!!.collisionLayers)
+            assertEquals(table, Physics3DFactory.collisionLayers)
+        } finally {
+            Physics3DFactory.collisionLayers = CollisionLayerTable()
         }
     }
 

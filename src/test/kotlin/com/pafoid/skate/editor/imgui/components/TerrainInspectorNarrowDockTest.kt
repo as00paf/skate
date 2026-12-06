@@ -21,7 +21,6 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.terrain.StampFootprint
-import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import imgui.ImGui
 import imgui.assertion.ImAssertCallback
@@ -51,6 +50,7 @@ class TerrainInspectorNarrowDockTest {
         ImGuiStyleManager.appearance = { AppearanceSettings.THEME_ONLY }
         ImGuiStyleManager.library = ThemeLibrary(emptyList())
         TerrainToolState.shared.reset()
+        TerrainSettingsInspector.expandAll = false
     }
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
@@ -63,7 +63,7 @@ class TerrainInspectorNarrowDockTest {
         (1024f - 2f * ToolWindowBarView.width()) * (1f - DefaultDockLayout.LEFT_RATIO) * DefaultDockLayout.RIGHT_RATIO
 
     private fun terrain(): TerrainComponent {
-        val t = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, recipe = TerrainPreset.ROLLING_HILLS.recipe(),
+        val t = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, recipe = everyStepRecipe(),
             streaming = TerrainStreaming.OFF, seedName = "terrain/narrow")
         GameObject("A rather long terrain object name").addComponent(Transform()).addComponent(t)
         t.runtime.ensureBuilt(t.key(1L), parallel = false)
@@ -83,6 +83,7 @@ class TerrainInspectorNarrowDockTest {
             ImGui.setNextWindowSize(width, 1600f)
             ImGui.begin("Properties###terrain_narrow_probe", ImGuiWindowFlags.NoSavedSettings)
             for (key in SECTIONS) ImGui.getStateStorage().setInt(ImGui.getID(strings.label(key)), 1)
+            TerrainSettingsInspector.expandAll = true
             t.imgui(engine)
             scrollMaxX = ImGui.getScrollMaxX()
             ImGui.end()
@@ -147,7 +148,9 @@ class TerrainInspectorNarrowDockTest {
 
     private companion object {
         val SECTIONS = listOf(
-            "component.TerrainComponent.section.asset", "component.TerrainComponent.section.tools", "component.TerrainComponent.section.stamps",
+            "component.TerrainComponent.recipe", "component.TerrainComponent.layers", "component.TerrainComponent.biomes",
+            "component.TerrainComponent.climate", "component.TerrainComponent.asset", "component.TerrainComponent.section.tools",
+            "component.TerrainComponent.stamps",
         )
     }
 }

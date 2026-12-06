@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.AnimationUpdateGate
 import com.pafoid.skate.engine.animation.AnimationVisibility
-import com.pafoid.skate.engine.animation.DEFAULT_OFFSCREEN_INTERVAL
 import com.pafoid.skate.engine.animation.ik.IkDebugDraw
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
@@ -24,10 +23,8 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 class AnimationSystem(
-    /** Null disables visibility culling (everything updates every frame). */
+    /** Null disables visibility and distance LOD (everything updates every frame). */
     var visibility: AnimationVisibility? = null,
-    /** Seconds between updates for off-screen characters; 0 disables the throttle. */
-    var offscreenInterval: Float = DEFAULT_OFFSCREEN_INTERVAL,
     /** When set, controller event markers are published as [AnimationEvent]s. */
     var eventSystem: EventSystem? = null,
 ) : System(priority = ExecutionPriority.DEFAULT) {
@@ -40,6 +37,7 @@ class AnimationSystem(
     private val gates = IdentityHashMap<SkeletonComponent, AnimationUpdateGate>()
     private val maskPoses = IdentityHashMap<SkeletonComponent, Pair<Pose, Pose>>()
     private val tmpCenter = Vector3f()
+    private val tmpViewer = Vector3f()
     private val tmpScale = Vector3f()
     private val tmpWorldToModel = Matrix4f()
 
@@ -64,8 +62,7 @@ class AnimationSystem(
                 go.getComponent<SkeletonComponent>() ?: return@forEach,
             )
             val gate = gates.getOrPut(ago.skeleton) { AnimationUpdateGate() }
-            gate.offscreenInterval = offscreenInterval
-            val step = gate.consume(isVisible(ago.skeleton), dt)
+            val step = gate.consume(lodInterval(ago), dt)
             if (step <= 0f && dt > 0f) {
                 skipped++
                 return@forEach
@@ -91,13 +88,18 @@ class AnimationSystem(
         }
     }
 
-    private fun isVisible(skeleton: SkeletonComponent): Boolean {
-        val test = visibility ?: return true
-        val world = skeleton.gameObject?.getComponent<Transform>()?.worldMatrix ?: return true
+    private fun lodInterval(ago: AnimatedGameObject): Float {
+        val lod = ago.animator.lod
+        if (!lod.enabled) return 0f
+        val test = visibility ?: return 0f
+        val skeleton = ago.skeleton
+        val world = skeleton.gameObject?.getComponent<Transform>()?.worldMatrix ?: return 0f
         world.transformPosition(skeleton.boundsCenter, tmpCenter)
         world.getScale(tmpScale)
         val scale = maxOf(tmpScale.x, tmpScale.y, tmpScale.z)
-        return test.isVisible(tmpCenter, skeleton.boundsRadius * scale)
+        val visible = test.isVisible(tmpCenter, skeleton.boundsRadius * scale)
+        val distance = test.viewerPosition(tmpViewer)?.distance(tmpCenter)
+        return lod.intervalFor(visible, distance)
     }
 
     private fun drawIkDebug(ago: AnimatedGameObject) {

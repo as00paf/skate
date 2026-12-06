@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.LayerMask
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -54,11 +55,20 @@ class PhysicsInspectorFieldsTest {
     fun LayerSummary_IsTranslated() {
         val en = strings("en")
         assertEquals("Everything", LayerMaskField.summary(en, ALL_LAYERS))
-        assertEquals("Layer 0, Layer 2", LayerMaskField.summary(en, 5))
+        assertEquals("Default, Layer 2", LayerMaskField.summary(en, 5))
         assertEquals("5 layers", LayerMaskField.summary(en, 31))
         val fr = strings("fr")
         assertEquals("Rien", LayerMaskField.summary(fr, 0))
         assertEquals("Couche 3", LayerMaskField.summary(fr, 8))
+    }
+
+    @Test
+    fun LayerNames_ComeFromTheProjectTable_ElseTranslatedDefaults() {
+        val table = CollisionLayerTable().withName(2, "Player")
+        assertEquals("Player", LayerMaskField.layerName(strings("en"), 2, table))
+        assertEquals("Défaut", LayerMaskField.layerName(strings("fr"), 0, table))
+        assertEquals("Couche 5", LayerMaskField.layerName(strings("fr"), 5, table))
+        assertEquals("Default, Player", LayerMaskField.summary(strings("en"), 5, table))
     }
 
     @Test

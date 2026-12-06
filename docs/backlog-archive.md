@@ -210,6 +210,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-59** `P1` CQ: FastNoiseLite to Kotlin; review ProjectShaders; render TODOs
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) rewrite engine/procedural/noise/FastNoiseLite.java in idiomatic Kotlin (same output; delete src/main/java); review why editor/assets/ProjectShaders.kt exists when no other project asset type has such a class and move or fold it if it belongs elsewhere (state the verdict); resolve the TODOs in render/data/Light.kt and render/renderer/DebugRenderer.kt; convert the clear companion-object cases in engine/render.
   - Done when: no Java sources remain; noise output equal to the old implementation in a test; ProjectShaders verdict in the result; no TODO in engine/render; render tests green.
+- [x] **REN-51** `P2` TerrainComponent inspector
+  - Do: (QA-20 gap, docs/design/QA-20.md) recipe, stamps, layers, biomes, climate, biomeSource, asset (and scatter rules, noise settings) have no inspector fields or keys; every value editable with list add/remove/reorder.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Deps: ECS-29
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -640,6 +644,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-45** `P1` CQ: physics TODOs and companion objects
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) resolve the TODOs in RigidBody3D.kt (cleanup) and RagdollBuilder.kt (move); convert the clear companion-object cases in engine/physics3d.
   - Done when: no TODO in physics files; physics tests green.
+- [x] **PHY-30** `P2` Collision layers in Project Settings
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): named layers in Project Settings, a layer matrix, and layer / mask dropdowns on RigidBody3D instead of raw ints.
+  - Done when: Layers are named and edited in a matrix; bodies pick them from dropdowns; tests.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -782,6 +789,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-43** `P2` CQ: companion objects and fully qualified names in animation files
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in animation files (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
   - Done when: no clear companion case and no fully qualified com.pafoid name left in animation files; domain tests green.
+- [x] **ANI-37** `P2` Animation LOD settings in the editor
+  - Do: (QA-20 gap, docs/design/QA-20.md) `animation/AnimationLod.kt` distances and rates are not editable; add them to project or Animator settings.
+  - Done when: LOD distances and rates are editable and saved; tests.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1639,6 +1649,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-137** `P1` CQ: resolve editor TODOs and FQN names; editor companion objects
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) turn each editor TODO into code or a NEEDS line: ViewportAction data classes; colour edits in DirectionalLight/PointLight/SpotLight/SpriteRenderer/Render inspectors through commands (undo); Project.resolution into graphics settings; ActionSearchProvider.createPrimitive fix; DisplayService usage; FileSystemScanner caching; GizmoSystem using the editor input state; ProjectSettingsWindow extraction. Replace fully qualified com.pafoid names with imports in editor/**; convert the clear companion-object cases in editor/** (not assetstore, see the AST task).
   - Done when: no TODO and no fully qualified com.pafoid name in editor/**; undo works for the colour fields (test); editor tests green.
+- [x] **EDT-139** `P1` Inspector: lock sun fields driven by the Day/Night cycle
+  - Do: (human 2026-12-06, PR #104 testing) DayNightCycleSystem rewrites the scene sun's color, intensity and direction every frame while the scene's DayNightCycleComponent is enabled, so inspector edits snap back. In the DirectionalLightComponent inspector, when that light is the one SceneSun.of(scene) returns and the scene has an enabled DayNightCycleComponent, draw color/intensity/direction disabled with a translated note 'Driven by Day/Night cycle' and a 'Disable cycle' button (undoable command that sets enabled=false; fields become editable). Other fields (ortho, bias, shadows) stay editable. Translations for every shipped language.
+  - Done when: in MainScene the sun's three driven fields are greyed out with the note; 'Disable cycle' unlocks them and edits stick; undo re-enables the cycle; a non-sun directional light or a scene with the cycle disabled is unaffected; unit test on the lock predicate; editor tier tests green.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1745,6 +1758,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-38** `P0` Hotfix: false 'builder down' (exit 69) while skate-builder is alive
   - Do: builder.py: the heartbeat in state.json goes stale (>HEARTBEAT_STALE_S=15) while tick() is slow (tree_state = git status on /mnt/c worktrees, run inside the scheduling loop), so wait_for() exits 69 although the builder pid is alive and the job later runs (observations 0042, 0043). Keep the heartbeat fresh independently of tick (heartbeat thread or git work off the loop), make the client treat 'pid alive + stale heartbeat' as still waiting (only report down when the pid is gone or the heartbeat is very old, e.g. >300 s), and make status/wait report a job as lost when the builder is really dead (0042). Small change, on top of master; no behaviour change otherwise.
   - Done when: builder.test.sh covers a slow tick (heartbeat stays fresh / client keeps waiting) and a dead pid (exit 69, job reported lost); tools/herdr tests pass; commit is a single cherry-pickable commit.
+- [x] **TLG-36** `P2` integrate.sh: find the main checkout with git rev-parse --git-common-dir
+  - Do: (NEEDS from skate-integrator, round 48f) tools/herdr/integrate.sh resolves the main checkout with --show-toplevel, so run from a worktree it creates skate-worktrees/skate-worktrees/integration; use --git-common-dir so any worktree uses ../skate-worktrees/integration.
+  - Done when: running the script from agents/integrator and from the main checkout uses the same integration worktree; a script test or dry-run check.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -1828,6 +1844,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from skate-gameplay, GPL-46) ComponentInspectorCoverageGuardTest.genericDraws must treat List<String> (EDT-116 editor) and nested @Serializable fields as drawn by the generic inspector; then remove the FlickComponent and InputStateComponent allowlist lines they cover.
   - Done when: the guard counts both field kinds; those allowlist lines are gone; architecture tests green.
   - Deps: GPL-46, EDT-116
+- [x] **QA-26** `P1` CQ: guards for rule 14 (no Java, no FQN names, no TODO) and the remaining FQN cleanup
+  - Do: (code-quality round 49, human Discord 2026-12-05) after the domain CQ tasks merge: architecture guard tests that fail on any .java under src/main, on fully qualified com.pafoid names outside import/package lines in src/main, and on TODO comments in src/main; fix whatever fully qualified names remain outside the domains already cleaned.
+  - Done when: the three guards pass on the integrated branch and fail on a planted example; full suite green.
+  - Deps: REN-59, EDT-136, EDT-137, AST-55, ECS-30, GPL-48, INP-22, PHY-45
 
 ## Vulkan — `VK` (`skate-vulkan`)
 

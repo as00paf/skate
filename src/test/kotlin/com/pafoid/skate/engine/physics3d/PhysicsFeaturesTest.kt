@@ -51,6 +51,7 @@ class PhysicsFeaturesTest {
     @AfterEach
     fun tearDown() {
         if (::physics.isInitialized) physics.destroy()
+        Physics3DFactory.collisionLayers = CollisionLayerTable()
     }
 
     private fun body(
@@ -166,6 +167,35 @@ class PhysicsFeaturesTest {
         steps(180)
 
         assertEquals(0.5f, y(box), 0.1f)
+    }
+
+    @ParameterizedTest
+    @MethodSource(CORE)
+    fun collisionLayerMatrix_PairDisabled_BodiesPassThrough(backend: PhysicsBackend) {
+        // PHY-30: layer 0 (ground) and layer 1 (box) no longer collide, though both masks accept everything
+        Physics3DFactory.collisionLayers = CollisionLayerTable().withPair(0, 1, false)
+        use(backend)
+        ground()
+        val box = body("Box", Vector3f(0f, 2f, 0f), Vector3f(0.5f, 0.5f, 0.5f), 1f) { collisionLayer = 2 }
+
+        steps(120)
+
+        assertTrue(y(box) < -2f, "box should fall through ground, y=${y(box)}")
+    }
+
+    @ParameterizedTest
+    @MethodSource(CORE)
+    fun collisionLayerMatrix_ChangedAfterBodiesWereAdded_AppliesToThem(backend: PhysicsBackend) {
+        use(backend)
+        ground()
+        val box = body("Box", Vector3f(0f, 2f, 0f), Vector3f(0.5f, 0.5f, 0.5f), 1f) { collisionLayer = 2 }
+
+        // What PhysicsSystem does when Project Settings replaces the table
+        val table = CollisionLayerTable().withPair(0, 1, false)
+        box.getComponent(RigidBody3D::class.java).applyCollisionMask(table)
+        steps(120)
+
+        assertTrue(y(box) < -2f, "box should fall through ground, y=${y(box)}")
     }
 
     @ParameterizedTest
