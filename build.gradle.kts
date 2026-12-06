@@ -161,7 +161,9 @@ tasks.withType<Test>().configureEach {
 // heap growth from earlier tests cannot starve a late test (ProjectCreatorTest ran out of heap in the single fork).
 tasks.test {
     useJUnitPlatform { excludeTags("gpu") }
-    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+    // TLG-33: the herd's build queue (tools/herdr/builder.py) passes -Pskate.testForks=2 so three concurrent agent runs fit in RAM.
+    maxParallelForks = (findProperty("skate.testForks")?.toString()?.toIntOrNull()
+        ?: (Runtime.getRuntime().availableProcessors() / 2)).coerceAtLeast(1)
     forkEvery = 100
 }
 

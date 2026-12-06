@@ -11,6 +11,7 @@
 #   --worktrees              One git worktree + herdr workspace per domain agent
 #                            (branch agents/<domain>) instead of tabs in one workspace
 #   --no-lead                Don't start the skate-lead orchestrator
+#   --no-builder             Don't start the skate-builder build queue (TLG-33; tools/herdr/builder.sh)
 #   --no-auto                Copilot: don't add --autopilot --allow-all; agy: don't add --mode auto
 #                            (the defaults keep agents from blocking on approval dialogs)
 #   --no-start               Create the layout only; don't launch agents
@@ -23,6 +24,7 @@ ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scr
 kind=copilot
 worktrees=0
 lead=1
+builder=1
 start=1
 auto=1
 ws_label=skate
@@ -34,6 +36,7 @@ while (($#)); do
     --kind) kind="$2"; shift 2 ;;
     --worktrees) worktrees=1; shift ;;
     --no-lead) lead=0; shift ;;
+    --no-builder) builder=0; shift ;;
     --no-start) start=0; shift ;;
     --no-auto) auto=0; shift ;;
     --workspace) ws_label="$2"; shift 2 ;;
@@ -57,7 +60,7 @@ case "$kind" in
   *)    cli="$kind" ;;
 esac
 
-for bin in herdr jq git issues "$cli"; do
+for bin in herdr jq git issues python3 "$cli"; do
   command -v "$bin" >/dev/null || { echo "missing required command: $bin" >&2; exit 1; }
 done
 herdr status server >/dev/null 2>&1 || { echo "herdr server is not running (run 'herdr' first)" >&2; exit 1; }
@@ -177,6 +180,22 @@ if ((lead)); then
     fi
     herdr pane rename "$pane" lead >/dev/null 2>&1 || true
     start_agent skate-lead "$pane"
+  fi
+fi
+
+# Every agent builds through this one queue (TLG-33): tools/herdr/build.sh never runs Gradle itself.
+if ((builder && start)); then
+  if "$repo/tools/herdr/build.sh" ping >/dev/null 2>&1; then
+    echo "  skate-builder already running"
+  else
+    if [[ -n "$fresh_root" ]]; then
+      pane="$fresh_root"; fresh_root=""; herdr tab rename "$fresh_tab" builder >/dev/null
+    else
+      pane="$(new_tab_pane builder "$repo")"
+    fi
+    herdr pane rename "$pane" builder >/dev/null 2>&1 || true
+    herdr pane run "$pane" "'$repo/tools/herdr/builder.sh' serve" >/dev/null
+    echo "  skate-builder -> $pane"
   fi
 fi
 
