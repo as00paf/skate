@@ -3,8 +3,8 @@
 New projects now generate their scenes from path references only. Models, textures, clips and the skater controller
 load when the scene opens, not while it is generated. Nothing should look or play differently.
 
-Needs the ECS change that builds an animated character's skeleton when its scene opens (requested with this task).
-Without it, the skater and the showcase characters stand still in bind pose.
+The skater and the showcase characters get their skeleton when the scene opens (ECS-33 builds it from the loaded
+model), so they animate as before.
 
 ## Steps
 
