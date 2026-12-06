@@ -62,6 +62,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.ENVIRONMENT -> getComponent<EnvironmentComponent>()
         ComponentType.FOLLOW_CAMERA -> getComponent<FollowCameraComponent>()
         ComponentType.FIRST_PERSON_CAMERA -> getComponent<com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent>()
+        ComponentType.FLICK -> getComponent<com.pafoid.skate.engine.ecs.components.FlickComponent>()
         ComponentType.FOOT_IK -> getComponent<com.pafoid.skate.engine.ecs.components.FootIkComponent>()
         ComponentType.CAMERA_CYCLE -> getComponent<com.pafoid.skate.engine.ecs.components.CameraCycleComponent>()
         ComponentType.INVENTORY -> getComponent<com.pafoid.skate.engine.ecs.components.InventoryComponent>()

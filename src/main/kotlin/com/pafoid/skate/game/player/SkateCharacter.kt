@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.gameplay.Flick
 import com.pafoid.skate.engine.gameplay.LocomotionStep
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
@@ -18,6 +19,7 @@ import com.pafoid.skate.game.input.SkateIntent
 import com.pafoid.skate.game.input.SkateTrickInput
 import com.pafoid.skate.game.input.TrickStyle
 import org.joml.Quaternionf
+import org.joml.Vector3f
 
 /**
  * One skater as its components (GPL-40e): riding state [skate], combo [comboState], trick reader [trickInput], mount
@@ -85,12 +87,35 @@ class SkateCharacter(
     /** Current manual balance in degrees (positive = nose up too far). Stick forward corrects it. */
     val manualAngle: Float get() = skate.manualAngle
 
-    /** Board rotation of the trick in progress, in the board's frame (copied to [MountRiderComponent.mountSpin]). */
+    /**
+     * Board rotation of the trick in progress, in the board's frame (copied to [MountRiderComponent.mountSpin]), timed
+     * by the trick flick's snap.
+     */
     val mountSpin: Quaternionf?
-        get() = trick?.let { t ->
-            val duration = skate.tricks.duration(t)
-            TrickSpin.of(t, if (duration > 0f) skate.trickTime / duration else 1f)
-        }
+        get() = trick?.let { t -> TrickSpin.of(t, trickProgress(t), snap = skate.tricks.trickFlick.snap) }
+
+    /** The trick [t] from its pop (0) to its catch (1). */
+    private fun trickProgress(t: TrickType): Float {
+        val duration = skate.tricks.duration(t)
+        return if (duration > 0f) skate.trickTime / duration else 1f
+    }
+
+    /**
+     * The board's flick this frame (GPL-46) into [offset] (meters, heading frame) and [rotation] (board frame): the
+     * pop flick plus, through a flip or shove-it, the trick flick over the trick's time. Zero off the board.
+     */
+    fun boardFlick(offset: Vector3f, rotation: Quaternionf) {
+        skate.popFlick.pose(offset, rotation)
+        val t = trick?.takeIf { it != TrickType.OLLIE } ?: return
+        val profile = skate.tricks.trickFlick
+        val progress = profile.durationSec.takeIf { it > 0f }?.let { skate.trickTime / it } ?: trickProgress(t)
+        Flick.pose(profile, progress, flickOffset, flickRotation)
+        offset.add(flickOffset)
+        rotation.mul(flickRotation)
+    }
+
+    private val flickOffset = Vector3f()
+    private val flickRotation = Quaternionf()
 
     val animationParameters: List<ParameterDef> get() = skate.animationParameters
 
@@ -125,7 +150,10 @@ class SkateCharacter(
             MountRequest.NONE -> {}
         }
         val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
+        if (skate.ollie) skate.popFlick.play(skate.tricks.popFlick) else skate.popFlick.advance(dt)
+        if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
+        boardFlick(rider.mountFlickOffset, rider.mountFlickRotation)
         return motion.copy(mount = request)
     }
 
@@ -159,6 +187,9 @@ class SkateCharacter(
         combo.reset()
         if (mounted) steps.get().force(skate, SkateState.IDLE)
         rider.mountSpin = null
+        popFlick.stop()
+        rider.mountFlickOffset.zero()
+        rider.mountFlickRotation.identity()
         walks.get().respawn(locomotion)
     }
 

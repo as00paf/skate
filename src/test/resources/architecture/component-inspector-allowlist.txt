@@ -29,3 +29,5 @@ VehicleComponent.maxSteerAngle  # PHY-39
 VehicleComponent.tyreFriction  # PHY-39
 InputStateComponent.actionBindings  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
 InputStateComponent.contexts  # GPL-40 (EDT list editor for List<String>, docs/design/GPL-40.md §8)
+FlickComponent.states  # GPL-46 (drawn by reflectedImgui through StructuredFields; QA: the guard's genericDraws predates it)
+FlickComponent.profile  # GPL-46 (drawn by reflectedImgui through StructuredFields; QA: the guard's genericDraws predates it)

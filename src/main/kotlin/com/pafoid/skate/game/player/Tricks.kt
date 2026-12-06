@@ -1,5 +1,7 @@
 package com.pafoid.skate.game.player
 
+import com.pafoid.skate.engine.gameplay.Flick
+import com.pafoid.skate.engine.gameplay.FlickProfile
 import com.pafoid.skate.game.skateboard.PreferredStance
 import kotlinx.serialization.Serializable
 import org.joml.Quaternionf
@@ -35,6 +37,13 @@ data class TrickTuning(
     var leanThreshold: Float = 0.5f,
     /** Board this far (degrees) across its travel when it locks on a rail: a boardslide instead of a grind. */
     var boardslideMinDeg: Float = 45f,
+    /** The board on every pop, ollie or trick (GPL-46): the tail snaps, the nose comes up and the board rises. */
+    var popFlick: FlickProfile = DEFAULT_POP_FLICK.copy(),
+    /**
+     * The board through a flip or shove-it (GPL-46): it rises from the feet, and its snap times the spin (above 1: a
+     * fast flick, then the catch). A duration of 0 lasts the trick's own time.
+     */
+    var trickFlick: FlickProfile = DEFAULT_TRICK_FLICK.copy(),
 ) {
     /** Air time [trick] needs before a clean landing (0 for an ollie). */
     fun duration(trick: TrickType): Float = when (trick) {
@@ -42,6 +51,14 @@ data class TrickTuning(
         TrickType.KICKFLIP, TrickType.HEELFLIP -> flipSec
         TrickType.SHOVE_IT -> shoveItSec
         TrickType.THREE_SIXTY_SHOVE_IT -> threeSixtyShoveItSec
+    }
+
+    /** A copy that shares nothing with this one (the flicks are copied too). */
+    fun deepCopy(): TrickTuning = copy(popFlick = popFlick.copy(), trickFlick = trickFlick.copy())
+
+    companion object {
+        val DEFAULT_POP_FLICK = FlickProfile(durationSec = 0.35f, peak = 0.25f, lift = 0.12f, pitchDeg = 22f)
+        val DEFAULT_TRICK_FLICK = FlickProfile(durationSec = 0f, peak = 0.45f, snap = 2f, lift = 0.15f)
     }
 }
 
@@ -90,10 +107,13 @@ data class BodySpin(val side: SpinSide, val degrees: Int) {
     }
 }
 
-/** Board rotation of a trick in the board's own frame (+Z = nose), from [progress] 0 (pop) to 1 (caught). */
+/**
+ * Board rotation of a trick in the board's own frame (+Z = nose), from [progress] 0 (pop) to 1 (caught), timed by
+ * [snap] ([Flick.timing]: 1 even, above 1 the flick is fast and the catch slow).
+ */
 object TrickSpin {
-    fun of(trick: TrickType, progress: Float, out: Quaternionf = Quaternionf()): Quaternionf {
-        val p = progress.coerceIn(0f, 1f)
+    fun of(trick: TrickType, progress: Float, out: Quaternionf = Quaternionf(), snap: Float = 1f): Quaternionf {
+        val p = Flick.timing(snap, progress)
         val turn = (2 * PI).toFloat()
         return when (trick) {
             TrickType.OLLIE -> out.identity()

@@ -20,6 +20,7 @@ enum class ComponentType {
     ENVIRONMENT,
     EQUIPMENT,
     FIRST_PERSON_CAMERA,
+    FLICK,
     FOLLOW_CAMERA,
     FOOT_IK,
     GRID_LINES,
@@ -97,6 +98,7 @@ enum class ComponentType {
             ENVIRONMENT -> EnvironmentComponent()
             FIRST_PERSON_CAMERA -> FirstPersonCameraComponent()
             FOLLOW_CAMERA -> FollowCameraComponent()
+            FLICK -> FlickComponent()
             FOOT_IK -> FootIkComponent()
             GRID_LINES -> GridLines()
             GROUND_STATE -> GroundStateComponent()

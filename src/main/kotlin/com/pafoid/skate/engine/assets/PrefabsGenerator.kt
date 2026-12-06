@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
@@ -271,6 +272,8 @@ class PrefabsGenerator(
             .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
             .addComponent(Transform(Vector3f(0f, 1.75f, 0.25f)))
             .addComponent(FirstPersonCameraComponent(targetName = "Skater"))
+            // GPL-46: the same flick as the board's pop, reused as a step while the skater walks or runs.
+            .addComponent(FlickComponent(characterName = "Skater"))
         // Placed at the start plaza's spot; SpotCameraSystem moves it to the zone's spot and follows the skater (GPL-23).
         val spotCamera = GameObject(CAMERA_SPOT)
             .addComponent(CameraComponent())

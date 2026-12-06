@@ -23,4 +23,7 @@ object GamepadConstants {
     const val BUTTON_DPAD_RIGHT = 11
     const val BUTTON_DPAD_DOWN = 12
     const val BUTTON_DPAD_LEFT = 13
+    /** Guide / home / PS button: last, so the indices above stay those of the XInput joystick layout. */
+    const val BUTTON_GUIDE = 14
+    const val BUTTON_COUNT = 15
 }

@@ -3,6 +3,7 @@ package com.pafoid.skate.game.player
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.gameplay.FlickPlayback
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.ProvidesSkeletonConfig
 import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
@@ -88,6 +89,8 @@ class SkateStateComponent(
     /** Trick in the air (null: none, e.g. rolled off a ledge) and how long it has been going. */
     @Transient var trick: TrickType? = null
     @Transient var trickTime: Float = 0f
+    /** The board's pop flick (GPL-46, [TrickTuning.popFlick]), started at the pop. */
+    @Transient val popFlick: FlickPlayback = FlickPlayback()
 
     /** Landing error counting a backward (fakie) landing as straight: 0..90 degrees. */
     val straightErrorDeg: Float get() = minOf(landingErrorDeg, 180f - landingErrorDeg)
@@ -110,7 +113,7 @@ class SkateStateComponent(
      */
     fun toConfig(base: SkateControllerConfig = SkateControllerConfig()): SkateControllerConfig = base.copy(
         input = input.copy(), push = push.copy(), ride = ride.copy(), air = air.copy(), grind = grind.copy(),
-        manual = manual.copy(), bail = bail.copy(), tricks = tricks.copy(), preferredStance = preferredStance,
+        manual = manual.copy(), bail = bail.copy(), tricks = tricks.deepCopy(), preferredStance = preferredStance,
         spotCamera = spotCamera.copy(), prediction = prediction.copy(), skeletonConfig = skeletonConfig,
         animations = animations,
     )
@@ -144,6 +147,7 @@ class SkateStateComponent(
         requestedTrick = null
         trick = null
         trickTime = 0f
+        popFlick.stop()
     }
 
     companion object {
@@ -167,7 +171,7 @@ class SkateStateComponent(
         fun of(config: SkateControllerConfig = SkateControllerConfig()) = SkateStateComponent(
             input = config.input.copy(), push = config.push.copy(), ride = config.ride.copy(), air = config.air.copy(),
             grind = config.grind.copy(), manual = config.manual.copy(), bail = config.bail.copy(),
-            tricks = config.tricks.copy(), preferredStance = config.preferredStance,
+            tricks = config.tricks.deepCopy(), preferredStance = config.preferredStance,
             spotCamera = config.spotCamera.copy(), prediction = config.prediction.copy(),
             skeletonConfig = config.skeletonConfig, animations = config.animations,
         )
