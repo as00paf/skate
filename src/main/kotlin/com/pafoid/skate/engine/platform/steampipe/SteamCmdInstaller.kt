@@ -59,7 +59,7 @@ class SteamCmdInstaller(
     private val managedDir: File,
     private val downloader: SteamCmdDownloader,
     private val runner: SteamCmdRunner,
-    private val url: String = DOWNLOAD_URL,
+    private val url: String = STEAMCMD_DOWNLOAD_URL,
 ) {
     fun install(
         cancel: SteamCmdCancel = SteamCmdCancel(),
@@ -84,11 +84,11 @@ class SteamCmdInstaller(
 
             onStep(SteamCmdInstallStep.EXTRACTING, 0f)
             try {
-                extract(zip, managedDir)
+                extractZip(zip, managedDir)
             } catch (e: IOException) {
                 return SteamCmdInstallResult(null, SteamCmdInstallFailure.ARCHIVE_INVALID, e.message.orEmpty())
             }
-            val exe = SteamCmdLocator.managedExecutable(managedDir)
+            val exe = managedSteamCmdExecutable(managedDir)
             if (!exe.isFile) return SteamCmdInstallResult(null, SteamCmdInstallFailure.EXECUTABLE_MISSING)
 
             onStep(SteamCmdInstallStep.UPDATING, 0f)
@@ -111,33 +111,31 @@ class SteamCmdInstaller(
     fun uninstall(): Boolean = !managedDir.exists() || managedDir.deleteRecursively()
 
     private class CancelledException : RuntimeException()
+}
 
-    companion object {
-        /** Valve's public steamcmd download for Windows (⚠ UNVERIFIED still current, NET-07a). */
-        const val DOWNLOAD_URL = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip"
-        private const val ARCHIVE = "steamcmd.zip"
+/** Valve's public steamcmd download for Windows (⚠ UNVERIFIED still current, NET-07a). */
+const val STEAMCMD_DOWNLOAD_URL = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip"
+private const val ARCHIVE = "steamcmd.zip"
 
-        /** Unzips [zip] into [dir]. Throws [IOException] for an unreadable archive or an entry outside [dir]. */
-        fun extract(zip: File, dir: File) {
-            val root = dir.canonicalFile
-            var entries = 0
-            ZipInputStream(zip.inputStream().buffered()).use { input ->
-                while (true) {
-                    val entry = input.nextEntry ?: break
-                    entries++
-                    val target = File(root, entry.name).canonicalFile
-                    if (target != root && !target.path.startsWith(root.path + File.separator)) {
-                        throw IOException("Archive entry escapes the install folder: ${entry.name}")
-                    }
-                    if (entry.isDirectory) {
-                        target.mkdirs()
-                    } else {
-                        target.parentFile.mkdirs()
-                        target.outputStream().use { input.copyTo(it) }
-                    }
-                }
+/** Unzips [zip] into [dir]. Throws [IOException] for an unreadable archive or an entry outside [dir]. */
+fun extractZip(zip: File, dir: File) {
+    val root = dir.canonicalFile
+    var entries = 0
+    ZipInputStream(zip.inputStream().buffered()).use { input ->
+        while (true) {
+            val entry = input.nextEntry ?: break
+            entries++
+            val target = File(root, entry.name).canonicalFile
+            if (target != root && !target.path.startsWith(root.path + File.separator)) {
+                throw IOException("Archive entry escapes the install folder: ${entry.name}")
             }
-            if (entries == 0) throw IOException("Empty or invalid archive")
+            if (entry.isDirectory) {
+                target.mkdirs()
+            } else {
+                target.parentFile.mkdirs()
+                target.outputStream().use { input.copyTo(it) }
+            }
         }
     }
+    if (entries == 0) throw IOException("Empty or invalid archive")
 }

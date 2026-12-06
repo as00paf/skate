@@ -9,11 +9,9 @@ enum class Channel(val id: Int) {
 
     /** Delivered at most once, any order. */
     UNRELIABLE(2);
-
-    companion object {
-        fun fromId(id: Int): Channel? = values().firstOrNull { it.id == id }
-    }
 }
+
+fun channelFromId(id: Int): Channel? = Channel.values().firstOrNull { it.id == id }
 
 @JvmInline
 value class ConnectionId(val value: Int)
@@ -54,9 +52,7 @@ interface Transport {
     fun poll(listener: TransportListener, nowMs: Long)
 
     fun close()
-
-    companion object {
-        /** Maximum payload of one message; larger payloads must be split by the caller. */
-        const val MAX_PAYLOAD = 1000
-    }
 }
+
+/** Maximum payload of one message; larger payloads must be split by the caller. */
+const val MAX_MESSAGE_PAYLOAD = 1000

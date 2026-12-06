@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -46,9 +49,9 @@ object GizmoMath {
             )
         }
         return arrayOf(
-            m.transform(Vector3f(1f, 0f, 0f)).normalize(),
-            m.transform(Vector3f(0f, 1f, 0f)).normalize(),
-            m.transform(Vector3f(0f, 0f, 1f)).normalize(),
+            m.transform(UNIT_X, Vector3f()).normalize(),
+            m.transform(WORLD_UP, Vector3f()).normalize(),
+            m.transform(UNIT_Z, Vector3f()).normalize(),
         )
     }
 

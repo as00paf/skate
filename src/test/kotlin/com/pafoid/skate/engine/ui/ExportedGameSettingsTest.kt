@@ -128,14 +128,14 @@ class ExportedGameSettingsTest {
         val effective = if (project.startupLanguage.isNotEmpty() && project.startupLanguage in project.supportedLanguages) {
             project.startupLanguage
         } else {
-            GameSettings.DEFAULT_LOCALE
+            DEFAULT_GAME_LOCALE
         }
         assertEquals("en", effective)
     }
 
     @Test
     fun SupportedLanguages_StoredInGameSettings() {
-        val file = GameSettings.fileIn(dir)
+        val file = gameSettingsFileIn(dir)
         val store = GameSettingsStore(file, logger)
         val project = Project(
             name = "Test Project",
@@ -159,7 +159,7 @@ class ExportedGameSettingsTest {
 
     @Test
     fun StartupLanguage_WritesToAndReadsFromSettingsFile() {
-        val file = GameSettings.fileIn(dir)
+        val file = gameSettingsFileIn(dir)
         val project = Project(
             name = "Test Project",
             projectPath = "test",
@@ -213,7 +213,7 @@ class ExportedGameSettingsTest {
 
     @Test
     fun GameSettings_SerializationRoundTrip() {
-        val file = GameSettings.fileIn(dir)
+        val file = gameSettingsFileIn(dir)
         val original = GameSettings(
             locale = "fr",
             supportedLanguages = listOf("en", "fr"),
@@ -268,7 +268,7 @@ class ExportedGameSettingsTest {
         val effective = if (project.startupLanguage.isNotEmpty() && project.supportedLanguages.isNotEmpty() && project.startupLanguage in project.supportedLanguages) {
             project.startupLanguage
         } else {
-            GameSettings.DEFAULT_LOCALE
+            DEFAULT_GAME_LOCALE
         }
         assertEquals("en", effective)
     }
@@ -276,8 +276,8 @@ class ExportedGameSettingsTest {
     @Test
     fun GameSettingsStore_MissingFile_ReturnsDefaults() {
         val store = GameSettingsStore(File(dir, "nonexistent.json"), logger)
-        assertEquals(GameSettings.DEFAULT_LOCALE, store.settings.locale)
+        assertEquals(DEFAULT_GAME_LOCALE, store.settings.locale)
         assertTrue(store.settings.supportedLanguages.isEmpty())
-        assertEquals(GameSettings.DEFAULT_LOCALE, store.settings.startupLanguage)
+        assertEquals(DEFAULT_GAME_LOCALE, store.settings.startupLanguage)
     }
 }

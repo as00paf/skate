@@ -6,11 +6,11 @@ import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /** What an export produces. */
 enum class ExportTarget {
@@ -264,8 +264,8 @@ class ProjectExporter(
      * defaults, so the exported game starts as editor Play does (GUI-20).
      */
     private fun writeGameSettings(project: Project, outputDir: File) {
-        val editor = GameSettingsStore(GameSettings.fileIn(project.getProjectDirectory()), logger).settings
-        GameSettingsStore(GameSettings.fileIn(outputDir), logger).update {
+        val editor = GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), logger).settings
+        GameSettingsStore(gameSettingsFileIn(outputDir), logger).update {
             it.copy(
                 graphicsBackend = project.graphicsBackend,
                 graphicsQuality = project.graphicsQuality.name,

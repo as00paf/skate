@@ -45,11 +45,6 @@ class ActionValue {
     }
 
     override fun toString() = "ActionValue(down=$down, pressed=$pressed, released=$released, value=$value)"
-
-    companion object {
-        /** An action that is not sampled: never down. */
-        val NONE = ActionValue()
-    }
 }
 
 /**
@@ -96,8 +91,8 @@ data class InputStateComponent(
     /** Read-only view of this frame's actions. */
     val actions: Map<String, ActionValue> get() = sampled
 
-    /** [id] as sampled this frame; [ActionValue.NONE] when it is not sampled. */
-    fun action(id: String): ActionValue = sampled[id] ?: ActionValue.NONE
+    /** [id] as sampled this frame; [NO_ACTION_VALUE] when it is not sampled. */
+    fun action(id: String): ActionValue = sampled[id] ?: NO_ACTION_VALUE
 
     /** Neutral input: no movement, no buttons, every action up. */
     override fun reset() {
@@ -116,3 +111,6 @@ data class InputStateComponent(
         reset()
     }
 }
+
+/** An action that is not sampled: never down. */
+val NO_ACTION_VALUE = ActionValue()

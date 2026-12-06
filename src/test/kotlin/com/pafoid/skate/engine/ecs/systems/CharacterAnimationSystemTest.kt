@@ -18,6 +18,8 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.DEFAULT_CLIP_BLEND
+import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.getComponent
@@ -51,7 +53,7 @@ class CharacterAnimationSystemTest {
         val animation = CharacterAnimationComponent(blendTimes = mapOf("walking" to 0.5f))
         frame(animation, animator, "IDLE", "idle")
         assertEquals("idle", animator.currentAnimation?.name)
-        assertEquals(CharacterAnimationComponent.DEFAULT_BLEND, animator.blendDuration, "no entry: the default crossfade")
+        assertEquals(DEFAULT_CLIP_BLEND, animator.blendDuration, "no entry: the default crossfade")
 
         frame(animation, animator, "WALK", "walking")
         assertEquals("walking", animator.currentAnimation?.name)
@@ -173,8 +175,8 @@ class CharacterAnimationSystemTest {
     @Test
     fun Of_AddsTheComponentOnce() {
         val go = GameObject("Walker")
-        val first = CharacterAnimationComponent.of(go)
-        assertSame(first, CharacterAnimationComponent.of(go))
+        val first = characterAnimationOf(go)
+        assertSame(first, characterAnimationOf(go))
         assertSame(first, go.getComponent<CharacterAnimationComponent>())
     }
 

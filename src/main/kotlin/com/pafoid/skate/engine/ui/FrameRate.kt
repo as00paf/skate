@@ -2,9 +2,11 @@ package com.pafoid.skate.engine.ui
 
 import java.util.concurrent.locks.LockSupport
 
+private const val NONE = Long.MIN_VALUE
+
 /**
- * The player's frame-rate choice (GUI-17): a [GameOption] shown in the pause menu and saved in
- * [GameSettings.options] under [OPTION_ID]. [PROJECT] keeps the project's target FPS (AST-29); the other values
+ * The player's frame-rate choice: a [GameOption] shown in the pause menu and saved in
+ * [GameSettings.options] under [OPTION_ID]. [PROJECT] keeps the project's target FPS; the other values
  * override it.
  */
 object FrameRateOption {
@@ -40,7 +42,7 @@ object FrameRateOption {
 }
 
 /**
- * Paces a render loop to [targetFps] (GUI-17): call [endFrame] once per frame and it waits out what is left of the
+ * Paces a render loop to [targetFps]: call [endFrame] once per frame and it waits out what is left of the
  * frame's time slot. 0 is uncapped. Frames that run late do not make later frames rush to catch up.
  */
 class FrameLimiter(
@@ -74,10 +76,6 @@ class FrameLimiter(
         // Within one period of the deadline keeps the cadence; further behind starts a new one from now.
         next = if (wait < -period) now + period else next + period
         return wait.coerceAtLeast(0)
-    }
-
-    private companion object {
-        const val NONE = Long.MIN_VALUE
     }
 }
 

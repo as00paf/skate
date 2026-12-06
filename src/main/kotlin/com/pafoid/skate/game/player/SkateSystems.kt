@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterInputs
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.mountDistance
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.RespawnParticipant
 import com.pafoid.skate.engine.getComponent
@@ -64,7 +66,7 @@ class SkateIntentSystem(
         if (!scene.isRunning) return
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, body, input ->
             val rider = skater.rider
-            rider.mountDistance = if (rider.enabled) MountSystem.mountDistance(scene, go, rider, body) else Float.NaN
+            rider.mountDistance = if (rider.enabled) mountDistance(scene, go, rider, body) else Float.NaN
             skater.readIntent(input(), dt)
         }
     }
@@ -95,7 +97,7 @@ class SkateStateSystem(
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, _, input ->
             val motion = skater.advance(input(), dt)
             CharacterInputs.intentOf(go).set(motion)
-            CharacterAnimationComponent.of(go).let { animation ->
+            characterAnimationOf(go).let { animation ->
                 animation.request(motion)
                 skater.writeAnimationParameters(animation::setFloat)
             }

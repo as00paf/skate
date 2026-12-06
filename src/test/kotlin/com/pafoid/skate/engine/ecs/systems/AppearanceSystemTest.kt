@@ -59,7 +59,7 @@ class AppearanceSystemTest {
         .also { go -> carried.forEach { events.publish(InventoryRequest.Add(go, it)) } }
 
     private fun GameObject.equip(slot: Int) = events.publish(InventoryRequest.Equip(this, slot))
-    private fun GameObject.child(slot: String) = children.firstOrNull { it.name == AppearanceSystem.PREFIX + slot }
+    private fun GameObject.child(slot: String) = children.firstOrNull { it.name == APPEARANCE_PREFIX + slot }
 
     @Test
     fun Appearance_EquippingARigidItemAddsAnAttachedChildOnTheSlotSocket() {
@@ -142,7 +142,7 @@ class AppearanceSystemTest {
         assertTrue(hero.child("HEAD")!!.isRuntimeOnly)
         val serializer = com.pafoid.skate.engine.assets.serialization.Serializer()
         val saved = serializer.decode<GameObject>(serializer.encode(hero))
-        assertTrue(saved.children.none { it.name.startsWith(AppearanceSystem.PREFIX) })
+        assertTrue(saved.children.none { it.name.startsWith(APPEARANCE_PREFIX) })
         assertEquals("hat", saved.getComponent<EquipmentComponent>()!!.equipped["HEAD"]!!.itemId, "what is worn is saved")
     }
 }

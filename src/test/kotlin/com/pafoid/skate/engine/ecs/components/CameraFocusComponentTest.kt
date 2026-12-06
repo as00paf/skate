@@ -33,7 +33,7 @@ class CameraFocusComponentTest {
             Vector3f(0f, 3f, -10f) to Vector3f(0f, 1f, 0f),
         )
         cases.forEach { (eye, target) ->
-            val pose = CameraFocusTarget.lookingAt("t", eye, target)
+            val pose = focusTargetLookingAt("t", eye, target)
             val expected = Vector3f(target).sub(eye).normalize()
             val actual = viewDirection(Transform(Vector3f(pose.position), rotation = Vector3f(pose.rotation)))
             assertTrue(actual.distance(expected) < 1e-4f, "eye $eye -> $target: got $actual, expected $expected")
@@ -44,7 +44,7 @@ class CameraFocusComponentTest {
     fun `negative pitch looks up and positive pitch looks down (TLG-09 root cause)`() {
         assertTrue(viewDirection(Transform(Vector3f(), rotation = Vector3f(-28f, 0f, 0f))).y > 0.4f)
         assertTrue(viewDirection(Transform(Vector3f(), rotation = Vector3f(28f, 0f, 0f))).y < -0.4f)
-        val down = CameraFocusTarget.lookingAt("t", Vector3f(0f, 10f, 10f), Vector3f())
+        val down = focusTargetLookingAt("t", Vector3f(0f, 10f, 10f), Vector3f())
         assertTrue(down.rotation.x > 0f)
     }
 
@@ -53,23 +53,23 @@ class CameraFocusComponentTest {
         fun run(fps: Int): Vector3f {
             val transform = Transform(Vector3f())
             val target = CameraFocusTarget("a", position = Vector3f(10f, 0f, 0f), rotation = Vector3f(0f, 90f, 0f))
-            repeat(fps / 2) { CameraFocusComponent.step(transform, target, CameraFocusComponent.smoothing(4f, 1f / fps)) }
+            repeat(fps / 2) { stepCameraFocus(transform, target, focusSmoothing(4f, 1f / fps)) }
             return transform.translation
         }
         val at30 = run(30); val at60 = run(60); val at144 = run(144)
         assertEquals(at60.x, at30.x, 1e-3f)
         assertEquals(at60.x, at144.x, 1e-3f)
         assertEquals(10f * (1f - kotlin.math.exp(-2f)), at60.x, 1e-3f)
-        assertEquals(CameraFocusComponent.smoothing(4f, com.pafoid.skate.engine.utils.CameraMotion.MAX_DT), CameraFocusComponent.smoothing(4f, 5f))
-        assertEquals(0f, CameraFocusComponent.smoothing(4f, -1f))
+        assertEquals(focusSmoothing(4f, com.pafoid.skate.engine.utils.CameraMotion.MAX_DT), focusSmoothing(4f, 5f))
+        assertEquals(0f, focusSmoothing(4f, -1f))
     }
 
     @Test
     fun `yaw takes the short way round`() {
-        assertEquals(20f, CameraFocusComponent.deltaDegrees(350f, 10f), 1e-4f)
-        assertEquals(-20f, CameraFocusComponent.deltaDegrees(10f, -10f + 360f), 1e-4f)
+        assertEquals(20f, deltaDegrees(350f, 10f), 1e-4f)
+        assertEquals(-20f, deltaDegrees(10f, -10f + 360f), 1e-4f)
         val transform = Transform(Vector3f(), rotation = Vector3f(0f, 170f, 0f))
-        CameraFocusComponent.step(transform, CameraFocusTarget("a", rotation = Vector3f(0f, -170f, 0f)), 0.5f)
+        stepCameraFocus(transform, CameraFocusTarget("a", rotation = Vector3f(0f, -170f, 0f)), 0.5f)
         assertEquals(180f, transform.rotation.y, 1e-3f)
     }
 

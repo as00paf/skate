@@ -14,6 +14,9 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms.PROJECTION
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms.VIEW
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -201,7 +204,7 @@ class DebugRenderer(
         var perpendicular = if (ground) Vector3f(lineDir).cross(0f, 1f, 0f).normalize() else Vector3f(lineDir).cross(cameraToLine).normalize()
         
         if (perpendicular.length() < 0.01f || !perpendicular.isFinite) {
-            val up = if (abs(lineDir.y) > 0.9f) Vector3f(0f, 0f, 1f) else Vector3f(0f, 1f, 0f)
+            val up = if (abs(lineDir.y) > 0.9f) UNIT_Z else WORLD_UP
             perpendicular = Vector3f(lineDir).cross(up).normalize()
         }
         
@@ -223,7 +226,7 @@ class DebugRenderer(
     }
 
     fun drawCircle(center: Vector3f, radius: Float, axis: Vector3f, color: Vector3f, segments: Int = 32) {
-        val ortho1 = if (abs(axis.x) > 0.9f) Vector3f(0f, 1f, 0f) else Vector3f(1f, 0f, 0f)
+        val ortho1 = if (abs(axis.x) > 0.9f) WORLD_UP else UNIT_X
         val v1 = Vector3f(axis).cross(ortho1).normalize().mul(radius)
         val v2 = Vector3f(axis).cross(v1).normalize().mul(radius)
 
@@ -250,11 +253,11 @@ class DebugRenderer(
         val halfHeight = height / 2f
         val segments = 16
         val axisVec = when(axis) {
-            0 -> Vector3f(1f, 0f, 0f)
-            1 -> Vector3f(0f, 1f, 0f)
-            else -> Vector3f(0f, 0f, 1f)
+            0 -> UNIT_X
+            1 -> WORLD_UP
+            else -> UNIT_Z
         }
-        val ortho1 = if (abs(axisVec.y) > 0.9f) Vector3f(1f, 0f, 0f) else Vector3f(0f, 1f, 0f)
+        val ortho1 = if (abs(axisVec.y()) > 0.9f) UNIT_X else WORLD_UP
         val v1 = Vector3f(axisVec).cross(ortho1).normalize().mul(radius)
         val v2 = Vector3f(axisVec).cross(v1).normalize().mul(radius)
 

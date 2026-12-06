@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.physics3d.constraints.HingeConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.SliderConstraint3D
+import com.pafoid.skate.engine.utils.WORLD_UP
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -26,8 +27,8 @@ data class JointComponent(
     var connectedBodyGuid: String = "",
     @Contextual val anchor: Vector3f = Vector3f(),
     @Contextual val connectedAnchor: Vector3f = Vector3f(),
-    @Contextual val axis: Vector3f = Vector3f(0f, 1f, 0f),
-    @Contextual val connectedAxis: Vector3f = Vector3f(0f, 1f, 0f),
+    @Contextual val axis: Vector3f = Vector3f(WORLD_UP),
+    @Contextual val connectedAxis: Vector3f = Vector3f(WORLD_UP),
     // Hinge angle range, or slider travel range
     var limitMin: Float = -1f,
     var limitMax: Float = 1f,

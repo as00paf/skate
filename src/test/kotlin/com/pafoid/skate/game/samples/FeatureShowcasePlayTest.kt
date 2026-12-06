@@ -1,5 +1,6 @@
 package com.pafoid.skate.game.samples
 
+import com.pafoid.skate.engine.ecs.components.freeFlyForward
 import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -143,7 +144,7 @@ class FeatureShowcasePlayTest {
         click(scene, x, y)
         repeat(240) { frame(scene) }
         val focused = Vector3f(camera.translation)
-        val view = com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent.forward(camera.rotation)
+        val view = freeFlyForward(camera.rotation)
 
         fly = FlyInput(forward = 1f) // hold W for one second
         repeat(60) { frame(scene) }

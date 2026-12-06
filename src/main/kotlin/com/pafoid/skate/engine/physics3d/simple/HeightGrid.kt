@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.physics3d.simple
 
 import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.floor
@@ -141,7 +142,7 @@ internal class HeightGrid(private val field: ColliderShape.Heightfield) : Static
                     val mid = (free + hit) * 0.5f
                     if (touches(mid) != null) hit = mid else free = mid
                 }
-                val contact = touches(hit) ?: return BoxHit(free, Vector3f(0f, 1f, 0f))
+                val contact = touches(hit) ?: return BoxHit(free, Vector3f(WORLD_UP))
                 return BoxHit(free, contact.normal)
             }
             free = next

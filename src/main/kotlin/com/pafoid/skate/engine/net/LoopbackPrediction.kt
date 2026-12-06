@@ -90,15 +90,13 @@ class LoopbackPredictionSession(
         observing.disconnect()
         server.stop()
     }
-
-    companion object {
-        const val PORT = 40000
-        const val PLAYER_PREFAB = "player"
-    }
 }
 
+private const val PORT = 40000
+private const val PLAYER_PREFAB = "player"
+
 /**
- * Feature Showcase / test bench for client-side prediction (NET-03, GPL-17): in Play, runs a [LoopbackPredictionSession]
+ * Feature Showcase / test bench for client-side prediction: in Play, runs a [LoopbackPredictionSession]
  * with the [PredictionModels] entry [modelId] and mirrors its three views of the player onto scene objects, placed
  * relative to this object: the server's authoritative state ([serverView]), the owning client's prediction
  * ([predictedView]) and another client's interpolated copy ([interpolatedView]). Changing [latencyMs] or
@@ -107,9 +105,9 @@ class LoopbackPredictionSession(
 @Serializable
 class LoopbackPredictionComponent(
     @PredictionModelRef var modelId: String = "",
-    /** One-way simulated latency in milliseconds (round trip is twice this); bounds are [LoopbackPredictionSystem.MAX_LATENCY_MS]. */
+    /** One-way simulated latency in milliseconds (round trip is twice this); bounds are [MAX_LOOPBACK_LATENCY_MS]. */
     @Range(min = 0.0, max = 1000.0) var latencyMs: Int = 120,
-    /** Share of datagrams dropped, 0..[LoopbackPredictionSystem.MAX_LOSS_PERCENT]. */
+    /** Share of datagrams dropped, 0..[MAX_LOOPBACK_LOSS_PERCENT]. */
     @Range(min = 0.0, max = 90.0) var lossPercent: Int = 0,
     /** Names of the scene objects that mirror the three views; empty hides that view. */
     @GameObjectRef var serverView: String = "",
@@ -140,8 +138,8 @@ class LoopbackPredictionSystem : System() {
     }
 
     private fun sessionFor(demo: LoopbackPredictionComponent): LoopbackPredictionSession? {
-        val latency = demo.latencyMs.coerceIn(0, MAX_LATENCY_MS)
-        val loss = demo.lossPercent.coerceIn(0, MAX_LOSS_PERCENT)
+        val latency = demo.latencyMs.coerceIn(0, MAX_LOOPBACK_LATENCY_MS)
+        val loss = demo.lossPercent.coerceIn(0, MAX_LOOPBACK_LOSS_PERCENT)
         demo.session?.let { if (it.latencyMs == latency && it.lossPercent == loss) return it }
         stop(demo)
         val model = PredictionModels[demo.modelId] ?: return null
@@ -176,9 +174,7 @@ class LoopbackPredictionSystem : System() {
         demos.entities.forEach { it.getComponent<LoopbackPredictionComponent>()?.let(::stop) }
         super.destroy()
     }
-
-    companion object {
-        const val MAX_LATENCY_MS = 1000
-        const val MAX_LOSS_PERCENT = 90
-    }
 }
+
+const val MAX_LOOPBACK_LATENCY_MS = 1000
+const val MAX_LOOPBACK_LOSS_PERCENT = 90

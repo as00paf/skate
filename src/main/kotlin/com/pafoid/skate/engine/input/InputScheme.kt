@@ -2,7 +2,9 @@ package com.pafoid.skate.engine.input
 
 import kotlin.math.abs
 
-/** The device family that drives gameplay (INP-20): only one at a time, so keyboard and pad never mix. */
+private val KEYBOARD_KEY_RANGE = 32..348
+
+/** The device family that drives gameplay: only one at a time, so keyboard and pad never mix. */
 enum class InputScheme { KEYBOARD_MOUSE, GAMEPAD }
 
 /** How the active [InputScheme] is chosen: follow the last used device, or pinned by a setting. */
@@ -21,7 +23,7 @@ fun ActionBinding.scheme(): InputScheme = when (this) {
 }
 
 /**
- * Decides which [InputScheme] is active (INP-20). In [InputSchemeMode.AUTO] the scheme switches to the device that
+ * Decides which [InputScheme] is active. In [InputSchemeMode.AUTO] the scheme switches to the device that
  * was used last; a pinned mode always wins, except that [InputScheme.GAMEPAD] falls back to the keyboard while no pad
  * is connected, so the game never ends up with no way to play. Call [update] once per frame.
  */
@@ -62,7 +64,7 @@ class InputSchemeTracker(
     }
 
     private fun keyboardUsed(raw: RawInput): Boolean =
-        (KEY_RANGE.any(raw::isKeyDown)) ||
+        (KEYBOARD_KEY_RANGE.any(raw::isKeyDown)) ||
             raw.isMouseButtonDown(0) || raw.isMouseButtonDown(1) || raw.isMouseButtonDown(2) ||
             abs(raw.mouseDeltaX()) >= mouseThreshold || abs(raw.mouseDeltaY()) >= mouseThreshold
 
@@ -70,8 +72,4 @@ class InputSchemeTracker(
         (0..14).any { raw.isGamepadButtonDown(it) } ||
             (0..3).any { abs(raw.gamepadAxis(it)) >= stickThreshold } ||
             raw.gamepadAxis(4) >= stickThreshold || raw.gamepadAxis(5) >= stickThreshold
-
-    private companion object {
-        val KEY_RANGE = 32..348
-    }
 }

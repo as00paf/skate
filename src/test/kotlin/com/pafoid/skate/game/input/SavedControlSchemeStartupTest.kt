@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
-import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.game.player.SkateGameplay
@@ -16,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /**
  * GPL-25: the control scheme saved in `game.settings.json` is the one that runs from the first frame, in both hosts,
@@ -43,7 +43,7 @@ class SavedControlSchemeStartupTest {
         dir.deleteRecursively()
     }
 
-    private fun savedStore(scheme: ControlScheme) = GameSettingsStore(GameSettings.fileIn(dir), logger).apply {
+    private fun savedStore(scheme: ControlScheme) = GameSettingsStore(gameSettingsFileIn(dir), logger).apply {
         update { it.copy(options = mapOf(SkateControls.OPTION_ID to scheme.id)) }
     }
 

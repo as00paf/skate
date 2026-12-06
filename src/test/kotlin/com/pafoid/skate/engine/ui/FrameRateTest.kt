@@ -54,7 +54,7 @@ class FrameRateTest {
 
     @Test
     fun pauseMenuClick_SavesTheChoice_AndChangesTheCap_AndARestartKeepsIt() {
-        val store = GameSettingsStore(GameSettings.fileIn(dir), LoggerService())
+        val store = GameSettingsStore(gameSettingsFileIn(dir), LoggerService())
         val limiter = FrameLimiter()
         val option = FrameRateOption.option(limiter, projectFps = 90)
         val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(option) }, settings = { store })

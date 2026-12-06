@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.io.File
@@ -44,7 +45,7 @@ import kotlin.math.atan2
  * released when it stops, which also re-arms `playOnAwake` for the next Play. Explicit `play()` works in both modes
  * (the inspector previews sounds while editing). All OpenAL access goes through [audioEngine]'s backend.
  *
- * In Play it also plays the water sounds (AUD-01, [waterAudio]): a splash on every [WaterEntered] from [eventSystem]
+ * In Play it also plays the water sounds ([waterAudio]): a splash on every [WaterEntered] from [eventSystem]
  * and a looping ambience from the nearest edge of each `WaterComponent` within reach of the listener.
  */
 class AudioSystem(
@@ -52,11 +53,11 @@ class AudioSystem(
     private val logger: LoggerService,
     private val assetsManager: AssetsManager,
     private val cameraManager: CameraManager,
-    /** Maps a saved sound reference to a file to play: project-relative or packed sounds (AST-09). */
+    /** Maps a saved sound reference to a file to play: project-relative or packed sounds. */
     private val localPath: (String) -> String = { it },
-    /** Source of PHY-16's [WaterEntered] for splashes; null leaves splashes off (ambience still plays). */
+    /** Source of [WaterEntered] for splashes; null leaves splashes off (ambience still plays). */
     eventSystem: EventSystem? = null,
-    /** A sound's import settings (AUD-14) by local file path: stream mode and loop points. */
+    /** A sound's import settings by local file path: stream mode and loop points. */
     private val soundSettings: (String) -> SoundImportSettings = SoundImportSettingsCache()::get,
 ) : System(priority = ExecutionPriority.LATE) {
     override val runsAfter = listOf(CameraManager::class)
@@ -93,7 +94,7 @@ class AudioSystem(
     private var wasPaused = false
     private val heldByPause = mutableSetOf<Int>()
 
-    /** Water splash and ambience settings (AUD-01); applied from the next frame. */
+    /** Water splash and ambience settings; applied from the next frame. */
     var waterAudio = WaterAudioConfig()
 
     /** Engine-owned water voices by voice key (never an entity id: see [ambienceKey], [nextSplashKey]). */
@@ -220,7 +221,7 @@ class AudioSystem(
             val m = listenerObject.getComponent<Transform>()?.worldMatrix ?: Matrix4f()
             pos = m.getTranslation(Vector3f())
             forward = m.transformDirection(Vector3f(0f, 0f, -1f)).normalize()
-            up = m.transformDirection(Vector3f(0f, 1f, 0f)).normalize()
+            up = m.transformDirection(WORLD_UP, Vector3f()).normalize()
         } else {
             val camera = cameraManager.camera
             pos = cameraManager.transform.worldMatrix.getTranslation(Vector3f())
@@ -228,7 +229,7 @@ class AudioSystem(
             up = Vector3f(camera.camRight).cross(forward).normalize()
         }
         // Only a physics body gives the listener a velocity: camera glides, cuts and free-fly are not physical motion
-        // and must not Doppler-shift what you hear (AUD-11).
+        // and must not Doppler-shift what you hear.
         val body = listenerObject?.getComponent<RigidBody3D>()?.takeIf { it.rawBody != null }
         val velocity = body?.let { Vector3f(it.linearVelocity) } ?: Vector3f()
 
@@ -287,7 +288,7 @@ class AudioSystem(
         return SpatialState(base * attenuation, pitch, worldPos, vel)
     }
 
-    /** Music is never Doppler-shifted, whatever its own factor (AUD-11). */
+    /** Music is never Doppler-shifted, whatever its own factor. */
     private fun effectiveDoppler(ac: AudioComponent) = if (ac.bus == BusId.MUSIC) 0f else ac.dopplerFactor
 
     private fun applyParams(pb: Playback, ac: AudioComponent, sp: SpatialState) {
@@ -358,7 +359,6 @@ class AudioSystem(
             }
         }
 
-        // Cleanup voices for removed components/entities
         (playbacks.keys - currentEntities).forEach { id ->
             releasePlayback(id)
             previousPositions.remove(id)
@@ -383,7 +383,6 @@ class AudioSystem(
             return
         }
 
-        // Project-relative or packed sounds become a local file (AST-09).
         val clip = localPath(clipPicker.pick(id, ac.soundFilePath, ac.clips))
         if (clip.isBlank() || clip in failedClips) return
         if (!File(clip).isFile) {
@@ -425,7 +424,7 @@ class AudioSystem(
 
     private fun createPlayback(clip: String, ac: AudioComponent): Playback {
         val settings = soundSettings(clip)
-        // The component's own stream mode wins; on AUTO the sound's import setting decides (AUD-14).
+        // The component's own stream mode wins; on AUTO the sound's import setting decides.
         val mode = if (ac.streamMode == StreamMode.AUTO) settings.streamMode else ac.streamMode
         val stream = StreamPolicy.shouldStream(clip, ac.bus, mode, File(clip).length())
         val source = audioEngine.createSource(!stream && ac.loops, !ac.is3D)
@@ -448,7 +447,7 @@ class AudioSystem(
     }
 
     /**
-     * Sets [settings]' loop region on a loaded buffer before a source takes it (AUD-14), or puts back the whole
+     * Sets [settings]' loop region on a loaded buffer before a source takes it, or puts back the whole
      * buffer when the region was removed. OpenAL refuses while another source holds the buffer: it is tried again on
      * the next play.
      */
@@ -470,11 +469,9 @@ class AudioSystem(
     /** A stolen voice: an entity's ([AudioComponent]) or an engine water sound's (negative key). */
     private fun releaseVoice(key: Int) = if (key >= 0) releasePlayback(key) else releaseWaterSound(key)
 
-    // --- Water sounds (AUD-01) ---
-
     /**
      * An engine-owned water voice: a splash at a fixed point, or an ambience that follows the nearest edge. [clip] is
-     * the reference it was started with, so an ambience restarts when its water's clip is edited (AUD-15).
+     * the reference it was started with, so an ambience restarts when its water's clip is edited.
      */
     private class WaterSound(
         val playback: Playback,
@@ -540,7 +537,7 @@ class AudioSystem(
     }
 
     /**
-     * One ambience per enabled water within reach. Its settings are read every frame (AUD-15), so an inspector edit
+     * One ambience per enabled water within reach. Its settings are read every frame, so an inspector edit
      * of the volume or distances is heard at once, and an edited clip restarts the loop.
      */
     private fun updateAmbience(defaults: WaterAudioConfig) {
@@ -585,7 +582,7 @@ class AudioSystem(
         waterSounds.filter { it.value.ambience && it.key !in seen }.keys.forEach { releaseWaterSound(it) }
     }
 
-    /** The defaults with [water]'s own audio fields over them (AUD-15); the defaults alone without a water. */
+    /** The defaults with [water]'s own audio fields over them; the defaults alone without a water. */
     private fun WaterAudioConfig.forWater(water: WaterComponent?): WaterAudioConfig = if (water == null) this else withOverrides(
         ambienceClip = water.ambienceClip,
         ambienceVolume = water.ambienceVolume,
@@ -658,11 +655,9 @@ class AudioSystem(
         playbacks.clear()
         audioEngine.voices.clear()
     }
-
-    private companion object {
-        const val SPLASH_PICKER_OWNER = -1
-
-        /** Even negative voice keys for ambiences; splashes use odd negative ones, entities their (positive) ids. */
-        fun ambienceKey(waterId: Int) = -2 * (waterId + 1)
-    }
 }
+
+private const val SPLASH_PICKER_OWNER = -1
+
+/** Even negative voice keys for ambiences; splashes use odd negative ones, entities their (positive) ids. */
+private fun ambienceKey(waterId: Int) = -2 * (waterId + 1)

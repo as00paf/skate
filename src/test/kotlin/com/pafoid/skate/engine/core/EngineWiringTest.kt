@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
 import com.pafoid.skate.engine.ecs.systems.HealthSystem
@@ -118,11 +119,11 @@ class EngineWiringTest {
         systems.forEach { it.update(0.016f) }
 
         assertEquals("hat.obj", items["t.hat"]!!.equip!!.model, "the item database reloads from the project on scene init")
-        val shown = hero.children.single { it.name == AppearanceSystem.PREFIX + "HEAD" }
+        val shown = hero.children.single { it.name == APPEARANCE_PREFIX + "HEAD" }
         assertTrue(shown.isRuntimeOnly)
         val serializer = Serializer()
         val saved = serializer.decode<GameObject>(serializer.encode(hero))
-        assertTrue(saved.children.none { it.name.startsWith(AppearanceSystem.PREFIX) }, "equipped items are never saved")
+        assertTrue(saved.children.none { it.name.startsWith(APPEARANCE_PREFIX) }, "equipped items are never saved")
         assertEquals("t.hat", saved.getComponent<EquipmentComponent>()!!.equipped["HEAD"]!!.itemId, "what is worn is saved")
     }
 }

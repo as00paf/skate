@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.Component
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
@@ -65,7 +66,7 @@ class UIElementComponent(
     }
 }
 
-/** Text drawn from a [com.pafoid.skate.engine.core.StringManager] key; never holds user-visible literals. */
+/** Text drawn from a [StringManager] key; never holds user-visible literals. */
 @Serializable
 class UITextComponent(
     var key: String = "",
