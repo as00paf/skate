@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.animation.graph.FittedMotion
 import com.pafoid.skate.engine.animation.graph.Motion
 import com.pafoid.skate.engine.animation.graph.RestMotion
+import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -34,7 +35,7 @@ data class Animator(
     @Transient
     var currentTime: Float = 0f,
     /**
-     * Whether the selected clip plays. Saved on purpose (ANI-35): it is the authored "plays on load" flag of objects
+     * Whether the selected clip plays. Saved on purpose: it is the authored "plays on load" flag of objects
      * such as the default animated characters; the inspector shows it read-only.
      */
     var isPlaying: Boolean = false,
@@ -81,14 +82,14 @@ data class Animator(
     }
 
     /**
-     * Inspector Play while the game is not running (ANI-24): the AnimationSystem animates this Animator in the scene
+     * Inspector Play while the game is not running: the AnimationSystem animates this Animator in the scene
      * view (its controller, else the selected clip). Not saved.
      */
     @Transient
     var editPreview: Boolean = false
 
     /**
-     * A clip the inspector plays in place of the controller (ANI-25). While set it drives the pose; the controller
+     * A clip the inspector plays in place of the controller. While set it drives the pose; the controller
      * is not advanced, so what gameplay writes meanwhile (parameters, `play(state)` requests) only waits in it, and
      * it takes over again when this is cleared (inspector Stop or Reset). Not saved.
      */
@@ -99,13 +100,13 @@ data class Animator(
     @Transient
     var inspectorTime: Float = 0f
 
-    /** Inspector Pause while the game runs (ANI-24): the controller holds its pose. Not saved. */
+    /** Inspector Pause while the game runs: the controller holds its pose. Not saved. */
     @Transient
     var controllerPaused: Boolean = false
 
     /**
      * Writes the current pose into [skeleton] and rebuilds its skin matrices, so the view updates at once (scrub,
-     * reset, ANI-24): the inspector's clip ([inspectorClip]), else the controller's pose, else the selected clip at [currentTime], else the bind pose.
+     * reset): the inspector's clip ([inspectorClip]), else the controller's pose, else the selected clip at [currentTime], else the bind pose.
      */
     fun applyPose(skeleton: SkeletonComponent) {
         val pose = skeleton.pose
@@ -140,7 +141,7 @@ data class Animator(
     val ik: IkRig = IkRig()
 
     /**
-     * Clips loaded from the controller's own `clips` list (ANI-21 §4.3). Not saved with the scene: the controller
+     * Clips loaded from the controller's own `clips` list. Not saved with the scene: the controller
      * file lists them and [resolveController] reloads them.
      */
     @Transient
@@ -165,7 +166,7 @@ data class Animator(
         skeleton: Skeleton,
         extraMotions: Map<String, Motion> = emptyMap(),
     ): AnimationStateMachine {
-        // Clips the controller brings (ANI-21 §4.3) come first so a clip of the same name on the Animator wins.
+        // Clips the controller brings come first so a clip of the same name on the Animator wins.
         val clips = (controllerClips + animations).associate { clip ->
             val motion: Motion = ClipMotion.of(clip, skeleton)
             clip.name to (asset.clipFits[clip.name]?.let { FittedMotion.of(motion, it, skeleton) } ?: motion)
@@ -184,8 +185,8 @@ data class Animator(
     /**
      * Loads [controllerPath] and builds the state machine from the clips in [animations]. Problems are logged and
      * leave no state machine (so the legacy single-clip playback still works). Returns true when a controller is active.
-     * [read] loads project-relative or packed controllers (`AssetsManager.readText`, AST-09); the file system and
-     * bundled resources are tried after it. [loadClip] loads the clip files the controller lists (ANI-21 §4.3); by
+     * [read] loads project-relative or packed controllers (`AssetsManager.readText`); the file system and
+     * bundled resources are tried after it. [loadClip] loads the clip files the controller lists; by
      * default the loader of the last [resolveAnimationsFromPaths].
      */
     fun resolveController(
@@ -203,7 +204,7 @@ data class Animator(
             return false
         }
         return try {
-            val asset = AnimationControllerAsset.fromJson(text)
+            val asset = animationControllerFromJson(text)
             controllerClips = loadControllerClips(asset, path, logger, loadClip)
             val problems = asset.issues((animations + controllerClips).map { it.name }.toSet())
             if (problems.isNotEmpty()) {
@@ -234,8 +235,8 @@ data class Animator(
     }
 
     /**
-     * A project file at [path], else a bundled classpath resource. An `engine:` reference (GPL-26,
-     * `engine:Animations/skater.controller.json`) reads the engine's own file; its project override is read through
+     * A project file at [path], else a bundled classpath resource. An `engine:` reference
+     * (`engine:Animations/skater.controller.json`) reads the engine's own file; its project override is read through
      * the `read` of [resolveController] (the scene's asset paths).
      */
     private fun readController(path: String): String? {
@@ -286,7 +287,7 @@ data class Animator(
         currentAnimation = null
 
         for (path in animationPaths) {
-            // AssetPaths.localPath covers every form: absolute (editor), project-relative (AST-09) and packed clips of
+            // AssetPaths.localPath covers every form: absolute (editor), project-relative and packed clips of
             // an exported game (extracted from the pack). A clip found nowhere is dropped with a warning.
             if (!File(path).isFile && !File(assetsManager.paths.localPath(path)).isFile) {
                 logger.log("Animation clip not found, dropped: $path", LogLevel.WARN)
@@ -391,5 +392,5 @@ data class Animator(
     }
 }
 
-/** Resolves `engine:` controller references outside a project (GPL-26). */
+/** Resolves `engine:` controller references outside a project. */
 private val engineDefaults by lazy { EngineDefaultResolver() }

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.ecs.components.MAX_BONES
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.render.EngineStats
 

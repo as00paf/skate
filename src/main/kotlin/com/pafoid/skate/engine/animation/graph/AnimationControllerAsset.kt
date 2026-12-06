@@ -3,6 +3,17 @@ package com.pafoid.skate.engine.animation.graph
 import com.pafoid.skate.engine.animation.procedural.ProceduralClipDef
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.math.abs
+
+const val CONTROLLER_FORMAT_VERSION = 1
+
+/** [AnimationControllerAsset.layout] key of the Any State box. */
+const val ANY_STATE_NODE = "@any"
+
+private val controllerJson = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
+
+fun animationControllerFromJson(text: String): AnimationControllerAsset =
+    controllerJson.decodeFromString(AnimationControllerAsset.serializer(), text)
 
 enum class ConditionOp { GREATER, LESS, EQUALS, TRUE, FALSE, TRIGGER }
 
@@ -15,7 +26,7 @@ data class TransitionCondition(
     fun test(p: AnimParameters): Boolean = when (op) {
         ConditionOp.GREATER -> p.getFloat(parameter) > threshold
         ConditionOp.LESS -> p.getFloat(parameter) < threshold
-        ConditionOp.EQUALS -> kotlin.math.abs(p.getFloat(parameter) - threshold) < 1e-4f
+        ConditionOp.EQUALS -> abs(p.getFloat(parameter) - threshold) < 1e-4f
         ConditionOp.TRUE -> p.getBool(parameter)
         ConditionOp.FALSE -> !p.getBool(parameter)
         ConditionOp.TRIGGER -> p.hasTrigger(parameter)
@@ -37,14 +48,14 @@ data class TransitionDef(
     val exceptFrom: List<String> = emptyList(),
 )
 
-/** Value type of a controller parameter (ANI-21). Bools store their default as 0/1; triggers have none. */
+/** Value type of a controller parameter. Bools store their default as 0/1; triggers have none. */
 enum class ParameterType { FLOAT, BOOL, TRIGGER }
 
-/** A declared controller parameter (ANI-21 §4.1): gameplay and scripts write it, conditions and blend trees read it. */
+/** A declared controller parameter: gameplay and scripts write it, conditions and blend trees read it. */
 @Serializable
 data class ParameterDef(val name: String, val type: ParameterType, val default: Float = 0f)
 
-/** Position of a state box in the Animator window's graph, in canvas units (ANI-21 §4.2). The runtime ignores it. */
+/** Position of a state box in the Animator window's graph, in canvas units. The runtime ignores it. */
 @Serializable
 data class NodePos(val x: Float, val y: Float)
 
@@ -57,14 +68,14 @@ data class StateDef(
     val name: String,
     /**
      * Key of the motion (clip or blend tree) in the runtime motion map. Empty: no clip yet, the state plays the rest
-     * pose ([RestMotion], ANI-21 §4.4).
+     * pose ([RestMotion]).
      */
     val motion: String,
     val speed: Float = 1f,
     val loop: Boolean = true,
     val events: List<AnimEventDef> = emptyList(),
     /**
-     * IK weight per chain of the character's `IkSetup`, by chain name (ANI-28 §4.2, ANI-30). Chains not listed keep
+     * IK weight per chain of the character's `IkSetup`, by chain name. Chains not listed keep
      * weight 1, so a state lists only the chains it turns down (0) or softens. The weight crossfades with the state
      * over the transition's duration and multiplies the chain's own weight and its gameplay goal weight.
      */
@@ -90,17 +101,17 @@ data class AnimationControllerAsset(
     val poses: Map<String, ProceduralClipDef> = emptyMap(),
     /** Placement fixes for clips, keyed by clip name (see [ClipFitDef]). */
     val clipFits: Map<String, ClipFitDef> = emptyMap(),
-    /** Format version (ANI-21 §4.6). Files written before ANI-21 have none and read as 1. */
-    val version: Int = FORMAT_VERSION,
+    /** Format version. Files without one read as 1. */
+    val version: Int = CONTROLLER_FORMAT_VERSION,
     /**
-     * Declared parameters with their type and default (ANI-21 §4.1). Optional: undeclared names used by conditions or
+     * Declared parameters with their type and default. Optional: undeclared names used by conditions or
      * blend trees still work (0 / off), see [ControllerParameters.effective].
      */
     val parameters: List<ParameterDef> = emptyList(),
-    /** Graph box positions by state name, [ANY_STATE_NODE] for the Any State box (ANI-21 §4.2). Editor only. */
+    /** Graph box positions by state name, [ANY_STATE_NODE] for the Any State box. Editor only. */
     val layout: Map<String, NodePos> = emptyMap(),
     /**
-     * Clip files this controller brings (ANI-21 §4.3), as asset paths (project-relative like every AST-09 path). The
+     * Clip files this controller brings, as project-relative asset paths. The
      * Animator loads them by name; a clip with the same name already on the Animator wins.
      */
     val clips: List<String> = emptyList(),
@@ -134,8 +145,8 @@ data class AnimationControllerAsset(
     }
 
     /**
-     * Problems that do not stop the controller from running (ANI-21 §4.1, §4.4): states without a clip (they play the
-     * rest pose), IK weights outside 0..1 (ANI-30, clamped), conditions on undeclared parameters (only when some are
+     * Problems that do not stop the controller from running: states without a clip (they play the
+     * rest pose), IK weights outside 0..1 (clamped), conditions on undeclared parameters (only when some are
      * declared) and operators that do not fit the declared type. Shown in the Animator window.
      */
     fun warnings(): List<String> {
@@ -156,14 +167,5 @@ data class AnimationControllerAsset(
         return out
     }
 
-    fun toJson(): String = JSON.encodeToString(serializer(), this)
-
-    companion object {
-        const val FORMAT_VERSION = 1
-        /** [layout] key of the Any State box. */
-        const val ANY_STATE_NODE = "@any"
-
-        private val JSON = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
-        fun fromJson(text: String): AnimationControllerAsset = JSON.decodeFromString(serializer(), text)
-    }
+    fun toJson(): String = controllerJson.encodeToString(serializer(), this)
 }

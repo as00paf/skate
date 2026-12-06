@@ -48,8 +48,8 @@ import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.Blend1DDef
+import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
@@ -569,7 +569,7 @@ class FeatureShowcaseSmokeTest {
         val animator = obj(FeatureShowcase.BLEND_CHARACTER).getComponent<Animator>()!!
         val file = File(animator.controllerPath!!)
         assertEquals(File(dir, "Smoke/Assets/Animations/${FeatureShowcase.BLEND_CONTROLLER}").canonicalFile, file.canonicalFile)
-        val asset = AnimationControllerAsset.fromJson(file.readText())
+        val asset = animationControllerFromJson(file.readText())
         assertEquals(emptyList<String>(), asset.issues(setOf("walking", "running")))
         val tree = asset.motions.getValue(asset.states.single { it.name == asset.defaultState }.motion) as Blend1DDef
         assertEquals(FeatureShowcase.BLEND_PARAMETER, tree.parameter)

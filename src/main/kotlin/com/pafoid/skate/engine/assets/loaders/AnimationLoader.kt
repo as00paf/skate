@@ -20,6 +20,19 @@ import org.lwjgl.assimp.Assimp.aiReleaseImport
 import java.io.File
 import java.nio.ByteBuffer
 
+/** Assimp flags for animation files (memory and disk). */
+const val ANIMATION_IMPORT_FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices or aiProcess_LimitBoneWeights
+
+/**
+ * Clip name from a file path: the file name without its extension, with either separator
+ * (`...\\animations\\falling idle.fbx` -> `falling idle`). Controllers refer to clips by this name.
+ * `Board@Ollie.glb`, one action exported from a `.blend`, is the clip `Ollie`.
+ */
+fun clipName(path: String): String {
+    val base = path.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
+    return base.substringAfter('@').ifEmpty { base }
+}
+
 class AnimationLoader {
 
     fun loadAnimations(data: ByteBuffer, path: String): List<Animation> {
@@ -27,8 +40,8 @@ class AnimationLoader {
             val bytes = ByteArray(data.remaining()).also { data.duplicate().get(it) }
             return listOf(SkAnimFormat.toAnimation(SkAnimFormat.decode(bytes.toString(Charsets.UTF_8)), path))
         }
-        // AST-39: the path's extension is the format hint (an empty hint fails on files Assimp can't sniff).
-        val scene = AssimpLoader.importFromMemory(data, path, IMPORT_FLAGS)
+        // The path's extension is the format hint (an empty hint fails on files Assimp can't sniff).
+        val scene = AssimpLoader.importFromMemory(data, path, ANIMATION_IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading animations $path: " + aiGetErrorString())
 
         return loadAnimations(scene, path)
@@ -38,10 +51,7 @@ class AnimationLoader {
         if (SkAnimFormat.isSkAnim(path)) {
             return listOf(SkAnimFormat.toAnimation(SkAnimFormat.decode(File(path).readText(Charsets.UTF_8)), path))
         }
-        val scene = aiImportFile(
-            path,
-            aiProcess_Triangulate or aiProcess_JoinIdenticalVertices or aiProcess_LimitBoneWeights
-        )
+        val scene = aiImportFile(path, ANIMATION_IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading animations: " + aiGetErrorString())
 
         return loadAnimations(scene, path)
@@ -111,8 +121,7 @@ class AnimationLoader {
             val nodeName = BoneNameMapper.map(originalName)
             val isRoot = nodeName.equals("Hips", ignoreCase = true)
 
-            // Translation
-            // For root bones, we zero out translation to keep animations in place
+            // Root bones keep only their vertical translation so clips play in place.
             if (aiChannel.mNumPositionKeys() > 0) {
                 val times = FloatArray(aiChannel.mNumPositionKeys())
                 val values = FloatArray(aiChannel.mNumPositionKeys() * 3)
@@ -136,7 +145,6 @@ class AnimationLoader {
                 )
             }
 
-            // Rotation
             if (aiChannel.mNumRotationKeys() > 0) {
                 val times = FloatArray(aiChannel.mNumRotationKeys())
                 val values = FloatArray(aiChannel.mNumRotationKeys() * 4)
@@ -160,7 +168,6 @@ class AnimationLoader {
                 )
             }
 
-            // Scale
             if (aiChannel.mNumScalingKeys() > 0) {
                 val times = FloatArray(aiChannel.mNumScalingKeys())
                 val values = FloatArray(aiChannel.mNumScalingKeys() * 3)
@@ -178,20 +185,5 @@ class AnimationLoader {
         }
 
         return Animation(name, channels, durationInSeconds, filePath)
-    }
-
-    companion object {
-        /** Assimp flags for animation files (memory and disk). */
-        const val IMPORT_FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices or aiProcess_LimitBoneWeights
-
-        /**
-         * Clip name from a file path: the file name without its extension, with either separator
-         * (`...\\animations\\falling idle.fbx` -> `falling idle`). Controllers refer to clips by this name.
-         * `Board@Ollie.glb`, one action exported from a `.blend` (AST-19), is the clip `Ollie`.
-         */
-        fun clipName(path: String): String {
-            val base = path.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
-            return base.substringAfter('@').ifEmpty { base }
-        }
     }
 }

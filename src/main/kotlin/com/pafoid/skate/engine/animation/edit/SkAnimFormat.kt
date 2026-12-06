@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /** `*.skanim` reading/writing and conversion to and from the runtime [Animation]. Pure: no files, no GL. */
@@ -16,7 +17,7 @@ object SkAnimFormat {
         explicitNulls = false
     }
 
-    fun isSkAnim(path: String) = path.substringAfterLast('.', "").equals(SkClip.EXTENSION, ignoreCase = true)
+    fun isSkAnim(path: String) = path.substringAfterLast('.', "").equals(SKANIM_EXTENSION, ignoreCase = true)
 
     fun encode(clip: SkClip): String {
         validate(clip)
@@ -27,7 +28,7 @@ object SkAnimFormat {
     fun decode(text: String): SkClip {
         val clip = try {
             json.decodeFromString(SkClip.serializer(), text)
-        } catch (e: kotlinx.serialization.SerializationException) {
+        } catch (e: SerializationException) {
             throw IllegalArgumentException("Invalid .skanim: ${e.message}", e)
         }
         validate(clip)
@@ -35,7 +36,7 @@ object SkAnimFormat {
     }
 
     fun validate(clip: SkClip) {
-        require(clip.version == SkClip.FORMAT_VERSION) { "Unsupported .skanim version ${clip.version} (expected ${SkClip.FORMAT_VERSION})" }
+        require(clip.version == SKANIM_FORMAT_VERSION) { "Unsupported .skanim version ${clip.version} (expected ${SKANIM_FORMAT_VERSION})" }
         require(clip.duration > 0f) { "Clip '${clip.name}' needs a positive duration" }
         require(clip.fps > 0f) { "Clip '${clip.name}' needs a positive fps" }
         for (t in clip.tracks) {
@@ -90,7 +91,7 @@ object SkAnimFormat {
                     s.values.slice(base until base + c), s.values.slice(base + 2 * c until base + 3 * c),
                 ) else SkKey(s.times[i], s.values.slice(base until base + c))
             }
-            // Importers can emit repeated times (ANI-01 L6); keep the first key of each time so the track stays valid.
+            // Importers can emit repeated times; keep the first key of each time so the track stays valid.
             var last = Float.NEGATIVE_INFINITY
             SkTrack(ch.targetNodeName, ch.path, s.interpolation, keys.filter { k -> (k.time > last).also { ok -> if (ok) last = k.time } })
         }

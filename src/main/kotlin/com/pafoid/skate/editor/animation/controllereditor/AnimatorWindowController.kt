@@ -5,9 +5,9 @@ import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
 import com.pafoid.skate.editor.commands.animation.CreateControllerCommand
 import com.pafoid.skate.editor.commands.animation.SaveControllerCommand
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset.Companion.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import com.pafoid.skate.engine.animation.graph.ControllerEditor
 import com.pafoid.skate.engine.animation.graph.ControllerParameters
@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
+import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
 import java.io.File
@@ -75,7 +76,7 @@ class AnimatorWindowController(
         if (resolved == null) { message = "Controller not found: $path"; return false }
         val key = keyOf(resolved)
         val doc = documents[key] ?: try {
-            ControllerDocument(resolved.path, resolved.file?.absoluteFile, AnimationControllerAsset.fromJson(resolved.text))
+            ControllerDocument(resolved.path, resolved.file?.absoluteFile, animationControllerFromJson(resolved.text))
                 .also { documents[key] = it }
         } catch (e: Exception) {
             message = e.message ?: e.javaClass.simpleName
