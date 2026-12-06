@@ -29,6 +29,7 @@ class ProjectCreatorTest {
     private val prefabs = mockk<PrefabsGenerator>(relaxed = true).also {
         every { it.spawnDefaultsSync() } answers { listOf(GameObject("Skater"), GameObject("Skateboard")) }
         every { it.spawn(any(), any(), any()) } answers { GameObject("Prop") }
+        every { it.referencesOnly() } returns it
     }
     private val author = VcsAuthor("Test", "test@example.com")
 

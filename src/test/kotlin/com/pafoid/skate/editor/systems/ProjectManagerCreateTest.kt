@@ -50,6 +50,7 @@ class ProjectManagerCreateTest {
         every { engine.serializer } returns serializer
         every { engine.prefabsGenerator.spawnDefaultsSync() } answers { listOf(GameObject("Player")) }
         every { engine.prefabsGenerator.spawn(any(), any(), any()) } answers { GameObject("Prop") }
+        every { engine.prefabsGenerator.referencesOnly() } returns engine.prefabsGenerator
 
         val result = ProjectManager(engine).createProject("P", dir)
 
