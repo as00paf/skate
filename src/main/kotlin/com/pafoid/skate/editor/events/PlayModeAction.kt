@@ -1,8 +1,9 @@
 package com.pafoid.skate.editor.events
 
 import com.pafoid.skate.engine.events.Event
+import com.pafoid.skate.editor.systems.PlayModeController
 
-/** Requests to the editor's Play state machine ([com.pafoid.skate.editor.systems.PlayModeController], EDT-45). */
+/** Requests to the editor's Play state machine ([PlayModeController], EDT-45). */
 sealed class PlayModeAction(eventName: String) : Event(eventName) {
     object Play : PlayModeAction("play_mode.play")
     object Pause : PlayModeAction("play_mode.pause")

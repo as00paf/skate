@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.render.lighting
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
+import com.pafoid.skate.engine.ecs.systems.daylight
 import com.pafoid.skate.engine.render.data.VertexLayouts
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
@@ -217,7 +217,7 @@ class EnvironmentProbe(
         /** Scale of the sky's light: dims with the day/night cycle (the sun and auto ambient do too), 1 without one. */
         fun environmentLightScale(dayNight: DayNightCycleComponent?): Float {
             val cycle = dayNight?.takeIf { it.enabled } ?: return 1f
-            return NIGHT_LIGHT + (1f - NIGHT_LIGHT) * DayNightCycleSystem.daylight(cycle.timeOfDay)
+            return NIGHT_LIGHT + (1f - NIGHT_LIGHT) * daylight(cycle.timeOfDay)
         }
 
         /** Mip level of a [width]-wide sky texture whose texels match the capture width (clamped to its mips). */

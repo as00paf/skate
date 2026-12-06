@@ -5,8 +5,9 @@ import com.pafoid.skate.editor.tools.external.BlenderInstall
 import com.pafoid.skate.editor.tools.external.BlenderVersion
 import com.pafoid.skate.editor.tools.external.CancelToken
 import com.pafoid.skate.editor.tools.external.ProcessRunner
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -14,7 +15,6 @@ import kotlinx.serialization.json.put
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 
@@ -94,11 +94,6 @@ data class BlenderReport(
         libraries.forEach { add("Linked library $it: linked data is exported as it is in that file") }
         skippedActions.forEach { add("Action '${it.action}' skipped: ${it.reason}") }
     }
-
-    companion object {
-        private val json = Json { ignoreUnknownKeys = true }
-        fun decode(text: String): BlenderReport = json.decodeFromString(serializer(), text)
-    }
 }
 
 /** Blender's output for one `.blend`, still in the staging folder (IO side of an import). */
@@ -136,7 +131,7 @@ class BlenderImporter(
     fun convert(blend: File, force: Boolean = false, cancel: CancelToken = CancelToken()): BlenderConversion {
         if (!blend.isFile) return BlenderConversion.Failed(blend, "File not found: ${blend.path}")
         val meta = AssetMeta.read(blend)
-        val hash = sha256(blend)
+        val hash = Hashing.sha256(blend)
         val previous = BlenderOutputs.recorded(meta)
         if (!force && meta?.settings?.get(SOURCE_HASH) == hash && previous.isNotEmpty() && previous.all { File(BlenderOutputs.dir(blend), it).isFile }) {
             return BlenderConversion.UpToDate(blend)
@@ -162,7 +157,7 @@ class BlenderImporter(
         if (!result.isSuccess) return BlenderConversion.Failed(blend, "Blender exited with code ${result.exitCode}", result.tail())
 
         val reportFile = File(staging, REPORT_FILE)
-        val report = runCatching { BlenderReport.decode(reportFile.readText()) }.getOrElse {
+        val report = runCatching { decodeBlenderReport(reportFile.readText()) }.getOrElse {
             return BlenderConversion.Failed(blend, "Blender wrote no import report", result.tail())
         }
         val main = BlenderOutputs.mainFileName(blend)
@@ -212,7 +207,7 @@ class BlenderImporter(
 
     private fun stagingDir(blend: File): File {
         val rel = runCatching { blend.absoluteFile.relativeTo(projectDir.absoluteFile).invariantSeparatorsPath }.getOrDefault(blend.name)
-        return File(projectDir, ".skate/cache/blender/" + sha256(rel.toByteArray()).take(16))
+        return File(projectDir, ".skate/cache/blender/" + Hashing.sha256(rel).take(16))
     }
 
     companion object {
@@ -223,19 +218,6 @@ class BlenderImporter(
         const val SOURCE_HASH = "blender.sourceHash"
         const val BLENDER_VERSION = "blender.version"
         const val IMPORTED_AT = "blender.importedAt"
-
-        fun sha256(file: File): String = file.inputStream().use { input ->
-            val digest = MessageDigest.getInstance("SHA-256")
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                digest.update(buffer, 0, n)
-            }
-            digest.digest().joinToString("") { "%02x".format(it) }
-        }
-
-        fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 }
 
@@ -267,3 +249,6 @@ object BlenderOutputs {
         name.isNotBlank() && '/' !in name && '\\' !in name && name != "." && name != ".." &&
             (name.endsWith(".glb", ignoreCase = true) || name == BlenderImporter.REPORT_FILE)
 }
+
+private val reportJson = Json { ignoreUnknownKeys = true }
+private fun decodeBlenderReport(text: String): BlenderReport = reportJson.decodeFromString(BlenderReport.serializer(), text)

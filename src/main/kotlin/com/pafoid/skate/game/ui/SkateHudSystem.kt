@@ -24,12 +24,13 @@ import org.joml.Vector4f
 /**
  * The skate HUD in editor Play and the exported game (GPL-21, GPL-23 §6), written into the scene's HUD texts by name:
  *
- * - [TRICK_TEXT]: the trick in the air with its body spin ("FS 180 Kickflip"), then the one just landed for [showSec].
- * - [COMBO_TEXT]: the combo chain and its trick count ("Kickflip + 50-50 + Manual (3)"); it stays [showSec] after the
- *   combo lands, and shows "Bail!" in red when it is lost. No points or score yet.
- * - [BALANCE_METER]: the manual balance (a progress bar, half full when balanced), shown only during a manual.
- * - [HINT_TEXT]: what the rider can do now in the selected control scheme ([ControlHints]).
- * - [PROMPT_TEXT]: the interaction prompt from [InteractionFocusChanged] (GPL-24d).
+ * - [GameUi.TRICK_NAME]: the trick in the air with its body spin ("FS 180 Kickflip"), then the one just landed for
+ *   [showSec].
+ * - [GameUi.COMBO_NAME]: the combo chain and its trick count ("Kickflip + 50-50 + Manual (3)"); it stays [showSec]
+ *   after the combo lands, and shows "Bail!" in red when it is lost. No points or score yet.
+ * - [GameUi.BALANCE_NAME]: the manual balance (a progress bar, half full when balanced), shown only during a manual.
+ * - [GameUi.HINT_NAME]: what the rider can do now in the selected control scheme ([ControlHints]).
+ * - [GameUi.PROMPT_NAME]: the interaction prompt from [InteractionFocusChanged] (GPL-24d).
  *
  * Each landed trick publishes [TrickCompleted] (score 0). Names come from the game strings through [string], so the
  * texts follow the language. A new scene (Play, Restart) starts a new run.
@@ -144,7 +145,7 @@ class SkateHudSystem(
             combo.resultCount > seenResults && result != null -> {
                 seenResults = combo.resultCount
                 comboBailed = result.outcome == ComboOutcome.BAILED
-                comboLine = if (comboBailed) Line(BAIL_KEY) else chainLine(result.moves)
+                comboLine = if (comboBailed) Line(HUD_BAIL_KEY) else chainLine(result.moves)
                 comboShownFor = 0f
             }
             comboLine.key.isNotEmpty() -> {
@@ -154,10 +155,10 @@ class SkateHudSystem(
         }
     }
 
-    private fun line(move: ComboMove) = Line(LINE_KEY, listOf(move.label(string)))
+    private fun line(move: ComboMove) = Line(HUD_LINE_KEY, listOf(move.label(string)))
 
     private fun chainLine(moves: List<ComboMove>) =
-        Line(COMBO_KEY, listOf(moves.joinToString(" + ") { it.label(string) }, moves.size.toString()))
+        Line(HUD_COMBO_KEY, listOf(moves.joinToString(" + ") { it.label(string) }, moves.size.toString()))
 
     /** The first skate rider anywhere in the scene, e.g. a skater parented under its board (GPL-25). */
     private fun findRider(): SkateCharacter? = riders.entities.firstNotNullOfOrNull { SkateCharacter.of(it) }
@@ -169,11 +170,11 @@ class SkateHudSystem(
             meters.clear()
             collect(scene)
         }
-        write(TRICK_TEXT, trickLine)
-        write(COMBO_TEXT, comboLine)
-        write(HINT_TEXT, Line(hintKey))
-        write(PROMPT_TEXT, Line(promptKey))
-        texts[COMBO_TEXT]?.forEach { it.color.set(if (comboBailed) BAIL_COLOR else NORMAL_COLOR) }
+        write(GameUi.TRICK_NAME, trickLine)
+        write(GameUi.COMBO_NAME, comboLine)
+        write(GameUi.HINT_NAME, Line(hintKey))
+        write(GameUi.PROMPT_NAME, Line(promptKey))
+        texts[GameUi.COMBO_NAME]?.forEach { it.color.set(if (comboBailed) BAIL_COLOR else NORMAL_COLOR) }
         val fill = balanceFill
         meters.forEach { (element, bar) ->
             element.visible = fill != null
@@ -192,9 +193,9 @@ class SkateHudSystem(
     private fun collect(root: GameObject) {
         for (child in root.children) {
             when (child.name) {
-                TRICK_TEXT, COMBO_TEXT, HINT_TEXT, PROMPT_TEXT ->
+                GameUi.TRICK_NAME, GameUi.COMBO_NAME, GameUi.HINT_NAME, GameUi.PROMPT_NAME ->
                     child.getComponent<UITextComponent>()?.let { texts.getOrPut(child.name) { mutableListOf() } += it }
-                BALANCE_METER -> {
+                GameUi.BALANCE_NAME -> {
                     val element = child.getComponent<UIElementComponent>()
                     val bar = child.getComponent<UIProgressBarComponent>()
                     if (element != null && bar != null) meters += element to bar
@@ -203,20 +204,12 @@ class SkateHudSystem(
             collect(child)
         }
     }
-
-    companion object {
-        const val TRICK_TEXT = GameUi.TRICK_NAME
-        const val COMBO_TEXT = GameUi.COMBO_NAME
-        const val HINT_TEXT = GameUi.HINT_NAME
-        const val PROMPT_TEXT = GameUi.PROMPT_NAME
-        const val BALANCE_METER = GameUi.BALANCE_NAME
-
-        /** Game strings: one resolved name, the chain with its count, and the lost combo. */
-        const val LINE_KEY = "hud.line"
-        const val COMBO_KEY = "hud.comboLine"
-        const val BAIL_KEY = "hud.bail"
-
-        private val NORMAL_COLOR = Vector4f(1f, 1f, 1f, 1f)
-        private val BAIL_COLOR = Vector4f(0.95f, 0.25f, 0.2f, 1f)
-    }
 }
+
+/** Game strings: one resolved name, the chain with its count, and the lost combo. */
+const val HUD_LINE_KEY = "hud.line"
+const val HUD_COMBO_KEY = "hud.comboLine"
+const val HUD_BAIL_KEY = "hud.bail"
+
+private val NORMAL_COLOR = Vector4f(1f, 1f, 1f, 1f)
+private val BAIL_COLOR = Vector4f(0.95f, 0.25f, 0.2f, 1f)

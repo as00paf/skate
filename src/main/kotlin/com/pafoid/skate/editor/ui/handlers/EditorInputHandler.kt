@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.EditorSettingsManager
@@ -120,6 +121,7 @@ class EditorInputHandler(
         }
 
         if (pressed(EditorShortcuts.CAMERA_RESET)) editorInputState.resetPressed = true
+        editorInputState.toolKey = GizmoTool.pressed(inputMappings, inputProvider.isControlKeyDown(), inputProvider::isKeyPressed)
     }
 
     private fun handleProjectShortcuts() {

@@ -8,7 +8,11 @@ import java.nio.file.StandardCopyOption
 import java.time.Duration
 import java.util.concurrent.TimeUnit
 
-/** What [LauncherBuilder.build] needs: the game [jar], the exe [name] and [version], an optional [icon] image. */
+/**
+ * What [LauncherBuilder.build] needs: the game [jar], the exe [name] and [version], an optional [icon] image.
+ * [embeddedPack]: the jar carries the pack (AST-43), so the exe points the game at its own folder for settings
+ * instead of at a loose `game.bin`.
+ */
 data class LauncherRequest(
     val name: String,
     val version: String,
@@ -16,6 +20,7 @@ data class LauncherRequest(
     val icon: File?,
     val mode: BuildMode,
     val outputDir: File,
+    val embeddedPack: Boolean = false,
 )
 
 sealed interface LauncherResult {
@@ -120,7 +125,7 @@ class JPackageLauncher(
             val name = exeName(request.name)
             val dest = File(work, "out")
             onProgress(0.1f)
-            val result = runner.run(command(tools.jpackage, name, version(request.version), input, dest, ico, request.mode), work, TIMEOUT)
+            val result = runner.run(command(tools.jpackage, name, version(request.version), input, dest, ico, request.mode, request.embeddedPack), work, TIMEOUT)
             if (!result.isSuccess) {
                 val log = result.log.takeLast(LOG_LINES).joinToString("\n").ifBlank { "jpackage exit code ${result.exitCode}" }
                 logger.logEngine("Export: jpackage failed (${result.exitCode}):\n$log", LogLevel.ERROR)
@@ -146,6 +151,8 @@ class JPackageLauncher(
         const val WORK_DIR = ".skate-launcher"
         /** The game's pack location property (`GameBin.PATH_PROPERTY`; the engine cannot import the game package). */
         const val PACK_PATH_PROPERTY = "skate.bin"
+        /** The game's settings folder property (`GameBin.HOME_PROPERTY`), for a pack inside the jar (AST-43). */
+        const val HOME_PROPERTY = "skate.home"
         const val FALLBACK_NAME = "Game"
         const val FALLBACK_VERSION = "1.0.0"
         private const val LOG_LINES = 40
@@ -154,12 +161,14 @@ class JPackageLauncher(
         private val RESERVED = Regex("^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", RegexOption.IGNORE_CASE)
 
         /** The `jpackage` command line for an app-image named [name] in [dest]. */
-        fun command(jpackage: File, name: String, version: String, input: File, dest: File, icon: File?, mode: BuildMode): List<String> = buildList {
+        fun command(jpackage: File, name: String, version: String, input: File, dest: File, icon: File?, mode: BuildMode, embeddedPack: Boolean = false): List<String> = buildList {
             add(jpackage.path)
             addAll(listOf("--type", "app-image", "--name", name, "--app-version", version))
             addAll(listOf("--input", input.path, "--main-jar", ProjectExporter.GAME_JAR, "--dest", dest.path))
-            // $APPDIR is expanded by the launcher to the app/ folder; the pack sits one level up, next to the exe.
-            addAll(listOf("--java-options", "-D$PACK_PATH_PROPERTY=\$APPDIR\\..\\${AssetsPacker.BIN_FILE}"))
+            // $APPDIR is expanded by the launcher to the app/ folder; the pack (or, when it is in the jar, the player's
+            // settings) sits one level up, next to the exe.
+            if (embeddedPack) addAll(listOf("--java-options", "-D$HOME_PROPERTY=\$APPDIR\\.."))
+            else addAll(listOf("--java-options", "-D$PACK_PATH_PROPERTY=\$APPDIR\\..\\${AssetsPacker.BIN_FILE}"))
             if (mode == BuildMode.DEBUG) {
                 addAll(listOf("--java-options", "-D${ProjectExporter.DEBUG_PROPERTY}=true", "--win-console"))
             }

@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
-import com.pafoid.skate.engine.assets.ModelCollision
+import com.pafoid.skate.engine.assets.meta.ModelCollision
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent

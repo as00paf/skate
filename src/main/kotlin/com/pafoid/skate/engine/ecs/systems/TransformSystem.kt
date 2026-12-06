@@ -3,9 +3,11 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
-import org.joml.Vector3f
 
 class TransformSystem : System(priority = ExecutionPriority.EARLY) {
 
@@ -26,7 +28,7 @@ class TransformSystem : System(priority = ExecutionPriority.EARLY) {
 
     fun updateTransform(transform: Transform) {
         updateLocalMatrix(transform)
-        val parentTransform = transform.gameObject?.parent?.getComponent<Transform>()// TODO: Could be cached
+        val parentTransform = transform.gameObject?.parent?.getComponent<Transform>()
         if (parentTransform != null) {
             parentTransform.worldMatrix.mul(transform.localMatrix, transform.worldMatrix)
         } else {
@@ -38,9 +40,9 @@ class TransformSystem : System(priority = ExecutionPriority.EARLY) {
         with(transform) {
             localMatrix.identity()
             localMatrix.translate(translation)
-            localMatrix.rotate(rotation.x.toRadiansF(), Vector3f(1f, 0f, 0f))
-            localMatrix.rotate(rotation.y.toRadiansF(), Vector3f(0f, 1f, 0f))
-            localMatrix.rotate(rotation.z.toRadiansF(), Vector3f(0f, 0f, 1f))
+            localMatrix.rotate(rotation.x.toRadiansF(), UNIT_X)
+            localMatrix.rotate(rotation.y.toRadiansF(), WORLD_UP)
+            localMatrix.rotate(rotation.z.toRadiansF(), UNIT_Z)
             localMatrix.scale(scale)
             return localMatrix
         }

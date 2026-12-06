@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -12,6 +12,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
+import com.pafoid.skate.engine.ecs.components.meshColliderFromTriangles
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.events.CollisionMeshUnavailable
 import com.pafoid.skate.engine.getComponent
@@ -81,7 +83,7 @@ class MeshColliderMeshRefTest {
     fun MeshRef_CollidesWithTheModelsTriangles(backend: PhysicsBackend) {
         val world = PhysicsBackends.create(backend)
         try {
-            world.add(meshObject(MeshCollider3D.fromModel(guidValue)))
+            world.add(meshObject(meshColliderFromModel(guidValue)))
             assertEquals(1, world.rigidBodyCount)
 
             // The quad spans ±10 m at y = 2: a ray down hits it inside, and passes beside it
@@ -110,8 +112,8 @@ class MeshColliderMeshRefTest {
         val world = PhysicsBackends.create(backend)
         try {
             val missing = AssetId.generate().value
-            world.add(meshObject(MeshCollider3D.fromModel(missing)))
-            world.add(meshObject(MeshCollider3D.fromModel(missing)))
+            world.add(meshObject(meshColliderFromModel(missing)))
+            world.add(meshObject(meshColliderFromModel(missing)))
 
             assertEquals(0, world.rigidBodyCount, "no body and no 1 m quad fallback")
             assertEquals(listOf(CollisionMeshFailure(missing, "unknown asset reference")), CollisionMeshes.drainFailures())
@@ -124,7 +126,7 @@ class MeshColliderMeshRefTest {
     fun MeshRef_UnreadableModel_LeavesOnlyTheOtherColliders() {
         model.writeText("not a model")
         CollisionMeshes.clear()
-        val go = meshObject(MeshCollider3D.fromModel(guidValue)).apply {
+        val go = meshObject(meshColliderFromModel(guidValue)).apply {
             attachComponent(com.pafoid.skate.engine.ecs.components.BoxCollider3D(Vector3f(1f)))
         }
 
@@ -141,8 +143,8 @@ class MeshColliderMeshRefTest {
         val real = ModelCollisionMeshSource.forRegistry(registry)
         CollisionMeshes.source = CollisionMeshSource { loads++; real.load(it) }
 
-        val a = MeshCollider3D.fromModel(guidValue).toShapeOrNull()
-        val b = MeshCollider3D.fromModel(guidValue, Vector3f(1f, 0f, 0f)).toShapeOrNull()
+        val a = meshColliderFromModel(guidValue).toShapeOrNull()
+        val b = meshColliderFromModel(guidValue, Vector3f(1f, 0f, 0f)).toShapeOrNull()
 
         assertEquals(1, loads)
         assertSame(a, b)
@@ -154,12 +156,12 @@ class MeshColliderMeshRefTest {
         assertTrue(registry.move(model, moved))
         CollisionMeshes.clear()
 
-        assertNotNull(MeshCollider3D.fromModel(guidValue).toShapeOrNull())
+        assertNotNull(meshColliderFromModel(guidValue).toShapeOrNull())
     }
 
     @Test
     fun MeshRef_Null_KeepsTheInlineTriangles() {
-        val inline = MeshCollider3D.fromTriangles(listOf(Triple(Vector3f(0f), Vector3f(1f, 0f, 0f), Vector3f(0f, 0f, 1f))))
+        val inline = meshColliderFromTriangles(listOf(Triple(Vector3f(0f), Vector3f(1f, 0f, 0f), Vector3f(0f, 0f, 1f))))
 
         val shape = inline.toShapeOrNull() as ColliderShape.TriangleMesh
 
@@ -170,7 +172,7 @@ class MeshColliderMeshRefTest {
     @Test
     fun MeshRef_SavesTheGuidAndNoInlineTriangles() {
         val serializer = Serializer()
-        val scene = Scene("City").apply { addChild(meshObject(MeshCollider3D.fromModel(guidValue))) }
+        val scene = Scene("City").apply { addChild(meshObject(meshColliderFromModel(guidValue))) }
 
         val text = serializer.encodeFile(FileKind.SCENE, scene)
         val loaded = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!
@@ -191,8 +193,8 @@ class MeshColliderMeshRefTest {
         val physics = PhysicsSystem(mockk(relaxed = true), events, world)
         val missing = AssetId.generate().value
         val scene = Scene("City").apply {
-            addChild(meshObject(MeshCollider3D.fromModel(missing)))
-            addChild(meshObject(MeshCollider3D.fromModel(missing)))
+            addChild(meshObject(meshColliderFromModel(missing)))
+            addChild(meshObject(meshColliderFromModel(missing)))
         }
         try {
             physics.init(scene)

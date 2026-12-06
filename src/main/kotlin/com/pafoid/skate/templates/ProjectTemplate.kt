@@ -3,8 +3,8 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.editor.project.ItemType
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.project.ProjectStructureItem
-import com.pafoid.skate.engine.assets.PrefabsGenerator
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
 import java.io.File
 

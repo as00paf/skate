@@ -1,9 +1,10 @@
 package com.pafoid.skate.editor.project
 
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.utils.Hashing
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -49,7 +50,7 @@ class EngineAssetCopierTest {
             assertTrue(copy.isFile, "$logical copied")
             val meta = AssetMeta.read(copy)!!
             assertEquals(logical, meta.settings[EngineDefaults.META_SOURCE])
-            assertEquals(EngineDefaultResolver.sha256(copy), meta.settings[EngineDefaults.META_SHA256])
+            assertEquals(Hashing.sha256(copy), meta.settings[EngineDefaults.META_SHA256])
         }
         assertFalse(File(assets, "EngineDefaults").exists())
     }
@@ -117,7 +118,7 @@ class EngineAssetCopierTest {
 
         assertEquals(listOf(skybox.absoluteFile), refreshed.map { it.absoluteFile })
         assertEquals("// v2 skybox", skybox.readText())
-        assertEquals(EngineDefaultResolver.sha256(skybox), AssetMeta.read(skybox)!!.settings[EngineDefaults.META_SHA256])
+        assertEquals(Hashing.sha256(skybox), AssetMeta.read(skybox)!!.settings[EngineDefaults.META_SHA256])
         assertEquals("// my bloom", bloom.readText())
     }
 

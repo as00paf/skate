@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.render.ui.UiDrawList
 import org.joml.Vector4f
 import kotlin.math.roundToInt
 
+private val FOCUS_DEFAULT_COLOR = Vector4f(1f, 0.8f, 0.2f, 1f)
+
 /**
  * Records every visible canvas into the [UiDrawList] returned by [drawList] (screen pixels, origin top-left).
  * Canvases draw in ascending sortOrder; the renderer submits the list after the 3D scene.
@@ -64,7 +66,7 @@ class UiRenderSystem(
         if (n.element.focused) outline(list, x, y, w, h, 3f * s, focusColorOf(go), o)
     }
 
-    private fun focusColorOf(go: GameObject): Vector4f = go.getComponent<UIButtonComponent>()?.focusColor ?: FOCUS_DEFAULT
+    private fun focusColorOf(go: GameObject): Vector4f = go.getComponent<UIButtonComponent>()?.focusColor ?: FOCUS_DEFAULT_COLOR
 
     private fun resolve(key: String, args: List<String>, quantity: Int? = null): String =
         if (quantity != null) strings.getQuantityString(key, quantity, *args.toTypedArray())
@@ -105,7 +107,7 @@ class UiRenderSystem(
     }
 
     private fun drawButton(list: UiDrawList, b: UIButtonComponent, n: UiNodeRef, x: Float, y: Float, w: Float, h: Float, scale: Float) {
-        val bg = when (UiButtonVisual.of(n.interactable, b.hovered, b.pressed, n.element.focused)) {
+        val bg = when (uiButtonVisualOf(n.interactable, b.hovered, b.pressed, n.element.focused)) {
             UiButtonVisual.DISABLED -> b.disabledColor
             UiButtonVisual.PRESSED -> b.pressedColor
             UiButtonVisual.HOVER -> b.hoverColor
@@ -149,22 +151,16 @@ class UiRenderSystem(
         f.draw(list, text, px, py, cellH, c.x, c.y, c.z, c.w * o)
         list.popScissor()
     }
-
-    private companion object {
-        val FOCUS_DEFAULT = Vector4f(1f, 0.8f, 0.2f, 1f)
-    }
 }
 
 /** Which colour a button shows. Pressed only while the pointer is still over it; keyboard/gamepad focus counts as hover. */
 enum class UiButtonVisual {
-    NORMAL, HOVER, PRESSED, DISABLED;
+    NORMAL, HOVER, PRESSED, DISABLED,
+}
 
-    companion object {
-        fun of(interactable: Boolean, hovered: Boolean, pressed: Boolean, focused: Boolean): UiButtonVisual = when {
-            !interactable -> DISABLED
-            pressed && hovered -> PRESSED
-            hovered || focused -> HOVER
-            else -> NORMAL
-        }
-    }
+fun uiButtonVisualOf(interactable: Boolean, hovered: Boolean, pressed: Boolean, focused: Boolean): UiButtonVisual = when {
+    !interactable -> UiButtonVisual.DISABLED
+    pressed && hovered -> UiButtonVisual.PRESSED
+    hovered || focused -> UiButtonVisual.HOVER
+    else -> UiButtonVisual.NORMAL
 }

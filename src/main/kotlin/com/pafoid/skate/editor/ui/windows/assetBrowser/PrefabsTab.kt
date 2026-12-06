@@ -8,8 +8,8 @@ import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.ASSET_BROWSER_ITEM_WIDTH
 import com.pafoid.skate.editor.systems.ThumbnailCache
-import com.pafoid.skate.engine.assets.AssetState
-import com.pafoid.skate.engine.assets.AssetTicket
+import com.pafoid.skate.engine.assets.loading.AssetState
+import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.core.Engine
@@ -25,6 +25,7 @@ import imgui.type.ImInt
 import imgui.type.ImString
 import java.awt.Desktop
 import java.io.File
+import com.pafoid.skate.engine.assets.project.AssetFolder
 
 /**
  * Prefab picker: every [PrefabCatalog] entry as a thumbnail tile, grouped by [PrefabCategory]. Click (or the
@@ -187,5 +188,5 @@ class PrefabsTab(
     }
 
     /** Tiles of the project's prefab files: the same as every other file tab. */
-    private val fileTiles = FileListTab(com.pafoid.skate.engine.assets.AssetFolder.PREFABS, engine.assetsManager, stringManager)
+    private val fileTiles = FileListTab(AssetFolder.PREFABS, engine.assetsManager, stringManager)
 }

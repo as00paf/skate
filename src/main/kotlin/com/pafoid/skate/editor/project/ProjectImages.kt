@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.project
 
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 /**

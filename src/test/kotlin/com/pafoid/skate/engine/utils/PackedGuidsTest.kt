@@ -2,12 +2,12 @@ package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
+import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
@@ -68,7 +69,7 @@ class PackedGuidsTest {
     @Test
     fun ExportedGame_ResolvesAReferencedMeshCollider() {
         val (_, guid) = collisionModel()
-        val scene = Scene("Main").apply { addChild(GameObject("Chunk").addComponent(MeshCollider3D.fromModel(guid.value))) }
+        val scene = Scene("Main").apply { addChild(GameObject("Chunk").addComponent(meshColliderFromModel(guid.value))) }
         val out = File(dir, "out")
         assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings")).pack(project(scene), outputDir = out))
         projectDir.renameTo(File(dir, "Hidden")) // the game has only the pack

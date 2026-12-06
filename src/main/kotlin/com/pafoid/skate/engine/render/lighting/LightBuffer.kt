@@ -45,9 +45,7 @@ class LightBuffer {
         buffer = null
         lightCount = 0
     }
-
-    companion object {
-        const val BLOCK_NAME = "LightBlock"
-        const val BINDING = 2
-    }
 }
+
+private const val BLOCK_NAME = "LightBlock"
+private const val BINDING = 2

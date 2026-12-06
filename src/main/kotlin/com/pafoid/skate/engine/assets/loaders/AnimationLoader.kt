@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.assets.loaders
 
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
-import com.pafoid.skate.engine.assets.BoneNameMapper
+import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath

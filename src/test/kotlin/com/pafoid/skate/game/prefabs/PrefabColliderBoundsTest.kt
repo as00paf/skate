@@ -4,7 +4,7 @@ import com.jme3.bounding.BoundingBox
 import com.jme3.bullet.collision.shapes.CompoundCollisionShape
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
 class ControllerGraphViewTest {
     private val asset = AnimationControllerAsset(
@@ -30,7 +31,7 @@ class ControllerGraphViewTest {
 
     @Test
     fun AutoLayout_ColumnsByDistanceFromTheDefault_NoOverlaps() {
-        val skater = animationControllerFromJson(com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(Assets.Configs.SKATER_CONTROLLER)!!)
+        val skater = animationControllerFromJson(CharacterConfigs.readText(Assets.Configs.SKATER_CONTROLLER)!!)
         for (a in listOf(asset, skater)) {
             val pos = ControllerGraphView.positions(a)
             assertEquals(a.states.size + (if (a.transitions.any { it.from == null }) 1 else 0), pos.size)

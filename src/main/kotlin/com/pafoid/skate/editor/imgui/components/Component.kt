@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.Component.Companion.getCachedFields
+import com.pafoid.skate.engine.ecs.components.getCachedFields
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -108,7 +108,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
 
 /** True when [type]'s whole inspector is [reflectedImgui] (EDT-107 guard: it must draw every saved field). */
 fun usesReflectedInspector(type: Class<*>): Boolean =
-    CUSTOM_INSPECTORS.none { it.isAssignableFrom(type) } && !type.name.startsWith("com.pafoid.skate.engine.ui.")
+    CUSTOM_INSPECTORS.none { it.isAssignableFrom(type) } && !type.name.startsWith(UI_COMPONENT_PACKAGE)
 
 /** Inspector built from the component's declared fields (numbers, booleans, strings, vectors, enums); [skip] hides fields by name. */
 fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {

@@ -27,5 +27,3 @@ VehicleComponent.maxEngineForce  # PHY-39
 VehicleComponent.maxBrakeForce  # PHY-39
 VehicleComponent.maxSteerAngle  # PHY-39
 VehicleComponent.tyreFriction  # PHY-39
-FlickComponent.states  # GPL-46 (drawn by reflectedImgui through StructuredFields; QA: the guard's genericDraws predates it)
-FlickComponent.profile  # GPL-46 (drawn by reflectedImgui through StructuredFields; QA: the guard's genericDraws predates it)

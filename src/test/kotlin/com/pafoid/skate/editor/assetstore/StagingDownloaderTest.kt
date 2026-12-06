@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.assetstore
 
+import com.pafoid.skate.engine.utils.Hashing
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -14,7 +15,7 @@ class StagingDownloaderTest {
     lateinit var tmp: File
 
     private val body = "gltf-bytes".toByteArray()
-    private val md5 = run { val f = File.createTempFile("md5", ".bin"); f.writeBytes(body); StagingDownloader.md5(f).also { f.delete() } }
+    private val md5 = run { val f = File.createTempFile("md5", ".bin"); f.writeBytes(body); Hashing.md5(f).also { f.delete() } }
     private val http = FakeStoreHttp().route("https://x/a.gltf", body).route("https://x/t.jpg", "jpg".toByteArray())
 
     @Test

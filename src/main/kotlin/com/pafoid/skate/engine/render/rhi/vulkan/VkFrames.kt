@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
 /**
- * GPU progress as submission serials (VK-01). Each queue submission gets the next serial; [completed] is the highest
+ * GPU progress as submission serials. Each queue submission gets the next serial; [completed] is the highest
  * serial known to be finished. Because a queue executes in submission order, a fence or idle wait that covers serial
  * `n` also covers every serial before it. Pure bookkeeping: no Vulkan calls, unit-tested without a device.
  */
@@ -55,8 +55,10 @@ internal class SubmissionTracker {
     }
 }
 
+internal const val DEFAULT_FRAMES_IN_FLIGHT = 2
+
 /**
- * Frames in flight (VK-01): which slot (fence, semaphores, command buffer, transient rings) the CPU records into, and
+ * Frames in flight: which slot (fence, semaphores, command buffer, transient rings) the CPU records into, and
  * which submission each slot last fenced. A slot is reused only after its previous frame's fence has signalled, so
  * at most [framesInFlight] frames are queued on the GPU. The fence calls are injected; the logic is unit-tested.
  */
@@ -114,9 +116,5 @@ internal class FrameRing(
         isOpen = false
         frameCount++
         slot = (slot + 1) % framesInFlight
-    }
-
-    companion object {
-        const val DEFAULT_FRAMES_IN_FLIGHT = 2
     }
 }

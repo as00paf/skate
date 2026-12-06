@@ -1,13 +1,12 @@
 package com.pafoid.skate.editor.project
 
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
-import java.security.DigestInputStream
-import java.security.MessageDigest
 
 /**
  * Copies engine defaults into a new project (AST-26 §4.3, §5.2). Copy mode copies the whole [EngineDefaults.CATALOG];
@@ -52,9 +51,7 @@ class EngineAssetCopier(
         val target = freeTarget(File(ProjectLayout.assetsDir(projectDir), logical))
         target.parentFile.mkdirs()
         // Streamed: engine assets reach tens of MB, a whole-file array per copy is avoidable heap (QA-24)
-        val digest = MessageDigest.getInstance("SHA-256")
-        DigestInputStream(source.inputStream(), digest).use { input -> target.outputStream().use { input.copyTo(it) } }
-        val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+        val sha256 = Hashing.copyWithSha256(source, target)
         AssetMeta.write(target, AssetMeta(
             guid = AssetId.generate(),
             importer = AssetMeta.importerFor(target),
@@ -75,9 +72,9 @@ class EngineAssetCopier(
             val copy = projectResolver.overrideFile(logical) ?: return@mapNotNull null
             val meta = AssetMeta.read(copy) ?: return@mapNotNull null
             val copiedHash = meta.settings[EngineDefaults.META_SHA256] ?: return@mapNotNull null
-            if (EngineDefaultResolver.sha256(copy) != copiedHash) return@mapNotNull null // modified: an override
+            if (Hashing.sha256(copy) != copiedHash) return@mapNotNull null // modified: an override
             val engineBytes = resolver.engineFile(logical)?.readBytes() ?: return@mapNotNull null
-            val engineHash = EngineDefaultResolver.sha256(engineBytes)
+            val engineHash = Hashing.sha256(engineBytes)
             if (engineHash == copiedHash) return@mapNotNull null
             copy.writeBytes(engineBytes)
             AssetMeta.write(copy, meta.copy(settings = meta.settings + (EngineDefaults.META_SHA256 to engineHash)))
@@ -101,8 +98,8 @@ class EngineAssetCopier(
             val logical = EngineDefaults.logicalPath(ref) ?: return@mapNotNull null
             val copy = projectResolver.overrideFile(logical) ?: return@mapNotNull null
             val copiedHash = AssetMeta.read(copy)?.settings?.get(EngineDefaults.META_SHA256) ?: return@mapNotNull null
-            val modified = EngineDefaultResolver.sha256(copy) != copiedHash
-            val updated = resolver.engineFile(logical)?.let { EngineDefaultResolver.sha256(it) != copiedHash } ?: false
+            val modified = Hashing.sha256(copy) != copiedHash
+            val updated = resolver.engineFile(logical)?.let { Hashing.sha256(it) != copiedHash } ?: false
             val state = when {
                 modified && updated -> CopyState.MODIFIED_AND_UPDATED
                 modified -> CopyState.MODIFIED

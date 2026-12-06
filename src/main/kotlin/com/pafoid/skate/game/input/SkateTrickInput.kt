@@ -185,9 +185,7 @@ class SkateTrickInput {
         popTime = Float.NEGATIVE_INFINITY
         return trick
     }
-
-    private companion object {
-        const val TRICK = "trick"
-    }
 }
+
+private const val TRICK = "trick"
 

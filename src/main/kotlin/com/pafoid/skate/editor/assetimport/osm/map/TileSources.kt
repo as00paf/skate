@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.assetimport.osm.map
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.StoreHttpException
 import com.pafoid.skate.editor.assetimport.osm.OsmHttp
+import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -11,7 +12,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
-import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 
@@ -58,8 +58,7 @@ sealed interface TileSource {
         fun expand(template: String, key: TileKey): String =
             template.replace("{z}", key.z.toString()).replace("{x}", key.x.toString()).replace("{y}", key.y.toString())
 
-        private fun hash(text: String): String =
-            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(6).joinToString("") { "%02x".format(it) }
+        private fun hash(text: String): String = Hashing.sha256(text).take(12)
     }
 }
 
@@ -96,7 +95,7 @@ class TileJsonResolver(
     fun resolve(cancel: CancelToken = CancelToken()): TileSource.Vector {
         val cached = cacheFile.takeIf { it.isFile }
         if (cached != null && Duration.between(Instant.ofEpochMilli(cached.lastModified()), clock()) < MAX_AGE) {
-            parse(cached.readText())?.let { return it }
+            parseTileJson(cached.readText())?.let { return it }
         }
         val fetched = runCatching {
             val r = http.get(url, OsmHttp.headers("Accept" to "application/json"), cancel)
@@ -104,26 +103,15 @@ class TileJsonResolver(
             r.text
         }
         fetched.getOrNull()?.let { text ->
-            parse(text)?.let { source ->
+            parseTileJson(text)?.let { source ->
                 cacheFile.parentFile?.mkdirs()
                 cacheFile.writeText(text)
                 cacheFile.setLastModified(clock().toEpochMilli())
                 return source
             }
         }
-        cached?.let { parse(it.readText()) }?.let { return it } // offline: an expired TileJSON is better than no map
+        cached?.let { parseTileJson(it.readText()) }?.let { return it } // offline: an expired TileJSON is better than no map
         throw fetched.exceptionOrNull() ?: IllegalStateException("TileJSON at $url has no tiles")
-    }
-
-    companion object {
-        val MAX_AGE: Duration = Duration.ofDays(1)
-        private val json = Json { ignoreUnknownKeys = true }
-
-        fun parse(text: String): TileSource.Vector? = runCatching {
-            val root = json.parseToJsonElement(text).jsonObject
-            val template = root["tiles"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.contentOrNull ?: return null
-            TileSource.Vector(template, root["maxzoom"]?.jsonPrimitive?.intOrNull ?: 14)
-        }.getOrNull()
     }
 }
 
@@ -186,3 +174,12 @@ class TileDiskCache(val root: File, private val maxBytes: Long = DEFAULT_MAX_BYT
         const val DEFAULT_MAX_BYTES = 200L * 1024 * 1024
     }
 }
+
+private val MAX_AGE: Duration = Duration.ofDays(1)
+private val tileJson = Json { ignoreUnknownKeys = true }
+
+private fun parseTileJson(text: String): TileSource.Vector? = runCatching {
+    val root = tileJson.parseToJsonElement(text).jsonObject
+    val template = root["tiles"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.contentOrNull ?: return null
+    TileSource.Vector(template, root["maxzoom"]?.jsonPrimitive?.intOrNull ?: 14)
+}.getOrNull()

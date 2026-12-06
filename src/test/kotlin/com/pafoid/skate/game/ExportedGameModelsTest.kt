@@ -4,12 +4,12 @@ import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.loaders.ANIMATION_IMPORT_FLAGS
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.clipName

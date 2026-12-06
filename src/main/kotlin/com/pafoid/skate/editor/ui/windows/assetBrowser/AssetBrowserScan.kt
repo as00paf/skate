@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.engine.assets.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**

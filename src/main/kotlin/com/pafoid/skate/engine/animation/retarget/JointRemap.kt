@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.animation.retarget
 
-import com.pafoid.skate.engine.assets.BoneNameMapper
+import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 

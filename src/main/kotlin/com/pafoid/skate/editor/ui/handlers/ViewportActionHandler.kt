@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
 import com.pafoid.skate.editor.commands.objects.AddComponentCommand
@@ -71,7 +71,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -88,6 +88,7 @@ import com.pafoid.skate.engine.physics3d.ModelColliders
 import com.pafoid.skate.engine.render.data.LightType
 import org.joml.Vector3f
 import java.io.File
+import com.pafoid.skate.editor.commands.scene.CreateUiCommand
 
 class ViewportActionHandler(
     private val engine: Engine,
@@ -193,7 +194,7 @@ class ViewportActionHandler(
         }
         eventSystem.subscribe<ViewportAction.CreateUi> { event ->
             val scene = sceneManager.currentScene ?: return@subscribe
-            undoRedoManager.executeCommand(com.pafoid.skate.editor.commands.scene.CreateUiCommand(event.kind, scene, event.parent ?: scene.selectedGameObject))
+            undoRedoManager.executeCommand(CreateUiCommand(event.kind, scene, event.parent ?: scene.selectedGameObject))
         }
         eventSystem.subscribe<CreateEmptyChild> { event ->
             handleCreateEmptyChild(event.parent)
@@ -464,7 +465,7 @@ class ViewportActionHandler(
         if (audioComponent?.soundFilePath == soundPath) return
 
         undoRedoManager.executeCommand(
-            AddAudioComponentCommand(gameObject, soundPath, SoundImportSettings.read(File(engine.assetsManager.paths.absolute(soundPath))).defaultBus)
+            AddAudioComponentCommand(gameObject, soundPath, readSoundImportSettings(File(engine.assetsManager.paths.absolute(soundPath))).defaultBus)
         )
         sceneManager.currentScene?.isDirty = true
 

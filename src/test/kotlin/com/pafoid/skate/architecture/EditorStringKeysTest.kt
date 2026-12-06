@@ -1,17 +1,17 @@
 package com.pafoid.skate.architecture
 
 import com.pafoid.skate.editor.commands.CommandNames
-import com.pafoid.skate.editor.commands.EnvironmentPropertyCommand
+import com.pafoid.skate.editor.commands.environment.EnvironmentPropertyCommand
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.EditBindingsCommand
 import com.pafoid.skate.editor.commands.input.SetDeadZonesCommand
 import com.pafoid.skate.editor.settings.ShadowQuality
-import com.pafoid.skate.editor.ui.windows.ActionBindingsModel
-import com.pafoid.skate.editor.ui.windows.EditorSettingsWindow
+import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
+import com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.BindingProfile
@@ -53,7 +53,7 @@ class EditorStringKeysTest {
 
     @Test
     fun EditorSources_ReferenceOnlyExistingKeys() {
-        val missing = listOf("src/main/kotlin/com/pafoid/skate/editor", "src/main/kotlin/com/pafoid/skate/app").flatMap { dir ->
+        val missing = listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
             Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
         }.sorted().flatMap { file ->
             val rel = root.relativize(file).invariantSeparatorsPathString

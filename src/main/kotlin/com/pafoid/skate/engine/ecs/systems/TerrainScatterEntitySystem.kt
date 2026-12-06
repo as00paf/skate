@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.assets.PrefabStore
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.ScatterInstance
+import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -58,7 +59,7 @@ class PrefabFileResolver(
  */
 class TerrainScatterEntitySystem(
     private val resolver: ScatterPrefabResolver,
-    private val spawnsPerFrame: Int = DEFAULT_SPAWNS_PER_FRAME,
+    private val spawnsPerFrame: Int = DEFAULT_SCATTER_SPAWNS_PER_FRAME,
 ) : System(priority = ExecutionPriority.EARLY) {
     override val runsAfter = listOf(TerrainSystem::class)
     override val runsWhilePaused: Boolean get() = true
@@ -142,7 +143,7 @@ class TerrainScatterEntitySystem(
         state.items.entries.removeIf { (key, spawned) ->
             val item = wanted[key]
             if (item == null) despawn(go, spawned.go)
-            else place(spawned.go, item, entries?.getOrNull(key.entry)?.rule?.alignToNormal ?: 0f, spawned.baseScale)
+            else placeScatterEntity(spawned.go, item, entries?.getOrNull(key.entry)?.rule?.alignToNormal ?: 0f, spawned.baseScale)
             item == null
         }
         state.pending.clear()
@@ -164,7 +165,7 @@ class TerrainScatterEntitySystem(
             val transform = entity.getComponent<Transform>()
                 ?: Transform().also { entity.components.add(0, it); it.init(entity) }
             val spawned = Spawned(entity, Vector3f(transform.scale))
-            place(entity, item, entries?.getOrNull(key.entry)?.rule?.alignToNormal ?: 0f, spawned.baseScale)
+            placeScatterEntity(entity, item, entries?.getOrNull(key.entry)?.rule?.alignToNormal ?: 0f, spawned.baseScale)
             go.addChild(entity)
             state.items[key] = spawned
             left--
@@ -187,25 +188,21 @@ class TerrainScatterEntitySystem(
         if (entity.parent === parent) parent.removeChild(entity)
         entity.destroy()
     }
+}
 
-    companion object {
-        /** Spawns per frame across all terrains (REN-28 §15.5 budget). */
-        const val DEFAULT_SPAWNS_PER_FRAME = 32
+/** Spawns per frame across all terrains (REN-28 §15.5 budget). */
+const val DEFAULT_SCATTER_SPAWNS_PER_FRAME = 32
 
-        private val UP = Vector3f(0f, 1f, 0f)
-
-        /**
-         * Puts [entity] on [item]: terrain-local position, yaw, the item's uniform scale times [baseScale] (the prefab
-         * root's own scale) and a tilt towards the ground normal by [alignToNormal].
-         */
-        internal fun place(entity: GameObject, item: ScatterInstance, alignToNormal: Float, baseScale: Vector3f) {
-            val t = entity.getComponent<Transform>() ?: return
-            t.translation.set(item.x, item.y, item.z)
-            val tilt = Quaternionf().rotationTo(UP, Vector3f(item.nx, item.ny, item.nz).normalize())
-            val q = Quaternionf().slerp(tilt, alignToNormal.coerceIn(0f, 1f)).rotateY(item.yaw)
-            val euler = q.getEulerAnglesXYZ(Vector3f())
-            t.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
-            t.scale.set(baseScale).mul(item.scale)
-        }
-    }
+/**
+ * Puts [entity] on [item]: terrain-local position, yaw, the item's uniform scale times [baseScale] (the prefab
+ * root's own scale) and a tilt towards the ground normal by [alignToNormal].
+ */
+internal fun placeScatterEntity(entity: GameObject, item: ScatterInstance, alignToNormal: Float, baseScale: Vector3f) {
+    val t = entity.getComponent<Transform>() ?: return
+    t.translation.set(item.x, item.y, item.z)
+    val tilt = Quaternionf().rotationTo(WORLD_UP, Vector3f(item.nx, item.ny, item.nz).normalize())
+    val q = Quaternionf().slerp(tilt, alignToNormal.coerceIn(0f, 1f)).rotateY(item.yaw)
+    val euler = q.getEulerAnglesXYZ(Vector3f())
+    t.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+    t.scale.set(baseScale).mul(item.scale)
 }

@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
 class AnimatorWindowControllerTest {
 
@@ -58,7 +59,7 @@ class AnimatorWindowControllerTest {
             when {
                 file.isFile -> ResolvedController(path, file, file.readText())
                 path == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(
-                    path, null, com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(path)!!,
+                    path, null, CharacterConfigs.readText(path)!!,
                 )
                 else -> null
             }
@@ -100,21 +101,21 @@ class AnimatorWindowControllerTest {
         assertTrue(w.setClip("walk", w.clipOptions().first { it.name == "walk" }))
         assertEquals(listOf("Assets/Animations/jump.skanim"), w.asset!!.clips, "a project clip is listed in the controller")
 
-        val speed = w.addParameter(ParameterType.FLOAT)!!
-        assertTrue(w.renameParameter(speed, "speed"))
-        val trig = w.addParameter(ParameterType.TRIGGER)!!
-        assertTrue(w.renameParameter(trig, "kick"))
+        val speed = w.parameterEdits.add(ParameterType.FLOAT)!!
+        assertTrue(w.parameterEdits.rename(speed, "speed"))
+        val trig = w.parameterEdits.add(ParameterType.TRIGGER)!!
+        assertTrue(w.parameterEdits.rename(trig, "kick"))
 
-        w.startConnect("idle")
-        val t0 = w.connectTo("walk")!!
-        assertTrue(w.updateTransition(t0) { it.copy(hasExitTime = false) })
-        assertTrue(w.addCondition(t0))
-        assertTrue(w.setCondition(t0, 0, TransitionCondition("speed", ConditionOp.GREATER, 1f)))
-        w.startConnect("walk")
-        val t1 = w.connectTo("jump")!!
-        assertTrue(w.updateTransition(t1) { it.copy(hasExitTime = false, duration = 0f) })
-        assertTrue(w.addCondition(t1))
-        assertTrue(w.setCondition(t1, 0, TransitionCondition("kick", ConditionOp.GREATER)))
+        w.transitions.startConnect("idle")
+        val t0 = w.transitions.connectTo("walk")!!
+        assertTrue(w.transitions.update(t0) { it.copy(hasExitTime = false) })
+        assertTrue(w.transitions.addCondition(t0))
+        assertTrue(w.transitions.setCondition(t0, 0, TransitionCondition("speed", ConditionOp.GREATER, 1f)))
+        w.transitions.startConnect("walk")
+        val t1 = w.transitions.connectTo("jump")!!
+        assertTrue(w.transitions.update(t1) { it.copy(hasExitTime = false, duration = 0f) })
+        assertTrue(w.transitions.addCondition(t1))
+        assertTrue(w.transitions.setCondition(t1, 0, TransitionCondition("kick", ConditionOp.GREATER)))
         assertEquals(ConditionOp.TRIGGER, w.asset!!.transitions[t1].conditions.single().op, "a trigger only offers 'is set'")
 
         assertTrue(w.errors().isEmpty(), w.errors().joinToString())
@@ -146,7 +147,7 @@ class AnimatorWindowControllerTest {
         assertTrue(w.openFor(skater))
         assertTrue(w.document!!.readOnly)
         assertNull(w.addState(NodePos(0f, 0f)))
-        assertEquals(AnimatorWindowController.READ_ONLY, w.message)
+        assertEquals(READ_ONLY_MESSAGE, w.message)
         assertEquals(0, undo.getUndoCount())
         assertFalse(w.canUseOnPreview)
 
@@ -231,20 +232,20 @@ class AnimatorWindowControllerTest {
         val w = opened(twoStates.copy(transitions = listOf(TransitionDef("a", "b", listOf(TransitionCondition("go", ConditionOp.TRUE))))))
         assertEquals(listOf("go"), w.parameters().map { it.name }, "undeclared names are inferred")
         assertFalse(w.isDeclared("go"))
-        assertTrue(w.setParameter("go", ParameterType.BOOL, 1f))
+        assertTrue(w.parameterEdits.set("go", ParameterType.BOOL, 1f))
         assertTrue(w.isDeclared("go"), "editing an inferred parameter declares it")
-        assertTrue(w.renameParameter("go", "ready"))
+        assertTrue(w.parameterEdits.rename("go", "ready"))
         assertEquals("ready", w.asset!!.transitions[0].conditions[0].parameter)
-        assertFalse(w.removeParameter("ready"))
+        assertFalse(w.parameterEdits.remove("ready"))
         assertTrue(w.message!!.contains("a -> b"))
-        assertTrue(w.removeCondition(0, 0))
-        assertTrue(w.removeParameter("ready"))
+        assertTrue(w.transitions.removeCondition(0, 0))
+        assertTrue(w.parameterEdits.remove("ready"))
     }
 
     @Test
     fun RequestTransition_DeclaresTheBool_AndTagsIt() {
         val w = opened(twoStates)
-        val index = w.addRequestTransition("a", "b")!!
+        val index = w.transitions.addRequest("a", "b")!!
         assertEquals(TransitionCondition("b", ConditionOp.TRUE), w.asset!!.transitions[index].conditions.single())
         val p = w.parameters().single { it.name == "b" }
         assertTrue(w.isRequest(p))
@@ -258,12 +259,12 @@ class AnimatorWindowControllerTest {
             TransitionDef("b", "a", hasExitTime = true),
             TransitionDef("a", "b", listOf(TransitionCondition("go", ConditionOp.TRUE))),
         )))
-        assertEquals(listOf(0, 2), w.transitionsFrom("a"))
+        assertEquals(listOf(0, 2), w.transitions.from("a"))
         w.selectTransition(2)
-        assertTrue(w.moveTransition(2, -1))
+        assertTrue(w.transitions.move(2, -1))
         assertEquals("go", w.asset!!.transitions[0].conditions.single().parameter)
         assertEquals(0, w.selectedTransition)
-        assertFalse(w.moveTransition(0, -1), "already first")
+        assertFalse(w.transitions.move(0, -1), "already first")
     }
 
     @Test
@@ -288,21 +289,21 @@ class AnimatorWindowControllerTest {
         character.addComponent(IkSetup(mutableListOf(IkChainDef("Left foot"), IkChainDef("Look", IkChainKind.LOOK))))
         w.preview = animator
         val a = { w.asset!!.states.first { it.name == "a" } }
-        assertEquals(listOf("Left foot", "Look"), w.ikChainOptions(a()))
-        assertEquals("Look", w.addIkWeight("a", "Look"))
+        assertEquals(listOf("Left foot", "Look"), w.ikWeights.options(a()))
+        assertEquals("Look", w.ikWeights.add("a", "Look"))
         assertEquals(mapOf("Look" to 0f), a().ik, "a new entry turns the chain off in this state")
-        assertEquals(listOf("Left foot"), w.ikChainOptions(a()))
-        assertTrue(w.setIkWeight("a", "Look", 0.4f))
+        assertEquals(listOf("Left foot"), w.ikWeights.options(a()))
+        assertTrue(w.ikWeights.set("a", "Look", 0.4f))
         assertEquals(0.4f, a().ik["Look"])
-        assertTrue(w.renameIkWeight("a", "Look", "Gaze"))
-        assertEquals(false, w.isKnownIkChain("Gaze"), "the inspector warns about a name the character does not have")
-        assertTrue(w.removeIkWeight("a", "Gaze"))
+        assertTrue(w.ikWeights.rename("a", "Look", "Gaze"))
+        assertEquals(false, w.ikWeights.isKnown("Gaze"), "the inspector warns about a name the character does not have")
+        assertTrue(w.ikWeights.remove("a", "Gaze"))
         assertTrue(a().ik.isEmpty())
         undo.undo()
         assertEquals(mapOf("Gaze" to 0.4f), a().ik)
         w.preview = null
-        assertEquals("chain", w.addIkWeight("b"), "without a preview: a placeholder name")
-        assertNull(w.isKnownIkChain("chain"))
+        assertEquals("chain", w.ikWeights.add("b"), "without a preview: a placeholder name")
+        assertNull(w.ikWeights.isKnown("chain"))
     }
 
     @Test

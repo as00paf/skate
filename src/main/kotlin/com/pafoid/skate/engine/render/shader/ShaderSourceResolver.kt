@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.render.shader
 
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 
 /** Where a shader source was read from. */

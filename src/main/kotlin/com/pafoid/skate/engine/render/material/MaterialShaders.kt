@@ -50,8 +50,6 @@ class FramePrograms<P : Any> {
         if (reference == null) return 0
         return ids.getOrPut(reference) { (ids.size + 1).coerceAtMost(MAX_ID) }
     }
-
-    private companion object {
-        const val MAX_ID = 0xFFFF
-    }
 }
+
+private const val MAX_ID = 0xFFFF

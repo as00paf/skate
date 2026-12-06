@@ -11,12 +11,14 @@ import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.physics3d.PhysicsHit
+import com.pafoid.skate.engine.utils.WORLD_UP
 import kotlinx.serialization.Serializable
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.util.logging.Logger
 import kotlin.math.abs
 import kotlin.math.exp
+import org.joml.Vector3fc
 
 /**
  * One leg: its three bones. A bone is a [HumanoidBone] slot name (`LEFT_UPPER_LEG`), resolved per rig, or a raw bone
@@ -57,10 +59,10 @@ class FootIkLeg {
     var valid = false
 
     /** Ground normal under the foot (world); meaningful only when [valid]. */
-    val targetNormal = Vector3f(0f, 1f, 0f)
+    val targetNormal = Vector3f(WORLD_UP)
 
     /** Surface normal the foot rolls to, smoothed (world). */
-    val normal = Vector3f(0f, 1f, 0f)
+    val normal = Vector3f(WORLD_UP)
 
     /** Ground height under the foot minus the character's floor; the target the [offset] eases toward. */
     var targetOffset = 0f
@@ -147,7 +149,7 @@ object FootPlacement {
     }
 
     /** Eases the unit vector [current] toward [target] with time constant [seconds] (0: snap); stays unit length. */
-    fun smoothNormal(current: Vector3f, target: Vector3f, dt: Float, seconds: Float): Vector3f {
+    fun smoothNormal(current: Vector3f, target: Vector3fc, dt: Float, seconds: Float): Vector3f {
         if (seconds <= 0f) return current.set(target)
         val k = 1f - exp(-dt / seconds)
         current.lerp(target, k)

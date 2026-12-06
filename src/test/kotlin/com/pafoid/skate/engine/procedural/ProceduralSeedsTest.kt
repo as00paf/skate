@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.procedural
 
 import com.pafoid.skate.engine.ecs.random.RandomService
+import com.pafoid.skate.engine.ecs.random.streamSeed
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -12,8 +13,8 @@ class ProceduralSeedsTest {
 
     @Test
     fun seed_IsTheEcs14StreamSeed() {
-        assertEquals(RandomService.streamSeed(99L, "terrain/island"), ProceduralSeeds.seed(99L, "terrain/island"))
-        assertEquals(RandomService.streamSeed(99L, "terrain/island"), ProceduralSeeds.seed(99L, "terrain/island", offset = 0))
+        assertEquals(streamSeed(99L, "terrain/island"), ProceduralSeeds.seed(99L, "terrain/island"))
+        assertEquals(streamSeed(99L, "terrain/island"), ProceduralSeeds.seed(99L, "terrain/island", offset = 0))
     }
 
     @Test
@@ -64,8 +65,7 @@ class ProceduralSeedsTest {
     /** engine/procedural is pure logic shared by render, gameplay and scripts: no GL, editor, ImGui or renderer. */
     @Test
     fun proceduralPackage_HasNoGlEditorOrRenderDependencies() {
-        val roots = listOf(File("src/main/kotlin/com/pafoid/skate/engine/procedural"), File("src/main/java/com/pafoid/skate/engine/procedural"))
-        val files = roots.flatMap { r -> r.walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "java") }.toList() }
+        val files = File("src/main/kotlin/com/pafoid/skate/engine/procedural").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
         assertTrue(files.size >= 4, "found $files")
         val forbidden = listOf("org.lwjgl.", "imgui.", "com.pafoid.skate.editor.", "com.pafoid.skate.engine.render.")
         for (f in files) {

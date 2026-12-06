@@ -16,34 +16,8 @@ import com.pafoid.skate.editor.assetstore.StorePage
 import com.pafoid.skate.editor.assetstore.StorePaths
 import com.pafoid.skate.editor.assetstore.StoreQuery
 import com.pafoid.skate.editor.assetstore.StoreVariant
-import kotlinx.serialization.Serializable
+import com.pafoid.skate.editor.assetstore.providers.storeJson
 import kotlinx.serialization.json.Json
-
-/** A curated pack: one page on the creator's site, downloaded by hand. */
-@Serializable
-data class CatalogPack(
-    val id: String,
-    val title: String,
-    val pageUrl: String,
-    val tags: List<String> = emptyList(),
-    /** Formats the pack page lists (curation note only; the import decides from the zip's contents). */
-    val formats: List<String> = emptyList(),
-    /** Extra zip file name stems that identify this pack. */
-    val zipNames: List<String> = emptyList(),
-)
-
-/** `src/main/resources/assetstore/<provider>.catalog.json`. */
-@Serializable
-data class PackCatalog(
-    val schema: Int = 1,
-    val provider: String,
-    val author: String,
-    val authorUrl: String,
-    val license: String,
-    /** When a human last checked the pages (no runtime scraping, AST-16 §1). */
-    val curated: String,
-    val packs: List<CatalogPack>,
-)
 
 /**
  * Kenney / Quaternius (AST-16 §5.4–5.5): libraries without an API, so no download or scraping. The editor ships a
@@ -56,6 +30,7 @@ class CatalogPackProvider(
     catalogJson: String,
     override val displayNameKey: String,
     override val poweredByKey: String?,
+    json: Json = storeJson,
 ) : AssetStoreProvider {
     val catalog: PackCatalog = json.decodeFromString(PackCatalog.serializer(), catalogJson)
 
@@ -143,7 +118,6 @@ class CatalogPackProvider(
 
         private val GLTF_COMPANIONS = setOf("bin", "png", "jpg", "jpeg")
         private val OBJ_COMPANIONS = setOf("mtl", "png", "jpg", "jpeg")
-        private val json = Json { ignoreUnknownKeys = true }
 
         /** Lowercase letters and digits, with a trailing version (`_2.1`, ` v1.0`, `(1)`) removed. */
         fun normalize(name: String): String =
@@ -151,10 +125,10 @@ class CatalogPackProvider(
                 .replace(Regex("""[\s_-]*(v?\d+(\.\d+)+|\(\d+\))$"""), "")
                 .replace(Regex("[^a-z0-9]"), "")
 
-        fun load(resource: String, displayNameKey: String, poweredByKey: String?): CatalogPackProvider {
+        fun load(resource: String, displayNameKey: String, poweredByKey: String?, json: Json = storeJson): CatalogPackProvider {
             val text = CatalogPackProvider::class.java.getResource(resource)?.readText()
                 ?: throw IllegalStateException("Missing catalog resource $resource")
-            return CatalogPackProvider(text, displayNameKey, poweredByKey)
+            return CatalogPackProvider(text, displayNameKey, poweredByKey, json)
         }
 
         private fun dirOf(path: String) = path.substringBeforeLast('/', "")

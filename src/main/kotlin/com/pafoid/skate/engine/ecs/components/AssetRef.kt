@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
-import com.pafoid.skate.engine.assets.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetFolder
 
 /**
  * Marks a component `String` field that holds the path (or `engine:` reference) of an asset of type [kind], e.g. a

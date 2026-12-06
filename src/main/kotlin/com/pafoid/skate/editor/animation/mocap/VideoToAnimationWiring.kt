@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.animation.mocap
 
-import com.pafoid.skate.app.Editor
+import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.systems.EditorPaths

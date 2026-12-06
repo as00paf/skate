@@ -5,12 +5,12 @@ import com.pafoid.skate.editor.assetstore.LedgerAuthor
 import com.pafoid.skate.editor.assetstore.LedgerEntry
 import com.pafoid.skate.editor.assetstore.LedgerLicense
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.PrefabStore
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.gltf.GlbWriter
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -156,7 +157,7 @@ class CityGenerator(
                 GlbWriter.write(glb, "${chunk.name}_collision", listOf(mesh))
                 val guid = ensureMeta(glb); written += glb
                 node.addComponent(RigidBody3D(0f, bodyType = BodyType.Static))
-                node.addComponent(MeshCollider3D.fromModel(guid.value))
+                node.addComponent(meshColliderFromModel(guid.value))
             }
             root.addChild(node)
         }

@@ -9,12 +9,12 @@ import java.util.concurrent.Executor
 import java.util.concurrent.ForkJoinPool
 
 /**
- * The physics side of one terrain (PHY-26, REN-28 §8, task 9): one static [ColliderShape.Heightfield] body per resident
+ * The physics side of one terrain: one static [ColliderShape.Heightfield] body per resident
  * chunk, built from the chunk's full-resolution samples ([TerrainChunkData.colliderHeights]) so bodies touch exactly
  * the LOD-0 surface. Each body sits at the terrain's world position plus the chunk corner; the terrain's rotation is
  * ignored (terrain is axis-aligned). Neighbouring chunks share their edge samples, so there is no seam.
  *
- * Streamed terrains (PHY-28, REN-28 §15.1): only chunks in the physics ring ([TerrainRuntime.isPhysicsChunk]) get a
+ * Streamed terrains: only chunks in the physics ring ([TerrainRuntime.isPhysicsChunk]) get a
  * body. With `async`, heights are copied on the calling thread and the backend shape is built on [executor]
  * ([IPhysics3D.prepareShape]); `maxChanges` caps the bodies added or removed per [sync], `urgent` chunks (bodies
  * frozen over them) first. Which chunks have a body is published in [TerrainRuntime.colliderPresent].
@@ -155,7 +155,7 @@ class HeightfieldCollider3D(
             val prepared = runCatching { p.future.join() }.getOrNull() ?: continue
             bodies.remove(index)?.let { physics.removeRigidBody(it.handle) }
             val handle = physics.createRigidBody(prepared, 0f).apply {
-                friction = FRICTION
+                friction = TERRAIN_FRICTION
                 setLocation(corner(p.chunk, origin))
             }
             bodies[index] = ChunkBody(p.chunk, p.shape, handle)
@@ -222,9 +222,7 @@ class HeightfieldCollider3D(
         seenVersion = Long.MIN_VALUE
         origin.set(Float.NaN)
     }
-
-    companion object {
-        /** Terrain surface friction, the same on every backend. */
-        const val FRICTION = 0.6f
-    }
 }
+
+/** Terrain surface friction, the same on every backend. */
+const val TERRAIN_FRICTION = 0.6f

@@ -1,7 +1,9 @@
 package com.pafoid.skate.game.prefabs
 
+import com.pafoid.skate.engine.ecs.components.groundStateOf
+import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.WaterResponse
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -15,10 +17,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
-import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
-import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.game.player.SkateControllerConfig
 import com.pafoid.skate.game.player.mountRider
@@ -79,8 +79,8 @@ class Skater(
         addComponent(InputStateComponent())
         // All tuning lives in the components (GPL-40c-e); the character config is only the preset they start from.
         val config = CharacterConfigs.load(CONFIG_PATH) { SkateControllerConfig() }
-        addComponent(GroundStateComponent.of(config.onFoot.ground))
-        addComponent(LocomotionComponent.of(config.onFoot))
+        addComponent(groundStateOf(config.onFoot.ground))
+        addComponent(locomotionOf(config.onFoot))
         addComponent(config.mountRider())
         addComponent(playerController)
         addComponent(SkateStateComponent.of(config))

@@ -7,9 +7,9 @@ import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.events.MaterialAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -18,12 +18,12 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import imgui.ImGui
 import imgui.flag.ImGuiColorEditFlags
+import imgui.flag.ImGuiTreeNodeFlags
 import imgui.type.ImInt
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
 
-// TODO: use event system/commands to support undo/redo
 fun RenderComponent.imgui(engine: Engine) {
     modelPicker(engine)
 
@@ -118,7 +118,7 @@ private fun RenderComponent.materialInspector(engine: Engine) {
 
     ImGui.pushID("material_${System.identityHashCode(this)}")
     ImGui.separator()
-    if (!ImGui.collapsingHeader(strings.label("material.section"), imgui.flag.ImGuiTreeNodeFlags.DefaultOpen)) {
+    if (!ImGui.collapsingHeader(strings.label("material.section"), ImGuiTreeNodeFlags.DefaultOpen)) {
         ImGui.popID()
         return
     }

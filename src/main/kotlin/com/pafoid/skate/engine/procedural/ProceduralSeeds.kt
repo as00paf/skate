@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.procedural
 
-import com.pafoid.skate.engine.ecs.random.RandomService
+import com.pafoid.skate.engine.ecs.random.streamSeed
 
 /**
  * Seeds for procedural content from the ECS-14 project seed (REN-28 §5.1). Procedural generation never draws from a
@@ -18,7 +18,7 @@ object ProceduralSeeds {
      * adding the field later changes nothing for existing content).
      */
     fun seed(projectSeed: Long, name: String, offset: Int = 0): Long =
-        RandomService.streamSeed(projectSeed, if (offset == 0) name else "$name#$offset")
+        streamSeed(projectSeed, if (offset == 0) name else "$name#$offset")
 
     /** The 32-bit seed FastNoiseLite takes, folded from [seed] (both halves count). */
     fun noiseSeed(projectSeed: Long, name: String, offset: Int = 0): Int = fold(seed(projectSeed, name, offset))

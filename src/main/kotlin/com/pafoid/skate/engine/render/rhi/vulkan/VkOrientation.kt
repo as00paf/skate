@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 import com.pafoid.skate.engine.render.rhi.IntRect
 
 /**
- * Texture orientation convention of the Vulkan backend (VK-05, docs/design/VK-05.md).
+ * Texture orientation convention of the Vulkan backend (docs/design/VK-05.md).
  *
  * - **Offscreen render targets are stored like GL**: memory row 0 is the bottom row (NDC y = -1). Their passes use a
  *   positive viewport height, so texture coordinates, shadow-map lookups, `gl_FragCoord` and bottom-left scissor and

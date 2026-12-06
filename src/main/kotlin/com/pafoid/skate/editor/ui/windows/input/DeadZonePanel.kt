@@ -5,9 +5,9 @@ import com.pafoid.skate.editor.events.InputSettingsAction
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.ui.windows.GamepadLayout
-import com.pafoid.skate.editor.ui.windows.InputTestingModel
-import com.pafoid.skate.editor.ui.windows.StickReadout
+import com.pafoid.skate.editor.ui.windows.input.GamepadLayout
+import com.pafoid.skate.editor.ui.windows.input.InputTestingModel
+import com.pafoid.skate.editor.ui.windows.input.StickReadout
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.DeadZoneMode

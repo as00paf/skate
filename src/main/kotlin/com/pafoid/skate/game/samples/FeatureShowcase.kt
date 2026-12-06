@@ -1,19 +1,22 @@
 package com.pafoid.skate.game.samples
 
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.TextureCompression
-import com.pafoid.skate.engine.assets.TextureImportSettings
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.meta.TextureCompression
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.engine.ecs.components.focusTargetLookingAt
+import com.pafoid.skate.engine.ecs.components.meshColliderFromTriangles
+import com.pafoid.skate.engine.utils.WORLD_UP
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.ModelCollision
-import com.pafoid.skate.engine.assets.ModelImportSettings
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.ModelCollision
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -78,7 +81,6 @@ import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
-import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -124,10 +126,10 @@ import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.game.items.SkateItems
-import com.pafoid.skate.game.net.SkaterPredictionModel
+import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.engine.assets.PrefabStore
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.game.prefabs.Skater
@@ -580,7 +582,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         const val FOCUS_PITCH = 35f
 
         /** Start view: the whole floor from high on the +Z side. */
-        fun overviewTarget() = CameraFocusTarget.lookingAt(OVERVIEW, OVERVIEW_EYE, OVERVIEW_LOOK_AT, focusButtonName(OVERVIEW))
+        fun overviewTarget() = focusTargetLookingAt(OVERVIEW, OVERVIEW_EYE, OVERVIEW_LOOK_AT, focusButtonName(OVERVIEW))
 
         /**
          * A view that frames [area]'s pad: looking at its centre (1 m up) from the +Z side at [FOCUS_PITCH], far enough
@@ -591,7 +593,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             val distance = maxOf(area.size.x * 1.7f, area.size.z * 2.6f) + 3f
             val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
             val eye = Vector3f(0f, kotlin.math.sin(pitch).toFloat(), kotlin.math.cos(pitch).toFloat()).mul(distance).add(lookAt)
-            return CameraFocusTarget.lookingAt(area.key, eye, lookAt, focusButtonName(area.key))
+            return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
         }
 
         /** Name of the overlay button that focuses the view called [key] (an area key or [OVERVIEW]). */
@@ -795,7 +797,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
     /** PHY-13: the same bank with a compound-hull collider and with a static triangle-mesh one, a ball rolling down each. */
     private fun colliderKinds() {
         add(prefabs.spawn(PrefabType.BANK, at("physics", -4f, 0f, 3.5f)).apply { name = "[Physics] Compound hull bank" })
-        val meshCollider = MeshCollider3D.fromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
+        val meshCollider = meshColliderFromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
         add(prefabs.spawn(PrefabType.BANK, at("physics", 4f, 0f, 3.5f)).apply {
             name = "[Physics] Triangle mesh bank"
             components.removeAll { it is Collider3D }
@@ -833,7 +835,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(RigidBody3D(3f)).addComponent(BoxCollider3D(Vector3f(1f)))
             .addComponent(JointComponent(
                 jointType = JointType.SLIDER, anchor = Vector3f(), connectedAnchor = sliderStart,
-                axis = Vector3f(0f, 1f, 0f), connectedAxis = Vector3f(0f, 1f, 0f), limitMin = -2f, limitMax = 0f,
+                axis = Vector3f(WORLD_UP), connectedAxis = Vector3f(WORLD_UP), limitMin = -2f, limitMax = 0f,
             )))
     }
 
@@ -933,7 +935,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         add(mesh(NETCODE_INTERPOLATED, EngineDefaults.Models.CUBE, at("netcode", 0f, VIEW_HALF_HEIGHT, 0f), half,
             Material(baseColor = Vector4f(1f, 0.55f, 0.15f, 1f))))
         add(node("[Netcode] Session", at("netcode", 0f, VIEW_HALF_HEIGHT, 0f)).addComponent(LoopbackPredictionComponent(
-            modelId = SkaterPredictionModel.ID, latencyMs = NETCODE_LATENCY_MS,
+            modelId = SKATER_PREDICTION_MODEL_ID, latencyMs = NETCODE_LATENCY_MS,
             serverView = NETCODE_SERVER, predictedView = NETCODE_PREDICTED, interpolatedView = NETCODE_INTERPOLATED,
         )))
     }

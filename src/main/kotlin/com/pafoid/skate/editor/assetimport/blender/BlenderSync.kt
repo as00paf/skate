@@ -8,8 +8,8 @@ import com.pafoid.skate.editor.tools.external.BlenderLocator
 import com.pafoid.skate.editor.tools.external.BlenderTestResult
 import com.pafoid.skate.editor.tools.external.JdkProcessRunner
 import com.pafoid.skate.editor.tools.external.ProcessRunner
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.io.File
@@ -182,9 +182,7 @@ class BlenderSync(
         stream.use { input -> file.outputStream().use { input.copyTo(it) } }
         return file
     }
-
-    companion object {
-        const val SCRIPT_RESOURCE = "/blender/skate_export.py"
-        private const val SCAN_INTERVAL_NANOS = 1_000_000_000L
-    }
 }
+
+private const val SCRIPT_RESOURCE = "/blender/skate_export.py"
+private const val SCAN_INTERVAL_NANOS = 1_000_000_000L

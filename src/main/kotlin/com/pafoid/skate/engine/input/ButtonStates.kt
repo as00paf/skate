@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.input
 
+private const val MAX_BUTTONS = 32
+
 /**
  * Per-joystick button edge tracking, free of GLFW so it can be unit tested.
  * Holds up to [MAX_BUTTONS] buttons, enough for real buttons plus GLFW hat-as-button entries.
@@ -31,8 +33,4 @@ class ButtonStates(joysticks: Int, val maxButtons: Int = MAX_BUTTONS) {
 
     fun changed(jid: Int, button: Int): Boolean =
         current.getOrNull(jid)?.getOrNull(button)?.let { it != (last[jid].getOrNull(button) ?: false) } ?: false
-
-    companion object {
-        const val MAX_BUTTONS = 32
-    }
 }

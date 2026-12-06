@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -324,6 +325,85 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(job)
         self.assertEqual(("refused", 2), (res["status"], res["exit"]))
         self.assertIn("merge master", res["note"])
+
+    # ---- liveness (TLG-38: a busy builder is not a dead one)
+    def write_state(self, pid, age):
+        builder.write_json(self.spool / "state.json", {"v": 1, "pid": pid, "heartbeat": time.time() - age,
+                                                       "slots": 3, "running": [], "queue": []})
+
+    def dead_pid(self):
+        p = subprocess.Popen(["true"])
+        p.wait()
+        return p.pid
+
+    def test_heartbeat_stays_fresh_and_the_client_keeps_waiting_during_a_slow_tick(self):
+        os.environ["SKATE_BUILDER_HEARTBEAT"] = "0.05"
+        saved_stale, saved_tree = builder.HEARTBEAT_STALE_S, builder.tree_state
+        builder.HEARTBEAT_STALE_S = 0.5
+
+        def slow_tree_state(wt):  # git status on a big /mnt/c worktree
+            time.sleep(1.5)
+            return saved_tree(wt)
+        builder.tree_state = slow_tree_state
+        stop = {"flag": False}
+        try:
+            self.server.start_heartbeat(stop)
+            job = self.submit("tooling", plan=["pass"])
+            ages, codes, out = [], [], []
+            sampler_stop = threading.Event()
+
+            def sample():
+                while not sampler_stop.is_set():
+                    st = builder.read_json(self.spool / "state.json")
+                    if st:
+                        ages.append(time.time() - st["heartbeat"])
+                    time.sleep(0.05)
+            client = threading.Thread(target=lambda: codes.append(builder.wait_for(self.spool, job, 20, out.append)))
+            sampler = threading.Thread(target=sample)
+            client.start(); sampler.start()
+            self.run_all(job, timeout=20)  # the main thread ticks; each tree_state call blocks it 1.5 s
+            client.join(10)
+            sampler_stop.set(); sampler.join()
+        finally:
+            stop["flag"] = True
+            builder.HEARTBEAT_STALE_S, builder.tree_state = saved_stale, saved_tree
+            os.environ.pop("SKATE_BUILDER_HEARTBEAT")
+        self.assertEqual([0], codes, out)
+        self.assertLess(max(ages), 0.5, "the heartbeat went stale while tick() was blocked")
+
+    def test_stale_heartbeat_with_a_live_pid_is_busy_not_down(self):
+        self.write_state(os.getpid(), age=60)
+        self.assertEqual("busy", builder.server_health(self.spool))
+        job = self.submit("tooling")
+        out = []
+        self.assertEqual(75, builder.wait_for(self.spool, job, 0.3, out.append), out)
+        self.assertEqual(0, builder.print_status(self.spool, None, out.append))
+        self.assertIn("busy: heartbeat 60 s old", out[-1])
+        self.assertEqual(0, builder.print_status(self.spool, job, out.append))
+
+    def test_dead_builder_gives_69_and_its_jobs_show_as_lost(self):
+        running = self.submit("a")
+        os.replace(self.spool / "queue" / f"{running}.json", self.spool / "running" / f"{running}.json")
+        queued = self.submit("b")
+        for state in ((self.dead_pid(), 0), (os.getpid(), builder.HEARTBEAT_DEAD_S + 1)):
+            self.write_state(*state)
+            self.assertEqual("down", builder.server_health(self.spool))
+            out = []
+            self.assertEqual(69, builder.wait_for(self.spool, running, 5, out.append))
+            self.assertIn(f"job {running} lost", out[-1])
+            self.assertEqual(69, builder.print_status(self.spool, queued, out.append))
+            self.assertEqual(f"{queued}: lost (was queued; skate-builder is not running)", out[-1])
+            self.assertEqual(69, builder.print_status(self.spool, None, out.append))
+
+    def test_heartbeat_thread_keeps_the_last_snapshot(self):
+        self.server.write_state(time.time())
+        before = builder.read_json(self.spool / "state.json")
+        time.sleep(0.05)
+        self.server.beat()
+        after = builder.read_json(self.spool / "state.json")
+        self.assertGreater(after["heartbeat"], before["heartbeat"])
+        self.assertEqual({k: v for k, v in before.items() if k != "heartbeat"},
+                         {k: v for k, v in after.items() if k != "heartbeat"})
 
     # ---- client and server processes
     def cli(self, *args, cwd=None, timeout=30):

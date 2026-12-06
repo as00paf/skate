@@ -23,13 +23,13 @@ data class AppBuildScript(
     val preview: Boolean = false,
 ) {
     init {
-        require(SteamPublishTarget.isSteamId(appId)) { "Invalid Steam app ID: $appId" }
+        require(isSteamId(appId)) { "Invalid Steam app ID: $appId" }
         require(depots.isNotEmpty()) { "A build needs at least one depot" }
-        depots.forEach { require(SteamPublishTarget.isSteamId(it.depotId)) { "Invalid Steam depot ID: ${it.depotId}" } }
+        depots.forEach { require(isSteamId(it.depotId)) { "Invalid Steam depot ID: ${it.depotId}" } }
         require(depots.map { it.depotId }.distinct().size == depots.size) { "Duplicate depot ID" }
         requirePlain("ContentRoot", contentRoot)
         requirePlain("BuildOutput", buildOutput)
-        depots.flatMap { it.exclusions }.forEach { require(SteamPublishTarget.isValidExclusion(it)) { "Invalid exclusion: $it" } }
+        depots.flatMap { it.exclusions }.forEach { require(isValidExclusion(it)) { "Invalid exclusion: $it" } }
     }
 
     /** The script text: fixed key order, tabs, `\n` line ends, depots sorted by ID. Same input, same bytes. */
@@ -37,7 +37,7 @@ data class AppBuildScript(
         line(0, "\"AppBuild\"")
         line(0, "{")
         pair(1, "AppID", appId.toString())
-        pair(1, "Desc", sanitizeDescription(description))
+        pair(1, "Desc", sanitizeBuildDescription(description))
         pair(1, "ContentRoot", asDirectory(contentRoot))
         pair(1, "BuildOutput", asDirectory(buildOutput))
         pair(1, "Preview", if (preview) "1" else "0")
@@ -68,25 +68,23 @@ data class AppBuildScript(
     }
 
     private fun StringBuilder.pair(indent: Int, key: String, value: String) = line(indent, "\"$key\" \"$value\"")
+}
 
-    companion object {
-        /** Longest description kept; Steamworks shows a short line in the builds list. */
-        const val MAX_DESCRIPTION = 200
+/** Longest description kept; Steamworks shows a short line in the builds list. */
+const val MAX_BUILD_DESCRIPTION = 200
 
-        /** `"` becomes `'`, control characters become spaces, runs of spaces collapse, trimmed and capped. */
-        fun sanitizeDescription(text: String): String =
-            text.map { c -> when { c == '"' -> '\''; c.isISOControl() -> ' '; else -> c } }
-                .joinToString("")
-                .replace(Regex(" {2,}"), " ")
-                .trim()
-                .take(MAX_DESCRIPTION)
+/** `"` becomes `'`, control characters become spaces, runs of spaces collapse, trimmed and capped. */
+fun sanitizeBuildDescription(text: String): String =
+    text.map { c -> when { c == '"' -> '\''; c.isISOControl() -> ' '; else -> c } }
+        .joinToString("")
+        .replace(Regex(" {2,}"), " ")
+        .trim()
+        .take(MAX_BUILD_DESCRIPTION)
 
-        /** A directory path ending with a separator, as Valve's samples write them. */
-        fun asDirectory(path: String): String = if (path.endsWith("\\") || path.endsWith("/")) path else "$path\\"
+/** A directory path ending with a separator, as Valve's samples write them. */
+fun asDirectory(path: String): String = if (path.endsWith("\\") || path.endsWith("/")) path else "$path\\"
 
-        private fun requirePlain(key: String, value: String) {
-            require(value.isNotBlank()) { "$key is empty" }
-            require(value.none { it == '"' || it.isISOControl() }) { "$key contains a quote or control character" }
-        }
-    }
+private fun requirePlain(key: String, value: String) {
+    require(value.isNotBlank()) { "$key is empty" }
+    require(value.none { it == '"' || it.isISOControl() }) { "$key contains a quote or control character" }
 }

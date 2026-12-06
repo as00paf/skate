@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.MIN_HULL_POINTS
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
@@ -22,7 +23,7 @@ internal object BakedColliders {
     fun inlineTriangles(c: MeshCollider3D): Int =
         c.indices.chunked(3).count { tri -> tri.size == 3 && tri.all { it in c.vertices.indices } }
 
-    fun hullCount(c: CompoundHullCollider3D): Int = c.hulls.count { it.size >= CompoundHullCollider3D.MIN_HULL_POINTS }
+    fun hullCount(c: CompoundHullCollider3D): Int = c.hulls.count { it.size >= MIN_HULL_POINTS }
 
     fun hullPoints(c: CompoundHullCollider3D): Int = c.hulls.sumOf { it.size }
 

@@ -27,10 +27,10 @@ class VkResourceLogicTest {
             listOf(ubo(0, "Params", 512), sampler(3, "uAlbedo"), sampler(4, "uTextures", 8)),
         )
         assertEquals(listOf(0, 1, 3, 4), merged.map { it.binding })
-        assertEquals(LayoutBinding.VERTEX or LayoutBinding.FRAGMENT, merged[0].stages)
+        assertEquals(STAGE_VERTEX or STAGE_FRAGMENT, merged[0].stages)
         assertEquals(512, merged[0].descriptor.size, "a stage sizes the block up to the members it uses")
-        assertEquals(LayoutBinding.VERTEX, merged[1].stages)
-        assertEquals(LayoutBinding.FRAGMENT, merged[2].stages)
+        assertEquals(STAGE_VERTEX, merged[1].stages)
+        assertEquals(STAGE_FRAGMENT, merged[2].stages)
         assertEquals(2 to 9, DescriptorLayouts.counts(merged))
     }
 
@@ -91,21 +91,21 @@ class VkResourceLogicTest {
 
     @Test
     fun SamplerState_MapsFiltersWrapsCompareAndMipClamp() {
-        val trilinear = SamplerState.of(
+        val trilinear = samplerState(
             SamplerDesc(Filter.LINEAR_MIPMAP_LINEAR, Filter.LINEAR, Wrap.REPEAT, anisotropy = 16f), anisotropySupported = true, maxAnisotropy = 8f,
         )
         assertEquals(VK10.VK_SAMPLER_MIPMAP_MODE_LINEAR, trilinear.mipmapMode)
-        assertEquals(SamplerState.ALL_LEVELS, trilinear.maxLod)
+        assertEquals(ALL_MIP_LEVELS, trilinear.maxLod)
         assertEquals(8f, trilinear.anisotropy, "clamped to the device limit")
 
-        val sky = SamplerState.of(SamplerDesc(wrap = Wrap.REPEAT, wrapV = Wrap.CLAMP_TO_EDGE), anisotropySupported = true, maxAnisotropy = 16f)
+        val sky = samplerState(SamplerDesc(wrap = Wrap.REPEAT, wrapV = Wrap.CLAMP_TO_EDGE), anisotropySupported = true, maxAnisotropy = 16f)
         assertEquals(VK10.VK_SAMPLER_ADDRESS_MODE_REPEAT, sky.addressU)
         assertEquals(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, sky.addressV)
         assertEquals(0f, sky.maxLod, "GL_LINEAR minification samples level 0 only")
         assertNull(sky.anisotropy)
 
-        val shadow = SamplerState.of(SamplerDesc(compare = CompareFunc.LESS_EQUAL), anisotropySupported = false, maxAnisotropy = 1f)
+        val shadow = samplerState(SamplerDesc(compare = CompareFunc.LESS_EQUAL), anisotropySupported = false, maxAnisotropy = 1f)
         assertEquals(VK10.VK_COMPARE_OP_LESS_OR_EQUAL, shadow.compareOp)
-        assertNull(SamplerState.of(SamplerDesc(anisotropy = 4f), anisotropySupported = false, maxAnisotropy = 16f).anisotropy)
+        assertNull(samplerState(SamplerDesc(anisotropy = 4f), anisotropySupported = false, maxAnisotropy = 16f).anisotropy)
     }
 }

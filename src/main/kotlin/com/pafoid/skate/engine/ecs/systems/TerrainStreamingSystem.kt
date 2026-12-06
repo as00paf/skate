@@ -29,7 +29,7 @@ import java.util.concurrent.ForkJoinPool
 class TerrainStreamingSystem(
     private val cameraPosition: () -> Vector3f? = { null },
     private val executor: Executor = ForkJoinPool.commonPool(),
-    private val source: (TerrainComponent) -> ChunkSource = { DEFAULT_SOURCE },
+    private val source: (TerrainComponent) -> ChunkSource = { DEFAULT_CHUNK_SOURCE },
     /** Null: the graphics quality's rings ([TerrainStreamingSettings.rings]); set to pin the rings (tests, tools). */
     var rings: StreamingRings? = null,
     /** CPU budget for resident detail chunks (REN-28 §15.4: 256 MB High, 128 MB Low). */
@@ -88,7 +88,7 @@ class TerrainStreamingSystem(
     private fun fittedRings(runtime: com.pafoid.skate.engine.terrain.TerrainRuntime): StreamingRings {
         val rings = activeRings
         val layout = runtime.layout ?: return rings
-        val bytesPerChunk = runtime.chunks.firstOrNull()?.approxBytes() ?: estimate(layout.chunkQuads)
+        val bytesPerChunk = runtime.chunks.firstOrNull()?.approxBytes() ?: estimateChunkBytes(layout.chunkQuads)
         return StreamingBudget.fit(rings, layout.chunkSize, bytesPerChunk, cpuBudgetBytes)
     }
 
@@ -165,33 +165,31 @@ class TerrainStreamingSystem(
         streamers.clear()
         super.destroy()
     }
+}
 
-    companion object {
-        val DEFAULT_SOURCE = ChunkSource { g, cx, cz -> com.pafoid.skate.engine.terrain.TerrainChunkBuilder.build(g, cx, cz) }
+val DEFAULT_CHUNK_SOURCE = ChunkSource { g, cx, cz -> com.pafoid.skate.engine.terrain.TerrainChunkBuilder.build(g, cx, cz) }
 
-        /**
-         * The chunk source of [terrain] (REN-28 §15.2): the `.skterrain` region record when the asset has one (DATA
-         * chunks, sculpted chunks of a procedural terrain), else the recipe. Stamps apply either way; runs on workers.
-         */
-        fun storedChunks(terrain: TerrainComponent): ChunkSource {
-            val ref = terrain.asset.takeIf { it.isNotBlank() } ?: return DEFAULT_SOURCE
-            return ChunkSource { g, cx, cz ->
-                val chunk = com.pafoid.skate.engine.terrain.TerrainChunkBuilder.build(g, cx, cz)
-                val stored = com.pafoid.skate.engine.assets.terrain.TerrainAssets.chunk(ref, cx, cz, g.layout.chunkQuads, g.layout.spacing)
-                if (stored != null && stored.heights.size == chunk.heights.size) {
-                    // As TerrainAssets.afterBuild applies a record (AST-38): heights, then painted biomes
-                    stored.heights.copyInto(chunk.heights)
-                    chunk.paintedBiomeIds = stored.paintedBiomeIds
-                    com.pafoid.skate.engine.terrain.TerrainChunkBuilder.refreshDerived(g, chunk)
-                }
-                chunk
-            }
+/**
+ * The chunk source of [terrain] (REN-28 §15.2): the `.skterrain` region record when the asset has one (DATA
+ * chunks, sculpted chunks of a procedural terrain), else the recipe. Stamps apply either way; runs on workers.
+ */
+fun storedChunks(terrain: TerrainComponent): ChunkSource {
+    val ref = terrain.asset.takeIf { it.isNotBlank() } ?: return DEFAULT_CHUNK_SOURCE
+    return ChunkSource { g, cx, cz ->
+        val chunk = com.pafoid.skate.engine.terrain.TerrainChunkBuilder.build(g, cx, cz)
+        val stored = com.pafoid.skate.engine.assets.terrain.TerrainAssets.chunk(ref, cx, cz, g.layout.chunkQuads, g.layout.spacing)
+        if (stored != null && stored.heights.size == chunk.heights.size) {
+            // As TerrainAssets.afterBuild applies a record (AST-38): heights, then painted biomes
+            stored.heights.copyInto(chunk.heights)
+            chunk.paintedBiomeIds = stored.paintedBiomeIds
+            com.pafoid.skate.engine.terrain.TerrainChunkBuilder.refreshDerived(g, chunk)
         }
-
-        /** Bytes of a chunk before any is loaded: heights with apron, splat, biome ids. */
-        fun estimate(chunkQuads: Int): Long {
-            val n = (chunkQuads + 1).toLong(); val a = (chunkQuads + 3).toLong()
-            return a * a * 4 + n * n * 9
-        }
+        chunk
     }
+}
+
+/** Bytes of a chunk before any is loaded: heights with apron, splat, biome ids. */
+fun estimateChunkBytes(chunkQuads: Int): Long {
+    val n = (chunkQuads + 1).toLong(); val a = (chunkQuads + 3).toLong()
+    return a * a * 4 + n * n * 9
 }

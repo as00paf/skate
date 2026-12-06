@@ -208,6 +208,6 @@ class ReplicationClient(
         w.writeByte(MessageType.SNAPSHOT_ACK); w.writeVarInt(tick)
         connection.send(Channel.UNRELIABLE_SEQUENCED, w.toByteArray())
     }
-
-    private companion object { const val HISTORY = 32 }
 }
+
+private const val HISTORY = 32

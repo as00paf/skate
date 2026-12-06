@@ -17,20 +17,6 @@ import kotlinx.serialization.Transient
 open class GameObject(
     open var name: String,
 ) {
-    companion object {
-        private var ID_COUNTER: Int = 0
-
-        fun getIdCounter(): Int = ID_COUNTER
-
-        const val LAYER_COUNT = 32
-        const val ALL_LAYERS_MASK = -1
-
-        fun layerBit(layer: Int): Int = 1 shl layer
-
-        /** A new persistent object id: 32 lowercase hex digits, the same format as asset GUIDs. */
-        fun newGuid(): String = java.util.UUID.randomUUID().toString().replace("-", "")
-    }
-
     /**
      * Persistent id (EDT-60 §7.1): assigned once when the object is created, saved with the scene and kept on load, so
      * saving an unchanged scene writes the same bytes and two people's objects never share an id. Copies and prefab
@@ -198,3 +184,15 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
         delegate.serialize(encoder, value.filterNot { it.isRuntimeOnly })
     override fun deserialize(decoder: Decoder): MutableList<GameObject> = delegate.deserialize(decoder).toMutableList()
 }
+
+private var ID_COUNTER: Int = 0
+
+fun gameObjectIdCounter(): Int = ID_COUNTER
+
+const val LAYER_COUNT = 32
+const val ALL_LAYERS_MASK = -1
+
+fun layerBit(layer: Int): Int = 1 shl layer
+
+/** A new persistent object id: 32 lowercase hex digits, the same format as asset GUIDs. */
+fun newGuid(): String = java.util.UUID.randomUUID().toString().replace("-", "")

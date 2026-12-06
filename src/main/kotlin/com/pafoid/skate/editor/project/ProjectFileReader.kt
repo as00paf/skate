@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.project
 
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import kotlinx.serialization.json.JsonObject

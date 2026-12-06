@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

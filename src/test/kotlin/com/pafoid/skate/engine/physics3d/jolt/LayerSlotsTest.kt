@@ -63,8 +63,8 @@ class LayerSlotsTest {
 
     @Test
     fun LayerSlots_ObjectLayers_EvenStaticOddMoving() {
-        assertEquals(6, LayerSlots.objectLayer(3, moving = false))
-        assertEquals(7, LayerSlots.objectLayer(3, moving = true))
-        assertEquals(3, LayerSlots.slotOf(7))
+        assertEquals(6, objectLayerOf(3, moving = false))
+        assertEquals(7, objectLayerOf(3, moving = true))
+        assertEquals(3, slotOfObjectLayer(7))
     }
 }

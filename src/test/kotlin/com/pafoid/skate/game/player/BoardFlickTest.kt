@@ -56,17 +56,17 @@ class BoardFlickTest {
 
     @Test
     fun Pop_StrengthAndTimingComeFromTheTuning() {
-        val strong = SkateControllerConfig(tricks = TrickTuning(popFlick = TrickTuning.DEFAULT_POP_FLICK.copy(strength = 2f)))
+        val strong = SkateControllerConfig(tricks = TrickTuning(popFlick = DEFAULT_POP_FLICK.copy(strength = 2f)))
         val (lift, _) = rider(strong).popAndFly(frames = 12)
-        assertEquals(2f * TrickTuning.DEFAULT_POP_FLICK.lift, lift, 0.02f)
+        assertEquals(2f * DEFAULT_POP_FLICK.lift, lift, 0.02f)
 
-        val off = SkateControllerConfig(tricks = TrickTuning(popFlick = TrickTuning.DEFAULT_POP_FLICK.copy(strength = 0f)))
+        val off = SkateControllerConfig(tricks = TrickTuning(popFlick = DEFAULT_POP_FLICK.copy(strength = 0f)))
         val (noLift, noPitch) = rider(off).popAndFly(frames = 12)
         assertEquals(0f, noLift, 1e-6f, "strength 0 turns the flick off")
         assertEquals(0f, noPitch, 1e-6f)
 
         // A slower flick peaks later: after 3 frames it is still rising where the default one is already high.
-        val slow = SkateControllerConfig(tricks = TrickTuning(popFlick = TrickTuning.DEFAULT_POP_FLICK.copy(durationSec = 1f)))
+        val slow = SkateControllerConfig(tricks = TrickTuning(popFlick = DEFAULT_POP_FLICK.copy(durationSec = 1f)))
         val (slowLift, _) = rider(slow).popAndFly(frames = 3)
         val (fastLift, _) = rider().popAndFly(frames = 3)
         assertTrue(slowLift < fastLift, "slow $slowLift, default $fastLift")
@@ -116,12 +116,12 @@ class BoardFlickTest {
     @Test
     fun Tuning_IsSavedWithTheSkaterAndCopiedNotShared() {
         SkateGameplay.register()
-        val c = SkateStateComponent(tricks = TrickTuning(popFlick = TrickTuning.DEFAULT_POP_FLICK.copy(lift = 0.3f, durationSec = 0.5f)))
+        val c = SkateStateComponent(tricks = TrickTuning(popFlick = DEFAULT_POP_FLICK.copy(lift = 0.3f, durationSec = 0.5f)))
         val json = Serializer().json
         val back = json.decodeFromString(Component.serializer(), json.encodeToString(Component.serializer(), c)) as SkateStateComponent
         assertEquals(0.3f, back.tricks.popFlick.lift)
         assertEquals(0.5f, back.tricks.popFlick.durationSec)
-        assertEquals(TrickTuning.DEFAULT_TRICK_FLICK, back.tricks.trickFlick)
+        assertEquals(DEFAULT_TRICK_FLICK, back.tricks.trickFlick)
 
         val config = SkateControllerConfig()
         val component = SkateStateComponent.of(config)

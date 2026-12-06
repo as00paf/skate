@@ -56,7 +56,7 @@ class RandomServiceTest {
         val service = RandomService(7)
         assertNotEquals(draws(service.stream("a")), draws(service.stream("b")))
         assertNotEquals(draws(RandomService(7).stream("a")), draws(RandomService(8).stream("a")))
-        assertNotEquals(RandomService.streamSeed(1, "ab"), RandomService.streamSeed(1, "ba"))
+        assertNotEquals(streamSeed(1, "ab"), streamSeed(1, "ba"))
     }
 
     @Test
@@ -95,21 +95,21 @@ class RandomServiceTest {
 
     @Test
     fun Parse_AcceptsDecimalHexAndUnderscores() {
-        assertEquals(42L, RandomService.parse(" 42 "))
-        assertEquals(-42L, RandomService.parse("-42"))
-        assertEquals(255L, RandomService.parse("0xFF"))
-        assertEquals(1_000_000L, RandomService.parse("1_000_000"))
-        assertEquals(-1L, RandomService.parse("0xFFFFFFFFFFFFFFFF"))
-        assertNull(RandomService.parse("abc"))
-        assertNull(RandomService.parse(""))
-        assertNull(RandomService.parse(null))
+        assertEquals(42L, parseSeed(" 42 "))
+        assertEquals(-42L, parseSeed("-42"))
+        assertEquals(255L, parseSeed("0xFF"))
+        assertEquals(1_000_000L, parseSeed("1_000_000"))
+        assertEquals(-1L, parseSeed("0xFFFFFFFFFFFFFFFF"))
+        assertNull(parseSeed("abc"))
+        assertNull(parseSeed(""))
+        assertNull(parseSeed(null))
     }
 
     @Test
     fun Resolve_PropertyThenSettingsThenProject() {
-        assertEquals(3L, RandomService.resolve(project = 1, settings = 2, property = "3"))
-        assertEquals(2L, RandomService.resolve(project = 1, settings = 2, property = "not a number"))
-        assertEquals(1L, RandomService.resolve(project = 1, settings = null, property = null))
+        assertEquals(3L, resolveSeed(project = 1, settings = 2, property = "3"))
+        assertEquals(2L, resolveSeed(project = 1, settings = 2, property = "not a number"))
+        assertEquals(1L, resolveSeed(project = 1, settings = null, property = null))
     }
 
     private class Dice : System() {

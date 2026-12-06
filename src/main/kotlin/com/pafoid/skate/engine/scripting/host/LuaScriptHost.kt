@@ -2,10 +2,11 @@ package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
-import com.pafoid.skate.engine.scripting.completion.LanguageProfile
+import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.utils.Hashing
 import org.joml.Vector3f
 import org.luaj.vm2.Globals
 import org.luaj.vm2.LoadState
@@ -23,7 +24,10 @@ import org.luaj.vm2.lib.StringLib
 import org.luaj.vm2.lib.TableLib
 import org.luaj.vm2.lib.VarArgFunction
 import org.luaj.vm2.lib.jse.JseMathLib
-import java.security.MessageDigest
+import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
+import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import java.io.File
 
 /**
  * Lua host on LuaJ. Scripts define global `onCreate/onUpdate/onFixedUpdate/onDestroy(ctx[, dt])` functions.
@@ -40,14 +44,14 @@ class LuaScriptHost : ScriptHost {
 
     private val cache = HashMap<String, String>()
 
-    override val completionProvider: CompletionProvider by lazy { ApiCompletionProvider(LanguageProfile.LUA) }
+    override val completionProvider: CompletionProvider by lazy { ApiCompletionProvider(LanguageProfiles.LUA) }
 
     override fun load(source: ScriptSource): ScriptLoadResult = compile(source, useCache = true)
 
     override fun reload(source: ScriptSource): ScriptLoadResult = compile(source, useCache = false)
 
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
-        val key = source.path + "\u0000" + sha(source.text)
+        val key = source.path + "\u0000" + Hashing.sha256(source.text)
         return try {
             synchronized(cache) {
                 if (!useCache || key !in cache) {
@@ -95,45 +99,40 @@ class LuaScriptHost : ScriptHost {
         override fun onFixedUpdate(ctx: ScriptContext, dt: Float) = invoke("onFixedUpdate", ctx, dt)
         override fun onDestroy(ctx: ScriptContext) = invoke("onDestroy", ctx)
     }
+}
 
-    private companion object {
-        fun chunkName(path: String) = java.io.File(path).name
+private fun chunkName(path: String) = File(path).name
 
-        fun sha(text: String): String =
-            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+/** Only safe libraries; no io, os, debug, luajava, coroutine-free package loading. */
+private fun newGlobals(): Globals {
+    val g = Globals()
+    g.load(BaseLib())
+    g.load(PackageLib())
+    g.load(Bit32Lib())
+    g.load(TableLib())
+    g.load(StringLib())
+    g.load(JseMathLib())
+    LoadState.install(g)
+    LuaC.install(g)
+    for (name in listOf("dofile", "loadfile", "require", "package", "collectgarbage")) g.set(name, LuaValue.NIL)
+    return g
+}
 
-        /** Only safe libraries; no io, os, debug, luajava, coroutine-free package loading. */
-        fun newGlobals(): Globals {
-            val g = Globals()
-            g.load(BaseLib())
-            g.load(PackageLib())
-            g.load(Bit32Lib())
-            g.load(TableLib())
-            g.load(StringLib())
-            g.load(JseMathLib())
-            LoadState.install(g)
-            LuaC.install(g)
-            for (name in listOf("dofile", "loadfile", "require", "package", "collectgarbage")) g.set(name, LuaValue.NIL)
-            return g
-        }
+private val LOCATION = Regex("^(?:\\[string \"(.*?)\"]|(.*?)):(\\d+):?\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
 
-        private val LOCATION = Regex("^(?:\\[string \"(.*?)\"]|(.*?)):(\\d+):?\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
+private fun toError(path: String, e: LuaError): ScriptError {
+    val raw = e.message ?: "Lua error"
+    val m = LOCATION.find(raw.lineSequence().first())
+    return if (m != null) {
+        ScriptError(path, m.groupValues[3].toInt(), null, m.groupValues[4].ifBlank { raw })
+    } else ScriptError(path, null, null, raw)
+}
 
-        fun toError(path: String, e: LuaError): ScriptError {
-            val raw = e.message ?: "Lua error"
-            val m = LOCATION.find(raw.lineSequence().first())
-            return if (m != null) {
-                ScriptError(path, m.groupValues[3].toInt(), null, m.groupValues[4].ifBlank { raw })
-            } else ScriptError(path, null, null, raw)
-        }
-
-        inline fun <T> guard(path: String, block: () -> T): T = try {
-            block()
-        } catch (e: LuaError) {
-            val err = toError(path, e)
-            throw ScriptExecutionException(err.message, path, err.line)
-        }
-    }
+private inline fun <T> guard(path: String, block: () -> T): T = try {
+    block()
+} catch (e: LuaError) {
+    val err = toError(path, e)
+    throw ScriptExecutionException(err.message, path, err.line)
 }
 
 /** Builds the Lua-side `ctx` table out of closures and plain tables; no Java object is exposed to Lua. */
@@ -207,8 +206,7 @@ internal object LuaContextWrapper {
         return ctx
     }
 
-    /** `nextInt(until)` / `nextInt(from, until)`, `nextFloat()`, `range(min, max)`, `chance(p)`. */
-    private fun randomTable(r: com.pafoid.skate.engine.scripting.api.ScriptRandomStream, into: LuaTable = LuaTable()): LuaTable = into.apply {
+    private fun randomTable(r: ScriptRandomStream, into: LuaTable = LuaTable()): LuaTable = into.apply {
         fn("nextInt") { a -> LuaValue.valueOf(if (a.narg() >= 2) r.nextInt(a.checkint(1), a.checkint(2)) else r.nextInt(a.checkint(1))) }
         fn("nextFloat") { num(r.nextFloat().toDouble()) }
         fn("range") { a -> num(r.range(a.checkdouble(1).toFloat(), a.checkdouble(2).toFloat()).toDouble()) }
@@ -230,15 +228,15 @@ internal object LuaContextWrapper {
             val name = a.checkjstring(1)
             val comp = e.component(name)
             when (comp) {
-                is com.pafoid.skate.engine.scripting.api.ScriptRigidBody -> rigidBody(comp)
-                is com.pafoid.skate.engine.scripting.api.ScriptVehicle -> vehicle(comp)
+                is ScriptRigidBody -> rigidBody(comp)
+                is ScriptVehicle -> vehicle(comp)
                 else -> LuaValue.NIL
             }
         }
     }
 
-    /** throttle / steering / brake read and write; speed, forward and groundedWheels read only (SCR-12). */
-    private fun vehicle(v: com.pafoid.skate.engine.scripting.api.ScriptVehicle): LuaTable = object : LuaTable() {
+    /** throttle / steering / brake read and write; speed, forward and groundedWheels read only. */
+    private fun vehicle(v: ScriptVehicle): LuaTable = object : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "throttle" -> num(v.throttle.toDouble())
             "steering" -> num(v.steering.toDouble())
@@ -259,7 +257,7 @@ internal object LuaContextWrapper {
         }
     }
 
-    private fun rigidBody(b: com.pafoid.skate.engine.scripting.api.ScriptRigidBody): LuaTable = object : LuaTable() {
+    private fun rigidBody(b: ScriptRigidBody): LuaTable = object : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "mass" -> num(b.mass.toDouble())
             "linearVelocity" -> vectorProxy(b.linearVelocity) { b.linearVelocity = it }

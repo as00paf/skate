@@ -92,16 +92,14 @@ class FlickRestoreSystem : System(priority = ExecutionPriority.EARLY) {
     override fun update(dt: Float) {
         flicks.forEach { go ->
             val flick = go.getComponent<FlickComponent>() ?: return@forEach
-            restore(flick, go.getComponent<Transform>() ?: return@forEach)
+            restoreFlick(flick, go.getComponent<Transform>() ?: return@forEach)
         }
     }
+}
 
-    companion object {
-        fun restore(flick: FlickComponent, transform: Transform) {
-            if (!flick.applied) return
-            flick.applied = false
-            if (transform.translation == flick.flickedTranslation) transform.translation.set(flick.baseTranslation)
-            if (transform.rotation == flick.flickedRotation) transform.rotation.set(flick.baseRotation)
-        }
-    }
+fun restoreFlick(flick: FlickComponent, transform: Transform) {
+    if (!flick.applied) return
+    flick.applied = false
+    if (transform.translation == flick.flickedTranslation) transform.translation.set(flick.baseTranslation)
+    if (transform.rotation == flick.flickedRotation) transform.rotation.set(flick.baseRotation)
 }
