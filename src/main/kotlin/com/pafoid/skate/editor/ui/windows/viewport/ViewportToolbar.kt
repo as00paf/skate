@@ -14,6 +14,7 @@ import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_HEIGHT
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_SPACING
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeController
@@ -75,10 +76,10 @@ class ViewportToolbar(
 
     private fun renderButton(button: ToolbarButton, mode: PlayMode, scene: Scene?) {
         when (button) {
-            ToolbarButton.SELECT -> gizmoButton(GizmoSystem.SELECTION_GIZMO, Icons.MOUSE_POINTER, "tooltip.viewport_toolbar.select_tool", EditorShortcuts.GIZMO_SELECT)
-            ToolbarButton.TRANSLATE -> gizmoButton(GizmoSystem.TRANSLATE_GIZMO, Icons.MOVE, "tooltip.viewport_toolbar.translate_tool", EditorShortcuts.GIZMO_TRANSLATE)
-            ToolbarButton.ROTATE -> gizmoButton(GizmoSystem.ROTATION_GIZMO, Icons.ROTATE, "tooltip.viewport_toolbar.rotate_tool", EditorShortcuts.GIZMO_ROTATE)
-            ToolbarButton.SCALE -> gizmoButton(GizmoSystem.SCALE_GIZMO, Icons.SCALE, "tooltip.viewport_toolbar.scale_tool", EditorShortcuts.GIZMO_SCALE)
+            ToolbarButton.SELECT -> gizmoButton(GizmoTool.SELECTION_GIZMO, Icons.MOUSE_POINTER, "tooltip.viewport_toolbar.select_tool", EditorShortcuts.GIZMO_SELECT)
+            ToolbarButton.TRANSLATE -> gizmoButton(GizmoTool.TRANSLATE_GIZMO, Icons.MOVE, "tooltip.viewport_toolbar.translate_tool", EditorShortcuts.GIZMO_TRANSLATE)
+            ToolbarButton.ROTATE -> gizmoButton(GizmoTool.ROTATION_GIZMO, Icons.ROTATE, "tooltip.viewport_toolbar.rotate_tool", EditorShortcuts.GIZMO_ROTATE)
+            ToolbarButton.SCALE -> gizmoButton(GizmoTool.SCALE_GIZMO, Icons.SCALE, "tooltip.viewport_toolbar.scale_tool", EditorShortcuts.GIZMO_SCALE)
             ToolbarButton.GIZMO_SPACE -> {
                 if (stringManager.tippedWith(ImGui.button(stringManager.getString(spaceLabelKey()) + "##gizmoSpace"), "tooltip.viewport_toolbar.gizmo_space")) {
                     gizmoSystem.toggleSpace()
@@ -93,8 +94,8 @@ class ViewportToolbar(
                 if (on) ImGui.popStyleColor()
             }
             ToolbarButton.MEASURE -> {
-                gizmoButton(GizmoSystem.MEASURE_GIZMO, Icons.RULER, "tooltip.viewport_toolbar.measure_tool", EditorShortcuts.MEASURE)
-                if (gizmoSystem.usingGizmo == GizmoSystem.MEASURE_GIZMO && mode == PlayMode.EDIT) renderMeasurement()
+                gizmoButton(GizmoTool.MEASURE_GIZMO, Icons.RULER, "tooltip.viewport_toolbar.measure_tool", EditorShortcuts.MEASURE)
+                if (gizmoSystem.usingGizmo == GizmoTool.MEASURE_GIZMO && mode == PlayMode.EDIT) renderMeasurement()
             }
             ToolbarButton.PLAY_PAUSE -> renderPlayPause(mode)
             ToolbarButton.STOP -> {

@@ -441,38 +441,36 @@ class RenderGraphWindow(
             MImGui.warningText(strings.getString("lbl.render_graph.picking_off"))
         }
     }
-
-    companion object {
-        const val NAME = "window.render_graph"
-        private const val PICKING_ID = "PickingPass"
-        private const val SHADOW_ID = "ShadowPass"
-        private const val PIN_RADIUS = 7f
-        private const val DETAILS_WIDTH = 280f
-        private const val BASE_FONT = 16f
-
-        /** Icon per pass id, with a fallback for passes added later. */
-        fun passIcon(passId: String): String = when (passId) {
-            "ShadowPass" -> Icons.SUN
-            "PickingPass" -> Icons.MOUSE_POINTER
-            "GeometryPass" -> Icons.CUBE
-            "ParticlePass" -> Icons.MAGIC
-            "PostProcessPass" -> Icons.PALETTE
-            "DebugPass" -> Icons.RULER
-            "UiPass" -> Icons.WINDOW_RESTORE
-            else -> Icons.GEAR
-        }
-
-        private fun color(r: Float, g: Float, b: Float, a: Float): Int = ImGui.colorConvertFloat4ToU32(r, g, b, a)
-
-        private val RESOURCE_COLORS = listOf(
-            floatArrayOf(0.95f, 0.75f, 0.30f), floatArrayOf(0.45f, 0.75f, 0.95f), floatArrayOf(0.70f, 0.55f, 0.95f),
-            floatArrayOf(0.45f, 0.85f, 0.55f), floatArrayOf(0.95f, 0.50f, 0.50f),
-        )
-
-        /** Stable colour per resource id (edges and pins of one resource share it). */
-        fun resourceColorIndex(resource: String): Int = Math.floorMod(resource.hashCode(), RESOURCE_COLORS.size)
-
-        private fun resourceColor(resource: String, alpha: Float): Int =
-            RESOURCE_COLORS[resourceColorIndex(resource)].let { color(it[0], it[1], it[2], alpha) }
-    }
 }
+
+private const val NAME = "window.render_graph"
+private const val PICKING_ID = "PickingPass"
+private const val SHADOW_ID = "ShadowPass"
+private const val PIN_RADIUS = 7f
+private const val DETAILS_WIDTH = 280f
+private const val BASE_FONT = 16f
+
+/** Icon per pass id, with a fallback for passes added later. */
+private fun passIcon(passId: String): String = when (passId) {
+    "ShadowPass" -> Icons.SUN
+    "PickingPass" -> Icons.MOUSE_POINTER
+    "GeometryPass" -> Icons.CUBE
+    "ParticlePass" -> Icons.MAGIC
+    "PostProcessPass" -> Icons.PALETTE
+    "DebugPass" -> Icons.RULER
+    "UiPass" -> Icons.WINDOW_RESTORE
+    else -> Icons.GEAR
+}
+
+private fun color(r: Float, g: Float, b: Float, a: Float): Int = ImGui.colorConvertFloat4ToU32(r, g, b, a)
+
+private val RESOURCE_COLORS = listOf(
+    floatArrayOf(0.95f, 0.75f, 0.30f), floatArrayOf(0.45f, 0.75f, 0.95f), floatArrayOf(0.70f, 0.55f, 0.95f),
+    floatArrayOf(0.45f, 0.85f, 0.55f), floatArrayOf(0.95f, 0.50f, 0.50f),
+)
+
+/** Stable colour per resource id (edges and pins of one resource share it). */
+private fun resourceColorIndex(resource: String): Int = Math.floorMod(resource.hashCode(), RESOURCE_COLORS.size)
+
+private fun resourceColor(resource: String, alpha: Float): Int =
+    RESOURCE_COLORS[resourceColorIndex(resource)].let { color(it[0], it[1], it[2], alpha) }

@@ -5,16 +5,13 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 
 fun SpotLightComponent.imgui(engine: Engine) {
-    // Light color
     val lightColor = floatArrayOf(color.x, color.y, color.z)
     if (MImGui.colorEdit3(engine.stringManager.getString("component.SpotLightComponent.color"), lightColor)) {
-        color.set(lightColor[0], lightColor[1], lightColor[2])//TODO: use event system
+        color.set(lightColor[0], lightColor[1], lightColor[2])
     }
 
-    // Light intensity
     intensity = MImGui.sliderFloat(intensity, engine.stringManager.getString("component.SpotLightComponent.intensity"))
 
-    // Direction
     MImGui.drawVec3Control(engine.stringManager.getString("component.SpotLightComponent.direction"), direction)
 
     constant = MImGui.sliderFloat(constant, engine.stringManager.getString("component.SpotLightComponent.constant"))

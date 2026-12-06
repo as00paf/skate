@@ -6,8 +6,9 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.CollisionLayers
 import imgui.ImGui
+import com.pafoid.skate.engine.physics3d.LayerMask
 
-/** Inspector widget for a [com.pafoid.skate.engine.physics3d.LayerMask] field: a combo listing one checkbox per layer (PHY-36). */
+/** Inspector widget for a [LayerMask] field: a combo listing one checkbox per layer (PHY-36). */
 object LayerMaskField {
 
     fun layerName(strings: StringManager, layer: Int): String = strings.getString("physics.layer.name", layer)

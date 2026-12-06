@@ -4,8 +4,9 @@ import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.events.Event
+import com.pafoid.skate.editor.ui.handlers.MaterialActionHandler
 
-/** Material inspector actions (EDT-17); [com.pafoid.skate.editor.ui.handlers.MaterialActionHandler] runs them as commands. */
+/** Material inspector actions (EDT-17); [MaterialActionHandler] runs them as commands. */
 sealed class MaterialAction(eventName: String) : Event(eventName) {
     /** One finished edit of [material]'s values; the inspector already previewed [after]. */
     class Edit(val material: Material, val before: MaterialState, val after: MaterialState, val targetName: String?) :

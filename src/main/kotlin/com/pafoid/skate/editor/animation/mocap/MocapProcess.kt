@@ -22,18 +22,6 @@ interface MocapProcess {
 /** Starts processes from an argv list. Never through a shell, so paths with spaces or quotes are safe. */
 fun interface ProcessLauncher {
     fun launch(argv: List<String>, workDir: File?): MocapProcess
-
-    companion object {
-        val SYSTEM = ProcessLauncher { argv, dir ->
-            val p = ProcessBuilder(argv).apply { if (dir != null) directory(dir) }.start()
-            object : MocapProcess {
-                override val stdout = p.inputStream.bufferedReader()
-                override val stderr = p.errorStream.bufferedReader()
-                override fun waitFor(timeoutMs: Long): Int? = if (p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) p.exitValue() else null
-                override fun destroy() { p.descendants().forEach { it.destroyForcibly() }; p.destroyForcibly() }
-            }
-        }
-    }
 }
 
 /** Result of one run: [messages] are the JSON objects the script printed (progress lines excluded). */
@@ -50,7 +38,7 @@ class RunResult(val exitCode: Int?, val messages: List<JsonObject>, val stderrTa
  * Runs a mocap tool and follows its protocol: one JSON object per stdout line, `{"progress": 0..1}` for progress,
  * anything else kept as a message (`{"error": "..."}` for failures). Non-JSON lines are ignored. Call from a worker.
  */
-class MocapProcessRunner(private val launcher: ProcessLauncher = ProcessLauncher.SYSTEM, private val timeoutMs: Long = 60 * 60 * 1000L) {
+class MocapProcessRunner(private val launcher: ProcessLauncher = SYSTEM, private val timeoutMs: Long = 60 * 60 * 1000L) {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun run(argv: List<String>, workDir: File? = null, cancel: AtomicBoolean = AtomicBoolean(false), onProgress: (Float) -> Unit = {}): RunResult {
@@ -86,5 +74,15 @@ class MocapProcessRunner(private val launcher: ProcessLauncher = ProcessLauncher
         } finally {
             watchdog.interrupt()
         }
+    }
+}
+
+private val SYSTEM = ProcessLauncher { argv, dir ->
+    val p = ProcessBuilder(argv).apply { if (dir != null) directory(dir) }.start()
+    object : MocapProcess {
+        override val stdout = p.inputStream.bufferedReader()
+        override val stderr = p.errorStream.bufferedReader()
+        override fun waitFor(timeoutMs: Long): Int? = if (p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) p.exitValue() else null
+        override fun destroy() { p.descendants().forEach { it.destroyForcibly() }; p.destroyForcibly() }
     }
 }

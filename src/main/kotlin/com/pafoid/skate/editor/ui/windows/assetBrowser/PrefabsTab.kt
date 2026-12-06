@@ -25,6 +25,7 @@ import imgui.type.ImInt
 import imgui.type.ImString
 import java.awt.Desktop
 import java.io.File
+import com.pafoid.skate.engine.assets.AssetFolder
 
 /**
  * Prefab picker: every [PrefabCatalog] entry as a thumbnail tile, grouped by [PrefabCategory]. Click (or the
@@ -187,5 +188,5 @@ class PrefabsTab(
     }
 
     /** Tiles of the project's prefab files: the same as every other file tab. */
-    private val fileTiles = FileListTab(com.pafoid.skate.engine.assets.AssetFolder.PREFABS, engine.assetsManager, stringManager)
+    private val fileTiles = FileListTab(AssetFolder.PREFABS, engine.assetsManager, stringManager)
 }

@@ -88,6 +88,7 @@ import com.pafoid.skate.engine.physics3d.ModelColliders
 import com.pafoid.skate.engine.render.data.LightType
 import org.joml.Vector3f
 import java.io.File
+import com.pafoid.skate.editor.commands.scene.CreateUiCommand
 
 class ViewportActionHandler(
     private val engine: Engine,
@@ -193,7 +194,7 @@ class ViewportActionHandler(
         }
         eventSystem.subscribe<ViewportAction.CreateUi> { event ->
             val scene = sceneManager.currentScene ?: return@subscribe
-            undoRedoManager.executeCommand(com.pafoid.skate.editor.commands.scene.CreateUiCommand(event.kind, scene, event.parent ?: scene.selectedGameObject))
+            undoRedoManager.executeCommand(CreateUiCommand(event.kind, scene, event.parent ?: scene.selectedGameObject))
         }
         eventSystem.subscribe<CreateEmptyChild> { event ->
             handleCreateEmptyChild(event.parent)

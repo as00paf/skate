@@ -48,7 +48,7 @@ class ColliderGizmoTest {
     private val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
     private val settings = mockk<EditorSettingsManager> { every { editorSettings } returns EditorSettings() }
     private val camera = EditorCamera(mockk(relaxed = true), EditorInputState())
-    private val gizmos = GizmoSystem(engine, settings, undo, camera).apply { usingGizmo = GizmoSystem.TRANSLATE_GIZMO }
+    private val gizmos = GizmoSystem(engine, settings, undo, camera, EditorInputState()).apply { usingGizmo = GizmoTool.TRANSLATE_GIZMO }
 
     private val box = BoxCollider3D(Vector3f(0.5f, 0.5f, 0.5f))
     private val transform = Transform().apply {

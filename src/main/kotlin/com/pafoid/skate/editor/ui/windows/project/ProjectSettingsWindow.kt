@@ -1,0 +1,448 @@
+package com.pafoid.skate.editor.ui.windows.project
+
+import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.editor.commands.project.PhysicsRates
+import com.pafoid.skate.editor.commands.project.TargetFpsChoices
+import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.editor.imgui.GraphicsBackendField
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.settings.GraphicsQuality
+import com.pafoid.skate.editor.settings.ShadowQuality
+import com.pafoid.skate.editor.settings.TextureQuality
+import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.imgui.EditorDialog
+import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.DialogFooter
+import com.pafoid.skate.editor.imgui.FooterButton
+import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.engine.ecs.random.RandomService
+import com.pafoid.skate.editor.systems.EditorSettingsManager
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
+import imgui.ImGui
+import imgui.flag.ImGuiCol
+import imgui.internal.ImGui.beginChild
+import imgui.internal.ImGui.button
+import imgui.internal.ImGui.endChild
+import imgui.internal.ImGui.inputText
+import imgui.internal.ImGui.sameLine
+import imgui.internal.ImGui.combo
+import imgui.type.ImInt
+import imgui.type.ImString
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import com.pafoid.skate.editor.ui.windows.input.DeadZonePanel
+import com.pafoid.skate.editor.ui.windows.settings.SettingsCategory
+import com.pafoid.skate.editor.ui.windows.settings.SettingsCategoryPanes
+
+class ProjectSettingsWindow(
+    engine: Engine,
+    private val settingsManager: EditorSettingsManager,
+    private val projectManager: ProjectManager,
+) : EditorDialog("window.project_settings", engine.stringManager, 760f, 550f) {
+    private val eventSystem = engine.eventSystem
+    private val stringManager: StringManager = engine.stringManager
+    private val gameLocale = engine.gameLocale
+    private val customFps = ImInt(60)
+
+    /** Dead-zone tuning, moved here from Input Testing (EDT-52I). Edits the open project's settings. */
+    private val deadZonePanel = DeadZonePanel(stringManager, eventSystem, engine.inputProvider) {
+        projectManager.currentProject?.gameplaySettings?.inputMappings?.deadZones
+    }
+
+    override val icon: String = Icons.CUBE
+    override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
+
+
+    private val panes = SettingsCategoryPanes(stringManager) { categories }
+
+    private val categories: List<SettingsCategory> by lazy {
+        listOf(
+            SettingsCategory("general", "settings.project.metadata", listOf("general", "metadata", "project", "name", "version", "engine", "path", "description", "recent")) { renderGeneral() },
+            SettingsCategory("game", "settings.project.game", listOf("game", "language", "locale", "english", "french", "fps", "frame", "splash", "cap")) { renderGame() },
+            SettingsCategory("physics", "settings.project.physics", listOf("physics", "rate", "fps", "step", "hz", "simulation", "backend", "bullet", "jolt")) { renderPhysics() },
+            SettingsCategory("graphics", "settings.project.graphics", listOf("graphics", "backend", "vulkan", "opengl", "render", "export")) { renderGraphics() },
+            SettingsCategory("random", "settings.project.random", listOf("random", "seed", "rng", "deterministic", "procedural")) { renderRandom() },
+            SettingsCategory("input", "settings.project.input", listOf("input", "gamepad", "dead", "zone", "deadzone", "stick", "trigger", "threshold")) { renderInput() },
+        )
+    }
+
+    /**
+     * Standard footer (EDT-51 §2.6): [Cancel] [Apply] [OK]. Each change is already an undoable command; OK and Apply
+     * save the project. Without a project there is nothing to save, so only Close.
+     */
+    override fun footerButtons(): List<FooterButton> =
+        if (!projectManager.hasProject()) {
+            listOf(FooterButton("btn.close", FooterButton.Role.CANCEL))
+        } else {
+            listOf(
+                FooterButton("btn.cancel", FooterButton.Role.CANCEL),
+                FooterButton("btn.apply", FooterButton.Role.APPLY, closes = false) { eventSystem.publish(ProjectEvent.SaveRequested) },
+                FooterButton("btn.ok", FooterButton.Role.PRIMARY) { eventSystem.publish(ProjectEvent.SaveRequested) },
+            )
+        }
+
+    override fun content() {
+        if (!projectManager.hasProject()) {
+            // The shared empty state (EDT-51 §2.5), sized to end above the footer.
+            ImGui.beginChild("##no_project", 0f, ImGui.getContentRegionAvailY() - DialogFooter.height())
+            EmptyState.noProject(stringManager, eventSystem)
+            ImGui.endChild()
+            return
+        }
+        panes.render(DialogFooter.height())
+    }
+
+    /**
+     * Project Settings › Input (EDT-51 §3.1): gamepad dead zones and trigger threshold with the live stick view.
+     * Each slider gesture is one undoable command, and the project is saved after it.
+     */
+    private fun renderInput() = deadZonePanel.render()
+
+    /** The scene the project opens with (EDT-57), among the project's scenes; an undoable command. */
+    private fun renderDefaultScene() {
+        val project = projectManager.currentProject ?: return
+        val scenes = project.scenesPath
+        if (scenes.isEmpty()) return
+        val names = scenes.map { File(it).nameWithoutExtension }.toTypedArray()
+        val current = ImInt(ProjectSettingsChoices.sceneIndex(scenes, project.defaultScene).coerceAtLeast(0))
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.default_scene"),
+            helpTooltip = stringManager.getString("settings.project.default_scene.desc"),
+        ) {
+            if (ImGui.combo("##default_scene", current, names, names.size)) {
+                eventSystem.publish(ProjectEvent.SetDefaultSceneRequested(scenes[current.get()]))
+            }
+        }
+    }
+
+    /** The language the game starts in (EDT-57), saved in the project's game.settings.json; an undoable command. */
+    private fun renderGame() {
+        val labels = ProjectSettingsChoices.LANGUAGES.map { stringManager.getString(it.second) }.toTypedArray()
+        val current = ImInt(ProjectSettingsChoices.languageIndex(gameLocale.strings.locale))
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.game.language"),
+            helpTooltip = stringManager.getString("settings.project.game.language.desc"),
+        ) {
+            if (ImGui.combo("##game_language", current, labels, labels.size)) {
+                eventSystem.publish(ProjectEvent.SetGameLanguageRequested(ProjectSettingsChoices.LANGUAGES[current.get()].first))
+            }
+        }
+        val project = projectManager.currentProject ?: return
+        renderTargetFps(project)
+        renderSplash(project)
+    }
+
+    private fun fpsLabel(fps: Int): String =
+        if (fps <= 0) stringManager.getString("lbl.export.target_fps.uncapped") else stringManager.getString("lbl.export.target_fps.value", fps)
+
+    private fun renderTargetFps(project: Project) {
+        val tooltip = stringManager.getString("lbl.export.target_fps.tooltip")
+        MImGui.propertyRow(stringManager.getString("lbl.export.target_fps"), tooltip) {
+            val custom = !TargetFpsChoices.isPreset(project.targetFps)
+            val shown = if (custom) stringManager.getString("lbl.export.target_fps.custom") else fpsLabel(project.targetFps)
+            if (ImGui.beginCombo("##project_target_fps", shown)) {
+                TargetFpsChoices.PRESETS.forEach { fps ->
+                    if (ImGui.selectable(fpsLabel(fps), !custom && fps == project.targetFps)) eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(fps))
+                }
+                if (ImGui.selectable(stringManager.getString("lbl.export.target_fps.custom"), custom) && !custom) {
+                    eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(ExportWizardWindow.CUSTOM_FPS_START))
+                }
+                ImGui.endCombo()
+            }
+            if (custom) {
+                ImGui.sameLine()
+                if (!ImGui.isAnyItemActive()) customFps.set(project.targetFps)
+                ImGui.setNextItemWidth(120f)
+                ImGui.inputInt("##project_custom_fps", customFps)
+                if (ImGui.isItemDeactivatedAfterEdit()) eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(customFps.get()))
+            }
+        }
+    }
+
+    private fun renderSplash(project: Project) {
+        val change = stringManager.label("btn.export.splash_change")
+        val default = stringManager.label("btn.export.splash_default")
+        MImGui.propertyRow(stringManager.getString("lbl.export.splash"), stringManager.getString("lbl.export.splash.tooltip")) {
+            val shown = project.splashPath.ifBlank { stringManager.getString("lbl.export.splash.engine_default") }
+            ImGui.textDisabled(shown)
+            if (stringManager.tipped(ImGui.button(change), "btn.export.splash_change")) {
+                val chooser = javax.swing.JFileChooser()
+                if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
+                    val seconds = project.splashSeconds.takeIf { it > 0f } ?: Project.DEFAULT_SPLASH_SECONDS
+                    eventSystem.publish(ProjectEvent.SetProjectSplashRequested(chooser.selectedFile.absolutePath, seconds))
+                }
+            }
+            ImGui.sameLine()
+            if (stringManager.tipped(ImGui.button(default), "btn.export.splash_default")) {
+                eventSystem.publish(ProjectEvent.SetProjectSplashRequested("", Project.DEFAULT_SPLASH_SECONDS))
+            }
+        }
+    }
+
+    /** Physics steps per second (EDT-57), applied to the engine right away and saved with the project. */
+    private fun renderPhysics() {
+        val project = projectManager.currentProject ?: return
+        val rates = PhysicsRates.CHOICES
+        val labels = rates.map { stringManager.getString("settings.project.physics.rate_value", it) }.toTypedArray()
+        val current = ImInt(ProjectSettingsChoices.rateIndex(project.physicsFPS))
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.gameplay.physics_fps"),
+            helpTooltip = stringManager.getString("settings.project.gameplay.physics_fps.desc"),
+        ) {
+            if (ImGui.combo("##physics_rate", current, labels, labels.size)) {
+                eventSystem.publish(ProjectEvent.SetPhysicsRateRequested(rates[current.get()]))
+            }
+        }
+        MImGui.propertyRow(
+            stringManager.getString("lbl.export.physics_backend"),
+            stringManager.getString("lbl.export.physics_backend.tooltip"),
+        ) {
+            if (ImGui.beginCombo("##project_physics_backend", stringManager.getString(ExportWizardWindow.physicsKey(project.physicsBackend)))) {
+                PhysicsBackend.entries.forEach { backend ->
+                    if (ImGui.selectable(stringManager.getString(ExportWizardWindow.physicsKey(backend)), backend == project.physicsBackend)) {
+                        eventSystem.publish(ProjectEvent.SetProjectPhysicsBackendRequested(backend))
+                    }
+                }
+                ImGui.endCombo()
+            }
+        }
+        if (project.physicsBackend == PhysicsBackend.JOLT) MImGui.warningText(stringManager.getString("lbl.export.warning.physics_jolt_fallback"))
+        renderSolverIterations(project)
+    }
+
+    /** Edited value of the solver iterations slider; follows the project while the slider is not held (PHY-40). */
+    private val solverIterations = IntArray(1)
+    private var editingSolverIterations = false
+
+    /** Solver iterations (PHY-40): one undoable command when the slider is released, applied to the running world. */
+    private fun renderSolverIterations(project: Project) {
+        if (!editingSolverIterations) solverIterations[0] = project.physicsSolverIterations
+        MImGui.propertyRow(
+            stringManager.getString("settings.project.physics.solver_iterations"),
+            stringManager.getString("settings.project.physics.solver_iterations.desc"),
+        ) {
+            ImGui.sliderInt(
+                "##physics_solver_iterations", solverIterations,
+                SolverIterations.MIN, SolverIterations.MAX,
+            )
+            editingSolverIterations = ImGui.isItemActive()
+            if (ImGui.isItemDeactivatedAfterEdit()) {
+                eventSystem.publish(ProjectEvent.SetPhysicsSolverIterationsRequested(solverIterations[0]))
+            }
+        }
+        if (project.physicsBackend == PhysicsBackend.SIMPLE) {
+            MImGui.textDisabled(stringManager.getString("settings.project.physics.solver_iterations.simple"))
+        }
+    }
+
+    /** The backend exported games start with (EDT-43); each change is an undoable command, saved with OK/Apply. */
+    private fun renderGraphics() {
+        val project = projectManager.currentProject ?: return
+        MImGui.textDisabled(stringManager.getString("settings.project.graphics.description"))
+        ImGui.spacing()
+        GraphicsBackendField.render(stringManager, project.graphicsBackend)?.let {
+            eventSystem.publish(ProjectEvent.SetGraphicsBackendRequested(it))
+        }
+
+        ImGui.spacing()
+        ImGui.separator()
+        ImGui.spacing()
+
+        // Overall quality preset
+        val presetLabels = GraphicsQuality.entries.map {
+            stringManager.getString("settings.graphics.quality.${it.name.lowercase()}")
+        }.toTypedArray()
+        val presetIdx = GraphicsQuality.entries.indexOf(project.graphicsQuality).coerceAtLeast(0)
+        val presetSel = ImInt(presetIdx)
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.graphics.quality_preset"),
+            helpTooltip = stringManager.getString("settings.project.graphics.quality_preset.desc"),
+            onReset = { eventSystem.publish(ProjectEvent.SetGraphicsQualityRequested(GraphicsQuality.HIGH)) }
+        ) {
+            if (combo("##quality_preset", presetSel, presetLabels, presetLabels.size)) {
+                eventSystem.publish(ProjectEvent.SetGraphicsQualityRequested(GraphicsQuality.entries[presetSel.get()]))
+            }
+        }
+
+        // MSAA samples
+        val msaaOptions = intArrayOf(1, 2, 4, 8)
+        val msaaLabels = msaaOptions.map { if (it == 1) stringManager.getString("settings.graphics.msaa.off") else "$it×" }.toTypedArray()
+        val msaaIdx = msaaOptions.indexOf(project.msaaSamples).coerceAtLeast(0)
+        val msaaSel = ImInt(msaaIdx)
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.graphics.msaa_samples"),
+            helpTooltip = stringManager.getString("settings.project.graphics.msaa_samples.desc"),
+            onReset = { eventSystem.publish(ProjectEvent.SetMsaaSamplesRequested(4)) }
+        ) {
+            if (combo("##msaa_samples", msaaSel, msaaLabels, msaaLabels.size)) {
+                eventSystem.publish(ProjectEvent.SetMsaaSamplesRequested(msaaOptions[msaaSel.get()]))
+            }
+        }
+
+        // Texture quality
+        val texLabels = TextureQuality.entries.map {
+            stringManager.getString("settings.graphics.texture_quality.${it.name.lowercase()}")
+        }.toTypedArray()
+        val texIdx = TextureQuality.entries.indexOf(project.textureQuality).coerceAtLeast(0)
+        val texSel = ImInt(texIdx)
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.graphics.texture_quality"),
+            helpTooltip = stringManager.getString("settings.project.graphics.texture_quality.desc"),
+            onReset = { eventSystem.publish(ProjectEvent.SetTextureQualityRequested(TextureQuality.HIGH)) }
+        ) {
+            if (combo("##texture_quality", texSel, texLabels, texLabels.size)) {
+                eventSystem.publish(ProjectEvent.SetTextureQualityRequested(TextureQuality.entries[texSel.get()]))
+            }
+        }
+
+        // Shadow quality
+        val shadowLabels = ShadowQuality.entries.map { stringManager.getString("settings.graphics.shadow_quality.${it.name.lowercase()}") }.toTypedArray()
+        val shadowSel = ImInt(project.shadowQuality.ordinal)
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.graphics.shadow_quality"),
+            helpTooltip = stringManager.getString("settings.project.graphics.shadow_quality.desc"),
+            onReset = { eventSystem.publish(ProjectEvent.SetShadowQualityRequested(ShadowQuality.MEDIUM)) }
+        ) {
+            if (combo("##shadow_quality", shadowSel, shadowLabels, shadowLabels.size)) {
+                eventSystem.publish(ProjectEvent.SetShadowQualityRequested(ShadowQuality.entries[shadowSel.get()]))
+            }
+        }
+
+        ImGui.spacing()
+        ImGui.separator()
+        ImGui.spacing()
+
+                // Fullscreen
+        val fullscreenLabels = arrayOf("Off", "On")
+        val fullscreenIdx = if (project.fullscreen) 1 else 0
+        val fullscreenSel = ImInt(fullscreenIdx)
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.display.fullscreen"),
+            helpTooltip = stringManager.getString("settings.project.display.fullscreen.desc")
+        ) {
+            if (combo("##fullscreen", fullscreenSel, fullscreenLabels, fullscreenLabels.size)) {
+                eventSystem.publish(ProjectEvent.SetFullscreenRequested(fullscreenSel.get() == 1))
+            }
+        }
+
+        ImGui.spacing()
+
+        // VSync
+        val vsyncLabels = arrayOf("Off", "On")
+        val vsyncIdx = if (project.vsync) 1 else 0
+        val vsyncSel = ImInt(vsyncIdx)
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.display.vsync"),
+            helpTooltip = stringManager.getString("settings.project.display.vsync.desc")
+        ) {
+            if (combo("##vsync", vsyncSel, vsyncLabels, vsyncLabels.size)) {
+                eventSystem.publish(ProjectEvent.SetVsyncRequested(vsyncSel.get() == 1))
+            }
+        }
+    }
+
+    private val seedBuffer = ImString("", 32)
+
+    /** The project's random seed (ECS-14): typed (decimal or 0x hex) or randomized; each change is undoable. */
+    private fun renderRandom() {
+        val project = projectManager.currentProject ?: return
+        // Wrap at the content edge: plain text lines would otherwise run past a narrow dialog (EDT-77).
+        ImGui.pushTextWrapPos(0f)
+        MImGui.textDisabled(stringManager.getString("settings.project.random.description"))
+        ImGui.popTextWrapPos()
+        ImGui.spacing()
+        val shown = project.randomSeed.toString()
+        if (!ImGui.isAnyItemActive() && seedBuffer.get() != shown) seedBuffer.set(shown)
+        // Same label/control row as the other settings; the field fills what Randomize leaves (EDT-77).
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.random.seed"),
+            helpTooltip = stringManager.getString("settings.project.random.seed.tooltip"),
+        ) {
+            val randomize = stringManager.getString("settings.project.random.randomize")
+            val style = ImGui.getStyle()
+            val layout = SeedRowLayout.compute(
+                available = ImGui.getContentRegionAvailX(),
+                buttonWidth = ImGui.calcTextSize(randomize).x + style.framePaddingX * 2,
+                spacing = style.itemSpacingX,
+            )
+            ImGui.setNextItemWidth(layout.fieldWidth)
+            ImGui.inputText("##seed", seedBuffer)
+            Tooltips.show(stringManager, "settings.project.random.seed.tooltip")
+            if (ImGui.isItemDeactivatedAfterEdit()) {
+                val parsed = RandomService.parse(seedBuffer.get())
+                if (parsed != null) eventSystem.publish(ProjectEvent.SetRandomSeedRequested(parsed)) else seedBuffer.set(shown)
+            }
+            if (layout.buttonOnSameLine) sameLine()
+            if (stringManager.tipped(button(randomize), "settings.project.random.randomize")) {
+                eventSystem.publish(ProjectEvent.SetRandomSeedRequested(RandomService.newSeed()))
+            }
+        }
+        RandomService.parse(System.getProperty(RandomService.SYSTEM_PROPERTY))?.let {
+            ImGui.pushTextWrapPos(0f)
+            MImGui.warningText(stringManager.getString("settings.project.random.overridden", it.toString()))
+            ImGui.popTextWrapPos()
+        }
+    }
+
+    private fun renderGeneral() {
+        val project = projectManager.currentProject ?: return
+        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.name"), project.name)
+        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.version"), project.version)
+        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.path"), truncatePath(project.projectPath))
+        val desc = project.description.ifBlank { stringManager.getString("settings.project.description.none") }
+        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.description"), desc)
+        renderDefaultScene()
+
+        ImGui.spacing()
+        ImGui.text(stringManager.getString("settings.project.recent_projects"))
+        ImGui.separator()
+        val recent = settingsManager.recentProjects
+        if (recent.isEmpty()) {
+            MImGui.textDisabled(stringManager.getString("settings.project.recent_projects.none"))
+            return
+        }
+        if (ImGui.beginTable("##recent_projects_table", 3)) {
+            ImGui.tableSetupColumn(stringManager.getString("settings.project.recent_projects.table.name"))
+            ImGui.tableSetupColumn(stringManager.getString("settings.project.recent_projects.table.path"))
+            ImGui.tableSetupColumn(stringManager.getString("settings.project.recent_projects.table.last_opened"))
+            ImGui.tableHeadersRow()
+            for (p in recent) {
+                ImGui.tableNextRow()
+                ImGui.tableSetColumnIndex(0)
+                ImGui.text(p.name)
+                ImGui.tableSetColumnIndex(1)
+                ImGui.text(truncatePath(p.projectPath))
+                ImGui.tableSetColumnIndex(2)
+                if (File(p.projectPath).exists()) {
+                    ImGui.text(getLastOpenedString(p.lastOpenedDate))
+                } else {
+                    ImGui.pushStyleColor(ImGuiCol.Text, 0.83f, 0.13f, 0.17f, 1f)
+                    ImGui.text(stringManager.getString("settings.project.recent_projects.table.not_found"))
+                    ImGui.popStyleColor()
+                }
+            }
+            ImGui.endTable()
+        }
+    }
+
+    fun getLastOpenedString(lastOpened: Long): String {
+        val instant = Instant.ofEpochMilli(lastOpened)
+        val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(Locale.getDefault())
+            .withZone(ZoneId.systemDefault())
+        return formatter.format(instant)
+    }
+
+    private fun truncatePath(path: String) = if (path.length > 40) "\u2026${path.takeLast(37)}" else path
+
+}

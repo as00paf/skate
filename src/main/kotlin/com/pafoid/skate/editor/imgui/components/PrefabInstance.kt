@@ -24,7 +24,7 @@ fun PrefabInstance.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("overrides"))
     val owner = gameObject ?: return
     val strings = engine.stringManager
-    val state = PrefabOverridesView.shared.state(engine.serializer, owner, this)
+    val state = overridesView.state(engine.serializer, owner, this)
 
     MImGui.labeledSeparator(strings.getString("component.PrefabInstance.overrides"))
     Tooltips.showIfPresent(strings, "component.PrefabInstance.overrides.tooltip")
@@ -90,11 +90,9 @@ class PrefabOverridesView(
     }
 
     private fun shorten(text: String) = if (text.length <= MAX_VALUE) text else text.take(MAX_VALUE - 1) + "…"
-
-    companion object {
-        private const val MAX_VALUE = 48
-
-        /** The view the editor's inspector uses. */
-        val shared = PrefabOverridesView()
-    }
 }
+
+private const val MAX_VALUE = 48
+
+/** The view the editor's inspector uses. */
+private val overridesView = PrefabOverridesView()

@@ -14,32 +14,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Downloads [url] into [target], reporting 0..1 progress; throws on failure or when [cancel] is set. */
 fun interface ModelFetcher {
     fun fetch(url: String, target: File, cancel: AtomicBoolean, onProgress: (Float) -> Unit)
-
-    companion object {
-        val HTTP = ModelFetcher { url, target, cancel, onProgress ->
-            val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(20)).build()
-            val response = client.send(HttpRequest.newBuilder(URI(url)).timeout(Duration.ofMinutes(10)).GET().build(), HttpResponse.BodyHandlers.ofInputStream())
-            if (response.statusCode() != 200) {
-                response.body().close()
-                throw IOException("HTTP ${response.statusCode()}")
-            }
-            val total = response.headers().firstValueAsLong("Content-Length").orElse(-1L)
-            response.body().use { input ->
-                target.outputStream().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    var done = 0L
-                    while (true) {
-                        if (cancel.get()) throw IOException("cancelled")
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        output.write(buffer, 0, n)
-                        done += n
-                        if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
-                    }
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -52,7 +26,7 @@ fun interface ModelFetcher {
  */
 class PoseModelStore(
     private val dir: () -> File,
-    private val fetcher: ModelFetcher = ModelFetcher.HTTP,
+    private val fetcher: ModelFetcher = HTTP,
     private val url: String = DEFAULT_URL,
     private val minBytes: Long = MIN_BYTES,
 ) {
@@ -97,5 +71,29 @@ class PoseModelStore(
         const val DEFAULT_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task"
         /** The real model is about 30 MB; anything under 1 MB is an error page or a cut download. */
         const val MIN_BYTES = 1_000_000L
+    }
+}
+
+private val HTTP = ModelFetcher { url, target, cancel, onProgress ->
+    val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(20)).build()
+    val response = client.send(HttpRequest.newBuilder(URI(url)).timeout(Duration.ofMinutes(10)).GET().build(), HttpResponse.BodyHandlers.ofInputStream())
+    if (response.statusCode() != 200) {
+        response.body().close()
+        throw IOException("HTTP ${response.statusCode()}")
+    }
+    val total = response.headers().firstValueAsLong("Content-Length").orElse(-1L)
+    response.body().use { input ->
+        target.outputStream().use { output ->
+            val buffer = ByteArray(64 * 1024)
+            var done = 0L
+            while (true) {
+                if (cancel.get()) throw IOException("cancelled")
+                val n = input.read(buffer)
+                if (n < 0) break
+                output.write(buffer, 0, n)
+                done += n
+                if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+            }
+        }
     }
 }

@@ -16,9 +16,6 @@ class SearchHistory(
     private val historyFile: File = EditorPaths.file(EditorPaths.SEARCH_HISTORY_FILE),
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
 ) {
-    companion object {
-        private const val DEFAULT_MAX_ENTRIES = 20
-    }
 
     private val mutex = Mutex()
     private val entries = mutableListOf<SearchHistoryEntry>()
@@ -94,3 +91,4 @@ class SearchHistory(
     }
 }
 
+private const val DEFAULT_MAX_ENTRIES = 20

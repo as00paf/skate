@@ -40,15 +40,13 @@ object CredentialStores {
 
 /** Git credentials per host, under the OS-store entry `skate:git:<host>` (EDT-60 §5). */
 class GitCredentials(val store: CredentialStore) {
-    fun forUrl(url: String): GitCredential? = RemoteUrls.host(url)?.let { store.get(key(it)) }
+    fun forUrl(url: String): GitCredential? = RemoteUrls.host(url)?.let { store.get(credentialKey(it)) }
 
-    fun has(host: String): Boolean = store.get(key(host)) != null
+    fun has(host: String): Boolean = store.get(credentialKey(host)) != null
 
-    fun save(host: String, credential: GitCredential) = store.put(key(host), credential)
+    fun save(host: String, credential: GitCredential) = store.put(credentialKey(host), credential)
 
-    fun signOut(host: String) = store.delete(key(host))
-
-    companion object {
-        fun key(host: String): String = "skate:git:${host.lowercase()}"
-    }
+    fun signOut(host: String) = store.delete(credentialKey(host))
 }
+
+private fun credentialKey(host: String): String = "skate:git:${host.lowercase()}"

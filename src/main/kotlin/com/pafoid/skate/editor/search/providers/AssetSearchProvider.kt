@@ -5,13 +5,14 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.search.BaseSearchProvider
 import com.pafoid.skate.editor.search.data.SearchCategory
 import com.pafoid.skate.editor.search.data.SearchResult
-import com.pafoid.skate.editor.systems.FileSystemScanner
+import com.pafoid.skate.editor.systems.PROJECT_SCAN_SKIP_NAMES
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.game.prefabs.PrefabCatalog
 import com.pafoid.skate.game.prefabs.PrefabEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.pafoid.skate.editor.systems.FileTypeResolver
 
 /**
  * Finds asset files of the open project by file name (EDT-61): models, textures, animations, sounds, prefabs and
@@ -55,7 +56,7 @@ class AssetSearchProvider(
         if (!root.isDirectory) return emptyList()
         val results = ArrayList<SearchResult>()
         root.walkTopDown()
-            .onEnter { it == root || it.name !in FileSystemScanner.SKIP_NAMES }
+            .onEnter { it == root || it.name !in PROJECT_SCAN_SKIP_NAMES }
             .filter { it.isFile }
             .forEach { file ->
                 val kind = kindOf(file) ?: return@forEach
@@ -84,7 +85,7 @@ class AssetSearchProvider(
         val ext = file.extension.lowercase()
         // FBX files can be models or animations depending on content; use the resolver for content-aware classification.
         if (ext == "fbx") {
-            val resolved = com.pafoid.skate.editor.systems.FileTypeResolver.resolve(file)
+            val resolved = FileTypeResolver.resolve(file)
             return when (resolved) {
                 FileType.MODEL_3D -> Kind.MODEL
                 FileType.ANIMATION -> Kind.ANIMATION

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.GameObject
 
 /** NET-09: network component inspector fields (runtime readouts, model and object pickers, ranges, translations). */
 class NetworkInspectorFieldsTest {
@@ -79,7 +80,7 @@ class NetworkInspectorFieldsTest {
     fun ModelRef_FlagsOnlyUnregisteredIds() {
         val model = object : PredictionModel {
             override val step = PredictionStep { _, _, _ -> }
-            override fun demoInput(view: com.pafoid.skate.engine.ecs.GameObject, tick: Int) = byteArrayOf()
+            override fun demoInput(view: GameObject, tick: Int) = byteArrayOf()
         }
         PredictionModels.register("net09-b", model)
         PredictionModels.register("net09-a", model)

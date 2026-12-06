@@ -44,9 +44,7 @@ class CurveViewport(var center: Float = 0f, var pxPerUnit: Float = 50f) {
         val last = floor((center + half) / step).toInt()
         return (first..last).map { it * step }.map { if (abs(it) < step * 1e-3f) 0f else it }
     }
-
-    companion object {
-        const val MIN_ZOOM = 1e-3f
-        const val MAX_ZOOM = 1e5f
-    }
 }
+
+private const val MIN_ZOOM = 1e-3f
+private const val MAX_ZOOM = 1e5f

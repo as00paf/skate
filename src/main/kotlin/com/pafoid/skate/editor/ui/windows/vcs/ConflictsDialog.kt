@@ -17,11 +17,12 @@ import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
+import com.pafoid.skate.editor.vcs.ConflictPrompt
 
 /**
  * EDT-79 §4.3: resolve conflicted files as a whole (EDT-60's human decision): tick files, then Keep mine or Take
  * theirs. The focused file shows our version against theirs. It opens by itself when a refresh first sees conflicts
- * ([com.pafoid.skate.editor.vcs.ConflictPrompt], driven by the branch button), is not modal (Q4), and once the last
+ * ([ConflictPrompt], driven by the branch button), is not modal (Q4), and once the last
  * conflict is gone offers to open the Commit dialog for the merge commit.
  */
 class ConflictsDialog(

@@ -108,7 +108,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
 
 /** True when [type]'s whole inspector is [reflectedImgui] (EDT-107 guard: it must draw every saved field). */
 fun usesReflectedInspector(type: Class<*>): Boolean =
-    CUSTOM_INSPECTORS.none { it.isAssignableFrom(type) } && !type.name.startsWith("com.pafoid.skate.engine.ui.")
+    CUSTOM_INSPECTORS.none { it.isAssignableFrom(type) } && !type.name.startsWith(UI_COMPONENT_PACKAGE)
 
 /** Inspector built from the component's declared fields (numbers, booleans, strings, vectors, enums); [skip] hides fields by name. */
 fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {

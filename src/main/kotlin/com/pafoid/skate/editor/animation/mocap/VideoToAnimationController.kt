@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 
 /** Which rig the clip is made for. */
 enum class TargetRig { SKATER, SELECTED }
@@ -192,7 +193,7 @@ class VideoToAnimationController(
 
     private fun save(made: MocapClip, dir: File, base: String) {
         try {
-            val file = com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand.freeFile(dir, base)
+            val file = CreateAnimationClipCommand.freeFile(dir, base)
             saveClip(made.clip.copy(name = file.nameWithoutExtension), file)
             coverage = made.coverage
             result = file
