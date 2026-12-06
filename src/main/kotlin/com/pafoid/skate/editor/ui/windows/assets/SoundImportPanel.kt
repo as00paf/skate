@@ -11,6 +11,8 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.assets.AssetMeta
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.isSoundFile
+import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -61,7 +63,7 @@ class SoundImportPanel(
     private var cachedFor: Pair<File, Long>? = null
     private var cachedSettings = SoundImportSettings()
 
-    override fun handles(file: File): Boolean = SoundImportSettings.isSound(file)
+    override fun handles(file: File): Boolean = isSoundFile(file)
 
     override fun render(file: File) {
         draft.show(file, stored(file))
@@ -118,7 +120,7 @@ class SoundImportPanel(
         val key = file to AssetMeta.sidecarOf(file).lastModified()
         if (key != cachedFor) {
             cachedFor = key
-            cachedSettings = SoundImportSettings.read(file)
+            cachedSettings = readSoundImportSettings(file)
         }
         return cachedSettings
     }

@@ -24,18 +24,18 @@ class SoundImportSettingsTest {
     @Test
     fun `settings survive a round trip through the sidecar keys`() {
         val settings = SoundImportSettings(StreamMode.ALWAYS, BusId.MUSIC, loopStart = 1.5f, loopEnd = 12.25f)
-        assertEquals(settings, SoundImportSettings.from(settings.toSettings()))
+        assertEquals(settings, soundImportSettingsOf(settings.toSettings()))
     }
 
     @Test
     fun `missing or unreadable keys fall back to the defaults`() {
-        assertEquals(SoundImportSettings(), SoundImportSettings.from(emptyMap()))
+        assertEquals(SoundImportSettings(), soundImportSettingsOf(emptyMap()))
         val broken = mapOf(
-            SoundImportSettings.STREAM_MODE to "sometimes",
-            SoundImportSettings.DEFAULT_BUS to "",
-            SoundImportSettings.LOOP_START to "abc",
+            SOUND_STREAM_MODE_KEY to "sometimes",
+            SOUND_DEFAULT_BUS_KEY to "",
+            SOUND_LOOP_START_KEY to "abc",
         )
-        assertEquals(SoundImportSettings(), SoundImportSettings.from(broken))
+        assertEquals(SoundImportSettings(), soundImportSettingsOf(broken))
     }
 
     @Test
@@ -69,24 +69,24 @@ class SoundImportSettingsTest {
         val written = SoundImportSettings(defaultBus = BusId.UI).applyTo(meta)
         assertEquals(meta.guid, written.guid)
         assertEquals("x", written.settings["other"])
-        assertEquals("UI", written.settings[SoundImportSettings.DEFAULT_BUS])
+        assertEquals("UI", written.settings[SOUND_DEFAULT_BUS_KEY])
     }
 
     @Test
     fun `read returns the sidecar settings, and the defaults without one`() {
         val sound = File(dir, "music.ogg").apply { writeBytes(ByteArray(1)) }
-        assertEquals(SoundImportSettings(), SoundImportSettings.read(sound))
+        assertEquals(SoundImportSettings(), readSoundImportSettings(sound))
         val settings = SoundImportSettings(StreamMode.NEVER, BusId.SFX, 0.5f, 0f)
         AssetMeta.write(sound, settings.applyTo(AssetMeta(guid = AssetId.generate())))
-        assertEquals(settings, SoundImportSettings.read(sound))
+        assertEquals(settings, readSoundImportSettings(sound))
     }
 
     @Test
     fun `isSound matches the playable extensions`() {
-        assertTrue(SoundImportSettings.isSound(File("a/B.WAV")))
-        assertTrue(SoundImportSettings.isSound(File("b.ogg")))
-        assertTrue(SoundImportSettings.isSound(File("c.mp3")))
-        assertFalse(SoundImportSettings.isSound(File("c.mp3.meta")))
+        assertTrue(isSoundFile(File("a/B.WAV")))
+        assertTrue(isSoundFile(File("b.ogg")))
+        assertTrue(isSoundFile(File("c.mp3")))
+        assertFalse(isSoundFile(File("c.mp3.meta")))
     }
 
     @Test
