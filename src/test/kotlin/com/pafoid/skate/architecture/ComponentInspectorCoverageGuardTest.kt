@@ -1,5 +1,6 @@
 package com.pafoid.skate.architecture
 
+import com.pafoid.skate.editor.imgui.components.FieldKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.game.player.SkateGameplay
@@ -95,7 +96,18 @@ class ComponentInspectorCoverageGuardTest {
         Long::class.javaPrimitiveType, Double::class.javaPrimitiveType -> !isFinal(f) // StructuredFields number input (ECS-29)
         String::class.java -> !isFinal(f)
         Vector2f::class.java, Vector3f::class.java, Vector4f::class.java -> true
-        else -> f.type.isEnum && !isFinal(f)
+        else -> f.type.isEnum && !isFinal(f) || structuredDraws(f)
+    }
+
+    /**
+     * QA-27: the StructuredFields branch of `reflectedImgui`, classified by the inspector's own `FieldKind`. A
+     * `List<String>` gets the List<String> editor (EDT-116) and a nested `@Serializable` object its saved fields; both
+     * edit in place, so a `val` counts too.
+     */
+    private fun structuredDraws(f: Field): Boolean = when (val kind = FieldKind.of(f.genericType)) {
+        is FieldKind.ListOf -> kind.element == String::class.java
+        is FieldKind.Nested -> true
+        else -> false
     }
 
     /** What the runtime-UI inspector (`Component.uiImgui`) draws. */
