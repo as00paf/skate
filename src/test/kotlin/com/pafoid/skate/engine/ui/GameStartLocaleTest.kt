@@ -50,7 +50,7 @@ class GameStartLocaleTest {
 
     @Test
     fun languageChange_IsMarkedChosen_AndSaved() {
-        val store = GameSettingsStore(GameSettings.fileIn(dir), LoggerService())
+        val store = GameSettingsStore(gameSettingsFileIn(dir), LoggerService())
         val locale = GameLocale(StringManager(LoggerService())).also { it.attach(store) }
         assertFalse(store.settings.localeChosen)
 

@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.render.texture.TextureQualityLevel
 import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import java.nio.ByteBuffer
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 private val engine = Engine()
 
@@ -51,7 +52,7 @@ fun main(args: Array<String>) {
 
     val projectManager = ProjectManager(engine)
     // game.settings.json next to the pack: the player's backend choice (AST-12) and locale (GUI-10).
-    val settings = GameSettingsStore(GameSettings.fileIn(pack.file.parentFile), engine.logger)
+    val settings = GameSettingsStore(gameSettingsFileIn(pack.file.parentFile), engine.logger)
 
     // The player's language, else the editor's game language the export saved (GUI-15, GUI-20).
     GameStartup.applyLanguage(project, settings)

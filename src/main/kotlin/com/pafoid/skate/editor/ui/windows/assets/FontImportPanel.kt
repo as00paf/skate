@@ -24,6 +24,11 @@ import java.awt.Font
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
+import com.pafoid.skate.engine.ui.FONT_ATLAS_WIDTHS
+import com.pafoid.skate.engine.ui.FONT_BASE_PX_RANGE
+import com.pafoid.skate.engine.ui.FONT_SPREAD_RANGE
+import com.pafoid.skate.engine.ui.isFontFile
+import com.pafoid.skate.engine.ui.readFontImportSettings
 
 /**
  * Edits of one font's import settings until Apply or Revert (GUI-22). Reloads the stored value when another file is
@@ -91,7 +96,7 @@ class FontImportPanel(
     /** Uploads the preview pixels; replaced in tests, which have no GL context. */
     internal var upload: (ThumbnailPixels) -> TextureThumbnail = ThumbnailScaler::upload
 
-    override fun handles(file: File): Boolean = FontImportSettings.isFont(file)
+    override fun handles(file: File): Boolean = isFontFile(file)
 
     override fun render(file: File) {
         draft.show(file, stored(file))
@@ -105,13 +110,13 @@ class FontImportPanel(
         ImGui.spacing()
 
         var v = draft.value
-        v = intRow("lbl.font_import.base_px", v.basePx, FontImportSettings.BASE_PX_RANGE) { v.copy(basePx = it) } ?: v
-        v = intRow("lbl.font_import.spread", v.spread, FontImportSettings.SPREAD_RANGE) { v.copy(spread = it) } ?: v
+        v = intRow("lbl.font_import.base_px", v.basePx, FONT_BASE_PX_RANGE) { v.copy(basePx = it) } ?: v
+        v = intRow("lbl.font_import.spread", v.spread, FONT_SPREAD_RANGE) { v.copy(spread = it) } ?: v
 
-        val widths = FontImportSettings.ATLAS_WIDTHS.map { it.toString() }.toTypedArray()
-        val width = ImInt(FontImportSettings.ATLAS_WIDTHS.indexOf(v.sanitized().atlasWidth).coerceAtLeast(0))
+        val widths = FONT_ATLAS_WIDTHS.map { it.toString() }.toTypedArray()
+        val width = ImInt(FONT_ATLAS_WIDTHS.indexOf(v.sanitized().atlasWidth).coerceAtLeast(0))
         MImGui.propertyRow(s("lbl.font_import.atlas_width"), s("lbl.font_import.atlas_width.desc")) {
-            if (ImGui.combo("##font_atlas_width", width, widths, widths.size)) v = v.copy(atlasWidth = FontImportSettings.ATLAS_WIDTHS[width.get()])
+            if (ImGui.combo("##font_atlas_width", width, widths, widths.size)) v = v.copy(atlasWidth = FONT_ATLAS_WIDTHS[width.get()])
         }
 
         val charsets = EnumLabels.all(strings, FontCharset.entries)
@@ -161,7 +166,7 @@ class FontImportPanel(
         val key = file to AssetMeta.sidecarOf(file).lastModified()
         if (key != cachedFor) {
             cachedFor = key
-            cachedSettings = FontImportSettings.read(file)
+            cachedSettings = readFontImportSettings(file)
         }
         return cachedSettings
     }

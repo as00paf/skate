@@ -12,7 +12,7 @@ import java.io.File
 class PauseMenuOptionsTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("options").toFile()
-    private val store = GameSettingsStore(GameSettings.fileIn(dir), LoggerService())
+    private val store = GameSettingsStore(gameSettingsFileIn(dir), LoggerService())
     private val applied = mutableListOf<String>()
     private val mode = GameOption("demo.mode", listOf("a", "b", "c"), "a", { "mode.$it" }, { applied += it })
 

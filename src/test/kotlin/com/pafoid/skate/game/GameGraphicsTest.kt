@@ -2,7 +2,6 @@ package com.pafoid.skate.game
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
-import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -12,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /** GPL-19: backend selection and the OpenGL fallback, with fake windows (no GPU). */
 class GameGraphicsTest {
@@ -23,7 +23,7 @@ class GameGraphicsTest {
     private val opened = mutableListOf<GraphicsBackend>()
 
     private fun store(json: String? = null): GameSettingsStore {
-        val file = GameSettings.fileIn(dir)
+        val file = gameSettingsFileIn(dir)
         json?.let(file::writeText)
         return GameSettingsStore(file, logger)
     }
@@ -83,7 +83,7 @@ class GameGraphicsTest {
         assertTrue(line.message.contains("glfwVulkanSupported") && line.message.contains("falling back to OPENGL"), line.message)
 
         // The note is saved; the player's choice and locale are kept (Vulkan is tried again next launch).
-        val saved = GameSettingsStore(GameSettings.fileIn(dir), logger).settings
+        val saved = GameSettingsStore(gameSettingsFileIn(dir), logger).settings
         assertTrue(saved.graphicsNote!!.contains("ran on OPENGL"), saved.graphicsNote)
         assertEquals(GraphicsBackend.VULKAN, saved.graphicsBackend)
         assertEquals("fr", saved.locale)

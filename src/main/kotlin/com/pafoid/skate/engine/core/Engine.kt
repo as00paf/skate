@@ -86,6 +86,7 @@ import org.lwjgl.glfw.GLFW
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
+import com.pafoid.skate.engine.ui.readFontImportSettings
 
 class Engine {
     private val nativeLibraryLoader = NativeLibraryLoader()
@@ -324,7 +325,7 @@ class Engine {
     private fun loadFont(path: String): UiFont? {
         val file = java.io.File(assetsManager.paths.localPath(path)).takeIf { it.isFile }
         if (file == null) { logger.log("UI font not found: $path", LoggerService.LogLevel.WARN); return null }
-        return runCatching { SdfFont.create(file, com.pafoid.skate.engine.ui.FontImportSettings.read(file)) }
+        return runCatching { SdfFont.create(file, readFontImportSettings(file)) }
             .onFailure { logger.log("UI font $path failed to load: ${it.message}", LoggerService.LogLevel.WARN) }.getOrNull()
     }
 
