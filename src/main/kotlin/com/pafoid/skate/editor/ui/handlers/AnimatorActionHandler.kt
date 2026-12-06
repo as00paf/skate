@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.commands.objects.SetAnimatorControllerCommand
+import com.pafoid.skate.editor.commands.objects.SetAnimatorLodCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorMaskCommand
 import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -21,6 +22,10 @@ class AnimatorActionHandler(eventSystem: EventSystem, undoRedoManager: UndoRedoM
         }
         eventSystem.subscribe<AnimatorAction.SetMask> { event ->
             val command = SetAnimatorMaskCommand(event.animator, event.mask)
+            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+        }
+        eventSystem.subscribe<AnimatorAction.SetLod> { event ->
+            val command = SetAnimatorLodCommand(event.animator, event.lod)
             if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
     }

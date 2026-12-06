@@ -583,6 +583,13 @@ class FeatureShowcaseSmokeTest {
         assertEquals(listOf("walking", "running"), tree.children.map { it.motion.clipNames().single() })
     }
 
+    /** The LOD demo character keeps its short-range LOD settings through the saved scene. */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_LodCharacterLoadsItsSettings() {
+        assertEquals(FeatureShowcase.LOD_DEMO, obj(FeatureShowcase.LOD_CHARACTER).getComponent<Animator>()!!.lod)
+    }
+
     /** The mannequin shows its hat and glasses in Play; inventories and health load from disk. */
     @Test
     @Order(14)
