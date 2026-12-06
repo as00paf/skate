@@ -3,7 +3,7 @@ package com.pafoid.skate.game.prefabs
 import com.pafoid.skate.engine.ecs.components.groundStateOf
 import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.WaterResponse
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`

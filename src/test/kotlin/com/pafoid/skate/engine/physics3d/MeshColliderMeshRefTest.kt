@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer

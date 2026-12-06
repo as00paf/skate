@@ -21,16 +21,20 @@ import com.pafoid.skate.editor.assetstore.StorePaths
 import com.pafoid.skate.editor.assetstore.StoreQuery
 import com.pafoid.skate.editor.assetstore.StoreVariant
 import com.pafoid.skate.editor.assetstore.StoreZip
+import com.pafoid.skate.editor.assetstore.providers.array
+import com.pafoid.skate.editor.assetstore.providers.getOk
+import com.pafoid.skate.editor.assetstore.providers.int
+import com.pafoid.skate.editor.assetstore.providers.long
+import com.pafoid.skate.editor.assetstore.providers.obj
+import com.pafoid.skate.editor.assetstore.providers.storeJson
+import com.pafoid.skate.editor.assetstore.providers.string
+import com.pafoid.skate.editor.assetstore.providers.strings
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.longOrNull
 import java.io.File
 import java.io.IOException
 import java.net.URLEncoder
@@ -44,7 +48,11 @@ import java.net.URLEncoder
  * provider fails soft: malformed assets or downloads are skipped instead of failing the page, and a non-JSON or
  * error response becomes a [StoreHttpException] the window shows inline.
  */
-class AmbientCgProvider(private val http: StoreHttp, private val apiBase: String = API_BASE) : AssetStoreProvider {
+class AmbientCgProvider(
+    private val http: StoreHttp,
+    private val apiBase: String = API_BASE,
+    private val json: Json = storeJson,
+) : AssetStoreProvider {
     override val id = ID
     override val displayNameKey = "assetstore.provider.ambientcg"
     override val kinds = setOf(StoreAssetKind.TEXTURE_SET)
@@ -56,7 +64,7 @@ class AmbientCgProvider(private val http: StoreHttp, private val apiBase: String
         val q = query.text.trim().takeIf { it.isNotEmpty() }?.let { "&q=" + URLEncoder.encode(it.take(100), Charsets.UTF_8) } ?: ""
         val body = fetch("$apiBase/assets?type=material&sort=popular&limit=${query.pageSize}&offset=$offset&include=$SEARCH_INCLUDE$q")
         val items = assets(body).mapNotNull { runCatching { summary(it) }.getOrNull() }
-        val total = (body["totalResults"] as? JsonPrimitive)?.intOrNull
+        val total = body.int("totalResults")
         val hasNext = body["nextPageHttp"].let { it != null && it !is JsonNull }
         return StorePage(items, (offset + query.pageSize).toString().takeIf { hasNext }, total)
     }
@@ -71,7 +79,7 @@ class AmbientCgProvider(private val http: StoreHttp, private val apiBase: String
             authors = listOf(Author(AUTHOR, SITE)),
             license = LicenseCatalog.CC0,
             variants = variants(asset),
-            tags = (asset["tags"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+            tags = asset.strings("tags"),
         )
     }
 
@@ -125,7 +133,7 @@ class AmbientCgProvider(private val http: StoreHttp, private val apiBase: String
 
     private fun summary(asset: JsonObject): StoreAssetSummary {
         val sourceId = asset.string("id") ?: throw IOException("Asset without id")
-        val thumbs = asset["thumbnails"] as? JsonObject
+        val thumbs = asset.obj("thumbnails")
         return StoreAssetSummary(
             ref = StoreAssetRef(ID, sourceId),
             title = asset.string("title") ?: sourceId,
@@ -145,17 +153,16 @@ class AmbientCgProvider(private val http: StoreHttp, private val apiBase: String
 
     private class Download(val attributes: String, val url: String, val size: Long?)
 
-    private fun downloads(asset: JsonObject): List<Download> = (asset["downloads"] as? JsonArray).orEmpty().mapNotNull { e ->
+    private fun downloads(asset: JsonObject): List<Download> = asset.array("downloads").orEmpty().mapNotNull { e ->
         val o = e as? JsonObject ?: return@mapNotNull null
         val attributes = o.string("attributes") ?: return@mapNotNull null
         val url = o.string("url")?.takeIf { it.startsWith("https://") } ?: return@mapNotNull null
         if (o.string("extension")?.lowercase() != "zip") return@mapNotNull null
-        Download(attributes, url, (o["size"] as? JsonPrimitive)?.longOrNull)
+        Download(attributes, url, o.long("size"))
     }
 
     private fun fetch(url: String): JsonObject {
-        val result = http.get(url)
-        if (!result.isSuccess) throw StoreHttpException(result.status, "ambientCG HTTP ${result.status}")
+        val result = http.getOk(url) { "ambientCG HTTP ${it.status}" }
         val element = runCatching { json.parseToJsonElement(result.text) }.getOrNull()
         return element as? JsonObject ?: throw StoreHttpException(result.status, "ambientCG returned an unexpected response")
     }
@@ -180,9 +187,7 @@ class AmbientCgProvider(private val http: StoreHttp, private val apiBase: String
         private val VARIANT = Regex("""(\d+K)-(JPG|PNG)""", RegexOption.IGNORE_CASE)
         private val IMAGE = setOf("jpg", "jpeg", "png")
 
-        private val json = Json { ignoreUnknownKeys = true }
-
-        private fun assets(body: JsonObject): List<JsonObject> = (body["assets"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        private fun assets(body: JsonObject): List<JsonObject> = body.array("assets").orEmpty().mapNotNull { it as? JsonObject }
 
         /** First top-level image whose name ends with `_<map>` (case-insensitive). */
         private fun find(files: List<String>, map: String): String? = files.firstOrNull { rel ->
@@ -193,8 +198,5 @@ class AmbientCgProvider(private val http: StoreHttp, private val apiBase: String
         private fun name(rel: String) = rel.substringAfterLast('/')
 
         private fun flat(rel: String) = name(rel)
-
-        private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
-        private fun JsonArray?.orEmpty(): List<JsonElement> = this ?: emptyList()
     }
 }

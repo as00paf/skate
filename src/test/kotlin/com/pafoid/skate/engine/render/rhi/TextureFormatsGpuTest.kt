@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.render.rhi
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice

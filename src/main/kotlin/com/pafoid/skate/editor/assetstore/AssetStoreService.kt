@@ -3,9 +3,9 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider.Companion.PACK_MAX_ENTRIES
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.events.Event
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
 
@@ -247,7 +247,7 @@ class AssetStoreService(
         thumbnails[url]?.let { return it }
         if (url in thumbnailsFailed) return null
         val dir = File(cacheDir, "thumbs")
-        val key = sha1(url)
+        val key = Hashing.sha1(url)
         dir.listFiles { f -> f.isFile && f.name.startsWith("$key.") && !f.name.endsWith(".part") }?.firstOrNull()?.let {
             thumbnails[url] = it
             return it
@@ -271,10 +271,5 @@ class AssetStoreService(
             }
         }
         return null
-    }
-
-    companion object {
-        fun sha1(text: String): String =
-            MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }

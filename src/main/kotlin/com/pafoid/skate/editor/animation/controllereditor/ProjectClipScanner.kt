@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.animation.controllereditor
 
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import java.io.File
 
 /**

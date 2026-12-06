@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.assets.loaders
 
-import com.pafoid.skate.engine.assets.BoneNameMapper
+import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.render.VAOLoader
-import com.pafoid.skate.engine.assets.ModelImportSettings
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIBone

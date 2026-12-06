@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.SkateScript
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.script.experimental.api.CompiledScript
@@ -55,7 +56,7 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     }
 
     private val jarsCache = CompiledScriptJarsCache { script, _ ->
-        File(cacheDir()!!.apply { mkdirs() }, "${sha256Hex(script.text)}.jar")
+        File(cacheDir()!!.apply { mkdirs() }, "${Hashing.sha256(script.text)}.jar")
     }
 
     /** Skips the disk while [cacheDir] is null (no project open). */
@@ -101,7 +102,7 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     override fun reload(source: ScriptSource): ScriptLoadResult = compile(source, useCache = false)
 
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
-        val key = sha256Hex(source.text)
+        val key = Hashing.sha256(source.text)
         if (useCache) memoryCache[key]?.let { return ScriptLoadResult.Success(factoryFor(source.path, it)) }
         return synchronized(compileLock) {
             memoryCache[key].takeIf { useCache }?.let { ScriptLoadResult.Success(factoryFor(source.path, it)) }

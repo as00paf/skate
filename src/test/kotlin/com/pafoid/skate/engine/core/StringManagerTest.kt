@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import io.mockk.mockk
 import io.mockk.verify

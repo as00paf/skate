@@ -1,8 +1,8 @@
 package com.pafoid.skate.game.samples
 
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.TextureCompression
-import com.pafoid.skate.engine.assets.TextureImportSettings
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.meta.TextureCompression
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

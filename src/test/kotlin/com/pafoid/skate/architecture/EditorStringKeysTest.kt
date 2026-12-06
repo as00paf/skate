@@ -11,7 +11,7 @@ import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 import com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.BindingProfile

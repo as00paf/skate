@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * The real geometry of a static SimplePhysics3D body (PHY-25 boxes, PHY-15 heightfields), placed at the body's pose.
+ * The real geometry of a static SimplePhysics3D body, placed at the body's pose.
  * Moving bodies are spheres, so a surface answers sphere contacts and (inflated) ray casts.
  */
 internal interface StaticSurface {
@@ -26,7 +26,7 @@ internal interface StaticSurface {
 }
 
 /**
- * A [ColliderShape.Heightfield] for SimplePhysics3D (PHY-15): two triangles per quad split along the (x, z)–(x+1, z+1)
+ * A [ColliderShape.Heightfield] for SimplePhysics3D: two triangles per quad split along the (x, z)–(x+1, z+1)
  * diagonal like the Bullet and Jolt backends. Its corner sample sits at the body position; rotation is ignored
  * (terrain is axis-aligned). Rays hit the upper faces only; a sphere whose centre is below the surface is pushed up.
  */
@@ -173,45 +173,43 @@ internal class HeightGrid(private val field: ColliderShape.Heightfield) : Static
 
     private fun corner(x: Int, z: Int, out: Vector3f): Vector3f =
         out.set(origin.x + x * spacing, origin.y + field.height(x, z), origin.z + z * spacing)
+}
 
-    private companion object {
-        const val BISECTION_STEPS = 16
+private const val BISECTION_STEPS = 16
 
-        /** Closest point to [p] on triangle [a][b][c] (Ericson, Real-Time Collision Detection 5.1.5). */
-        fun closestPointOnTriangle(p: Vector3f, a: Vector3f, b: Vector3f, c: Vector3f, out: Vector3f): Vector3f {
-            val abx = b.x - a.x; val aby = b.y - a.y; val abz = b.z - a.z
-            val acx = c.x - a.x; val acy = c.y - a.y; val acz = c.z - a.z
-            val apx = p.x - a.x; val apy = p.y - a.y; val apz = p.z - a.z
-            val d1 = abx * apx + aby * apy + abz * apz
-            val d2 = acx * apx + acy * apy + acz * apz
-            if (d1 <= 0f && d2 <= 0f) return out.set(a)
-            val bpx = p.x - b.x; val bpy = p.y - b.y; val bpz = p.z - b.z
-            val d3 = abx * bpx + aby * bpy + abz * bpz
-            val d4 = acx * bpx + acy * bpy + acz * bpz
-            if (d3 >= 0f && d4 <= d3) return out.set(b)
-            val vc = d1 * d4 - d3 * d2
-            if (vc <= 0f && d1 >= 0f && d3 <= 0f) {
-                val v = d1 / (d1 - d3)
-                return out.set(a.x + v * abx, a.y + v * aby, a.z + v * abz)
-            }
-            val cpx = p.x - c.x; val cpy = p.y - c.y; val cpz = p.z - c.z
-            val d5 = abx * cpx + aby * cpy + abz * cpz
-            val d6 = acx * cpx + acy * cpy + acz * cpz
-            if (d6 >= 0f && d5 <= d6) return out.set(c)
-            val vb = d5 * d2 - d1 * d6
-            if (vb <= 0f && d2 >= 0f && d6 <= 0f) {
-                val w = d2 / (d2 - d6)
-                return out.set(a.x + w * acx, a.y + w * acy, a.z + w * acz)
-            }
-            val va = d3 * d6 - d5 * d4
-            if (va <= 0f && (d4 - d3) >= 0f && (d5 - d6) >= 0f) {
-                val w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
-                return out.set(b.x + w * (c.x - b.x), b.y + w * (c.y - b.y), b.z + w * (c.z - b.z))
-            }
-            val denom = 1f / (va + vb + vc)
-            val v = vb * denom
-            val w = vc * denom
-            return out.set(a.x + abx * v + acx * w, a.y + aby * v + acy * w, a.z + abz * v + acz * w)
-        }
+/** Closest point to [p] on triangle [a][b][c] (Ericson, Real-Time Collision Detection 5.1.5). */
+private fun closestPointOnTriangle(p: Vector3f, a: Vector3f, b: Vector3f, c: Vector3f, out: Vector3f): Vector3f {
+    val abx = b.x - a.x; val aby = b.y - a.y; val abz = b.z - a.z
+    val acx = c.x - a.x; val acy = c.y - a.y; val acz = c.z - a.z
+    val apx = p.x - a.x; val apy = p.y - a.y; val apz = p.z - a.z
+    val d1 = abx * apx + aby * apy + abz * apz
+    val d2 = acx * apx + acy * apy + acz * apz
+    if (d1 <= 0f && d2 <= 0f) return out.set(a)
+    val bpx = p.x - b.x; val bpy = p.y - b.y; val bpz = p.z - b.z
+    val d3 = abx * bpx + aby * bpy + abz * bpz
+    val d4 = acx * bpx + acy * bpy + acz * bpz
+    if (d3 >= 0f && d4 <= d3) return out.set(b)
+    val vc = d1 * d4 - d3 * d2
+    if (vc <= 0f && d1 >= 0f && d3 <= 0f) {
+        val v = d1 / (d1 - d3)
+        return out.set(a.x + v * abx, a.y + v * aby, a.z + v * abz)
     }
+    val cpx = p.x - c.x; val cpy = p.y - c.y; val cpz = p.z - c.z
+    val d5 = abx * cpx + aby * cpy + abz * cpz
+    val d6 = acx * cpx + acy * cpy + acz * cpz
+    if (d6 >= 0f && d5 <= d6) return out.set(c)
+    val vb = d5 * d2 - d1 * d6
+    if (vb <= 0f && d2 >= 0f && d6 <= 0f) {
+        val w = d2 / (d2 - d6)
+        return out.set(a.x + w * acx, a.y + w * acy, a.z + w * acz)
+    }
+    val va = d3 * d6 - d5 * d4
+    if (va <= 0f && (d4 - d3) >= 0f && (d5 - d6) >= 0f) {
+        val w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+        return out.set(b.x + w * (c.x - b.x), b.y + w * (c.y - b.y), b.z + w * (c.z - b.z))
+    }
+    val denom = 1f / (va + vb + vc)
+    val v = vb * denom
+    val w = vc * denom
+    return out.set(a.x + abx * v + acx * w, a.y + aby * v + acy * w, a.z + abz * v + acz * w)
 }

@@ -4,7 +4,7 @@ import org.joml.Vector3f
 import kotlin.math.floor
 
 /**
- * Broad phase for SimplePhysics3D's static bodies (PHY-25): a uniform grid hash of [cellSize] metres. Each static body
+ * Broad phase for SimplePhysics3D's static bodies: a uniform grid hash of [cellSize] metres. Each static body
  * is listed in every cell its bounds overlap; one covering more than [maxCellsPerBody] cells (a huge ground box) goes
  * to an "oversize" list that every query visits. Rebuilt only when the static set changes.
  */
@@ -66,8 +66,6 @@ internal class StaticGrid(private val cellSize: Float = 16f, private val maxCell
 
     private fun key(x: Int, y: Int, z: Int): Long =
         ((x.toLong() and MASK) shl 42) or ((y.toLong() and MASK) shl 21) or (z.toLong() and MASK)
-
-    private companion object {
-        const val MASK = (1L shl 21) - 1
-    }
 }
+
+private const val MASK = (1L shl 21) - 1

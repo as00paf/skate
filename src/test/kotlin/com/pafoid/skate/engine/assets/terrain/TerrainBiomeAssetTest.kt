@@ -2,10 +2,10 @@ package com.pafoid.skate.engine.assets.terrain
 
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer

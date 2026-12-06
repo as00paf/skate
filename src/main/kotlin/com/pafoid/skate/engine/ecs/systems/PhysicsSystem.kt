@@ -14,8 +14,8 @@ import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
-import com.pafoid.skate.engine.physics3d.RagdollBuilder
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.physics3d.RaycastVehicleSolver
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
@@ -50,7 +50,7 @@ import java.util.IdentityHashMap
 
 /**
  * Drives one physics world for the loaded scene. Without an injected world, the world comes from [Physics3DFactory]
- * and follows the project's settings (PHY-40): it is rebuilt on [Physics3DFactory.defaultBackend] when that changes
+ * and follows the project's settings: it is rebuilt on [Physics3DFactory.defaultBackend] when that changes
  * (at the next scene load or edit-mode frame, never mid-play) and takes [Physics3DFactory.solverIterations] at once.
  */
 class PhysicsSystem(
@@ -89,13 +89,13 @@ class PhysicsSystem(
     private val waters = query(WaterComponent::class, Transform::class)
     private val buoyancy = BuoyancySystem(eventSystem)
     private val terrains = query(TerrainComponent::class, Transform::class)
-    /** Ground (PHY-26) and scatter (PHY-27) colliders of one terrain. */
+    /** Ground and scatter colliders of one terrain. */
     private inner class TerrainColliders(val terrain: TerrainComponent) {
         val ground = HeightfieldCollider3D(world)
         val scatter = ScatterCollider3D(world)
         /** World position the colliders were last synced at. */
         val position = Vector3f()
-        /** Chunk indices with bodies frozen over them: their colliders are added first (PHY-28). */
+        /** Chunk indices with bodies frozen over them: their colliders are added first. */
         val urgent = HashSet<Int>()
 
         fun clear() {
@@ -105,7 +105,7 @@ class PhysicsSystem(
         }
     }
 
-    /** Bodies frozen over streamed terrain chunks whose collider is not in the world yet (PHY-28). */
+    /** Bodies frozen over streamed terrain chunks whose collider is not in the world yet. */
     private val freezer = BodyFreezer()
     private val freezeSeen: MutableSet<IRigidBodyHandle> = Collections.newSetFromMap(IdentityHashMap())
 
@@ -114,14 +114,14 @@ class PhysicsSystem(
     private val terrainPosition = Vector3f()
 
     /**
-     * Rays, shape sweeps and overlaps against this scene's physics world (PHY-22), for gameplay systems such as
+     * Rays, shape sweeps and overlaps against this scene's physics world, for gameplay systems such as
      * `CombatSystem`; they take [ScenePhysicsQueries] so tests can pass a fake.
      */
     val queries: ScenePhysicsQueries = ScenePhysicsQueries.of { world }
 
     /**
      * Water lookups (surface, flow, depth, capsule submersion) for gameplay and audio, refreshed every fixed step
-     * while running (PHY-16).
+     * while running.
      */
     val waterQueries = WaterQueries()
 
@@ -175,7 +175,7 @@ class PhysicsSystem(
     private val blendedRot = Quaternionf()
     private val appliedGravity = Vector3f(0f, -9.81f, 0f)
 
-    /** The gravity the world currently uses (a copy); scripts read it as `ctx.physics.gravity` (SCR-12). */
+    /** The gravity the world currently uses (a copy); scripts read it as `ctx.physics.gravity`. */
     val gravity: Vector3f get() = Vector3f(appliedGravity)
 
     /** The two most recent simulated poses of a body, blended per frame so motion stays smooth at any frame rate. */
@@ -272,7 +272,7 @@ class PhysicsSystem(
     }
 
     /**
-     * Replaces the world with one on the project's backend (PHY-40). Everything made in the old world is released:
+     * Replaces the world with one on the project's backend. Everything made in the old world is released:
      * body handles, joint constraints and anchors, ragdoll bones (rebuilt from the skeleton), terrain colliders and
      * frozen bodies. The caller re-adds the scene's bodies ([init] or [syncEditedTransforms]); joints, ragdolls and
      * terrain colliders follow on their usual sync.
@@ -359,7 +359,7 @@ class PhysicsSystem(
             transform.worldMatrix.getTranslation(terrainPosition)
             val colliders = terrainColliders.getOrPut(terrain) { TerrainColliders(terrain) }
             colliders.position.set(terrainPosition)
-            // While a streamed terrain plays, shapes build on workers and a few bodies change per step (PHY-28)
+            // While a streamed terrain plays, shapes build on workers and a few bodies change per step
             val streaming = terrain.runtime.streamed && !waitForStableEdits
             val budget = if (streaming) STREAMED_CHANGES_PER_STEP else Int.MAX_VALUE
             colliders.ground.sync(terrain, terrainPosition, waitForStableEdits, async = streaming, maxChanges = budget, urgent = colliders.urgent::contains)
@@ -373,7 +373,7 @@ class PhysicsSystem(
 
     /**
      * Freezes dynamic bodies over a streamed terrain chunk whose collider is not in the world
-     * (`TerrainRuntime.colliderPresent`) and resumes them, with their velocity, once it is (PHY-28). Bodies outside every
+     * (`TerrainRuntime.colliderPresent`) and resumes them, with their velocity, once it is. Bodies outside every
      * streamed terrain's bounds never freeze. Then holds the frozen ones in place for this step.
      */
     private fun updateFreezes() {
@@ -495,7 +495,7 @@ class PhysicsSystem(
         publishCollisionMeshFailures()
     }
 
-    /** Buoyancy and drag for bodies in water, on the same clock as the rendered waves (REN-29 §5.3). */
+    /** Buoyancy and drag for bodies in water, on the same clock as the rendered waves. */
     private fun stepWater(fixedDt: Float) {
         val environment = scene.getComponent<EnvironmentComponent>()
         val waterEntities = waters.entities
@@ -506,8 +506,8 @@ class PhysicsSystem(
     }
 
     /**
-     * Ragdoll bones come from code ([RagdollBuilder][com.pafoid.skate.engine.physics3d.RagdollBuilder]) or, for an empty
-     * component (placed in a scene or loaded from a saved one), are built here once the object's skeleton exists (PHY-43).
+     * Ragdoll bones come from code ([RagdollBuilder]) or, for an empty component (placed in a scene or loaded from a
+     * saved one), are built here once the object's skeleton exists.
      * Joints join the world with the bones, bones follow the ragdoll state, and everything leaves with the component.
      */
     private fun syncRagdolls(fixedDt: Float) {

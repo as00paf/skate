@@ -7,6 +7,7 @@ import com.github.stephengold.joltjni.CustomContactListener
 import com.github.stephengold.joltjni.enumerate.ValidateResult
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.ContactImpulse
 import com.pafoid.skate.engine.physics3d.LongSet
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import org.joml.Vector3f
@@ -270,45 +271,39 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         val normal = Vector3f()
         var impulse = 0f
     }
-
-    internal companion object {
-        const val INITIAL_RECORDS = 256
-        const val FLOATS = 6
-        const val KIND_POINT = 0
-        const val KIND_ADDED = 1
-        const val KIND_SEEN = 2
-        const val EVENT_COLLISION = 0
-        const val EVENT_ENTER = 1
-        const val EVENT_EXIT = 2
-
-        /** Order-independent key of two body IDs (unsigned), lower ID in the high half; 0 for a body with itself. */
-        fun pairKey(id1: Int, id2: Int): Long {
-            val a = id1.toLong() and 0xFFFFFFFFL
-            val b = id2.toLong() and 0xFFFFFFFFL
-            if (a == b) return 0L
-            return if (a < b) (a shl 32) or b else (b shl 32) or a
-        }
-
-        fun lowId(key: Long): Int = (key ushr 32).toInt()
-        fun highId(key: Long): Int = key.toInt()
-
-        /**
-         * Estimated collision impulse (N·s): approach speed along [nx],[ny],[nz] (body 1 → body 2) times the pair's
-         * effective mass. Jolt only knows the solved impulse after the step; this is what the event reports.
-         */
-        fun impulseEstimate(body1: Body, body2: Body, nx: Float, ny: Float, nz: Float): Float {
-            if (body1.isSensor || body2.isSensor) return 0f
-            val inv1 = inverseMass(body1)
-            val inv2 = inverseMass(body2)
-            val v1 = body1.linearVelocity
-            val v2 = body2.linearVelocity
-            return impulse((v2.x - v1.x) * nx + (v2.y - v1.y) * ny + (v2.z - v1.z) * nz, inv1, inv2)
-        }
-
-        /** Native-free core of [impulseEstimate]: [relativeNormalSpeed] < 0 means the bodies approach. */
-        fun impulse(relativeNormalSpeed: Float, inverseMass1: Float, inverseMass2: Float): Float =
-            com.pafoid.skate.engine.physics3d.ContactImpulse.of(relativeNormalSpeed, inverseMass1, inverseMass2)
-
-        private fun inverseMass(body: Body): Float = if (body.isDynamic) body.motionProperties.inverseMass else 0f
-    }
 }
+
+private const val INITIAL_RECORDS = 256
+private const val FLOATS = 6
+private const val KIND_POINT = 0
+private const val KIND_ADDED = 1
+private const val KIND_SEEN = 2
+private const val EVENT_COLLISION = 0
+private const val EVENT_ENTER = 1
+private const val EVENT_EXIT = 2
+
+/** Order-independent key of two body IDs (unsigned), lower ID in the high half; 0 for a body with itself. */
+internal fun pairKey(id1: Int, id2: Int): Long {
+    val a = id1.toLong() and 0xFFFFFFFFL
+    val b = id2.toLong() and 0xFFFFFFFFL
+    if (a == b) return 0L
+    return if (a < b) (a shl 32) or b else (b shl 32) or a
+}
+
+internal fun lowId(key: Long): Int = (key ushr 32).toInt()
+internal fun highId(key: Long): Int = key.toInt()
+
+/**
+ * Estimated collision impulse (N·s): approach speed along [nx],[ny],[nz] (body 1 → body 2) times the pair's
+ * effective mass. Jolt only knows the solved impulse after the step; this is what the event reports.
+ */
+private fun impulseEstimate(body1: Body, body2: Body, nx: Float, ny: Float, nz: Float): Float {
+    if (body1.isSensor || body2.isSensor) return 0f
+    val inv1 = inverseMass(body1)
+    val inv2 = inverseMass(body2)
+    val v1 = body1.linearVelocity
+    val v2 = body2.linearVelocity
+    return ContactImpulse.of((v2.x - v1.x) * nx + (v2.y - v1.y) * ny + (v2.z - v1.z) * nz, inv1, inv2)
+}
+
+private fun inverseMass(body: Body): Float = if (body.isDynamic) body.motionProperties.inverseMass else 0f

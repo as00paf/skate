@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.ecs.prefab
 
-import com.pafoid.skate.engine.assets.PrefabStore
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import java.io.File
 

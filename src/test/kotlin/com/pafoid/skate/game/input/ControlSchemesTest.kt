@@ -1,7 +1,7 @@
 package com.pafoid.skate.game.input
 
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap

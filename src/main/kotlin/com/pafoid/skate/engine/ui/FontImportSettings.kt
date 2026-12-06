@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.ui
 
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.render.ui.SdfGenerator
 import java.io.File
 import kotlin.math.abs

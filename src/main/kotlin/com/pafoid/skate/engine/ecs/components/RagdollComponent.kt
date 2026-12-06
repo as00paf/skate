@@ -3,19 +3,19 @@ package com.pafoid.skate.engine.ecs.components
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
+import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Matrix4f
 
 /**
  * Physics bones of a skinned character. Bones and joints are runtime objects: code may fill them with
- * [RagdollBuilder][com.pafoid.skate.engine.physics3d.RagdollBuilder], and a component left empty (one placed in a scene,
- * or loaded from a saved one) gets them built by the physics system from the object's [SkeletonComponent] when Play
- * starts (PHY-43).
+ * [RagdollBuilder], and a component left empty (one placed in a scene, or loaded from a saved one) gets them built by
+ * the physics system from the object's [SkeletonComponent] when Play starts.
  */
 @Serializable
 data class RagdollComponent(
-    /** Runtime state (ANI-35): gameplay switches it; not saved, so a loaded ragdoll starts animated. */
+    /** Runtime state: gameplay switches it; not saved, so a loaded ragdoll starts animated. */
     @Transient
     var state: RagdollState = RagdollState.ANIMATED,
     @Transient // Managed manually, do not serialize raw physics objects

@@ -1,7 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneCamera
 import com.pafoid.skate.engine.ecs.SceneSun

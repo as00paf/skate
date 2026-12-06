@@ -2,7 +2,7 @@ package com.pafoid.skate.game.player
 
 import com.pafoid.skate.game.input.FakeActions
 
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.ecs.components.GameComponents

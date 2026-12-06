@@ -9,7 +9,7 @@ import com.pafoid.skate.editor.commands.objects.SaveMaterialAssetCommand
 import com.pafoid.skate.editor.commands.objects.SetRenderModelCommand
 import com.pafoid.skate.editor.events.MaterialAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`

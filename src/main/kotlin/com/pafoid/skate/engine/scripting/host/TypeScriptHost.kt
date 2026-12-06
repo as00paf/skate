@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.utils.Hashing
 import org.graalvm.polyglot.Context
 import org.graalvm.polyglot.Engine
 import org.graalvm.polyglot.EnvironmentAccess
@@ -71,7 +72,7 @@ class TypeScriptHost : ScriptHost {
     override fun reload(source: ScriptSource): ScriptLoadResult = compile(source, useCache = false)
 
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
-        val key = source.path + "\u0000" + sha256Hex(source.text)
+        val key = source.path + "\u0000" + Hashing.sha256(source.text)
         return try {
             val compiled = cache[key]?.takeIf { useCache } ?: run {
                 compilations++

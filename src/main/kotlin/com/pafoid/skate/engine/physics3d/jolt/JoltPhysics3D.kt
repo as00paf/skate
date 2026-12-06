@@ -55,7 +55,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * Jolt Physics backend (PHY-17), created only by `Physics3DFactory` after [JoltRuntime.ensureLoaded].
+ * Jolt Physics backend, created only by `Physics3DFactory` after [JoltRuntime.ensureLoaded].
  *
  * Implemented: bodies from [BodyDescription], shapes, layer/mask filtering, triggers as sensors, CCD, stepping,
  * teleport, standalone bodies and anchors, ray and shape queries (slice b), collision and trigger events through
@@ -111,7 +111,7 @@ class JoltPhysics3D internal constructor(
     override var contactListener: PhysicsContactListener? = null
 
     /**
-     * Jolt's velocity steps per update (PHY-40), its counterpart of Bullet's iterations (both default to 10). The
+     * Jolt's velocity steps per update, its counterpart of Bullet's iterations (both default to 10). The
      * position steps keep Jolt's default.
      */
     override var solverIterations: Int
@@ -536,19 +536,17 @@ class JoltPhysics3D internal constructor(
         BodyType.Kinematic -> EMotionType.Kinematic
         BodyType.Dynamic -> EMotionType.Dynamic
     }
-
-    internal companion object {
-        const val MAX_BODIES = 65_536
-        const val MAX_BODY_PAIRS = 65_536
-        const val MAX_CONTACT_CONSTRAINTS = 20_480
-        const val TEMP_ALLOCATOR_BYTES = 16 * 1024 * 1024
-        const val STANDALONE_LAYER = 1
-        const val ANCHOR_HALF_EXTENT = 0.01f
-        const val THREADS_PROPERTY = "skate.jolt.threads"
-
-        /** Solver threads: the `skate.jolt.threads` system property, else one less than the cores, between 1 and 4. */
-        fun defaultThreadCount(): Int =
-            System.getProperty(THREADS_PROPERTY)?.toIntOrNull()?.coerceAtLeast(1)
-                ?: (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
-    }
 }
+
+private const val MAX_BODIES = 65_536
+private const val MAX_BODY_PAIRS = 65_536
+private const val MAX_CONTACT_CONSTRAINTS = 20_480
+private const val TEMP_ALLOCATOR_BYTES = 16 * 1024 * 1024
+private const val STANDALONE_LAYER = 1
+private const val ANCHOR_HALF_EXTENT = 0.01f
+private const val THREADS_PROPERTY = "skate.jolt.threads"
+
+/** Solver threads: the `skate.jolt.threads` system property, else one less than the cores, between 1 and 4. */
+private fun defaultThreadCount(): Int =
+    System.getProperty(THREADS_PROPERTY)?.toIntOrNull()?.coerceAtLeast(1)
+        ?: (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)

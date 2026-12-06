@@ -3,11 +3,11 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.editor.data.FileType
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.systems.FileTypeResolver
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
@@ -211,7 +211,9 @@ class AssetsPacker(
         file.extension.lowercase() in MODEL_COMPANIONS && file.name != BIN_FILE
 
     /**
-     * Writes [BIN_FILE], [MANIFEST_FILE] and, when [writeReport] (debug builds, AST-29), [REPORT_FILE] to [outputDir];
+     * Writes [BIN_FILE], [MANIFEST_FILE] and, when [writeReport] (debug builds, AST-29), [REPORT_FILE] to [writeDir]
+     * ([outputDir] unless the export builds the pack aside to put it in the game jar, AST-43; [outputDir] is still the
+     * folder the project scan skips);
      * the report always goes to the log. [onProgress] gets the current step, its completed fraction (0..1) and the
      * file being read, if any. The packed project file carries the export's resolved icon, splash and frame cap
      * ([art], [packedProject]), so the game needs no fallback logic of its own.
@@ -223,6 +225,7 @@ class AssetsPacker(
         outputDir: File = defaultOutputDir(project),
         excludedScenes: Set<String> = emptySet(),
         writeReport: Boolean = true,
+        writeDir: File = outputDir,
         onProgress: (ExportStep, Float, String) -> Unit = { _, _, _ -> },
     ): Boolean {
         atlas = Atlas()
@@ -265,13 +268,13 @@ class AssetsPacker(
             atlas[extension] = atlas[extension].orEmpty() + info
         }
 
-        outputDir.mkdirs()
+        writeDir.mkdirs()
         val atlasData = serializer.encode(atlas)
         val encodedAtlas = atlasData.toByteArray(Charsets.UTF_8)
         val encodedAtlasSize = ByteBuffer.allocate(Int.SIZE_BYTES).putInt(encodedAtlas.size).array()
 
-        File(outputDir, BIN_FILE).writeBytes(encodedAtlasSize + encodedAtlas + result.data)
-        File(outputDir, MANIFEST_FILE).writeText(serializer.json.encodeToString(PackManifest.serializer(), result.manifest))
+        File(writeDir, BIN_FILE).writeBytes(encodedAtlasSize + encodedAtlas + result.data)
+        File(writeDir, MANIFEST_FILE).writeText(serializer.json.encodeToString(PackManifest.serializer(), result.manifest))
         lastManifest = result.manifest
         onProgress(ExportStep.PACKING, 1f, "")
 
@@ -282,7 +285,7 @@ class AssetsPacker(
                 val shared = firstAt.putIfAbsent(e.position, e.path)?.let { " (shared with $it)" }.orEmpty()
                 "  ${e.path} ${e.rawSize}->${e.storedSize} ${e.sha256.take(12)}$shared"
             }
-        val reportFile = File(outputDir, REPORT_FILE)
+        val reportFile = File(writeDir, REPORT_FILE)
         if (writeReport) reportFile.writeText(report) else reportFile.delete() // a release build lists no packed paths
         logger.logEngine(report, LoggerService.LogLevel.INFO)
         return true
