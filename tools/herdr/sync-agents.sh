@@ -22,6 +22,17 @@ for f in "$src"/*.agent.md; do
   grep -q '^## Code navigation: graphify' "$f" || missing+=("$(basename "$f"): no '## Code navigation: graphify' section")
   grep -q '`issues' "$f" || missing+=("$(basename "$f"): no use of the issues task tracker (GameEngine.md rule 7)")
   grep -q '^## Session start: task-observer' "$f" || missing+=("$(basename "$f"): no '## Session start: task-observer' section")
+  # TLG-37: every build goes through skate-builder (docs/design/TLG-33.md). The Build & test section (the whole file
+  # when it has none, as skate-lead) may name gradlew only in a "never" sentence, and the section must use build.sh.
+  build="$(awk '/^## / {on = ($0 ~ /^## Build & test/)} on' "$f")"
+  if [[ -n "$build" ]]; then
+    grep -q 'tools/herdr/build.sh' <<<"$build" || missing+=("$(basename "$f"): '## Build & test' does not use tools/herdr/build.sh")
+  else
+    build="$(cat "$f")"
+  fi
+  while IFS= read -r line; do
+    missing+=("$(basename "$f"): runs Gradle directly instead of tools/herdr/build.sh: ${line:0:120}")
+  done < <(grep -i 'gradlew' <<<"$build" | grep -iv 'never' || true)
 done
 if ((${#missing[@]})); then
   printf 'sync-agents: %s\n' "${missing[@]}" >&2

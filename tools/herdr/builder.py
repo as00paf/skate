@@ -15,6 +15,10 @@ Stdlib only. Environment:
   SKATE_BUILDER_TIMEOUT_<LANE>  wall-clock limit per lane in seconds (UNIT 1800, GPU 1800, FULL 7200)
   SKATE_BUILDER_RETRY_DELAY     seconds before retrying an unreachable daemon (default 30)
   SKATE_BUILDER_REQUESTER override the requester derived from the worktree (tests)
+
+Per-request test environment (client options, part of the request key): --rhi vulkan|gl sets SKATE_RHI, --ci sets
+CI=true, --profile sets JAVA_TOOL_OPTIONS to a JFR recording. They reach Windows Gradle through WSLENV and the test JVMs
+through the daemon's per-build environment.
 """
 from __future__ import annotations
 
@@ -36,6 +40,8 @@ from pathlib import Path
 PROTOCOL = 1
 LANES = ("unit", "gpu", "full")
 MODULES = {"": "", "tools:cli": ":tools:cli", "tools:mcp": ":tools:mcp"}
+RHI_VALUES = {"vulkan": "vulkan", "gl": "opengl", "opengl": "opengl"}
+PROFILE_DIR = "build/jfr"
 HEARTBEAT_STALE_S = 15
 RESULT_TTL_S = 24 * 3600
 MAX_ATTEMPTS = 2
@@ -104,7 +110,7 @@ def requester_for(worktree: Path) -> str:
 # ---------------------------------------------------------------------------------------------------------------- jobs
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
-                  rerun: bool = False) -> dict:
+                  rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False) -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
     if module not in MODULES:
         raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)})")
@@ -131,13 +137,27 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     for t in tests:
         if not re.fullmatch(r"[A-Za-z0-9_.*$ -]+", t):
             raise ValueError(f"bad --tests pattern '{t}'")
+    env: dict[str, str] = {}
+    if rhi:
+        if rhi not in RHI_VALUES:
+            raise ValueError(f"bad --rhi '{rhi}' (allowed: vulkan, gl)")
+        env["SKATE_RHI"] = RHI_VALUES[rhi]
+    if ci:
+        env["CI"] = "true"
+    if (env or profile) and verb not in ("test", "gpu", "full"):
+        raise ValueError("--rhi, --ci and --profile only apply to test, gpu and full")
+    if profile:
+        if verb == "full":
+            raise ValueError("--profile records one filtered run: use it with test or gpu")
+        rerun = True  # an up-to-date test task records nothing
     return {"v": PROTOCOL, "requester": requester_for(worktree), "worktree": str(worktree), "lane": lane,
-            "tasks": tasks, "tests": tests, "rerun": rerun,
+            "tasks": tasks, "tests": tests, "rerun": rerun, "env": env, "profile": profile,
             "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
 
 
 def request_key(req: dict) -> tuple:
-    return req["worktree"], tuple(req["tasks"]), tuple(req["tests"]), req["rerun"]
+    return (req["worktree"], tuple(req["tasks"]), tuple(req["tests"]), req["rerun"],
+            tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")))
 
 
 def new_id(req: dict) -> str:
@@ -151,8 +171,8 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
             "-Pkotlin.compiler.execution.strategy=in-process"]
     if req["lane"] != "full":
         args.append("-Pskate.testForks=2")
-    if attempt_flags.get("no_daemon"):
-        args.append("--no-daemon")
+    if attempt_flags.get("no_daemon") or req.get("profile"):
+        args.append("--no-daemon")  # a profiled daemon would keep recording for every later build that reuses it
     tasks = list(req["tasks"])
     if attempt_flags.get("clean_first"):
         prefixes = sorted({t.rsplit(":", 1)[0] for t in tasks})
@@ -163,6 +183,31 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
     if req["rerun"]:
         args.append("--rerun")
     return args
+
+
+def profile_dir(req: dict) -> str:
+    """Where a --profile run's JFR files go: the worktree's build/jfr/<job id>/ (Windows writes there directly)."""
+    return str(Path(req["worktree"]) / PROFILE_DIR / req["id"])
+
+
+def job_env(req: dict, base: dict | None = None) -> dict:
+    """The Gradle process environment of one job: the request's variables, exported to Windows through WSLENV."""
+    env = dict(os.environ if base is None else base)
+    extra = dict(req.get("env", {}))
+    if req.get("profile"):
+        out = profile_dir(req)
+        Path(out).mkdir(parents=True, exist_ok=True)
+        # A directory target (trailing separator): every JVM (wrapper, single-use daemon, test executors) writes its own
+        # file named after its pid.
+        extra["JAVA_TOOL_OPTIONS"] = (f"-XX:StartFlightRecording=filename={windows_path(out).rstrip(chr(92))}{chr(92)},"
+                                      "dumponexit=true,settings=profile")
+    if not extra:
+        return env
+    env.update(extra)
+    shared = [e for e in env.get("WSLENV", "").split(":") if e and e.split("/")[0] not in extra]
+    # Bare names: on this host's WSL a '/u' flag drops the variable (checked with cmd.exe /c set, 2026-12-05).
+    env["WSLENV"] = ":".join(shared + sorted(extra))
+    return env
 
 
 def classify(log: str) -> str | None:
@@ -401,10 +446,12 @@ class Server:
             logf.write(f"=== attempt {job['attempts']}: {shlex.join(cmd)}\n".encode())
             logf.flush()
             r.proc = subprocess.Popen(cmd, cwd=job["worktree"], stdout=logf, stderr=subprocess.STDOUT,
-                                      stdin=subprocess.DEVNULL, start_new_session=True)
+                                      stdin=subprocess.DEVNULL, start_new_session=True, env=job_env(job))
         r.attempt_started = now
+        extras = " ".join([f"{k}={v}" for k, v in sorted(job.get("env", {}).items())]
+                          + (["profile"] if job.get("profile") else []))
         self.log(f"start  {job['id']} ({job['requester']}, {job['lane']}, attempt {job['attempts']}): "
-                 f"{' '.join(job['tasks'])} {' '.join(job['tests'])}".rstrip())
+                 f"{' '.join(job['tasks'])} {' '.join(job['tests'])} {extras}".rstrip())
 
     def step_running(self, r: Running, now: float) -> None:
         if r.proc is None:
@@ -490,13 +537,16 @@ class Server:
         result = {
             "v": PROTOCOL, "id": job["id"], "status": status, "exit": STATUS_EXIT[status],
             "requester": job.get("requester"), "lane": job.get("lane"), "tasks": job.get("tasks"),
-            "tests": job.get("tests"), "attempts": job.get("attempts", 0), "infra": job.get("infra", []),
+            "tests": job.get("tests"), "env": job.get("env", {}), "attempts": job.get("attempts", 0),
+            "infra": job.get("infra", []),
             "queued_s": job.get("queued_s", 0), "run_s": round(time.time() - started, 1),
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],
             "compile_errors": [ln for ln in log_text.splitlines() if ln.startswith("e: ")][:30],
             "note": note, "log": str(self.job_dir(job["id"]) / "log.txt"),
         }
+        if job.get("profile") and wt:
+            result["profile"] = profile_dir(job)
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
 
@@ -586,6 +636,12 @@ def format_result(res: dict) -> str:
     for f in res.get("failed", []):
         lines.append(f"FAILED {f['test']}: {f['message']}")
     lines += res.get("compile_errors", [])
+    if res.get("env"):
+        lines.append("test environment: " + " ".join(f"{k}={v}" for k, v in sorted(res["env"].items())))
+    if res.get("profile"):
+        jfr = sorted(Path(res["profile"]).glob("*.jfr")) if Path(res["profile"]).is_dir() else []
+        lines.append(f"JFR recordings ({len(jfr)}): {res['profile']}  (open the one whose stacks hold your test class:"
+                     " jfr.exe print --stack-depth 60 --events jdk.ExecutionSample,jdk.NativeMethodSample <file>)")
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly")
     if res["status"] == "infra_failed":
@@ -663,6 +719,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   full                                                                   test testGpu, runs alone
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
+test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
+  --profile (test, gpu): JFR recording of every test JVM into <worktree>/build/jfr/<job id>/; implies --rerun
 exit: 0 passed, 1 failed (your code), 2 refused, 69 builder down, 70 build host failure, 75 still running"""
 
 
@@ -674,12 +732,15 @@ def client(argv: list[str], out=print) -> int:
     verb, rest = argv[0], argv[1:]
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
+    rhi, ci, profile = "", False, False
     i = 0
     while i < len(rest):
         a = rest[i]
-        if a in ("--module", "--tests", "--wait-max") and i + 1 < len(rest):
+        if a in ("--module", "--tests", "--wait-max", "--rhi") and i + 1 < len(rest):
             v = rest[i + 1]
-            if a == "--module":
+            if a == "--rhi":
+                rhi = v
+            elif a == "--module":
                 module = "" if v in ("root", ":") else v.lstrip(":")
             elif a == "--tests":
                 tests.append(v)
@@ -695,6 +756,10 @@ def client(argv: list[str], out=print) -> int:
             rerun = True
         elif a == "--failed":
             failed_only = True
+        elif a == "--ci":
+            ci = True
+        elif a == "--profile":
+            profile = True
         elif a.startswith("-"):
             out(f"refused: '{a}' is not a build.sh option. Agents never pass Gradle flags (--stop, --no-daemon, heap "
                 f"settings): the builder sets them.\n{USAGE}")
@@ -735,7 +800,7 @@ def client(argv: list[str], out=print) -> int:
         out("build.sh must run inside the repo or a worktree")
         return EXIT_USAGE
     try:
-        req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun)
+        req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile)
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks (no run/runGame: never launch the editor or the game).")
         return EXIT_USAGE
