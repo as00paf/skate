@@ -76,7 +76,7 @@ class ProjectManagerCreateTest {
         every { engine.assetsManager } returns assets
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
         TemplateRegistry.all().forEach { template ->
-            val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
+            val sceneManager = SceneManager(assets, EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
             every { engine.sceneManager } returns sceneManager
             val projects = ProjectManager(engine)
             val name = "T_" + template.id.replace('-', '_')
