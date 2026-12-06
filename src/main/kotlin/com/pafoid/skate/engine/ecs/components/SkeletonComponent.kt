@@ -10,6 +10,8 @@ import org.joml.Vector3f
 import org.lwjgl.BufferUtils
 import java.nio.FloatBuffer
 
+const val MAX_BONES = 100
+
 @Serializable
 data class SkeletonComponent(
     val pose: SkeletonPose
@@ -81,5 +83,3 @@ data class SkeletonComponent(
         markPaletteDirty()
     }
 }
-
-const val MAX_BONES = 100

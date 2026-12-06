@@ -4,6 +4,8 @@ import org.joml.FrustumIntersection
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
+const val DEFAULT_OFFSCREEN_INTERVAL = 0.25f
+
 /** Answers whether a world-space bounding sphere can be seen by the active camera. */
 interface AnimationVisibility {
     /** Called once per frame before any [isVisible] query. */
@@ -46,9 +48,5 @@ class AnimationUpdateGate(var offscreenInterval: Float = DEFAULT_OFFSCREEN_INTER
             return out
         }
         return 0f
-    }
-
-    companion object {
-        const val DEFAULT_OFFSCREEN_INTERVAL = 0.25f
     }
 }

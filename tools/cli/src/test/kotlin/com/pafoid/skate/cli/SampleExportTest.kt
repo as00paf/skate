@@ -19,19 +19,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private val SAVED_FILES = setOf("scene", "skateproject", "prefab", "skmat", "json")
+
 /**
- * TLG-14: every sample built by the CLI (and the MCP server) saves project-relative references, so a CLI export
- * runs from another folder. Each sample is built, exported, its project folder deleted, and the pack opened the way
- * the exported game opens it.
+ * Every sample built by the CLI (and the MCP server) saves project-relative references, so a CLI export runs from
+ * another folder. Each sample is built, exported, its project folder deleted, and the pack opened the way the
+ * exported game opens it.
  */
 class SampleExportTest {
 
     private class Sample(val name: String, val build: (File) -> File)
-
-    private companion object {
-        /** Files a sample writes that can hold asset references. */
-        val SAVED_FILES = setOf("scene", "skateproject", "prefab", "skmat", "json")
-    }
 
     private val samples = listOf(
         Sample("tetris") { SkateCliService(out = {}).createSample("tetris", it) },
@@ -94,7 +91,6 @@ class SampleExportTest {
         return AssetsResolver(Serializer(), LoggerService()).also { it.initialize(atlas, bytes, header) }
     }
 
-    /** Every string value in [element]. */
     private fun strings(element: JsonElement): List<String> = when (element) {
         is JsonObject -> element.values.flatMap(::strings)
         is JsonArray -> element.flatMap(::strings)

@@ -96,8 +96,15 @@ tools/herdr/build.sh test --module tools:cli                           # :tools:
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # :testGpu, one GPU job at a time
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
+tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
+tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
 ```
 
+- Test environment: `--rhi vulkan|gl` sets `SKATE_RHI` (`vulkan` / `opengl`), `--ci` sets `CI=true`, for `test`,
+  `gpu` and `full`. `--profile` (`test`, `gpu`) sets `JAVA_TOOL_OPTIONS` to a JFR recording into
+  `<worktree>/build/jfr/<job id>/`, runs without a daemon and implies `--rerun`; the result names the directory. The
+  variables reach Windows through `WSLENV` (bare names: a `/u` flag drops them on this host) and the test JVMs through
+  Gradle's per-build environment. They are part of the request key, so a Vulkan run never shares a GL run's job.
 - The client waits up to `--wait-max` seconds (default 540) and then exits 75; the job keeps running, and
   `build.sh wait <id>` picks it up. Exit codes: 0 passed, 1 failed, 2 refused, 69 builder down, 70 build host failure
   after a retry, 75 still running.
@@ -113,7 +120,7 @@ tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <i
 
 ## Integration and PRs
 
-- `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration`) and runs the tests.
+- `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration` next to the main checkout, from any worktree) and runs `tools/herdr/build.sh full` there. It waits up to `WAIT_MAX` seconds (default 540; `0` = until the end), calling `build.sh wait <id>` after each exit 75, and exits with the result's code: 75 means the suite still runs (`tools/herdr/build.sh wait <id>`). `SKIP_TESTS=1` skips the suite. Test: `tools/herdr/integrate.test.sh`.
 - Skills `herdr-dispatch` and `integrate-round` (in `.github/skills/` and mirrored in `.opencode/skills/`, `.claude/skills/`, and `.kiro/skills/`) tell `skate-lead` how to dispatch, approve dialogs, and open/merge PRs with `gh`.
 - `gh` needs a one-time `gh auth login -h github.com -p https -w -s repo,workflow`.
 
@@ -121,9 +128,10 @@ tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <i
 
 1. Edit `.github/agents/<agent>.agent.md`. Quote the `description` value, because YAML breaks on `: `.
 2. Run `tools/herdr/sync-agents.sh` (`herd.sh --kind opencode|claude|kiro` also runs it automatically), then `tools/herdr/herd-setup.test.sh`.
-   Every agent must keep two things (TLG-22), or the sync refuses to run:
+   Every agent must keep these (TLG-22, TLG-37), or the sync refuses to run:
    - **The question rule** (GameEngine.md rule 11): domain agents never ask the human; questions go in a design note or a `BLOCKED` line. Only `skate-lead` asks the human, with the question tool, one decision per question with a recommended option.
    - **A `## Session start: task-observer` section**: load the `task-observer` skill (`~/.claude/skills/task-observer`) before the first tool call. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`; override with `TASK_OBSERVER_ROOT` for the hook). Claude Code sessions also get it from the `SessionStart` hook; Copilot, OpenCode and Kiro rely on the agent text.
+   - **Builds through the queue** (TLG-37): the `## Build & test` section uses `tools/herdr/build.sh` and names `gradlew` only in a "never" sentence. A file without that section (`skate-lead`) is checked whole. Test: `tools/herdr/sync-agents.test.sh`.
 3. For a new domain, add it to `ALL_DOMAINS` in `herd.sh`, the ownership map in `GameEngine.md`, and the table in `skate-lead.agent.md`.
 
 ## Code graph (graphify)

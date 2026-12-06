@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.animation.procedural
 import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.Motion
 import com.pafoid.skate.engine.animation.graph.Pose
+import com.pafoid.skate.engine.animation.graph.blendPoses
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
@@ -13,6 +14,8 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.cos
 import kotlin.math.sin
+
+private const val MIN_DURATION = 0.05f
 
 /** A foot position in leg lengths: [along] the character's forward, toward the [side] the chest turns to, and [up]. */
 @Serializable
@@ -91,10 +94,8 @@ class ProceduralClipMotion(
         val hi = times.indexOfFirst { it >= time }
         val lo = hi - 1
         val w = (time - times[lo]) / (times[hi] - times[lo])
-        Pose.blend(poses[lo], poses[hi], w * w * (3f - 2f * w), out)
+        blendPoses(poses[lo], poses[hi], w * w * (3f - 2f * w), out)
     }
-
-    private companion object { const val MIN_DURATION = 0.05f }
 }
 
 /**
@@ -241,20 +242,18 @@ class HumanoidPoseBuilder(private val skeleton: Skeleton) {
         val sign = if (Vector3f(from).cross(to).dot(up) >= 0f) 1f else -1f
         return Quaternionf().fromAxisAngleRad(up, sign * Math.toRadians(deg.toDouble()).toFloat())
     }
+}
 
-    private companion object {
-        val REQUIRED = setOf(
-            HumanoidBone.HIPS, HumanoidBone.HEAD,
-            HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT,
-            HumanoidBone.RIGHT_UPPER_LEG, HumanoidBone.RIGHT_LOWER_LEG, HumanoidBone.RIGHT_FOOT,
-        )
-        val SPINE = listOf(HumanoidBone.SPINE, HumanoidBone.CHEST, HumanoidBone.UPPER_CHEST)
+private val REQUIRED = setOf(
+    HumanoidBone.HIPS, HumanoidBone.HEAD,
+    HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT,
+    HumanoidBone.RIGHT_UPPER_LEG, HumanoidBone.RIGHT_LOWER_LEG, HumanoidBone.RIGHT_FOOT,
+)
+private val SPINE = listOf(HumanoidBone.SPINE, HumanoidBone.CHEST, HumanoidBone.UPPER_CHEST)
 
-        /** Unit vector [deg] of the way from [a] toward [b] (an arc in their plane when they are perpendicular). */
-        fun blend(a: Vector3f, b: Vector3f, deg: Float): Vector3f {
-            val r = Math.toRadians(deg.toDouble())
-            val v = Vector3f(a).normalize().mul(cos(r).toFloat()).add(Vector3f(b).normalize().mul(sin(r).toFloat()))
-            return if (v.lengthSquared() < 1e-10f) Vector3f(a).normalize() else v.normalize()
-        }
-    }
+/** Unit vector [deg] of the way from [a] toward [b] (an arc in their plane when they are perpendicular). */
+private fun blend(a: Vector3f, b: Vector3f, deg: Float): Vector3f {
+    val r = Math.toRadians(deg.toDouble())
+    val v = Vector3f(a).normalize().mul(cos(r).toFloat()).add(Vector3f(b).normalize().mul(sin(r).toFloat()))
+    return if (v.lengthSquared() < 1e-10f) Vector3f(a).normalize() else v.normalize()
 }

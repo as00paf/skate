@@ -71,7 +71,7 @@ class StreamingFocusInspectorTest {
         }
         val prefabs = PrefabsGenerator(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets })
             .apply { projectAssetsDir = "P\\Assets\\" }
-        val scene = FeatureShowcase(prefabs).populate(Scene(FeatureShowcase.SCENE_NAME))
+        val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
         val ball = scene.getAllChildren().first { it.name == FeatureShowcase.TERRAIN_BALL }
         return checkNotNull(ball.getComponent<StreamingFocus>()) { "the showcase ball has no StreamingFocus" }
     }

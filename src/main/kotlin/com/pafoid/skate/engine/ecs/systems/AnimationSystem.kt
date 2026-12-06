@@ -2,11 +2,13 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.AnimationUpdateGate
 import com.pafoid.skate.engine.animation.AnimationVisibility
+import com.pafoid.skate.engine.animation.DEFAULT_OFFSCREEN_INTERVAL
 import com.pafoid.skate.engine.animation.ik.IkDebugDraw
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import com.pafoid.skate.engine.animation.graph.Pose
+import com.pafoid.skate.engine.animation.graph.blendPosesMasked
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.ecs.components.Animator
@@ -25,7 +27,7 @@ class AnimationSystem(
     /** Null disables visibility culling (everything updates every frame). */
     var visibility: AnimationVisibility? = null,
     /** Seconds between updates for off-screen characters; 0 disables the throttle. */
-    var offscreenInterval: Float = AnimationUpdateGate.DEFAULT_OFFSCREEN_INTERVAL,
+    var offscreenInterval: Float = DEFAULT_OFFSCREEN_INTERVAL,
     /** When set, controller event markers are published as [AnimationEvent]s. */
     var eventSystem: EventSystem? = null,
 ) : System(priority = ExecutionPriority.DEFAULT) {
@@ -79,7 +81,7 @@ class AnimationSystem(
         EngineStats.animationsSkipped.set(skipped)
     }
 
-    /** Edit mode: only Animators whose inspector Play is on move (ANI-24); no events reach gameplay. */
+    /** Edit mode: only Animators whose inspector Play is on move; no events reach gameplay. */
     private fun previewInEditMode(dt: Float) {
         animated.forEach { go ->
             val animator = go.getComponent<Animator>() ?: return@forEach
@@ -129,7 +131,7 @@ class AnimationSystem(
             .takeIf { it.first.boneCount == controller.boneCount }
             ?: (Pose(controller.boneCount) to Pose(controller.boneCount)).also { maskPoses[ago.skeleton] = it }
         ago.animator.evaluateBasePose(skeleton, dt, base.first)
-        Pose.blendMasked(base.first, controller, 1f, mask, base.second)
+        blendPosesMasked(base.first, controller, 1f, mask, base.second)
         return base.second
     }
 
@@ -138,7 +140,7 @@ class AnimationSystem(
         val pose = ago.skeleton.pose
         val skeleton = pose.skeleton
 
-        // The inspector plays a clip over the controller (ANI-25): it wins until Stop/Reset, gameplay's writes wait.
+        // The inspector plays a clip over the controller: it wins until Stop/Reset, gameplay's writes wait.
         animator.inspectorClip?.let { clip ->
             if ((editMode || !animator.controllerPaused) && clip.duration > 0f) {
                 animator.inspectorTime = (animator.inspectorTime + dt) % clip.duration
@@ -149,7 +151,7 @@ class AnimationSystem(
 
         val machine = animator.stateMachine
         if (machine != null) {
-            // Paused from the inspector while playing (ANI-24): the controller holds its pose.
+            // Paused from the inspector while playing: the controller holds its pose.
             if (editMode || !animator.controllerPaused) machine.update(dt)
             if (!editMode) publishEvents(ago, machine)
             val result = masked(ago, machine.pose, dt)

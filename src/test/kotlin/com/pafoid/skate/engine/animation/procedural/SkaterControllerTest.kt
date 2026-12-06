@@ -5,10 +5,11 @@ import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
+import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.loaders.AnimationLoader
+import com.pafoid.skate.engine.assets.loaders.clipName
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.game.prefabs.Skater
@@ -48,7 +49,7 @@ class SkaterControllerTest {
 
     @Test
     fun `SkaterController_HasASlotForEveryAnimationTheSkateConfigRequests`() {
-        val asset = AnimationControllerAsset.fromJson(resource(Skater.CONTROLLER_PATH))
+        val asset = animationControllerFromJson(resource(Skater.CONTROLLER_PATH))
         val config = Json.parseToJsonElement(resource(Skater.CONFIG_PATH)).jsonObject
         val requested = listOf(config.getValue("animations"), config.getValue("onFoot").jsonObject.getValue("animations"))
             .flatMap { it.jsonObject.values.map { v -> v.jsonPrimitive.content } }
@@ -125,7 +126,7 @@ class SkaterControllerTest {
 
     @Test
     fun `ClipName_IsTheFileNameWithEitherSeparator`() {
-        assertEquals("falling idle", AnimationLoader.clipName("C:\\proj\\Assets\\EngineDefaults\\Characters\\animations\\falling idle.fbx"))
-        assertEquals("idle_1", AnimationLoader.clipName("assets/Animations/idle_1.fbx"))
+        assertEquals("falling idle", clipName("C:\\proj\\Assets\\EngineDefaults\\Characters\\animations\\falling idle.fbx"))
+        assertEquals("idle_1", clipName("assets/Animations/idle_1.fbx"))
     }
 }

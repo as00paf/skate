@@ -10,8 +10,9 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.loaders.AnimationLoader
+import com.pafoid.skate.engine.assets.loaders.ANIMATION_IMPORT_FLAGS
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.loaders.clipName
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -62,7 +63,7 @@ class ExportedGameModelsTest {
         val assets = spyk(AssetsManager(serializer, logger)).also { a ->
             every { a.loadModel(any<String>()) } answers { `3dModel`(firstArg(), skeleton = TestHumanoid.skeleton()) }
             every { a.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-            every { a.loadAnimationSync(any()) } answers { firstArg<String>().let { Animation(AnimationLoader.clipName(it), emptyList(), 1f, it) } }
+            every { a.loadAnimationSync(any()) } answers { firstArg<String>().let { Animation(clipName(it), emptyList(), 1f, it) } }
             every { a.getSound(any()) } answers { SoundBuffer(firstArg()).apply { bufferId = 1 } }
         }
         val sceneManager = SceneManager(assets, events, serializer, systems, logger)
@@ -98,7 +99,7 @@ class ExportedGameModelsTest {
         val models = scene!!.children.mapNotNull { it.getComponent<RenderComponent>()?.model?.path }.distinct()
         val clips = scene.children.flatMap { go -> go.getComponent<Animator>()?.animations.orEmpty().map { it.path } }.distinct()
         assertTrue(EngineDefaults.Models.RAIL in models, "the default scene has the rail that crashed: $models")
-        val failures = (models.map { it to AssimpLoader.IMPORT_FLAGS } + clips.map { it to AnimationLoader.IMPORT_FLAGS }).mapNotNull { (path, flags) ->
+        val failures = (models.map { it to AssimpLoader.IMPORT_FLAGS } + clips.map { it to ANIMATION_IMPORT_FLAGS }).mapNotNull { (path, flags) ->
             val bytes = resolver.resolveBytes(path) ?: return@mapNotNull "$path: not in the pack"
             val buffer = MemoryUtil.memAlloc(bytes.size).put(bytes).flip()
             try {

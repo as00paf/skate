@@ -2,13 +2,14 @@ package com.pafoid.skate.editor.animation.controllereditor
 
 import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView.Companion.NODE_H
 import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView.Companion.NODE_W
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset.Companion.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
+import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.Assets
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -30,7 +31,7 @@ class ControllerGraphViewTest {
 
     @Test
     fun AutoLayout_ColumnsByDistanceFromTheDefault_NoOverlaps() {
-        val skater = AnimationControllerAsset.fromJson(CharacterConfigs.readText(Assets.Configs.SKATER_CONTROLLER)!!)
+        val skater = animationControllerFromJson(CharacterConfigs.readText(Assets.Configs.SKATER_CONTROLLER)!!)
         for (a in listOf(asset, skater)) {
             val pos = ControllerGraphView.positions(a)
             assertEquals(a.states.size + (if (a.transitions.any { it.from == null }) 1 else 0), pos.size)

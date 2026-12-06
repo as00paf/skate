@@ -49,7 +49,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =
-        listOf(FeatureShowcase(prefabs).populate(Scene(SCENE_NAME)))
+        listOf(FeatureShowcase.populate(Scene(SCENE_NAME), prefabs))
 
     override fun configure(project: Project) {
         project.description = "One labelled area per engine feature; manual regression suite"

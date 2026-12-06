@@ -26,24 +26,18 @@ import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
 
 private const val PROJECT = "Path to a .skateproject file or its folder"
+const val PROTOCOL_VERSION = "2024-11-05"
+const val SERVER_NAME = "skate-mcp"
+const val SERVER_VERSION = "0.1.0"
 
-/** Raised for invalid tool arguments; reported to the client as a tool error, not a protocol error. */
+/** Reported to the client as a tool error, not a protocol error. */
 class ToolException(message: String) : Exception(message)
 
-/**
- * Model Context Protocol server (JSON-RPC 2.0 over newline-delimited stdio messages).
- * Tools delegate to [SkateCliService] so the CLI and MCP share one implementation.
- */
+/** Model Context Protocol server: JSON-RPC 2.0 over newline-delimited stdio messages. */
 class SkateMcpServer(
     private val service: SkateCliService = SkateCliService(out = {}),
     private val serializer: Serializer = Serializer(),
 ) {
-    companion object {
-        const val PROTOCOL_VERSION = "2024-11-05"
-        const val SERVER_NAME = "skate-mcp"
-        const val SERVER_VERSION = "0.1.0"
-    }
-
     private val json = Json { ignoreUnknownKeys = true }
 
     private class Tool(
@@ -165,7 +159,7 @@ class SkateMcpServer(
     private fun JsonObject.optStr(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
     private fun JsonObject.str(key: String): String = optStr(key) ?: throw ToolException("Missing argument '$key'")
 
-    /** Handles one JSON-RPC message; returns the response line, or null for notifications. */
+    /** Returns the response line, or null for notifications. */
     fun handle(line: String): String? {
         val request = try {
             json.parseToJsonElement(line).jsonObject

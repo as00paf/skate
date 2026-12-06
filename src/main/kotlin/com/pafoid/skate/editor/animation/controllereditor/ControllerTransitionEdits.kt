@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.animation.controllereditor
 
 import com.pafoid.skate.editor.commands.animation.ControllerAction
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset.Companion.ANY_STATE_NODE
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.ControllerParameters
 import com.pafoid.skate.engine.animation.graph.ParameterDef
