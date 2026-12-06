@@ -16,21 +16,10 @@ enum class ScriptParameterType {
     }
 
     val zero: String get() = when (this) { STRING -> ""; FLOAT -> "0.0"; INT -> "0"; BOOL -> "false" }
-
-    companion object {
-        fun of(name: String): ScriptParameterType? = when (name.lowercase()) {
-            "string" -> STRING
-            "float", "double", "number" -> FLOAT
-            "int", "integer", "long" -> INT
-            "bool", "boolean" -> BOOL
-            else -> null
-        }
-    }
 }
 
-/** One parameter a script declares for the inspector (SCR-08). [default] is already in canonical form. */
+/** One parameter a script declares for the inspector. [default] is already in canonical form. */
 data class ScriptParameter(val name: String, val type: ScriptParameterType, val default: String) {
-    /** [raw] if valid for [type], else [default]. */
     fun normalize(raw: String?): String = raw?.let(type::parse) ?: default
 }
 
@@ -55,7 +44,7 @@ object ScriptParameters {
         return source.lineSequence().mapNotNull { line ->
             val m = directive.matchEntire(line) ?: return@mapNotNull null
             val (name, typeName, rawDefault) = m.destructured
-            val type = ScriptParameterType.of(typeName) ?: return@mapNotNull null
+            val type = typeOf(typeName) ?: return@mapNotNull null
             val default = when {
                 m.groups[3] == null -> type.zero
                 type == ScriptParameterType.STRING -> unquote(rawDefault)
@@ -80,6 +69,14 @@ object ScriptParameters {
     fun undeclared(declared: List<ScriptParameter>, properties: Map<String, String>): List<String> {
         val names = declared.mapTo(HashSet()) { it.name }
         return properties.keys.filter { it !in names }
+    }
+
+    private fun typeOf(name: String): ScriptParameterType? = when (name.lowercase()) {
+        "string" -> ScriptParameterType.STRING
+        "float", "double", "number" -> ScriptParameterType.FLOAT
+        "int", "integer", "long" -> ScriptParameterType.INT
+        "bool", "boolean" -> ScriptParameterType.BOOL
+        else -> null
     }
 
     private fun unquote(s: String): String =

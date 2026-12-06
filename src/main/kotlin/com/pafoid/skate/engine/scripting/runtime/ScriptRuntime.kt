@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptInstantiationException
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
@@ -49,11 +50,11 @@ class ScriptRuntime(
         var context: ScriptContext? = null
         var failed = false
         var sourceHash = 0
-        /** Parameters the source declares (SCR-08); their defaults fill `ctx.properties`. */
+        /** Parameters the source declares; their defaults fill `ctx.properties`. */
         var parameters: List<ScriptParameter> = emptyList()
         var reloads = 0
         var compiling = false
-        /** [clock] time the first compile started; a slow one is announced in the console (SCR-12). */
+        /** [clock] time the first compile started; a slow one is announced in the console. */
         var compileStarted = 0L
         var announced = false
         /** Bumped per compile request; a result from an older request is dropped. */
@@ -209,7 +210,7 @@ class ScriptRuntime(
                 instance.context = buildContext(instance.component)
                 if (instance.announced) {
                     val seconds = (clock() - instance.compileStarted) / 1e9
-                    logSink(LogLevel.INFO, "[${instance.component.path}] Compiled in ${"%.1f".format(java.util.Locale.ROOT, seconds)} s, running")
+                    logSink(LogLevel.INFO, "[${instance.component.path}] Compiled in ${"%.1f".format(Locale.ROOT, seconds)} s, running")
                 }
                 call(instance) { s, ctx -> s.onCreate(ctx) }
             }
@@ -334,9 +335,7 @@ class ScriptRuntime(
             random = ScriptRandomImpl(services.random, path),
         )
     }
-
-    private companion object {
-        const val MAX_FIXED_STEPS = 5
-        const val SLOW_COMPILE_NS = 1_000_000_000L
-    }
 }
+
+private const val MAX_FIXED_STEPS = 5
+private const val SLOW_COMPILE_NS = 1_000_000_000L

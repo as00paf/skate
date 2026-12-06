@@ -18,9 +18,11 @@ import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
+import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -80,7 +82,7 @@ class ScriptAsyncCompileTest {
         compileExecutor = executor,
     )
 
-    private fun drain(executor: java.util.concurrent.ExecutorService) = executor.submit {}.get(10, TimeUnit.SECONDS)
+    private fun drain(executor: ExecutorService) = executor.submit {}.get(10, TimeUnit.SECONDS)
 
     @Test
     fun ScriptAsyncCompile_UpdateDoesNotWaitForBlockingHost() {
@@ -187,7 +189,7 @@ class ScriptAsyncCompileTest {
     fun ScriptingSystem_PrecompileWritesProjectScriptCache() {
         val project = Files.createTempDirectory("skate-project").toFile()
         try {
-            val script = java.io.File(project, "Assets/Scripts/Cached.kts").apply {
+            val script = File(project, "Assets/Scripts/Cached.kts").apply {
                 parentFile.mkdirs()
                 writeText("onCreate { ctx -> ctx.log.info(\"cached\") }")
             }
@@ -199,7 +201,7 @@ class ScriptAsyncCompileTest {
             while (system.isCompiling && System.nanoTime() < deadline) Thread.sleep(20)
 
             assertFalse(system.isCompiling)
-            val cache = java.io.File(project, SCRIPT_CACHE_DIR)
+            val cache = File(project, SCRIPT_CACHE_DIR)
             assertTrue(cache.listFiles().orEmpty().any { it.extension == "jar" })
         } finally {
             project.deleteRecursively()
@@ -210,7 +212,7 @@ class ScriptAsyncCompileTest {
     fun ScriptAsyncCompile_KotlinHostWritesDiskCache() {
         val dir = Files.createTempDirectory("skate-script-cache").toFile()
         try {
-            val cache = java.io.File(dir, "scripts")
+            val cache = File(dir, "scripts")
             val source = ScriptSource("cached.kts", "onCreate { }")
 
             assertIs<ScriptLoadResult.Success>(KotlinScriptHost(cacheDir = { cache }).load(source))
