@@ -5,14 +5,16 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
+import com.pafoid.skate.engine.ecs.systems.SpotCameraSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.PredictionModels
-import com.pafoid.skate.game.camera.SpotCameraSystem
 import com.pafoid.skate.game.input.SkateActions
 import com.pafoid.skate.game.input.SkateControls
 import com.pafoid.skate.game.items.SkateItems
+import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.game.net.SkaterPredictionModel
 import com.pafoid.skate.game.ui.ControlHints
 import com.pafoid.skate.game.ui.SkateHudSystem
@@ -38,7 +40,9 @@ object SkateGameplay {
             systems.getSystem<RespawnSystem>()?.addParticipant(states)
         }
         // Once per engine: a second HUD would report every trick twice (GPL-25).
-        if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(SpotCameraSystem())
+        if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(
+            SpotCameraSystem(SkateStateComponent::class) { it.getComponent<SkateStateComponent>()?.spotCamera },
+        )
         if (systems.getSystem<SkateHudSystem>() == null) {
             val strings = engine.gameStrings
             systems.addSystem(SkateHudSystem(engine.eventSystem, device = { engine.inputSchemes.active }, string = { key, args ->
@@ -55,9 +59,9 @@ object SkateGameplay {
         GameComponents.register { SkateTrickInputComponent() }
         // The skater's hat and glasses (GPL-24e); the engine's item systems load them on each scene init (ECS-20).
         ItemSets.register(SkateItems.SET_ID, SkateItems.BUNDLED)
-        if (PredictionModels[SkaterPredictionModel.ID] == null) {
+        if (PredictionModels[SKATER_PREDICTION_MODEL_ID] == null) {
             val config = CharacterConfigs.load(Assets.Configs.SKATER_CHARACTER) { SkateControllerConfig() }
-            PredictionModels.register(SkaterPredictionModel.ID, SkaterPredictionModel(config))
+            PredictionModels.register(SKATER_PREDICTION_MODEL_ID, SkaterPredictionModel(config))
         }
     }
 }
