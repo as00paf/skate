@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
@@ -70,6 +71,28 @@ class SetPhysicsSolverIterationsCommand(private val project: Project, iterations
     }
 
     override fun getDisplayName(): String = "Set Physics Solver Iterations"
+    override fun getTargetName(): String = project.name
+}
+
+/**
+ * Sets [project]'s collision layer names and matrix (PHY-30) and applies them to [Physics3DFactory.collisionLayers],
+ * which the running world re-applies to every body on its next frame. Undo restores both.
+ */
+class SetCollisionLayersCommand(private val project: Project, private val after: CollisionLayerTable) : Command {
+    private val before = project.collisionLayers
+
+    val isNoOp: Boolean get() = before == after
+
+    override fun execute() = apply(after)
+
+    override fun undo() = apply(before)
+
+    private fun apply(value: CollisionLayerTable) {
+        project.collisionLayers = value
+        Physics3DFactory.collisionLayers = value
+    }
+
+    override fun getDisplayName(): String = "Set Collision Layers"
     override fun getTargetName(): String = project.name
 }
 
