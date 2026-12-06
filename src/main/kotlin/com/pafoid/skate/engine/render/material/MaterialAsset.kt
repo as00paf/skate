@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
@@ -61,7 +61,7 @@ data class MaterialAsset(
         )
     }
 
-    fun toJson(): String = json.encodeToString(serializer(), this)
+    fun toJson(): String = engineJson.encodeToString(serializer(), this)
 
     fun save(file: File) = file.writeText(toJson())
 
@@ -69,10 +69,8 @@ data class MaterialAsset(
         const val CURRENT_VERSION = 2
         const val EXTENSION = "skmat"
 
-        private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
-
         fun fromJson(text: String): MaterialAsset {
-            val asset = json.decodeFromString(serializer(), text)
+            val asset = engineJson.decodeFromString(serializer(), text)
             require(asset.version <= CURRENT_VERSION) { "Material version ${asset.version} is newer than supported $CURRENT_VERSION" }
             return asset
         }
