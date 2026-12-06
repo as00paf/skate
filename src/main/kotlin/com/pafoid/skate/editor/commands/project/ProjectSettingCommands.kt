@@ -1,7 +1,9 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
 
 /** Sets the scene [project] opens with (EDT-57); undo restores the previous one. Saved with the project. */
 class SetDefaultSceneCommand(private val project: Project, private val scenePath: String) : Command {
@@ -45,6 +47,29 @@ class SetPhysicsRateCommand(
     }
 
     override fun getDisplayName(): String = "Set Physics Rate"
+    override fun getTargetName(): String = project.name
+}
+
+/**
+ * Sets [project]'s solver iterations (PHY-40), clamped to the factory's range, and applies them to
+ * [Physics3DFactory.solverIterations], which the running world picks up on its next frame. Undo restores both.
+ */
+class SetPhysicsSolverIterationsCommand(private val project: Project, iterations: Int) : Command {
+    private val before = project.physicsSolverIterations
+    private val after = SolverIterations.clamp(iterations)
+
+    val isNoOp: Boolean get() = before == after
+
+    override fun execute() = apply(after)
+
+    override fun undo() = apply(before)
+
+    private fun apply(value: Int) {
+        project.physicsSolverIterations = value
+        Physics3DFactory.solverIterations = value
+    }
+
+    override fun getDisplayName(): String = "Set Physics Solver Iterations"
     override fun getTargetName(): String = project.name
 }
 

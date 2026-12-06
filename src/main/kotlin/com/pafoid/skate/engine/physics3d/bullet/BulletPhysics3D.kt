@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.physics3d.bullet
+import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.jme3.bullet.PhysicsSpace
 import com.jme3.bullet.collision.PhysicsCollisionListener
 import com.jme3.bullet.collision.PhysicsCollisionObject
@@ -98,6 +99,13 @@ class BulletPhysics3D(
     }
 
     override var contactListener: PhysicsContactListener? = null
+
+    /** Bullet's sequential-impulse iterations (PHY-40); Bullet's own default is 10. */
+    override var solverIterations: Int
+        get() = physicsSpace.solverInfo.numIterations()
+        set(value) {
+            physicsSpace.solverInfo.setNumIterations(SolverIterations.clamp(value))
+        }
 
     private val rayStart = JmeVector3f()
     private val rayEnd = JmeVector3f()

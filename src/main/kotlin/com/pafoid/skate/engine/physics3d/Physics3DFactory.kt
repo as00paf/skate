@@ -16,9 +16,22 @@ enum class PhysicsBackend { BULLET, SIMPLE, JOLT }
 
 /** Single entry point for creating [IPhysics3D] backends. */
 object Physics3DFactory {
-    /** Backend used when none is given; can be changed before scenes are created. */
+    /**
+     * Backend used when none is given: the project's backend, set when it opens and from Project Settings. The engine's
+     * `PhysicsSystem` rebuilds its world on it at the next scene load or edit-mode frame (PHY-40).
+     */
     @Volatile
     var defaultBackend: PhysicsBackend = PhysicsBackend.BULLET
+
+    /**
+     * Solver iterations of new worlds and of the running `PhysicsSystem` world (PHY-40), set from the project when it
+     * opens and from Project Settings; clamped to [SolverIterations.MIN]..[SolverIterations.MAX].
+     */
+    @Volatile
+    var solverIterations: Int = SolverIterations.DEFAULT
+        set(value) {
+            field = SolverIterations.clamp(value)
+        }
 
     /** Loads Jolt; returns null when ready, otherwise why it is unavailable. Replaced in tests to force a fallback. */
     internal var loadJolt: () -> String? = { if (JoltRuntime.ensureLoaded()) null else JoltRuntime.failure ?: "unknown error" }
@@ -31,6 +44,13 @@ object Physics3DFactory {
         debugRenderer: DebugRenderer,
         backend: PhysicsBackend = defaultBackend,
         onFallback: ((PhysicsBackendFallback) -> Unit)? = null,
+    ): IPhysics3D =
+        createWorld(debugRenderer, backend, onFallback).also { it.solverIterations = solverIterations }
+
+    private fun createWorld(
+        debugRenderer: DebugRenderer,
+        backend: PhysicsBackend,
+        onFallback: ((PhysicsBackendFallback) -> Unit)?,
     ): IPhysics3D =
         when (backend) {
             PhysicsBackend.BULLET -> BulletPhysics3D(debugRenderer)

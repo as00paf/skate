@@ -31,20 +31,30 @@ class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
             val mountRider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted } ?: return@forEach
             val rider = go.getComponent<Transform>() ?: return@forEach
             val mount = findMountObject(scene, mountRider.mountTargetName, go)?.getComponent<Transform>() ?: return@forEach
-            follow(rider, mount, mountRider.mountOffset, mountRider.mountSpin)
+            follow(rider, mount, mountRider.mountOffset, mountRider.mountSpin, mountRider.mountFlickOffset, mountRider.mountFlickRotation)
         }
     }
 
     /**
      * Sets [mount] to the pose under [rider] given the mount [offset] (see [MountMath.mountPosition]), turned by
-     * [spin] in the mount's own frame when given ([MountRiderComponent.mountSpin]).
+     * [spin] in the mount's own frame when given ([MountRiderComponent.mountSpin]). A flick ([flickOffset] in the
+     * heading frame, [flickRotation] in the mount's frame, [MountRiderComponent.mountFlickOffset]) sits under the spin.
      */
-    fun follow(rider: Transform, mount: Transform, offset: Vector3f, spin: Quaternionf? = null) {
+    fun follow(
+        rider: Transform,
+        mount: Transform,
+        offset: Vector3f,
+        spin: Quaternionf? = null,
+        flickOffset: Vector3f? = null,
+        flickRotation: Quaternionf? = null,
+    ) {
         val r = rider.rotation
         rotation.rotationXYZ(r.x.toRadiansF(), r.y.toRadiansF(), r.z.toRadiansF())
         val yaw = MotionMath.yawOfRotation(rotation)
         mount.translation.set(MountMath.mountPosition(rider.translation, yaw, offset, position))
         rotation.rotationY(yaw)
+        flickOffset?.let { mount.translation.add(rotation.transform(position.set(it))) }
+        flickRotation?.let { rotation.mul(it) }
         spin?.let { rotation.mul(it) }
         MotionMath.eulerXYZ(rotation, euler)
         mount.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())

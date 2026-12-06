@@ -7,6 +7,8 @@ import org.joml.Vector3f
 data class CharacterInput(
     /** Stick/keys, x = right, y = forward, dead zone already applied by the input system. */
     val move: Vector2f = Vector2f(),
+    /** [move] comes from keys: full length on any key, so only [sprint] runs (GPL-47). */
+    val digitalMove: Boolean = false,
     val sprint: Boolean = false,
     val jumpPressed: Boolean = false,
     val jumpHeld: Boolean = false,

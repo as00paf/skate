@@ -56,9 +56,18 @@ class IkSetupBinder {
 
     /**
      * Updates [rig] from [setup] on [skeleton]. [targets] gives the world matrix of an object by name (null when there
-     * is none). Returns the chains' problems (also stored in [IkSetup.problems]).
+     * is none). [stateWeight] gives the animation state's IK weight of a chain by name (ANI-30, already ramped over the
+     * controller's transitions, so it multiplies after this chain's own ramp). Returns the chains' problems (also
+     * stored in [IkSetup.problems]).
      */
-    fun update(setup: IkSetup, skeleton: Skeleton, rig: IkRig, dt: Float, targets: (String) -> Matrix4f?): List<String> {
+    fun update(
+        setup: IkSetup,
+        skeleton: Skeleton,
+        rig: IkRig,
+        dt: Float,
+        stateWeight: (String) -> Float = { 1f },
+        targets: (String) -> Matrix4f?,
+    ): List<String> {
         if (builtFor?.first != setup.chains || builtFor?.second !== skeleton) rebuild(setup, skeleton, rig)
         val position = Vector3f()
         for (b in bound) {
@@ -87,8 +96,9 @@ class IkSetupBinder {
             }
             val wanted = if (setup.enabled && def.enabled && found && b.hasTarget) def.weight * (goal?.weight ?: 1f) else 0f
             b.weight = ramp(b.weight, wanted.coerceIn(0f, 1f), dt, def.rampSeconds)
-            b.limb?.weight = b.weight
-            b.look?.weight = b.weight
+            val applied = b.weight * stateWeight(def.name).coerceIn(0f, 1f)
+            b.limb?.weight = applied
+            b.look?.weight = applied
         }
         return setup.problems
     }

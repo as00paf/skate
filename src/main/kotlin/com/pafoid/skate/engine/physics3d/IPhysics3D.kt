@@ -11,6 +11,14 @@ interface IPhysics3D {
     fun setGravity(gravity: Vector3f)
     var contactListener: PhysicsContactListener?
 
+    /**
+     * Constraint solver iterations per step (PHY-40): more iterations make stacks, joints and ragdolls stiffer and
+     * steadier at a CPU cost. 0 means the backend has no iterative solver (Simple), which ignores the setter.
+     */
+    var solverIterations: Int
+        get() = 0
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     /** Number of rigid bodies currently in the world (GameObject bodies, standalone bodies and anchors). */
     val rigidBodyCount: Int
 

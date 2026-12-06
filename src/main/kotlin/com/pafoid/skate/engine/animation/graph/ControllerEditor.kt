@@ -215,6 +215,26 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         it.copy(events = it.events.filterIndexed { i, _ -> i != index })
     }
 
+    /** Sets the IK weight of [chain] in [state] (ANI-30), clamped to 0..1. */
+    fun setIkWeight(state: String, chain: String, weight: Float) = updateState(state) {
+        require(chain.isNotBlank()) { "An IK weight needs a chain name" }
+        it.copy(ik = it.ik + (chain to weight.coerceIn(0f, 1f)))
+    }
+
+    /** Renames the IK weight entry [old] of [state] to [new], keeping its weight and order. */
+    fun renameIkWeight(state: String, old: String, new: String) = updateState(state) {
+        require(old in it.ik) { "No IK weight '$old' in '$state'" }
+        require(new.isNotBlank()) { "An IK weight needs a chain name" }
+        require(new == old || new !in it.ik) { "'$state' already has an IK weight for '$new'" }
+        it.copy(ik = it.ik.entries.associate { (k, v) -> (if (k == old) new else k) to v })
+    }
+
+    /** Removes the IK weight of [chain] from [state]: the chain goes back to weight 1 there. */
+    fun removeIkWeight(state: String, chain: String) = updateState(state) {
+        require(chain in it.ik) { "No IK weight '$chain' in '$state'" }
+        it.copy(ik = it.ik - chain)
+    }
+
     /** Defines or replaces the named motion (clip ref or blend tree) that states can reference by key. */
     fun setMotion(key: String, def: MotionDef) = edit { copy(motions = motions + (key to def)) }
 

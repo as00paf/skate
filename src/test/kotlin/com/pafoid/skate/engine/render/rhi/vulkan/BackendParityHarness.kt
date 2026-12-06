@@ -69,6 +69,9 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
             engine.start(window, device)
             engine.resizeFrameBuffer(width, height)
             check(ProjectManager(engine).createWithShowcase(engine, engine.serializer, "Parity", dir).isSuccess)
+            // QA-25: every new project gets a random seed (ProjectCreator), so pin it: procedural content (the showcase
+            // terrain's rocks and grass) must come out the same on both backends.
+            engine.random.reseed(SEED)
             for (view in views) {
                 val scene = engine.sceneManager.openScenes.first { if (view.scene == MAIN) it.name != SHOWCASE else it.name == view.scene }
                 if (engine.sceneManager.currentScene !== scene) engine.sceneManager.switchScene(scene)
@@ -125,6 +128,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
     companion object {
         const val MAIN = "MainScene"
         const val SHOWCASE = FeatureShowcase.SCENE_NAME
+        const val SEED = 20_251_205L
     }
 }
 

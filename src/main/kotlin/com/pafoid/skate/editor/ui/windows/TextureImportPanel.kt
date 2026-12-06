@@ -77,8 +77,6 @@ class TextureImportPanel(
         if (checkRow("lbl.texture_import.mipmaps", v.mipmaps)) v = v.copy(mipmaps = !v.mipmaps)
         v = enumRow("lbl.texture_import.wrap", TextureWrap.entries, v.wrap) { v.copy(wrap = it) } ?: v
         v = enumRow("lbl.texture_import.compression", TextureCompression.entries, v.compression) { v.copy(compression = it) } ?: v
-        // One note naming the two rows that only save for now (REN-56 adds their pixel formats).
-        MImGui.textDisabled("${Icons.INFO} ${s("lbl.texture_import.saved_only")}")
         draft.value = v
 
         ImGui.spacing()

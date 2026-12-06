@@ -751,6 +751,8 @@ class AnimatorWindow(
             controller.addEvent(state.name, 0.5f, strings.getString("lbl.animator_window.new_event"))
         }
 
+        ikWeights(state)
+
         outgoing(state.name)
 
         ImGui.spacing()
@@ -760,6 +762,38 @@ class AnimatorWindow(
             "btn.animator_window.delete" to { controller.deleteSelection() },
         )
         ImGui.popID()
+    }
+
+    /** Per-state IK weights (ANI-30): chain name, weight, and the live crossfaded weight in play mode. */
+    private fun ikWeights(state: StateDef) {
+        section(strings.getString("lbl.animator_window.ik_weights"))
+        if (state.ik.isEmpty()) wrapped { MImGui.textDisabled(strings.getString("lbl.animator_window.ik_weights.hint")) }
+        state.ik.entries.forEachIndexed { i, (chain, weight) ->
+            ImGui.pushID("ik:$i")
+            ImGui.setNextItemWidth(AnimatorLayout.share(ImGui.getContentRegionAvailX(), em(AnimatorLayout.MIN_VALUE_EMS)))
+            floatCommit("ik_weight:${state.name}:$chain", "##ik_weight", weight, 0.01f, 0f, 1f, "%.2f")
+                ?.let { controller.setIkWeight(state.name, chain, it) }
+            Tooltips.always(strings.getString("lbl.animator_window.ik_weight.tooltip"))
+            flow(em(TrailingButtons.MIN_FIELD_EMS) + iconButtonWidth() + ImGui.getStyle().itemSpacingX)
+            val row = trailing(listOf(iconButtonWidth()))
+            textCommit("ik_chain:${state.name}:$i", "##ik_chain", chain)?.let { controller.renameIkWeight(state.name, chain, it) }
+            Tooltips.always(strings.getString("lbl.animator_window.ik_chain.tooltip"))
+            row.next()
+            if (strings.tippedWith(iconButton(Icons.TRASH), "btn.animator_window.remove_ik_weight.tooltip")) controller.removeIkWeight(state.name, chain)
+            if (controller.isKnownIkChain(chain) == false) wrapped { MImGui.warningText(strings.getString("lbl.animator_window.ik_unknown_chain", chain)) }
+            controller.liveIkWeight(chain)?.let { MImGui.textDisabled(strings.getString("lbl.animator_window.ik_live", "%.2f".format(it))) }
+            ImGui.popID()
+        }
+        val options = controller.ikChainOptions(state)
+        if (options.size > 1) {
+            if (ImGui.beginCombo(labeled("lbl.animator_window.ik_add_chain"), strings.getString("lbl.animator_window.ik_pick_chain"))) {
+                for (o in options) if (ImGui.selectable("$o###ik_add:$o", false)) controller.addIkWeight(state.name, o)
+                ImGui.endCombo()
+            }
+            Tooltips.always(strings.getString("btn.animator_window.add_ik_weight.tooltip"))
+        } else if (strings.tipped(iconLabelButton("${Icons.PLUS} ${strings.getString("btn.animator_window.add_ik_weight")}"), "btn.animator_window.add_ik_weight")) {
+            controller.addIkWeight(state.name)
+        }
     }
 
     // ---- blend trees (ANI-23) --------------------------------------------------------------------------------

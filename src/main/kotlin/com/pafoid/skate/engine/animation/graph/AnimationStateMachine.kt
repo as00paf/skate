@@ -35,6 +35,9 @@ class AnimationStateMachine(
     private var fadeElapsed = 0f
     private var fadeDuration = 0f
     private var fadeFromFrozen = false
+    // IK weights on screen when a fade was interrupted, by chain (ANI-30); null when the fade starts from a state.
+    private var frozenIk: Map<String, Float>? = null
+    private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys }
 
     // Unwrapped progress of the transition source this update, so exit times still fire when a loop wraps.
     private var sourceProgress = 0f
@@ -46,6 +49,18 @@ class AnimationStateMachine(
 
     /** The asset this machine runs. */
     val controller: AnimationControllerAsset get() = asset
+
+    /**
+     * IK weight of [chain] now (ANI-30): the current state's ([StateDef.ikWeight]), crossfaded linearly toward the next
+     * state's over the transition, so it ramps over the transition's duration like the pose. An interrupted fade
+     * starts from the weight that was on screen.
+     */
+    fun ikWeight(chain: String): Float {
+        val ns = nextState ?: return states.getValue(currentState).ikWeight(chain)
+        val from = frozenIk?.let { it[chain] ?: 1f } ?: states.getValue(currentState).ikWeight(chain)
+        val t = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
+        return from + (states.getValue(ns).ikWeight(chain) - from) * t
+    }
 
     /** The motion [state] plays (for tools and tests). */
     fun motionOf(state: String): Motion = motions.getValue(states.getValue(state).motion)
@@ -74,6 +89,7 @@ class AnimationStateMachine(
         fadeElapsed = 0f
         fadeDuration = 0f
         fadeFromFrozen = false
+        frozenIk = null
         sourceProgress = 0f
         firedEvents.clear()
         evaluate()
@@ -137,8 +153,10 @@ class AnimationStateMachine(
             // Interrupted mid-fade: what is on screen becomes the fade source, so there is no pop.
             frozen.set(pose)
             fadeFromFrozen = true
+            frozenIk = ikChains.associateWith(::ikWeight)
         } else {
             fadeFromFrozen = false
+            frozenIk = null
         }
         nextState = tr.to
         nextTime = 0f
@@ -152,6 +170,7 @@ class AnimationStateMachine(
         normalizedTime = nextTime
         nextState = null
         fadeFromFrozen = false
+        frozenIk = null
     }
 
     private fun evaluate() {

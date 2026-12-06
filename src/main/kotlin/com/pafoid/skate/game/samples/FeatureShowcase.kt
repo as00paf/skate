@@ -270,6 +270,10 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
          * starts (nothing in code fills them) and it goes limp after [RAGDOLL_AFTER_SECONDS].
          */
         const val RAGDOLL = "[Physics] Ragdoll"
+
+        /** PHY-40: boxes `[Physics] Solver tower_0`..`_9`, bottom to top. */
+        const val SOLVER_TOWER = "[Physics] Solver tower_"
+        const val SOLVER_TOWER_BOXES = 10
         const val RAGDOLL_AFTER_SECONDS = 2f
 
         /**
@@ -750,6 +754,13 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         (0 until 5).forEach { i ->
             add(mesh("[Physics] Box_$i", EngineDefaults.Models.CUBE, at("physics", -1.5f, 0.5f + i * 1.1f, 0f), Vector3f(0.5f),
                 Material(baseColor = Vector4f(0.8f, 0.5f, 0.3f, 1f)))
+                .addComponent(RigidBody3D(1f)).addComponent(BoxCollider3D(Vector3f(1f))))
+        }
+        // PHY-40: tall enough that Project Settings › Physics › Solver iterations shows: it stands at the default 10
+        // and collapses at 1 (Bullet and Jolt alike).
+        (0 until SOLVER_TOWER_BOXES).forEach { i ->
+            add(mesh("$SOLVER_TOWER$i", EngineDefaults.Models.CUBE, at("physics", -4.5f, 0.5f + i * 1.1f, -3.5f), Vector3f(0.5f),
+                Material(baseColor = Vector4f(0.3f, 0.5f, 0.85f, 1f)))
                 .addComponent(RigidBody3D(1f)).addComponent(BoxCollider3D(Vector3f(1f))))
         }
         // Capsules only take a uniform scale; sphere.obj has radius 0.7.

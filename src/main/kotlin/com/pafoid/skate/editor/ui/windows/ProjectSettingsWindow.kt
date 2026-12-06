@@ -1,8 +1,10 @@
 package com.pafoid.skate.editor.ui.windows
 
+import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.editor.commands.project.PhysicsRates
 import com.pafoid.skate.editor.commands.project.TargetFpsChoices
 import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.imgui.tipped
@@ -254,6 +256,32 @@ class ProjectSettingsWindow(
             }
         }
         if (project.physicsBackend == PhysicsBackend.JOLT) MImGui.warningText(stringManager.getString("lbl.export.warning.physics_jolt_fallback"))
+        renderSolverIterations(project)
+    }
+
+    /** Edited value of the solver iterations slider; follows the project while the slider is not held (PHY-40). */
+    private val solverIterations = IntArray(1)
+    private var editingSolverIterations = false
+
+    /** Solver iterations (PHY-40): one undoable command when the slider is released, applied to the running world. */
+    private fun renderSolverIterations(project: Project) {
+        if (!editingSolverIterations) solverIterations[0] = project.physicsSolverIterations
+        MImGui.propertyRow(
+            stringManager.getString("settings.project.physics.solver_iterations"),
+            stringManager.getString("settings.project.physics.solver_iterations.desc"),
+        ) {
+            ImGui.sliderInt(
+                "##physics_solver_iterations", solverIterations,
+                SolverIterations.MIN, SolverIterations.MAX,
+            )
+            editingSolverIterations = ImGui.isItemActive()
+            if (ImGui.isItemDeactivatedAfterEdit()) {
+                eventSystem.publish(ProjectEvent.SetPhysicsSolverIterationsRequested(solverIterations[0]))
+            }
+        }
+        if (project.physicsBackend == PhysicsBackend.SIMPLE) {
+            MImGui.textDisabled(stringManager.getString("settings.project.physics.solver_iterations.simple"))
+        }
     }
 
     /** The backend exported games start with (EDT-43); each change is an undoable command, saved with OK/Apply. */
