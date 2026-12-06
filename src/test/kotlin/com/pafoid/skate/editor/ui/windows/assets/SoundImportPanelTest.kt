@@ -57,10 +57,17 @@ class SoundImportPanelTest {
         if (locale != "en") setLocale(locale)
     }
 
-    /** Moves the sidecar's timestamp on, as the time between two clicks does; the play-time cache keys on it. */
+    private var lastStamp = 0L
+
+    /**
+     * Moves the sidecar's timestamp on, as the time between two clicks does; the play-time cache keys on it. Always
+     * past the last stamp: two writes in the same millisecond would otherwise get the same one and hit the cache.
+     */
     private fun later() {
         val sidecar = AssetMeta.sidecarOf(sound)
-        if (sidecar.exists()) sidecar.setLastModified(sidecar.lastModified() + 2_000)
+        if (!sidecar.exists()) return
+        lastStamp = maxOf(sidecar.lastModified(), lastStamp) + 2_000
+        sidecar.setLastModified(lastStamp)
     }
 
     @Test
