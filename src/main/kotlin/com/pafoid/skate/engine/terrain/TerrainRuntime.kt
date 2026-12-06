@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.terrain
 
+import com.pafoid.skate.engine.terrain.scatter.ScatterFingerprint
+import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
+
 /**
  * Non-serialized state of one terrain (REN-28 §3.2): its generator, resident chunks and [HeightField]. [ensureBuilt]
  * rebuilds when anything the heights depend on changed ([TerrainKey]); without streaming (REN-28 phase D) every chunk
@@ -53,7 +56,7 @@ class TerrainRuntime {
      * Remembered scatter state (REN-28 §15.10): destroyed, taken, moved and changed items, kept across chunk unloads
      * and saved with the game. Cleared when the world changes (a different key).
      */
-    val scatterState = com.pafoid.skate.engine.terrain.scatter.ScatterStateStore()
+    val scatterState = ScatterStateStore()
 
     /** Game time for scatter records (respawn timers), advanced by `TerrainSystem` while the scene runs. */
     var stateTime = 0f
@@ -96,7 +99,7 @@ class TerrainRuntime {
         if (store.delta(chunk.cx, chunk.cz) == null) return
         val entries = g.scatterEntries
         val fingerprints = HashMap<String, Long>()
-        for (e in entries) fingerprints[e.rule.id] = com.pafoid.skate.engine.terrain.scatter.ScatterFingerprint.of(g.projectSeed, g.seedName, g.seedOffset, e.rule, chunk)
+        for (e in entries) fingerprints[e.rule.id] = ScatterFingerprint.of(g.projectSeed, g.seedName, g.seedOffset, e.rule, chunk)
         store.validate(chunk.cx, chunk.cz, fingerprints) { ruleId, ordinal ->
             chunk.scatter.firstOrNull { entries.getOrNull(it.rule)?.rule?.id == ruleId && it.key == ordinal }?.let { floatArrayOf(it.x, it.z) }
         }

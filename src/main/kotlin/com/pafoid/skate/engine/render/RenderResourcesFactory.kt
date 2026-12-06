@@ -43,6 +43,8 @@ import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.assets.loaders.TextureLoader
+import com.pafoid.skate.engine.render.post.PostProcessConfig
 
 class RenderResourcesFactory(
     engine: Engine,
@@ -102,7 +104,7 @@ class RenderResourcesFactory(
         )
     }
 
-    private val imageDecoder = com.pafoid.skate.engine.assets.loaders.TextureLoader()
+    private val imageDecoder = TextureLoader()
 
     /** Decodes a terrain layer texture to RGBA8 on the CPU (null when it can't be read). */
     private fun terrainImage(path: String): RgbaImage? = runCatching {
@@ -187,7 +189,7 @@ class RenderResourcesFactory(
             environmentProbe = EnvironmentProbe(assetsManager.getShader(EngineDefaults.Shaders.IBL_CAPTURE)),
         )
         // Water (REN-29 §6): shaders resolved on use, so project overrides and hot reloads apply
-        val postProcessConfig = com.pafoid.skate.engine.render.post.PostProcessConfig.shared
+        val postProcessConfig = PostProcessConfig.shared
         val waterPass = WaterPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.WATER) },
             pickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.PICKING)) },

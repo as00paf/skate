@@ -9,6 +9,8 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executor
 import java.util.concurrent.ForkJoinPool
 import kotlin.math.PI
+import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
+import com.pafoid.skate.engine.terrain.TerrainLayout
 
 /** Builds one chunk on a worker: the stored record if any, else the recipe (REN-28 §15.2). */
 fun interface ChunkSource {
@@ -27,7 +29,7 @@ fun interface ChunkSource {
 class TerrainStreamer(
     val runtime: TerrainRuntime,
     private val executor: Executor = ForkJoinPool.commonPool(),
-    private val source: ChunkSource = ChunkSource { g, cx, cz -> com.pafoid.skate.engine.terrain.TerrainChunkBuilder.build(g, cx, cz) },
+    private val source: ChunkSource = ChunkSource { g, cx, cz -> TerrainChunkBuilder.build(g, cx, cz) },
     var cacheBytes: Long = DEFAULT_CACHE_BYTES,
     var maxInFlight: Int = DEFAULT_MAX_IN_FLIGHT,
     var maxEvictionsPerUpdate: Int = 8,
@@ -169,7 +171,7 @@ class TerrainStreamer(
     val cacheSize: Int get() = cache.size
 
     /** A new key (rebuild, reroll) or layout: drop everything streamed for the old one. */
-    private fun reset(newKey: TerrainKey, layout: com.pafoid.skate.engine.terrain.TerrainLayout) {
+    private fun reset(newKey: TerrainKey, layout: TerrainLayout) {
         futures.values.forEach { it.cancel(true) }
         futures.clear()
         done.clear()

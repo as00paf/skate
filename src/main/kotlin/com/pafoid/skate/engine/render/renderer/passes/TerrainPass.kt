@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import com.pafoid.skate.engine.terrain.TerrainChunkData
 
 /**
  * Draws terrain chunks (REN-28 §4) into the scene colour and depth after the geometry pass, lit by the frame's
@@ -89,7 +90,7 @@ class TerrainPass(
         cmd.endPass()
     }
 
-    private val resident = ArrayList<com.pafoid.skate.engine.terrain.TerrainChunkData>()
+    private val resident = ArrayList<TerrainChunkData>()
 
     /** Scatter items of every terrain, lit like meshes (INSTANCED mesh shader). */
     private fun drawScatter(scene: Scene) {
