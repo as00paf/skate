@@ -1,6 +1,6 @@
 id: ECS-32
 title: Public cross-domain ECS companions to top level (rule 14c)
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 

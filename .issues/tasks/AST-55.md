@@ -1,6 +1,6 @@
 id: AST-55
 title: CQ: asset store providers, hashing, engine.assets packages, StringTables, SchemaMigrations
-status: doing
+status: done
 priority: P1
 assignee: skate-assets
 deps: 
