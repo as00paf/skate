@@ -108,8 +108,16 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
 import java.io.File
 
+private const val DT = 1f / 60f
+private const val PLAY_FRAMES = 300 // 5 s
+private const val PARTICLE_SAMPLE_FRAME = 30 // 0.5 s
+private const val NETCODE_WARMUP_FRAMES = 120 // connect, spawn and first snapshots
+private const val FOCUS_FRAMES = 240
+private const val FLOOR_TOP = 0f
+private const val SETTLED_SPEED = 0.05f
+
 /**
- * QA-13: the Feature Showcase played the way the human plays it. A new project is created with [ProjectManager]
+ * The Feature Showcase played the way the human plays it. A new project is created with [ProjectManager]
  * (bundled assets copied, default scenes generated and saved), the showcase is decoded from disk by
  * `loadDefaultScenes`, switched to, and played with the real Play-time systems (Bullet physics, animation, particles,
  * UI, camera, audio). Each test then checks the visible effect of one demo area, so a demo that ships inert fails here.
@@ -139,8 +147,7 @@ class FeatureShowcaseSmokeTest {
     }
     private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
 
-    // No sound card in CI: the device is faked, the mixer, voice manager and AudioSystem are real. Once AUD-09 lands,
-    // switch to `AudioEngine(logger, FakeAudioBackend().backend)` and assert the fake sources play with the expected gains.
+    // No sound card in CI: the device is faked, the mixer, voice manager and AudioSystem are real.
     private val voices = spyk(VoiceManager<Int>())
     private val audioEngine = mockk<AudioEngine>(relaxed = true).also {
         every { it.init() } returns true
@@ -272,7 +279,7 @@ class FeatureShowcaseSmokeTest {
         }
         val tower = bodies.filter { it.name.startsWith(FeatureShowcase.SOLVER_TOWER) }
         assertEquals(FeatureShowcase.SOLVER_TOWER_BOXES, tower.size)
-        // PHY-40: at the default solver iterations the tall tower stands (it collapses at 1, see SolverIterationsStackTest)
+        // At the default solver iterations the tall tower stands (it collapses at 1, see SolverIterationsStackTest)
         val towerTop = FeatureShowcase.SOLVER_TOWER + (FeatureShowcase.SOLVER_TOWER_BOXES - 1)
         val towerDrift = Vector3f(obj(towerTop).getComponent<Transform>()!!.pos()).sub(start.getValue(towerTop))
         assertTrue(towerDrift.y > -1.5f && kotlin.math.hypot(towerDrift.x, towerDrift.z) < 0.5f, "the solver tower fell: $towerDrift")
@@ -289,7 +296,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(ball.getComponent<Transform>()!!.pos().y < start.getValue("[Physics] Ball").y - 3f, "ball never fell")
     }
 
-    /** PHY-43: the saved scene's RagdollComponent gets bones in Play and goes limp after its delay, staying on the floor. */
+    /** The saved scene's RagdollComponent gets bones in Play and goes limp after its delay, staying on the floor. */
     @Test
     @Order(2)
     fun Showcase_Physics_RagdollGoesLimpFromTheSavedScene() {
@@ -304,7 +311,7 @@ class FeatureShowcaseSmokeTest {
         }
     }
 
-    /** TLG-17 (PHY-16): the crates, ball and log drop into the pool and float, lighter crates riding higher. */
+    /** The crates, ball and log drop into the pool and float, lighter crates riding higher. */
     @Test
     @Order(2)
     fun Showcase_Nature_PropsFloatInThePoolAtTheirDensity() {
@@ -339,7 +346,7 @@ class FeatureShowcaseSmokeTest {
         }
     }
 
-    /** BUG-019 (PHY): Bullet's slider limits run the other way, so the [-2, 0] travel range pins the block at its start. */
+    /** Bullet's slider limits run the other way, so the [-2, 0] travel range pins the block at its start. */
     @Test
     @Order(3)
     fun Showcase_Joints_SliderBlockDropsToItsLowerLimit() {
@@ -378,7 +385,7 @@ class FeatureShowcaseSmokeTest {
     }
 
     /**
-     * GPL-17: the Netcode session runs the skater step over a simulated 120 ms link. The owner's prediction stays near
+     * The Netcode session runs the skater step over a simulated 120 ms link. The owner's prediction stays near
      * the server ghost (just ahead: its newest inputs are in flight) while the other client's copy trails behind it.
      */
     @Test
@@ -396,7 +403,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(netcodeLags.average() > 0.3f, "interpolated copy does not lag: ${netcodeLags.average()} m")
     }
 
-    /** AUD-09: `playOnAwake` starts the emitter in Play. AUD-10: it plays the bundled MP3 copied into the project. */
+    /** `playOnAwake` starts the emitter in Play, and it plays the bundled MP3 copied into the project. */
     @Test
     @Order(6)
     fun Showcase_Audio_EmitterStartsPlayingInPlay() {
@@ -435,7 +442,7 @@ class FeatureShowcaseSmokeTest {
         }
     }
 
-    /** GUI-09: Esc in Play opens the pause menu and freezes animation, particles and physics; Esc again resumes. */
+    /** Esc in Play opens the pause menu and freezes animation, particles and physics; Esc again resumes. */
     @Test
     @Order(8)
     fun Showcase_PauseMenu_EscFreezesThePlayingSceneAndResumes() {
@@ -461,7 +468,7 @@ class FeatureShowcaseSmokeTest {
         assertEquals(time + 10 * DT, animator.currentTime, 1e-3f, "animation did not continue from where it paused")
     }
 
-    /** GUI-13: the minimap follows the camera ("you"); Map opens the full map with you at the camera; Esc closes it. */
+    /** The minimap follows the camera ("you"); Map opens the full map with you at the camera; Esc closes it. */
     @Test
     @Order(10)
     fun Showcase_Map_ShowsTheCameraLive_AndOpensAndClosesTheFullMap() {
@@ -491,7 +498,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(!pauseMenu.isOpen, "Esc closed the map, it must not also open the pause menu")
     }
 
-    /** TLG-17: the overlay's Cycle wind button steps the scene wind (calm, breeze, storm). */
+    /** The overlay's Cycle wind button steps the scene wind (calm, breeze, storm). */
     @Test
     @Order(11)
     fun Showcase_Wind_CycleButtonStepsTheSceneWind() {
@@ -522,7 +529,7 @@ class FeatureShowcaseSmokeTest {
         frame(UiInputFrame(x, y, pointerDown = false, pointerReleased = true))
     }
 
-    /** EDT-17: the generated project holds the `.skmat`, and the loaded scene took the material from it. */
+    /** The generated project holds the `.skmat`, and the loaded scene took the material from it. */
     @Test
     @Order(9)
     fun Showcase_MaterialAsset_SkmatIsInTheProjectAndLoadedWithTheScene() {
@@ -535,7 +542,7 @@ class FeatureShowcaseSmokeTest {
         assertEquals(expected.roughnessFactor, rc.material!!.roughnessFactor)
     }
 
-    /** TLG-23: the streamed terrain has its four chunks, grey rocks, and a collider the focus ball lands on. */
+    /** The streamed terrain has its four chunks, grey rocks, and a collider the focus ball lands on. */
     @Test
     @Order(12)
     fun Showcase_Terrain_StreamsRocksAndABallLandsOnTheMound() {
@@ -543,7 +550,7 @@ class FeatureShowcaseSmokeTest {
         val runtime = terrain.runtime
         assertTrue(runtime.streamed, "the showcase terrain streams")
         assertEquals(4, runtime.chunks.size, "resident chunks")
-        // PHY-28: colliders follow the physics ring around the ball, so the ball must come to rest near the terrain
+        // Colliders follow the physics ring around the ball, so the ball must come to rest near the terrain
         val rest = obj(FeatureShowcase.TERRAIN_BALL).getComponent<Transform>()!!.pos()
         val terrainAt = start.getValue(FeatureShowcase.TERRAIN)
         val away = Vector3f(rest).sub(terrainAt).setComponent(1, 0f).length()
@@ -562,7 +569,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(landing > ground + 0.3f - 0.2f, "the ball went through the terrain: lowest y $landing, ground $ground")
     }
 
-    /** TLG-24 (ANI-23): the blend-tree controller is written under Assets and plays a walking/running 1D blend. */
+    /** The blend-tree controller is written under Assets and plays a walking/running 1D blend. */
     @Test
     @Order(13)
     fun Showcase_Animation_BlendTreeControllerIsInTheProject() {
@@ -576,7 +583,7 @@ class FeatureShowcaseSmokeTest {
         assertEquals(listOf("walking", "running"), tree.children.map { it.motion.clipNames().single() })
     }
 
-    /** TLG-24 (GPL-27): the mannequin shows its hat and glasses in Play; inventories and health load from disk. */
+    /** The mannequin shows its hat and glasses in Play; inventories and health load from disk. */
     @Test
     @Order(14)
     fun Showcase_Items_MannequinWearsHatAndGlasses() {
@@ -589,7 +596,7 @@ class FeatureShowcaseSmokeTest {
         assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })
     }
 
-    /** TLG-24 (REN-45): the scene's saved post-processing overrides turn SSAO on and raise bloom. */
+    /** The scene's saved post-processing overrides turn SSAO on and raise bloom. */
     @Test
     @Order(15)
     fun Showcase_PostFx_SceneOverridesTurnSsaoOnAndRaiseBloom() {
@@ -601,7 +608,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(area("PostFX").any { it.getComponent<RenderComponent>()!!.material!!.emissiveFactor.length() > 1f }, "no glow cube")
     }
 
-    /** TLG-28: the components added for engine coverage (IK, attachment, reverb, list, hull, input context) load from disk. */
+    /** The components added for engine coverage (IK, attachment, reverb, list, hull, input context) load from disk. */
     @Test
     @Order(16)
     fun Showcase_Coverage_NewDemosLoadFromTheSavedScene() {
@@ -617,15 +624,5 @@ class FeatureShowcaseSmokeTest {
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .firstNotNullOf { it.getComponent<UIListComponent>() }
         assertEquals(3, list.items.size)
-    }
-
-    private companion object {
-        const val DT = 1f / 60f
-        const val PLAY_FRAMES = 300 // 5 s
-        const val PARTICLE_SAMPLE_FRAME = 30 // 0.5 s
-        const val NETCODE_WARMUP_FRAMES = 120 // connect, spawn and first snapshots
-        const val FOCUS_FRAMES = 240
-        const val FLOOR_TOP = 0f
-        const val SETTLED_SPEED = 0.05f
     }
 }

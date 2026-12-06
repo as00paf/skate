@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.templates.TetrisTemplate
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -87,7 +88,7 @@ class TetrisTemplateTest {
 
     @Test
     fun Tetris_PoolAndScriptAreGenerated() {
-        assertEquals(com.pafoid.skate.templates.TetrisTemplate.POOL_SIZE, scene.children.count { it.name.startsWith("Cell_") })
+        assertEquals(TetrisTemplate.POOL_SIZE, scene.children.count { it.name.startsWith("Cell_") })
         assertTrue(java.io.File(component.path).isFile)
     }
 

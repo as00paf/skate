@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** PHY-44: the showcase's imported bank, loaded from disk like a drop from the Assets panel, gets its mesh collider. */
+/** The showcase's imported bank, loaded from disk like a drop from the Assets panel, gets its mesh collider. */
 class FeatureShowcaseImportedModelTest {
 
     @TempDir
@@ -54,7 +54,7 @@ class FeatureShowcaseImportedModelTest {
         }
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns manager }
         val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = assets.path + File.separator }
-        return FeatureShowcase(prefabs).populate(Scene(FeatureShowcase.SCENE_NAME))
+        return FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
     }
 
     private fun placedBank(at: Vector3f): GameObject {

@@ -2,9 +2,12 @@ package com.pafoid.skate.cli
 
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.getAllChildren
+import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.MarbleRunTemplate
 import java.nio.file.Files
 import kotlin.test.assertFailsWith
 import kotlin.test.Test
@@ -41,15 +44,13 @@ class SampleTemplatesTest {
             val types = canvas.getAllChildren().flatMap { it.components }.map { it::class.simpleName }
             listOf("UITextComponent", "UIImageComponent", "UIButtonComponent", "UIProgressBarComponent", "UISliderComponent")
                 .forEach { assertTrue(it in types, "missing $it") }
-            // TLG-16: the grouping survives the save/load round trip (legend buttons stay under the legend panel).
             val legend = canvas.children.single { it.name == FeatureShowcase.LEGEND_PANEL }.children.map { it.name }
             assertTrue(FeatureShowcase.focusButtonName("vehicle") in legend, legend.toString())
             val music = scene.children.single { it.name == "[Audio] Emitter3D" }.components
-                .filterIsInstance<com.pafoid.skate.engine.ecs.components.AudioComponent>().single()
-            assertTrue(music.soundFilePath.replace('\\', '/').endsWith(com.pafoid.skate.engine.assets.defaults.EngineDefaults.logicalPath(com.pafoid.skate.engine.assets.defaults.EngineDefaults.Sounds.MUSIC)!!), music.soundFilePath)
-            // The camera's focus targets survive the save/load round trip, so legend buttons work after reopening.
+                .filterIsInstance<AudioComponent>().single()
+            assertTrue(music.soundFilePath.replace('\\', '/').endsWith(EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC)!!), music.soundFilePath)
             val focus = scene.children.single { it.name == "Camera" }.components
-                .filterIsInstance<com.pafoid.skate.engine.ecs.components.CameraFocusComponent>().single()
+                .filterIsInstance<CameraFocusComponent>().single()
             assertEquals(FeatureShowcase.AREAS.size + 1, focus.targets.size)
             assertEquals(FeatureShowcase.focusButtonName("vehicle"), focus.targets.single { it.name == "vehicle" }.buttonName)
         } finally {
@@ -71,7 +72,7 @@ class SampleTemplatesTest {
             val service = SkateCliService(out = {})
             assertTrue(service.validate(project.path).isValid)
             val scene = service.loadScenes(service.loadProject(project.path)).single()
-            assertEquals(com.pafoid.skate.templates.MarbleRunTemplate.MARBLE_COUNT, scene.children.count { it.name.startsWith("Marble_") })
+            assertEquals(MarbleRunTemplate.MARBLE_COUNT, scene.children.count { it.name.startsWith("Marble_") })
             val joints = scene.children.flatMap { it.components }.filterIsInstance<JointComponent>().map { it.jointType }
             assertEquals(setOf(JointType.HINGE, JointType.SLIDER), joints.toSet())
             service.run(project.path, null, 2, 0.016f)

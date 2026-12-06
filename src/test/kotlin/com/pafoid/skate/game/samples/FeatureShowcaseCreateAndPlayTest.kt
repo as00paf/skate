@@ -50,8 +50,10 @@ import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 import java.io.File
 import java.util.concurrent.Executors
 
+private const val DT = 1f / 60f
+
 /**
- * SCR-12 (human test of round 45a, second report): in the session that CREATES a Feature Showcase project, Play ran no
+ * In the session that CREATES a Feature Showcase project, Play ran no
  * project action at all (the car ignored I/J/K/L/B, `[UI] InputController` never counted P); after a reopen it worked.
  *
  * This goes through the editor's create path, not a reopen: an editor started with no project (systems started, no
@@ -164,9 +166,5 @@ class FeatureShowcaseCreateAndPlayTest {
         val moved = body.getWorldPosition().distance(start)
         assertTrue(moved > 1.5f, "I for 1 s moved the car $moved m")
         assertEquals(emptyList<ScriptError>(), errors)
-    }
-
-    private companion object {
-        const val DT = 1f / 60f
     }
 }
