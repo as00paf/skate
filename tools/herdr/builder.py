@@ -32,6 +32,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import threading
 import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -42,7 +43,9 @@ LANES = ("unit", "gpu", "full")
 MODULES = {"": "", "tools:cli": ":tools:cli", "tools:mcp": ":tools:mcp"}
 RHI_VALUES = {"vulkan": "vulkan", "gl": "opengl", "opengl": "opengl"}
 PROFILE_DIR = "build/jfr"
-HEARTBEAT_STALE_S = 15
+HEARTBEAT_STALE_S = 15     # older than this: the builder may be busy; the client checks its pid
+HEARTBEAT_DEAD_S = 300     # older than this, or no live pid: the builder is down
+HEARTBEAT_PERIOD_S = 2     # the heartbeat thread rewrites state.json this often, whatever tick() is doing
 RESULT_TTL_S = 24 * 3600
 MAX_ATTEMPTS = 2
 
@@ -78,7 +81,7 @@ def ensure_dirs(root: Path) -> None:
 
 
 def write_json(path: Path, data: dict) -> None:
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(data, indent=1))
     os.replace(tmp, path)
 
@@ -320,6 +323,10 @@ class Server:
         self.log = log or (lambda msg: print(time.strftime("%H:%M:%S"), msg, flush=True))
         self.lock_fd = None
         self.last_gc = 0.0
+        # TLG-38: tick() can block for many seconds (git status on /mnt/c, PowerShell kills), so the heartbeat in
+        # state.json is refreshed by its own thread from the last snapshot tick() wrote.
+        self.state_lock = threading.Lock()
+        self.state: dict = {}
         ensure_dirs(root)
 
     # ---- lifecycle
@@ -354,11 +361,12 @@ class Server:
         if not self.acquire_lock():
             print("skate-builder: another builder is already running on this spool", file=sys.stderr)
             return 1
-        self.recover()
-        self.log(f"skate-builder serving {self.root} with {self.slots} slots")
         stop = {"flag": False}
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda *_: stop.update(flag=True))
+        self.start_heartbeat(stop)  # before recover(): its Windows kills can take a while
+        self.recover()
+        self.log(f"skate-builder serving {self.root} with {self.slots} slots")
         poll = env_float("SKATE_BUILDER_POLL", 1.0)
         while not stop["flag"]:
             self.tick()
@@ -566,13 +574,41 @@ class Server:
                 self.finish_record(job, "cancelled", started=time.time(), note="cancelled before it started")
 
     def write_state(self, now: float) -> None:
-        write_json(self.root / "state.json", {
-            "v": PROTOCOL, "pid": os.getpid(), "heartbeat": now, "slots": self.slots,
+        state = {
+            # The write time, not tick()'s start: a tick that blocked would otherwise stamp a stale heartbeat
+            # over the heartbeat thread's fresh one.
+            "v": PROTOCOL, "pid": os.getpid(), "heartbeat": time.time(), "slots": self.slots,
             "running": [{"id": r.id, "requester": r.job["requester"], "lane": r.job["lane"],
                          "attempt": r.job["attempts"], "running_s": round(now - r.started)}
                         for r in self.running.values()],
             "queue": [{"id": j["id"], "requester": j["requester"], "lane": j["lane"]} for j in self.queued()],
-        })
+        }
+        with self.state_lock:
+            self.state = state
+            write_json(self.root / "state.json", state)
+
+    def beat(self) -> None:
+        """Refreshes only the heartbeat of the last snapshot; safe to call while tick() is busy."""
+        with self.state_lock:
+            if self.state:
+                self.state = {**self.state, "heartbeat": time.time()}
+                write_json(self.root / "state.json", self.state)
+
+    def start_heartbeat(self, stop: dict) -> threading.Thread:
+        self.write_state(time.time())
+        period = env_float("SKATE_BUILDER_HEARTBEAT", HEARTBEAT_PERIOD_S)
+
+        def run() -> None:
+            while not stop["flag"]:
+                time.sleep(period)
+                try:
+                    self.beat()
+                except OSError:
+                    pass  # a full disk or a vanished spool must not kill the thread; the next beat retries
+
+        t = threading.Thread(target=run, name="heartbeat", daemon=True)
+        t.start()
+        return t
 
     def gc(self, now: float) -> None:
         for d in (self.root / "jobs").iterdir():
@@ -588,15 +624,31 @@ class Server:
 
 # -------------------------------------------------------------------------------------------------------------- client
 
-def server_alive(root: Path) -> bool:
-    state = read_json(root / "state.json")
-    if not state or time.time() - state.get("heartbeat", 0) > HEARTBEAT_STALE_S:
-        return False
+def pid_alive(pid) -> bool:
     try:
-        os.kill(int(state["pid"]), 0)
-    except (OSError, ValueError, KeyError):
+        os.kill(int(pid), 0)
+    except PermissionError:
+        return True  # exists, owned by someone else
+    except (OSError, ValueError, TypeError):
         return False
     return True
+
+
+def server_health(root: Path) -> str:
+    """'alive', 'busy' (pid alive, heartbeat stale but under HEARTBEAT_DEAD_S) or 'down'.
+
+    A stale heartbeat alone is not death (TLG-38): a busy builder is still holding the queue."""
+    state = read_json(root / "state.json")
+    if not state:
+        return "down"
+    age = time.time() - state.get("heartbeat", 0)
+    if not pid_alive(state.get("pid")) or age > env_float("SKATE_BUILDER_DEAD_S", HEARTBEAT_DEAD_S):
+        return "down"
+    return "alive" if age <= HEARTBEAT_STALE_S else "busy"
+
+
+def server_alive(root: Path) -> bool:
+    return server_health(root) != "down"
 
 
 def submit(root: Path, req: dict) -> str:
@@ -650,6 +702,12 @@ def format_result(res: dict) -> str:
     return "\n".join(lines)
 
 
+def lost_message(job_id: str, phase: str) -> str:
+    return (f"job {job_id} lost: skate-builder is not running (the job was {phase}). Report BLOCKED <task>: builder "
+            f"down (skate-lead restarts it with herd.sh); after the restart, tools/herdr/build.sh wait {job_id} picks it "
+            "up (the builder re-queues an interrupted job once) or resubmit.")
+
+
 def wait_for(root: Path, job_id: str, wait_max: float, out=print) -> int:
     poll = env_float("SKATE_BUILDER_CLIENT_POLL", 1.0)
     deadline = time.time() + wait_max
@@ -669,7 +727,7 @@ def wait_for(root: Path, job_id: str, wait_max: float, out=print) -> int:
             out(f"job {job_id} {phase}" + (f" (position {pos})" if pos else ""))
             announced = phase
         if not server_alive(root):
-            out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
+            out(lost_message(job_id, phase))
             return EXIT_DOWN
         if time.time() >= deadline:
             out(f"still {phase}: run  tools/herdr/build.sh wait {job_id}")
@@ -680,13 +738,18 @@ def wait_for(root: Path, job_id: str, wait_max: float, out=print) -> int:
 def print_status(root: Path, job_id: str | None, out=print) -> int:
     if job_id:
         phase = job_phase(root, job_id)
+        if phase in ("queued", "running") and not server_alive(root):
+            out(f"{job_id}: lost (was {phase}; skate-builder is not running)")
+            return EXIT_DOWN
         out(f"{job_id}: {phase}")
         return EXIT_OK if phase != "unknown" else EXIT_USAGE
     state = read_json(root / "state.json")
-    if not state or not server_alive(root):
+    health = server_health(root)
+    if not state or health == "down":
         out("skate-builder is not running")
         return EXIT_DOWN
-    out(f"skate-builder pid {state['pid']}, {len(state['running'])}/{state['slots']} slots busy")
+    busy = f" (busy: heartbeat {time.time() - state['heartbeat']:.0f} s old)" if health == "busy" else ""
+    out(f"skate-builder pid {state['pid']}, {len(state['running'])}/{state['slots']} slots busy{busy}")
     for r in state["running"]:
         out(f"  running {r['id']} {r['requester']} {r['lane']} attempt {r['attempt']} {r['running_s']} s")
     for i, j in enumerate(state["queue"], 1):
