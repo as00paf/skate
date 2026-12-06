@@ -91,6 +91,7 @@ class InputProvider(
     fun joystickForPad(pad: Int = 0): Int = gamepadListener.joystickForPad(pad)
     fun isJoystickPresent(jid: Int): Boolean = gamepadListener.isGamepadPresent(jid)
     fun getAxes(jid: Int): FloatArray? = gamepadListener.getAxes(jid)
+    fun getAxis(jid: Int, axis: Int): Float = gamepadListener.getAxis(jid, axis)
     fun getButtons(jid: Int): BooleanArray? = gamepadListener.getButtons(jid)
     fun buttonPressed(jid: Int, button: Int): Boolean = gamepadListener.buttonPressed(jid, button)
     fun buttonWasPressed(jid: Int, button: Int): Boolean = gamepadListener.buttonWasPressed(jid, button)

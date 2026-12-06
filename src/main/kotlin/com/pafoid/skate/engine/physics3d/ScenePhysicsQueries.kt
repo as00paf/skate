@@ -38,18 +38,21 @@ interface ScenePhysicsQueries {
 
     companion object {
         /** The queries of [physics]. */
-        fun of(physics: IPhysics3D): ScenePhysicsQueries = object : ScenePhysicsQueries {
+        fun of(physics: IPhysics3D): ScenePhysicsQueries = of { physics }
+
+        /** The queries of whatever world [physics] returns at call time, so they follow a backend swap (PHY-40). */
+        fun of(physics: () -> IPhysics3D): ScenePhysicsQueries = object : ScenePhysicsQueries {
             override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) =
-                physics.raycast(from, to, layerMask, excludeBody)
+                physics().raycast(from, to, layerMask, excludeBody)
 
             override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) =
-                physics.raycastAll(from, to, layerMask, excludeBody)
+                physics().raycastAll(from, to, layerMask, excludeBody)
 
             override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) =
-                physics.shapeCast(shape, from, to, layerMask, excludeBody)
+                physics().shapeCast(shape, from, to, layerMask, excludeBody)
 
             override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?) =
-                physics.overlap(shape, position, rotation, layerMask, excludeBody)
+                physics().overlap(shape, position, rotation, layerMask, excludeBody)
         }
 
         /** Orders overlap results nearest body origin first, each once. */

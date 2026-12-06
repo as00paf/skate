@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.editor.settings.GraphicsQuality
 import com.pafoid.skate.editor.settings.ShadowQuality
 import com.pafoid.skate.editor.settings.TextureQuality
+import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.steampipe.SteamPublishTarget
 import com.pafoid.skate.engine.render.post.PostProcessProfile
@@ -59,6 +60,8 @@ data class Project(
     var targetFps: Int = 0,
     /** Physics backend of the exported game and Play (AST-29); the game falls back to Bullet if Jolt fails to load. */
     var physicsBackend: PhysicsBackend = PhysicsBackend.BULLET,
+    /** Constraint solver iterations per physics step in Play and the exported game (PHY-40); Simple has no solver. */
+    var physicsSolverIterations: Int = SolverIterations.DEFAULT,
     /** Steam app and depot this project uploads to (NET-07); null until set up. Holds no credentials. */
     var steamPublish: SteamPublishTarget? = null,
     /**

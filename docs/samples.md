@@ -75,6 +75,14 @@ GameEngine.md rule 9 points here. Every done task with a user-visible feature ha
 
 Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest` (5 s of Play with the real systems, one `Showcase_<Area>_<Effect>` test per area), `FeatureShowcaseInputTest` (project actions and the input script).
 
+### Round 48 (GPL-40h: characters as ECS components)
+
+| Task | Feature | Coverage |
+|------|---------|----------|
+| GPL-40h | A player from engine components only (no game code) | **Showcase** `Animation` `[Gameplay] Walker (engine components only)`: Input State source None; set it to Local in Play to walk it (`FeatureShowcaseWalkerTest`) |
+| GPL-40h | Skater as plain components, scene format 3 | **MainScene** Skater (`MainScenePlayTest`: loads from disk and walks, mounts and pushes on Play) |
+| GPL-47 | Control schemes per device, hints per device, keyboard walk | **MainScene** Skater: every action of every scheme on both devices (`MainSceneControlSchemesTest`); mapping in `docs/controls.md` |
+
 ### Round 48 (TLG-28: component coverage)
 
 `ShowcaseCoverageTest` builds the Feature Showcase and Skate Game scenes and fails when an addable component type appears in neither and is not listed there with a reason, so the list below has no gaps and a new component must get a demo or a reason.

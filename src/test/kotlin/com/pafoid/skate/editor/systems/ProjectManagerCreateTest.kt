@@ -103,6 +103,32 @@ class ProjectManagerCreateTest {
     }
 
     @Test
+    fun ProjectManager_SaveOpenAndClose_KeepAndApplyTheSolverIterations() {
+        val factory = com.pafoid.skate.engine.physics3d.Physics3DFactory
+        val serializer = Serializer()
+        val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
+        val engine = mockk<Engine>(relaxed = true)
+        every { engine.eventSystem } returns EventSystem()
+        every { engine.sceneManager } returns sceneManager
+        every { engine.serializer } returns serializer
+        val projects = ProjectManager(engine)
+        try {
+            assertTrue(projects.createProject("Solver", dir, NewProjectSettings(template = "empty")).isSuccess)
+            projects.currentProject!!.physicsSolverIterations = 35
+            assertTrue(projects.saveProject())
+
+            projects.closeProject()
+            assertEquals(com.pafoid.skate.engine.physics3d.SolverIterations.DEFAULT, factory.solverIterations)
+
+            assertTrue(projects.openProjectFile(File(dir, "Solver/Solver.skateproject")))
+            assertEquals(35, projects.currentProject!!.physicsSolverIterations)
+            assertEquals(35, factory.solverIterations)
+        } finally {
+            factory.solverIterations = com.pafoid.skate.engine.physics3d.SolverIterations.DEFAULT
+        }
+    }
+
+    @Test
     fun ProjectManager_CreateProject_OpensMainSceneExactlyOnce() {
         val serializer = Serializer()
         val sceneManager = spyk(SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true)))

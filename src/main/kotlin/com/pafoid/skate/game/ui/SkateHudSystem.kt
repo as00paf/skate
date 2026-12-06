@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.events.TrickCompleted
@@ -36,6 +37,8 @@ import org.joml.Vector4f
 class SkateHudSystem(
     private val events: EventSystem? = null,
     private val showSec: Float = 1.5f,
+    /** The device the player uses now (INP-20); the hints name only its controls. */
+    private val device: () -> InputScheme = { InputScheme.KEYBOARD_MOUSE },
     private val string: (key: String, args: Array<out Any>) -> String = { key, _ -> key },
 ) : System(priority = ExecutionPriority.DEFAULT) {
 
@@ -100,7 +103,7 @@ class SkateHudSystem(
         }
         updateTrick(behavior, dt)
         updateCombo(behavior, dt)
-        hintKey = ControlHints.key(SkateControls.scheme, ControlHints.situation(behavior))
+        hintKey = ControlHints.key(SkateControls.scheme, ControlHints.situation(behavior), device())
         balanceFill = behavior.manualBalance?.let { (it + 1f) / 2f }
         writeTexts()
     }

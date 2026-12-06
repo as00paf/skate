@@ -16,6 +16,10 @@ data class EditorSettings(
     /** UI scale (EDT-57), multiplied with the theme's own font scale; 1 = 100 %. */
     var fontSize: Float = 1.0f,
     var showGamepadOverlay: Boolean = true,
+    /** The Game Viewport counter's FPS value. */
+    var showFpsCounter: Boolean = true,
+    /** The Game Viewport counter's frame time (ms); with [showFpsCounter] off as well, no counter is drawn. */
+    var showFrameTime: Boolean = true,
     var gamepadOverlaySize: Float = 0.225f,
     var unitSystem: UnitSystem = UnitSystem.METRIC,
     var recentProjects: List<String> = emptyList(),

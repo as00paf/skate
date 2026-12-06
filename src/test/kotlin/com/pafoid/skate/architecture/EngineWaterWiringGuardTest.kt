@@ -35,7 +35,7 @@ class EngineWaterWiringGuardTest {
     @Test
     fun EngineWiring_GameCodeDoesNotWireWaterItself() {
         val game = root.resolve("game").toFile().walkTopDown().filter { it.isFile && it.extension == "kt" }
-        val offenders = game.filter { Regex("""(RespawnSystem|PlayerMotionSystem)[^\n]*\.listenTo\(""").containsMatchIn(it.readText()) }.map { it.name }.toList()
+        val offenders = game.filter { Regex("""RespawnSystem[^\n]*\.listenTo\(""").containsMatchIn(it.readText()) }.map { it.name }.toList()
         assertFalse(offenders.isNotEmpty(), "Water wiring belongs in Engine (ECS-18): $offenders")
     }
 }

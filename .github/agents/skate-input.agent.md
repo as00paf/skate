@@ -47,7 +47,7 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/`.
 - Add focused unit tests for every behavior you add or fix. No integration tests.
-- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), follow your own `docs/testing/<TASK-ID>.md` steps yourself, in the real scene with the real asset, the way the human will. The steps must be clear and complete enough for the human to follow without asking.
+- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. Never launch the editor or the game (`gradlew run`) on the human's machine. The steps must be clear and complete enough for the human to follow without asking.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
 ## Build & test

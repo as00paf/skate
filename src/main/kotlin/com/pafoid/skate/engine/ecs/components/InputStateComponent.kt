@@ -70,6 +70,9 @@ data class InputStateComponent(
     var contexts: List<String> = emptyList(),
     @Transient
     val moveDirection: Vector2f = Vector2f(0f, 0f),
+    /** [moveDirection] comes from keys (all or nothing), not a stick: its length says nothing about walk or run. */
+    @Transient
+    var digitalMove: Boolean = false,
     @Transient
     var sprintPressed: Boolean = false,
     @Transient

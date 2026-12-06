@@ -84,6 +84,7 @@ import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.ModelColliders
 import com.pafoid.skate.engine.render.data.LightType
 import org.joml.Vector3f
 import java.io.File
@@ -427,6 +428,7 @@ class ViewportActionHandler(
         val obj = GameObject(File(path).nameWithoutExtension)
             .addComponent(Transform().apply { position?.let { translation.set(it) } })
             .addComponent(RenderComponent(model))
+        ModelColliders.applyTo(obj, model)
         undoRedoManager.executeCommand(CreateGameObjectCommand(obj, scene, gameObjectManager))
         logger.logEditor("Added model ${File(path).name}")
     }

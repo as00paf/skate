@@ -63,7 +63,16 @@ data class StateDef(
     val speed: Float = 1f,
     val loop: Boolean = true,
     val events: List<AnimEventDef> = emptyList(),
-)
+    /**
+     * IK weight per chain of the character's `IkSetup`, by chain name (ANI-28 §4.2, ANI-30). Chains not listed keep
+     * weight 1, so a state lists only the chains it turns down (0) or softens. The weight crossfades with the state
+     * over the transition's duration and multiplies the chain's own weight and its gameplay goal weight.
+     */
+    val ik: Map<String, Float> = emptyMap(),
+) {
+    /** This state's IK weight for [chain], 0..1 (1 when the state does not list it). */
+    fun ikWeight(chain: String): Float = ik[chain]?.coerceIn(0f, 1f) ?: 1f
+}
 
 /** Serializable state machine asset (JSON). */
 @Serializable
@@ -126,12 +135,15 @@ data class AnimationControllerAsset(
 
     /**
      * Problems that do not stop the controller from running (ANI-21 §4.1, §4.4): states without a clip (they play the
-     * rest pose), conditions on undeclared parameters (only when some are declared) and operators that do not fit the
-     * declared type. Shown in the Animator window.
+     * rest pose), IK weights outside 0..1 (ANI-30, clamped), conditions on undeclared parameters (only when some are
+     * declared) and operators that do not fit the declared type. Shown in the Animator window.
      */
     fun warnings(): List<String> {
         val out = mutableListOf<String>()
         states.filter { it.motion.isEmpty() }.forEach { out += "State '${it.name}' has no clip: it plays the rest pose" }
+        for (s in states) for ((chain, w) in s.ik) {
+            if (chain.isBlank() || w !in 0f..1f) out += "State '${s.name}' IK weight '$chain' = $w: needs a chain name and a weight in 0..1 (clamped)"
+        }
         val declared = parameters.associateBy { it.name }
         for (t in transitions) for (c in t.conditions) {
             val p = declared[c.parameter]
