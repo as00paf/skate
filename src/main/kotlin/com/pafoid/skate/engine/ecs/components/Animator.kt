@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.ik.IkRig
@@ -56,6 +57,9 @@ data class Animator(
 
     /** Bones the controller drives; the rest keep the base pose (see [AnimatorMaskDef]). Saved with the scene. */
     var mask: AnimatorMaskDef = AnimatorMaskDef()
+
+    /** How often this object animates by camera distance and visibility. Saved with the scene. */
+    var lod: AnimationLodSettings = AnimationLodSettings()
 
     @Transient
     private var maskCache: Triple<AnimatorMaskDef, Skeleton, BoneMask?>? = null

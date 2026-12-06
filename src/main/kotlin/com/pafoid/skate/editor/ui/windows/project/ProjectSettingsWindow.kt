@@ -61,6 +61,9 @@ class ProjectSettingsWindow(
         projectManager.currentProject?.gameplaySettings?.inputMappings?.deadZones
     }
 
+    /** Collision layer names and matrix (PHY-30). */
+    private val collisionLayersPanel = CollisionLayersPanel(stringManager, eventSystem) { projectManager.currentProject?.collisionLayers }
+
     override val icon: String = Icons.CUBE
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
 
@@ -72,6 +75,7 @@ class ProjectSettingsWindow(
             SettingsCategory("general", "settings.project.metadata", listOf("general", "metadata", "project", "name", "version", "engine", "path", "description", "recent")) { renderGeneral() },
             SettingsCategory("game", "settings.project.game", listOf("game", "language", "locale", "english", "french", "fps", "frame", "splash", "cap")) { renderGame() },
             SettingsCategory("physics", "settings.project.physics", listOf("physics", "rate", "fps", "step", "hz", "simulation", "backend", "bullet", "jolt")) { renderPhysics() },
+            SettingsCategory("layers", "settings.project.layers", listOf("collision", "layer", "layers", "mask", "matrix", "physics", "couche", "couches")) { collisionLayersPanel.render() },
             SettingsCategory("graphics", "settings.project.graphics", listOf("graphics", "backend", "vulkan", "opengl", "render", "export")) { renderGraphics() },
             SettingsCategory("random", "settings.project.random", listOf("random", "seed", "rng", "deterministic", "procedural")) { renderRandom() },
             SettingsCategory("input", "settings.project.input", listOf("input", "gamepad", "dead", "zone", "deadzone", "stick", "trigger", "threshold")) { renderInput() },

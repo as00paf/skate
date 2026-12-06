@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.settings.ShadowQuality
 import com.pafoid.skate.editor.settings.TextureQuality
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.steampipe.SteamPublishTarget
 import com.pafoid.skate.engine.render.post.PostProcessProfile
@@ -64,6 +65,8 @@ data class Project(
     var physicsBackend: PhysicsBackend = PhysicsBackend.BULLET,
     /** Constraint solver iterations per physics step in Play and the exported game (PHY-40); Simple has no solver. */
     var physicsSolverIterations: Int = SolverIterations.DEFAULT,
+    /** Collision layer names and layer-vs-layer matrix (PHY-30), applied in Play and the exported game. */
+    var collisionLayers: CollisionLayerTable = CollisionLayerTable(),
     /** Steam app and depot this project uploads to (NET-07); null until set up. Holds no credentials. */
     var steamPublish: SteamPublishTarget? = null,
     /**

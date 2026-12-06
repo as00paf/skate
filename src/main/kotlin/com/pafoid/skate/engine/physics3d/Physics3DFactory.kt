@@ -33,6 +33,13 @@ object Physics3DFactory {
             field = SolverIterations.clamp(value)
         }
 
+    /**
+     * The project's collision layer names and matrix (PHY-30), set when it opens and from Project Settings. Bodies
+     * read it when they are added; the running `PhysicsSystem` re-applies every body's mask when it is replaced.
+     */
+    @Volatile
+    var collisionLayers: CollisionLayerTable = CollisionLayerTable()
+
     /** Loads Jolt; returns null when ready, otherwise why it is unavailable. Replaced in tests to force a fallback. */
     internal var loadJolt: () -> String? = { if (JoltRuntime.ensureLoaded()) null else JoltRuntime.failure ?: "unknown error" }
 

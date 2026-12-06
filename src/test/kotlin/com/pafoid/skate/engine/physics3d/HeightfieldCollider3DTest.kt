@@ -37,6 +37,28 @@ class HeightfieldCollider3DTest {
         runtime.ensureBuilt(key(projectSeed = 7L), parallel = false)
     }
 
+    @ParameterizedTest
+    @MethodSource("backends")
+    fun bodyOnAnotherLayer_LandsOnTheTerrain(backend: PhysicsBackend) {
+        // PHY-30: terrain accepts every layer, so naming a layer for a body does not drop it through the ground
+        use(backend)
+        val terrain = terrain()
+        val position = Vector3f(0f, 0f, 0f)
+        HeightfieldCollider3D(physics).sync(terrain, position)
+        val ground = terrain.runtime.heightField!!.heightAt(0f, 0f)
+        val box = physics.createRigidBody(ColliderShape.Box(Vector3f(0.5f)), 1f).apply {
+            collisionLayer = 0b100
+            setLocation(Vector3f(0f, ground + 3f, 0f))
+        }
+
+        repeat(180) { physics.step(dt) }
+
+        // It may slide down the hill, so compare with the terrain under where it ended up
+        val at = box.getLocation(Vector3f())
+        val below = terrain.runtime.heightField!!.heightAt(at.x.coerceIn(-16f, 16f), at.z.coerceIn(-16f, 16f))
+        assertTrue(at.y > below - 0.6f, "$backend: box on layer 2 fell through the terrain (at=$at, terrain=$below)")
+    }
+
     private fun hitY(x: Float, z: Float): Float? = physics.raycast(Vector3f(x, 200f, z), Vector3f(x, -200f, z))?.point?.y
 
     @ParameterizedTest

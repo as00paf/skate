@@ -11,13 +11,6 @@ FreeFlyCameraComponent.lookSensitivity  # GPL-41
 HealthComponent.resistances  # GPL-42
 InventoryComponent.slots  # GPL-42
 JointComponent.connectedBodyGuid  # PHY-39
-TerrainComponent.recipe  # REN-51
-TerrainComponent.stamps  # REN-51
-TerrainComponent.layers  # REN-51
-TerrainComponent.biomes  # REN-51
-TerrainComponent.biomeSource  # REN-51
-TerrainComponent.climate  # REN-51
-TerrainComponent.asset  # REN-51
 VehicleComponent.wheels  # PHY-39
 VehicleComponent.suspensionRestLength  # PHY-39
 VehicleComponent.springStiffness  # PHY-39

@@ -4,9 +4,11 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.LayerMask
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
@@ -42,15 +44,28 @@ open class RigidBody3D(
         set(value) {
             field = value
             rawBody?.collisionLayer = value
+            applyCollisionMask()
         }
 
-    /** Layer bit flags this body collides with; [ALL_LAYERS] collides with everything. */
+    /**
+     * Layer bit flags this body collides with; [ALL_LAYERS] collides with everything. The project's layer matrix
+     * narrows it further (PHY-30, see [effectiveCollisionMask]).
+     */
     @field:LayerMask
     var collisionMask: Int = ALL_LAYERS
         set(value) {
             field = value
-            rawBody?.collisionMask = value
+            applyCollisionMask()
         }
+
+    /** [collisionMask] narrowed by the project's collision layer matrix: the mask the backend filters with. */
+    fun effectiveCollisionMask(table: CollisionLayerTable = Physics3DFactory.collisionLayers): Int =
+        table.effectiveMask(collisionLayer, collisionMask)
+
+    /** Hands the backend body the current [effectiveCollisionMask]; called when the layer matrix changes. */
+    fun applyCollisionMask(table: CollisionLayerTable = Physics3DFactory.collisionLayers) {
+        rawBody?.collisionMask = effectiveCollisionMask(table)
+    }
 
     /** Triggers report overlaps through trigger events and never push other bodies. */
     var isTrigger: Boolean = false

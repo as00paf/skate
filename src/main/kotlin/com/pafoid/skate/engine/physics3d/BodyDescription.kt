@@ -76,7 +76,7 @@ class BodyDescription(
                 linearDamping = rb.linearDamping,
                 angularDamping = rb.angularDamping,
                 collisionLayer = rb.collisionLayer,
-                collisionMask = rb.collisionMask,
+                collisionMask = rb.effectiveCollisionMask(),
                 isTrigger = rb.isTrigger,
                 ccdRadius = if (rb.useCCD && motionType != BodyType.Static) ccdRadius(parts.map { it.shape }, scale) else null,
                 boxMargin = go.getComponent<BoxCollider3D>()?.margin,

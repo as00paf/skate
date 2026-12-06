@@ -26,35 +26,6 @@ class SkinningPerformanceTest {
     }
 
     @Test
-    fun `UpdateGate_VisibleUpdatesEveryFrame`() {
-        val gate = AnimationUpdateGate(0.25f)
-        assertEquals(0.016f, gate.consume(true, 0.016f), 1e-6f)
-        assertEquals(0.016f, gate.consume(true, 0.016f), 1e-6f)
-    }
-
-    @Test
-    fun `UpdateGate_OffscreenSkipsThenCatchesUpWithAccumulatedTime`() {
-        val gate = AnimationUpdateGate(0.1f)
-        assertEquals(0f, gate.consume(false, 0.04f))
-        assertEquals(0f, gate.consume(false, 0.04f))
-        assertEquals(0.12f, gate.consume(false, 0.04f), 1e-6f)
-        assertEquals(0f, gate.consume(false, 0.04f))
-    }
-
-    @Test
-    fun `UpdateGate_BecomingVisibleFlushesAccumulatedTime`() {
-        val gate = AnimationUpdateGate(1f)
-        gate.consume(false, 0.3f)
-        assertEquals(0.4f, gate.consume(true, 0.1f), 1e-6f)
-    }
-
-    @Test
-    fun `UpdateGate_ZeroIntervalNeverSkips`() {
-        val gate = AnimationUpdateGate(0f)
-        assertEquals(0.016f, gate.consume(false, 0.016f), 1e-6f)
-    }
-
-    @Test
     fun `FrustumVisibility_CullsSpheresBehindAndBesideCamera`() {
         val projection = Matrix4f().perspective(Math.toRadians(60.0).toFloat(), 1f, 0.1f, 100f)
         val view = Matrix4f() // looking down -Z from the origin

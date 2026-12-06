@@ -36,6 +36,7 @@ import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
@@ -236,6 +237,7 @@ class PhysicsSystem(
      */
     fun onFrame(dt: Float, alpha: Float) {
         applySolverIterations()
+        applyCollisionLayers()
         if (!scene.isRunning) {
             simulating = false
             // Re-adds every body to a rebuilt world (their handles were released)
@@ -263,6 +265,17 @@ class PhysicsSystem(
     private var simulating = false
 
     private fun worldOutdated(): Boolean = worldBackend.let { it != null && it != Physics3DFactory.defaultBackend }
+
+    /** The layer table the bodies' masks were last computed from (PHY-30). */
+    private var appliedLayers: CollisionLayerTable? = null
+
+    /** Re-applies every body's effective mask when Project Settings replaced the collision layer table (PHY-30). */
+    private fun applyCollisionLayers() {
+        val table = Physics3DFactory.collisionLayers
+        if (table === appliedLayers) return
+        appliedLayers = table
+        bodies.forEach { go -> go.getComponent<RigidBody3D>()?.applyCollisionMask(table) }
+    }
 
     private fun applySolverIterations() {
         val wanted = Physics3DFactory.solverIterations
