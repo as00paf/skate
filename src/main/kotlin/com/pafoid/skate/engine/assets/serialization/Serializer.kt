@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.assets.serialization
 
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.AudioListener

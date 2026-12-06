@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.assets.pack
 
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
+import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
-import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -64,7 +64,7 @@ object PackBuilder {
         val out = ByteArrayOutputStream()
         val stored = HashMap<String, ManifestEntry>()
         val entries = inputs.map { input ->
-            val hash = sha256(input.bytes)
+            val hash = Hashing.sha256(input.bytes)
             stored[hash]?.let { first -> return@map first.copy(path = input.relativePath, type = input.type) }
             val gz = if (compress && input.relativePath.substringAfterLast('.', "").lowercase() !in alreadyCompressed && !isTerrainRegion(input.relativePath))
                 gzip(input.bytes).takeIf { it.size < input.bytes.size * 0.9 } else null
@@ -75,7 +75,7 @@ object PackBuilder {
             entry
         }
         val data = out.toByteArray()
-        return PackResult(data, PackManifest(PackManifest.SCHEMA, project, data.size, sha256(data), entries, graphicsBackend))
+        return PackResult(data, PackManifest(PackManifest.SCHEMA, project, data.size, Hashing.sha256(data), entries, graphicsBackend))
     }
 
     /** Returns the original bytes of an entry stored at [position] of [data]. */
@@ -91,18 +91,15 @@ object PackBuilder {
     fun verify(data: ByteArray, manifest: PackManifest): List<String> {
         val problems = ArrayList<String>()
         if (data.size != manifest.binSize) problems += "size ${data.size} != ${manifest.binSize}"
-        if (sha256(data) != manifest.binSha256) problems += "pack checksum mismatch"
+        if (Hashing.sha256(data) != manifest.binSha256) problems += "pack checksum mismatch"
         for (e in manifest.entries) {
             val ok = runCatching {
-                sha256(extract(data, e.position, e.storedSize, e.compressed)) == e.sha256
+                Hashing.sha256(extract(data, e.position, e.storedSize, e.compressed)) == e.sha256
             }.getOrDefault(false)
             if (!ok) problems += "corrupt entry ${e.path}"
         }
         return problems
     }
-
-    fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun gzip(bytes: ByteArray): ByteArray {
         val bos = ByteArrayOutputStream()

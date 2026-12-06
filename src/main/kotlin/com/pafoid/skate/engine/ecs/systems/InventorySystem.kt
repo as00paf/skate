@@ -49,14 +49,14 @@ class InventorySystem(
 
     private fun inventoryOf(request: InventoryRequest): Inventory? {
         val inventory = request.owner.getComponent<InventoryComponent>()?.inventory
-        if (inventory == null) refuse(request, NO_INVENTORY)
+        if (inventory == null) refuse(request, InventoryRefusals.NO_INVENTORY)
         return inventory
     }
 
     private fun refuse(request: InventoryRequest, reason: String) = events.publish(InventoryRefused(request, reason))
 
     private fun add(r: InventoryRequest.Add) {
-        val def = items[r.itemId] ?: return refuse(r, UNKNOWN_ITEM)
+        val def = items[r.itemId] ?: return refuse(r, InventoryRefusals.UNKNOWN_ITEM)
         val inventory = inventoryOf(r) ?: return
         val overflow = inventory.add(def, r.count)
         val added = r.count - overflow
@@ -66,7 +66,7 @@ class InventorySystem(
 
     private fun remove(r: InventoryRequest.Remove) {
         val inventory = inventoryOf(r) ?: return
-        val taken = inventory.remove(r.slot, r.count) ?: return refuse(r, EMPTY_SLOT)
+        val taken = inventory.remove(r.slot, r.count) ?: return refuse(r, InventoryRefusals.EMPTY_SLOT)
         events.publish(ItemRemoved(r.owner, taken))
     }
 
@@ -77,14 +77,14 @@ class InventorySystem(
 
     private fun equip(r: InventoryRequest.Equip) {
         val inventory = inventoryOf(r) ?: return
-        val equipment = r.owner.getComponent<EquipmentComponent>() ?: return refuse(r, NO_EQUIPMENT)
-        val stack = inventory.slots.getOrNull(r.slot) ?: return refuse(r, EMPTY_SLOT)
-        val equip = items[stack.itemId]?.equip ?: return refuse(r, NOT_EQUIPPABLE)
-        if (slotsOf(r.owner)?.contains(equip.slot) == false) return refuse(r, NO_SLOT)
+        val equipment = r.owner.getComponent<EquipmentComponent>() ?: return refuse(r, InventoryRefusals.NO_EQUIPMENT)
+        val stack = inventory.slots.getOrNull(r.slot) ?: return refuse(r, InventoryRefusals.EMPTY_SLOT)
+        val equip = items[stack.itemId]?.equip ?: return refuse(r, InventoryRefusals.NOT_EQUIPPABLE)
+        if (slotsOf(r.owner)?.contains(equip.slot) == false) return refuse(r, InventoryRefusals.NO_SLOT)
 
         // The worn item goes back where the new one was; with a stack left there, it needs a free slot
         val old = equipment.equipped[equip.slot]
-        if (old != null && stack.count > 1 && inventory.slots.none { it == null }) return refuse(r, INVENTORY_FULL)
+        if (old != null && stack.count > 1 && inventory.slots.none { it == null }) return refuse(r, InventoryRefusals.INVENTORY_FULL)
 
         val worn = inventory.remove(r.slot, 1) ?: return
         if (old != null) {
@@ -98,8 +98,8 @@ class InventorySystem(
 
     private fun unequip(r: InventoryRequest.Unequip) {
         val inventory = inventoryOf(r) ?: return
-        val equipment = r.owner.getComponent<EquipmentComponent>() ?: return refuse(r, NO_EQUIPMENT)
-        val worn = equipment.equipped[r.slotId] ?: return refuse(r, EMPTY_SLOT)
+        val equipment = r.owner.getComponent<EquipmentComponent>() ?: return refuse(r, InventoryRefusals.NO_EQUIPMENT)
+        val worn = equipment.equipped[r.slotId] ?: return refuse(r, InventoryRefusals.EMPTY_SLOT)
         if (!inventory.put(worn)) {
             events.publish(InventoryFull(r.owner, worn.itemId, worn.count))
             return
@@ -107,14 +107,14 @@ class InventorySystem(
         equipment.equipped.remove(r.slotId)
         events.publish(ItemUnequipped(r.owner, r.slotId, worn))
     }
+}
 
-    companion object {
-        const val UNKNOWN_ITEM = "unknown_item"
-        const val NO_INVENTORY = "no_inventory"
-        const val NO_EQUIPMENT = "no_equipment"
-        const val EMPTY_SLOT = "empty_slot"
-        const val NOT_EQUIPPABLE = "not_equippable"
-        const val NO_SLOT = "no_slot"
-        const val INVENTORY_FULL = "inventory_full"
-    }
+object InventoryRefusals {
+    const val UNKNOWN_ITEM = "unknown_item"
+    const val NO_INVENTORY = "no_inventory"
+    const val NO_EQUIPMENT = "no_equipment"
+    const val EMPTY_SLOT = "empty_slot"
+    const val NOT_EQUIPPABLE = "not_equippable"
+    const val NO_SLOT = "no_slot"
+    const val INVENTORY_FULL = "inventory_full"
 }

@@ -2,13 +2,21 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.SpotLightComponent
+import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import org.joml.Vector3f
+import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 
 /** EDT-10: direct inspector writes become one undoable edit per gesture. */
 class InspectorEditTrackerTest {
@@ -95,5 +103,46 @@ class InspectorEditTrackerTest {
         assertEquals(null, water.ambienceVolume)
         command.execute()
         assertEquals(0.8f, water.ambienceVolume)
+    }
+
+    @ParameterizedTest
+    @MethodSource("colourInspectors")
+    fun ColourPickerGesture_UndoAndRedo_RestoreTheColour(name: String, component: Component, colour: Any, edit: () -> Unit, original: Any, edited: Any) {
+        tracker.track(component, edit)
+        val command = EditComponentFieldsCommand(component, tracker.settle(false).single().changes)
+
+        command.undo()
+        assertEquals(original, colour, name)
+        command.execute()
+        assertEquals(edited, colour, name)
+    }
+
+    @Test
+    fun RenderComponentToggles_UndoRestoresThem() {
+        val render = RenderComponent()
+        tracker.track(render) { render.castShadow = false; render.receiveShadow = false; render.textureScale = 2f }
+        val command = EditComponentFieldsCommand(render, tracker.settle(false).single().changes)
+
+        command.undo()
+        assertEquals(listOf(true, true, 1f), listOf(render.castShadow, render.receiveShadow, render.textureScale))
+        command.execute()
+        assertEquals(listOf(false, false, 2f), listOf(render.castShadow, render.receiveShadow, render.textureScale))
+    }
+
+    companion object {
+        @JvmStatic
+        fun colourInspectors(): List<Array<Any>> {
+            val directional = DirectionalLightComponent()
+            val point = PointLightComponent()
+            val spot = SpotLightComponent()
+            val sprite = SpriteRenderer()
+            val red = Vector3f(1f, 0f, 0f)
+            return listOf(
+                arrayOf("directional", directional, directional.color, { directional.color.set(red) }, Vector3f(directional.color), red),
+                arrayOf("point", point, point.color, { point.color.set(red) }, Vector3f(point.color), red),
+                arrayOf("spot", spot, spot.color, { spot.color.set(red) }, Vector3f(spot.color), red),
+                arrayOf("sprite", sprite, sprite.color, { sprite.color.set(1f, 0f, 0f, 0.5f) }, Vector4f(sprite.color), Vector4f(1f, 0f, 0f, 0.5f)),
+            )
+        }
     }
 }

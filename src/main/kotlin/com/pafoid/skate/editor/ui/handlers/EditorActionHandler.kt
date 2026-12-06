@@ -9,6 +9,8 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.editor.ui.handlers.environment.EnvironmentActionHandler
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 
 class EditorActionHandler(
     engine: Engine,
@@ -51,6 +53,6 @@ class EditorActionHandler(
     )
     val keyBindingsActionHandler = KeyBindingsActionHandler(
         engine.eventSystem, projectManager, undoRedoManager,
-        projectActions = { engine.systemManager.getSystem<com.pafoid.skate.engine.ecs.systems.InputSystem>()?.projectActions },
-    ) { engine.systemManager.getSystem<com.pafoid.skate.engine.ecs.systems.InputSystem>()?.actionMap }
+        projectActions = { engine.systemManager.getSystem<InputSystem>()?.projectActions },
+    ) { engine.systemManager.getSystem<InputSystem>()?.actionMap }
 }

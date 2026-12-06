@@ -10,19 +10,31 @@ import com.pafoid.skate.editor.gizmos.RotationGizmo
 import com.pafoid.skate.editor.gizmos.ScaleGizmo
 import com.pafoid.skate.editor.gizmos.SelectionGizmo
 import com.pafoid.skate.editor.gizmos.TranslateGizmo
+import com.pafoid.skate.editor.data.EditorInputState
+import com.pafoid.skate.editor.gizmos.GizmoTool.MEASURE_GIZMO
+import com.pafoid.skate.editor.gizmos.GizmoTool.NONE
+import com.pafoid.skate.editor.gizmos.GizmoTool.ROTATION_GIZMO
+import com.pafoid.skate.editor.gizmos.GizmoTool.SCALE_GIZMO
+import com.pafoid.skate.editor.gizmos.GizmoTool.SELECTION_GIZMO
+import com.pafoid.skate.editor.gizmos.GizmoTool.TRANSLATE_GIZMO
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.editor.gizmos.TerrainBrushTool
+import com.pafoid.skate.editor.gizmos.UiRectGizmo
+import com.pafoid.skate.editor.terrain.TerrainTool
+import com.pafoid.skate.editor.terrain.TerrainToolState
+import com.pafoid.skate.engine.ecs.Scene
 
 class GizmoSystem(
-// TODO: should use editor input state
     private val engine: Engine,
     private val settingsManager: EditorSettingsManager,
     private val undoRedoManager: UndoRedoManager,
     private val editorCamera: EditorCamera,
+    private val inputState: EditorInputState,
 ) {
     var usingGizmo = NONE
 
     /** UI authoring gizmo; while it claims the mouse the 3D gizmos stay idle. */
-    var uiGizmo: com.pafoid.skate.editor.gizmos.UiRectGizmo? = null
+    var uiGizmo: UiRectGizmo? = null
 
     var localSpace = false
     /** The toolbar's Snap toggle; the steps come from Editor Settings › Scene view (EDT-57), read live. */
@@ -48,7 +60,7 @@ class GizmoSystem(
      * Objects the gizmos act on: the whole selection (EDT-74), without objects whose ancestor is also selected, which
      * already move with it. The gizmo sits at their centre.
      */
-    private fun selection(scene: com.pafoid.skate.engine.ecs.Scene) = SelectionLogic.roots(scene.selectedGameObjects)
+    private fun selection(scene: Scene) = SelectionLogic.roots(scene.selectedGameObjects)
 
     // Gizmos are owned directly by this system, not registered as separate systems
     private val debugRenderer by lazy { engine.renderer.renderResources.renderers.debug }
@@ -74,7 +86,7 @@ class GizmoSystem(
     val measureGizmo by lazy { MeasureTool(engine, undoRedoManager, debugRenderer, settingsManager) }
 
     /** Terrain sculpt, paint and stamp tools (EDT-92), chosen in the terrain inspector. */
-    val terrainTool by lazy { com.pafoid.skate.editor.gizmos.TerrainBrushTool(engine, undoRedoManager, debugRenderer) }
+    val terrainTool by lazy { TerrainBrushTool(engine, undoRedoManager, debugRenderer) }
 
     fun update(dt: Float) {
         val scene = engine.sceneManager.currentScene ?: return
@@ -109,28 +121,10 @@ class GizmoSystem(
             MEASURE_GIZMO -> measureGizmo.inUse = true
         }
 
-        // Tool keys (EDT-10: not while Ctrl is held, so Ctrl+<key> shortcuts do not also switch tools).
-        val bindings = settingsManager.editorSettings.editorInputMappings
-        val input = engine.inputProvider
-        val gizmoKey = !input.isControlKeyDown() && listOf(
-            bindings.gizmoTranslate, bindings.gizmoRotate, bindings.gizmoScale, bindings.gizmoSelect, bindings.measureTool,
-        ).any { input.isKeyPressed(it.keyboardKey) }
-        if (!input.isControlKeyDown()) {
-            if (input.isKeyPressed(bindings.gizmoTranslate.keyboardKey)) {
-                usingGizmo = TRANSLATE_GIZMO
-            } else if (input.isKeyPressed(bindings.gizmoRotate.keyboardKey)) {
-                usingGizmo = ROTATION_GIZMO
-            } else if (input.isKeyPressed(bindings.gizmoScale.keyboardKey)) {
-                usingGizmo = SCALE_GIZMO
-            } else if (input.isKeyPressed(bindings.gizmoSelect.keyboardKey)) {
-                usingGizmo = SELECTION_GIZMO
-            } else if (input.isKeyPressed(bindings.measureTool.keyboardKey)) {
-                usingGizmo = MEASURE_GIZMO
-            }
-        }
-
+        val toolKey = inputState.toolKey
+        if (toolKey != NONE) usingGizmo = toolKey
         // A gizmo key hands the viewport back from the terrain tools (EDT-92)
-        if (gizmoKey) com.pafoid.skate.editor.terrain.TerrainToolState.shared.tool = com.pafoid.skate.editor.terrain.TerrainTool.NONE
+        if (toolKey != NONE) TerrainToolState.shared.tool = TerrainTool.NONE
         val terrain = terrainTool.claims(scene.selectedGameObjects)
         if (terrain != null) {
             selectionGizmo.inUse = false
@@ -180,14 +174,6 @@ class GizmoSystem(
             gizmo
         }
     }
-
-    companion object {
-        const val ICON_SCREEN_FRACTION = 0.03f
-        const val NONE = -1
-        const val TRANSLATE_GIZMO = 0
-        const val ROTATION_GIZMO = 1
-        const val SCALE_GIZMO = 2
-        const val SELECTION_GIZMO = 3
-        const val MEASURE_GIZMO = 4
-    }
 }
+
+private const val ICON_SCREEN_FRACTION = 0.03f

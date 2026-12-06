@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.systems.EditorPaths
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 /** Folder names and path sanitising for the asset store (AST-16 §7). */

@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.ui.UiRequirements
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 
 /**
  * Adds a new component made by [create] to [gameObject] (an engine type or a game's registered component, EDT-124),
@@ -40,7 +41,7 @@ class AddComponentCommand(
         component.generateId()
         component.init(gameObject)
         // REN-42: an editor-created terrain keeps its ground when the object is renamed later (EDT-92)
-        if (component is com.pafoid.skate.engine.ecs.components.TerrainComponent && component.seedName.isEmpty()) {
+        if (component is TerrainComponent && component.seedName.isEmpty()) {
             component.seedName = "terrain/${gameObject.name}"
         }
         addedComponent = component

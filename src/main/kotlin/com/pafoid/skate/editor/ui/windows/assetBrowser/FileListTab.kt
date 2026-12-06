@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.assets.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui

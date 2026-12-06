@@ -2,11 +2,11 @@ package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
-import com.pafoid.skate.engine.scripting.completion.LanguageProfile
+import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.SkateScript
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.script.experimental.api.CompiledScript
 import kotlin.script.experimental.api.ResultValue
@@ -48,7 +48,7 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
             "org.joml.Vector3f",
             "org.joml.Vector4f",
         )
-        // The engine is built for JVM 17; scripts must match to call its inline API (`getComponent<T>()`, SCR-12).
+        // The engine is built for JVM 17; scripts must match to call its inline API (`getComponent<T>()`).
         compilerOptions("-jvm-target", "17")
         jvm {
             dependenciesFromClassContext(SkateScript::class, wholeClasspath = true)
@@ -56,7 +56,7 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     }
 
     private val jarsCache = CompiledScriptJarsCache { script, _ ->
-        File(cacheDir()!!.apply { mkdirs() }, "${cacheKey(script.text)}.jar")
+        File(cacheDir()!!.apply { mkdirs() }, "${Hashing.sha256(script.text)}.jar")
     }
 
     /** Skips the disk while [cacheDir] is null (no project open). */
@@ -95,14 +95,14 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     var compilations = 0
         private set
 
-    override val completionProvider: CompletionProvider by lazy { ApiCompletionProvider(LanguageProfile.KOTLIN) }
+    override val completionProvider: CompletionProvider by lazy { ApiCompletionProvider(LanguageProfiles.KOTLIN) }
 
     override fun load(source: ScriptSource): ScriptLoadResult = compile(source, useCache = true)
 
     override fun reload(source: ScriptSource): ScriptLoadResult = compile(source, useCache = false)
 
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
-        val key = cacheKey(source.text)
+        val key = Hashing.sha256(source.text)
         if (useCache) memoryCache[key]?.let { return ScriptLoadResult.Success(factoryFor(source.path, it)) }
         return synchronized(compileLock) {
             memoryCache[key].takeIf { useCache }?.let { ScriptLoadResult.Success(factoryFor(source.path, it)) }
@@ -148,9 +148,6 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
             ScriptError(path, it.location?.start?.line, it.location?.start?.col, it.message, it.exception)
         }.ifEmpty { listOf(ScriptError(path, null, null, "Script compilation failed")) }
     }
-
-    private fun cacheKey(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     override fun close() = memoryCache.clear()
 }

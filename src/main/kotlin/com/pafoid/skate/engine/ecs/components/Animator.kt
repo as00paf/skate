@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.animation.graph.FittedMotion
 import com.pafoid.skate.engine.animation.graph.Motion
 import com.pafoid.skate.engine.animation.graph.RestMotion
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.BoneNameMapper
+import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.LoggerService
@@ -22,8 +22,8 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 
 @Serializable

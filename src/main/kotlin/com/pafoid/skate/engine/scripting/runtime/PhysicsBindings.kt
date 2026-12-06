@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.scripting.runtime
 
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -13,7 +14,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * [ScriptPhysics] over the scene's physics queries (SCR-12). [gravity] is read live. Overlap shapes are clamped to a
+ * [ScriptPhysics] over the scene's physics queries. [gravity] is read live. Overlap shapes are clamped to a
  * small positive size so a zero or negative extent never reaches the backend. A NaN or infinite input returns no hit
  * (raycast) or no entities (overlapBox) without querying, so it never reaches the Bullet or Jolt query.
  */
@@ -33,11 +34,9 @@ class SceneScriptPhysics(
         val rotation = Quaternionf().rotationY(Math.toRadians(yawDegrees.toDouble()).toFloat())
         return queries.overlap(ColliderShape.Box(half), Vector3f(center), rotation).map { ScriptEntityImpl(it) }
     }
-
-    private companion object {
-        const val MIN_EXTENT = 0.05f
-    }
 }
+
+private const val MIN_EXTENT = 0.05f
 
 /** [ScriptVehicle] over a [VehicleComponent]; [body] (when present) gives the live pose and velocity. */
 internal class VehicleFacade(
@@ -69,9 +68,7 @@ internal class VehicleFacade(
     override val groundedWheels: Int get() = vehicle.wheelStates.count { it.grounded }
 
     private fun clamp(v: Float, min: Float, max: Float) = if (v.isFinite()) v.coerceIn(min, max) else 0f
-
-    companion object {
-        fun of(go: com.pafoid.skate.engine.ecs.GameObject): VehicleFacade? =
-            go.getComponent<VehicleComponent>()?.let { VehicleFacade(it, go.getComponent<RigidBody3D>(), go.getComponent<Transform>()) }
-    }
 }
+
+internal fun vehicleFacadeOf(go: GameObject): VehicleFacade? =
+    go.getComponent<VehicleComponent>()?.let { VehicleFacade(it, go.getComponent<RigidBody3D>(), go.getComponent<Transform>()) }

@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.render.shadow
 
 import com.pafoid.skate.engine.render.lighting.LightData
 import com.pafoid.skate.engine.render.lighting.LightType
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -63,9 +65,9 @@ object LocalShadows {
     /** View-projection for a spot light at [position] looking along [direction]. */
     fun spotMatrix(position: Vector3f, direction: Vector3f, fov: Float, near: Float, far: Float, out: Matrix4f): Matrix4f {
         val d = scratch.set(direction).let { if (it.lengthSquared() < 1e-12f) it.set(0f, -1f, 0f) else it.normalize() }
-        val up = if (abs(d.y) > 0.99f) UP_Z else UP_Y
+        val up = if (abs(d.y) > 0.99f) UNIT_Z else WORLD_UP
         return out.setPerspective(fov, 1f, near, far)
-            .lookAt(position.x, position.y, position.z, position.x + d.x, position.y + d.y, position.z + d.z, up.x, up.y, up.z)
+            .lookAt(position.x, position.y, position.z, position.x + d.x, position.y + d.y, position.z + d.z, up.x(), up.y(), up.z())
     }
 
     /** View-projection for cube face [face] (`+X, -X, +Y, -Y, +Z, -Z`, matching [cubeFace]) of a point light. */
@@ -90,8 +92,6 @@ object LocalShadows {
     fun texelWorldSize(distance: Float, tanHalfFov: Float, resolution: Int): Float = 2f * distance * tanHalfFov / resolution
 
     private val scratch = Vector3f() // render thread only
-    private val UP_Y = Vector3f(0f, 1f, 0f)
-    private val UP_Z = Vector3f(0f, 0f, 1f)
     private val FACE_DIRS = arrayOf(
         Vector3f(1f, 0f, 0f), Vector3f(-1f, 0f, 0f), Vector3f(0f, 1f, 0f),
         Vector3f(0f, -1f, 0f), Vector3f(0f, 0f, 1f), Vector3f(0f, 0f, -1f),

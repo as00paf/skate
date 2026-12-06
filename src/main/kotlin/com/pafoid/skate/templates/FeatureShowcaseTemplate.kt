@@ -3,9 +3,9 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.EngineAssetCopier
 import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.game.samples.FeatureShowcase

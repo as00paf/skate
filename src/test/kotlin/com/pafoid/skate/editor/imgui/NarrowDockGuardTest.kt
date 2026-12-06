@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.getCachedFields
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import io.mockk.every
@@ -24,6 +25,17 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.lang.reflect.Modifier
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.windows.audio.AudioInspectorWindow
+import com.pafoid.skate.editor.ui.windows.debug.CommandHistoryWindow
+import com.pafoid.skate.editor.ui.windows.debug.ConsoleWindow
+import com.pafoid.skate.editor.ui.windows.debug.ProfilerWindow
+import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
+import com.pafoid.skate.editor.ui.windows.scene.SceneHierarchyWindow
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.config.FogMode
 
 /**
  * EDT-100: every component inspector, drawn in a window as narrow as the default right dock at the editor's minimum
@@ -141,7 +153,7 @@ class NarrowDockGuardTest {
     @Test
     fun Environment_HasNoRawKeys() {
         val fields = EnvironmentComponent::class.java.declaredFields.filter {
-            !Modifier.isStatic(it.modifiers) && !Modifier.isTransient(it.modifiers) && it.name in Component.getCachedFields(EnvironmentComponent::class.java).map { f -> f.name }
+            !Modifier.isStatic(it.modifiers) && !Modifier.isTransient(it.modifiers) && it.name in getCachedFields(EnvironmentComponent::class.java).map { f -> f.name }
         }
         val inspected = fields.filter { f -> f.type.isPrimitive || f.type.isEnum || f.type.name.startsWith("org.joml") || f.type == String::class.java || f.name == "skyTexture" }
         assertTrue(inspected.size > 20, "found the inspector's fields: ${inspected.map { it.name }}")
@@ -149,16 +161,16 @@ class NarrowDockGuardTest {
             val table = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS); if (locale != "en") setLocale(locale) }
             val missing = inspected.map { "component.EnvironmentComponent.${it.name}" }.filterNot(table::hasString)
             assertEquals(emptyList<String>(), missing, locale)
-            val enumMissing = com.pafoid.skate.engine.ecs.config.FogMode.entries.map(EnumLabels::key).filterNot(table::hasString)
+            val enumMissing = FogMode.entries.map(EnumLabels::key).filterNot(table::hasString)
             assertEquals(emptyList<String>(), enumMissing, locale)
         }
     }
 
     /** The dockable windows a test can build: every one must fit the narrowest right dock too. */
     private fun windows(): List<EditorWindow> {
-        val logger = com.pafoid.skate.engine.core.LoggerService().also { it.consoleSink = { _, _ -> } }
+        val logger = LoggerService().also { it.consoleSink = { _, _ -> } }
         val events = EventSystem(logger)
-        val scenes = mockk<com.pafoid.skate.engine.ecs.SceneManager>(relaxed = true).also {
+        val scenes = mockk<SceneManager>(relaxed = true).also {
             every { it.currentScene } returns null
             every { it.openScenes } returns mutableListOf()
         }
@@ -168,19 +180,19 @@ class NarrowDockGuardTest {
             every { it.logger } returns logger
             every { it.sceneManager } returns scenes
         }
-        val projects = mockk<com.pafoid.skate.editor.systems.ProjectManager>(relaxed = true).also {
+        val projects = mockk<ProjectManager>(relaxed = true).also {
             every { it.currentProject } returns null
             every { it.hasProject() } returns false
             every { it.getProjectDirectory() } returns null
         }
-        val undo = com.pafoid.skate.editor.systems.UndoRedoManager(events, logger)
+        val undo = UndoRedoManager(events, logger)
         return listOf(
-            com.pafoid.skate.editor.ui.windows.ConsoleWindow(windowEngine),
-            com.pafoid.skate.editor.ui.windows.CommandHistoryWindow(windowEngine, undo),
-            com.pafoid.skate.editor.ui.windows.ProfilerWindow(strings),
-            com.pafoid.skate.editor.ui.windows.AudioInspectorWindow(windowEngine, projects),
-            com.pafoid.skate.editor.ui.windows.SceneHierarchyWindow(windowEngine, mockk(relaxed = true)) { false },
-            com.pafoid.skate.editor.ui.windows.ProjectWindow(windowEngine, projects),
+            ConsoleWindow(windowEngine),
+            CommandHistoryWindow(windowEngine, undo),
+            ProfilerWindow(strings),
+            AudioInspectorWindow(windowEngine, projects),
+            SceneHierarchyWindow(windowEngine, mockk(relaxed = true)) { false },
+            ProjectWindow(windowEngine, projects),
         )
     }
 

@@ -28,7 +28,7 @@ class WindowStandardGuardTest {
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
 
     private val windows: List<WindowClass> by lazy {
-        listOf("src/main/kotlin/com/pafoid/skate/editor", "src/main/kotlin/com/pafoid/skate/app").flatMap { dir ->
+        listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
             Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.name.endsWith(".kt") }.toList() }
         }.flatMap { findWindows(it.readText()) }
     }

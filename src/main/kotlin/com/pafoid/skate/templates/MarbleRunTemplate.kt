@@ -1,17 +1,18 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.*
+import com.pafoid.skate.engine.ecs.components.focusTargetLookingAt
 import com.pafoid.skate.engine.physics3d.BodyType
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -56,7 +57,7 @@ object MarbleRunTemplate : ProjectTemplate {
             .addComponent(ScenePhysicsComponent())
         scene.children.add(SceneSun.create())
         // Built with lookAt: the camera's +pitch looks down (see Transform.lookAt).
-        val view = CameraFocusTarget.lookingAt("start", Vector3f(0f, 8f, 28f), Vector3f(0f, 6f, 0f))
+        val view = focusTargetLookingAt("start", Vector3f(0f, 8f, 28f), Vector3f(0f, 6f, 0f))
         scene.children.add(
             GameObject("Camera").addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(view.position, rotation = view.rotation))

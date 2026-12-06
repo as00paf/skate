@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent

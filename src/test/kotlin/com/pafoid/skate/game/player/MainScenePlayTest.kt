@@ -2,7 +2,7 @@ package com.pafoid.skate.game.player
 
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.templates.createDefaultScenes
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -163,8 +163,8 @@ class MainScenePlayTest {
 
         // GPL-46: the pop and trick flicks are saved with the skater, at their defaults, for the inspector to tune.
         val tricks = skater.getComponent<SkateStateComponent>()!!.tricks
-        assertEquals(TrickTuning.DEFAULT_POP_FLICK, tricks.popFlick)
-        assertEquals(TrickTuning.DEFAULT_TRICK_FLICK, tricks.trickFlick)
+        assertEquals(DEFAULT_POP_FLICK, tricks.popFlick)
+        assertEquals(DEFAULT_TRICK_FLICK, tricks.trickFlick)
 
         val camera = scene.children.single { it.name == PrefabsGenerator.CAMERA_FIRST_PERSON }
         val flick = camera.getComponent<FlickComponent>()

@@ -11,7 +11,7 @@ package com.pafoid.skate.engine.scripting.completion
  */
 class ApiCompletionProvider(
     private val profile: LanguageProfile,
-    index: ApiIndex = ApiIndex.fromReflection(),
+    index: ApiIndex = apiIndexFromReflection(),
 ) : CompletionProvider {
     private val index = profile.adaptIndex(index)
 

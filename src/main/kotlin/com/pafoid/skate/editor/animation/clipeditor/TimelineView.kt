@@ -50,9 +50,7 @@ class TimelineView(var pxPerSecond: Float = 200f, var scroll: Float = 0f) {
         val last = floor((scroll + width / pxPerSecond) * fps).toInt()
         return (first..last step step).toList()
     }
-
-    companion object {
-        const val MIN_ZOOM = 5f
-        const val MAX_ZOOM = 5000f
-    }
 }
+
+private const val MIN_ZOOM = 5f
+private const val MAX_ZOOM = 5000f

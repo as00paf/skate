@@ -5,18 +5,18 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
-import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /** GUI-20: GameMain's start-up steps that shape the pause menu. */
 class GameStartupTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("startup").toFile()
-    private val store = GameSettingsStore(GameSettings.fileIn(dir), LoggerService())
+    private val store = GameSettingsStore(gameSettingsFileIn(dir), LoggerService())
     private val project = Project(name = "P", projectPath = File(dir, "P.skateproject").path, defaultScene = "", scenesPath = emptyList())
         .apply { supportedLanguages = listOf("en", "fr"); startupLanguage = "en"; targetFps = 90 }
 

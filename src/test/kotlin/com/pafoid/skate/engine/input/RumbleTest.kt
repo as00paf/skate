@@ -70,7 +70,7 @@ class RumbleTest {
         assertEquals(1f, RumblePattern.HEARTBEAT.envelope(0.25f, d))
         assertEquals(0f, RumblePattern.HEARTBEAT.envelope(0.5f, d))
         assertEquals(0f, RumblePattern.WAVE.envelope(0f, d), 1e-5f)
-        assertEquals(1f, RumblePattern.WAVE.envelope(RumblePattern.WAVE_PERIOD / 2f, d), 1e-5f)
+        assertEquals(1f, RumblePattern.WAVE.envelope(RUMBLE_WAVE_PERIOD / 2f, d), 1e-5f)
     }
 
     @Test

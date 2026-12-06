@@ -108,7 +108,7 @@ class PureLogicIsolationGuardTest {
             "engine/render/shader/ShaderErrorLines.kt",
             "engine/gameplay/ik/FootIk.kt",
             "engine/input/TextInputBuffer.kt",
-            "engine/assets/PrefabStore.kt",
+            "engine/assets/prefab/PrefabStore.kt",
         )
         val forbidden = listOf("import org.lwjgl.", "import com.pafoid.skate.editor.", "import imgui.")
         val violations = files.flatMap { f ->

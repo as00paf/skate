@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.animation.clipeditor
 
-import com.pafoid.skate.app.Editor
+import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.mocap.AnimationClipCreated
 import com.pafoid.skate.editor.animation.mocap.VideoToAnimationWiring
 import com.pafoid.skate.editor.events.WindowAction

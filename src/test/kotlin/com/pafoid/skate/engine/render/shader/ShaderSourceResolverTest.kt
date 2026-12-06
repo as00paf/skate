@@ -1,10 +1,11 @@
 package com.pafoid.skate.engine.render.shader
 
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.utils.Hashing
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -53,7 +54,7 @@ class ShaderSourceResolverTest {
             guid = AssetId.generate(),
             settings = mapOf(
                 EngineDefaults.META_SOURCE to "Shaders/$name",
-                EngineDefaults.META_SHA256 to EngineDefaultResolver.sha256(copied.toByteArray()),
+                EngineDefaults.META_SHA256 to Hashing.sha256(copied.toByteArray()),
             ),
         ))
         defaults.invalidate()

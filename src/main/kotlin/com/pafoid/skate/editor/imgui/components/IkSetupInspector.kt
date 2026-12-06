@@ -15,6 +15,7 @@ import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImInt
 import imgui.type.ImString
+import com.pafoid.skate.engine.core.StringManager
 
 private const val IK_SETUP = "component.IkSetup"
 private const val IK_CHAIN = "component.IkChainDef"
@@ -190,14 +191,14 @@ private fun chainFields(engine: Engine, chains: List<IkChainDef>, index: Int, sk
     return def
 }
 
-private fun textRow(strings: com.pafoid.skate.engine.core.StringManager, field: String, value: String, set: (String) -> Unit) {
+private fun textRow(strings: StringManager, field: String, value: String, set: (String) -> Unit) {
     inspectorRow(strings, "ikChain.$field", "$IK_CHAIN.$field") {
         val text = ImString(value, 128)
         if (ImGui.inputText("##value", text)) set(text.get())
     }
 }
 
-private fun floatRow(strings: com.pafoid.skate.engine.core.StringManager, field: String, value: Float, set: (Float) -> Unit) {
+private fun floatRow(strings: StringManager, field: String, value: Float, set: (Float) -> Unit) {
     val range = IkChainEditing.range(field)
     inspectorRow(strings, "ikChain.$field", "$IK_CHAIN.$field") {
         val v = floatArrayOf(value)

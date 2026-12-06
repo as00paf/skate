@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.scene
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager

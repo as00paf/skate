@@ -1,14 +1,14 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.AssetPaths
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.ProjectLayout
-import com.pafoid.skate.engine.assets.TextureFilter
-import com.pafoid.skate.engine.assets.TextureImportSettings
-import com.pafoid.skate.engine.assets.TextureWrap
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.TextureFilter
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.engine.assets.meta.TextureWrap
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.LoggerService
@@ -70,7 +71,7 @@ class PackedImportSettingsTest {
         val local = File(game.localPath("Assets/Sounds/loop.ogg"))
 
         assertTrue(local.isFile)
-        assertEquals(looped, SoundImportSettings.read(local))
+        assertEquals(looped, readSoundImportSettings(local))
         assertEquals(looped, SoundImportSettingsCache().get(local.path), "what AudioSystem reads by the extracted path")
     }
 
@@ -95,7 +96,7 @@ class PackedImportSettingsTest {
 
         assertNull(game.readBytes(PackedImportSettings.sidecarPath("Assets/Sounds/plain.wav")))
         assertNull(game.readBytes(PackedImportSettings.sidecarPath("Assets/Sounds/default.wav")))
-        assertEquals(SoundImportSettings(), SoundImportSettings.read(File(game.localPath("Assets/Sounds/plain.wav"))))
+        assertEquals(SoundImportSettings(), readSoundImportSettings(File(game.localPath("Assets/Sounds/plain.wav"))))
     }
 
     @Test

@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.ui.menus.HamburgerMenuModel.Item
 import com.pafoid.skate.editor.ui.menus.HamburgerMenuModel.Separator
 import com.pafoid.skate.editor.ui.menus.HamburgerMenuModel.Submenu
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

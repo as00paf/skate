@@ -4,13 +4,15 @@ import com.pafoid.skate.editor.assetstore.AttributionLedger
 import com.pafoid.skate.editor.assetstore.LedgerEntry
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ui.GameSettings
+import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /** What an export produces. */
 enum class ExportTarget {
@@ -32,8 +34,15 @@ enum class ExportTarget {
 enum class BuildMode { RELEASE, DEBUG }
 
 /**
+ * What starts a [ExportTarget.WINDOWS] build (AST-43): [EXE] is `<name>.exe` with a bundled Java runtime (AST-31),
+ * falling back to [JAR] without a JDK `jpackage`; [JAR] is the game jar, which needs Java 17+ on the player's machine.
+ */
+enum class GameLauncher { EXE, JAR }
+
+/**
  * Export settings. [excludedScenes] are absolute scene paths left out of the pack (the default scene is always
- * included). [outputDir] defaults to `<project>/builds`.
+ * included). [outputDir] defaults to `<project>/builds`. [embedPack] puts the pack, its settings and credits inside
+ * the game jar (AST-43): with the [GameLauncher.JAR] launcher the build is one `<name>.jar`.
  */
 data class ExportOptions(
     val target: ExportTarget = ExportTarget.WINDOWS,
@@ -42,6 +51,8 @@ data class ExportOptions(
     val onlyReferenced: Boolean = true,
     val outputDir: String? = null,
     val mode: BuildMode = BuildMode.RELEASE,
+    val launcher: GameLauncher = GameLauncher.EXE,
+    val embedPack: Boolean = false,
 )
 
 /** Export steps in order; [DONE] is reported once everything succeeded. */
@@ -62,7 +73,7 @@ enum class ExportFailure {
     /** `gradlew gameJar` has not been run. */
     GAME_JAR_MISSING,
 
-    /** `game.bin` does not match its manifest after writing. */
+    /** `game.bin` (loose or inside the game jar) does not match its manifest after writing. */
     VERIFY_FAILED,
 
     /** Reading the project or writing the build failed. */
@@ -146,7 +157,10 @@ data class ExportResult(
     val assetCount: Int = 0,
     val packedBytes: Long = 0,
     val warnings: List<ExportNotice> = emptyList(),
-    /** What starts the game: `<name>.exe`, or `run-game.bat` without jpackage; null for [ExportTarget.PACK_ONLY] and failures. */
+    /**
+     * What starts the game: `<name>.exe`, `run-game.bat`, or `<name>.jar` when the pack is inside it; null for
+     * [ExportTarget.PACK_ONLY] and failures.
+     */
     val launcher: File? = null,
 ) {
     val success: Boolean get() = failure == null
@@ -186,60 +200,131 @@ class ProjectExporter(
                 ?: return fail(ExportFailure.GAME_JAR_MISSING, ExportDetail.GAME_JAR_NOT_BUILT, listOf(searchedList(search)))
         } else null
 
+        val embed = options.embedPack && jar != null
+        val packDir = if (embed) File(outputDir, EMBED_WORK_DIR) else outputDir
         return try {
+            if (embed) JPackageLauncher.forceDelete(packDir)
             val art = assetsPacker.art(project)
             notices.addAll(0, warnings(project, art, staleJar = null))
             notices.forEach { logger.logEngine("Export warning ${it.warning}: ${it.args.joinToString()}", LogLevel.WARN) }
             val debug = options.mode == BuildMode.DEBUG
-            assetsPacker.pack(project, options.compress, options.onlyReferenced, outputDir, options.excludedScenes, writeReport = debug) { step, f, detail ->
+            assetsPacker.pack(project, options.compress, options.onlyReferenced, outputDir, options.excludedScenes, writeReport = debug, writeDir = packDir) { step, f, detail ->
                 onProgress(ExportProgress(step, f, detail))
             }
             onProgress(ExportProgress(ExportStep.VERIFYING))
-            val problems = verifyPack(outputDir)
+            val problems = verifyPack(packDir)
             if (problems.isNotEmpty()) return fail(ExportFailure.VERIFY_FAILED, ExportDetail.PACK_MISMATCH, listOf(problems.joinToString("; ")))
-            writeGameSettings(project, outputDir)
-            writeCredits(project, outputDir)
+            writeGameSettings(project, packDir)
+            writeCredits(project, packDir)
 
-            val launcherFile = jar?.let {
+            val gameJar = if (embed) {
+                onProgress(ExportProgress(ExportStep.COPYING_JAR))
+                val built = embedPack(jar!!, packDir, debug)
+                val embeddedProblems = verifyEmbedded(built)
+                if (embeddedProblems.isNotEmpty()) return fail(ExportFailure.VERIFY_FAILED, ExportDetail.PACK_MISMATCH, listOf(embeddedProblems.joinToString("; ")))
+                built
+            } else jar
+
+            val launcherFile = gameJar?.let {
                 val iconFile = assetsPacker.artFile(project, art.iconPath)
-                when (val built = writeLauncher(project, it, iconFile, options.mode, outputDir, onProgress)) {
+                val launch = LaunchPlan(project, it, iconFile, options.mode, outputDir, embed)
+                if (options.launcher == GameLauncher.JAR) jarLauncher(launch, onProgress)
+                else when (val built = writeLauncher(launch, onProgress)) {
                     is LauncherResult.Built -> built.exe.also {
                         if (iconFile != null && !built.iconApplied) notices += notice(ExportWarning.EXE_ICON_UNREADABLE, iconFile.path)
                     }
-                    is LauncherResult.Unavailable -> File(outputDir, LAUNCHER).also {
+                    is LauncherResult.Unavailable -> jarLauncher(launch, onProgress).also {
                         notices += notice(ExportWarning.LAUNCHER_NO_JPACKAGE, built.searched.joinToString("; ") { f -> f.parent })
                     }
                     is LauncherResult.Failed -> return fail(ExportFailure.LAUNCHER_FAILED, ExportDetail.LAUNCHER_FAILED, listOf(built.log))
                 }
             }
+            if (embed) removeLoosePack(outputDir, packDir, debug)
+            removeStaleSingleJar(project, outputDir, launcherFile)
             val manifest = assetsPacker.lastManifest
             onProgress(ExportProgress(ExportStep.DONE, 1f))
             ExportResult(outputDir, assetCount = manifest?.entries?.size ?: 0, packedBytes = manifest?.binSize?.toLong() ?: 0, warnings = notices, launcher = launcherFile)
         } catch (e: Exception) {
             fail(ExportFailure.IO_ERROR, ExportDetail.IO_FAILURE, listOf(e.message ?: e.javaClass.simpleName))
+        } finally {
+            if (embed) runCatching { JPackageLauncher.forceDelete(packDir) }
         }
     }
 
-    /**
-     * Builds `<name>.exe` (AST-31). Without a JDK `jpackage` it falls back to the AST-29 build: the game jar and
-     * `run-game.bat` next to the pack. Either way the other launcher from an earlier export is removed, so the
-     * folder never starts an old jar with the new pack.
-     */
-    private fun writeLauncher(project: Project, jar: File, icon: File?, mode: BuildMode, outputDir: File, onProgress: (ExportProgress) -> Unit): LauncherResult {
+    /** What a launcher is built from: the game [jar] (the pack inside it when [embedded]) and the build's choices. */
+    private class LaunchPlan(val project: Project, val jar: File, val icon: File?, val mode: BuildMode, val outputDir: File, val embedded: Boolean)
+
+    /** Builds `<name>.exe` (AST-31); a Debug build also gets `run-debug.bat`. The caller handles [LauncherResult.Unavailable]. */
+    private fun writeLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): LauncherResult {
         onProgress(ExportProgress(ExportStep.COPYING_JAR))
-        val request = LauncherRequest(project.name, project.version, jar, icon, mode, outputDir)
+        val request = LauncherRequest(plan.project.name, plan.project.version, plan.jar, plan.icon, plan.mode, plan.outputDir, plan.embedded)
         onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
         val result = launcherBuilder.build(request) { onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER, it)) }
-        when (result) {
-            is LauncherResult.Built -> if (mode == BuildMode.DEBUG) File(outputDir, DEBUG_LAUNCHER).writeText(debugLauncher(result.exe.name))
-            is LauncherResult.Unavailable -> {
-                JPackageLauncher.removeLauncher(outputDir)
-                jar.copyTo(File(outputDir, GAME_JAR), overwrite = true)
-                File(outputDir, LAUNCHER).writeText(launcher(mode))
-            }
-            is LauncherResult.Failed -> Unit
-        }
+        if (result is LauncherResult.Built && plan.mode == BuildMode.DEBUG) File(plan.outputDir, DEBUG_LAUNCHER).writeText(debugLauncher(result.exe.name))
         return result
+    }
+
+    /**
+     * The jar launcher: with the pack inside the jar, `<name>.jar` alone (plus `run-debug.bat` in Debug); else the
+     * AST-29 layout, `skate-game.jar` and `run-game.bat` next to the pack. An exe from an earlier export is removed
+     * either way, so the folder never starts an old jar with the new pack.
+     */
+    private fun jarLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): File {
+        onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
+        JPackageLauncher.removeLauncher(plan.outputDir)
+        if (!plan.embedded) {
+            plan.jar.copyTo(File(plan.outputDir, GAME_JAR), overwrite = true)
+            return File(plan.outputDir, LAUNCHER).apply { writeText(launcher(plan.mode)) }
+        }
+        val single = File(plan.outputDir, singleJarName(plan.project))
+        plan.jar.copyTo(single, overwrite = true)
+        if (plan.mode == BuildMode.DEBUG) File(plan.outputDir, DEBUG_LAUNCHER).writeText(debugJarLauncher(single.name))
+        return single
+    }
+
+    /** `skate-game.jar` plus the pack, its manifest, settings and credits from [packDir] (AST-43), in [packDir]. */
+    private fun embedPack(gameJar: File, packDir: File, debug: Boolean): File {
+        val bin = File(packDir, AssetsPacker.BIN_FILE)
+        val additions = buildList {
+            add(JarAddition.storedFile(EmbeddedPack.BIN, bin))
+            add(JarAddition.deflated(EmbeddedPack.MANIFEST, File(packDir, AssetsPacker.MANIFEST_FILE).readBytes()))
+            File(packDir, GAME_SETTINGS_FILE_NAME).takeIf { it.isFile }?.let { add(JarAddition.deflated(EmbeddedPack.SETTINGS, it.readBytes())) }
+            File(packDir, CREDITS_FILE).takeIf { it.isFile }?.let { add(JarAddition.deflated(EmbeddedPack.CREDITS, it.readBytes())) }
+            add(JarAddition.deflated(EmbeddedPack.INDEX) { offsets ->
+                EmbeddedPack.encode(EmbeddedPack.Index(binOffset = offsets.getValue(EmbeddedPack.BIN), binLength = bin.length(), debug = debug))
+            })
+        }
+        val out = File(packDir, GAME_JAR)
+        JarAppender.append(gameJar, out, additions)
+        return out
+    }
+
+    /** Reopens [jar] as the game does and checks its pack against the manifest. */
+    private fun verifyEmbedded(jar: File): List<String> {
+        val manifest = assetsPacker.lastManifest ?: return listOf("no manifest")
+        val index = EmbeddedPack.index(jar) ?: return listOf("${jar.name} has no ${EmbeddedPack.INDEX}")
+        return EmbeddedPack.open(jar, index).use { source ->
+            val bin = source.read(0, Math.toIntExact(source.size))
+            val headerSize = java.nio.ByteBuffer.wrap(bin, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
+            PackBuilder.verify(bin.copyOfRange(headerSize, bin.size), manifest)
+        }
+    }
+
+    /** A `<name>.jar` from an earlier single-jar export, unless this export wrote it (or it is the plain game jar). */
+    private fun removeStaleSingleJar(project: Project, outputDir: File, launcherFile: File?) {
+        val single = File(outputDir, singleJarName(project))
+        if (launcherFile == null || launcherFile == single || single.name == GAME_JAR) return
+        JPackageLauncher.forceDelete(single)
+    }
+
+    /**
+     * After an export with the pack inside the jar: the loose pack files of an earlier export are removed, so the game
+     * cannot pick up a stale `game.settings.json` or `game.bin`. A Debug build keeps its `atlas_report.txt`.
+     */
+    private fun removeLoosePack(outputDir: File, packDir: File, debug: Boolean) {
+        listOf(AssetsPacker.BIN_FILE, AssetsPacker.MANIFEST_FILE, GAME_SETTINGS_FILE_NAME, CREDITS_FILE, AssetsPacker.REPORT_FILE)
+            .forEach { JPackageLauncher.forceDelete(File(outputDir, it)) }
+        if (debug) File(packDir, AssetsPacker.REPORT_FILE).takeIf { it.isFile }?.copyTo(File(outputDir, AssetsPacker.REPORT_FILE), overwrite = true)
     }
 
     private fun notice(warning: ExportWarning, arg: String) = ExportNotice(warning, listOf(arg)).also {
@@ -264,8 +349,8 @@ class ProjectExporter(
      * defaults, so the exported game starts as editor Play does (GUI-20).
      */
     private fun writeGameSettings(project: Project, outputDir: File) {
-        val editor = GameSettingsStore(GameSettings.fileIn(project.getProjectDirectory()), logger).settings
-        GameSettingsStore(GameSettings.fileIn(outputDir), logger).update {
+        val editor = GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), logger).settings
+        GameSettingsStore(gameSettingsFileIn(outputDir), logger).update {
             it.copy(
                 graphicsBackend = project.graphicsBackend,
                 graphicsQuality = project.graphicsQuality.name,
@@ -308,6 +393,14 @@ class ProjectExporter(
         const val DEBUG_LAUNCHER = "run-debug.bat"
         const val DEBUG_PROPERTY = "skate.debug"
         const val CREDITS_FILE = "CREDITS.txt"
+        /** Where a pack bound for the game jar is built; removed after the export (AST-43). */
+        const val EMBED_WORK_DIR = ".skate-jar"
+
+        /** `<name>.jar`: the single-file build (AST-43), named like the exe. */
+        fun singleJarName(project: Project): String = JPackageLauncher.exeName(project.name) + ".jar"
+
+        /** `run-debug.bat` for a single-jar Debug build: the pack index already turns debug on; pauses on a non-zero exit. */
+        fun debugJarLauncher(jar: String): String = "@ECHO OFF\r\ncd /d \"%~dp0\"\r\njava -jar \"$jar\"\r\nif errorlevel 1 pause\r\n"
 
         /**
          * The warnings an export of [project] gives (EDT-91 shows them before exporting): [art]'s icon/splash

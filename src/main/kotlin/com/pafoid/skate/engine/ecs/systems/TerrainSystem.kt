@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
-import com.pafoid.skate.engine.ecs.random.RandomService
+import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.TerrainKey
@@ -16,7 +16,7 @@ class TerrainSystem(
     /** Reports a terrain that could not be built (once per settings change). */
     private val report: (String) -> Unit = {},
     /** Seconds the settings of an already built terrain must stay unchanged before it is rebuilt. */
-    private val debounceSeconds: Float = DEBOUNCE_SECONDS,
+    private val debounceSeconds: Float = TERRAIN_DEBOUNCE_SECONDS,
 ) : System(priority = ExecutionPriority.EARLY) {
     override val runsWhilePaused: Boolean get() = true
 
@@ -33,7 +33,7 @@ class TerrainSystem(
 
     override fun update(dt: Float) {
         rebuilt = 0
-        val seed = randomService?.seed ?: RandomService.DEFAULT_SEED
+        val seed = randomService?.seed ?: DEFAULT_RANDOM_SEED
         TerrainAssets.poll() // AST-36: hot reload of `.skterrain` assets (editor; throttled)
         val running = scene.isRunning
         terrains.forEach { go ->
@@ -83,8 +83,6 @@ class TerrainSystem(
             false
         }
     }
-
-    companion object {
-        const val DEBOUNCE_SECONDS = 0.25f
-    }
 }
+
+const val TERRAIN_DEBOUNCE_SECONDS = 0.25f

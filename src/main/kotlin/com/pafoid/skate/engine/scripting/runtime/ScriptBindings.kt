@@ -38,7 +38,7 @@ class ScriptServices(
     val input: ScriptInput = NoOpScriptInput,
     val physics: ScriptPhysics = NoOpScriptPhysics,
     val scenes: ScriptSceneSwitcher = NoOpScriptSceneSwitcher,
-    /** The engine's seeded streams (ECS-14); a private one with the default seed when the runtime runs alone. */
+    /** The engine's seeded streams; a private one with the default seed when the runtime runs alone. */
     val random: RandomService = RandomService(),
     /** Stack that scripts push their input contexts on; null when contexts are unsupported. */
     val inputContexts: InputContextStack? = null,
@@ -99,7 +99,7 @@ object ScriptFacades {
         }
         registerName("UiText", ScriptUiText::class)
 
-        register(ScriptVehicle::class) { go -> VehicleFacade.of(go) }
+        register(ScriptVehicle::class) { go -> vehicleFacadeOf(go) }
         registerName("Vehicle", ScriptVehicle::class)
     }
 
@@ -262,13 +262,11 @@ private open class RandomStreamFacade(private val stream: RandomStream) : Script
 
 /** `ctx.random` of the script at [scriptPath]; its default stream is named after the file, not its folder. */
 class ScriptRandomImpl(private val service: RandomService, scriptPath: String) :
-    ScriptRandom, ScriptRandomStream by RandomStreamFacade(service.stream(streamName(scriptPath))) {
+    ScriptRandom, ScriptRandomStream by RandomStreamFacade(service.stream(scriptStreamName(scriptPath))) {
     override val seed: Long get() = service.seed
     override fun stream(name: String): ScriptRandomStream = RandomStreamFacade(service.stream(name))
     override fun reseed(seed: Long) = service.reseed(seed)
-
-    companion object {
-        /** `script.Enemy.kts`: the same in the editor (absolute paths) and in an exported game (packed paths). */
-        fun streamName(scriptPath: String) = "script." + scriptPath.replace('\\', '/').substringAfterLast('/')
-    }
 }
+
+/** `script.Enemy.kts`: the same in the editor (absolute paths) and in an exported game (packed paths). */
+fun scriptStreamName(scriptPath: String) = "script." + scriptPath.replace('\\', '/').substringAfterLast('/')

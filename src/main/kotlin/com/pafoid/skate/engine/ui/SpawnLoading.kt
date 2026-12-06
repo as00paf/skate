@@ -10,8 +10,11 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Vector4f
 import java.util.concurrent.CompletableFuture
 
+private const val SHOW_DELAY_NANOS = 150_000_000L
+private const val TIMEOUT_NANOS = 30_000_000_000L
+
 /**
- * The runtime loading screen shown while the spawn area streams in (GUI-19): an opaque canvas with a title. [TITLE_KEY]
+ * The runtime loading screen shown while the spawn area streams in: an opaque canvas with a title. [TITLE_KEY]
  * lives in the game tables: the editor's own `loading.title` is not shipped in game.bin.
  */
 object LoadingOverlay {
@@ -34,7 +37,7 @@ object LoadingOverlay {
 }
 
 /**
- * Holds the first simulated frame until the spawn area is loaded (GUI-19), identically in editor Play and in the
+ * Holds the first simulated frame until the spawn area is loaded, identically in editor Play and in the
  * exported game. When the scene starts playing (Play, game start) or a scene loads while playing (Restart, a scene
  * switch), it calls [prefetch] (the terrain streaming prefetch around the camera and every `StreamingFocus`), freezes
  * the simulation through [setFrozen] and waits. Frozen, only the systems that run while paused update, terrain building
@@ -129,10 +132,5 @@ class SpawnLoadingSystem(
     override fun destroy() {
         finish(unfreeze = false)
         super.destroy()
-    }
-
-    companion object {
-        const val SHOW_DELAY_NANOS = 150_000_000L
-        const val TIMEOUT_NANOS = 30_000_000_000L
     }
 }

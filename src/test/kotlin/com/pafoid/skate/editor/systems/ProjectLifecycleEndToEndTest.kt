@@ -6,7 +6,7 @@ import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.ProjectFiles
 import com.pafoid.skate.templates.TemplateContext
 import com.pafoid.skate.engine.assets.pack.PackBuilder
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.events.ProjectEvent
@@ -14,7 +14,7 @@ import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
@@ -83,7 +83,6 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
 import com.pafoid.skate.engine.render.rhi.vulkan.RhiBackend
 import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
-import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.game.GameGraphics
 import com.pafoid.skate.testing.GpuTest
@@ -92,6 +91,7 @@ import org.lwjgl.glfw.GLFW.glfwDestroyWindow
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.nio.ByteBuffer
 import java.io.File
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /**
  * QA-14: the editor project lifecycle end to end, the way the human goes through it, on real files:
@@ -478,7 +478,7 @@ class ProjectLifecycleEndToEndTest {
         assertTrue(EngineDefaults.Models.JAMES in sceneRefs, "scenes reference engine defaults: $sceneRefs")
         // Built-in references (water material presets, AST-37) have no file: the game resolves them in code.
         assertEquals(emptyList<String>(), (sceneRefs - packedPaths).filterNot(EngineDefaults::isBuiltIn).sorted(), "engine defaults missing from the reference-mode pack")
-        val store = GameSettingsStore(GameSettings.fileIn(vkExportDir), logger)
+        val store = GameSettingsStore(gameSettingsFileIn(vkExportDir), logger)
         assertEquals(GraphicsBackend.VULKAN, store.settings.graphicsBackend, "game.settings.json")
         // GameMain's choice: no -D override, the player's settings file, then the packed project.
         assertEquals(GraphicsBackend.VULKAN, GameGraphics.requested(packed.graphicsBackend, store, property = null))
@@ -500,7 +500,7 @@ class ProjectLifecycleEndToEndTest {
         val bin = File(vkExportDir, "game.bin").readBytes()
         val (atlas, headerSize) = readFileHeader(bin)
         val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
-        val store = GameSettingsStore(GameSettings.fileIn(vkExportDir), logger)
+        val store = GameSettingsStore(gameSettingsFileIn(vkExportDir), logger)
 
         val engine = Engine()
         engine.logger.consoleSink = { _, _ -> }

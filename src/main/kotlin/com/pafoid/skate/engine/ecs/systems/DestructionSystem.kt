@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.destruction.DAMAGE_TYPE_IMPACT
 import com.pafoid.skate.engine.physics3d.destruction.DestructionService
 import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
@@ -100,7 +101,7 @@ class DestructionSystem(
                 val destructible = destructibleOf(target) ?: continue
                 if (target in queued) continue
                 val amount = destructible.impactDamage(impact.impulse)
-                if (amount > 0f) applyDamage(target, destructible, amount, impact.point, DestructionService.DAMAGE_TYPE_IMPACT, impact.impulse)
+                if (amount > 0f) applyDamage(target, destructible, amount, impact.point, DAMAGE_TYPE_IMPACT, impact.impulse)
             }
             impacts.clear()
         }
@@ -233,12 +234,10 @@ class DestructionSystem(
         }
         done.forEach { inherited.remove(it) }
     }
-
-    companion object {
-        /** Breaks run per fixed step (§5.4, §12); the rest wait. */
-        const val MAX_BREAKS_PER_STEP = 4
-
-        /** Steps a swapped-in prefab may take to get its body before its inherited velocities are dropped. */
-        private const val INHERIT_STEPS = 4
-    }
 }
+
+/** Breaks run per fixed step (§5.4, §12); the rest wait. */
+const val MAX_BREAKS_PER_STEP = 4
+
+/** Steps a swapped-in prefab may take to get its body before its inherited velocities are dropped. */
+private const val INHERIT_STEPS = 4

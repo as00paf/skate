@@ -1,21 +1,22 @@
 package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.editor.vcs.VcsAuthor
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.AssetPaths
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.soundImportSettingsOf
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.Engine
@@ -91,6 +92,6 @@ class FeatureShowcaseMusicTest {
 
         // What an export packs next to the music (AssetsPacker packs the resolved file under the reference).
         val packed = requireNotNull(PackedImportSettings.input(music, EngineDefaults.Sounds.MUSIC)) { "an export packs no music settings" }
-        assertEquals(expected, SoundImportSettings.from(AssetMeta.decode(packed.bytes.toString(Charsets.UTF_8)).settings))
+        assertEquals(expected, soundImportSettingsOf(AssetMeta.decode(packed.bytes.toString(Charsets.UTF_8)).settings))
     }
 }

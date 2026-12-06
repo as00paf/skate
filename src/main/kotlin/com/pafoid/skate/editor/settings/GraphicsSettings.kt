@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.texture.TextureQualityLevel
 import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import kotlinx.serialization.Serializable
+import com.pafoid.skate.editor.project.Project
 
 @Serializable
 data class GraphicsSettings(
@@ -45,5 +46,5 @@ fun ShadowQuality.toLevel(): ShadowQualityLevel = ShadowQualityLevel.fromName(na
 fun ShadowQualityLevel.toSetting(): ShadowQuality = ShadowQuality.valueOf(name)
 
 /** The project's graphics settings (REN-30); the editor viewport follows them live. */
-fun com.pafoid.skate.editor.project.Project.graphicsSettings(): GraphicsSettings =
+fun Project.graphicsSettings(): GraphicsSettings =
     GraphicsSettings(graphicsQuality, msaaSamples, shadowQuality, textureQuality)

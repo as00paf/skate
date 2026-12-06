@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import com.pafoid.skate.engine.utils.AssetsPacker
 
 /** The editor camera of one scene: where it is, where it looks, and its projection mode (EDT-58). */
 @Serializable
@@ -21,14 +22,6 @@ data class EditorCameraState(
         camera.isOrthographic = orthographic
         camera.zoom = zoom
         camera.fov = fov
-    }
-
-    companion object {
-        fun of(camera: CameraComponent, transform: Transform) = EditorCameraState(
-            listOf(transform.translation.x, transform.translation.y, transform.translation.z),
-            listOf(transform.rotation.x, transform.rotation.y, transform.rotation.z),
-            camera.isOrthographic, camera.zoom, camera.fov,
-        )
     }
 }
 
@@ -98,7 +91,7 @@ class EditorCameraMemory(
     }
 
     private fun storeCurrent() {
-        currentScene?.let { states[it] = EditorCameraState.of(camera(), transform()) }
+        currentScene?.let { states[it] = editorCameraStateOf(camera(), transform()) }
     }
 
     private fun file(): File? = projectDir()?.let { File(File(it, DIR), FILE_NAME) }
@@ -129,9 +122,15 @@ class EditorCameraMemory(
     }
 
     companion object {
-        /** Hidden, so [com.pafoid.skate.engine.utils.AssetsPacker] never ships it. */
+        /** Hidden, so [AssetsPacker] never ships it. */
         const val DIR = ".editor"
         const val FILE_NAME = "scene-cameras.json"
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
     }
 }
+
+private fun editorCameraStateOf(camera: CameraComponent, transform: Transform) = EditorCameraState(
+    listOf(transform.translation.x, transform.translation.y, transform.translation.z),
+    listOf(transform.rotation.x, transform.rotation.y, transform.rotation.z),
+    camera.isOrthographic, camera.zoom, camera.fov,
+)

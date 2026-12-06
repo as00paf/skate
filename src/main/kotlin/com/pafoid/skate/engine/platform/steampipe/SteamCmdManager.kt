@@ -66,23 +66,21 @@ class SteamCmdManager(private val runner: SteamCmdRunner) {
         cancel: SteamCmdCancel = SteamCmdCancel(),
         onLine: (String) -> Unit = {},
     ): SteamUploadRun {
-        if (!isValidUsername(username)) return SteamUploadRun(StagedBuild(null, listOf(SteamUploadIssue.USERNAME_INVALID)), null)
+        if (!isValidSteamUsername(username)) return SteamUploadRun(StagedBuild(null, listOf(SteamUploadIssue.USERNAME_INVALID)), null)
         val staged = stage(target, contentRoot, stagingDir, values, preview)
         val script = staged.script ?: return SteamUploadRun(staged, null)
         val filter = SteamLogFilter(username)
         val workingDir = install.executable.absoluteFile.parentFile
-        val run = runner.run(uploadCommand(install.executable, username, script), workingDir, cancel) { onLine(filter.filter(it)) }
+        val run = runner.run(steamUploadCommand(install.executable, username, script), workingDir, cancel) { onLine(filter.filter(it)) }
         return SteamUploadRun(staged, run)
     }
-
-    companion object {
-        /** The upload command. Throws for an invalid [username] (it would otherwise be parsed as more arguments). */
-        fun uploadCommand(executable: File, username: String, script: File): List<String> {
-            require(isValidUsername(username)) { "Invalid Steam account name" }
-            return listOf(executable.absolutePath, "+login", username, "+run_app_build", script.absolutePath, "+quit")
-        }
-
-        /** Steam account names: 3 to 64 letters, digits or underscores. */
-        fun isValidUsername(name: String): Boolean = name.length in 3..64 && name.all { it.isLetterOrDigit() && it.code < 128 || it == '_' }
-    }
 }
+
+/** The upload command. Throws for an invalid [username] (it would otherwise be parsed as more arguments). */
+fun steamUploadCommand(executable: File, username: String, script: File): List<String> {
+    require(isValidSteamUsername(username)) { "Invalid Steam account name" }
+    return listOf(executable.absolutePath, "+login", username, "+run_app_build", script.absolutePath, "+quit")
+}
+
+/** Steam account names: 3 to 64 letters, digits or underscores. */
+fun isValidSteamUsername(name: String): Boolean = name.length in 3..64 && name.all { it.isLetterOrDigit() && it.code < 128 || it == '_' }

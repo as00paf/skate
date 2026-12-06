@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.animation.clipeditor
 
 import com.pafoid.skate.engine.animation.edit.ClipRig
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import kotlin.math.cos
@@ -55,7 +56,7 @@ class SkeletonPreview {
     fun viewProjection(width: Float, height: Float): Matrix4f = projection(width, height).mul(view())
 
     /** The orbit camera's view matrix (the skinned preview renders with it, REN-33). */
-    fun view(): Matrix4f = Matrix4f().lookAt(eye(), target, Vector3f(0f, 1f, 0f))
+    fun view(): Matrix4f = Matrix4f().lookAt(eye(), target, WORLD_UP)
 
     fun projection(width: Float, height: Float): Matrix4f =
         Matrix4f().perspective(Math.toRadians(FOV_DEG).toFloat(), width / height.coerceAtLeast(1f), 0.01f, 1000f)
@@ -82,8 +83,6 @@ class SkeletonPreview {
         }
         return best
     }
-
-    companion object {
-        const val FOV_DEG = 45.0
-    }
 }
+
+private const val FOV_DEG = 45.0

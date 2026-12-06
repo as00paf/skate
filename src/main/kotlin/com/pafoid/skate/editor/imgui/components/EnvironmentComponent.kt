@@ -6,8 +6,8 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.getCachedFields
 import com.pafoid.skate.engine.environment.WindField
 import imgui.ImGui
 import kotlin.math.abs
@@ -56,7 +56,7 @@ internal fun EnvironmentComponent.skyTextureEdit(texture: Texture?): ComponentFi
  * the shared edit tracker.
  */
 fun EnvironmentComponent.imgui(engine: Engine) {
-    val all = Component.getCachedFields(javaClass).map { it.name }.toSet()
+    val all = getCachedFields(javaClass).map { it.name }.toSet()
     reflectedImgui(engine, skip = all - SKY_FIELDS)
     skyTextureRow(engine)
     reflectedImgui(engine, skip = WIND_FIELDS + SKY_FIELDS + SKY_TEXTURE.name)

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 /** Which bound texture a sampler descriptor accepts (otherwise a dummy is bound); VK-05 found SSAO's depth read. */
 class DescriptorCompatibilityTest {
     private fun sampler(dim: ImageDim, shadow: Boolean) = Descriptor(0, "u", DescriptorKind.COMBINED_IMAGE_SAMPLER, dim = dim, depth = shadow)
-    private fun ok(type: TextureType, isDepth: Boolean, compares: Boolean, d: Descriptor) = VkFrameResources.compatible(type, isDepth, compares, d)
+    private fun ok(type: TextureType, isDepth: Boolean, compares: Boolean, d: Descriptor) = samplerCompatible(type, isDepth, compares, d)
 
     @Test
     fun PlainSampler_ReadsColour() {

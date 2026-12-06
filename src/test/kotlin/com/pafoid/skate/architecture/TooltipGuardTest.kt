@@ -22,7 +22,7 @@ class TooltipGuardTest {
 
     @Test
     fun ButtonsAndMenuItems_HaveTooltips() {
-        val violations = listOf("src/main/kotlin/com/pafoid/skate/editor", "src/main/kotlin/com/pafoid/skate/app").flatMap { dir ->
+        val violations = listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
             Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
         }.sorted().flatMap { file ->
             val rel = root.relativize(file).invariantSeparatorsPathString

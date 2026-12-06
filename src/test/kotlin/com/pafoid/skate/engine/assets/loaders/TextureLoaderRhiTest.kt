@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.assets.loaders
 
-import com.pafoid.skate.engine.assets.TextureCompression
-import com.pafoid.skate.engine.assets.TextureImportSettings
+import com.pafoid.skate.engine.assets.meta.TextureCompression
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.assets.data.CubeMap
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter

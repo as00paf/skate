@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -180,7 +180,7 @@ class MountAndRespawnSystemsTest {
             r.component.mounted = true
             r.system.update(dt)
             assertFalse(r.board.isKinematic, "'$name' names no mount")
-            assertTrue(MountSystem.mountDistance(scene, r.rider, r.component, r.rider.components.filterIsInstance<RigidBody3D>().first()).isNaN())
+            assertTrue(mountDistance(scene, r.rider, r.component, r.rider.components.filterIsInstance<RigidBody3D>().first()).isNaN())
             scene.children.toList().forEach(scene::removeChild)
         }
     }

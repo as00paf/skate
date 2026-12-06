@@ -15,15 +15,17 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.serializerOrNull
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
+import com.pafoid.skate.engine.input.InputActionRef
+import com.pafoid.skate.engine.net.PredictionModelRef
 
 /**
  * String fields in the generic inspector (EDT-36). Every saved `String` field gets a text field; the edit is applied
  * through [ComponentFieldAction.Set] (one undoable command) when the field loses focus or Enter is pressed. Fields
  * annotated [GameObjectRef] also get an object picker: a dropdown of the scene's object names and a drop target for
  * objects dragged from the hierarchy. Fields annotated [AssetRef] get an [AssetRefPicker] (filtered list, Asset Browser
- * drops, missing-file flag). Fields annotated [com.pafoid.skate.engine.input.InputActionRef] get an [InputActionRefPicker]
+ * drops, missing-file flag). Fields annotated [InputActionRef] get an [InputActionRefPicker]
  * (known actions grouped by context, unknown-id flag; INP-12). Fields annotated
- * [com.pafoid.skate.engine.net.PredictionModelRef] get a [PredictionModelRefPicker] (registered models, unknown-id flag; NET-09).
+ * [PredictionModelRef] get a [PredictionModelRefPicker] (registered models, unknown-id flag; NET-09).
  *
  * A field being typed in that stops being drawn (another object selected, header collapsed, window closed) is
  * committed by [endFrame] instead of being lost (EDT-40).

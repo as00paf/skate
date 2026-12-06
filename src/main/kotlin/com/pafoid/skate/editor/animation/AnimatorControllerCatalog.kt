@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.animation
 
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import java.io.File
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 
 /**
  * Controller assets offered by the Animator inspector (EDT-16): the engine's bundled controllers plus every
@@ -39,7 +40,7 @@ class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
         /** The editor's catalog, read by the Animator inspector. */
         val shared by lazy { AnimatorControllerCatalog() }
 
-        const val SKATER = com.pafoid.skate.engine.assets.EngineDefaults.Animations.SKATER_CONTROLLER
+        const val SKATER = EngineDefaults.Animations.SKATER_CONTROLLER
         val BUNDLED = listOf(SKATER)
         private val SKIPPED_DIRS = setOf("Builds", ".git", "build")
 

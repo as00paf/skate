@@ -1,0 +1,147 @@
+package com.pafoid.skate.editor.ui.windows.assets
+
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.AlphaMode
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.game.samples.FeatureShowcase
+import io.mockk.every
+import io.mockk.mockk
+import org.joml.Vector4f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.util.Properties
+
+/**
+ * REN-48: the Feature Showcase's `[Materials] Asset` sphere is linked to `Materials/ShowcaseJade.skmat`. Selecting
+ * that file in the Project window, editing it in the Properties window and pressing Apply saves the file and changes
+ * the sphere; undo puts both back.
+ */
+class MaterialFileInspectorTest {
+    @TempDir
+    lateinit var project: File
+
+    private val paths by lazy { AssetPaths().apply { projectRoot = project } }
+    private val assets by lazy { AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true), FakeAssetCodec()) }
+
+    private fun showcase(): Scene {
+        val prefabAssets = mockk<AssetsManager>(relaxed = true).also {
+            every { it.loadModel(any()) } returns `3dModel`(mesh = listOf())
+            every { it.getTexture(any()) } returns Texture()
+        }
+        val prefabEngine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns prefabAssets }
+        val prefabs = PrefabsGenerator(prefabEngine).apply { projectAssetsDir = File(project, "Assets").path + File.separator }
+        File(project, "Assets").mkdirs()
+        return FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
+    }
+
+    private fun sphere(scene: Scene) = scene.findFirstByName("[Materials] Asset")!!.getComponent<RenderComponent>()!!
+
+    @Test
+    fun ShowcaseMaterialFile_EditAndApply_SavesTheFileAndRecoloursTheSphere_UndoRestoresBoth() {
+        val scene = showcase()
+        val engine = mockk<Engine>(relaxed = true).also {
+            every { it.assetsManager } returns assets
+            every { it.sceneManager.openScenes } returns mutableListOf(scene)
+        }
+        val file = File(sphere(scene).materialPath!!)
+        assertTrue(file.isFile, "the showcase writes its .skmat into the project")
+        val original = file.readText()
+        val rock = "Assets/Textures/rock.png".also { File(project, it).apply { parentFile.mkdirs(); writeBytes(ByteArray(4)) } }
+        val commands = ArrayList<Command>()
+        val inspector = MaterialFileInspector(engine) { it.execute(); commands += it }
+
+        assertTrue(inspector.handles(file))
+        assertFalse(inspector.handles(File(project, rock)))
+        inspector.refresh(file)
+        assertEquals(FeatureShowcase.ASSET_MATERIAL_NAME, inspector.draft.name)
+        val before = Vector4f(sphere(scene).material!!.baseColor)
+
+        val red = Vector4f(0.9f, 0.1f, 0.1f, 1f)
+        inspector.draft.name = "Ruby"
+        inspector.draft.edit(inspector.draft.state.copy(baseColor = red, metallic = 0.8f, alphaMode = AlphaMode.MASK,
+            alphaCutoff = 0.3f, doubleSided = true, baseColorTexture = assets.getTexture(rock)))
+        assertTrue(inspector.draft.dirty)
+        assertTrue(inspector.apply(file))
+        assertFalse(inspector.draft.dirty)
+
+        val saved = MaterialAsset.load(file)
+        assertEquals("Ruby", saved.name)
+        assertEquals(listOf(0.9f, 0.1f, 0.1f, 1f), saved.params["baseColor"])
+        assertEquals(listOf(0.8f), saved.params["metallicFactor"])
+        assertEquals(AlphaMode.MASK, saved.alphaMode)
+        assertEquals(0.3f, saved.alphaCutoff)
+        assertTrue(saved.doubleSided)
+        assertEquals(rock, saved.textures["baseColor"], "texture paths stay project-relative")
+        val material = sphere(scene).material!!
+        assertEquals(red, material.baseColor, "the linked sphere shows the change")
+        assertEquals(0.8f, material.metallicFactor)
+        assertTrue(material.baseColorTexture!!.filePath!!.endsWith("rock.png"))
+
+        commands.single().undo()
+        assertEquals(original, file.readText())
+        assertEquals(before, sphere(scene).material!!.baseColor)
+        assertNotEquals(red, sphere(scene).material!!.baseColor)
+    }
+
+    @Test
+    fun ChangedOnDisk_ReloadsWhileClean_KeepsUnappliedEdits() {
+        val file = File(project, "Assets/Materials/Gold.skmat").apply { parentFile.mkdirs() }
+        MaterialAsset(name = "Gold").save(file)
+        val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
+        val inspector = MaterialFileInspector(engine)
+        inspector.refresh(file)
+        MaterialAsset(name = "Brass").save(file)
+        file.setLastModified(file.lastModified() + 2000)
+        inspector.refresh(file)
+        assertEquals("Brass", inspector.draft.name)
+
+        inspector.draft.name = "Mine"
+        MaterialAsset(name = "Copper").save(file)
+        file.setLastModified(file.lastModified() + 4000)
+        inspector.refresh(file)
+        assertEquals("Mine", inspector.draft.name, "unapplied edits are not overwritten")
+        inspector.draft.revert()
+        assertEquals("Brass", inspector.draft.name)
+    }
+
+    @Test
+    fun UnreadableFile_ShowsAnError_AndCannotBeApplied() {
+        val file = File(project, "Broken.skmat").apply { writeText("{ not json") }
+        val inspector = MaterialFileInspector(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets })
+        inspector.refresh(file)
+        assertNotNull(inspector.draft.error)
+        assertFalse(inspector.draft.dirty)
+    }
+
+    @Test
+    fun EveryRow_HasAnEnglishAndFrenchTooltip() {
+        val keys = listOf("baseColor", "baseColorFactor", "metallicFactor", "roughnessFactor", "emissiveFactor", "alphaMode",
+            "alphaCutoff", "doubleSided", "shader", "baseColorTexture", "normalTexture", "metallicRoughnessTexture",
+            "aoTexture", "emissiveTexture", "file.name").flatMap { listOf("material.$it", "material.$it.tooltip") } +
+            listOf("material.file.hint", "material.file.invalid")
+        for (file in listOf("render.properties", "render_fr.properties")) {
+            val props = Properties().apply {
+                MaterialFileInspectorTest::class.java.getResourceAsStream("/editor/strings/$file")!!.reader(Charsets.UTF_8).use(::load)
+            }
+            keys.forEach { assertTrue(!props.getProperty(it).isNullOrBlank(), "$file: $it") }
+        }
+    }
+}

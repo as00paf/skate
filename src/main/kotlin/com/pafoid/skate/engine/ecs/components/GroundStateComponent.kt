@@ -67,8 +67,6 @@ class GroundStateComponent(
         stepAhead = null
         wasGrounded = false
     }
-
-    companion object {
-        fun of(config: GroundConfig) = GroundStateComponent().also { it.apply(config) }
-    }
 }
+
+fun groundStateOf(config: GroundConfig) = GroundStateComponent().also { it.apply(config) }
