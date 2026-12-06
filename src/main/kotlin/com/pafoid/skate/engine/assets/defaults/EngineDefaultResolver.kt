@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.assets.defaults
 
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.nio.file.Files

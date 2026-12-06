@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.prefab
 
+import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent

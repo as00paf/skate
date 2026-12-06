@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 

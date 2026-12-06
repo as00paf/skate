@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.assets.defaults
 
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials

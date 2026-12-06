@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.project
 
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 
 /** The type folders under a project's `Assets/` (AST-26 §2, GPL-24 `Items`): where new files of each type land. */
