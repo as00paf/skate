@@ -67,6 +67,7 @@ import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.UIManager
 import javax.swing.filechooser.FileFilter
+import com.pafoid.skate.editor.project.ProjectImages
 
 class ProjectActionHandler(
     private val engine: Engine,
@@ -126,12 +127,12 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetProjectIconRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
             // An image picked outside the project is copied into Assets/Textures, so the project stays portable.
-            val icon = com.pafoid.skate.editor.project.ProjectImages.inProject(project.getProjectDirectory(), event.iconPath)
+            val icon = ProjectImages.inProject(project.getProjectDirectory(), event.iconPath)
             SetProjectIconCommand(project, icon).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
         }
         eventSystem.subscribe<ProjectEvent.SetProjectSplashRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
-            val splash = com.pafoid.skate.editor.project.ProjectImages.inProject(project.getProjectDirectory(), event.splashPath)
+            val splash = ProjectImages.inProject(project.getProjectDirectory(), event.splashPath)
             SetProjectSplashCommand(project, splash, event.seconds).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
         }
         eventSystem.subscribe<ProjectEvent.SetProjectTargetFpsRequested> { event ->

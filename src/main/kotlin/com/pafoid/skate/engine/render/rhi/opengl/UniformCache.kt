@@ -66,10 +66,8 @@ internal class UniformCache(private val locate: (String) -> Int) {
         slot.count = count
         return !same
     }
-
-    private companion object {
-        const val UNSET = 0
-        const val FLOATS = 1
-        const val INTS = 2
-    }
 }
+
+private const val UNSET = 0
+private const val FLOATS = 1
+private const val INTS = 2

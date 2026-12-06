@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.editor.help.HelpRouter
 
 /**
  * EDT-72: renders real ImGui frames (editor fonts and themes, no GPU) and checks the header's `?` against the clip
@@ -205,8 +206,8 @@ class HelpButtonClipTest {
     @Test
     fun TitleBar_HelpIsClickable_AndDoesNotMoveTheWindow() {
         var opened = 0
-        val before = com.pafoid.skate.editor.help.HelpRouter.open
-        com.pafoid.skate.editor.help.HelpRouter.open = { opened++ }
+        val before = HelpRouter.open
+        HelpRouter.open = { opened++ }
         try {
             ImGuiStyleManager.sync("dark")
             val probe = Probe(strings, titleBar = true, tools = {}).also { it.isOpen.set(true) }
@@ -229,7 +230,7 @@ class HelpButtonClipTest {
             assertEquals(1, opened, "the ? opened the help")
             assertEquals(help, WindowHeader.lastDrawn!!.button, "the window did not move")
         } finally {
-            com.pafoid.skate.editor.help.HelpRouter.open = before
+            HelpRouter.open = before
         }
     }
 

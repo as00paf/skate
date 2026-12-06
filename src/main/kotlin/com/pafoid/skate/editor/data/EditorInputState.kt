@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.data
 
+import com.pafoid.skate.editor.gizmos.GizmoTool
 import org.joml.Vector2f
 
 class EditorInputState {
@@ -11,6 +12,8 @@ class EditorInputState {
     var orbitHeld = false
     var resetPressed = false
     var isInsideViewport = false
+    /** The [GizmoTool] whose key is down this frame, or [GizmoTool.NONE]. */
+    var toolKey = GizmoTool.NONE
 
     fun reset() {
         moveDirection.set(0f, 0f)
@@ -19,5 +22,6 @@ class EditorInputState {
         mouseScroll = 0f
         orbitPressed = false
         resetPressed = false
+        toolKey = GizmoTool.NONE
     }
 }

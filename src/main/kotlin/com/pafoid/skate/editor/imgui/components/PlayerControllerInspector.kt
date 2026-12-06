@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import java.io.File
 import java.util.WeakHashMap
+import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 
 private const val PLAYER = "component.PlayerController"
 private const val LOCOMOTION = "component.LocomotionComponent"
@@ -92,7 +93,7 @@ private fun LocomotionComponent.loadPreset(engine: Engine, path: String) {
 
 private fun LocomotionComponent.savePreset(engine: Engine, path: String) {
     val file = File(engine.assetsManager.paths.absolute(path))
-    val ground = gameObject?.getComponent<GroundStateComponent>()?.config ?: com.pafoid.skate.engine.gameplay.ground.GroundConfig()
+    val ground = gameObject?.getComponent<GroundStateComponent>()?.config ?: GroundConfig()
     runCatching {
         file.parentFile?.mkdirs()
         file.writeText(LocomotionPresets.write(file.takeIf { it.isFile }?.readText(), toPreset(ground)))

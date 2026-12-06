@@ -164,7 +164,7 @@ class DebugRenderer(
     internal fun groundTriangleVertices(): List<Vector3f> = groundTriangles.flatMap { listOf(it.v1, it.v2, it.v3) }
 
     /**
-     * A line lying on a horizontal floor, e.g. the editor grid (REN-19): it gets the grazing-angle depth pull
+     * A line lying on a horizontal floor, e.g. the editor grid: it gets the grazing-angle depth pull
      * ([GroundDepthPull]) so it does not z-fight with the floor far away.
      */
     fun addGroundLine3D(from: Vector3f, to: Vector3f, color: Vector3f, lifetime: Int = 1) {
@@ -301,11 +301,10 @@ class DebugRenderer(
     }
 }
 
-// TODO: extract
-class Line3D(val from: Vector3f, val to: Vector3f, val color: Vector3f, var lifetime: Int) {
+private class Line3D(val from: Vector3f, val to: Vector3f, val color: Vector3f, var lifetime: Int) {
     fun beginFrame(): Int = --lifetime
 }
 
-class Triangle3D(val v1: Vector3f, val v2: Vector3f, val v3: Vector3f, val color: Vector3f, var lifetime: Int) {
+private class Triangle3D(val v1: Vector3f, val v2: Vector3f, val v3: Vector3f, val color: Vector3f, var lifetime: Int) {
     fun beginFrame(): Int = --lifetime
 }

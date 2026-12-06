@@ -5,7 +5,7 @@ import com.pafoid.skate.editor.imgui.TabMenuItem
 import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.ui.menus.HamburgerMenuModel
 import com.pafoid.skate.editor.ui.menus.HelpMenuBuilder
-import com.pafoid.skate.editor.ui.windows.HelpWindow
+import com.pafoid.skate.editor.ui.windows.help.HelpWindow
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
 import io.mockk.mockk

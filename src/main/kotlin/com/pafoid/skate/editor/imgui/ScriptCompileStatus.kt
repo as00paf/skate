@@ -6,8 +6,6 @@ class ScriptCompileStatus(
     private val label: (String) -> String,
 ) {
     fun text(): String? = if (compiling()) label(KEY) else null
-
-    companion object {
-        const val KEY = "lbl.scripting.compiling"
-    }
 }
+
+private const val KEY = "lbl.scripting.compiling"

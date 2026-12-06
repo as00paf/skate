@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.components.InspectorDrafts
-import com.pafoid.skate.editor.ui.windows.KeyBindingsWindow
+import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui

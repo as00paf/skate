@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.ui.windows.ActionBindingsModel
+import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.InputActionRef

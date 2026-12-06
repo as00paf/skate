@@ -116,15 +116,15 @@ class GraphicsSettingsApplyTest {
     @Test
     fun `postProcessQuality maps from GraphicsQuality correctly`() {
         assertEquals(
-            com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality.HIGH,
+            PostProcessQuality.HIGH,
             GraphicsSettings(quality = GraphicsQuality.HIGH).postProcessQuality
         )
         assertEquals(
-            com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality.LOW,
+            PostProcessQuality.LOW,
             GraphicsSettings(quality = GraphicsQuality.LOW).postProcessQuality
         )
         assertEquals(
-            com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality.ULTRA,
+            PostProcessQuality.ULTRA,
             GraphicsSettings(quality = GraphicsQuality.ULTRA).postProcessQuality
         )
     }

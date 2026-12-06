@@ -28,12 +28,6 @@ object UiConstants {
 
     // -- Viewport Overlay --
     const val OVERLAY_PADDING = 10f
-    const val FPS_OVERLAY_WIDTH = 80f
-    const val FPS_OVERLAY_HEIGHT = 30f
-    const val SPEED_OVERLAY_WIDTH = 120f
-    const val SPEED_OVERLAY_HEIGHT = 30f
-    const val TRICK_OVERLAY_WIDTH = 200f
-    const val TRICK_OVERLAY_HEIGHT = 30f
     const val CONTROLS_OVERLAY_BUTTON_SIZE = 50f
 
     // -- Asset Browser Tab --

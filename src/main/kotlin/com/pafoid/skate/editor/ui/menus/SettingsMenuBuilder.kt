@@ -47,12 +47,10 @@ class SettingsMenuBuilder(
             else -> null
         }
     }
-
-    companion object {
-        /**
-         * Placeholder for the "Show tooltips" editor setting (EDT-57 adds it to `EditorSettings`, persisted and honoured
-         * by every tooltip). Until then the checkbox only flips this flag for the session.
-         */
-        var showTooltips = true
-    }
 }
+
+/**
+ * Placeholder for the "Show tooltips" editor setting (EDT-57 adds it to `EditorSettings`, persisted and honoured
+ * by every tooltip). Until then the checkbox only flips this flag for the session.
+ */
+private var showTooltips = true

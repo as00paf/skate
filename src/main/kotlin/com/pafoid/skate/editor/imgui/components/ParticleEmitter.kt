@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import imgui.ImGui
 import imgui.type.ImString
 import org.joml.Vector4f
+import com.pafoid.skate.engine.core.StringManager
 
 // Colors get pickers below; the runtime holds live simulation state, not settings.
 private val CUSTOM_FIELDS = setOf("startColor", "endColor", "texturePath", "runtime")
@@ -37,7 +38,7 @@ fun ParticleEmitter.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-private fun colorEdit(strings: com.pafoid.skate.engine.core.StringManager, field: String, color: Vector4f) {
+private fun colorEdit(strings: StringManager, field: String, color: Vector4f) {
     val rgba = floatArrayOf(color.x, color.y, color.z, color.w)
     val changed = MImGui.field(strings.getString("component.ParticleEmitter.$field"), field) {
         ImGui.colorEdit4("##value", rgba).also { Tooltips.showIfPresent(strings, "component.ParticleEmitter.$field.tooltip") }

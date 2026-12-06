@@ -70,7 +70,7 @@ class EditorSettingsEdt57Test {
     fun Snap_UsesTheSavedStepsWhileOn() {
         var settings = EditorSettings(gizmoSnap = GizmoSnapSettings(translate = 2f, rotateDegrees = 30f, scale = 0.2f))
         val manager = mockk<EditorSettingsManager> { every { editorSettings } answers { settings } }
-        val gizmos = GizmoSystem(mockk<Engine>(relaxed = true), manager, mockk(relaxed = true), EditorCamera(mockk(relaxed = true), EditorInputState()))
+        val gizmos = GizmoSystem(mockk<Engine>(relaxed = true), manager, mockk(relaxed = true), EditorCamera(mockk(relaxed = true), EditorInputState()), EditorInputState())
 
         assertEquals(0f, gizmos.translateSnap)
         gizmos.toggleSnap()

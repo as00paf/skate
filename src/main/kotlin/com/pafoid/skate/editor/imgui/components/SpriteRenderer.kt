@@ -12,9 +12,7 @@ private const val KEY = "component.SpriteRenderer"
 private val SPRITE = SpriteRenderer::class.java.getDeclaredField("sprite").apply { isAccessible = true }
 
 fun SpriteRenderer.imgui(engine: Engine) {
-    if (MImGui.colorPicker4(engine.stringManager.getString("$KEY.color"), color)) {
-        color.set(color[0], color[1], color[2], color[3])//TODO: use event system
-    }
+    MImGui.colorPicker4(engine.stringManager.getString("$KEY.color"), color)
     zIndex = MImGui.dragInt(engine.stringManager.getString("$KEY.zIndex"), zIndex)
     // The sprite's texture (REN-50): a Textures asset picker; a change replaces the sprite in one undoable command
     textureRefRow(engine, "sprite.${System.identityHashCode(this)}", "$KEY.sprite", sprite.texture, engine.assetsManager::getTexture) { texture ->

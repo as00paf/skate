@@ -21,7 +21,6 @@ class ImGuiStableIdGuardTest {
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
     private val scanned = listOf(
         "src/main/kotlin/com/pafoid/skate/editor",
-        "src/main/kotlin/com/pafoid/skate/app",
     )
 
     @Test

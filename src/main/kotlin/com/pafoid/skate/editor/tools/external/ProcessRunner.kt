@@ -12,7 +12,7 @@ class CancelToken {
     fun cancel() = cancelled.set(true)
 }
 
-/** How an external process ended. [log] is stdout and stderr merged, in order (last [ProcessRunner.MAX_LOG_LINES]). */
+/** How an external process ended. [log] is stdout and stderr merged, in order (last [MAX_LOG_LINES]). */
 data class ProcessResult(
     val exitCode: Int,
     val log: List<String>,
@@ -37,10 +37,6 @@ interface ProcessRunner {
         cancel: CancelToken = CancelToken(),
         onLine: (String) -> Unit = {},
     ): ProcessResult
-
-    companion object {
-        const val MAX_LOG_LINES = 2_000
-    }
 }
 
 /** [ProcessBuilder] implementation: merged output, timeout and cancel kill the whole process tree. */
@@ -54,7 +50,7 @@ class JdkProcessRunner : ProcessRunner {
                 lines.forEach { line ->
                     synchronized(log) {
                         log.addLast(line)
-                        if (log.size > ProcessRunner.MAX_LOG_LINES) log.removeFirst()
+                        if (log.size > MAX_LOG_LINES) log.removeFirst()
                     }
                     onLine(line)
                 }
@@ -79,3 +75,5 @@ class JdkProcessRunner : ProcessRunner {
         return ProcessResult(exit, lines, timedOut, cancelled)
     }
 }
+
+private const val MAX_LOG_LINES = 2_000

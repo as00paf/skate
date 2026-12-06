@@ -182,9 +182,7 @@ class BlenderSync(
         stream.use { input -> file.outputStream().use { input.copyTo(it) } }
         return file
     }
-
-    companion object {
-        const val SCRIPT_RESOURCE = "/blender/skate_export.py"
-        private const val SCAN_INTERVAL_NANOS = 1_000_000_000L
-    }
 }
+
+private const val SCRIPT_RESOURCE = "/blender/skate_export.py"
+private const val SCAN_INTERVAL_NANOS = 1_000_000_000L

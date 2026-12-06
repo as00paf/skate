@@ -6,12 +6,9 @@ import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectTemplate
 import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
+import com.pafoid.skate.templates.ProjectCreator
 
 class ProjectWizard {
-
-    companion object {
-        private val INVALID_NAME_CHARS = Regex("[<>:\"/\\\\|?*]")
-    }
 
     var projectName: String = ""
         private set
@@ -45,7 +42,7 @@ class ProjectWizard {
 
     val template: ProjectTemplate get() = TemplateRegistry.get(templateId) ?: TemplateRegistry.require(TemplateRegistry.DEFAULT_ID)
 
-    /** The wizard's choices as the settings the shared [com.pafoid.skate.templates.ProjectCreator] takes. */
+    /** The wizard's choices as the settings the shared [ProjectCreator] takes. */
     fun settings(): NewProjectSettings = NewProjectSettings(
         template = templateId,
         targetFps = targetFps,
@@ -118,3 +115,5 @@ class ProjectWizard {
 
     fun resetForNewProject() = reset()
 }
+
+private val INVALID_NAME_CHARS = Regex("[<>:\"/\\\\|?*]")

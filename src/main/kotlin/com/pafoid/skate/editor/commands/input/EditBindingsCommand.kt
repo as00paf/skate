@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.RebindResult
+import com.pafoid.skate.editor.commands.CommandNames
 
 /** One user edit of an [ActionMap]. Operations are applied to a scratch copy first, so they can be validated and undone. */
 sealed class BindingOperation {
@@ -115,6 +116,6 @@ class EditBindingsCommand(
 
     override fun getDisplayName(): String = operation.labelKey
 
-    /** String key, translated by [com.pafoid.skate.editor.commands.CommandNames.targetName]. */
+    /** String key, translated by [CommandNames.targetName]. */
     override fun getTargetName(): String = "window.keybindings"
 }

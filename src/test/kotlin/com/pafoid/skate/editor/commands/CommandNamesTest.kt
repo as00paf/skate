@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand
+import com.pafoid.skate.editor.commands.project.SaveMaterialFileCommand
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 
 private fun named(name: String): Command = mockk(relaxed = true) { every { getDisplayName() } returns name }
 
@@ -34,7 +37,7 @@ class CommandNamesTest {
 
     @Test
     fun SaveMaterialFile_IsTranslated_WithTheFileAsTarget() {
-        val command = com.pafoid.skate.editor.commands.project.SaveMaterialFileCommand(File("ShowcaseJade.skmat"), "") {}
+        val command = SaveMaterialFileCommand(File("ShowcaseJade.skmat"), "") {}
         assertEquals("Edit Material", CommandNames.displayName(command, strings("en")))
         assertEquals("Modifier le matériau", CommandNames.displayName(command, strings("fr")))
         assertEquals("ShowcaseJade.skmat", CommandNames.targetName(command, strings("fr")))
@@ -66,12 +69,12 @@ class CommandNamesTest {
     @Test
     fun KeyedCommand_EveryAssignMaterialKindIsTranslated() {
         val fr = strings("fr")
-        com.pafoid.skate.editor.commands.objects.AssignMaterialCommand.Kind.entries.forEach { kind ->
-            val command = com.pafoid.skate.editor.commands.objects.AssignMaterialCommand(
-                com.pafoid.skate.engine.ecs.components.RenderComponent(), null, null, kind,
+        AssignMaterialCommand.Kind.entries.forEach { kind ->
+            val command = AssignMaterialCommand(
+                RenderComponent(), null, null, kind,
             )
             assertTrue(command.displayNameKey in editorKeys, command.displayNameKey)
-            assertTrue(CommandNames.displayName(command, fr) != kind.englishName || kind == com.pafoid.skate.editor.commands.objects.AssignMaterialCommand.Kind.ASSIGN)
+            assertTrue(CommandNames.displayName(command, fr) != kind.englishName || kind == AssignMaterialCommand.Kind.ASSIGN)
         }
     }
 

@@ -149,8 +149,6 @@ class ParticlePass(
         alphaPipelines.close()
         additivePipelines.close()
     }
-
-    private companion object {
-        const val FLOATS_PER_INSTANCE = VertexLayouts.PARTICLE_FLOATS_PER_INSTANCE
-    }
 }
+
+private const val FLOATS_PER_INSTANCE = VertexLayouts.PARTICLE_FLOATS_PER_INSTANCE

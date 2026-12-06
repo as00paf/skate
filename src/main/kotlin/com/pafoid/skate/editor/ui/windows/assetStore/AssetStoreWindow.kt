@@ -385,10 +385,8 @@ class AssetStoreWindow(
     private fun kindKey(kind: StoreAssetKind) = "assetstore.kind." + kind.name.lowercase()
 
     private fun megabytes(bytes: Long?): String = bytes?.let { "%.1f MB".format(it / 1_048_576.0) } ?: "?"
-
-    companion object {
-        const val NAME = "window.asset_store"
-        private const val TILE = 128f
-        private const val THUMBNAIL_TEXTURES = 96
-    }
 }
+
+private const val NAME = "window.asset_store"
+private const val TILE = 128f
+private const val THUMBNAIL_TEXTURES = 96

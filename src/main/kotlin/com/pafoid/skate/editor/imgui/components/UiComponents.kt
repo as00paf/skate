@@ -22,9 +22,13 @@ import org.joml.Vector4f
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.lang.reflect.ParameterizedType
+import com.pafoid.skate.engine.ui.UICanvasComponent
+
+/** Package prefix of the engine's runtime UI components, by class name. */
+internal val UI_COMPONENT_PACKAGE = UICanvasComponent::class.java.packageName + "."
 
 /** True for the runtime UI components, which the generic reflective inspector cannot edit (strings, lists, nested data). */
-fun Component.isUiComponent() = javaClass.name.startsWith("com.pafoid.skate.engine.ui.")
+fun Component.isUiComponent() = javaClass.name.startsWith(UI_COMPONENT_PACKAGE)
 
 /** Inspector for every `engine.ui` component: field-by-field via reflection, labels from `ui.inspector.<field>`. */
 fun Component.uiImgui(engine: Engine) {
@@ -43,7 +47,7 @@ private fun Component.requirementHint(engine: Engine) {
     val strings = engine.stringManager
     val hint: Pair<String, () -> Component> = when (problem) {
         UiProblem.NO_ELEMENT -> strings.getString("ui.hint.no_element") to { UIElementComponent() }
-        UiProblem.NO_CANVAS -> strings.getString("ui.hint.no_canvas") to { com.pafoid.skate.engine.ui.UICanvasComponent() }
+        UiProblem.NO_CANVAS -> strings.getString("ui.hint.no_canvas") to { UICanvasComponent() }
     }
     val (message, fix) = hint
     ImGui.pushTextWrapPos(0f) // EDT-100: wraps in a narrow inspector
@@ -136,7 +140,7 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
             if (ImGui.combo("##value", idx, names, names.size)) field.set(target, constants[idx.get()])
         }
         value is List<*> && isStringList(field) -> stringList(target, field, label, engine, value)
-        value != null && value !is List<*> && type.name.startsWith("com.pafoid.skate.engine.ui.") -> {
+        value != null && value !is List<*> && type.name.startsWith(UI_COMPONENT_PACKAGE) -> {
             if (ImGui.treeNode("$label###${field.name}")) {
                 drawObject(value, engine, owner)
                 ImGui.treePop()

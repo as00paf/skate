@@ -150,13 +150,11 @@ class SelectionOutlinePass(
         outlinePipeline.close()
         mask.destroy()
     }
-
-    private companion object {
-        /** Nothing selected, nothing hovered. */
-        val CLEAR = ClearValues(floatArrayOf(0f, 0f, 0f, 0f), null)
-
-        /** Past the PBR slots, so the base colour texture of alpha-masked parts keeps slot 0. */
-        const val DEPTH_SLOT = TextureSlots.COUNT
-        const val MASK_SLOT = 0
-    }
 }
+
+/** Nothing selected, nothing hovered. */
+private val CLEAR = ClearValues(floatArrayOf(0f, 0f, 0f, 0f), null)
+
+/** Past the PBR slots, so the base colour texture of alpha-masked parts keeps slot 0. */
+private const val DEPTH_SLOT = TextureSlots.COUNT
+private const val MASK_SLOT = 0

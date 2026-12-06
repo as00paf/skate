@@ -46,12 +46,10 @@ class ScenePrefetch(
         assets().discardPrefetched()
         total = 0
     }
-
-    companion object {
-        const val DEFAULT_FRAME_BUDGET_NANOS = 8_000_000L
-    }
 }
 
 /** Adds the EDT-117 upload step: [prefetch]'s decoded assets reach the GPU over as many frames as they need. */
 fun LoadingOperation.Builder.uploadPrefetched(prefetch: ScenePrefetch, weight: Float = 1f) =
     mainRepeating("loading.step.upload_assets", weight) { prefetch.uploadTick() }
+
+private const val DEFAULT_FRAME_BUDGET_NANOS = 8_000_000L

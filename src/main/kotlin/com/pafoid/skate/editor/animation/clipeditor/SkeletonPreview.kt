@@ -82,8 +82,6 @@ class SkeletonPreview {
         }
         return best
     }
-
-    companion object {
-        const val FOV_DEG = 45.0
-    }
 }
+
+private const val FOV_DEG = 45.0
