@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-27: static colliders for terrain scatter (REN-28 §7, task 7). */
+/** Static colliders for terrain scatter. */
 class ScatterCollider3DTest {
     companion object {
         @JvmStatic
@@ -85,11 +85,11 @@ class ScatterCollider3DTest {
 
     @Test
     fun fit_UsesTheBoundingBoxForRocks_AndTheTrunkForTrees() {
-        val rock = ScatterCollider3D.fit(ROCK)!!
+        val rock = fitScatterBox(ROCK)!!
         assertEquals(Vector3f(0f, 0.5f, 0f), rock.center)
         assertEquals(Vector3f(0.5f), rock.halfExtents)
 
-        val tree = ScatterCollider3D.fit(TREE)!!
+        val tree = fitScatterBox(TREE)!!
         assertEquals(Vector3f(0f, 2.5f, 0f), tree.center)
         assertEquals(Vector3f(0.2f, 2.5f, 0.2f), tree.halfExtents)
     }
@@ -103,7 +103,7 @@ class ScatterCollider3DTest {
         val terrainAt = Vector3f(10f, -1f, 5f)
 
         val rendered = renderer.matrixOf(item, rule, terrainAt).transformPosition(Vector3f(0.3f, 0.7f, -0.4f))
-        val rotation = ScatterCollider3D.placement(item, rule, Quaternionf())
+        val rotation = scatterPlacement(item, rule, Quaternionf())
         val ours = rotation.transform(Vector3f(0.3f, 0.7f, -0.4f).mul(item.scale)).add(14f, 1f, 2f)
         assertEquals(0f, rendered.distance(ours), 1e-5f)
     }

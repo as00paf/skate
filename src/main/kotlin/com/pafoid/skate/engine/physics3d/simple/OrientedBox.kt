@@ -11,7 +11,7 @@ internal class BoxContact(val normal: Vector3f, val depth: Float, val point: Vec
 internal class BoxHit(val distance: Float, val normal: Vector3f)
 
 /**
- * An oriented box in world space (PHY-25): [halfExtents] along the box's own axes, centred at [localCenter] in the owning
+ * An oriented box in world space: [halfExtents] along the box's own axes, centred at [localCenter] in the owning
  * body's frame. [place] puts it at the body's pose; the queries then work in world space.
  */
 internal class OrientedBox(halfExtents: Vector3f, localCenter: Vector3f = Vector3f()) : StaticSurface {
@@ -106,8 +106,6 @@ internal class OrientedBox(halfExtents: Vector3f, localCenter: Vector3f = Vector
     }
 
     private fun toWorld(local: Vector3f): Vector3f = Vector3f(local).rotate(rotation).add(center)
-
-    private companion object {
-        const val INSIDE_EPSILON = 1e-6f
-    }
 }
+
+private const val INSIDE_EPSILON = 1e-6f

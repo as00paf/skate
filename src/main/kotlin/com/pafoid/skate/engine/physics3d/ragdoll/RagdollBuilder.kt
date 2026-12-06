@@ -1,8 +1,12 @@
-package com.pafoid.skate.engine.physics3d
+package com.pafoid.skate.engine.physics3d.ragdoll
 
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.ecs.components.DEFAULT_RAGDOLL_MASS
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
+import com.pafoid.skate.engine.physics3d.ALL_LAYERS
+import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix3f
@@ -23,7 +27,7 @@ import kotlin.math.PI
  * Mixamo rigs (bone names with or without a `mixamorig:` style prefix) get the humanoid layout; any other rig one body
  * per bone that has children (a one-bone rig: one body), jointed to the nearest ancestor with a body.
  */
-object RagdollBuilder {// TODO: move
+object RagdollBuilder {
 
     /** Layer bit of ragdoll bones; their mask leaves it out, so bones of a ragdoll don't push each other apart. */
     const val BONE_LAYER = 1 shl 31
@@ -69,7 +73,7 @@ object RagdollBuilder {// TODO: move
      * Builds a ragdoll configuration for a standard mixamorig skeleton.
      * Maps essential bones to capsule colliders and connects them with cone-twist constraints.
      */
-    fun buildMixamoRagdoll(physics: IPhysics3D, skeleton: Skeleton, totalMass: Float = 70f): RagdollComponent =
+    fun buildMixamoRagdoll(physics: IPhysics3D, skeleton: Skeleton, totalMass: Float = DEFAULT_RAGDOLL_MASS): RagdollComponent =
         RagdollComponent().also { buildInto(physics, skeleton, it, totalMass) }
 
     /**
@@ -78,7 +82,7 @@ object RagdollBuilder {// TODO: move
      * component). Returns false, building nothing, for a skeleton without any bone.
      */
     fun buildInto(
-        physics: IPhysics3D, skeleton: Skeleton, ragdoll: RagdollComponent, totalMass: Float = 70f,
+        physics: IPhysics3D, skeleton: Skeleton, ragdoll: RagdollComponent, totalMass: Float = DEFAULT_RAGDOLL_MASS,
         objectWorld: Matrix4f = Matrix4f(),
     ): Boolean {
         val bones = skeleton.getAllBones().filter { it.index >= 0 }
