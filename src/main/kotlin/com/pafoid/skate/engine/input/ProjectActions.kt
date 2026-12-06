@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.input
 
+const val PROJECT_ACTIONS_OWNER = "project"
+
 /**
- * Applies the project's [ProjectActionSet] to an [ActionMap] (INP-11): defines its valid actions, removes the ones
+ * Applies the project's [ProjectActionSet] to an [ActionMap]: defines its valid actions, removes the ones
  * it defined before that are gone, and holds its "active at start" contexts while the scene plays.
  * Code-defined actions always win: a project action with the same id is skipped. Main thread only.
  */
@@ -75,7 +77,7 @@ class ProjectActions(
     fun pushStartContexts(stack: InputContextStack) {
         if (startHandles.isNotEmpty()) return
         startHandles = validContexts.filter { it.activeAtStart }.map {
-            stack.push(InputContext(it.id), it.priority, it.blocking, owner = OWNER)
+            stack.push(InputContext(it.id), it.priority, it.blocking, owner = PROJECT_ACTIONS_OWNER)
         }
     }
 
@@ -85,8 +87,4 @@ class ProjectActions(
     }
 
     val holdsStartContexts: Boolean get() = startHandles.isNotEmpty()
-
-    companion object {
-        const val OWNER = "project"
-    }
 }

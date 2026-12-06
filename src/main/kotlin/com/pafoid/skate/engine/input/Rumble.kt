@@ -3,6 +3,11 @@ package com.pafoid.skate.engine.input
 import kotlin.math.PI
 import kotlin.math.cos
 
+const val RUMBLE_PULSE_PERIOD = 0.2f
+const val RUMBLE_HEARTBEAT_PERIOD = 0.8f
+private const val RUMBLE_BEAT = 0.1f
+const val RUMBLE_WAVE_PERIOD = 0.6f
+
 /** Sends motor speeds (0..1) to a device. GLFW has no haptics API, so a backend must come from elsewhere. */
 interface RumbleBackend {
     val supported: Boolean
@@ -19,7 +24,7 @@ enum class RumblePattern {
     /** Full strength for the whole duration. */
     CONSTANT,
 
-    /** On/off every [PULSE_PERIOD] / 2 seconds. */
+    /** On/off every [RUMBLE_PULSE_PERIOD] / 2 seconds. */
     PULSE,
 
     /** Linear 0 → 1 over the duration. */
@@ -28,10 +33,10 @@ enum class RumblePattern {
     /** Linear 1 → 0 over the duration. */
     RAMP_DOWN,
 
-    /** Two short beats per [HEARTBEAT_PERIOD]. */
+    /** Two short beats per [RUMBLE_HEARTBEAT_PERIOD]. */
     HEARTBEAT,
 
-    /** Smooth sine swell between 0 and 1, period [WAVE_PERIOD]. */
+    /** Smooth sine swell between 0 and 1, period [RUMBLE_WAVE_PERIOD]. */
     WAVE;
 
     /** Strength multiplier (0..1) at [elapsed] seconds into an effect of [duration] seconds. Pure. */
@@ -39,22 +44,15 @@ enum class RumblePattern {
         if (duration <= 0f || elapsed < 0f || elapsed >= duration) return 0f
         return when (this) {
             CONSTANT -> 1f
-            PULSE -> if (elapsed % PULSE_PERIOD < PULSE_PERIOD / 2f) 1f else 0f
+            PULSE -> if (elapsed % RUMBLE_PULSE_PERIOD < RUMBLE_PULSE_PERIOD / 2f) 1f else 0f
             RAMP_UP -> (elapsed / duration).coerceIn(0f, 1f)
             RAMP_DOWN -> (1f - elapsed / duration).coerceIn(0f, 1f)
             HEARTBEAT -> {
-                val t = elapsed % HEARTBEAT_PERIOD
-                if (t < BEAT || (t >= 2f * BEAT && t < 3f * BEAT)) 1f else 0f
+                val t = elapsed % RUMBLE_HEARTBEAT_PERIOD
+                if (t < RUMBLE_BEAT || (t >= 2f * RUMBLE_BEAT && t < 3f * RUMBLE_BEAT)) 1f else 0f
             }
-            WAVE -> (0.5f - 0.5f * cos(2.0 * PI * elapsed / WAVE_PERIOD).toFloat()).coerceIn(0f, 1f)
+            WAVE -> (0.5f - 0.5f * cos(2.0 * PI * elapsed / RUMBLE_WAVE_PERIOD).toFloat()).coerceIn(0f, 1f)
         }
-    }
-
-    companion object {
-        const val PULSE_PERIOD = 0.2f
-        const val HEARTBEAT_PERIOD = 0.8f
-        const val BEAT = 0.1f
-        const val WAVE_PERIOD = 0.6f
     }
 }
 
