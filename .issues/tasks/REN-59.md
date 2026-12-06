@@ -1,8 +1,8 @@
 id: REN-59
 title: CQ: FastNoiseLite to Kotlin; review ProjectShaders; render TODOs
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-05

@@ -1,8 +1,8 @@
 id: AUD-18
 title: CQ: companion objects and fully qualified names in engine/audio
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-audio
 deps: 
 note: 
 created: 2026-12-05

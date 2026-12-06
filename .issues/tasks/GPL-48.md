@@ -1,8 +1,8 @@
 id: GPL-48
 title: CQ: TrickEvent into GameplayEvent, SpotCameraSystem to engine, GameMain TODO
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-gameplay
 deps: 
 note: 
 created: 2026-12-05

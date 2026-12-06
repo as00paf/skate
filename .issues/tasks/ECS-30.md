@@ -1,8 +1,8 @@
 id: ECS-30
 title: CQ: shared world-up constant, SceneAction to editor, ECS TODOs
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-05
