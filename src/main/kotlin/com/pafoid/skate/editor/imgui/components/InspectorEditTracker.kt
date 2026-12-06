@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.systems.CommandClock
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
@@ -69,9 +70,10 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
         /**
          * Components with a dedicated inspector that writes lists or nested objects straight into the component, so
          * their structured fields are snapshotted too (as the reflected inspector's are): the terrain's recipe,
-         * layers, biomes and climate (REN-51).
+         * layers, biomes and climate (REN-51); the vehicle's wheel list (PHY-39), which viewport wheel handles write
+         * while dragged (its inspector's own edits are commands, so they are not recorded twice).
          */
-        val STRUCTURED: Set<Class<*>> = setOf(TerrainComponent::class.java)
+        val STRUCTURED: Set<Class<*>> = setOf(TerrainComponent::class.java, VehicleComponent::class.java)
 
         /** The tracker the editor's inspectors use; settled by [InspectorDrafts.endFrame]. */
         val shared = InspectorEditTracker()

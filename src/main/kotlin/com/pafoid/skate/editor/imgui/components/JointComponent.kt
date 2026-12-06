@@ -20,11 +20,22 @@ import java.util.WeakHashMap
 /** Edits are made on a working copy while a widget is held, then committed as one command on release. */
 private val working = WeakHashMap<JointComponent, JointSettings>()
 
-private fun bodies(root: GameObject?, out: MutableList<GameObject> = ArrayList()): List<GameObject> {
-    root ?: return out
-    if (root.getComponent<RigidBody3D>() != null) out.add(root)
-    root.persistentChildren.forEach { bodies(it, out) }
-    return out
+/** Pure logic of the joint's connected-body picker (PHY-39). */
+internal object JointBodies {
+    /** Objects with a [RigidBody3D] under [root], in hierarchy order. */
+    fun bodies(root: GameObject?, out: MutableList<GameObject> = ArrayList()): List<GameObject> {
+        root ?: return out
+        if (root.getComponent<RigidBody3D>() != null) out.add(root)
+        root.persistentChildren.forEach { bodies(it, out) }
+        return out
+    }
+
+    /** Bodies [owner]'s joint can connect to: every body in the scene but its own. */
+    fun candidates(root: GameObject?, owner: GameObject?): List<GameObject> = bodies(root).filter { it !== owner }
+
+    /** GUID to store when [dropped] is dragged from the hierarchy onto the picker; null when it is not a candidate. */
+    fun dropGuid(candidates: List<GameObject>, dropped: GameObject?): String? =
+        dropped?.takeIf { d -> candidates.any { it === d } }?.guid
 }
 
 fun JointComponent.imgui(engine: Engine) {
@@ -72,15 +83,25 @@ fun JointComponent.imgui(engine: Engine) {
         return
     }
 
-    val candidates = bodies(engine.sceneManager.currentScene).filter { it !== gameObject }
+    val candidates = JointBodies.candidates(engine.sceneManager.currentScene, gameObject)
     val names = (listOf(s("worldAnchor")) + candidates.map { it.name }).toTypedArray()
     val currentIndex = candidates.indexOfFirst { it.guid == draft.connectedBodyGuid } + 1
     val connected = ImInt(currentIndex)
-    val bodyPicked = MImGui.field(s("connectedBody"), "connectedBody") {
-        ImGui.combo("##value", connected, names, names.size).also { Tooltips.showIfPresent(strings, "component.JointComponent.connectedBody.tooltip") }
+    var droppedGuid: String? = null
+    val bodyPicked = MImGui.field(s("connectedBodyGuid"), "connectedBodyGuid") {
+        val picked = ImGui.combo("##value", connected, names, names.size)
+        Tooltips.showIfPresent(strings, "component.JointComponent.connectedBodyGuid.tooltip")
+        // A rigid body dragged from the hierarchy connects too, like the GameObject reference picker
+        if (ImGui.beginDragDropTarget()) {
+            ImGui.acceptDragDropPayload<Int>("GAMEOBJECT_UID")?.let { uid ->
+                droppedGuid = JointBodies.dropGuid(candidates, engine.gameObjectManager.getGameObject(uid))
+            }
+            ImGui.endDragDropTarget()
+        }
+        picked
     }
-    if (bodyPicked) {
-        val guid = if (connected.get() == 0) "" else candidates[connected.get() - 1].guid
+    if (bodyPicked || droppedGuid != null) {
+        val guid = droppedGuid ?: if (connected.get() == 0) "" else candidates[connected.get() - 1].guid
         working.remove(this)
         engine.eventSystem.publish(JointAction.Edit(this, draft.copy(connectedBodyGuid = guid)))
         ImGui.popID()
