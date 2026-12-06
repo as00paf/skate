@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
+import com.pafoid.skate.engine.terrain.TerrainChunkData
 
 /**
  * Pooled per-chunk vertex streams (REN-28 §4.1): every slot owns a stream buffer sized for one chunk and one vertex
@@ -38,7 +39,7 @@ class ChunkBufferPool(
     fun release(slot: Slot) { free.addLast(slot) }
 
     /** Writes [data]'s stream into [slot]. */
-    fun upload(slot: Slot, data: com.pafoid.skate.engine.terrain.TerrainChunkData) {
+    fun upload(slot: Slot, data: TerrainChunkData) {
         mesh.stream(data, staging)
         slot.stream.update(0L, staging)
     }

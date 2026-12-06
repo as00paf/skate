@@ -6,6 +6,9 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
+import com.pafoid.skate.engine.terrain.ScatterRule
+import com.pafoid.skate.engine.terrain.TerrainChunkData
+import com.pafoid.skate.engine.terrain.TerrainKey
 
 /**
  * The terrain section of a save game (REN-28 §15.10.5): magic `SKSD`, format version, terrain id, world seed and recipe
@@ -136,7 +139,7 @@ object ScatterFingerprint {
     private fun mix(h: Long, v: Long): Long = (h xor v) * PRIME
 
     /** A hash of the seed stream, the rule's parameters and the chunk's heights. */
-    fun of(projectSeed: Long, seedName: String, seedOffset: Int, rule: com.pafoid.skate.engine.terrain.ScatterRule, chunk: com.pafoid.skate.engine.terrain.TerrainChunkData): Long {
+    fun of(projectSeed: Long, seedName: String, seedOffset: Int, rule: ScatterRule, chunk: TerrainChunkData): Long {
         var h = -3750763034362895579L
         h = mix(h, projectSeed); h = mix(h, seedName.hashCode().toLong()); h = mix(h, seedOffset.toLong())
         h = mix(h, rule.hashCode().toLong())
@@ -145,7 +148,7 @@ object ScatterFingerprint {
     }
 
     /** A hash of what a whole terrain's world depends on (recipe, stamps, seed): the section header's check. */
-    fun ofWorld(key: com.pafoid.skate.engine.terrain.TerrainKey): Long =
+    fun ofWorld(key: TerrainKey): Long =
         mix(mix(-3750763034362895579L, key.recipe.hashCode().toLong()), (key.stamps.hashCode().toLong() shl 1) xor key.projectSeed xor key.seedName.hashCode().toLong() xor key.seedOffset.toLong())
 }
 

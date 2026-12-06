@@ -30,6 +30,7 @@ import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.ln
 import kotlin.math.max
+import com.pafoid.skate.engine.render.rhi.RhiBuffer
 
 /**
  * Image-based lighting from the scene's sky (REN-27): reflections and sky light for every mesh.
@@ -49,7 +50,7 @@ class EnvironmentProbe(
     private var prefiltered: RhiTexture? = null
     private var brdfLut: RhiTexture? = null
     private var capture: RhiRenderTarget? = null
-    private var quadBuffer: com.pafoid.skate.engine.render.rhi.RhiBuffer? = null
+    private var quadBuffer: RhiBuffer? = null
     private var quad: RhiVertexInput? = null
     private val pipelines = PipelineCache(PipelineStates.FULLSCREEN)
     private var sh: FloatArray? = null

@@ -16,6 +16,9 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 import java.util.concurrent.Executor
 import java.util.concurrent.ForkJoinPool
+import com.pafoid.skate.engine.assets.terrain.TerrainAssets
+import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
+import com.pafoid.skate.engine.terrain.TerrainRuntime
 
 /**
  * Drives terrain streaming (REN-28 §15.3): every frame, after [TerrainSystem] built the terrains, it gathers the
@@ -85,7 +88,7 @@ class TerrainStreamingSystem(
     }
 
     /** The quality's (or pinned) rings with the detail ring fitted to the memory budget (REN-28 §15.4). */
-    private fun fittedRings(runtime: com.pafoid.skate.engine.terrain.TerrainRuntime): StreamingRings {
+    private fun fittedRings(runtime: TerrainRuntime): StreamingRings {
         val rings = activeRings
         val layout = runtime.layout ?: return rings
         val bytesPerChunk = runtime.chunks.firstOrNull()?.approxBytes() ?: estimateChunkBytes(layout.chunkQuads)
@@ -167,7 +170,7 @@ class TerrainStreamingSystem(
     }
 }
 
-val DEFAULT_CHUNK_SOURCE = ChunkSource { g, cx, cz -> com.pafoid.skate.engine.terrain.TerrainChunkBuilder.build(g, cx, cz) }
+val DEFAULT_CHUNK_SOURCE = ChunkSource { g, cx, cz -> TerrainChunkBuilder.build(g, cx, cz) }
 
 /**
  * The chunk source of [terrain] (REN-28 §15.2): the `.skterrain` region record when the asset has one (DATA
@@ -176,13 +179,13 @@ val DEFAULT_CHUNK_SOURCE = ChunkSource { g, cx, cz -> com.pafoid.skate.engine.te
 fun storedChunks(terrain: TerrainComponent): ChunkSource {
     val ref = terrain.asset.takeIf { it.isNotBlank() } ?: return DEFAULT_CHUNK_SOURCE
     return ChunkSource { g, cx, cz ->
-        val chunk = com.pafoid.skate.engine.terrain.TerrainChunkBuilder.build(g, cx, cz)
-        val stored = com.pafoid.skate.engine.assets.terrain.TerrainAssets.chunk(ref, cx, cz, g.layout.chunkQuads, g.layout.spacing)
+        val chunk = TerrainChunkBuilder.build(g, cx, cz)
+        val stored = TerrainAssets.chunk(ref, cx, cz, g.layout.chunkQuads, g.layout.spacing)
         if (stored != null && stored.heights.size == chunk.heights.size) {
             // As TerrainAssets.afterBuild applies a record (AST-38): heights, then painted biomes
             stored.heights.copyInto(chunk.heights)
             chunk.paintedBiomeIds = stored.paintedBiomeIds
-            com.pafoid.skate.engine.terrain.TerrainChunkBuilder.refreshDerived(g, chunk)
+            TerrainChunkBuilder.refreshDerived(g, chunk)
         }
         chunk
     }

@@ -25,6 +25,8 @@ import org.joml.FrustumIntersection
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.util.IdentityHashMap
+import com.pafoid.skate.engine.terrain.TerrainOverview
+import com.pafoid.skate.engine.terrain.streaming.StreamingUploadQueue
 
 /**
  * GPU side of every [TerrainComponent] (REN-28 §4.1): uploads resident chunks into pooled slots (again when a chunk
@@ -54,7 +56,7 @@ class TerrainRenderer(
         /** Uploaded chunks by index `cz * chunksPerSide + cx` (the far field skips them). */
         val byIndex = HashMap<Int, GpuChunk>()
         var far: FarFieldRenderer? = null
-        var macroFor: com.pafoid.skate.engine.terrain.TerrainOverview? = null
+        var macroFor: TerrainOverview? = null
         var macroVersion = Long.MIN_VALUE
         var macroJob: java.util.concurrent.CompletableFuture<*>? = null
         var version = -1L
@@ -154,7 +156,7 @@ class TerrainRenderer(
     }
 
     /** Budgeted chunk uploads of streamed terrains, drained once per frame by [drainUploads]. */
-    private val uploads = com.pafoid.skate.engine.terrain.streaming.StreamingUploadQueue<Upload>()
+    private val uploads = StreamingUploadQueue<Upload>()
 
     /** Chunks waiting to upload (stats, tests). */
     val pendingUploads: Int get() = uploads.size

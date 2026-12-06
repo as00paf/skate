@@ -78,6 +78,10 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.contextual
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.InputContextComponent
 
 /**
  * JSON for scenes, prefabs and projects. [assetPaths] makes asset references in versioned files project-relative
@@ -108,8 +112,8 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(CameraFocusComponent::class)
             subclass(FreeFlyCameraComponent::class)
             subclass(FollowCameraComponent::class)
-            subclass(com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent::class)
-            subclass(com.pafoid.skate.engine.ecs.components.CameraCycleComponent::class)
+            subclass(FirstPersonCameraComponent::class)
+            subclass(CameraCycleComponent::class)
             subclass(InventoryComponent::class)
             subclass(EquipmentComponent::class)
             subclass(BoneAttachment::class)
@@ -126,7 +130,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(MeshCollider3D::class)
             subclass(CapsuleCollider3D::class)
             subclass(JointComponent::class)
-            subclass(com.pafoid.skate.engine.ecs.components.DestructibleComponent::class)
+            subclass(DestructibleComponent::class)
 
             // Animation components
             subclass(IkSetup::class)
@@ -183,7 +187,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             // Custom
             subclass(PlayerController::class)
             subclass(InputStateComponent::class)
-            subclass(com.pafoid.skate.engine.ecs.components.InputContextComponent::class)
+            subclass(InputContextComponent::class)
             subclass(PrefabInstance::class)
 
             // Game components (GPL-40e), registered by the game at startup
