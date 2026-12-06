@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.ClientPredictor
 import com.pafoid.skate.engine.net.InputCommand
 import com.pafoid.skate.engine.net.LoopbackPredictionSession
+import com.pafoid.skate.engine.net.NET_STATE_SIZE
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.net.PredictionModel
@@ -65,7 +66,7 @@ class SkaterPredictionStepTest {
         assertArrayEquals(serverStates.last(), predictor.predictedState)
         assertEquals(0f, predictor.lastErrorDistance)
         assertEquals(0, predictor.correctionCount)
-        assertTrue(script.any { it.ollie } && serverStates.any { it[schema.fieldCount - NetState.SIZE + SkaterPredictionStep.STATE] == SkateState.AIR.ordinal })
+        assertTrue(script.any { it.ollie } && serverStates.any { it[schema.fieldCount - NET_STATE_SIZE + SkaterPredictionStep.STATE] == SkateState.AIR.ordinal })
     }
 
     /** Runs the demo rider for [ticks] and returns the server's and the client's state after each input sequence. */

@@ -10,7 +10,7 @@ class SteamCmdLocatorTest {
     @TempDir
     lateinit var dir: File
 
-    private fun exeIn(name: String): File = File(dir, name).apply { mkdirs() }.let { File(it, SteamCmdLocator.EXECUTABLE).apply { writeText("x") } }
+    private fun exeIn(name: String): File = File(dir, name).apply { mkdirs() }.let { File(it, STEAMCMD_EXECUTABLE).apply { writeText("x") } }
 
     @Test
     fun SteamCmdLocator_SettingWinsAndAcceptsAFolder() {
@@ -38,6 +38,6 @@ class SteamCmdLocatorTest {
     @Test
     fun SteamCmdLocator_ManagedDirUsesLocalAppData() {
         assertEquals(File("C:\\Users\\me\\AppData\\Local", "Skate${File.separator}steamcmd"),
-            SteamCmdLocator.defaultManagedDir { if (it == "LOCALAPPDATA") "C:\\Users\\me\\AppData\\Local" else null })
+            defaultSteamCmdDir { if (it == "LOCALAPPDATA") "C:\\Users\\me\\AppData\\Local" else null })
     }
 }

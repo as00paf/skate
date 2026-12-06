@@ -16,8 +16,8 @@ enum class SteamPublishIssue { APP_ID_INVALID, DEPOT_ID_INVALID, DEPOT_ID_SAME_A
 data class SteamPublishTarget(
     val appId: Long = 0,
     val depotId: Long = 0,
-    val descriptionTemplate: String = DEFAULT_DESCRIPTION,
-    val exclusions: List<String> = DEFAULT_EXCLUSIONS,
+    val descriptionTemplate: String = DEFAULT_BUILD_DESCRIPTION,
+    val exclusions: List<String> = DEFAULT_DEPOT_EXCLUSIONS,
 ) {
     /** Problems blocking an upload, in a stable order; empty when the target is usable. */
     fun issues(): List<SteamPublishIssue> = buildList {
@@ -36,25 +36,23 @@ data class SteamPublishTarget(
             .replace("{project}", project)
             .replace("{version}", version)
             .replace("{date}", date)
-
-    companion object {
-        const val DEFAULT_DESCRIPTION = "{project} {version} ({date})"
-
-        /** Dev-only files that must never reach a depot (`steam_appid.txt`, §7) and debug symbols. */
-        val DEFAULT_EXCLUSIONS: List<String> = listOf("steam_appid.txt", "*.pdb")
-
-        /** Steam app and depot IDs are unsigned 32-bit and never 0. */
-        fun isSteamId(id: Long): Boolean = id in 1..0xFFFF_FFFFL
-
-        /** A depot-relative wildcard: not blank, no quote or control character, not absolute, no `..` segment. */
-        fun isValidExclusion(pattern: String): Boolean {
-            if (pattern.isBlank() || pattern.any { it == '"' || it.isISOControl() }) return false
-            if (pattern.startsWith("/") || pattern.startsWith("\\") || (pattern.length > 1 && pattern[1] == ':')) return false
-            return pattern.split('/', '\\').none { it == ".." }
-        }
-
-        /** Parses an ID typed in the UI: digits only, in range; null otherwise. */
-        fun parseSteamId(text: String): Long? = text.trim().takeIf { t -> t.isNotEmpty() && t.all(Char::isDigit) && t.length <= 10 }
-            ?.toLong()?.takeIf(::isSteamId)
-    }
 }
+
+const val DEFAULT_BUILD_DESCRIPTION = "{project} {version} ({date})"
+
+/** Dev-only files that must never reach a depot (`steam_appid.txt`, §7) and debug symbols. */
+val DEFAULT_DEPOT_EXCLUSIONS: List<String> = listOf("steam_appid.txt", "*.pdb")
+
+/** Steam app and depot IDs are unsigned 32-bit and never 0. */
+fun isSteamId(id: Long): Boolean = id in 1..0xFFFF_FFFFL
+
+/** A depot-relative wildcard: not blank, no quote or control character, not absolute, no `..` segment. */
+fun isValidExclusion(pattern: String): Boolean {
+    if (pattern.isBlank() || pattern.any { it == '"' || it.isISOControl() }) return false
+    if (pattern.startsWith("/") || pattern.startsWith("\\") || (pattern.length > 1 && pattern[1] == ':')) return false
+    return pattern.split('/', '\\').none { it == ".." }
+}
+
+/** Parses an ID typed in the UI: digits only, in range; null otherwise. */
+fun parseSteamId(text: String): Long? = text.trim().takeIf { t -> t.isNotEmpty() && t.all(Char::isDigit) && t.length <= 10 }
+    ?.toLong()?.takeIf(::isSteamId)

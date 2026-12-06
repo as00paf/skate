@@ -44,9 +44,9 @@ class SteamPublishTargetTest {
 
     @Test
     fun SteamPublishTarget_ParseSteamIdAcceptsDigitsInRangeOnly() {
-        assertEquals(480L, SteamPublishTarget.parseSteamId(" 480 "))
-        assertEquals(4294967295L, SteamPublishTarget.parseSteamId("4294967295"))
-        listOf("", "0", "-1", "4294967296", "12a", "99999999999").forEach { assertNull(SteamPublishTarget.parseSteamId(it), it) }
-        assertFalse(SteamPublishTarget.isSteamId(0))
+        assertEquals(480L, parseSteamId(" 480 "))
+        assertEquals(4294967295L, parseSteamId("4294967295"))
+        listOf("", "0", "-1", "4294967296", "12a", "99999999999").forEach { assertNull(parseSteamId(it), it) }
+        assertFalse(isSteamId(0))
     }
 }

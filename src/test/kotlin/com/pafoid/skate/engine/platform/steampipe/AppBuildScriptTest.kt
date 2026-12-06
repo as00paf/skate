@@ -66,7 +66,7 @@ class AppBuildScriptTest {
     fun AppBuildScript_SanitizesTheDescription() {
         val vdf = script(description = "say \"hi\"\n\tnow  ok").toVdf()
         assertTrue(vdf.contains("\"Desc\" \"say 'hi' now ok\""), vdf)
-        assertEquals(AppBuildScript.MAX_DESCRIPTION, AppBuildScript.sanitizeDescription("x".repeat(500)).length)
+        assertEquals(MAX_BUILD_DESCRIPTION, sanitizeBuildDescription("x".repeat(500)).length)
     }
 
     @Test
