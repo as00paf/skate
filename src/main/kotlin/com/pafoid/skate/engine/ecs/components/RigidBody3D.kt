@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
-import com.pafoid.skate.engine.utils.JomlVector3f
 import com.pafoid.skate.engine.utils.toRadiansF
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -20,7 +19,7 @@ open class RigidBody3D(
     var mass: Float = 1.0f,
     var bodyType: BodyType = BodyType.Dynamic,
     var useCCD: Boolean = false
-) : Component(), IPhysicsBody3D {// TODO: cleanup
+) : Component(), IPhysicsBody3D {
 
     var friction: Float = 0.5f
         set(value) {
@@ -71,7 +70,7 @@ open class RigidBody3D(
             rawBody?.setDamping(linearDamping, value)
         }
 
-    /** How water treats this body (PHY-16): buoyancy and drag, events only, or nothing. */
+    /** How water treats this body: buoyancy and drag, events only, or nothing. */
     var buoyancy: BuoyancyMode = BuoyancyMode.AUTO
 
     @Transient
@@ -82,63 +81,65 @@ open class RigidBody3D(
     @Transient
     private val rotation: Quaternionf = Quaternionf()
     @Transient
-    private val origin: Vector3f = Vector3f()
+    private val centerOffset: Vector3f = Vector3f()
 
-    override var linearVelocity: JomlVector3f
-        get() = rawBody?.linearVelocity ?: JomlVector3f()
+    override var linearVelocity: Vector3f
+        get() = rawBody?.linearVelocity ?: Vector3f()
         set(value) {
             rawBody?.linearVelocity = value
         }
 
-    override var angularVelocity: JomlVector3f
-        get() = rawBody?.angularVelocity ?: JomlVector3f()
+    override var angularVelocity: Vector3f
+        get() = rawBody?.angularVelocity ?: Vector3f()
         set(value) {
             rawBody?.angularVelocity = value
         }
 
     override fun init(gameObject: GameObject) {
         super.init(gameObject)
-        rawBody?.setAngularFactor(Vector3f(0f, 1f, 0f))
+        rotateAroundYOnly()
     }
 
     override fun reset() {
         super.reset()
         val transform = gameObject?.getComponent<Transform>()
-        val initialTranslation = transform?.translation?.let { Vector3f(it) } ?: Vector3f()
-        val initialRotation = transform?.rotation?.let { Quaternionf().rotationXYZ(it.x.toRadiansF(), it.y.toRadiansF(), it.z.toRadiansF()) } ?: Quaternionf()
-        position.set(initialTranslation)
-        rotation.set(initialRotation)
+        position.set(transform?.translation ?: Vector3f())
+        transform?.rotation?.let { rotation.rotationXYZ(it.x.toRadiansF(), it.y.toRadiansF(), it.z.toRadiansF()) }
+            ?: rotation.identity()
         linearDamping = 0f
         angularDamping = 0f
-        linearVelocity = JomlVector3f()
-        angularVelocity = JomlVector3f()
+        linearVelocity = Vector3f()
+        angularVelocity = Vector3f()
 
-        rawBody?.setAngularFactor(Vector3f(0f, 1f, 0f))
+        rotateAroundYOnly()
         rawBody?.setLocation(position)
         rawBody?.setRotation(rotation)
     }
 
-    override fun applyCentralForce(force: JomlVector3f) {
+    private fun rotateAroundYOnly() {
+        rawBody?.setAngularFactor(Vector3f(0f, 1f, 0f))
+    }
+
+    override fun applyCentralForce(force: Vector3f) {
         rawBody?.applyCentralForce(force)
     }
 
-    override fun applyImpulse(impulse: JomlVector3f) {
-        rawBody?.applyImpulse(impulse, origin)
+    override fun applyImpulse(impulse: Vector3f) {
+        rawBody?.applyImpulse(impulse, centerOffset)
     }
 
-    override fun applyTorqueImpulse(torque: JomlVector3f) {
+    override fun applyTorqueImpulse(torque: Vector3f) {
         rawBody?.applyTorqueImpulse(torque)
     }
 
-    override fun applyForce(force: JomlVector3f, relPos: JomlVector3f) {
+    override fun applyForce(force: Vector3f, relPos: Vector3f) {
         rawBody?.applyForce(force, relPos)
     }
 
-    override fun getVelocityInPoint(worldPos: JomlVector3f): JomlVector3f {
-        val transform = gameObject?.getComponent<Transform>() ?: return JomlVector3f()
-        val relPos = JomlVector3f(worldPos).sub(transform.translation)
-        val vAtPoint = JomlVector3f(angularVelocity).cross(relPos).add(linearVelocity)
-        return vAtPoint
+    override fun getVelocityInPoint(worldPos: Vector3f): Vector3f {
+        val transform = gameObject?.getComponent<Transform>() ?: return Vector3f()
+        val relPos = Vector3f(worldPos).sub(transform.translation)
+        return Vector3f(angularVelocity).cross(relPos).add(linearVelocity)
     }
 
     override fun getRotation(): Quaternionf {
@@ -154,5 +155,4 @@ open class RigidBody3D(
         rawBody?.getLocation(position)
         return Vector3f(position)
     }
-
 }

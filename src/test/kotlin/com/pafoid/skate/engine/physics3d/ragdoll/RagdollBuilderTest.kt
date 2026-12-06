@@ -1,7 +1,11 @@
-package com.pafoid.skate.engine.physics3d
+package com.pafoid.skate.engine.physics3d.ragdoll
 
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
+import com.pafoid.skate.engine.physics3d.IPhysics3D
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -9,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-17d: the Mixamo ragdoll builds and simulates on every backend with joints. */
+/** The Mixamo ragdoll builds and simulates on every backend with joints. */
 class RagdollBuilderTest {
     private lateinit var physics: IPhysics3D
 
@@ -59,7 +63,7 @@ class RagdollBuilderTest {
         val neck = Bone(2, "neck").also { spine.children += it }
         neck.children += Bone(3, "head")
         root.children += Bone(4, "tail")
-        val ragdoll = com.pafoid.skate.engine.ecs.components.RagdollComponent()
+        val ragdoll = RagdollComponent()
 
         assertTrue(RagdollBuilder.buildInto(physics, Skeleton(root, 5), ragdoll, totalMass = 30f))
 
@@ -72,7 +76,7 @@ class RagdollBuilderTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
     fun ragdoll_SingleBoneRig_GetsOneBody(backend: PhysicsBackend) {
         physics = PhysicsBackends.create(backend)
-        val ragdoll = com.pafoid.skate.engine.ecs.components.RagdollComponent()
+        val ragdoll = RagdollComponent()
 
         assertTrue(RagdollBuilder.buildInto(physics, Skeleton(Bone(0, "only"), 1), ragdoll))
 
