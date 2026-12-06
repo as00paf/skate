@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -336,6 +337,10 @@ object FeatureShowcase {
      * the float parameter [BLEND_PARAMETER]. Parameters start at 0, so it jogs half-and-half until one is set.
      */
     const val BLEND_CHARACTER = "[Animation] Blend tree"
+
+    /** Walks with a short-range [LOD_DEMO]: step a few metres back with the camera and the walk turns choppy. */
+    const val LOD_CHARACTER = "[Animation] LOD (back away: choppier)"
+    val LOD_DEMO = AnimationLodSettings(nearDistance = 4f, farDistance = 8f, midRate = 8f, farRate = 2f, offscreenRate = 1f)
 
     /**
      * A player built from the engine's character components only (input state, player controller, ground
@@ -962,6 +967,9 @@ object FeatureShowcase {
             add(prefabs.spawnAnimatedCharacter(
                 BLEND_CHARACTER, at("animation", -1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, listOf(EngineDefaults.Animations.RUNNING),
             ).apply { getComponent<Animator>()?.controllerPath = assets + "Animations/" + BLEND_CONTROLLER })
+            add(prefabs.spawnAnimatedCharacter(LOD_CHARACTER, at("animation", 3f, 0f, 0f), EngineDefaults.Animations.WALKING).apply {
+                getComponent<Animator>()?.lod = LOD_DEMO
+            })
             ikExample()
             walker()
         }

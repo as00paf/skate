@@ -82,7 +82,7 @@ class SimplePhysics3D : IPhysics3D {
         body.restitution = rb.restitution
         body.friction = rb.friction
         body.collisionLayer = rb.collisionLayer
-        body.collisionMask = rb.collisionMask
+        body.collisionMask = rb.effectiveCollisionMask()
         body.isTrigger = rb.isTrigger
         body.setDamping(rb.linearDamping, rb.angularDamping)
         body.owner = go

@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Chang
 import com.pafoid.skate.editor.systems.CommandClock
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
@@ -31,7 +32,7 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
     fun <T> track(component: Component, inspector: () -> T): T {
         if (component is Transform) return inspector()
         val ignored = IGNORED[component.javaClass].orEmpty()
-        val structured = usesReflectedInspector(component.javaClass)
+        val structured = usesReflectedInspector(component.javaClass) || component.javaClass in STRUCTURED
         val before = ComponentValues.snapshot(component, ignored, structured)
         val tick = clock()
         val result = inspector()
@@ -64,6 +65,13 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
         val IGNORED: Map<Class<*>, Set<String>> = mapOf(
             Animator::class.java to setOf("currentTime", "previousTime", "isPlaying", "blendTime"),
         )
+
+        /**
+         * Components with a dedicated inspector that writes lists or nested objects straight into the component, so
+         * their structured fields are snapshotted too (as the reflected inspector's are): the terrain's recipe,
+         * layers, biomes and climate (REN-51).
+         */
+        val STRUCTURED: Set<Class<*>> = setOf(TerrainComponent::class.java)
 
         /** The tracker the editor's inspectors use; settled by [InspectorDrafts.endFrame]. */
         val shared = InspectorEditTracker()
