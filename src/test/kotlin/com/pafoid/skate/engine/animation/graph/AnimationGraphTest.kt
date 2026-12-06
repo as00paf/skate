@@ -34,9 +34,9 @@ class AnimationGraphTest {
         val a = Pose(1); val b = Pose(1)
         b.translations[0] = 10f
         val out = Pose(1)
-        Pose.blend(a, b, 0f, out); assertEquals(0f, out.translations[0], 1e-5f)
-        Pose.blend(a, b, 1f, out); assertEquals(10f, out.translations[0], 1e-5f)
-        Pose.blend(a, b, 0.5f, out); assertEquals(5f, out.translations[0], 1e-5f)
+        blendPoses(a, b, 0f, out); assertEquals(0f, out.translations[0], 1e-5f)
+        blendPoses(a, b, 1f, out); assertEquals(10f, out.translations[0], 1e-5f)
+        blendPoses(a, b, 0.5f, out); assertEquals(5f, out.translations[0], 1e-5f)
     }
 
     @Test
@@ -45,7 +45,7 @@ class AnimationGraphTest {
         // b is -identity (same rotation, opposite sign): shortest path must stay at identity
         b.rotations[3] = -1f
         val out = Pose(1)
-        Pose.blend(a, b, 0.5f, out)
+        blendPoses(a, b, 0.5f, out)
         assertEquals(1f, kotlin.math.abs(out.rotations[3]), 1e-4f)
     }
 

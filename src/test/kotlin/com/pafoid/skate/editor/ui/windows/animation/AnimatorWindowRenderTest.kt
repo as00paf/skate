@@ -12,7 +12,6 @@ import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset.Companion.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
@@ -20,6 +19,7 @@ import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone

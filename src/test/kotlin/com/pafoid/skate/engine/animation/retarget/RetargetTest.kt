@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.animation.retarget
 
 import com.pafoid.skate.engine.animation.graph.BoneMask
 import com.pafoid.skate.engine.animation.graph.Pose
+import com.pafoid.skate.engine.animation.graph.blendPosesMasked
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
@@ -96,7 +97,7 @@ class RetargetTest {
         val overlay = Pose(2)
         overlay.translations[0] = 10f; overlay.translations[3] = 10f
         val out = Pose(2)
-        Pose.blendMasked(base, overlay, 1f, BoneMask(floatArrayOf(0f, 0.5f)), out)
+        blendPosesMasked(base, overlay, 1f, BoneMask(floatArrayOf(0f, 0.5f)), out)
         assertEquals(0f, out.translations[0], 1e-5f)
         assertEquals(5f, out.translations[3], 1e-5f)
     }

@@ -29,17 +29,17 @@ class ControllerFormatTest {
             "c", "idle", listOf(StateDef("idle", ""), StateDef("walk", "walk")),
             listOf(TransitionDef("idle", "walk", listOf(TransitionCondition("speed", ConditionOp.GREATER, 1f)))),
             parameters = listOf(ParameterDef("speed", ParameterType.FLOAT, 0.5f), ParameterDef("jump", ParameterType.TRIGGER)),
-            layout = mapOf("idle" to NodePos(0f, 0f), AnimationControllerAsset.ANY_STATE_NODE to NodePos(-200f, -100f)),
+            layout = mapOf("idle" to NodePos(0f, 0f), ANY_STATE_NODE to NodePos(-200f, -100f)),
             clips = listOf("Animations/walk.skanim"),
         )
-        val back = AnimationControllerAsset.fromJson(asset.toJson())
+        val back = animationControllerFromJson(asset.toJson())
         assertEquals(asset, back)
         assertEquals(1, back.version)
     }
 
     @Test
     fun OldFiles_LoadUnchanged_AndInferTheirParameters() {
-        val skater = AnimationControllerAsset.fromJson(skaterJson())
+        val skater = animationControllerFromJson(skaterJson())
         assertEquals(1, skater.version, "files without a version read as 1")
         assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty() && skater.clips.isEmpty())
         val inferred = ControllerParameters.effective(skater)

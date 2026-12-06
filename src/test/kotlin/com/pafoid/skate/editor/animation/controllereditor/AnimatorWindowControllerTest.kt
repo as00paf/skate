@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset.Companion.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.ParameterType
@@ -24,6 +23,8 @@ import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
+import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -313,7 +314,7 @@ class AnimatorWindowControllerTest {
         assertEquals(AnimEventDef(1f, "land"), w.asset!!.states[0].events.single(), "times stay normalized")
         assertTrue(w.save())
         assertFalse(w.document!!.dirty)
-        val back = AnimationControllerAsset.fromJson(w.document!!.file!!.readText())
+        val back = animationControllerFromJson(w.document!!.file!!.readText())
         assertEquals(w.asset, back)
         undo.undo()
         assertTrue(w.document!!.dirty)

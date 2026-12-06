@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.assetimport.blender
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetDiscovery
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.assets.loaders.AnimationLoader
+import com.pafoid.skate.engine.assets.loaders.clipName
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -66,8 +66,8 @@ class BlendWatchTest {
 
     @Test
     fun ActionClips_AreAnimationsNamedAfterTheAction() {
-        assertEquals("Ollie", AnimationLoader.clipName("C:\\p\\Assets\\cap.blend.import\\board@Ollie.glb"))
-        assertEquals("walking", AnimationLoader.clipName("assets/walking.fbx"))
+        assertEquals("Ollie", clipName("C:\\p\\Assets\\cap.blend.import\\board@Ollie.glb"))
+        assertEquals("walking", clipName("assets/walking.fbx"))
         assertEquals(AssetFolder.ANIMATIONS, AssetDiscovery.folderOf(File("board@Ollie.glb")))
         assertEquals(AssetFolder.MODELS, AssetDiscovery.folderOf(File("board.glb")))
         assertEquals("blender", AssetMeta.importerFor(File("cap.blend")))

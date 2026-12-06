@@ -31,7 +31,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
     start = time.time()
     def record():
         with open(state / "calls.jsonl", "a") as f:
-            f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action}) + "\n")
+            env = {k: os.environ[k] for k in ("SKATE_RHI", "CI", "JAVA_TOOL_OPTIONS", "WSLENV") if k in os.environ}
+            f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action,
+                                "env": env}) + "\n")
     def xml(fail):
         d = wt / "build" / "test-results" / "test"
         d.mkdir(parents=True, exist_ok=True)
@@ -86,6 +88,9 @@ class BuilderTest(unittest.TestCase):
         self.saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
+        for k in ("SKATE_RHI", "CI", "JAVA_TOOL_OPTIONS", "WSLENV"):
+            if k in os.environ:
+                self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
 
     def tearDown(self):
@@ -184,6 +189,61 @@ class BuilderTest(unittest.TestCase):
         full = builder.gradle_args(builder.build_request("full", wt), {})
         self.assertNotIn("-Pskate.testForks=2", full)
         self.assertNotIn("--stop", full)
+
+    # ---- test environment (--rhi, --ci, --profile)
+    def test_rhi_and_ci_reach_the_gradle_process_and_windows_through_wslenv(self):
+        res, = self.run_all(self.submit("tooling", "gpu", plan=["pass"], rhi="vulkan", ci=True))
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual(("vulkan", "true"), (env["SKATE_RHI"], env["CI"]))
+        self.assertEqual({"CI", "SKATE_RHI"}, set(env["WSLENV"].split(":")))
+        self.assertEqual({"CI": "true", "SKATE_RHI": "vulkan"}, res["env"])
+        self.assertIn("test environment: CI=true SKATE_RHI=vulkan", builder.format_result(res))
+
+    def test_rhi_gl_selects_opengl_and_a_plain_run_sets_nothing(self):
+        wt = self.worktree("tooling")
+        self.assertEqual({"SKATE_RHI": "opengl"}, builder.build_request("test", wt, rhi="gl")["env"])
+        self.run_all(self.submit("tooling", plan=["pass"]))
+        self.assertEqual({}, self.calls("tooling")[0]["env"])
+        with self.assertRaises(ValueError):
+            builder.build_request("test", wt, rhi="metal")
+        with self.assertRaises(ValueError):
+            builder.build_request("compile", wt, ci=True)
+
+    def test_existing_wslenv_entries_are_kept(self):
+        env = builder.job_env({"env": {"SKATE_RHI": "vulkan"}}, base={"WSLENV": "USERPROFILE/p:SKATE_RHI/l"})
+        self.assertEqual("USERPROFILE/p:SKATE_RHI", env["WSLENV"])
+
+    def test_test_environment_is_part_of_the_request_key(self):
+        self.worktree("tooling")
+        plain = self.submit("tooling", "gpu")
+        self.assertNotEqual(plain, self.submit("tooling", "gpu", rhi="vulkan"))
+        self.assertNotEqual(plain, self.submit("tooling", "gpu", ci=True))
+        self.assertEqual(self.submit("tooling", "gpu", rhi="vulkan"), self.submit("tooling", "gpu", rhi="vulkan"))
+
+    def test_profile_records_jfr_into_the_job_dir_without_a_daemon_and_reruns(self):
+        job = self.submit("tooling", plan=["pass"], tests=["a.SlowTest"], profile=True)
+        res, = self.run_all(job)
+        call = self.calls("tooling")[0]
+        out = self.trees / "tooling" / "build" / "jfr" / job
+        self.assertTrue(out.is_dir())
+        self.assertEqual(str(out), res["profile"])
+        self.assertIn("-XX:StartFlightRecording=filename=", call["env"]["JAVA_TOOL_OPTIONS"])
+        self.assertIn("dumponexit=true,settings=profile", call["env"]["JAVA_TOOL_OPTIONS"])
+        self.assertIn("JAVA_TOOL_OPTIONS", call["env"]["WSLENV"].split(":"))
+        self.assertIn("--no-daemon", call["args"])
+        self.assertIn("--rerun", call["args"])
+        self.assertIn("JFR recordings (0):", builder.format_result(res))
+        with self.assertRaises(ValueError):
+            builder.build_request("full", self.worktree("tooling"), profile=True)
+
+    def test_client_parses_the_test_environment_options(self):
+        self.start_server()
+        self.worktree("tooling", ["pass"])
+        r = self.cli("gpu", "--rhi", "vulkan", "--ci", "--tests", "a.*")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual({"SKATE_RHI": "vulkan", "CI": "true"},
+                         {k: v for k, v in self.calls("tooling")[0]["env"].items() if k != "WSLENV"})
+        self.assertEqual(2, self.cli("test", "--rhi", "metal").returncode)
 
     # ---- results
     def test_passing_run_reports_totals_from_fresh_junit_xml(self):

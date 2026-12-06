@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.animation
 
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import java.io.File
@@ -23,9 +24,9 @@ class CreateAnimationClipCommand(private val clip: SkClip, val file: File) : Exe
         /** `<dir>/<base>.skanim`, or `<base> 2.skanim`, `<base> 3.skanim`, ... when taken. */
         fun freeFile(dir: File, base: String): File {
             val clean = base.replace(Regex("""[\\/:*?"<>|]+"""), "_").trim().ifEmpty { "Clip" }
-            var file = File(dir, "$clean.${SkClip.EXTENSION}")
+            var file = File(dir, "$clean.$SKANIM_EXTENSION")
             var n = 2
-            while (file.exists()) file = File(dir, "$clean ${n++}.${SkClip.EXTENSION}")
+            while (file.exists()) file = File(dir, "$clean ${n++}.$SKANIM_EXTENSION")
             return file
         }
     }

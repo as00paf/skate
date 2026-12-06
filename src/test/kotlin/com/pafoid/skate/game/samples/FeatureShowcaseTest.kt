@@ -75,7 +75,7 @@ class FeatureShowcaseTest {
     }
     private val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager }
     private val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" }
-    private val scene = FeatureShowcase(prefabs).populate(Scene(FeatureShowcase.SCENE_NAME))
+    private val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
 
     private fun all(): List<GameObject> {
         fun walk(go: GameObject): List<GameObject> = listOf(go) + go.children.flatMap { walk(it) }
@@ -107,7 +107,7 @@ class FeatureShowcaseTest {
         assertEquals(emptyList<String>(), unlabelled)
     }
 
-    /** TLG-23 (REN-43): an 8 m streamed mound in 4 m chunks, one biome, rocks with the engine's grey rock material. */
+    /** An 8 m streamed mound in 4 m chunks, one biome, rocks with the engine's grey rock material. */
     @Test
     fun `terrain area has a small streamed terrain with grey rock scatter and a streaming focus ball`() {
         val go = scene.children.single { it.name == FeatureShowcase.TERRAIN }
@@ -135,7 +135,7 @@ class FeatureShowcaseTest {
         assertEquals(pad.z, go.getComponent<Transform>()!!.translation.z, 1e-4f)
     }
 
-    /** TLG-23 (ECS-21): a secondary first-person camera on the walking character, not the default camera. */
+    /** A secondary first-person camera on the walking character, not the default camera. */
     @Test
     fun `first person camera follows the animated character and is not the default camera`() {
         val go = scene.children.single { it.name == FeatureShowcase.FIRST_PERSON_CAMERA }
@@ -436,7 +436,7 @@ class FeatureShowcaseTest {
         assertEquals("showcase.wind_toggle", button.getComponent<UIButtonComponent>()!!.labelKey)
     }
 
-    /** TLG-32: the widget samples (Victor Mono line included) never overlap each other, stay inside their panel, and the panel clears the rest of the overlay. */
+    /** The widget samples (Victor Mono line included) never overlap each other, stay inside their panel, and the panel clears the rest of the overlay. */
     @Test
     fun `widget panel items do not overlap at the reference resolution and others`() {
         val canvasGo = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }

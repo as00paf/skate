@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -94,7 +95,7 @@ object MediaPipeJson {
             width = root["width"]?.jsonPrimitive?.int ?: 0,
             height = root["height"]?.jsonPrimitive?.int ?: 0,
             frames = frames.mapIndexed { i, f -> frame(f.jsonObject, i / fps, flipFacing) },
-            source = (root["source"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "",
+            source = (root["source"] as? JsonPrimitive)?.content ?: "",
         )
     }
 

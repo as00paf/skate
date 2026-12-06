@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
+import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
@@ -82,7 +83,7 @@ class AnimatorBlendTreeTest {
         assertTrue(w.save())
 
         // Saved in the file, and a character plays it.
-        val reloaded = AnimationControllerAsset.fromJson(file.readText())
+        val reloaded = animationControllerFromJson(file.readText())
         assertEquals(edited, reloaded.motions["locomotion"])
         val character = Animator(animations = mutableListOf(clip("walk")))
         character.controllerPath = file.absolutePath

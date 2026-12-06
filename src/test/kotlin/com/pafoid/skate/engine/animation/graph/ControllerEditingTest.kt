@@ -22,7 +22,7 @@ class ControllerEditingTest {
     @Test
     fun `Json_RoundTripsBlendTreesAndStates`() {
         val original = asset()
-        val copy = AnimationControllerAsset.fromJson(original.toJson())
+        val copy = animationControllerFromJson(original.toJson())
         assertEquals(original, copy)
         assertTrue(original.toJson().contains("blend1d"))
     }

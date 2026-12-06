@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.animation.mocap
 
 import com.pafoid.skate.engine.animation.edit.Reduction
 import com.pafoid.skate.engine.animation.edit.ReductionTolerance
+import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.mocap.Bvh
@@ -24,7 +25,7 @@ object MocapImport {
 
     fun fromLandmarks(landmarks: LandmarkSequence, name: String, target: Skeleton, options: SolveOptions): MocapClip {
         val solved = PoseSolver.solve(landmarks, name, options)
-        val source = SkAnimFormat.toAnimation(solved.clip, "$name.${SkClip.EXTENSION}")
+        val source = SkAnimFormat.toAnimation(solved.clip, "$name.$SKANIM_EXTENSION")
         return finish(Retargeter.retarget(source, solved.skeleton, target), source, target, solved.clip.fps)
     }
 

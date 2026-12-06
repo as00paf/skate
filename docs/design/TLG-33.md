@@ -53,8 +53,9 @@ Host (measured 2026-12-05): 63.5 GB RAM, 16 logical CPUs, Gradle 8.14. Per-build
 | `tools/herdr/README.md` | "Builds (skate-builder)" section | TLG | slice 1 ✔ |
 | `build.gradle.kts` | `maxParallelForks` reads `-Pskate.testForks`; default unchanged | TLG (approved, Q5) | slice 4 ✔ |
 | `.github/agents/*.agent.md` Build & test block; `herdr-dispatch` and `integrate-round` skills | Replace the gradlew commands, rerun rules and PowerShell executor kill with `build.sh` | lead | slice 2 (text in the TLG-33 result) |
-| `tools/herdr/integrate.sh` | `cmd.exe /c gradlew.bat test testGpu` → `build.sh full` | TLG | slice 2, after the agent files switch |
-| `tools/herdr/sync-agents.sh` | Refuse an agent file whose Build & test still runs `cmd.exe /c gradlew.bat` directly | TLG | slice 2 |
+| `tools/herdr/integrate.sh` | `cmd.exe /c gradlew.bat test testGpu` → `build.sh full` with a wait-on-75 loop (`WAIT_MAX`); main checkout from `--git-common-dir` (TLG-36); `integrate.test.sh` | TLG | slice 2b ✔ |
+| `tools/herdr/sync-agents.sh` | Refuse an agent file whose Build & test names `gradlew` outside a "never" sentence or lacks `tools/herdr/build.sh` (no section: whole file); `sync-agents.test.sh` | TLG | slice 2b ✔ |
+| `tools/herdr/builder.py` | `--rhi vulkan\|gl`, `--ci`, `--profile` (JFR): per-request test environment through `WSLENV` | TLG | slice 2b ✔ |
 
 `skate-builder` is **not** in `ALL_DOMAINS` and has no `.agent.md`: it takes no tasks.
 
@@ -68,8 +69,18 @@ tools/herdr/build.sh compile [--module M]                # compileKotlin compile
 tools/herdr/build.sh clean [--module M]                  # replaces ':<module>:clean' after stale classes
 tools/herdr/build.sh full                                # test testGpu; runs alone
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
+tools/herdr/build.sh test|gpu|full [--rhi vulkan|gl] [--ci]            # slice 2b: SKATE_RHI, CI for the test JVM
+tools/herdr/build.sh test|gpu --profile --tests "…"                     # slice 2b: JFR into build/jfr/<job id>/
 ```
 
+- **Test environment (slice 2b):** the builder starts Gradle with its own environment, so a client-side variable never
+  reached the test JVM. The request carries `env` (`SKATE_RHI`, `CI`) and `profile`; the builder adds them to the
+  Gradle process and lists their names in `WSLENV` (bare names: on this host a `/u` flag drops the variable, checked
+  with `cmd.exe /c set`). The Gradle daemon takes the client's environment for each build, and test JVMs inherit it.
+  `--profile` sets `JAVA_TOOL_OPTIONS=-XX:StartFlightRecording=filename=<dir>\,dumponexit=true,settings=profile`
+  (one file per JVM), adds `--no-daemon` so no recording daemon stays behind for other builds, and implies `--rerun`.
+  `env` and `profile` are part of the request key. They are optional fields of protocol v1 (an older request has
+  neither).
 - **Worktree:** the git toplevel of the current directory. **Requester:** taken from the worktree
   (`skate-worktrees/<domain>` → `skate-<domain>`; `skate-worktrees/integration` → `skate-integrator`; anything else
   → `skate-lead`). The lead and the integrator get high priority.
@@ -211,6 +222,8 @@ breaks it anyway:
 1. **Builder core (TLG) ✔:** `builder.py`, `build.sh`, `builder.sh`, offline tests, `herd.sh` pane, README.
 2. **Switch the herd:** the lead replaces the agent files' Build & test block and the two skills (text in the TLG-33
    result). Then TLG moves `integrate.sh` to `build.sh full` and adds the sync-agents guard.
+   **2b (TLG-37) ✔:** `integrate.sh` on `build.sh full`, the sync-agents guard, `--rhi`/`--ci`, `--profile` (JFR), and
+   TLG-36 (`--git-common-dir`).
 3. ~~Barrier~~: dropped (decision 2).
 4. **Fork cap ✔:** `-Pskate.testForks` in `build.gradle.kts`.
 

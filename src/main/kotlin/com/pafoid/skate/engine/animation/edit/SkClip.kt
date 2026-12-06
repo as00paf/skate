@@ -4,8 +4,11 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import kotlinx.serialization.Serializable
 
+const val SKANIM_FORMAT_VERSION = 1
+const val SKANIM_EXTENSION = "skanim"
+
 /**
- * Editable animation clip, stored as `*.skanim` JSON (ANI-12 §2.2, ANI-13).
+ * Editable animation clip, stored as `*.skanim` JSON.
  *
  * Values are in the same channel space as the runtime `Animation` (what `AnimationLoader` produces), so an
  * imported clip converts to a `SkClip` and back without changing how it plays. Times are seconds, translations
@@ -13,7 +16,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class SkClip(
-    val version: Int = FORMAT_VERSION,
+    val version: Int = SKANIM_FORMAT_VERSION,
     val name: String,
     /** Editing frame rate: snapping, resampling and the timeline grid. Playback is time based. */
     val fps: Float = 30f,
@@ -22,7 +25,7 @@ data class SkClip(
     val loop: Boolean = true,
     /** Hint for tools: the clip targets a humanoid rig (see `HumanoidBone`). */
     val humanoid: Boolean = false,
-    /** The clip was mirrored left ↔ right in the Animation editor (its Mirror toggle shows this; ANI-27). */
+    /** The clip was mirrored left ↔ right in the Animation editor (its Mirror toggle shows this). */
     val mirrored: Boolean = false,
     val tracks: List<SkTrack> = emptyList(),
     val events: List<SkEvent> = emptyList(),
@@ -36,11 +39,6 @@ data class SkClip(
     }
 
     fun mapTracks(transform: (SkTrack) -> SkTrack): SkClip = copy(tracks = tracks.map(transform))
-
-    companion object {
-        const val FORMAT_VERSION = 1
-        const val EXTENSION = "skanim"
-    }
 }
 
 /** One animated property of one bone. Keys are kept sorted by time. */
@@ -52,13 +50,9 @@ data class SkTrack(
     val keys: List<SkKey> = emptyList(),
 ) {
     /** Floats per value: 4 for rotations (quaternion), 3 for translation and scale. */
-    val components: Int get() = componentsOf(path)
+    val components: Int get() = if (path == AnimationPath.ROTATION) 4 else 3
 
     val times: FloatArray get() = FloatArray(keys.size) { keys[it].time }
-
-    companion object {
-        fun componentsOf(path: AnimationPath) = if (path == AnimationPath.ROTATION) 4 else 3
-    }
 }
 
 /** How a key's tangents are derived for [InterpolationType.CUBIC_SPLINE] tracks. */

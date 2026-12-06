@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import org.joml.Vector3f
 
-/** Tangent choices of the curve editor (ANI-12 §2.1). [STEP] is per track: the runtime sampler interpolates per track. */
+/** Tangent choices of the curve editor. [STEP] is per track: the runtime sampler interpolates per track. */
 enum class CurveTangent(val mode: TangentMode?) {
     AUTO(TangentMode.AUTO),
     LINEAR(TangentMode.LINEAR),
@@ -41,7 +41,7 @@ class TrackCurveView(
 }
 
 /**
- * Pure operations behind the curve editor (ANI-15, ANI-12 §2.1). Rotations are shown and edited as XYZ Euler degrees
+ * Pure operations behind the curve editor. Rotations are shown and edited as XYZ Euler degrees
  * but stay quaternions in the clip ([EulerCurves]); translations and scales are edited per component. Tangent handles
  * are stored as glTF cubic-spline tangents, so the runtime sampler does not change.
  */
@@ -65,7 +65,7 @@ object CurveEditing {
         val values: Array<FloatArray> = if (track.path == AnimationPath.ROTATION) {
             // Sample the quaternions, then unwrap them as one Euler curve so keys and samples agree.
             val sampled = SkTrack(track.bone, track.path, InterpolationType.LINEAR, times.map { SkKey(it, KeyEditing.sample(sampler, track.path, it).toList()) })
-            val euler = EulerCurves.fromTrack(sampled)
+            val euler = sampled.toEulerCurves()
             arrayOf(euler.x, euler.y, euler.z)
         } else {
             val rows = times.map { KeyEditing.sample(sampler, track.path, it) }
@@ -88,7 +88,7 @@ object CurveEditing {
         require(component in 0 until COMPONENTS) { "Component $component out of range" }
         if (indices.isEmpty() || delta == 0f) return track
         if (track.path == AnimationPath.ROTATION) {
-            var euler = EulerCurves.fromTrack(track)
+            var euler = track.toEulerCurves()
             for (i in indices) {
                 val v = euler.at(i)
                 when (component) { 0 -> v.x += delta; 1 -> v.y += delta; else -> v.z += delta }
@@ -148,7 +148,7 @@ object CurveEditing {
 
     /** Euler degrees of a rotation key value, or the value itself for translations and scales. */
     fun displayValue(path: AnimationPath, value: List<Float>): Vector3f =
-        if (path == AnimationPath.ROTATION) EulerCurves.toEulerDeg(QuatMath.toQuat(value.toFloatArray()))
+        if (path == AnimationPath.ROTATION) quatToEulerDeg(QuatMath.toQuat(value.toFloatArray()))
         else Vector3f(value[0], value[1], value[2])
 
     /**

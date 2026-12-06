@@ -1,5 +1,6 @@
 package com.pafoid.skate.mcp
 
+import com.pafoid.skate.cli.SkateCliService
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -27,7 +28,7 @@ class SkateMcpServerTest {
     @Test
     fun Mcp_InitializeAndListTools() {
         val init = rpc("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""")
-        assertEquals(SkateMcpServer.PROTOCOL_VERSION, init["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
+        assertEquals(PROTOCOL_VERSION, init["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
         val names = rpc("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""")["result"]!!
             .jsonObject["tools"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
         assertTrue(names.containsAll(listOf("list_scenes", "list_entities", "export_project", "get_logs")))
@@ -46,7 +47,7 @@ class SkateMcpServerTest {
     fun Mcp_ListsScenesEntitiesAndExports() {
         val dir = Files.createTempDirectory("skate-mcp").toFile()
         try {
-            val project = com.pafoid.skate.cli.SkateCliService(out = {}).createSample("feature-showcase", dir).path.replace("\\", "\\\\")
+            val project = SkateCliService(out = {}).createSample("feature-showcase", dir).path.replace("\\", "\\\\")
             val (e1, scenes) = call(10, "list_scenes", """{"project":"$project"}""")
             assertTrue(!e1 && scenes.contains("FeatureShowcase"), scenes)
 
