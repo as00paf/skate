@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.assets.AssetMeta
 import com.pafoid.skate.engine.assets.ModelImportSettings
 import com.pafoid.skate.engine.assets.TextureImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettings
+import com.pafoid.skate.engine.audio.isSoundFile
+import com.pafoid.skate.engine.audio.soundImportSettingsOf
 import com.pafoid.skate.engine.ui.FontImportSettings
 import java.io.File
 
@@ -31,8 +33,8 @@ object PackedImportSettings {
     }
 
     private fun importSettings(asset: File, stored: Map<String, String>): Map<String, String>? = when {
-        SoundImportSettings.isSound(asset) ->
-            SoundImportSettings.from(stored).takeIf { it != SoundImportSettings() }?.toSettings()
+        isSoundFile(asset) ->
+            soundImportSettingsOf(stored).takeIf { it != SoundImportSettings() }?.toSettings()
         TextureImportSettings.isTexture(asset) ->
             TextureImportSettings.from(stored).takeIf { it != TextureImportSettings() }?.toSettings()
         ModelImportSettings.isModel(asset) ->
