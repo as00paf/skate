@@ -5,6 +5,8 @@ import com.pafoid.skate.engine.assets.ModelImportSettings
 import com.pafoid.skate.engine.assets.TextureImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.ui.FontImportSettings
+import com.pafoid.skate.engine.ui.fontImportSettingsFrom
+import com.pafoid.skate.engine.ui.isFontFile
 import java.io.File
 
 /**
@@ -37,8 +39,8 @@ object PackedImportSettings {
             TextureImportSettings.from(stored).takeIf { it != TextureImportSettings() }?.toSettings()
         ModelImportSettings.isModel(asset) ->
             ModelImportSettings.from(stored).takeIf { it != ModelImportSettings() }?.toSettings()
-        FontImportSettings.isFont(asset) ->
-            FontImportSettings.from(stored).takeIf { it != FontImportSettings() }?.toSettings()
+        isFontFile(asset) ->
+            fontImportSettingsFrom(stored).takeIf { it != FontImportSettings() }?.toSettings()
         else -> null
     }
 }

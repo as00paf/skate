@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
+import com.pafoid.skate.engine.ui.fontImportSettingsFrom
+import com.pafoid.skate.engine.ui.readFontImportSettings
 
 /** GUI-22: the font import settings section of the Properties window, their sidecar and their effect on the atlas. */
 class FontImportPanelTest {
@@ -47,19 +49,19 @@ class FontImportPanelTest {
     fun `Apply saves the settings, they survive a reload, and undo and redo take them out and back`() {
         val history = UndoRedoManager(EventSystem(), LoggerService())
         val panel = panel(history, AssetRegistry(dir))
-        panel.editing.show(font, FontImportSettings.read(font))
+        panel.editing.show(font, readFontImportSettings(font))
         panel.editing.value = FontImportSettings(basePx = 64, spread = 12, atlasWidth = 2048, charset = FontCharset.ASCII)
         assertTrue(panel.apply(font))
         assertFalse(panel.editing.dirty)
-        assertEquals(FontImportSettings(64, 12, 2048, FontCharset.ASCII), FontImportSettings.read(font))
+        assertEquals(FontImportSettings(64, 12, 2048, FontCharset.ASCII), readFontImportSettings(font))
         assertEquals("command.SaveFontImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
         val guid = AssetMeta.read(font)!!.guid
 
         history.undo()
-        assertEquals(FontImportSettings(), FontImportSettings.read(font))
+        assertEquals(FontImportSettings(), readFontImportSettings(font))
         assertEquals(guid, AssetMeta.read(font)!!.guid)
         history.redo()
-        assertEquals(64, FontImportSettings.read(font).basePx)
+        assertEquals(64, readFontImportSettings(font).basePx)
     }
 
     @Test
@@ -77,7 +79,7 @@ class FontImportPanelTest {
     @Test
     fun `out of range and unreadable values fall back, and the panel handles font files only`() {
         assertEquals(FontImportSettings(128, 2, 4096), FontImportSettings(basePx = 999, spread = 0, atlasWidth = 9000).sanitized())
-        assertEquals(FontImportSettings(), FontImportSettings.from(mapOf("font.basePx" to "x", "font.charset" to "nope")))
+        assertEquals(FontImportSettings(), fontImportSettingsFrom(mapOf("font.basePx" to "x", "font.charset" to "nope")))
         val panel = panel(UndoRedoManager(EventSystem(), LoggerService()), null)
         assertTrue(panel.handles(font))
         assertTrue(panel.handles(File(dir, "a.OTF")))

@@ -68,7 +68,7 @@ class GameLocaleTest {
 
     @Test
     fun LanguageInPlay_SwitchesRuntimeText_AndLeavesTheEditorAlone() {
-        gameLocale.attach(GameSettingsStore(GameSettings.fileIn(dir), logger))
+        gameLocale.attach(GameSettingsStore(gameSettingsFileIn(dir), logger))
         val editorTitle = editorStrings.getString("menu.file")
         assertEquals("Paused", gameStrings.getString("pause.title"))
         play()
@@ -89,7 +89,7 @@ class GameLocaleTest {
 
     @Test
     fun LanguageChoice_IsSaved_AndTheNextPlayStartsWithIt() {
-        val file = GameSettings.fileIn(dir)
+        val file = gameSettingsFileIn(dir)
         gameLocale.attach(GameSettingsStore(file, logger))
         gameLocale.toggle()
         assertTrue(file.isFile)
@@ -106,7 +106,7 @@ class GameLocaleTest {
         // GameMain: the tables come from game.bin (AST-07), the settings file sits next to it.
         val packed = PackedStrings.inputs(File(Assets.Strings.GAME_STRINGS)).associate { it.relativePath to it.bytes }
         val strings = StringManager(logger).apply { addStrings(PackedStrings.source(packed)) }
-        val locale = GameLocale(strings).apply { attach(GameSettingsStore(GameSettings.fileIn(dir), logger)) }
+        val locale = GameLocale(strings).apply { attach(GameSettingsStore(gameSettingsFileIn(dir), logger)) }
         assertEquals("Paused", strings.getString("pause.title"))
         locale.toggle()
         assertEquals("Pause", strings.getString("pause.title"))
@@ -116,16 +116,16 @@ class GameLocaleTest {
 
     @Test
     fun MissingOrBrokenSettings_FallBackToEnglish() {
-        assertEquals(GameSettings.DEFAULT_LOCALE, GameSettingsStore(File(dir, "none.json"), logger).settings.locale)
-        val broken = GameSettings.fileIn(dir).apply { writeText("{not json") }
-        assertEquals(GameSettings.DEFAULT_LOCALE, GameSettingsStore(broken, logger).settings.locale)
+        assertEquals(DEFAULT_GAME_LOCALE, GameSettingsStore(File(dir, "none.json"), logger).settings.locale)
+        val broken = gameSettingsFileIn(dir).apply { writeText("{not json") }
+        assertEquals(DEFAULT_GAME_LOCALE, GameSettingsStore(broken, logger).settings.locale)
     }
 
     @Test
     fun attachAndDetach_NotifyStoreListeners() {
         val seen = mutableListOf<GameSettingsStore?>()
         gameLocale.onStoreChanged { seen += it }
-        val store = GameSettingsStore(GameSettings.fileIn(dir), logger)
+        val store = GameSettingsStore(gameSettingsFileIn(dir), logger)
 
         gameLocale.attach(store)
         gameLocale.detach()
