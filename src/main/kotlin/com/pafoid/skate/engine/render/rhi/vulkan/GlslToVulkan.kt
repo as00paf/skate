@@ -1,8 +1,10 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
+import com.pafoid.skate.engine.render.rhi.ShaderParams
+
 /**
- * Rewrites the engine's GLSL 330 programs (REN-05 preprocessed) into Vulkan GLSL 450 (REN-13 spike), so the same
- * shader files and the same named [com.pafoid.skate.engine.render.rhi.ShaderParams] work on both backends:
+ * Rewrites the engine's GLSL 330 programs (preprocessed) into Vulkan GLSL 450, so the same
+ * shader files and the same named [ShaderParams] work on both backends:
  *
  * - Loose (non-opaque) uniforms of both stages move into one std140 block, `Params`, at set 0 binding [PARAMS_BINDING],
  *   declared identically in both stages (vertex members first). Both stages' `#define`s are hoisted above it (first
@@ -11,7 +13,7 @@ package com.pafoid.skate.engine.render.rhi.vulkan
  * - Vertex outputs get sequential locations and fragment inputs the location of the vertex output of the same name;
  *   the fragment colour output gets location 0. Exclusive `#if`/`#else` branches (a PICKING variant's own output) each
  *   number their fragment outputs from the same start, and a varying declared again in another branch keeps its
- *   first location (VK-08: water's `out vec4 color` must not land on location 1).
+ *   first location (water's `out vec4 color` must not land on location 1).
  * - The vertex stage remaps GL clip depth ([-w, w]) to Vulkan's [0, w] ([ClipSpace.vulkanZ]); the backend flips Y with a
  *   negative viewport height, so projection matrices stay GL-style.
  *

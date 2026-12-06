@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
+import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryStack.stackPush
 import org.lwjgl.util.vma.Vma.*
 import org.lwjgl.util.vma.VmaAllocationCreateInfo
@@ -11,8 +12,10 @@ import org.lwjgl.vulkan.VK11.VK_API_VERSION_1_1
 import org.lwjgl.vulkan.VkBufferCreateInfo
 import org.lwjgl.vulkan.VkImageCreateInfo
 
+private const val MIN_SIZE = 16L
+
 /**
- * GPU memory for the Vulkan backend (VK-02): AMD's Vulkan Memory Allocator (VMA, MIT license) through LWJGL's
+ * GPU memory for the Vulkan backend: AMD's Vulkan Memory Allocator (VMA, MIT license) through LWJGL's
  * `lwjgl-vma` binding (BSD-3-Clause). VMA sub-allocates large device blocks, so a scene's hundreds of buffers and
  * images stay far below `maxMemoryAllocationCount`.
  *
@@ -56,7 +59,7 @@ internal class VkAllocator(private val core: VkCore) : AutoCloseable {
         VkAllocImage(this, pImage[0], pAllocation[0])
     }
 
-    private fun allocationInfo(s: org.lwjgl.system.MemoryStack, kind: MemoryKind) = VmaAllocationCreateInfo.calloc(s).apply {
+    private fun allocationInfo(s: MemoryStack, kind: MemoryKind) = VmaAllocationCreateInfo.calloc(s).apply {
         when (kind) {
             MemoryKind.DEVICE -> usage(VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE)
             MemoryKind.HOST -> usage(VMA_MEMORY_USAGE_AUTO)
@@ -75,10 +78,6 @@ internal class VkAllocator(private val core: VkCore) : AutoCloseable {
     }
 
     override fun close() = vmaDestroyAllocator(handle)
-
-    private companion object {
-        const val MIN_SIZE = 16L
-    }
 }
 
 enum class MemoryKind { DEVICE, HOST }
@@ -110,5 +109,5 @@ internal class VkAllocImage(private val allocator: VkAllocator, val image: Long,
     }
 }
 
-/** Releases GPU objects once every submission that may use them has completed ([VkCore.destroyLater], VK-01). */
+/** Releases GPU objects once every submission that may use them has completed ([VkCore.destroyLater]). */
 internal fun VkCore.destroyLaterOrNow(block: () -> Unit) = destroyLater(block)
