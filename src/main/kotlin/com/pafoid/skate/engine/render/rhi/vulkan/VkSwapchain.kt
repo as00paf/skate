@@ -29,7 +29,10 @@ import org.lwjgl.vulkan.VkSurfaceCapabilitiesKHR
 import org.lwjgl.vulkan.VkSurfaceFormatKHR
 import org.lwjgl.vulkan.VkSwapchainCreateInfoKHR
 
-/** Swapchain choices from what the surface reports (VK-01). Pure: unit-tested without a device. */
+/** Layout a presented image rests in. */
+internal const val PRESENT_LAYOUT = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+
+/** Swapchain choices from what the surface reports. Pure: unit-tested without a device. */
 internal object SwapchainPolicy {
     /** `currentExtent` value meaning "the window decides" (0xFFFFFFFF). */
     const val EXTENT_FROM_WINDOW = -1
@@ -74,7 +77,7 @@ internal object SwapchainPolicy {
 }
 
 /**
- * The window's swapchain (VK-01): images, views, per-image "render finished" semaphores (waited by present), and
+ * The window's swapchain: images, views, per-image "render finished" semaphores (waited by present), and
  * framebuffers per render pass and image. [acquire] recreates it when the window size changed or presentation
  * reported it out of date; a minimized window has no swapchain image and frames skip the back buffer.
  */
@@ -289,10 +292,5 @@ internal class VkSwapchain(
         imageAvailable.forEach { vkDestroySemaphore(core.device, it, null) }
         if (handle != VK_NULL_HANDLE) vkDestroySwapchainKHR(core.device, handle, null)
         handle = VK_NULL_HANDLE
-    }
-
-    companion object {
-        /** Layout a presented image rests in. */
-        const val PRESENT_LAYOUT = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
     }
 }

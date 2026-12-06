@@ -6,16 +6,18 @@ import com.pafoid.skate.engine.input.ViewportPointerMapping
 import org.lwjgl.glfw.GLFW.GLFW_PRESS
 import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 
+private const val PRESS_UNKNOWN: Byte = 0
+private const val PRESS_IN_VIEW: Byte = 1
+private const val PRESS_OUTSIDE: Byte = 2
+
 class MouseListener {
-    /** True while an overlay UI owns the mouse (the editor installs ImGui's `wantCaptureMouse`); see KeyListener (GUI-14). */
+    /** True while an overlay UI owns the mouse (the editor installs ImGui's `wantCaptureMouse`); see KeyListener. */
     var captureMouse: () -> Boolean = { false }
 
-    private var scrollX: Double = 0.0
-    private var scrollY: Double = 0.0
-    private var xPos: Double = 0.0
-    private var yPos: Double = 0.0
-    private var lastX: Double = 0.0
-    private var lastY: Double = 0.0
+    private var scrollX = 0f
+    private var scrollY = 0f
+    private var xPos = 0f
+    private var yPos = 0f
     /** GLFW cursor motion this frame in window (screen) units, unmapped; also valid with a captured cursor. */
     var dx: Float = 0f
     var dy: Float = 0f
@@ -32,7 +34,7 @@ class MouseListener {
      * coordinates), which matches the game where the view fills the window. The editor swaps in ImGui's mouse,
      * whose desktop coordinates match the viewport image rect even with multi-viewports.
      */
-    var pointerSource: PointerSource = PointerSource { out -> out[0] = xPos.toFloat(); out[1] = yPos.toFloat() }
+    var pointerSource: PointerSource = PointerSource { out -> out[0] = xPos; out[1] = yPos }
 
     /** Where the game view is shown, in [pointerSource] units. */
     var viewRect: ViewRect = ViewRect(0f, 0f, 1920f, 1080f)
@@ -48,16 +50,16 @@ class MouseListener {
 
     fun mousePosCallback(window: Long, xpos: Double, ypos: Double) {
         isDragging = mouseButtonsDown > 0
-        lastX = xPos
-        lastY = yPos
-        xPos = xpos
-        yPos = ypos
+        val lastX = xPos
+        val lastY = yPos
+        xPos = xpos.toFloat()
+        yPos = ypos.toFloat()
         if (skipNextDelta) {
             skipNextDelta = false
             return
         }
-        dx += xpos.toFloat() - lastX.toFloat()
-        dy += ypos.toFloat() - lastY.toFloat()
+        dx += xPos - lastX
+        dy += yPos - lastY
     }
 
     private var skipNextDelta = false
@@ -84,34 +86,30 @@ class MouseListener {
     }
 
     fun mouseScrollCallback(window: Long, offsetX: Double, offsetY: Double) {
-        scrollX += offsetX // accumulate: several wheel ticks can arrive in one (slow) frame
-        scrollY += offsetY
+        scrollX += offsetX.toFloat() // accumulate: several wheel ticks can arrive in one (slow) frame
+        scrollY += offsetY.toFloat()
     }
 
     fun endFrame() {
-        scrollX = 0.0
-        scrollY = 0.0
-        lastX = xPos
-        lastY = yPos
+        scrollX = 0f
+        scrollY = 0f
         dx = 0f
         dy = 0f
         // Resolve presses nobody queried this frame while the pointer is still where the press happened.
         for (b in mouseButtonPressed.indices) if (mouseButtonPressed[b]) pressStartedInView(b)
         System.arraycopy(mouseButtonPressed, 0, mouseButtonPressedLastFrame, 0, mouseButtonPressed.size)
     }
-    
+
     fun mouseButtonBeginPress(button: Int): Boolean {
         if (button !in mouseButtonPressed.indices) return false
         return mouseButtonPressed[button] && !mouseButtonPressedLastFrame[button]
     }
 
     fun clear() {
-        scrollX = 0.0
-        scrollY = 0.0
-        xPos = 0.0
-        yPos = 0.0
-        lastX = 0.0
-        lastY = 0.0
+        scrollX = 0f
+        scrollY = 0f
+        xPos = 0f
+        yPos = 0f
         mouseButtonsDown = 0
         isDragging = false
         dx = 0f
@@ -172,18 +170,12 @@ class MouseListener {
 
     private fun readPointer(): FloatArray = pointer.also { pointerSource.read(it) }
 
-    fun getScrollX(): Float = scrollX.toFloat()// TODO: stop with the conversions
-    fun getScrollY(): Float = scrollY.toFloat()
+    fun getScrollX(): Float = scrollX
+    fun getScrollY(): Float = scrollY
 
     fun isDragging() = isDragging
     fun isMouseButtonDown(button: Int, ignoreImGui: Boolean = false): Boolean {
         val down = button in mouseButtonPressed.indices && mouseButtonPressed[button]
         return if (ignoreImGui) down else down && !captureMouse()
-    }
-
-    private companion object {
-        const val PRESS_UNKNOWN: Byte = 0
-        const val PRESS_IN_VIEW: Byte = 1
-        const val PRESS_OUTSIDE: Byte = 2
     }
 }

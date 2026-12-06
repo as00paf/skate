@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
+import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -117,7 +118,7 @@ open class RigidBody3D(
     }
 
     private fun rotateAroundYOnly() {
-        rawBody?.setAngularFactor(Vector3f(0f, 1f, 0f))
+        rawBody?.setAngularFactor(Vector3f(WORLD_UP))
     }
 
     override fun applyCentralForce(force: Vector3f) {

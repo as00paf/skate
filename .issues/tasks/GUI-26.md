@@ -1,8 +1,8 @@
 id: GUI-26
 title: CQ: companion objects and fully qualified names in engine/ui
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-05

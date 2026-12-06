@@ -56,7 +56,7 @@ class FollowCameraSystem(
         cameras.forEach { go ->
             val camera = go.getComponent<FollowCameraComponent>() ?: return@forEach
             val transform = go.getComponent<Transform>() ?: return@forEach
-            val settings = ComponentSettings.of(camera, RUNTIME_FIELDS)
+            val settings = ComponentSettings.of(camera, FOLLOW_CAMERA_RUNTIME_FIELDS)
             val edited = camera.state.settings.let { it != null && it != settings }
             camera.state.settings = settings
             if (!running) camera.state.initialized = false // the next Play snaps
@@ -78,26 +78,24 @@ class FollowCameraSystem(
         }
         impacts.clear()
     }
+}
 
-    companion object {
-        /** Runtime state, not settings. */
-        private val RUNTIME_FIELDS = setOf("state")
+/** Runtime state, not settings. */
+private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")
 
-        /** The follow inputs of [target]: top-level position, facing, horizontal speed, look input and preset. */
-        fun followTarget(target: GameObject): FollowTarget {
-            val transform = target.getComponent<Transform>()
-            val body = target.getComponent<RigidBody3D>()?.takeIf { it.rawBody != null }
-            val rotation = body?.getRotation() ?: transform?.rotation?.let { r ->
-                Quaternionf().rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
-            } ?: Quaternionf()
-            val velocity = body?.linearVelocity ?: Vector3f()
-            return FollowTarget(
-                position = Vector3f(transform?.translation ?: Vector3f()),
-                yaw = MotionMath.yawOfRotation(rotation),
-                speed = Vector2f(velocity.x, velocity.z).length(),
-                look = Vector2f(target.getComponent<InputStateComponent>()?.cameraLook ?: Vector2f()),
-                preset = target.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.cameraPreset,
-            )
-        }
-    }
+/** The follow inputs of [target]: top-level position, facing, horizontal speed, look input and preset. */
+fun followTarget(target: GameObject): FollowTarget {
+    val transform = target.getComponent<Transform>()
+    val body = target.getComponent<RigidBody3D>()?.takeIf { it.rawBody != null }
+    val rotation = body?.getRotation() ?: transform?.rotation?.let { r ->
+        Quaternionf().rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
+    } ?: Quaternionf()
+    val velocity = body?.linearVelocity ?: Vector3f()
+    return FollowTarget(
+        position = Vector3f(transform?.translation ?: Vector3f()),
+        yaw = MotionMath.yawOfRotation(rotation),
+        speed = Vector2f(velocity.x, velocity.z).length(),
+        look = Vector2f(target.getComponent<InputStateComponent>()?.cameraLook ?: Vector2f()),
+        preset = target.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.cameraPreset,
+    )
 }

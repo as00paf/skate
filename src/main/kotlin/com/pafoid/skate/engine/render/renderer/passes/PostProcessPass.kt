@@ -235,8 +235,6 @@ open class PostProcessPass(
         }
         return fullscreenQuad
     }
-
-    private companion object {
-        val STAGES = PostEffect.DEFAULT_PIPELINE
-    }
 }
+
+private val STAGES = PostEffect.DEFAULT_PIPELINE

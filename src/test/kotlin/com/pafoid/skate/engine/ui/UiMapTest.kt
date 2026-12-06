@@ -54,7 +54,7 @@ class UiMapTest {
 
     @Test
     fun Transform_AreasAreSizedAndClipped_ToTheShownPart() {
-        val t = MapTransform(MapBounds.around(0f, 0f, 20f), 200f, 200f)
+        val t = MapTransform(mapBoundsAround(0f, 0f, 20f), 200f, 200f)
         assertEquals(UiRectF(80f, 90f, 40f, 20f), t.toMapRect(0f, 0f, 4f, 2f))
         // A 10 m pad centred on the right edge: only its left half shows.
         assertEquals(UiRectF(150f, 50f, 50f, 100f), t.clip(t.toMapRect(10f, 0f, 10f, 10f)))

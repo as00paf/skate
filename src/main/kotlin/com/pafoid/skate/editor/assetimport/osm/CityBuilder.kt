@@ -21,10 +21,6 @@ data class CityOptions(
     val groundColliders: Boolean = true,
     val chunkSize: Double = DEFAULT_CHUNK_SIZE,
 ) {
-    companion object {
-        /** 256 m: a multiple of the REN-28 terrain chunk (64 quads × 1 m) so both grids line up (§4.4). */
-        const val DEFAULT_CHUNK_SIZE = 256.0
-    }
 }
 
 /**
@@ -257,3 +253,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         }
     }
 }
+
+/** 256 m: a multiple of the REN-28 terrain chunk (64 quads × 1 m) so both grids line up (§4.4). */
+private const val DEFAULT_CHUNK_SIZE = 256.0

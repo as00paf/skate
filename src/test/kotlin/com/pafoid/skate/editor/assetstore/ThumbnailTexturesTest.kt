@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 
 class ThumbnailTexturesTest {
     @TempDir
@@ -32,7 +33,7 @@ class ThumbnailTexturesTest {
     fun Thumbnails_FileNamedFromContentType() {
         val http = FakeStoreHttp().route("https://x/t", "jpeg").apply { contentType = "image/jpeg; charset=binary" }
         val service = AssetStoreService(
-            AssetStoreRegistry(listOf(com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider(http))),
+            AssetStoreRegistry(listOf(PolyHavenProvider(http))),
             http, InlineJobs, {}, { null }, tmp,
         )
         service.thumbnail("https://x/t")

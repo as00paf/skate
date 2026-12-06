@@ -1,0 +1,58 @@
+package com.pafoid.skate.editor.ui.windows.settings
+
+import com.pafoid.skate.engine.core.StringManager
+import imgui.ImGui
+import imgui.ImVec2
+import imgui.flag.ImGuiCol
+import imgui.flag.ImGuiSelectableFlags
+import imgui.internal.ImGui.beginChild
+import imgui.internal.ImGui.endChild
+import imgui.internal.ImGui.inputText
+import imgui.internal.ImGui.sameLine
+import imgui.type.ImString
+
+/** A page of a settings window: its list label, the words the search box matches, and what it draws. */
+class SettingsCategory(val id: String, val labelKey: String, val searchTerms: List<String>, val render: () -> Unit)
+
+/**
+ * The layout shared by Project Settings and Editor Settings: a search box over the category list on the left, the
+ * selected category on the right, both ending [footerHeight] above the bottom.
+ */
+class SettingsCategoryPanes(private val strings: StringManager, private val categories: () -> List<SettingsCategory>) {
+    private val searchBuffer = ImString("", 128)
+    private var selectedId = "general"
+
+    fun render(footerHeight: Float) {
+        val avail = ImVec2()
+        ImGui.getContentRegionAvail(avail)
+        val leftW = avail.x * 0.3f
+        val rightW = (avail.x - leftW) - ImGui.getStyle().itemSpacingX
+        val contentH = avail.y - footerHeight
+        val all = categories()
+
+        beginChild("leftPane", leftW, contentH)
+        ImGui.pushItemWidth(-1f)
+        inputText(strings.getString("settings.search.placeholder"), searchBuffer)
+        ImGui.popItemWidth()
+        ImGui.spacing()
+        val query = searchBuffer.get().lowercase()
+        for (cat in all.filter { matchesSearch(query, it.searchTerms) }) {
+            val isSelected = cat.id == selectedId
+            if (isSelected) ImGui.pushStyleColor(ImGuiCol.Header, 0.25f, 0.45f, 0.75f, 1f)
+            if (ImGui.selectable(strings.getString(cat.labelKey), isSelected, ImGuiSelectableFlags.SpanAllColumns)) {
+                selectedId = cat.id
+            }
+            if (isSelected) ImGui.popStyleColor()
+        }
+        endChild()
+        sameLine()
+
+        beginChild("rightPane", rightW, contentH)
+        all.find { it.id == selectedId }?.render()
+        endChild()
+    }
+}
+
+/** True when [query] is blank or one of [terms] contains it, case ignored. */
+fun matchesSearch(query: String, terms: List<String>): Boolean =
+    query.isBlank() || terms.any { it.contains(query, ignoreCase = true) }

@@ -22,10 +22,6 @@ class ShadowLayerCache(capacity: Int) {
         signatures[layer] = signature
         return true
     }
-
-    private companion object {
-        const val NONE = Long.MIN_VALUE
-    }
 }
 
 /** 64-bit FNV-1a style mixing for shadow layer signatures; allocation-free. */
@@ -47,3 +43,5 @@ object ShadowSignature {
         return r
     }
 }
+
+private const val NONE = Long.MIN_VALUE

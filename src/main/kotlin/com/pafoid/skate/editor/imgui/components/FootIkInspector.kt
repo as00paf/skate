@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.components.FOOT_IK_RUNTIME_FIELDS
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.gameplay.ik.FootIkLeg
 import com.pafoid.skate.engine.core.StringManager
@@ -15,7 +16,7 @@ private const val FOOT_IK = "component.FootIkComponent"
  */
 fun FootIkComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
-    reflectedImgui(engine, skip = FootIkComponent.RUNTIME_FIELDS)
+    reflectedImgui(engine, skip = FOOT_IK_RUNTIME_FIELDS)
 
     sectionHeader(strings.getString("$FOOT_IK.runtime"))
     Tooltips.showIfPresent(strings, "$FOOT_IK.runtime${Tooltips.SUFFIX}")

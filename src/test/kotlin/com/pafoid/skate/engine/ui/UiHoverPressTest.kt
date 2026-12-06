@@ -34,7 +34,7 @@ class UiHoverPressTest {
     private fun release(x: Float, y: Float) = UiInputFrame(x, y, pointerReleased = true)
 
     private fun visual(go: GameObject, b: UIButtonComponent) =
-        UiButtonVisual.of(true, b.hovered, b.pressed, go.getComponent<UIElementComponent>()!!.focused)
+        uiButtonVisualOf(true, b.hovered, b.pressed, go.getComponent<UIElementComponent>()!!.focused)
 
     @Test
     fun Hover_EntersAndLeaves_WithoutStickyHighlight() {
@@ -122,12 +122,12 @@ class UiHoverPressTest {
 
     @Test
     fun ButtonVisual_PriorityTable() {
-        assertEquals(UiButtonVisual.DISABLED, UiButtonVisual.of(false, true, true, true))
-        assertEquals(UiButtonVisual.PRESSED, UiButtonVisual.of(true, true, true, false))
-        assertEquals(UiButtonVisual.NORMAL, UiButtonVisual.of(true, false, true, false))
-        assertEquals(UiButtonVisual.HOVER, UiButtonVisual.of(true, false, true, true))
-        assertEquals(UiButtonVisual.HOVER, UiButtonVisual.of(true, true, false, false))
-        assertEquals(UiButtonVisual.NORMAL, UiButtonVisual.of(true, false, false, false))
+        assertEquals(UiButtonVisual.DISABLED, uiButtonVisualOf(false, true, true, true))
+        assertEquals(UiButtonVisual.PRESSED, uiButtonVisualOf(true, true, true, false))
+        assertEquals(UiButtonVisual.NORMAL, uiButtonVisualOf(true, false, true, false))
+        assertEquals(UiButtonVisual.HOVER, uiButtonVisualOf(true, false, true, true))
+        assertEquals(UiButtonVisual.HOVER, uiButtonVisualOf(true, true, false, false))
+        assertEquals(UiButtonVisual.NORMAL, uiButtonVisualOf(true, false, false, false))
     }
 
     @Test

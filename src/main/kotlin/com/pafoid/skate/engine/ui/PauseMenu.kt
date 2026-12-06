@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
@@ -13,7 +14,10 @@ import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import org.joml.Vector4f
 
-/** What Restart and Quit do on the current host (GUI-09); everything else in the pause menu is shared. */
+/** Above any gameplay, character or script context. */
+private const val MODAL_PRIORITY = 1_000_000
+
+/** What Restart and Quit do on the current host; everything else in the pause menu is shared. */
 class PauseMenuActions(
     /** Game: reload the scene as it was at launch. Editor: restart Play from the pre-play snapshot. */
     var restart: () -> Unit = {},
@@ -75,7 +79,7 @@ object PauseMenu {
 
     /**
      * What [menu] shows, in panel order: each entry's name, widget kind, text key and height. Editor Play and the
-     * exported game must produce the same list (GUI-12).
+     * exported game must produce the same list.
      */
     fun definition(menu: GameObject): List<PauseMenuEntry> {
         val panel = find(menu, PANEL) ?: return emptyList()
@@ -94,11 +98,11 @@ object PauseMenu {
     }
 
     /**
-     * Everything [menu] draws, one line per object in tree order (GUI-20): its path, canvas, element (anchors,
+     * Everything [menu] draws, one line per object in tree order: its path, canvas, element (anchors,
      * offsets, size, layout, laid-out rect), image, text, button and slider fields, with each text and label resolved
      * through [strings] when given. Two hosts show the same menu exactly when their snapshots are equal.
      */
-    fun snapshot(menu: GameObject, strings: com.pafoid.skate.engine.core.StringManager? = null): List<String> = buildList {
+    fun snapshot(menu: GameObject, strings: StringManager? = null): List<String> = buildList {
         fun text(key: String) = if (strings == null || key.isEmpty()) "" else " \"${strings.getString(key)}\""
         fun walk(go: GameObject, path: String) {
             val parts = mutableListOf(path)
@@ -153,7 +157,7 @@ object PauseMenu {
 }
 
 /**
- * Runs the [PauseMenu] in any playing scene, identically in the exported game and in editor Play (GUI-09).
+ * Runs the [PauseMenu] in any playing scene, identically in the exported game and in editor Play.
  *
  * The menu object is added to the scene only while it plays (so it never ends up in the editor's pre-play snapshot)
  * and removed when Play stops. Cancel (Esc / gamepad B) that no game canvas handles opens it ([open] is wired to
@@ -161,8 +165,8 @@ object PauseMenu {
  * simulation, animation and audio; closing unfreezes. Restart and Quit go through [defer] so the host can run them
  * after the frame, outside the system update (they may switch scenes or stop Play).
  *
- * While open, the menu also holds `ui` on the input context stack from [inputContexts] with [ContextBlocking.ALL]
- * (INP-10), so gameplay, character and script contexts read nothing, and keys held when it closes are not new presses.
+ * While open, the menu also holds `ui` on the input context stack from [inputContexts] with [ContextBlocking.ALL],
+ * so gameplay, character and script contexts read nothing, and keys held when it closes are not new presses.
  */
 class PauseMenuSystem(
     private val setFrozen: (Boolean) -> Unit,
@@ -171,7 +175,7 @@ class PauseMenuSystem(
     private val volume: () -> Float = { 1f },
     private val setVolume: (Float) -> Unit = {},
     private val defer: (() -> Unit) -> Unit = { it() },
-    /** Game options shown after Language (GPL-21); none by default. */
+    /** Game options shown after Language; none by default. */
     private val options: GameOptions = GameOptions(),
     /** Where option choices are saved (null: kept for this session only). */
     private val settings: () -> GameSettingsStore? = { null },
@@ -223,7 +227,7 @@ class PauseMenuSystem(
     /**
      * The settings store changed (a project opened or closed, or the exported game attached `game.settings.json`):
      * applies the values saved there and relabels the rows. Without this, options applied at scene load before the
-     * store was attached kept their defaults while the menu showed the saved values (GPL-25).
+     * store was attached kept their defaults while the menu showed the saved values.
      */
     fun settingsChanged() {
         applyOptions()
@@ -313,10 +317,5 @@ class PauseMenuSystem(
         releaseInput()
         menu.parent?.removeChild(menu)
         super.destroy()
-    }
-
-    companion object {
-        /** Above any gameplay, character or script context. */
-        const val MODAL_PRIORITY = 1_000_000
     }
 }

@@ -94,11 +94,6 @@ data class BlenderReport(
         libraries.forEach { add("Linked library $it: linked data is exported as it is in that file") }
         skippedActions.forEach { add("Action '${it.action}' skipped: ${it.reason}") }
     }
-
-    companion object {
-        private val json = Json { ignoreUnknownKeys = true }
-        fun decode(text: String): BlenderReport = json.decodeFromString(serializer(), text)
-    }
 }
 
 /** Blender's output for one `.blend`, still in the staging folder (IO side of an import). */
@@ -162,7 +157,7 @@ class BlenderImporter(
         if (!result.isSuccess) return BlenderConversion.Failed(blend, "Blender exited with code ${result.exitCode}", result.tail())
 
         val reportFile = File(staging, REPORT_FILE)
-        val report = runCatching { BlenderReport.decode(reportFile.readText()) }.getOrElse {
+        val report = runCatching { decodeBlenderReport(reportFile.readText()) }.getOrElse {
             return BlenderConversion.Failed(blend, "Blender wrote no import report", result.tail())
         }
         val main = BlenderOutputs.mainFileName(blend)
@@ -267,3 +262,6 @@ object BlenderOutputs {
         name.isNotBlank() && '/' !in name && '\\' !in name && name != "." && name != ".." &&
             (name.endsWith(".glb", ignoreCase = true) || name == BlenderImporter.REPORT_FILE)
 }
+
+private val reportJson = Json { ignoreUnknownKeys = true }
+private fun decodeBlenderReport(text: String): BlenderReport = reportJson.decodeFromString(BlenderReport.serializer(), text)

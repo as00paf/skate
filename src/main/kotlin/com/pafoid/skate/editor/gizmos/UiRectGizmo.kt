@@ -155,8 +155,6 @@ class UiRectGizmo(
         val d = 6f
         ImGui.getWindowDrawList().addQuadFilled(x, y - d, x + d, y, x, y + d, x - d, y, color)
     }
-
-    companion object {
-        const val HANDLE_PX = 6f
-    }
 }
+
+private const val HANDLE_PX = 6f

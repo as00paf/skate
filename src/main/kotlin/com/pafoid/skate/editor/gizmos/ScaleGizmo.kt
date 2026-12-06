@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import org.joml.Vector3f
+import com.pafoid.skate.engine.utils.Ray
 
 class ScaleGizmo(
     engine: Engine,
@@ -72,7 +73,7 @@ class ScaleGizmo(
         drawCube(pivot, boxSize * size, if (active == 3 || hot == 3) highlight else Vector3f(1f, 1f, 1f))
     }
 
-    private fun drag(ray: com.pafoid.skate.engine.utils.Ray) {
+    private fun drag(ray: Ray) {
         val factors = Vector3f(1f, 1f, 1f)
         if (active < 3) {
             val t = GizmoMath.closestAxisParam(ray.origin, ray.direction, dragPivot, dragAxisDir) ?: return
@@ -125,8 +126,6 @@ class ScaleGizmo(
         debugRenderer.addTriangle3D(v1, v5, v8, color); debugRenderer.addTriangle3D(v1, v8, v4, color)
         debugRenderer.addTriangle3D(v2, v3, v7, color); debugRenderer.addTriangle3D(v2, v7, v6, color)
     }
-
-    companion object {
-        const val MIN_SCALE = 0.01f
-    }
 }
+
+private const val MIN_SCALE = 0.01f

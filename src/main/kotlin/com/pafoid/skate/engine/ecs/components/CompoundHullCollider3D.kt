@@ -11,7 +11,7 @@ import org.joml.Vector3f
  */
 @Serializable
 data class CompoundHullCollider3D(
-    val hulls: List<List<@Contextual Vector3f>> = listOf(DEFAULT_HULL),
+    val hulls: List<List<@Contextual Vector3f>> = listOf(DEFAULT_COMPOUND_HULL),
     @Contextual override val offset: Vector3f = Vector3f()
 ) : Component(), Collider3D {
 
@@ -24,7 +24,7 @@ data class CompoundHullCollider3D(
 
 const val MIN_HULL_POINTS = 4
 
-private val DEFAULT_HULL: List<Vector3f> get() = listOf(
+private val DEFAULT_COMPOUND_HULL: List<Vector3f> get() = listOf(
     Vector3f(-0.1f, -0.1f, -0.1f), Vector3f(0.1f, -0.1f, -0.1f),
     Vector3f(0.1f, 0.1f, -0.1f), Vector3f(-0.1f, 0.1f, -0.1f),
     Vector3f(-0.1f, -0.1f, 0.1f), Vector3f(0.1f, -0.1f, 0.1f),

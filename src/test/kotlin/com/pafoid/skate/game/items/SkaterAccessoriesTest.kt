@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
@@ -50,7 +51,7 @@ class SkaterAccessoriesTest {
             transforms.update(0f)
         }
 
-        fun worn(slot: String) = skater.children.firstOrNull { it.name == AppearanceSystem.PREFIX + slot }
+        fun worn(slot: String) = skater.children.firstOrNull { it.name == APPEARANCE_PREFIX + slot }
         fun headY(): Float {
             val pose = skater.getComponent<SkeletonComponent>()!!.pose
             val head = pose.skeleton.getBoneByName("Head")!!.index

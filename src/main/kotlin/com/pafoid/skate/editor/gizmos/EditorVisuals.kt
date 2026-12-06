@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.UNIT_Z
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -8,6 +11,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import org.joml.Vector3fc
 
 /** Pure geometry for camera/light visuals in the scene view and for picking them. No rendering or ECS access. */
 object EditorVisuals {
@@ -105,7 +109,7 @@ object EditorVisuals {
 
     /** Three axis-aligned circles around [center]. */
     fun rangeSphere(center: Vector3f, radius: Float, segments: Int = 32): List<Segment> =
-        listOf(Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f)).flatMap { axis ->
+        listOf(UNIT_X, WORLD_UP, UNIT_Z).flatMap { axis ->
             val (u, v) = basis(axis)
             circle(center, u, v, radius, segments)
         }
@@ -185,9 +189,9 @@ object EditorVisuals {
         return (0 until segments).map { Segment(point(it), point((it + 1) % segments)) }
     }
 
-    private fun basis(normal: Vector3f): Pair<Vector3f, Vector3f> {
+    private fun basis(normal: Vector3fc): Pair<Vector3f, Vector3f> {
         val n = Vector3f(normal).normalize()
-        val helper = if (kotlin.math.abs(n.y) > 0.9f) Vector3f(1f, 0f, 0f) else Vector3f(0f, 1f, 0f)
+        val helper = if (kotlin.math.abs(n.y) > 0.9f) UNIT_X else WORLD_UP
         val u = Vector3f(n).cross(helper).normalize()
         val v = Vector3f(n).cross(u).normalize()
         return u to v

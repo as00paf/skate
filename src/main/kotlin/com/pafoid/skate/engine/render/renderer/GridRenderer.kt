@@ -97,27 +97,25 @@ class GridRenderer(
         pipelines.close()
         shader.destroy()
     }
-
-    private companion object {
-        /** Two triangles covering the screen in NDC. */
-        val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, -1f, 1f, 1f, -1f, 1f)
-
-        const val INV_VIEW_PROJ = "uInvViewProj"
-        const val CAMERA_POS = "uCameraPos"
-        const val PIXEL_ANGLE = "uPixelAngle"
-        const val GRID_Y = "uGridY"
-        const val MINOR_STEP = "uMinorStep"
-        const val LOD_RATIO = "uLodRatio"
-        const val MIN_PIXELS = "uMinPixels"
-        const val MINOR_COLOR = "uMinorColor"
-        const val MAJOR_COLOR = "uMajorColor"
-        const val MINOR_OPACITY = "uMinorOpacity"
-        const val MAJOR_OPACITY = "uMajorOpacity"
-        const val MINOR_WIDTH = "uMinorWidth"
-        const val MAJOR_WIDTH = "uMajorWidth"
-        const val AXIS_WIDTH = "uAxisWidth"
-        const val SHOW_AXES = "uShowAxes"
-        const val FADE_START = "uFadeStart"
-        const val FADE_END = "uFadeEnd"
-    }
 }
+
+/** Two triangles covering the screen in NDC. */
+private val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, -1f, 1f, 1f, -1f, 1f)
+
+private const val INV_VIEW_PROJ = "uInvViewProj"
+private const val CAMERA_POS = "uCameraPos"
+private const val PIXEL_ANGLE = "uPixelAngle"
+private const val GRID_Y = "uGridY"
+private const val MINOR_STEP = "uMinorStep"
+private const val LOD_RATIO = "uLodRatio"
+private const val MIN_PIXELS = "uMinPixels"
+private const val MINOR_COLOR = "uMinorColor"
+private const val MAJOR_COLOR = "uMajorColor"
+private const val MINOR_OPACITY = "uMinorOpacity"
+private const val MAJOR_OPACITY = "uMajorOpacity"
+private const val MINOR_WIDTH = "uMinorWidth"
+private const val MAJOR_WIDTH = "uMajorWidth"
+private const val AXIS_WIDTH = "uAxisWidth"
+private const val SHOW_AXES = "uShowAxes"
+private const val FADE_START = "uFadeStart"
+private const val FADE_END = "uFadeEnd"

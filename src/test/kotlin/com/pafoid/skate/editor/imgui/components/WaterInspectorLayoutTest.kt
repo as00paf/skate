@@ -26,6 +26,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.editor.imgui.EnumLabels
 
 /**
  * EDT-90 review: the water and Environment inspectors with the real English and French strings, at 100 % and 150 %
@@ -146,7 +147,7 @@ class WaterInspectorLayoutTest {
         val wide = overflow(engine, 380f * 1.5f) {
             WindPreset.entries.forEachIndexed { i, preset ->
                 if (i > 0) ImGui.sameLine()
-                ImGui.button(com.pafoid.skate.editor.imgui.EnumLabels.of(strings, preset) + " " + strings.getString("component.EnvironmentComponent.windPreset"))
+                ImGui.button(EnumLabels.of(strings, preset) + " " + strings.getString("component.EnvironmentComponent.windPreset"))
             }
         }
         assertTrue(wide > 0.5f, "the probe must see a row wider than the window ($wide px)")

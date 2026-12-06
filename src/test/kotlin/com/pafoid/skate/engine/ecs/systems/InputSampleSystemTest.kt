@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.InputContextRequest
@@ -127,7 +128,7 @@ class InputSampleSystemTest {
     fun Look_TuningComesFromTheLocomotionComponent() {
         val tuned = LocomotionConfig(look = LookTuning(stickSensitivity = 3f, mouseSensitivity = 0.5f))
         val s = InputStateComponent()
-        scene.children.add(GameObject("Player").addComponent(s).addComponent(com.pafoid.skate.engine.ecs.components.LocomotionComponent.of(tuned)))
+        scene.children.add(GameObject("Player").addComponent(s).addComponent(locomotionOf(tuned)))
         start()
         raw.axes[2] = 1f
         frame()

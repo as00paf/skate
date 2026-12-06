@@ -125,11 +125,9 @@ class SkinnedPreviewViewport(
         skeletonComponent = null
         renderComponent = null
     }
-
-    companion object {
-        /** The direction light travels: from the front-left, above. */
-        private val SUN_DIRECTION = Vector3f(-0.4f, -0.8f, -0.45f).normalize()
-        private val SUN_COLOR = Vector3f(2.2f, 2.1f, 2.0f)
-        private val AMBIENT = Vector3f(0.35f, 0.36f, 0.4f)
-    }
 }
+
+/** The direction light travels: from the front-left, above. */
+private val SUN_DIRECTION = Vector3f(-0.4f, -0.8f, -0.45f).normalize()
+private val SUN_COLOR = Vector3f(2.2f, 2.1f, 2.0f)
+private val AMBIENT = Vector3f(0.35f, 0.36f, 0.4f)

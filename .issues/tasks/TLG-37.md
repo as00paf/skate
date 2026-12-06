@@ -1,8 +1,8 @@
 id: TLG-37
 title: TLG-33 slice 2b: integrate.sh on build.sh full, sync-agents guard, --rhi/--ci, JFR profiling
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-tooling
 deps: TLG-33
 note: 
 created: 2026-12-05

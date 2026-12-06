@@ -93,6 +93,6 @@ class SteamCmdManagerTest {
             assertNull(run.run)
         }
         assertTrue(runner.commands.isEmpty())
-        assertThrows<IllegalArgumentException> { SteamCmdManager.uploadCommand(File("s.exe"), "a b", File("x.vdf")) }
+        assertThrows<IllegalArgumentException> { steamUploadCommand(File("s.exe"), "a b", File("x.vdf")) }
     }
 }

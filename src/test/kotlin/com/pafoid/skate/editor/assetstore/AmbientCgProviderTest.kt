@@ -18,6 +18,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
+import com.pafoid.skate.engine.events.Event
 
 class AmbientCgProviderTest {
     @TempDir
@@ -125,7 +126,7 @@ class AmbientCgProviderTest {
     fun AmbientCg_EndToEnd_DownloadStageAndImportMaterial() {
         val project = File(tmp, "project").apply { mkdirs() }
         http.route("https://ambientcg.com/get?file=Bricks059_1K-JPG.zip", materialZip(metal = true))
-        val events = mutableListOf<com.pafoid.skate.engine.events.Event>()
+        val events = mutableListOf<Event>()
         val details = provider.details(StoreAssetRef("ambientcg", "Bricks059"))
         // The recorded size is the real zip's; the test zip is smaller, so drop the size check for this variant.
         val variant = details.variants.first()

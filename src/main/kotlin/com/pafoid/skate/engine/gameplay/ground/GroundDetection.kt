@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.ground
 
+import com.pafoid.skate.engine.utils.WORLD_UP
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -36,7 +37,7 @@ data class GroundInfo(
     val found: Boolean = false,
     /** Feet-to-surface distance; negative when the feet are below the surface. */
     val distance: Float = Float.MAX_VALUE,
-    val normal: Vector3f = Vector3f(0f, 1f, 0f),
+    val normal: Vector3f = Vector3f(WORLD_UP),
     val slopeDeg: Float = 0f,
     val grounded: Boolean = false,
     val walkable: Boolean = true,
@@ -96,7 +97,7 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
         val center = castDown(feet.x, feet.y, feet.z) ?: return GroundInfo()
 
         val r = config.sampleRadius
-        var normal = Vector3f(0f, 1f, 0f)
+        var normal = Vector3f(WORLD_UP)
         if (r > 0f) {
             val offsets = listOf(0f to r, -r * 0.866f to -r * 0.5f, r * 0.866f to -r * 0.5f)
             val points = offsets.map { (dx, dz) ->

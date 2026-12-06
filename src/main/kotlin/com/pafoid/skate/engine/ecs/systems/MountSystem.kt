@@ -71,15 +71,13 @@ class MountSystem : System(priority = ExecutionPriority.DEFAULT) {
         mount.linearVelocity = Vector3f()
         mount.angularVelocity = Vector3f()
     }
-
-    companion object {
-        /** Distance from [character] to [rider]'s mount body, or NaN when the scene has none. */
-        fun mountDistance(scene: GameObject, go: GameObject, rider: MountRiderComponent, character: RigidBody3D): Float =
-            findMountObject(scene, rider.mountTargetName, go)?.getComponent<RigidBody3D>()
-                ?.getWorldPosition()?.distance(character.getWorldPosition()) ?: Float.NaN
-    }
 }
 
 /** The top-level object named [name] other than [self]: the mount a rider refers to (none for a blank name). */
 internal fun findMountObject(scene: GameObject, name: String, self: GameObject): GameObject? =
     if (name.isBlank()) null else scene.children.firstOrNull { it !== self && it.name == name }
+
+/** Distance from [character] to [rider]'s mount body, or NaN when the scene has none. */
+fun mountDistance(scene: GameObject, go: GameObject, rider: MountRiderComponent, character: RigidBody3D): Float =
+    findMountObject(scene, rider.mountTargetName, go)?.getComponent<RigidBody3D>()
+        ?.getWorldPosition()?.distance(character.getWorldPosition()) ?: Float.NaN

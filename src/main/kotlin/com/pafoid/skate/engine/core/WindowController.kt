@@ -124,7 +124,6 @@ class WindowController(val glfwWindow: Long) {
         if (enabled) {
             glfwSetWindowMonitor(glfwWindow, monitor, 0, 0, vidMode.width(), vidMode.height(), vidMode.refreshRate())
         } else {
-            // TODO: check if still works
             glfwSetWindowMonitor(glfwWindow, NULL, 100, 100, vidMode.width(), vidMode.height(), vidMode.refreshRate())
         }
     }

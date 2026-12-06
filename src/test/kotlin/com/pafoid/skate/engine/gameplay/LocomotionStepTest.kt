@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.gameplay
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -180,7 +181,7 @@ class LocomotionComponentTest {
     @Test
     fun Preset_AppliesAndExportsEveryTuningValue() {
         val preset = LocomotionConfig(walkSpeed = 1f, runSpeed = 9f, airControl = 0.5f, look = LookTuning(4f, 0.2f), animations = mapOf("IDLE" to "x"))
-        val c = LocomotionComponent.of(preset)
+        val c = locomotionOf(preset)
         val ground = GroundConfig(stepHeight = 0.5f)
         assertEquals(preset.copy(ground = ground), c.toPreset(ground))
         assertEquals(LookTuning(4f, 0.2f), c.look)

@@ -38,7 +38,7 @@ class ReliabilityLayer(
     val overflowed: Boolean get() = pendingReliable.size > maxPendingReliable
 
     fun send(channel: Channel, payload: ByteArray) {
-        require(payload.size <= Transport.MAX_PAYLOAD) { "Payload ${payload.size} exceeds ${Transport.MAX_PAYLOAD}" }
+        require(payload.size <= MAX_MESSAGE_PAYLOAD) { "Payload ${payload.size} exceeds ${MAX_MESSAGE_PAYLOAD}" }
         if (channel == Channel.RELIABLE_ORDERED) {
             pendingReliable[nextMsgId] = Pending(payload)
             nextMsgId = (nextMsgId + 1) and 0xFFFF
@@ -84,7 +84,7 @@ class ReliabilityLayer(
         if (count > 0 || packets.isEmpty()) finish()
         ackDirty = false
         lastSendMs = nowMs
-        sentPackets.keys.removeAll { newer(localSeq, it) && ((localSeq - it) and 0xFFFF) > 64 }
+        sentPackets.keys.removeAll { isNewerSeq(localSeq, it) && ((localSeq - it) and 0xFFFF) > 64 }
         return packets
     }
 
@@ -103,7 +103,7 @@ class ReliabilityLayer(
         processAcks(ack, bits, nowMs)
         try {
             while (r.remaining > 0) {
-                val ch = Channel.fromId(r.readByte()) ?: return
+                val ch = channelFromId(r.readByte()) ?: return
                 when (ch) {
                     Channel.RELIABLE_ORDERED -> {
                         val id = r.readShort()
@@ -112,7 +112,7 @@ class ReliabilityLayer(
                     Channel.UNRELIABLE_SEQUENCED -> {
                         val data = r.readBytes(r.readVarInt())
                         // same seq = another message of this packet (duplicate packets never get here)
-                        if (lastSequencedSeq < 0 || seq == lastSequencedSeq || newer(seq, lastSequencedSeq)) {
+                        if (lastSequencedSeq < 0 || seq == lastSequencedSeq || isNewerSeq(seq, lastSequencedSeq)) {
                             lastSequencedSeq = seq
                             deliver(ch, data)
                         }
@@ -134,7 +134,7 @@ class ReliabilityLayer(
             return true
         }
         if (seq == remoteSeq) return false
-        if (newer(seq, remoteSeq)) {
+        if (isNewerSeq(seq, remoteSeq)) {
             val d = (seq - remoteSeq) and 0xFFFF
             ackBits = if (d >= 32) 0 else ((ackBits shl d) or (1L shl (d - 1))) and 0xFFFFFFFFL
             remoteSeq = seq
@@ -175,15 +175,13 @@ class ReliabilityLayer(
             expectedMsgId = (expectedMsgId + 1) and 0xFFFF
         }
     }
+}
 
-    companion object {
-        private const val HEADER = 8
-        private const val KEEPALIVE_MS = 1000L
+private const val HEADER = 8
+private const val KEEPALIVE_MS = 1000L
 
-        /** True if [a] is more recent than [b] (16-bit serial arithmetic). */
-        fun newer(a: Int, b: Int): Boolean {
-            val d = (a - b) and 0xFFFF
-            return d in 1..0x7FFF
-        }
-    }
+/** True if [a] is more recent than [b] (16-bit serial arithmetic). */
+fun isNewerSeq(a: Int, b: Int): Boolean {
+    val d = (a - b) and 0xFFFF
+    return d in 1..0x7FFF
 }

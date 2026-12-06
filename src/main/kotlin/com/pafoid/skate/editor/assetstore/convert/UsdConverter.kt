@@ -15,6 +15,7 @@ import java.nio.file.LinkOption
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import com.pafoid.skate.editor.tools.external.CancelToken as ProcessCancelToken
+import com.pafoid.skate.editor.tools.external.ProcessResult
 
 /** How a USD → glTF conversion ended (AST-16 §8). */
 sealed interface ConversionResult {
@@ -99,7 +100,7 @@ class BlenderUsdConverter(
     }
 
     /** Runs Blender with the store's [cancel] mirrored into the runner's own token (polled every 100 ms). */
-    private fun runBridged(command: List<String>, workingDir: File, cancel: CancelToken): com.pafoid.skate.editor.tools.external.ProcessResult {
+    private fun runBridged(command: List<String>, workingDir: File, cancel: CancelToken): ProcessResult {
         val processCancel = ProcessCancelToken()
         val done = AtomicBoolean(false)
         val bridge = Thread({

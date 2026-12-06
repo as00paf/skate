@@ -18,7 +18,7 @@ class FlickComponent(
     @GameObjectRef var characterName: String = "",
     /** Character states that play it, as its animation sees them (on foot: IDLE, WALK, RUN, TAKEOFF, AIR). */
     var states: List<String> = listOf("WALK", "RUN"),
-    var profile: FlickProfile = DEFAULT_STEP.copy(),
+    var profile: FlickProfile = DEFAULT_FLICK_STEP.copy(),
 ) : Component() {
 
     @Transient
@@ -50,9 +50,7 @@ class FlickComponent(
         applied = false
         wasActive = false
     }
-
-    companion object {
-        /** A step: a small rise and sway, again and again while walking or running. */
-        val DEFAULT_STEP = FlickProfile(durationSec = 0.45f, peak = 0.5f, lift = 0.04f, rollDeg = 1.5f, repeat = true)
-    }
 }
+
+/** A step: a small rise and sway, again and again while walking or running. */
+val DEFAULT_FLICK_STEP = FlickProfile(durationSec = 0.45f, peak = 0.5f, lift = 0.04f, rollDeg = 1.5f, repeat = true)

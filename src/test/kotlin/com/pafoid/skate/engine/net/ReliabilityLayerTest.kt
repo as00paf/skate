@@ -75,6 +75,6 @@ class ReliabilityLayerTest {
             for (p in a.layer.flush(i.toLong())) b.receive(p, i.toLong())
         }
         assertEquals(70000, b.received.size)
-        assertTrue(ReliabilityLayer.newer(2, 0xFFFE))
+        assertTrue(isNewerSeq(2, 0xFFFE))
     }
 }

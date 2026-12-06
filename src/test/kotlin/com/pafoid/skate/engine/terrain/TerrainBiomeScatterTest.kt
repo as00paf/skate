@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.terrain
 
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -134,7 +134,7 @@ class TerrainBiomeScatterTest {
 
     @Test
     fun ShowcaseIsland_IsSmallProceduralWithAPad() {
-        val t = TerrainComponent.showcaseIsland(padX = -18f, padZ = 10f, padHeight = 3f)
+        val t = showcaseIslandTerrain(padX = -18f, padZ = 10f, padHeight = 3f)
         val rt = t.runtime
         rt.ensureBuilt(t.key(seed), parallel = false)
         assertEquals(96f, rt.layout!!.size)

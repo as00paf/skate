@@ -47,12 +47,6 @@ class PrefabUpdateResult(val droppedOverrides: List<String>)
 
 class PrefabService(private val serializer: Serializer) {
 
-    private companion object {
-        val OBJECT_IGNORED = setOf("uId", "guid", "isDead", "children", "components")
-        val COMPONENT_IGNORED = setOf("uId")
-        const val TYPE_KEY = "type"
-    }
-
     fun createAsset(id: String, source: GameObject): PrefabAsset =
         PrefabAsset(id, referenced(stripMarkers(encode(source))))
 
@@ -224,3 +218,7 @@ class PrefabService(private val serializer: Serializer) {
         return walk(template, "") to unused.toList()
     }
 }
+
+private val OBJECT_IGNORED = setOf("uId", "guid", "isDead", "children", "components")
+private val COMPONENT_IGNORED = setOf("uId")
+private const val TYPE_KEY = "type"

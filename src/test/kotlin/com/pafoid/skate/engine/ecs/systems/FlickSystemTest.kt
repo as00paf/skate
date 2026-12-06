@@ -60,7 +60,7 @@ class FlickSystemTest {
         assertEquals(1.2f, transform.translation.x, 1e-4f, "forward in the object's own frame: +X when it faces +X")
         assertTrue(transform.rotation.distance(Vector3f(0f, 90f, 0f)) > 1f, "the roll turned it")
 
-        FlickRestoreSystem.restore(flick, transform)
+        restoreFlick(flick, transform)
         assertEquals(Vector3f(1f, 2f, 3f), transform.translation)
         assertEquals(Vector3f(0f, 90f, 0f), transform.rotation)
     }
@@ -72,14 +72,14 @@ class FlickSystemTest {
         step(flick, "WALK", frames = 2)
         system.apply(flick, transform)
         transform.translation.set(5f, 5f, 5f) // a camera placed itself again
-        FlickRestoreSystem.restore(flick, transform)
+        restoreFlick(flick, transform)
         assertEquals(Vector3f(5f, 5f, 5f), transform.translation)
 
         // Nothing playing: the transform is left alone.
         val idle = FlickComponent()
         val still = Transform(Vector3f(0f, 1f, 0f))
         system.apply(idle, still)
-        FlickRestoreSystem.restore(idle, still)
+        restoreFlick(idle, still)
         assertEquals(Vector3f(0f, 1f, 0f), still.translation)
     }
 

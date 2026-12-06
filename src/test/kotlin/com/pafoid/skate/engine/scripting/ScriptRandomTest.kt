@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.scripting
 
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.scripting.runtime.ScriptRandomImpl
+import com.pafoid.skate.engine.scripting.runtime.scriptStreamName
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
@@ -9,8 +10,8 @@ import org.junit.jupiter.api.Test
 class ScriptRandomTest {
     @Test
     fun DefaultStream_IsNamedAfterTheFile_SoEditorAndExportMatch() {
-        assertEquals("script.Enemy.kts", ScriptRandomImpl.streamName("C:\\Game\\Assets\\Scripts\\Enemy.kts"))
-        assertEquals("script.Enemy.kts", ScriptRandomImpl.streamName("Assets/Scripts/Enemy.kts"))
+        assertEquals("script.Enemy.kts", scriptStreamName("C:\\Game\\Assets\\Scripts\\Enemy.kts"))
+        assertEquals("script.Enemy.kts", scriptStreamName("Assets/Scripts/Enemy.kts"))
         val editor = ScriptRandomImpl(RandomService(5), "C:\\Game\\Assets\\Scripts\\Enemy.kts")
         val export = ScriptRandomImpl(RandomService(5), "Assets/Scripts/Enemy.kts")
         assertEquals(List(10) { editor.nextInt(100) }, List(10) { export.nextInt(100) })

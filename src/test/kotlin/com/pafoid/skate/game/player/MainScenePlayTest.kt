@@ -163,8 +163,8 @@ class MainScenePlayTest {
 
         // GPL-46: the pop and trick flicks are saved with the skater, at their defaults, for the inspector to tune.
         val tricks = skater.getComponent<SkateStateComponent>()!!.tricks
-        assertEquals(TrickTuning.DEFAULT_POP_FLICK, tricks.popFlick)
-        assertEquals(TrickTuning.DEFAULT_TRICK_FLICK, tricks.trickFlick)
+        assertEquals(DEFAULT_POP_FLICK, tricks.popFlick)
+        assertEquals(DEFAULT_TRICK_FLICK, tricks.trickFlick)
 
         val camera = scene.children.single { it.name == PrefabsGenerator.CAMERA_FIRST_PERSON }
         val flick = camera.getComponent<FlickComponent>()

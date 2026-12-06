@@ -18,12 +18,14 @@ import com.pafoid.skate.engine.physics3d.constraints.HingeConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.SliderConstraint3D
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sqrt
+import org.joml.Vector3fc
 
 /** A Jolt constraint created for one [IPhysicsConstraint] (its `rawJoint`), with the counted reference that keeps it alive. */
 internal class JoltJoint(
@@ -43,7 +45,6 @@ internal class JoltJoint(
  */
 internal object JoltJoints {
     private val X = Vector3f(1f, 0f, 0f)
-    private val Y = Vector3f(0f, 1f, 0f)
     private const val PI_F = PI.toFloat()
 
     fun create(constraint: IPhysicsConstraint, bodyOf: (IRigidBodyHandle) -> JoltRigidBodyHandle): JoltJoint {
@@ -76,9 +77,9 @@ internal object JoltJoints {
             b.point(constraint.pivotB).let { setPoint2(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
             // Identity frames on both bodies, like Bullet's 6-DOF fixed joint: the bodies keep the same orientation
             a.axis(X).let { setAxisX1(it.x, it.y, it.z) }
-            a.axis(Y).let { setAxisY1(it.x, it.y, it.z) }
+            a.axis(WORLD_UP).let { setAxisY1(it.x, it.y, it.z) }
             b.axis(X).let { setAxisX2(it.x, it.y, it.z) }
-            b.axis(Y).let { setAxisY2(it.x, it.y, it.z) }
+            b.axis(WORLD_UP).let { setAxisY2(it.x, it.y, it.z) }
         }
 
         is HingeConstraint3D -> HingeConstraintSettings().apply {
@@ -105,8 +106,8 @@ internal object JoltJoints {
             val frameB = Quaternionf().rotationTo(X, Vector3f(constraint.axisB).normalize())
             a.axis(constraint.axisA).let { setSliderAxis1(it.x, it.y, it.z) }
             b.axis(constraint.axisB).let { setSliderAxis2(it.x, it.y, it.z) }
-            a.axis(frameA.transform(Vector3f(Y))).let { setNormalAxis1(it.x, it.y, it.z) }
-            b.axis(frameB.transform(Vector3f(Y))).let { setNormalAxis2(it.x, it.y, it.z) }
+            a.axis(frameA.transform(Vector3f(WORLD_UP))).let { setNormalAxis1(it.x, it.y, it.z) }
+            b.axis(frameB.transform(Vector3f(WORLD_UP))).let { setNormalAxis2(it.x, it.y, it.z) }
             val (min, max) = sliderLimits(constraint.lowerLimit, constraint.upperLimit)
             setLimitsMin(min)
             setLimitsMax(max)
@@ -133,9 +134,9 @@ internal object JoltJoints {
             a.point(constraint.pivotA).let { setPosition1(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
             b.point(constraint.pivotB).let { setPosition2(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
             a.axis(X).let { setAxisX1(it.x, it.y, it.z) }
-            a.axis(Y).let { setAxisY1(it.x, it.y, it.z) }
+            a.axis(WORLD_UP).let { setAxisY1(it.x, it.y, it.z) }
             b.axis(X).let { setAxisX2(it.x, it.y, it.z) }
-            b.axis(Y).let { setAxisY2(it.x, it.y, it.z) }
+            b.axis(WORLD_UP).let { setAxisY2(it.x, it.y, it.z) }
             setSwingType(ESwingType.Pyramid)
             val lin = listOf(EAxis.TranslationX, EAxis.TranslationY, EAxis.TranslationZ)
             val ang = listOf(EAxis.RotationX, EAxis.RotationY, EAxis.RotationZ)
@@ -215,6 +216,6 @@ internal object JoltJoints {
         private val rotation = handle.getRotation(Quaternionf())
 
         fun point(local: Vector3f): Vector3f = rotation.transform(Vector3f(local)).add(position)
-        fun axis(local: Vector3f): Vector3f = rotation.transform(Vector3f(local)).normalize()
+        fun axis(local: Vector3fc): Vector3f = rotation.transform(Vector3f(local)).normalize()
     }
 }

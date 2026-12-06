@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiHoveredFlags
+import com.pafoid.skate.editor.data.EditorShortcuts
 
 /**
  * Tooltips for buttons and menu items (EDT-05). A control's tooltip key is derived from its label key:
@@ -76,7 +77,7 @@ object Tooltips {
 
     /**
      * [text] plus a "Shortcut: Ctrl+D" line. Shortcut text is never written into tooltip strings: it comes from
-     * [EditorShortcuts][com.pafoid.skate.editor.data.EditorShortcuts], so it stays right after a rebinding.
+     * [EditorShortcuts], so it stays right after a rebinding.
      */
     fun withShortcut(strings: StringManager, text: String, shortcut: EditorShortcut?): String =
         if (shortcut == null) text else "$text\n${strings.getString("tooltip.shortcut", shortcut.display())}"

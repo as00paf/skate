@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.ecs.components.MAX_BONES
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -96,8 +97,8 @@ class SkinningPerformanceTest {
 
     @Test
     fun `Palette_TruncatesToMaxBones`() {
-        val c = component(SkeletonComponent.MAX_BONES + 20)
-        assertEquals(SkeletonComponent.MAX_BONES * 16, c.packedPalette().limit())
+        val c = component(MAX_BONES + 20)
+        assertEquals(MAX_BONES * 16, c.packedPalette().limit())
     }
 
     @Test

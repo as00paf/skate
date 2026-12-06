@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.ecs.components.TerrainSource
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.ecs.components.defaultTerrainLayers
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.BiomeClimate
 import com.pafoid.skate.engine.terrain.BiomePresets
@@ -31,7 +32,7 @@ data class TerrainDocument(
     val source: TerrainSource = TerrainSource.PROCEDURAL,
     val recipe: TerrainRecipe = TerrainRecipe(),
     val stamps: List<TerrainStamp> = emptyList(),
-    val layers: List<TerrainLayer> = TerrainLayer.defaults(),
+    val layers: List<TerrainLayer> = defaultTerrainLayers(),
     val biomes: List<Biome> = BiomePresets.defaults(),
     val biomeSource: BiomeSource = BiomeSource.PROCEDURAL,
     val climate: BiomeClimate = BiomeClimate(),

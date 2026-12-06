@@ -46,11 +46,9 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         val velocity = body.linearVelocity
         state.stepAhead = if (config.stepUp) detector.findStep(feet, velocity.x, velocity.z) else null
     }
-
-    private companion object {
-        const val TAG_MIN_RADIUS = 0.05f
-
-        /** Only a surface hit from above counts as underfoot, not the side of a ledge brushed in passing. */
-        const val TAG_MIN_NORMAL_Y = 0.5f
-    }
 }
+
+private const val TAG_MIN_RADIUS = 0.05f
+
+/** Only a surface hit from above counts as underfoot, not the side of a ledge brushed in passing. */
+private const val TAG_MIN_NORMAL_Y = 0.5f

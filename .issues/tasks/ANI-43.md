@@ -1,8 +1,8 @@
 id: ANI-43
 title: CQ: companion objects and fully qualified names in animation files
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: 
 note: 
 created: 2026-12-05

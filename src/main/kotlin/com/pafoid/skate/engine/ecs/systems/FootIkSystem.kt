@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
 import com.pafoid.skate.engine.gameplay.ik.FootPlacement
 import com.pafoid.skate.engine.gameplay.ik.PushStride
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -50,13 +51,6 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     private val tmp = Matrix4f()
     private val boardFrame = Quaternionf()
     private val tmpScale = Vector3f()
-
-    private companion object {
-        val UP = Vector3f(0f, 1f, 0f)
-
-        /** Largest tilt of a sole to the deck, in degrees: the sole lies flat on it whatever the clip does. */
-        const val DECK_MAX_ROLL = 120f
-    }
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return
@@ -94,7 +88,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             if (!ik.frozen) leg.offset = FootPlacement.smooth(leg.offset, if (leg.valid) leg.targetOffset else 0f, dt, ik.smoothing)
             leg.weight = FootPlacement.weightStep(leg.weight, if (leg.valid) ik.appliedWeight else 0f, dt, ik.rampSeconds)
             constraint.target.set(0f, leg.offset, 0f)
-            if (!ik.frozen) FootPlacement.smoothNormal(leg.normal, if (leg.valid) leg.targetNormal else UP, dt, ik.smoothing)
+            if (!ik.frozen) FootPlacement.smoothNormal(leg.normal, if (leg.valid) leg.targetNormal else WORLD_UP, dt, ik.smoothing)
             constraint.endNormal = leg.normal
             constraint.endNormalWeight = ik.footRoll.coerceIn(0f, 1f)
             constraint.maxRollDegrees = ik.maxRollDegrees
@@ -130,7 +124,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
                 val along = if (front) ik.deckFrontFoot else -ik.deckBackFoot
                 DeckFeet.footGoal(board, frame, along, ik.deckHeight, leg.ankleHeight * scale, leg.deckGoal)
                 constraint.target.set(leg.deckGoal)
-                val deckNormal = frame.transform(Vector3f(0f, 1f, 0f))
+                val deckNormal = frame.transform(Vector3f(WORLD_UP))
                 constraint.endNormal = deckNormal
                 constraint.endNormalWeight = ik.footRoll.coerceIn(0f, 1f)
                 constraint.maxRollDegrees = DECK_MAX_ROLL
@@ -212,3 +206,6 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         }
     }
 }
+
+/** Largest tilt of a sole to the deck, in degrees: the sole lies flat on it whatever the clip does. */
+private const val DECK_MAX_ROLL = 120f
