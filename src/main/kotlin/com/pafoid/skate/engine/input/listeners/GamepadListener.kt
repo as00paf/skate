@@ -17,6 +17,8 @@ import org.lwjgl.glfw.GLFWGamepadState
 import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 
+private const val AXIS_COUNT = 6
+
 class GamepadListener(private val logger: LoggerService) {
     val registry = GamepadRegistry(GLFW_JOYSTICK_LAST + 1)
     private val buttonStates = ButtonStates(GLFW_JOYSTICK_LAST + 1)
@@ -60,7 +62,7 @@ class GamepadListener(private val logger: LoggerService) {
                 continue
             }
 
-            // A mapped pad reads the standard layout (SDL mapping database) whatever the device; INP-21.
+            // A mapped pad reads the standard layout (SDL mapping database) whatever the device.
             mapped[i] = glfwJoystickIsGamepad(i) && glfwGetGamepadState(i, gamepadState)
             if (mapped[i]) {
                 for (a in 0 until AXIS_COUNT) mappedAxes[i][a] = gamepadState.axes(a)
@@ -122,8 +124,4 @@ class GamepadListener(private val logger: LoggerService) {
     }
 
     private fun clearJoystickButtons(jid: Int) = buttonStates.clear(jid)
-
-    private companion object {
-        const val AXIS_COUNT = 6
-    }
 }
