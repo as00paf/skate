@@ -49,7 +49,7 @@ import org.lwjgl.vulkan.VK10.VK_SAMPLER_MIPMAP_MODE_LINEAR
 import org.lwjgl.vulkan.VK10.VK_SAMPLER_MIPMAP_MODE_NEAREST
 
 /**
- * RHI value types -> Vulkan enums (REN-13 spike). Pure lookups on compile-time constants: unit tests need no Vulkan.
+ * RHI value types -> Vulkan enums. Pure lookups on compile-time constants: unit tests need no Vulkan.
  */
 object VkTranslate {
     fun compareOp(func: CompareFunc): Int = when (func) {
@@ -96,7 +96,7 @@ object VkTranslate {
     /**
      * Image format of a [PixelFormat]. Three-channel formats are widened to four (optimal-tiling RGB8 and RGB32F are
      * rarely sampleable or renderable); [widenedFrom] says how to expand uploads. COMPRESSED formats are BC3 with
-     * [blockCompression] (the device's textureCompressionBC feature), else plain RGBA8 (REN-56).
+     * [blockCompression] (the device's textureCompressionBC feature), else plain RGBA8.
      */
     fun imageFormat(format: PixelFormat, blockCompression: Boolean = false): Int = when {
         blockCompression && format == PixelFormat.COMPRESSED_RGBA -> VK_FORMAT_BC3_UNORM_BLOCK

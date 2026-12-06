@@ -5,6 +5,7 @@ import org.lwjgl.glfw.GLFWVulkan.glfwGetRequiredInstanceExtensions
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryStack.stackPush
 import org.lwjgl.system.MemoryUtil.NULL
+import org.lwjgl.system.MemoryUtil.memAddress
 import org.lwjgl.vulkan.EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME
 import org.lwjgl.vulkan.EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
 import org.lwjgl.vulkan.EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
@@ -42,6 +43,8 @@ import org.lwjgl.vulkan.VkPhysicalDeviceProperties
 import org.lwjgl.vulkan.VkQueue
 import org.lwjgl.vulkan.VkQueueFamilyProperties
 import org.lwjgl.vulkan.VkSubmitInfo
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.logging.Logger
 
 /** Throws when a Vulkan call fails. */
 internal fun vk(result: Int, what: String) {
@@ -49,7 +52,7 @@ internal fun vk(result: Int, what: String) {
 }
 
 /**
- * Instance, device and queue (REN-13, VK-01): Vulkan 1.1 (negative viewport height), one queue that does graphics and,
+ * Instance, device and queue: Vulkan 1.1 (negative viewport height), one queue that does graphics and,
  * with a window, presents to its [surface]; one command pool. Validation ([validationRequested]) enables the Khronos
  * layer when it is installed; messages go to the `skate.rhi.vulkan` java.util.logging logger and are counted in
  * [validationErrors]/[validationWarnings].
@@ -78,7 +81,7 @@ internal class VkCore private constructor(
     val anisotropy: Boolean,
     val wideLines: Boolean,
     val timestampQueries: Boolean,
-    /** BC formats are enabled: COMPRESSED textures are stored as BC3 (REN-56). */
+    /** BC formats are enabled: COMPRESSED textures are stored as BC3. */
     val textureCompressionBC: Boolean = false,
 ) : AutoCloseable {
     private val memoryProperties = VkPhysicalDeviceMemoryProperties.calloc().also { vkGetPhysicalDeviceMemoryProperties(physical, it) }
@@ -194,10 +197,10 @@ internal class VkCore private constructor(
         private const val VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
 
         /** Validation errors reported since the JVM started (any device); tests assert it does not grow. */
-        val validationErrors = java.util.concurrent.atomic.AtomicInteger()
+        val validationErrors = AtomicInteger()
 
         /** Validation warnings (including performance warnings) reported since the JVM started. */
-        val validationWarnings = java.util.concurrent.atomic.AtomicInteger()
+        val validationWarnings = AtomicInteger()
 
         /**
          * Validation is asked for with `-Dskate.vk.validation=true` or `SKATE_VK_VALIDATION=1` (debug and test runs).
@@ -228,7 +231,7 @@ internal class VkCore private constructor(
             }
             if (layer) {
                 info.ppEnabledLayerNames(s.pointers(s.UTF8(VALIDATION_LAYER)))
-                extensions += org.lwjgl.system.MemoryUtil.memAddress(s.UTF8(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
+                extensions += memAddress(s.UTF8(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
                 // Also report problems in vkCreateInstance/vkDestroyInstance
                 info.pNext(messengerInfo(s).address())
             }
@@ -324,7 +327,7 @@ internal class VkCore private constructor(
         }
 
         /** Validation messages; the RHI has no engine logger, so they go to java.util.logging (stderr by default). */
-        private val validationLog = java.util.logging.Logger.getLogger("skate.rhi.vulkan")
+        private val validationLog = Logger.getLogger("skate.rhi.vulkan")
 
         private val debugCallback = VkDebugUtilsMessengerCallbackEXT.create { severity, _, data, _ ->
             val message = VkDebugUtilsMessengerCallbackDataEXT.create(data).pMessageString()

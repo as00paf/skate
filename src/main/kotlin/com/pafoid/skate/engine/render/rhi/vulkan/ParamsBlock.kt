@@ -1,10 +1,11 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
+import com.pafoid.skate.engine.render.rhi.ShaderParams
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * CPU copy of a shader's std140 `Params` block (REN-13): named [com.pafoid.skate.engine.render.rhi.ShaderParams] writes
+ * CPU copy of a shader's std140 `Params` block: named [ShaderParams] writes
  * land at the offsets [SpirvReflection] found, converted to the member's scalar type, and each draw copies the block
  * into the frame's uniform ring. Unknown names are ignored, like a GL uniform at location -1.
  *
