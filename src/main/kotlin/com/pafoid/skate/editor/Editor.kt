@@ -33,6 +33,9 @@ import com.pafoid.skate.editor.systems.UnsavedScenes
 import com.pafoid.skate.editor.systems.UnsavedProject
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.editor.data.ViewportFocusReport
+import com.pafoid.skate.editor.imgui.ImGuiStyleManager
+import com.pafoid.skate.editor.imgui.Tooltips
 
 class Editor(
     private val engine: Engine,
@@ -43,14 +46,14 @@ class Editor(
     val clipboardService = ClipboardService(engine.serializer)
     val editorInputState = EditorInputState()
     /** Game Viewport focus/hover, reported by its window and read by the camera input (EDT-73). */
-    val viewportFocus = com.pafoid.skate.editor.data.ViewportFocusReport()
+    val viewportFocus = ViewportFocusReport()
 
     init {
         engine.uiAuthoring = true
         // EDT-57: Show tooltips and UI scale come from the editor settings, read live.
-        com.pafoid.skate.editor.imgui.Tooltips.enabled = { settingsManager.editorSettings.showTooltips }
-        com.pafoid.skate.editor.imgui.ImGuiStyleManager.uiScale = { settingsManager.editorSettings.fontSize }
-        com.pafoid.skate.editor.imgui.ImGuiStyleManager.appearance = { settingsManager.editorSettings.appearance }
+        Tooltips.enabled = { settingsManager.editorSettings.showTooltips }
+        ImGuiStyleManager.uiScale = { settingsManager.editorSettings.fontSize }
+        ImGuiStyleManager.appearance = { settingsManager.editorSettings.appearance }
         EditorPauseActions.install(engine.pauseActions, engine.eventSystem)
         // The game's language lives in the project's game settings, never in the editor's (GUI-10, EDT-39).
         GameSettingsBinding.install(engine.eventSystem, engine.gameLocale, engine.logger)
@@ -116,7 +119,7 @@ class Editor(
         notify = { key, args -> EditorToast.show(engine.stringManager.getString(key, *args.toTypedArray())) },
     )
 
-    val gizmoSystem = GizmoSystem(engine, settingsManager, undoRedoManager, editorCamera)
+    val gizmoSystem = GizmoSystem(engine, settingsManager, undoRedoManager, editorCamera, editorInputState)
 
     /** Imports `.blend` files under the project's Assets and re-imports them when saved (AST-19). */
     val blenderSync = BlenderSync(engine, projectManager, { settingsManager.editorSettings })

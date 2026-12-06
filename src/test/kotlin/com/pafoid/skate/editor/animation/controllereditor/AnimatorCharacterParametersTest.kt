@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
 /** ANI-26: the Animator window lists the parameters the preview character writes (GPL-31) and declares them. */
 class AnimatorCharacterParametersTest {
@@ -41,7 +42,7 @@ class AnimatorCharacterParametersTest {
         val resolve = { p: String ->
             when {
                 File(p).isFile -> ResolvedController(p, File(p), File(p).readText())
-                p == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(p, null, com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(p)!!)
+                p == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(p, null, CharacterConfigs.readText(p)!!)
                 else -> null
             }
         }

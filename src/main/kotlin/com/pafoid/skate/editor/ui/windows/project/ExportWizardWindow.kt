@@ -40,12 +40,13 @@ import java.awt.Desktop
 import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.UIManager
+import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 
 /**
  * File > Export Project (EDT-09, EDT-91): Target, Game (icon, splash, graphics and physics backends, frame cap: the
  * project's own settings, changed through undoable commands), Build (Release/Debug, compression, scenes, output) and a
  * Summary (asset count, estimated size, warnings such as a missing icon or splash), then the export's progress. Build
- * choices are remembered per project in the editor settings. The export itself runs in [com.pafoid.skate.editor.ui.handlers.ProjectActionHandler] on an IO thread;
+ * choices are remembered per project in the editor settings. The export itself runs in [ProjectActionHandler] on an IO thread;
  * progress comes back as [ProjectEvent.ExportProgressed] / [ProjectEvent.ExportFinished].
  */
 class ExportWizardWindow(

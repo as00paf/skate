@@ -17,11 +17,12 @@ import imgui.ImGui
 import imgui.type.ImString
 import java.awt.Desktop
 import java.net.URI
+import com.pafoid.skate.editor.help.HelpRouter
 
 /**
  * The Help window (EDT-68, docs/design/EDT-68.md): a dockable window with the topic list on the left and the
  * selected Markdown article on the right, with back/forward history. Every window's `?`, its tab menu's Help and the
- * Help menu open it through [com.pafoid.skate.editor.help.HelpRouter].
+ * Help menu open it through [HelpRouter].
  *
  * [windowFor] finds the editor window of a topic (`console` -> the Console), for fallback titles and the
  * "related windows" buttons; [openWindow] shows a window by name; [openUrl] opens a web link.
@@ -161,16 +162,14 @@ class HelpWindow(
         is LinkTarget.Web -> target.url
         is LinkTarget.Unsupported -> null
     }
+}
 
-    companion object {
-        const val NAME = "window.help"
-        private const val TOPIC_LIST_WIDTH = 220f
+private const val NAME = "window.help"
+private const val TOPIC_LIST_WIDTH = 220f
 
-        private fun browse(url: String) {
-            Thread({ runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().browse(URI(url)) } }, "help-browse").apply {
-                isDaemon = true
-                start()
-            }
-        }
+private fun browse(url: String) {
+    Thread({ runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().browse(URI(url)) } }, "help-browse").apply {
+        isDaemon = true
+        start()
     }
 }

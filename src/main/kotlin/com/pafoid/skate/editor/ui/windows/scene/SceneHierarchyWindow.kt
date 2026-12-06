@@ -48,6 +48,10 @@ import org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN
 import org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP
 import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT
 import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL
+import com.pafoid.skate.editor.events.TerrainAction
+import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.ui.menus.UiCreateMenu
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 
 private const val SPECIAL_UID_SCENE_RENAME = -999
 
@@ -450,7 +454,7 @@ class SceneHierarchyWindow(
                 }
                 ImGui.endMenu()
             }
-            com.pafoid.skate.editor.ui.menus.UiCreateMenu.render(stringManager, eventSystem, obj)
+            UiCreateMenu.render(stringManager, eventSystem, obj)
 
             ImGui.separator()
 
@@ -462,11 +466,11 @@ class SceneHierarchyWindow(
             }
             // EDT-92: a FLATTEN stamp under the object, on the terrain beneath it
             val scene = sceneManager.currentScene
-            if (scene != null && obj.components.none { it is com.pafoid.skate.engine.ecs.components.TerrainComponent } &&
-                com.pafoid.skate.editor.terrain.TerrainEditing.terrainsIn(scene).isNotEmpty() &&
+            if (scene != null && obj.components.none { it is TerrainComponent } &&
+                TerrainEditing.terrainsIn(scene).isNotEmpty() &&
                 stringManager.tipped(ImGui.menuItem("${Icons.MAGIC} ${stringManager.getString("context.hierarchy.flatten_terrain_under")}"), "context.hierarchy.flatten_terrain_under")
             ) {
-                eventSystem.publish(com.pafoid.skate.editor.events.TerrainAction.FlattenUnder(obj))
+                eventSystem.publish(TerrainAction.FlattenUnder(obj))
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.EYE} ${stringManager.getString("context.hierarchy.focus_in_viewport")}", EditorShortcuts.FOCUS.display()), "context.hierarchy.focus_in_viewport", EditorShortcuts.FOCUS)) {
                 eventSystem.publish(GameObjectSelected(obj))

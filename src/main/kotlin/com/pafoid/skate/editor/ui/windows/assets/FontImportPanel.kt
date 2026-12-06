@@ -186,33 +186,31 @@ class FontImportPanel(
     }
 
     private fun s(key: String) = strings.getString(key)
-
-    companion object {
-        private const val SAMPLE_PX = 28f
-        private const val WIDTH = 360
-        private const val HEIGHT = 96
-
-        /** [sample] drawn in [file] over two lines, as RGBA pixels (white text, transparent background); null when the font cannot be read. */
-        fun renderSample(file: File, sample: String): ThumbnailPixels? = runCatching {
-            System.setProperty("java.awt.headless", "true")
-            val font = Font.createFont(Font.TRUETYPE_FONT, file).deriveFont(SAMPLE_PX)
-            val image = BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB)
-            val g = image.createGraphics()
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
-            g.font = font
-            g.color = Color.WHITE
-            val lineHeight = g.fontMetrics.height
-            sample.lines().take(HEIGHT / lineHeight).forEachIndexed { i, line ->
-                g.drawString(line, 4f, 4f + g.fontMetrics.ascent + i * lineHeight)
-            }
-            g.dispose()
-            val pixels = MemoryUtil.memAlloc(WIDTH * HEIGHT * 4)
-            for (argb in image.getRGB(0, 0, WIDTH, HEIGHT, null, 0, WIDTH)) {
-                pixels.put((argb shr 16).toByte()).put((argb shr 8).toByte()).put(argb.toByte()).put((argb ushr 24).toByte())
-            }
-            pixels.flip()
-            ThumbnailPixels(WIDTH, HEIGHT, WIDTH, HEIGHT, pixels)
-        }.getOrNull()
-    }
 }
+
+private const val SAMPLE_PX = 28f
+private const val WIDTH = 360
+private const val HEIGHT = 96
+
+/** [sample] drawn in [file] over two lines, as RGBA pixels (white text, transparent background); null when the font cannot be read. */
+private fun renderSample(file: File, sample: String): ThumbnailPixels? = runCatching {
+    System.setProperty("java.awt.headless", "true")
+    val font = Font.createFont(Font.TRUETYPE_FONT, file).deriveFont(SAMPLE_PX)
+    val image = BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB)
+    val g = image.createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+    g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
+    g.font = font
+    g.color = Color.WHITE
+    val lineHeight = g.fontMetrics.height
+    sample.lines().take(HEIGHT / lineHeight).forEachIndexed { i, line ->
+        g.drawString(line, 4f, 4f + g.fontMetrics.ascent + i * lineHeight)
+    }
+    g.dispose()
+    val pixels = MemoryUtil.memAlloc(WIDTH * HEIGHT * 4)
+    for (argb in image.getRGB(0, 0, WIDTH, HEIGHT, null, 0, WIDTH)) {
+        pixels.put((argb shr 16).toByte()).put((argb shr 8).toByte()).put(argb.toByte()).put((argb ushr 24).toByte())
+    }
+    pixels.flip()
+    ThumbnailPixels(WIDTH, HEIGHT, WIDTH, HEIGHT, pixels)
+}.getOrNull()

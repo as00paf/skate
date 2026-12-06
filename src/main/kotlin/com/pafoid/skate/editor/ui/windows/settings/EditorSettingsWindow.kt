@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.windows.settings
 import com.pafoid.skate.editor.imgui.MaximizeMode
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.FooterButton
@@ -20,28 +19,19 @@ import com.pafoid.skate.editor.settings.GizmoSnapSettings
 import com.pafoid.skate.editor.settings.SelectionOutlineSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.tools.external.BlenderTestResult
-import com.pafoid.skate.editor.tools.external.BlenderVersion
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.utils.UnitSystem
 import imgui.ImGui
-import imgui.ImVec2
-import imgui.flag.ImGuiCol
-import imgui.flag.ImGuiSelectableFlags
-import imgui.internal.ImGui.beginChild
 import imgui.internal.ImGui.button
 import imgui.internal.ImGui.checkbox
 import imgui.internal.ImGui.combo
 import imgui.internal.ImGui.dragInt
-import imgui.internal.ImGui.endChild
-import imgui.internal.ImGui.inputText
-import imgui.internal.ImGui.isKeyPressed
 import imgui.internal.ImGui.sameLine
 import imgui.internal.ImGui.separator
 import imgui.internal.ImGui.sliderFloat
 import imgui.type.ImBoolean
 import imgui.type.ImInt
 import imgui.type.ImString
-import org.lwjgl.glfw.GLFW
 
 class EditorSettingsWindow(
     private val settingsManager: EditorSettingsManager,
@@ -54,15 +44,8 @@ class EditorSettingsWindow(
     override val icon: String = Icons.GEAR
     override val relatedWindows = listOf("window.keybindings", "window.project_settings")
 
-    private data class Category(
-        val id: String,
-        val labelKey: String,
-        val searchTerms: Array<String>,
-        val render: () -> Unit
-    )
 
-    private val searchBuffer = ImString("", 128)
-    private var selectedCategoryId = "general"
+    private val panes = SettingsCategoryPanes(stringManager) { categories }
     private var hasPendingChanges = false
 
     // Keybinding state
@@ -95,17 +78,17 @@ class EditorSettingsWindow(
 
     private val tempShowOverlayBool = ImBoolean(true)
 
-    private val categories: List<Category> by lazy {
+    private val categories: List<SettingsCategory> by lazy {
         listOf(
-            Category("general", "settings.editor.general", arrayOf("general", "language", "unit", "metric", "imperial", "startup", "project", "last")) { renderGeneral() },
-            Category("keybindings", "settings.editor.keybindings", arrayOf("key", "binding", "gizmo", "translate", "rotate", "scale", "select", "measure", "deselect", "camera", "reset")) { renderKeyBindings() },
-            Category("gamepad_overlay", "settings.editor.gamepad_overlay", arrayOf("gamepad", "overlay", "show", "size", "scale")) { renderGamepadOverlay() },
-            Category("game_view", "settings.editor.game_view", arrayOf("game", "viewport", "fps", "frame", "time", "counter", "ms", "overlay")) { renderGameView() },
-            Category("interface", "settings.editor.interface", arrayOf("interface", "theme", "tooltip", "scale", "font", "size", "text", "appearance", "density", "padding", "spacing", "rounding", "compact", "spacious", "menu", "maximize")) { renderInterface() },
-            Category("scene_view", "settings.editor.scene_view", arrayOf("scene", "view", "snap", "gizmo", "grid", "camera", "speed", "sensitivity", "mouse")) { renderSceneView() },
-            Category("autosave", "settings.editor.autosave", arrayOf("auto", "save", "autosave", "interval")) { renderAutoSave() },
-            Category("script_editor", "settings.editor.script_editor", arrayOf("script", "completion", "popup", "delay", "autocomplete")) { renderScriptEditor() },
-            Category("blender", "settings.editor.blender", arrayOf("blender", "blend", "import", "model", "path", "timeout")) { renderBlender() },
+            SettingsCategory("general", "settings.editor.general", listOf("general", "language", "unit", "metric", "imperial", "startup", "project", "last")) { renderGeneral() },
+            SettingsCategory("keybindings", "settings.editor.keybindings", listOf("key", "binding", "gizmo", "translate", "rotate", "scale", "select", "measure", "deselect", "camera", "reset")) { renderKeyBindings() },
+            SettingsCategory("gamepad_overlay", "settings.editor.gamepad_overlay", listOf("gamepad", "overlay", "show", "size", "scale")) { renderGamepadOverlay() },
+            SettingsCategory("game_view", "settings.editor.game_view", listOf("game", "viewport", "fps", "frame", "time", "counter", "ms", "overlay")) { renderGameView() },
+            SettingsCategory("interface", "settings.editor.interface", listOf("interface", "theme", "tooltip", "scale", "font", "size", "text", "appearance", "density", "padding", "spacing", "rounding", "compact", "spacious", "menu", "maximize")) { renderInterface() },
+            SettingsCategory("scene_view", "settings.editor.scene_view", listOf("scene", "view", "snap", "gizmo", "grid", "camera", "speed", "sensitivity", "mouse")) { renderSceneView() },
+            SettingsCategory("autosave", "settings.editor.autosave", listOf("auto", "save", "autosave", "interval")) { renderAutoSave() },
+            SettingsCategory("script_editor", "settings.editor.script_editor", listOf("script", "completion", "popup", "delay", "autocomplete")) { renderScriptEditor() },
+            SettingsCategory("blender", "settings.editor.blender", listOf("blender", "blend", "import", "model", "path", "timeout")) { renderBlender() },
         )
     }
 
@@ -123,46 +106,7 @@ class EditorSettingsWindow(
     override fun content() {
         if (!hasPendingChanges) syncTempSettings()
 
-        val avail = ImVec2()
-        ImGui.getContentRegionAvail(avail)
-        val windowW = avail.x
-        val leftW = windowW * 0.3f
-        val rightW = (windowW - leftW) - ImGui.getStyle().itemSpacingX
-        val contentH = avail.y - DialogFooter.height()
-
-        beginChild("leftPane", leftW, contentH)
-        ImGui.pushItemWidth(-1f)
-        inputText(stringManager.getString("settings.search.placeholder"), searchBuffer)
-        ImGui.popItemWidth()
-        ImGui.spacing()
-
-        val query = searchBuffer.get().lowercase()
-        val filtered = categories.filter { cat ->
-            matchesSearch(query, *cat.searchTerms)
-        }
-
-        for (cat in filtered) {
-            val isSelected = cat.id == selectedCategoryId
-            if (isSelected) {
-                ImGui.pushStyleColor(ImGuiCol.Header, 0.25f, 0.45f, 0.75f, 1f)
-            }
-            val label = stringManager.getString(cat.labelKey)
-            if (ImGui.selectable(label, isSelected, ImGuiSelectableFlags.SpanAllColumns)) {
-                // Pending edits (and the theme preview) survive switching category until OK/Apply/Cancel.
-                selectedCategoryId = cat.id
-            }
-            if (isSelected) {
-                ImGui.popStyleColor()
-            }
-        }
-        endChild()
-
-        sameLine()
-
-        beginChild("rightPane", rightW, contentH)
-        val selected = categories.find { it.id == selectedCategoryId }
-        selected?.render()
-        endChild()
+        panes.render(DialogFooter.height())
     }
 
     /** Closed without OK/Apply, by any path: drop the theme preview and unsaved edits (EDT-40). */
@@ -633,12 +577,5 @@ class EditorSettingsWindow(
         }
         clearPreviews()
         hasPendingChanges = false
-    }
-
-    companion object {
-        private fun matchesSearch(query: String, vararg terms: String): Boolean {
-            if (query.isBlank()) return true
-            return terms.any { it.contains(query, ignoreCase = true) }
-        }
     }
 }

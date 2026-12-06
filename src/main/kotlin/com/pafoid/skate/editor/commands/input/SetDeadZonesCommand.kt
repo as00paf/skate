@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.StickDeadZone
 import com.pafoid.skate.engine.input.TriggerDeadZone
+import com.pafoid.skate.editor.commands.CommandNames
 
 /** Deep copy of dead zone settings, used as before/after snapshots. */
 fun DeadZoneSettings.snapshot(): DeadZoneSettings = DeadZoneSettings(
@@ -44,7 +45,7 @@ class SetDeadZonesCommand(
 
     override fun getDisplayName(): String = displayNameKey
 
-    /** String key, translated by [com.pafoid.skate.editor.commands.CommandNames.targetName]. */
+    /** String key, translated by [CommandNames.targetName]. */
     override fun getTargetName(): String = "command.target.input_settings"
 
     /** True when the edit changes nothing, so callers can skip pushing it. */

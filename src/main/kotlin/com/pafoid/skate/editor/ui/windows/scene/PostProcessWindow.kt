@@ -118,8 +118,6 @@ class PostProcessWindow(
         }
         postProcessSceneEditor(engine, scene, sceneGesture, config)
     }
-
-    companion object {
-        const val NAME = "window.post_process"
-    }
 }
+
+private const val NAME = "window.post_process"

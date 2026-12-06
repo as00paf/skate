@@ -64,7 +64,7 @@ class WindowRegistry(
         AssetBrowserWindow(engine, editor.undoRedoManager),
         ProfilerWindow(engine.stringManager),
         ConsoleWindow(engine),
-        EditorSettingsWindow(editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test) { engine.eventSystem.publish(com.pafoid.skate.editor.events.WindowAction.Show("window.keybindings")) },
+        EditorSettingsWindow(editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test) { engine.eventSystem.publish(WindowAction.Show("window.keybindings")) },
         ProjectSettingsWindow(engine, editor.settingsManager, projectManager),
         KeyBindingsWindow(engine, editor.settingsManager, engine.stringManager, projectManager),
         CommandHistoryWindow(engine, editor.undoRedoManager),

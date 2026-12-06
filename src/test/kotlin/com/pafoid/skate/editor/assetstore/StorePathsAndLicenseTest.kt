@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 
 class StorePathsAndLicenseTest {
     @TempDir
@@ -92,7 +93,7 @@ class StorePathsAndLicenseTest {
     @Test
     fun AssetStoreRegistry_RejectsDuplicateOrUnsafeIds() {
         val http = FakeStoreHttp()
-        val ph = com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider(http)
+        val ph = PolyHavenProvider(http)
         assertEquals(ph, AssetStoreRegistry(listOf(ph)).get("polyhaven"))
         org.junit.jupiter.api.assertThrows<IllegalArgumentException> { AssetStoreRegistry(listOf(ph, ph)) }
     }

@@ -137,12 +137,10 @@ class EditorCamera(
             camera.zoom = zoomValue
         }
     }
-
-    companion object {
-        /** Mouse-look degrees per pixel at a look sensitivity of 1. */
-        private const val LOOK_SENSITIVITY = 0.1f
-        private val RESET_TRANSLATION = Vector3f(0f, 0f, 20f)
-        private val RESET_ROTATION = Vector3f(0f, 0f, 0f)
-        private const val RESET_ZOOM = 1f
-    }
 }
+
+/** Mouse-look degrees per pixel at a look sensitivity of 1. */
+private const val LOOK_SENSITIVITY = 0.1f
+private val RESET_TRANSLATION = Vector3f(0f, 0f, 20f)
+private val RESET_ROTATION = Vector3f(0f, 0f, 0f)
+private const val RESET_ZOOM = 1f

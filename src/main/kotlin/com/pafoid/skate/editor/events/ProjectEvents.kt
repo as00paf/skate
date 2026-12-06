@@ -7,6 +7,10 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportResult
+import com.pafoid.skate.editor.settings.GraphicsQuality
+import com.pafoid.skate.editor.settings.ShadowQuality
+import com.pafoid.skate.editor.settings.TextureQuality
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
 
 sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class Opened(val project: Project) : ProjectEvent("editor.project_opened")
@@ -44,13 +48,13 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     /** Project Settings (EDT-57): the language the game starts in, as an undoable command. */
     data class SetGameLanguageRequested(val locale: String) : ProjectEvent("project.action.set_game_language")
     /** Change the open project's overall graphics quality preset (REN-30). */
-    data class SetGraphicsQualityRequested(val quality: com.pafoid.skate.editor.settings.GraphicsQuality) : ProjectEvent("project.action.set_graphics_quality")
+    data class SetGraphicsQualityRequested(val quality: GraphicsQuality) : ProjectEvent("project.action.set_graphics_quality")
     /** Change the open project's MSAA sample count (REN-30). */
     data class SetMsaaSamplesRequested(val samples: Int) : ProjectEvent("project.action.set_msaa_samples")
     /** Change the open project's texture quality (REN-30). */
-    data class SetTextureQualityRequested(val quality: com.pafoid.skate.editor.settings.TextureQuality) : ProjectEvent("project.action.set_texture_quality")
+    data class SetTextureQualityRequested(val quality: TextureQuality) : ProjectEvent("project.action.set_texture_quality")
     /** Change the open project's shadow quality (REN-30). */
-    data class SetShadowQualityRequested(val quality: com.pafoid.skate.editor.settings.ShadowQuality) : ProjectEvent("project.action.set_shadow_quality")
+    data class SetShadowQualityRequested(val quality: ShadowQuality) : ProjectEvent("project.action.set_shadow_quality")
     /** Change the open project's fullscreen setting (GUI-15). */
     data class SetFullscreenRequested(val enabled: Boolean) : ProjectEvent("project.action.set_fullscreen")
     /** Change the open project's VSync setting (GUI-15). */
@@ -60,7 +64,7 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class SetProjectIconRequested(val iconPath: String) : ProjectEvent("project.action.set_icon")
     data class SetProjectSplashRequested(val splashPath: String, val seconds: Float) : ProjectEvent("project.action.set_splash")
     data class SetProjectTargetFpsRequested(val fps: Int) : ProjectEvent("project.action.set_target_fps")
-    data class SetProjectPhysicsBackendRequested(val backend: com.pafoid.skate.engine.physics3d.PhysicsBackend) :
+    data class SetProjectPhysicsBackendRequested(val backend: PhysicsBackend) :
         ProjectEvent("project.action.set_physics_backend")
     data class CreateProjectSucceeded(val name: String, val folderPath: String) : ProjectEvent("project.action.create_project_succeeded")
     data class CreateProjectFailed(val name: String, val folderPath: String, val reason: String) : ProjectEvent("project.action.create_project_failed")

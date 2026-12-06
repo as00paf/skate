@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.editor.systems.ScreenshotFolder
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.imgui.EditorScenesTabBar
 import com.pafoid.skate.editor.imgui.EditorWindow
@@ -17,7 +16,7 @@ import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbar
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.editor.gizmos.UiRectGizmo
-import com.pafoid.skate.editor.systems.GizmoSystem
+import com.pafoid.skate.editor.gizmos.GizmoTool
 import imgui.ImGui
 import imgui.ImVec2
 import imgui.flag.ImGuiFocusedFlags
@@ -43,7 +42,7 @@ class GameViewWindow(
     private val uiRectGizmo = UiRectGizmo(
         engine, editor.undoRedoManager, viewportRenderer,
         snap = { editor.gizmoSystem.uiSnap },
-        selectTool = { editor.gizmoSystem.usingGizmo == GizmoSystem.SELECTION_GIZMO },
+        selectTool = { editor.gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
     ).also { editor.gizmoSystem.uiGizmo = it }
     private val viewportContextMenu = ViewportContextMenu(stringManager, engine.eventSystem)
     private val viewportDragDropHandler =

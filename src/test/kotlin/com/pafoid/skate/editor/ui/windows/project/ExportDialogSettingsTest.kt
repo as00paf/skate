@@ -44,6 +44,13 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.editor.imgui.TrailingButtons
+import com.pafoid.skate.editor.project.ProjectImages
+import com.pafoid.skate.editor.settings.AppearanceSettings
+import com.pafoid.skate.editor.settings.Density
+import com.pafoid.skate.editor.settings.Spacing
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
+import com.pafoid.skate.engine.utils.ExportFailure
 
 /** EDT-91: the export dialog edits every AST-29 setting, undoably, persists them and shows the warnings. */
 class ExportDialogSettingsTest {
@@ -56,7 +63,7 @@ class ExportDialogSettingsTest {
     fun cleanup() {
         runCatching { dir.deleteRecursively() }
         // The physics-backend setting writes the factory's process-wide default (round 44 leak)
-        com.pafoid.skate.engine.physics3d.Physics3DFactory.defaultBackend = com.pafoid.skate.engine.physics3d.PhysicsBackend.BULLET
+        Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
     }
 
     // --- Game section: requests → undoable commands → saved project -------------------------------------------
@@ -121,13 +128,13 @@ class ExportDialogSettingsTest {
     fun ProjectImages_KeepsProjectFiles_CopiesOutsideOnes_ReusesIdenticalCopies() {
         val project = File(dir, "Proj").also { File(it, "Assets/Textures").mkdirs() }
         val inside = File(project, "Assets/Textures/icon.png").apply { writeText("in") }
-        assertEquals(inside.absolutePath, com.pafoid.skate.editor.project.ProjectImages.inProject(project, inside.absolutePath))
-        assertEquals(EngineDefaults.Textures.APP_ICON, com.pafoid.skate.editor.project.ProjectImages.inProject(project, EngineDefaults.Textures.APP_ICON))
-        assertEquals("", com.pafoid.skate.editor.project.ProjectImages.inProject(project, ""))
+        assertEquals(inside.absolutePath, ProjectImages.inProject(project, inside.absolutePath))
+        assertEquals(EngineDefaults.Textures.APP_ICON, ProjectImages.inProject(project, EngineDefaults.Textures.APP_ICON))
+        assertEquals("", ProjectImages.inProject(project, ""))
         val a = File(dir, "a/icon.png").apply { parentFile.mkdirs(); writeText("other") }
-        val first = com.pafoid.skate.editor.project.ProjectImages.inProject(project, a.absolutePath)
+        val first = ProjectImages.inProject(project, a.absolutePath)
         assertEquals(File(project, "Assets/Textures/icon_2.png").absolutePath, first, "a different file with the same name")
-        assertEquals(first, com.pafoid.skate.editor.project.ProjectImages.inProject(project, a.absolutePath), "the same file again reuses its copy")
+        assertEquals(first, ProjectImages.inProject(project, a.absolutePath), "the same file again reuses its copy")
         assertEquals("in", inside.readText(), "the project's own file is never overwritten")
     }
 
@@ -246,7 +253,7 @@ class ExportDialogSettingsTest {
         frames()
         window.wizard.reset()
         window.wizard.start()
-        window.wizard.onFinished(ExportResult(File(dir, "out"), com.pafoid.skate.engine.utils.ExportFailure.IO_ERROR))
+        window.wizard.onFinished(ExportResult(File(dir, "out"), ExportFailure.IO_ERROR))
         frames()
         assertTrue(published.isEmpty(), "rendering alone publishes nothing")
     }
@@ -260,12 +267,12 @@ class ExportDialogSettingsTest {
             every { it.hasProject() } returns true
         }
         val settingsManager = mockk<EditorSettingsManager>(relaxed = true).also { every { it.editorSettings } returns EditorSettings() }
-        val densest = com.pafoid.skate.editor.settings.AppearanceSettings(
-            com.pafoid.skate.editor.settings.Density.CUSTOM,
-            com.pafoid.skate.editor.settings.Spacing(24f, 24f, 24f, 24f, 24f, 24f),
+        val densest = AppearanceSettings(
+            Density.CUSTOM,
+            Spacing(24f, 24f, 24f, 24f, 24f, 24f),
         )
-        val appearances = com.pafoid.skate.editor.settings.Density.entries.filter { it != com.pafoid.skate.editor.settings.Density.CUSTOM }
-            .map { com.pafoid.skate.editor.settings.AppearanceSettings(density = it) } + densest
+        val appearances = Density.entries.filter { it != Density.CUSTOM }
+            .map { AppearanceSettings(density = it) } + densest
         val failures = ArrayList<String>()
         var fields = 0
         var buttons = 0
@@ -291,7 +298,7 @@ class ExportDialogSettingsTest {
                         seen += name; fields++
                         if (maxX > clipMaxX + 0.5f) failures += "$case: field $name ends at $maxX past $clipMaxX"
                     }
-                    com.pafoid.skate.editor.imgui.TrailingButtons.placed = { p ->
+                    TrailingButtons.placed = { p ->
                         buttons++
                         if (p.minX < p.clipMinX - 0.5f || p.maxX > p.clipMaxX + 0.5f) failures += "$case: button cut off: $p"
                     }
@@ -308,9 +315,9 @@ class ExportDialogSettingsTest {
             }
         } finally {
             ExportWizardWindow.fieldProbe = null
-            com.pafoid.skate.editor.imgui.TrailingButtons.placed = null
+            TrailingButtons.placed = null
             ImGuiStyleManager.uiScale = { 1f }
-            ImGuiStyleManager.appearance = { com.pafoid.skate.editor.settings.AppearanceSettings.THEME_ONLY }
+            ImGuiStyleManager.appearance = { AppearanceSettings.THEME_ONLY }
         }
         assertTrue(fields > 0 && buttons > 0)
         assertTrue(failures.isEmpty(), failures.take(20).joinToString("\n"))

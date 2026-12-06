@@ -154,12 +154,10 @@ class BindingCapture(private val raw: RawInput, val kind: Kind, private val pad:
         }
         return null
     }
-
-    companion object {
-        const val FIRST_KEY = 32
-        const val LAST_KEY = 348
-        const val BUTTONS = 15
-        const val AXES = 6
-        const val AXIS_THRESHOLD = 0.7f
-    }
 }
+
+private const val FIRST_KEY = 32
+private const val LAST_KEY = 348
+private const val BUTTONS = 15
+private const val AXES = 6
+private const val AXIS_THRESHOLD = 0.7f

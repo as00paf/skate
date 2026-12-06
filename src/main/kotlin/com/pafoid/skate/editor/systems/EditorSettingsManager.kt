@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.utils.UnitSystem
 import java.io.File
+import com.pafoid.skate.editor.settings.MocapSettings
 
 class EditorSettingsManager(
     private val serializer: Serializer,
@@ -158,7 +159,7 @@ class EditorSettingsManager(
     }
 
     /** Stores the mocap tool setup (ANI-17); a blank model path clears it. */
-    fun updateMocapSettings(settings: com.pafoid.skate.editor.settings.MocapSettings) {
+    fun updateMocapSettings(settings: MocapSettings) {
         editorSettings = editorSettings.copy(mocap = settings.copy(
             pythonPath = settings.pythonPath.trim().ifEmpty { "python" },
             modelPath = settings.modelPath?.trim()?.ifEmpty { null },

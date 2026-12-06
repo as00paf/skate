@@ -84,34 +84,6 @@ class MaterialFileDraft {
         savedName = name
         savedState = state
     }
-
-    companion object {
-        fun handles(file: File): Boolean = file.extension.equals(MaterialAsset.EXTENSION, ignoreCase = true)
-
-        /**
-         * Reloads [file] into the material of every RenderComponent of [scenes] linked to it ([absolute] turns a
-         * saved `materialPath` into a file path), in place so open undo steps keep their material; returns how many.
-         */
-        fun reloadLinked(scenes: List<Scene>, file: File, absolute: (String) -> String, readText: (File) -> String?, resolveTexture: (String) -> Texture?): Int {
-            val target = file.absoluteFile.normalize()
-            val values by lazy { readText(file)?.let { text -> runCatching { MaterialAsset.fromJson(text).toMaterial(resolveTexture) }.getOrNull() } }
-            var count = 0
-            fun walk(obj: GameObject) {
-                obj.getComponent<RenderComponent>()?.let { render ->
-                    val path = render.materialPath
-                    val loaded = values
-                    if (path != null && loaded != null && File(absolute(path)).absoluteFile.normalize() == target) {
-                        val material = render.material ?: Material().also { render.material = it }
-                        MaterialState.of(loaded).applyTo(material)
-                        count++
-                    }
-                }
-                obj.children.forEach(::walk)
-            }
-            scenes.forEach { scene -> scene.children.forEach(::walk) }
-            return count
-        }
-    }
 }
 
 /**
@@ -128,7 +100,7 @@ class MaterialFileInspector(
     private var loadedFor: Pair<File, Long>? = null
     private val nameBuffer = ImString(128)
 
-    override fun handles(file: File): Boolean = MaterialFileDraft.handles(file)
+    override fun handles(file: File): Boolean = isMaterialFile(file)
 
     /** Loads [file] into the draft when it is new or changed on disk. */
     internal fun refresh(file: File) {
@@ -150,7 +122,7 @@ class MaterialFileInspector(
     }
 
     private fun reloadLinked(file: File) {
-        MaterialFileDraft.reloadLinked(engine.sceneManager.openScenes, file, engine.assetsManager.paths::absolute,
+        reloadLinkedMaterials(engine.sceneManager.openScenes, file, engine.assetsManager.paths::absolute,
             { f -> runCatching { f.readText() }.getOrNull() }, engine.assetsManager::getTexture)
     }
 
@@ -192,4 +164,30 @@ class MaterialFileInspector(
         if (strings.tipped(ImGui.button(strings.label("btn.config.apply", "${Icons.CHECK} ")), "btn.config.apply")) apply(file)
         ImGui.endDisabled()
     }
+}
+
+private fun isMaterialFile(file: File): Boolean = file.extension.equals(MaterialAsset.EXTENSION, ignoreCase = true)
+
+/**
+ * Reloads [file] into the material of every RenderComponent of [scenes] linked to it ([absolute] turns a
+ * saved `materialPath` into a file path), in place so open undo steps keep their material; returns how many.
+ */
+private fun reloadLinkedMaterials(scenes: List<Scene>, file: File, absolute: (String) -> String, readText: (File) -> String?, resolveTexture: (String) -> Texture?): Int {
+    val target = file.absoluteFile.normalize()
+    val values by lazy { readText(file)?.let { text -> runCatching { MaterialAsset.fromJson(text).toMaterial(resolveTexture) }.getOrNull() } }
+    var count = 0
+    fun walk(obj: GameObject) {
+        obj.getComponent<RenderComponent>()?.let { render ->
+            val path = render.materialPath
+            val loaded = values
+            if (path != null && loaded != null && File(absolute(path)).absoluteFile.normalize() == target) {
+                val material = render.material ?: Material().also { render.material = it }
+                MaterialState.of(loaded).applyTo(material)
+                count++
+            }
+        }
+        obj.children.forEach(::walk)
+    }
+    scenes.forEach { scene -> scene.children.forEach(::walk) }
+    return count
 }

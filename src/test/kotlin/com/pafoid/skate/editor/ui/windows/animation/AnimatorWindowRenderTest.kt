@@ -39,6 +39,12 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.editor.animation.controllereditor.BlendKind
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.game.player.SkateGameplay
+import com.pafoid.skate.game.player.SkateStateComponent
 
 /**
  * ANI-21c: renders the real Animator window (real ImGui frames, no GPU) through every inspector branch, the read-only
@@ -102,7 +108,7 @@ class AnimatorWindowRenderTest {
             resolve = { p ->
                 when {
                     File(p).isFile -> ResolvedController(p, File(p), File(p).readText())
-                    p == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(p, null, com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(p)!!)
+                    p == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(p, null, CharacterConfigs.readText(p)!!)
                     else -> null
                 }
             },
@@ -191,10 +197,10 @@ class AnimatorWindowBlendTreeRenderTest {
         assertTrue(controller.open(file.absolutePath))
 
         controller.select("walk"); frames(window) // a clip: the Make blend tree buttons
-        val oneD = controller.blendTrees.create("walk", com.pafoid.skate.editor.animation.controllereditor.BlendKind.ONE_D)!!
+        val oneD = controller.blendTrees.create("walk", BlendKind.ONE_D)!!
         controller.blendTrees.addMotion(oneD, controller.clipOptions().first { it.name == "run" })
         frames(window)
-        val twoD = controller.blendTrees.create("strafe", com.pafoid.skate.editor.animation.controllereditor.BlendKind.TWO_D)!!
+        val twoD = controller.blendTrees.create("strafe", BlendKind.TWO_D)!!
         controller.blendTrees.addMotion(twoD, controller.clipOptions().first { it.name == "run" })
         controller.select("strafe"); frames(window)
         val before = undo.getUndoCount()
@@ -229,7 +235,7 @@ class AnimatorWindowBlendTreeRenderTest {
             resolve = { p -> File(p).takeIf { it.isFile }?.let { ResolvedController(p, it, it.readText()) } },
         )
         val animator = Animator(animations = mutableListOf(Animation("walk", emptyList(), 1f, "walk.glb")))
-        val character = com.pafoid.skate.engine.ecs.GameObject("Skater")
+        val character = GameObject("Skater")
         character.addComponent(animator)
         character.addComponent(IkSetup(mutableListOf(IkChainDef("Left foot"), IkChainDef("Right foot"), IkChainDef("Look"))))
         controller.preview = animator
@@ -284,12 +290,12 @@ class AnimatorWindowWrittenParametersRenderTest {
             execute = { undo.executeCommand(it) },
             resolve = { p -> File(p).takeIf { it.isFile }?.let { ResolvedController(p, it, it.readText()) } },
         )
-        com.pafoid.skate.game.player.SkateGameplay.register()
+        SkateGameplay.register()
         val skater = Animator()
-        com.pafoid.skate.engine.ecs.GameObject("Skater").also {
+        GameObject("Skater").also {
             it.addComponent(skater)
-            it.addComponent(com.pafoid.skate.engine.ecs.components.PlayerController())
-            it.addComponent(com.pafoid.skate.game.player.SkateStateComponent())
+            it.addComponent(PlayerController())
+            it.addComponent(SkateStateComponent())
         }
         controller.preview = skater
         val window = AnimatorWindow(engine, mockk<Editor>(relaxed = true), projects, controller).also { it.isOpen.set(true) }

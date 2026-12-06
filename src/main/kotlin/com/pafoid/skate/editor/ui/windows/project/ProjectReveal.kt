@@ -20,14 +20,14 @@ class ProjectReveal {
         private set
 
     fun request(path: String) {
-        val normalized = normalize(path)
+        val normalized = normalizedPath(path)
         target = normalized
         selected = normalized
         wantsFocus = true
     }
 
     fun select(path: String) {
-        selected = normalize(path)
+        selected = normalizedPath(path)
     }
 
     fun focusTaken() {
@@ -37,9 +37,9 @@ class ProjectReveal {
     /** Folders above the target must be forced open this frame. */
     fun shouldOpen(folderPath: String): Boolean = target?.let { isAncestor(folderPath, it) } == true
 
-    fun isTarget(path: String): Boolean = target != null && target == normalize(path)
+    fun isTarget(path: String): Boolean = target != null && target == normalizedPath(path)
 
-    fun isSelected(path: String): Boolean = selected != null && selected == normalize(path)
+    fun isSelected(path: String): Boolean = selected != null && selected == normalizedPath(path)
 
     /** A filter that does not match the target's name would hide it: the window clears it. */
     fun filterHidesTarget(filter: String): Boolean {
@@ -51,15 +51,13 @@ class ProjectReveal {
     fun done() {
         target = null
     }
+}
 
-    companion object {
-        fun normalize(path: String): String = File(path).absoluteFile.toPath().normalize().toString()
+private fun normalizedPath(path: String): String = File(path).absoluteFile.toPath().normalize().toString()
 
-        /** True when [folder] strictly contains [file]. */
-        fun isAncestor(folder: String, file: String): Boolean {
-            val f = File(normalize(folder)).toPath()
-            val p = File(normalize(file)).toPath()
-            return p != f && p.startsWith(f)
-        }
-    }
+/** True when [folder] strictly contains [file]. */
+private fun isAncestor(folder: String, file: String): Boolean {
+    val f = File(normalizedPath(folder)).toPath()
+    val p = File(normalizedPath(file)).toPath()
+    return p != f && p.startsWith(f)
 }

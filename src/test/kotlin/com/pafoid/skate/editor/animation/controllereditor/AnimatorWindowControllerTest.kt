@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
 class AnimatorWindowControllerTest {
 
@@ -57,7 +58,7 @@ class AnimatorWindowControllerTest {
             when {
                 file.isFile -> ResolvedController(path, file, file.readText())
                 path == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(
-                    path, null, com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(path)!!,
+                    path, null, CharacterConfigs.readText(path)!!,
                 )
                 else -> null
             }

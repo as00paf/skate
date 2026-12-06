@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.editor.project.EngineAssetCopier
 
 class AnimatorWindowWiringTest {
 
@@ -50,7 +51,7 @@ class AnimatorWindowWiringTest {
         assertNull(engine.file, "no project copy: the engine's file is read-only")
         assertTrue(engine.text.contains("\"skater\""))
 
-        com.pafoid.skate.editor.project.EngineAssetCopier().copyEngineDefaults(project, copyAll = false).getOrThrow()
+        EngineAssetCopier().copyEngineDefaults(project, copyAll = false).getOrThrow()
         val copy = File(project, "Assets/Animations/skater.controller.json")
         assertEquals(copy.absoluteFile, AnimatorWindowWiring.resolve(ref, project)!!.file?.absoluteFile, "the project copy is edited")
         assertEquals(copy.absoluteFile, AnimatorWindowWiring.fileFor(ref, project)?.absoluteFile, "saving it reloads skaters using the reference")

@@ -31,8 +31,6 @@ class ToolsMenuBuilder(
 
     /** Input Testing lives in Key Bindings › Test (EDT-52I). */
     private fun openTestInput() = eventSystem.publish(WindowAction.Show(KeyBindingsWindow.TEST_TAB))
-
-    companion object {
-        const val SHELL = "window.shell"
-    }
 }
+
+private const val SHELL = "window.shell"

@@ -54,6 +54,15 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
+import com.pafoid.skate.engine.gameplay.camera.CameraCycle
+import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIProgressBarComponent
 
 class PrefabsGeneratorTest {
 
@@ -89,7 +98,7 @@ class PrefabsGeneratorTest {
         )
         assertNotNull(spawned[0].getComponent<CameraComponent>())
         // GPL-05: the default camera follows the skater with spring-arm collision.
-        val follow = spawned[0].getComponent<com.pafoid.skate.engine.ecs.components.FollowCameraComponent>()!!
+        val follow = spawned[0].getComponent<FollowCameraComponent>()!!
         assertEquals("Skater", follow.targetName)
         assertTrue(follow.collision)
         assertTrue(spawned.all { it.parent == null })
@@ -122,29 +131,29 @@ class PrefabsGeneratorTest {
     fun `MainScene camera cycle action cycles third person, first person and fixed cameras, also after a save and load`() {
         val generated = Scene("MainScene").apply { PrefabsGenerator(engine).spawnDefaultsSync().forEach { addChild(it) } }
         val serializer = Serializer()
-        val text = serializer.encodeFile(com.pafoid.skate.engine.assets.serialization.FileKind.SCENE, generated)
-        val loaded = serializer.decodeFile<Scene?>(com.pafoid.skate.engine.assets.serialization.FileKind.SCENE, text)!!
+        val text = serializer.encodeFile(FileKind.SCENE, generated)
+        val loaded = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!
 
         listOf(generated, loaded).forEach { scene ->
             val cameras = scene.children.filter { it.getComponent<CameraComponent>() != null }
             assertEquals(listOf(PrefabsGenerator.CAMERA_THIRD_PERSON), cameras.filter { it.getComponent<CameraComponent>()!!.isDefault }.map { it.name })
             val cycle = scene.children.single { it.name == PrefabsGenerator.CAMERA_THIRD_PERSON }
-                .getComponent<com.pafoid.skate.engine.ecs.components.CameraCycleComponent>()!!
+                .getComponent<CameraCycleComponent>()!!
             // GPL-30: no HUD button, only the camera.cycle action.
             assertEquals("", cycle.buttonName)
-            assertEquals(com.pafoid.skate.engine.gameplay.camera.CameraCycle.ACTION, cycle.actionId)
+            assertEquals(CameraCycle.ACTION, cycle.actionId)
             assertNotNull(scene.children.single { it.name == PrefabsGenerator.CAMERA_FIRST_PERSON }
-                .getComponent<com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent>())
+                .getComponent<FirstPersonCameraComponent>())
 
             var pressed = false
-            val reader = io.mockk.mockk<com.pafoid.skate.engine.input.InputReader>().also {
+            val reader = io.mockk.mockk<InputReader>().also {
                 io.mockk.every { it.wasActionPressed(any()) } answers {
-                    pressed && firstArg<String>() == com.pafoid.skate.engine.gameplay.camera.CameraCycle.ACTION
+                    pressed && firstArg<String>() == CameraCycle.ACTION
                 }
             }
             var active = cameras.single { it.name == PrefabsGenerator.CAMERA_THIRD_PERSON }.getComponent<CameraComponent>()
             val seen = ArrayList<String>()
-            val system = com.pafoid.skate.engine.ecs.systems.CameraCycleSystem(reader, { active }) { camera, transform ->
+            val system = CameraCycleSystem(reader, { active }) { camera, transform ->
                 active = camera
                 seen += cameras.single { it.getComponent<Transform>() === transform && it.getComponent<CameraComponent>() === camera }.name
             }
@@ -196,8 +205,8 @@ class PrefabsGeneratorTest {
         }
         // The balance meter shows only during a manual.
         val meter = hud.children.single { it.name == PrefabsGenerator.BALANCE_METER }
-        assertNotNull(meter.getComponent<com.pafoid.skate.engine.ui.UIProgressBarComponent>())
-        assertEquals(false, meter.getComponent<com.pafoid.skate.engine.ui.UIElementComponent>()!!.visible)
+        assertNotNull(meter.getComponent<UIProgressBarComponent>())
+        assertEquals(false, meter.getComponent<UIElementComponent>()!!.visible)
     }
 
     @Test
@@ -340,10 +349,10 @@ class PrefabsGeneratorTest {
         verify(exactly = 0) { assetsManager.loadModel(any()) }
         verify(exactly = 0) { assetsManager.getTexture(any()) }
         verify(exactly = 0) { assetsManager.loadAnimationSync(any()) }
-        val render = bank.getComponent<com.pafoid.skate.engine.ecs.components.RenderComponent>()!!
+        val render = bank.getComponent<RenderComponent>()!!
         assertEquals(PrefabCatalog.entry(PrefabType.BANK).bundledModelPath, render.model!!.path)
         assertEquals(MaterialType.CONCRETE.texturePath, render.material!!.baseColorTexture!!.filePath)
-        val animator = character.getComponent<com.pafoid.skate.engine.ecs.components.Animator>()!!
+        val animator = character.getComponent<Animator>()!!
         assertEquals(listOf(EngineDefaults.Animations.WALKING), animator.animations.map { it.path })
     }
 }

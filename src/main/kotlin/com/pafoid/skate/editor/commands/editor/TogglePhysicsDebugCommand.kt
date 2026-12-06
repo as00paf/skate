@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.commands.editor
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.editor.commands.CommandNames
 
 class TogglePhysicsDebugCommand(private val systemManager: SystemManager) : ExecuteOnlyCommand {
 
@@ -16,6 +17,6 @@ class TogglePhysicsDebugCommand(private val systemManager: SystemManager) : Exec
 
     override fun getDisplayName(): String = "Toggle Physics Debug"
 
-    /** String key, translated by [com.pafoid.skate.editor.commands.CommandNames.targetName]. */
+    /** String key, translated by [CommandNames.targetName]. */
     override fun getTargetName(): String = "window.game_viewport"
 }

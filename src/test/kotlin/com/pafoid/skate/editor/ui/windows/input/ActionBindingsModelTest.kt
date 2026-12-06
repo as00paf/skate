@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.input.ActionDefinition
+import com.pafoid.skate.engine.input.Keys
 
 class ActionBindingsModelTest {
     private val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))
@@ -34,8 +36,8 @@ class ActionBindingsModelTest {
 
     @Test
     fun ActionBindingsModel_GameContextsSortAfterBuiltInsAndLabelFallsBackToId() {
-        map.define(com.pafoid.skate.engine.input.ActionDefinition("horn", InputContext("vehicle"), "Vehicle",
-            defaults = listOf(ActionBinding.Key(com.pafoid.skate.engine.input.Keys.SPACE))))
+        map.define(ActionDefinition("horn", InputContext("vehicle"), "Vehicle",
+            defaults = listOf(ActionBinding.Key(Keys.SPACE))))
         val contexts = groups("").map { it.context }.distinct()
         assertEquals(listOf(InputContext.GAMEPLAY, InputContext.UI, InputContext("vehicle")), contexts)
         val translations = mapOf("lbl.keybindings.context.gameplay" to "Gameplay")
@@ -45,14 +47,14 @@ class ActionBindingsModelTest {
 
     @Test
     fun ActionBindingsModel_SharedWithListsOtherContextsOnTheSameInput() {
-        map.define(com.pafoid.skate.engine.input.ActionDefinition("horn", InputContext("vehicle"), "Vehicle",
-            defaults = listOf(ActionBinding.Key(com.pafoid.skate.engine.input.Keys.SPACE), ActionBinding.GamepadAxis(0, -1f))))
-        val space = ActionBinding.Key(com.pafoid.skate.engine.input.Keys.SPACE)
+        map.define(ActionDefinition("horn", InputContext("vehicle"), "Vehicle",
+            defaults = listOf(ActionBinding.Key(Keys.SPACE), ActionBinding.GamepadAxis(0, -1f))))
+        val space = ActionBinding.Key(Keys.SPACE)
         assertEquals(listOf("horn"), ActionBindingsModel.sharedWith(map, CharacterActions.JUMP, space).map { it.actionId })
         assertEquals(listOf(CharacterActions.JUMP), ActionBindingsModel.sharedWith(map, "horn", space).map { it.actionId })
         assertEquals(listOf("horn"), ActionBindingsModel.sharedWith(map, CharacterActions.MOVE_X, ActionBinding.GamepadAxis(0)).map { it.actionId },
             "an analog axis shares both directions")
-        assertTrue(ActionBindingsModel.sharedWith(map, CharacterActions.SPRINT, ActionBinding.Key(com.pafoid.skate.engine.input.Keys.LEFT_SHIFT)).isEmpty(),
+        assertTrue(ActionBindingsModel.sharedWith(map, CharacterActions.SPRINT, ActionBinding.Key(Keys.LEFT_SHIFT)).isEmpty(),
             "same-context reuse is a conflict, not a shadow")
         assertTrue(ActionBindingsModel.sharedWith(map, "unknown", space).isEmpty())
     }

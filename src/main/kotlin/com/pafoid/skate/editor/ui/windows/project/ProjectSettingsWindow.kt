@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.editor.commands.project.PhysicsRates
 import com.pafoid.skate.editor.commands.project.TargetFpsChoices
 import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.imgui.tipped
@@ -26,16 +25,12 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
-import imgui.ImVec2
 import imgui.flag.ImGuiCol
-import imgui.flag.ImGuiSelectableFlags
 import imgui.internal.ImGui.beginChild
 import imgui.internal.ImGui.button
 import imgui.internal.ImGui.endChild
 import imgui.internal.ImGui.inputText
 import imgui.internal.ImGui.sameLine
-import imgui.internal.ImGui.setNextWindowPos
-import imgui.internal.ImGui.setNextWindowSize
 import imgui.internal.ImGui.combo
 import imgui.type.ImInt
 import imgui.type.ImString
@@ -44,8 +39,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.*
+import java.util.Locale
 import com.pafoid.skate.editor.ui.windows.input.DeadZonePanel
+import com.pafoid.skate.editor.ui.windows.settings.SettingsCategory
+import com.pafoid.skate.editor.ui.windows.settings.SettingsCategoryPanes
 
 class ProjectSettingsWindow(
     engine: Engine,
@@ -65,25 +62,17 @@ class ProjectSettingsWindow(
     override val icon: String = Icons.CUBE
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
 
-    // TODO: extract
-    private data class Category(
-        val id: String,
-        val labelKey: String,
-        val searchTerms: Array<String>,
-        val render: () -> Unit
-    )
 
-    private val searchBuffer = ImString("", 128)
-    private var selectedCategoryId = "general"
+    private val panes = SettingsCategoryPanes(stringManager) { categories }
 
-    private val categories: List<Category> by lazy {
+    private val categories: List<SettingsCategory> by lazy {
         listOf(
-            Category("general", "settings.project.metadata", arrayOf("general", "metadata", "project", "name", "version", "engine", "path", "description", "recent")) { renderGeneral() },
-            Category("game", "settings.project.game", arrayOf("game", "language", "locale", "english", "french", "fps", "frame", "splash", "cap")) { renderGame() },
-            Category("physics", "settings.project.physics", arrayOf("physics", "rate", "fps", "step", "hz", "simulation", "backend", "bullet", "jolt")) { renderPhysics() },
-            Category("graphics", "settings.project.graphics", arrayOf("graphics", "backend", "vulkan", "opengl", "render", "export")) { renderGraphics() },
-            Category("random", "settings.project.random", arrayOf("random", "seed", "rng", "deterministic", "procedural")) { renderRandom() },
-            Category("input", "settings.project.input", arrayOf("input", "gamepad", "dead", "zone", "deadzone", "stick", "trigger", "threshold")) { renderInput() },
+            SettingsCategory("general", "settings.project.metadata", listOf("general", "metadata", "project", "name", "version", "engine", "path", "description", "recent")) { renderGeneral() },
+            SettingsCategory("game", "settings.project.game", listOf("game", "language", "locale", "english", "french", "fps", "frame", "splash", "cap")) { renderGame() },
+            SettingsCategory("physics", "settings.project.physics", listOf("physics", "rate", "fps", "step", "hz", "simulation", "backend", "bullet", "jolt")) { renderPhysics() },
+            SettingsCategory("graphics", "settings.project.graphics", listOf("graphics", "backend", "vulkan", "opengl", "render", "export")) { renderGraphics() },
+            SettingsCategory("random", "settings.project.random", listOf("random", "seed", "rng", "deterministic", "procedural")) { renderRandom() },
+            SettingsCategory("input", "settings.project.input", listOf("input", "gamepad", "dead", "zone", "deadzone", "stick", "trigger", "threshold")) { renderInput() },
         )
     }
 
@@ -110,35 +99,7 @@ class ProjectSettingsWindow(
             ImGui.endChild()
             return
         }
-        val avail = ImVec2()
-        ImGui.getContentRegionAvail(avail)
-        val windowW = avail.x
-        val leftW = windowW * 0.3f
-        val rightW = (windowW - leftW) - ImGui.getStyle().itemSpacingX
-        val contentH = avail.y - DialogFooter.height()
-
-        beginChild("leftPane", leftW, contentH)
-        ImGui.pushItemWidth(-1f)
-        inputText(stringManager.getString("settings.search.placeholder"), searchBuffer)
-        ImGui.popItemWidth()
-        ImGui.spacing()
-        val query = searchBuffer.get().lowercase()
-        val filtered = categories.filter { cat -> matchesSearch(query, *cat.searchTerms) }
-        for (cat in filtered) {
-            val isSelected = cat.id == selectedCategoryId
-            if (isSelected) ImGui.pushStyleColor(ImGuiCol.Header, 0.25f, 0.45f, 0.75f, 1f)
-            val label = stringManager.getString(cat.labelKey)
-            if (ImGui.selectable(label, isSelected, ImGuiSelectableFlags.SpanAllColumns)) {
-                selectedCategoryId = cat.id
-            }
-            if (isSelected) ImGui.popStyleColor()
-        }
-        endChild()
-        sameLine()
-
-        beginChild("rightPane", rightW, contentH)
-        categories.find { it.id == selectedCategoryId }?.render()
-        endChild()
+        panes.render(DialogFooter.height())
     }
 
     /**
@@ -484,6 +445,4 @@ class ProjectSettingsWindow(
 
     private fun truncatePath(path: String) = if (path.length > 40) "\u2026${path.takeLast(37)}" else path
 
-    private fun matchesSearch(query: String, vararg terms: String) =
-        if (query.isBlank()) true else terms.any { it.contains(query, ignoreCase = true) }
 }

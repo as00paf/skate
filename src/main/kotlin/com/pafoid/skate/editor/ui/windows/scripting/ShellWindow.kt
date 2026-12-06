@@ -40,11 +40,6 @@ class ShellWindow(
     private val workingDir: File = File(".").absoluteFile,
 ) : EditorWindow(NAME) {
 
-    companion object {
-        const val NAME = "window.shell"
-        const val HISTORY_FILE = "shell_history.txt"
-    }
-
     private val strings = engine.stringManager
     private val output = ShellOutputBuffer()
     private val input = ImString(2048)
@@ -173,3 +168,6 @@ class ShellWindow(
         }
     }
 }
+
+private const val NAME = "window.shell"
+private const val HISTORY_FILE = "shell_history.txt"
