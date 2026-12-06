@@ -11,9 +11,9 @@ import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset.Companion.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType

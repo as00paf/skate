@@ -24,7 +24,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset.Companion.ANY_STATE_NODE
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.Blend1DDef
 import com.pafoid.skate.engine.animation.graph.Blend2DDef
 import com.pafoid.skate.engine.animation.graph.ClipRef

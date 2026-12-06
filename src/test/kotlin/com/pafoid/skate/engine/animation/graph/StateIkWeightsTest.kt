@@ -96,9 +96,9 @@ class StateIkWeightsTest {
 
     @Test
     fun JsonRoundTrip_OldFilesReadWithoutWeights() {
-        val back = AnimationControllerAsset.fromJson(asset.toJson())
+        val back = animationControllerFromJson(asset.toJson())
         assertEquals(mapOf("feet" to 0f, "look" to 0.5f), back.states.first { it.name == "ride" }.ik)
-        val old = AnimationControllerAsset.fromJson("""{"name":"c","defaultState":"a","states":[{"name":"a","motion":"m"}]}""")
+        val old = animationControllerFromJson("""{"name":"c","defaultState":"a","states":[{"name":"a","motion":"m"}]}""")
         assertEquals(emptyMap<String, Float>(), old.states.single().ik)
     }
 

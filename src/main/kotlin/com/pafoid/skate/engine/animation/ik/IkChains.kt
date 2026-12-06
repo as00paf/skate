@@ -15,7 +15,7 @@ sealed interface ResolvedChain {
     data class Problem(val reason: String) : ResolvedChain
 }
 
-/** Finds the bones of [IkChainDef]s on a skeleton (ANI-28 Q2: humanoid slots, with a bone-name override). Pure. */
+/** Finds the bones of [IkChainDef]s on a skeleton by humanoid slot, with a bone-name override. Pure. */
 object IkChains {
     /** Bones the kind needs: LIMB exactly 3, LOOK at least 1. */
     fun bonesNeeded(kind: IkChainKind) = if (kind == IkChainKind.LIMB) 3 else 1
@@ -41,7 +41,7 @@ object IkChains {
 }
 
 /**
- * Keeps the constraints of one character's [IkSetup] in its [IkRig] (ANI-28 slice b): builds them when the chains or
+ * Keeps the constraints of one character's [IkSetup] in its [IkRig]: builds them when the chains or
  * the rig change (leaving constraints added by code alone), then every frame picks each chain's goal or target, and
  * ramps its weight. Pure: the caller resolves target names to world matrices.
  */
@@ -56,7 +56,7 @@ class IkSetupBinder {
 
     /**
      * Updates [rig] from [setup] on [skeleton]. [targets] gives the world matrix of an object by name (null when there
-     * is none). [stateWeight] gives the animation state's IK weight of a chain by name (ANI-30, already ramped over the
+     * is none). [stateWeight] gives the animation state's IK weight of a chain by name (already ramped over the
      * controller's transitions, so it multiplies after this chain's own ramp). Returns the chains' problems (also
      * stored in [IkSetup.problems]).
      */
@@ -127,13 +127,11 @@ class IkSetupBinder {
         setup.problems = problems
         builtFor = setup.chains.toList() to skeleton
     }
+}
 
-    companion object {
-        /** Moves [current] toward [wanted] at a rate that crosses 0..1 in [seconds]. */
-        fun ramp(current: Float, wanted: Float, dt: Float, seconds: Float): Float {
-            if (seconds <= 0f) return wanted
-            val step = dt / seconds
-            return if (wanted > current) minOf(wanted, current + step) else maxOf(wanted, current - step)
-        }
-    }
+/** Moves [current] toward [wanted] at a rate that crosses 0..1 in [seconds]. */
+private fun ramp(current: Float, wanted: Float, dt: Float, seconds: Float): Float {
+    if (seconds <= 0f) return wanted
+    val step = dt / seconds
+    return if (wanted > current) minOf(wanted, current + step) else maxOf(wanted, current - step)
 }

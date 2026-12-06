@@ -20,13 +20,15 @@ import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.edit.CurveEditing
 import com.pafoid.skate.engine.animation.edit.CurveTangent
-import com.pafoid.skate.engine.animation.edit.EulerCurves
 import com.pafoid.skate.engine.animation.edit.HandleSide
 import com.pafoid.skate.engine.animation.edit.KeyRef
 import com.pafoid.skate.engine.animation.edit.ReductionTolerance
+import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkTrack
 import com.pafoid.skate.engine.animation.edit.TrackCurveView
+import com.pafoid.skate.engine.animation.edit.eulerDegToQuat
+import com.pafoid.skate.engine.animation.edit.quatToEulerDeg
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -455,7 +457,7 @@ class AnimationEditorWindow(
             editedKey = ref
             keyFrameField.set(Math.round(ref.time * clip.fps))
             if (ref.path == AnimationPath.ROTATION) {
-                val e = EulerCurves.toEulerDeg(Quaternionf(k.value[0], k.value[1], k.value[2], k.value[3]))
+                val e = quatToEulerDeg(Quaternionf(k.value[0], k.value[1], k.value[2], k.value[3]))
                 valueField[0] = e.x; valueField[1] = e.y; valueField[2] = e.z
             } else for (i in 0 until 3) valueField[i] = k.value[i]
         }
@@ -470,7 +472,7 @@ class AnimationEditorWindow(
         Tooltips.always(strings.getString("$valueKey.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) {
             val v = if (ref.path == AnimationPath.ROTATION) {
-                val q = EulerCurves.toQuat(Vector3f(valueField[0], valueField[1], valueField[2]))
+                val q = eulerDegToQuat(Vector3f(valueField[0], valueField[1], valueField[2]))
                 floatArrayOf(q.x, q.y, q.z, q.w)
             } else valueField.copyOf()
             controller.setKeyValue(ref, v)
@@ -890,7 +892,7 @@ class AnimationEditorWindow(
 
     private fun projectClips(): List<File> {
         val dir = projectManager.getProjectDirectory()?.let { File(it, "Assets") } ?: return emptyList()
-        return dir.walkTopDown().filter { it.isFile && it.extension.equals(SkClip.EXTENSION, ignoreCase = true) }.sortedBy { it.name.lowercase() }.take(500).toList()
+        return dir.walkTopDown().filter { it.isFile && it.extension.equals(SKANIM_EXTENSION, ignoreCase = true) }.sortedBy { it.name.lowercase() }.take(500).toList()
     }
 
     private fun pickClip(): File? {

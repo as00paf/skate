@@ -16,7 +16,7 @@ class AnimationStateMachine(
     boneCount: Int,
     val parameters: AnimParameters = AnimParameters(),
 ) {
-    // States without a clip play the rest pose (ANI-21 §4.4) unless the caller supplied one for "".
+    // States without a clip play the rest pose unless the caller supplied one for "".
     private val motions: Map<String, Motion> =
         if (asset.states.any { it.motion.isEmpty() } && "" !in motions) motions + ("" to RestMotion()) else motions
     private val states = asset.states.associateBy { it.name }
@@ -35,7 +35,7 @@ class AnimationStateMachine(
     private var fadeElapsed = 0f
     private var fadeDuration = 0f
     private var fadeFromFrozen = false
-    // IK weights on screen when a fade was interrupted, by chain (ANI-30); null when the fade starts from a state.
+    // IK weights on screen when a fade was interrupted, by chain; null when the fade starts from a state.
     private var frozenIk: Map<String, Float>? = null
     private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys }
 
@@ -44,14 +44,14 @@ class AnimationStateMachine(
 
     val isTransitioning get() = nextState != null
 
-    /** Progress of the running crossfade, 0..1 (0 when none). Read by the Animator window in play mode (ANI-21 §6). */
+    /** Progress of the running crossfade, 0..1 (0 when none). Read by the Animator window in play mode. */
     val fadeProgress: Float get() = if (nextState == null || fadeDuration <= 0f) 0f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
 
     /** The asset this machine runs. */
     val controller: AnimationControllerAsset get() = asset
 
     /**
-     * IK weight of [chain] now (ANI-30): the current state's ([StateDef.ikWeight]), crossfaded linearly toward the next
+     * IK weight of [chain] now: the current state's ([StateDef.ikWeight]), crossfaded linearly toward the next
      * state's over the transition, so it ramps over the transition's duration like the pose. An interrupted fade
      * starts from the weight that was on screen.
      */
@@ -67,7 +67,7 @@ class AnimationStateMachine(
 
     /**
      * Fade time in seconds into a state, by target state name, replacing the asset's transition durations. Gameplay
-     * fills it from its character config so blend times are tuned there (GPL-06); states not listed keep the asset's.
+     * fills it from its character config so blend times are tuned there; states not listed keep the asset's.
      */
     val blendOverrides: MutableMap<String, Float> = HashMap()
 
@@ -80,7 +80,7 @@ class AnimationStateMachine(
         evaluate()
     }
 
-    /** Back to the default state at its start, without a crossfade (inspector Reset, ANI-24). Parameters are kept. */
+    /** Back to the default state at its start, without a crossfade (inspector Reset). Parameters are kept. */
     fun reset() {
         currentState = asset.defaultState
         normalizedTime = 0f
@@ -182,6 +182,6 @@ class AnimationStateMachine(
         if (fadeFromFrozen) fromPose.set(frozen)
         else motions.getValue(states.getValue(currentState).motion).evaluate(parameters, normalizedTime, fromPose)
         motions.getValue(states.getValue(ns).motion).evaluate(parameters, nextTime, toPose)
-        Pose.blend(fromPose, toPose, fadeElapsed / fadeDuration, pose)
+        blendPoses(fromPose, toPose, fadeElapsed / fadeDuration, pose)
     }
 }

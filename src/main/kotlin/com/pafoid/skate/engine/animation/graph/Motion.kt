@@ -60,7 +60,7 @@ class BlendTree1D(
         if (lo == hi || w <= 0f) return
         val tmp = Pose(out.boneCount)
         children[hi].second.evaluate(params, normalizedTime, tmp)
-        Pose.blend(out, tmp, w, out)
+        blendPoses(out, tmp, w, out)
     }
 }
 
@@ -96,14 +96,14 @@ class BlendTree2D(
             } else {
                 c.third.evaluate(params, normalizedTime, tmp)
                 acc += w[i]
-                Pose.blend(out, tmp, w[i] / acc, out)
+                blendPoses(out, tmp, w[i] / acc, out)
             }
         }
     }
 }
 
 /**
- * What a state without a clip plays (ANI-21 §4.4): the [rest] pose (the skeleton's bind pose), or the identity pose
+ * What a state without a clip plays: the [rest] pose (the skeleton's bind pose), or the identity pose
  * without one, for [DURATION] seconds. A new state therefore runs before it has a clip.
  */
 class RestMotion(private val rest: Pose? = null) : Motion {

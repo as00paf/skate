@@ -17,7 +17,6 @@ import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
@@ -48,6 +47,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.loaders.clipName
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -577,7 +577,7 @@ class ProjectLifecycleEndToEndTest {
          * resolves the path like the real loader (editor: `paths.localPath` on disk; game: the pack) and records misses.
          */
         /** Models get a humanoid rig (controllers fit clips to the hips); clips are named like the real loader names clips, so controllers find their states. */
-        fun clip(path: String) = Animation(AnimationLoader.clipName(path), emptyList(), 1f, path)
+        fun clip(path: String) = Animation(clipName(path), emptyList(), 1f, path)
 
         fun gpuFreeAssets(serializer: Serializer, logger: LoggerService, misses: MutableList<String>): AssetsManager {
             val assets = spyk(AssetsManager(serializer, logger))

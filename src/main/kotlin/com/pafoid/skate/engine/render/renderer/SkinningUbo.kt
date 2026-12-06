@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.ecs.components.MAX_BONES
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.render.EngineStats
 
@@ -28,7 +29,7 @@ object SkinningUbo {
         if (!shader.bindUniformBlock(BLOCK_NAME, BINDING)) return false
         val device = RhiContext.require()
         val gpu = buffer ?: device.createBuffer(
-            BufferDesc(BufferUsage.UNIFORM, SkeletonComponent.MAX_BONES * 64L, BufferUpdate.DYNAMIC),
+            BufferDesc(BufferUsage.UNIFORM, MAX_BONES * 64L, BufferUpdate.DYNAMIC),
         ).also { buffer = it }
         device.commandList().setUniformBuffer(BINDING, gpu)
         if (residentOwner === skeleton && residentVersion == skeleton.paletteVersion) {
