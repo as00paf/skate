@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Chang
 import com.pafoid.skate.editor.systems.CommandClock
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import java.lang.reflect.Field
@@ -69,9 +70,9 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
         /**
          * Components with a dedicated inspector that writes lists or nested objects straight into the component, so
          * their structured fields are snapshotted too (as the reflected inspector's are): the terrain's recipe,
-         * layers, biomes and climate (REN-51).
+         * layers, biomes and climate (REN-51); an IkSetup's chains (add, remove, reorder, presets).
          */
-        val STRUCTURED: Set<Class<*>> = setOf(TerrainComponent::class.java)
+        val STRUCTURED: Set<Class<*>> = setOf(TerrainComponent::class.java, IkSetup::class.java)
 
         /** The tracker the editor's inspectors use; settled by [InspectorDrafts.endFrame]. */
         val shared = InspectorEditTracker()

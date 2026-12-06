@@ -621,6 +621,7 @@ class FeatureShowcaseSmokeTest {
     fun Showcase_Coverage_NewDemosLoadFromTheSavedScene() {
         val chains = obj(FeatureShowcase.IK_CHARACTER).getComponent<IkSetup>()!!.chains
         assertEquals(listOf(FeatureShowcase.IK_TARGET_LEFT, FeatureShowcase.IK_TARGET_RIGHT, FeatureShowcase.IK_TARGET_LOOK), chains.map { it.target })
+        assertEquals(emptyList<Any>(), obj(FeatureShowcase.IK_PRESET_CHARACTER).getComponent<IkSetup>()!!.chains, "ANI-31: chains come from a preset")
         chains.forEach { assertNotNull(obj(it.target).getComponent<IkTarget>(), "no IkTarget for ${it.name}") }
         assertEquals("HEAD", obj("[Animation] Character").children.single().getComponent<BoneAttachment>()!!.socket)
         assertEquals(ReverbPreset.CAVE, obj(FeatureShowcase.REVERB_ZONE).getComponent<ReverbZone>()!!.preset)

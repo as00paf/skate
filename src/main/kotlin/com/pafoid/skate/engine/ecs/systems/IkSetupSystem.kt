@@ -9,10 +9,12 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix4f
+import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * Turns each character's [IkSetup] into its [Animator]'s IK constraints (ANI-28 slice b), while playing. Runs after
+ * Turns each character's [IkSetup] into its [Animator]'s IK constraints (ANI-28 slice b): while playing, and in edit mode
+ * for setups with [IkSetup.preview] on (turning it off restores the unsolved pose). Runs after
  * gameplay and physics (which set goals) and before [AnimationSystem] (which solves): it is registered right before
  * it. Target names are looked up in the character's own hierarchy first, then in the scene outside other characters.
  */
@@ -21,11 +23,12 @@ class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
     private val binders = IdentityHashMap<IkSetup, Pair<IkSetupBinder, Animator>>()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
+        val running = scene.isRunning
         // By identity: IkSetup is a data class, and two characters can have equal setups.
-        val seen = java.util.Collections.newSetFromMap(IdentityHashMap<IkSetup, Boolean>())
+        val seen = Collections.newSetFromMap(IdentityHashMap<IkSetup, Boolean>())
         characters.forEach { go ->
             val setup = go.getComponent<IkSetup>() ?: return@forEach
+            if (!running && !setup.preview) return@forEach
             val animator = go.getComponent<Animator>() ?: return@forEach
             val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton ?: return@forEach
             seen += setup
@@ -36,7 +39,15 @@ class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
             binder.update(setup, skeleton, animator.ik, dt, stateWeight) { name -> worldMatrixOf(go, name) }
         }
         // A removed setup (or character) takes its constraints with it.
-        binders.entries.removeIf { (setup, entry) -> (setup !in seen).also { gone -> if (gone) entry.first.detach(entry.second.ik) } }
+        binders.entries.removeIf { (setup, entry) ->
+            (setup !in seen).also { gone -> if (gone) release(setup, entry.first, entry.second) }
+        }
+    }
+
+    private fun release(setup: IkSetup, binder: IkSetupBinder, animator: Animator) {
+        binder.detach(animator.ik)
+        animator.ik.basePose = null
+        if (!scene.isRunning) setup.gameObject?.getComponent<SkeletonComponent>()?.let(animator::applyPose)
     }
 
     private fun worldMatrixOf(character: GameObject, name: String): Matrix4f? {
