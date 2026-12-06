@@ -84,7 +84,7 @@ class CameraEditsReachTransformTest {
 
             val expectedCamera = FirstPersonCameraComponent().also(edit)
             val target = rig.scene.findFirstByName(expectedCamera.targetName)!!
-            val expected = Transform().also { FirstPersonCameraRig.snap(expectedCamera, FollowCameraSystem.followTarget(target), it) }
+            val expected = Transform().also { FirstPersonCameraRig.snap(expectedCamera, followTarget(target), it) }
             assertPose(expected, rig.transform, "$mode $field")
         }
     }
@@ -112,7 +112,7 @@ class CameraEditsReachTransformTest {
 
             val expectedCamera = FollowCameraComponent(collision = false).also(edit)
             val target = rig.scene.findFirstByName(expectedCamera.targetName)!!
-            val expected = Transform().also { FollowCameraRig.snap(expectedCamera, FollowCameraSystem.followTarget(target), null, it) }
+            val expected = Transform().also { FollowCameraRig.snap(expectedCamera, followTarget(target), null, it) }
             assertPose(expected, rig.transform, "$mode $field")
         }
     }
@@ -125,14 +125,14 @@ class CameraEditsReachTransformTest {
         rig.skater.getComponent<Transform>()!!.translation.add(3f, 0f, 0f)
         rig.update()
 
-        val target = FollowCameraSystem.followTarget(rig.skater)
+        val target = followTarget(rig.skater)
         assertTrue(FirstPersonCameraRig.eye(fp, target).equals(rig.transform.translation, 1e-4f))
     }
 
     @Test
     fun Play_WithoutEditsStillEases() {
         val rig = Rig(Mode.PLAY, FirstPersonCameraComponent())
-        val eye = FirstPersonCameraRig.eye(rig.cam.getComponent<FirstPersonCameraComponent>()!!, FollowCameraSystem.followTarget(rig.skater))
+        val eye = FirstPersonCameraRig.eye(rig.cam.getComponent<FirstPersonCameraComponent>()!!, followTarget(rig.skater))
 
         assertNotEquals(eye, rig.transform.translation, "an unedited camera keeps easing after a moving target")
     }

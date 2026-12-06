@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.commands.project.SetProjectIconCommand
 import com.pafoid.skate.editor.commands.project.SetProjectPhysicsBackendCommand
 import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
-import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.editor.commands.project.SetProjectGraphicsQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
@@ -58,6 +57,7 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.utils.ExportDetail
 import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportResult
@@ -144,7 +144,7 @@ class ProjectActionHandler(
         }
         eventSystem.subscribe<ProjectEvent.SetRandomSeedRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
-            val command = SetRandomSeedCommand(project, event.seed) { random.reseed(RandomService.resolve(it)) }
+            val command = SetRandomSeedCommand(project, event.seed) { random.reseed(resolveSeed(it)) }
             if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
         eventSystem.subscribe<ProjectEvent.SetDefaultSceneRequested> { event ->

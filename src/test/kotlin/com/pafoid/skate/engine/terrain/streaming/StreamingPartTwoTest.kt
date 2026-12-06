@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.bigIslandTerrain
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.terrain.TerrainKey
@@ -85,7 +86,7 @@ class StreamingPartTwoTest {
 
     @Test
     fun BigIsland_IsAStreamed4kmIslandWithAPlateau() {
-        val t = TerrainComponent.bigIsland(plateauX = 0f, plateauZ = 400f, plateauHeight = 12f)
+        val t = bigIslandTerrain(plateauX = 0f, plateauZ = 400f, plateauHeight = 12f)
         assertTrue(t.isStreamed())
         val rt = t.runtime
         rt.ensureBuilt(t.key(1L), parallel = true)

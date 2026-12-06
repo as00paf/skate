@@ -30,23 +30,6 @@ import kotlinx.serialization.Transient
 @Polymorphic
 abstract class Component {
 
-    companion object {
-        private var ID_COUNTER: Int = 0
-
-        fun init(maxId: Int) {
-            ID_COUNTER = maxId
-        }
-
-        fun getIdCounter(): Int = ID_COUNTER
-
-        /** Cache for reflection results — avoids expensive Class.getDeclaredFields() per frame */
-        private val fieldCache = mutableMapOf<Class<*>, Array<java.lang.reflect.Field>>()
-
-        fun getCachedFields(clazz: Class<*>): Array<java.lang.reflect.Field> {
-            return fieldCache.getOrPut(clazz) { clazz.declaredFields }
-        }
-    }
-
     /** Session id (ImGui ids, runtime lookups): assigned on [init], never saved, so files carry no session counters. */
     @Transient
     var uId = -1
@@ -59,7 +42,7 @@ abstract class Component {
     open fun init(gameObject: GameObject) {
         this.gameObject = gameObject
         if (uId == -1) {
-            uId = ID_COUNTER++
+            uId = COMPONENT_ID_COUNTER++
         }
     }
 
@@ -68,7 +51,7 @@ abstract class Component {
     open fun update(dt: Float) {}
 
     fun generateId() {
-        if (uId == -1) uId = ID_COUNTER++
+        if (uId == -1) uId = COMPONENT_ID_COUNTER++
     }
 
     open fun destroy() {}
@@ -143,3 +126,18 @@ abstract class Component {
 @Serializable
 @Polymorphic
 abstract class SceneComponent : Component()
+
+private var COMPONENT_ID_COUNTER: Int = 0
+
+fun initComponentIdCounter(maxId: Int) {
+    COMPONENT_ID_COUNTER = maxId
+}
+
+fun componentIdCounter(): Int = COMPONENT_ID_COUNTER
+
+/** Cache for reflection results — avoids expensive Class.getDeclaredFields() per frame */
+private val fieldCache = mutableMapOf<Class<*>, Array<java.lang.reflect.Field>>()
+
+fun getCachedFields(clazz: Class<*>): Array<java.lang.reflect.Field> {
+    return fieldCache.getOrPut(clazz) { clazz.declaredFields }
+}

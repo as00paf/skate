@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.getCachedFields
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import io.mockk.every
@@ -141,7 +142,7 @@ class NarrowDockGuardTest {
     @Test
     fun Environment_HasNoRawKeys() {
         val fields = EnvironmentComponent::class.java.declaredFields.filter {
-            !Modifier.isStatic(it.modifiers) && !Modifier.isTransient(it.modifiers) && it.name in Component.getCachedFields(EnvironmentComponent::class.java).map { f -> f.name }
+            !Modifier.isStatic(it.modifiers) && !Modifier.isTransient(it.modifiers) && it.name in getCachedFields(EnvironmentComponent::class.java).map { f -> f.name }
         }
         val inspected = fields.filter { f -> f.type.isPrimitive || f.type.isEnum || f.type.name.startsWith("org.joml") || f.type == String::class.java || f.name == "skyTexture" }
         assertTrue(inspected.size > 20, "found the inspector's fields: ${inspected.map { it.name }}")

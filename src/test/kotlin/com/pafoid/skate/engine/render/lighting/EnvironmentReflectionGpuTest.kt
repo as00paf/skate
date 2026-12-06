@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.lighting
 
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.components.DEFAULT_SKY_LIGHT_INTENSITY
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -37,7 +38,7 @@ class EnvironmentReflectionGpuTest {
         focus(target)
         environment()?.let { env: EnvironmentComponent ->
             env.reflectionIntensity = if (ibl) 1f else 0f
-            env.skyLightIntensity = if (ibl) EnvironmentComponent.DEFAULT_SKY_LIGHT_INTENSITY else 0f
+            env.skyLightIntensity = if (ibl) DEFAULT_SKY_LIGHT_INTENSITY else 0f
         }
         // Screen position of the mirror's centre, for the checks below
         // (same view and projection as CameraManager builds from the focus target)

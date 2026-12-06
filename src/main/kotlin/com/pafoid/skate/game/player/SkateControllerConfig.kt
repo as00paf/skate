@@ -1,5 +1,6 @@
 package com.pafoid.skate.game.player
 
+import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.game.skateboard.PreferredStance
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -10,7 +11,7 @@ enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL }
 
 /**
  * All skate tuning as a `*.character.json` preset (GPL-40e): the skater's components start from it (riding:
- * [SkateStateComponent.of], combo: [SkateComboComponent.of], on foot: `LocomotionComponent.of`, mount: [mountRider]);
+ * [SkateStateComponent.of], combo: [SkateComboComponent.of], on foot: `locomotionOf`, mount: [mountRider]);
  * the game reads the components at runtime, never this file. The network prediction model also loads it.
  */
 @Serializable

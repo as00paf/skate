@@ -23,9 +23,9 @@ class FreeFlyCameraComponentTest {
     fun `forward and right match what the camera manager renders`() {
         listOf(Vector3f(), Vector3f(30f, 0f, 0f), Vector3f(-20f, 90f, 0f), Vector3f(45f, -135f, 0f), Vector3f(10f, 200f, 0f)).forEach { r ->
             val (fwd, right) = rendered(r)
-            assertTrue(FreeFlyCameraComponent.forward(r).distance(fwd) < 1e-4f, "forward $r")
+            assertTrue(freeFlyForward(r).distance(fwd) < 1e-4f, "forward $r")
             val flatRight = Vector3f(right.x, 0f, right.z).normalize()
-            assertTrue(FreeFlyCameraComponent.right(r).distance(flatRight) < 1e-4f, "right $r")
+            assertTrue(freeFlyRight(r).distance(flatRight) < 1e-4f, "right $r")
         }
     }
 
@@ -68,8 +68,8 @@ class FreeFlyCameraComponentTest {
         ff.look(t, 100f, 50f)
         assertEquals(10f, t.rotation.y, 1e-4f)
         assertEquals(5f, t.rotation.x, 1e-4f)
-        assertTrue(FreeFlyCameraComponent.forward(t.rotation).y < 0f)
+        assertTrue(freeFlyForward(t.rotation).y < 0f)
         ff.look(t, 0f, 10_000f)
-        assertEquals(FreeFlyCameraComponent.MAX_PITCH, t.rotation.x)
+        assertEquals(FREE_FLY_MAX_PITCH, t.rotation.x)
     }
 }

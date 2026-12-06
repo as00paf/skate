@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.DEFAULT_CLIP_BLEND
 import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
 
 /**
@@ -42,7 +43,7 @@ object CharacterAnimationDriver {
                 }
             }
             if (animation.requestedState != animation.state || animation.remount) {
-                animation.clip?.let { clip -> animator.play(clip, blendTimes[clip] ?: CharacterAnimationComponent.DEFAULT_BLEND) }
+                animation.clip?.let { clip -> animator.play(clip, blendTimes[clip] ?: DEFAULT_CLIP_BLEND) }
             }
             animator.parameters?.let { parameters -> animation.floats.forEach(parameters::setFloat) }
         }

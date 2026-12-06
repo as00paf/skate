@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.*
+import com.pafoid.skate.engine.ecs.components.focusTargetLookingAt
 import com.pafoid.skate.engine.physics3d.BodyType
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -56,7 +57,7 @@ object MarbleRunTemplate : ProjectTemplate {
             .addComponent(ScenePhysicsComponent())
         scene.children.add(SceneSun.create())
         // Built with lookAt: the camera's +pitch looks down (see Transform.lookAt).
-        val view = CameraFocusTarget.lookingAt("start", Vector3f(0f, 8f, 28f), Vector3f(0f, 6f, 0f))
+        val view = focusTargetLookingAt("start", Vector3f(0f, 8f, 28f), Vector3f(0f, 6f, 0f))
         scene.children.add(
             GameObject("Camera").addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(view.position, rotation = view.rotation))

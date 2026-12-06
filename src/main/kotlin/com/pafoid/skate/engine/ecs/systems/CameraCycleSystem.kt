@@ -57,7 +57,7 @@ class CameraCycleSystem(
             if (!running && !edited) return@forEach
             if (paused && !edited) return@forEach
             val target = scene.findFirstByName(camera.targetName, exclude = go) ?: return@forEach
-            val pose = FollowCameraSystem.followTarget(target)
+            val pose = followTarget(target)
             if (edited) {
                 FirstPersonCameraRig.snap(camera, pose, transform)
                 if (!running) camera.state.initialized = false

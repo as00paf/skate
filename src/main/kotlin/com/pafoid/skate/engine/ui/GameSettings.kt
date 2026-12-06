@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import kotlinx.serialization.Serializable
@@ -24,7 +25,7 @@ data class GameSettings(
     val graphicsNote: String? = null,
     /**
      * Random seed override (ECS-14): null uses the project's seed. A player or tester sets it to replay a run; the
-     * `-Dskate.seed` system property wins over it. See `RandomService.resolve`.
+     * `-Dskate.seed` system property wins over it. See `resolveSeed`.
      */
     val randomSeed: Long? = null,
     /** Overall graphics quality preset (LOW/MEDIUM/HIGH/ULTRA). Applies to shadows, post-processing and textures. */

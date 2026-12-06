@@ -6,13 +6,13 @@ import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.ScenePlaySnapshot
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.engine.core.Window
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.fileExtension
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.ui.GameSettings
-import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.FrameLimiter
 import org.lwjgl.glfw.GLFW
@@ -77,7 +77,7 @@ fun main(args: Array<String>) {
         applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
         // ECS-14: -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
-        engine.random.reseed(RandomService.resolve(project.randomSeed, settings.settings.randomSeed))
+        engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         installGameUi(window, settings, project)
         window.show(onClose = {
             // Engine first: on Vulkan the device and its window are released right after (VK-01 shutdown order).

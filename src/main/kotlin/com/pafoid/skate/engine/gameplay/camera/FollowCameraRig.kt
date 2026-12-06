@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.gameplay.camera
 
-import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
-import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.deltaDegrees
+import com.pafoid.skate.engine.ecs.components.freeFlyForward
 import com.pafoid.skate.engine.gameplay.CameraPreset
 import com.pafoid.skate.engine.utils.CameraMotion
 import org.joml.Vector2f
@@ -71,7 +71,7 @@ object FollowCameraRig {
         orbit(camera, target, step)
 
         // Spring arm: back from the pivot along the view direction.
-        val forward = FreeFlyCameraComponent.forward(Vector3f(s.pitch, s.yaw, 0f))
+        val forward = freeFlyForward(Vector3f(s.pitch, s.yaw, 0f))
         val wanted = Vector3f(s.pivot).sub(Vector3f(forward).mul(s.distance))
         val allowed = if (camera.collision && probe != null) {
             SpringArm.clampedLength(s.distance, probe.cast(s.pivot, wanted, camera.probeRadius), camera.minDistance)
@@ -98,7 +98,7 @@ object FollowCameraRig {
         s.idle += dt
         if (camera.autoAlign && s.idle >= camera.autoAlignDelay && target.speed >= camera.autoAlignMinSpeed) {
             val k = CameraMotion.smoothing(camera.autoAlignSharpness, dt)
-            s.yaw += CameraFocusComponent.deltaDegrees(s.yaw, yawBehind(target.yaw)) * k
+            s.yaw += deltaDegrees(s.yaw, yawBehind(target.yaw)) * k
             s.pitch += (camera.pitch.coerceIn(camera.minPitch, camera.maxPitch) - s.pitch) * k
         }
     }
