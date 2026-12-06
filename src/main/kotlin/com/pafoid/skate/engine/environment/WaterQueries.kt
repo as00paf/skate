@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Vector3f
 import java.util.IdentityHashMap
 import kotlin.math.abs
@@ -16,7 +17,7 @@ import kotlin.math.sin
 class WaterSample {
     /** World Y of the moving surface. */
     var surfaceY = 0f
-    val normal = Vector3f(0f, 1f, 0f)
+    val normal = Vector3f(WORLD_UP)
     /** Flow in world XZ (y = 0), m/s. */
     val flow = Vector3f()
     var density = 1000f

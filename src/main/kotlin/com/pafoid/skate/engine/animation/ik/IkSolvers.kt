@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.animation.ik
 
+import com.pafoid.skate.engine.utils.UNIT_X
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -271,7 +273,7 @@ object IkSolvers {
         hint.sub(Vector3f(dirT).mul(hint.dot(dirT)))
         if (hint.lengthSquared() < EPS) {
             // Straight chain with no usable hint: pick any perpendicular.
-            val ref = if (abs(dirT.y) < 0.9f) Vector3f(0f, 1f, 0f) else Vector3f(1f, 0f, 0f)
+            val ref = if (abs(dirT.y) < 0.9f) WORLD_UP else UNIT_X
             val side = dirT.cross(ref, Vector3f())
             side.cross(dirT, hint)
         }

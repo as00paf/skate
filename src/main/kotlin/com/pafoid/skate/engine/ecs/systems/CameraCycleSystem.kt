@@ -112,9 +112,7 @@ class CameraCycleSystem(
             button.onClick = { cycle.pendingClicks++ }
         }
     }
-
-    private companion object {
-        /** Runtime state, not settings. */
-        val RUNTIME_FIELDS = setOf("state")
-    }
 }
+
+/** Runtime state, not settings. */
+private val RUNTIME_FIELDS = setOf("state")

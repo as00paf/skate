@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.ScatterInstance
+import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -192,8 +193,6 @@ class TerrainScatterEntitySystem(
         /** Spawns per frame across all terrains (REN-28 §15.5 budget). */
         const val DEFAULT_SPAWNS_PER_FRAME = 32
 
-        private val UP = Vector3f(0f, 1f, 0f)
-
         /**
          * Puts [entity] on [item]: terrain-local position, yaw, the item's uniform scale times [baseScale] (the prefab
          * root's own scale) and a tilt towards the ground normal by [alignToNormal].
@@ -201,7 +200,7 @@ class TerrainScatterEntitySystem(
         internal fun place(entity: GameObject, item: ScatterInstance, alignToNormal: Float, baseScale: Vector3f) {
             val t = entity.getComponent<Transform>() ?: return
             t.translation.set(item.x, item.y, item.z)
-            val tilt = Quaternionf().rotationTo(UP, Vector3f(item.nx, item.ny, item.nz).normalize())
+            val tilt = Quaternionf().rotationTo(WORLD_UP, Vector3f(item.nx, item.ny, item.nz).normalize())
             val q = Quaternionf().slerp(tilt, alignToNormal.coerceIn(0f, 1f)).rotateY(item.yaw)
             val euler = q.getEulerAnglesXYZ(Vector3f())
             t.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())

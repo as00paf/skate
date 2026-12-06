@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.AssetId
 import com.pafoid.skate.engine.assets.AssetMeta
 import com.pafoid.skate.engine.assets.TextureCompression
 import com.pafoid.skate.engine.assets.TextureImportSettings
+import com.pafoid.skate.engine.utils.WORLD_UP
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import com.pafoid.skate.engine.assets.EngineDefaultResolver
@@ -833,7 +834,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
             .addComponent(RigidBody3D(3f)).addComponent(BoxCollider3D(Vector3f(1f)))
             .addComponent(JointComponent(
                 jointType = JointType.SLIDER, anchor = Vector3f(), connectedAnchor = sliderStart,
-                axis = Vector3f(0f, 1f, 0f), connectedAxis = Vector3f(0f, 1f, 0f), limitMin = -2f, limitMax = 0f,
+                axis = Vector3f(WORLD_UP), connectedAxis = Vector3f(WORLD_UP), limitMin = -2f, limitMax = 0f,
             )))
     }
 
