@@ -13,7 +13,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** REN-28 task 2: [NoiseField] over the vendored FastNoiseLite. GL-free. */
+/** [NoiseField] over FastNoiseLite. GL-free. */
 class NoiseFieldTest {
 
     private val points = (0 until 400).map { i -> floatArrayOf((i % 20) * 13.7f - 120f, (i / 20) * 9.3f + 4000f) }
@@ -21,7 +21,7 @@ class NoiseFieldTest {
     private fun values(field: NoiseField) = points.map { field.sample(it[0], it[1]) }
 
     /**
-     * Upstream FastNoiseLite 1.1.1 output for the default settings and seed 1337 (computed with the unmodified Java
+     * Upstream FastNoiseLite 1.1.1 output for the default settings and seed 1337 (computed with the upstream Java
      * file). Saved worlds are regenerated from seeds, so these values must never change, whatever the JVM.
      */
     @Test

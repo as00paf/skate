@@ -202,8 +202,6 @@ class TerrainPass(
         renderer.destroy()
         scatter?.destroy()
     }
-
-    companion object {
-        const val PICKING_LOD = 2
-    }
 }
+
+private const val PICKING_LOD = 2
