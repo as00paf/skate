@@ -1,10 +1,10 @@
 id: GPL-37
 title: Prefab and showcase generation without GPU calls
-status: blocked
+status: doing
 priority: P2
 assignee: skate-gameplay
 deps: 
-note: waits on ECS-33 (skeleton on scene open)
+note: 
 created: 2026-11-28
 updated: 2026-12-06
 ---
