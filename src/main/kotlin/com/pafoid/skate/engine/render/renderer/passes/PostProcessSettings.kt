@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+
 /**
  * Resolved state of the post-processing stack: what runs this frame.
  *
@@ -162,6 +164,6 @@ object PostProcessQualityPreset {
      */
     @Suppress("UNUSED_PARAMETER")
     fun apply(quality: PostProcessQuality, settings: PostProcessSettings) {
-        com.pafoid.skate.engine.render.post.PostProcessConfig.shared.quality = quality
+        PostProcessConfig.shared.quality = quality
     }
 }

@@ -25,6 +25,16 @@ import com.pafoid.skate.engine.ecs.components.ComponentType.TRANSFORM
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import com.pafoid.skate.engine.ui.UIButtonComponent
+import com.pafoid.skate.engine.ui.UICanvasComponent
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIImageComponent
+import com.pafoid.skate.engine.ui.UIListComponent
+import com.pafoid.skate.engine.ui.UIMapComponent
+import com.pafoid.skate.engine.ui.UIMapMarkerComponent
+import com.pafoid.skate.engine.ui.UIProgressBarComponent
+import com.pafoid.skate.engine.ui.UISliderComponent
+import com.pafoid.skate.engine.ui.UITextComponent
 
 @Serializable
 @Polymorphic
@@ -108,16 +118,16 @@ abstract class Component {
                 is SkeletonComponent -> SKELETON
                 is SpriteRenderer -> SPRITE_RENDERER
                 is Transform -> TRANSFORM
-                is com.pafoid.skate.engine.ui.UIButtonComponent -> ComponentType.UI_BUTTON
-                is com.pafoid.skate.engine.ui.UICanvasComponent -> ComponentType.UI_CANVAS
-                is com.pafoid.skate.engine.ui.UIElementComponent -> ComponentType.UI_ELEMENT
-                is com.pafoid.skate.engine.ui.UIImageComponent -> ComponentType.UI_IMAGE
-                is com.pafoid.skate.engine.ui.UIListComponent -> ComponentType.UI_LIST
-                is com.pafoid.skate.engine.ui.UIMapComponent -> ComponentType.UI_MAP
-                is com.pafoid.skate.engine.ui.UIMapMarkerComponent -> ComponentType.UI_MAP_MARKER
-                is com.pafoid.skate.engine.ui.UIProgressBarComponent -> ComponentType.UI_PROGRESS_BAR
-                is com.pafoid.skate.engine.ui.UISliderComponent -> ComponentType.UI_SLIDER
-                is com.pafoid.skate.engine.ui.UITextComponent -> ComponentType.UI_TEXT
+                is UIButtonComponent -> ComponentType.UI_BUTTON
+                is UICanvasComponent -> ComponentType.UI_CANVAS
+                is UIElementComponent -> ComponentType.UI_ELEMENT
+                is UIImageComponent -> ComponentType.UI_IMAGE
+                is UIListComponent -> ComponentType.UI_LIST
+                is UIMapComponent -> ComponentType.UI_MAP
+                is UIMapMarkerComponent -> ComponentType.UI_MAP_MARKER
+                is UIProgressBarComponent -> ComponentType.UI_PROGRESS_BAR
+                is UISliderComponent -> ComponentType.UI_SLIDER
+                is UITextComponent -> ComponentType.UI_TEXT
                 else -> null
             }
         }

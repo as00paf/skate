@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.FrustumIntersection
 import org.joml.Vector3f
 import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.render.rhi.RhiPipeline
 
 /**
  * Far field of one streamed terrain (REN-28 §15.4): quadtree tiles ([FarFieldQuadtree]) built from the
@@ -52,7 +53,7 @@ class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) :
         shader: Shader, layout: TerrainLayout, overview: TerrainOverview, macro: TerrainMacro?, position: Vector3f,
         camera: Vector3f, farDistance: Float, frustum: FrustumIntersection, detailed: (Int, Int) -> Boolean, colour: Boolean,
         overviewVersion: Long = 0L,
-        pipeline: () -> com.pafoid.skate.engine.render.rhi.RhiPipeline?,
+        pipeline: () -> RhiPipeline?,
     ) {
         // A new overview, or edits refreshed into it (REN-28 §15.7): rebuild the tiles from it
         if (overview !== this.overview || overviewVersion != this.overviewVersion) {

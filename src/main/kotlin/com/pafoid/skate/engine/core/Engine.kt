@@ -87,6 +87,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
 import com.pafoid.skate.engine.ui.readFontImportSettings
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
 class Engine {
     private val nativeLibraryLoader = NativeLibraryLoader()
@@ -108,7 +109,7 @@ class Engine {
     val gameOptions = GameOptions().also(EngineWiring::registerFrameRate)
     init { assetsManager.attachAsyncLoading(jobSystem, eventSystem) }
     // GPL-26: character configs (`engine:Data/...` and project overrides, packed in exports) read through the assets.
-    init { com.pafoid.skate.engine.gameplay.CharacterConfigs.reader = { assetsManager.readText(it) } }
+    init { CharacterConfigs.reader = { assetsManager.readText(it) } }
     val audioEngine = AudioEngine(logger)
     val inputProvider = InputProvider(logger)
     val cameraManager = CameraManager(eventSystem)

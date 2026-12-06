@@ -45,6 +45,22 @@ import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ui.*
 import kotlin.reflect.KClass
+import com.pafoid.skate.engine.ecs.components.BoneAttachment
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FlickComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.InputContextComponent
+import com.pafoid.skate.engine.ecs.components.InteractableComponent
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MotionIntent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.PickupComponent
 
 fun GameObject.getComponent(type: ComponentType) =
     when (type) {
@@ -61,27 +77,27 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.DIRECTIONAL_LIGHT -> getComponent<DirectionalLightComponent>()
         ComponentType.ENVIRONMENT -> getComponent<EnvironmentComponent>()
         ComponentType.FOLLOW_CAMERA -> getComponent<FollowCameraComponent>()
-        ComponentType.FIRST_PERSON_CAMERA -> getComponent<com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent>()
-        ComponentType.FLICK -> getComponent<com.pafoid.skate.engine.ecs.components.FlickComponent>()
-        ComponentType.FOOT_IK -> getComponent<com.pafoid.skate.engine.ecs.components.FootIkComponent>()
-        ComponentType.CAMERA_CYCLE -> getComponent<com.pafoid.skate.engine.ecs.components.CameraCycleComponent>()
-        ComponentType.INVENTORY -> getComponent<com.pafoid.skate.engine.ecs.components.InventoryComponent>()
-        ComponentType.EQUIPMENT -> getComponent<com.pafoid.skate.engine.ecs.components.EquipmentComponent>()
-        ComponentType.BONE_ATTACHMENT -> getComponent<com.pafoid.skate.engine.ecs.components.BoneAttachment>()
-        ComponentType.HEALTH -> getComponent<com.pafoid.skate.engine.ecs.components.HealthComponent>()
-        ComponentType.INTERACTABLE -> getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()
-        ComponentType.PICKUP -> getComponent<com.pafoid.skate.engine.ecs.components.PickupComponent>()
+        ComponentType.FIRST_PERSON_CAMERA -> getComponent<FirstPersonCameraComponent>()
+        ComponentType.FLICK -> getComponent<FlickComponent>()
+        ComponentType.FOOT_IK -> getComponent<FootIkComponent>()
+        ComponentType.CAMERA_CYCLE -> getComponent<CameraCycleComponent>()
+        ComponentType.INVENTORY -> getComponent<InventoryComponent>()
+        ComponentType.EQUIPMENT -> getComponent<EquipmentComponent>()
+        ComponentType.BONE_ATTACHMENT -> getComponent<BoneAttachment>()
+        ComponentType.HEALTH -> getComponent<HealthComponent>()
+        ComponentType.INTERACTABLE -> getComponent<InteractableComponent>()
+        ComponentType.PICKUP -> getComponent<PickupComponent>()
         ComponentType.GRID_LINES -> getComponent<GridLines>()
-        ComponentType.GROUND_STATE -> getComponent<com.pafoid.skate.engine.ecs.components.GroundStateComponent>()
+        ComponentType.GROUND_STATE -> getComponent<GroundStateComponent>()
         ComponentType.IK_SETUP -> getComponent<IkSetup>()
         ComponentType.IK_TARGET -> getComponent<IkTarget>()
-        ComponentType.INPUT_CONTEXT -> getComponent<com.pafoid.skate.engine.ecs.components.InputContextComponent>()
+        ComponentType.INPUT_CONTEXT -> getComponent<InputContextComponent>()
         ComponentType.INPUT_STATE -> getComponent<InputStateComponent>()
         ComponentType.JOINT -> getComponent<JointComponent>()
-        ComponentType.LOCOMOTION -> getComponent<com.pafoid.skate.engine.ecs.components.LocomotionComponent>()
-        ComponentType.CHARACTER_ANIMATION -> getComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()
-        ComponentType.MOTION_INTENT -> getComponent<com.pafoid.skate.engine.ecs.components.MotionIntent>()
-        ComponentType.MOUNT_RIDER -> getComponent<com.pafoid.skate.engine.ecs.components.MountRiderComponent>()
+        ComponentType.LOCOMOTION -> getComponent<LocomotionComponent>()
+        ComponentType.CHARACTER_ANIMATION -> getComponent<CharacterAnimationComponent>()
+        ComponentType.MOTION_INTENT -> getComponent<MotionIntent>()
+        ComponentType.MOUNT_RIDER -> getComponent<MountRiderComponent>()
         ComponentType.MESH_COLLIDER -> getComponent<MeshCollider3D>()
         ComponentType.POINT_LIGHT -> getComponent<PointLightComponent>()
         ComponentType.NATIVE_SCRIPT -> getComponent<NativeScriptComponent>()
