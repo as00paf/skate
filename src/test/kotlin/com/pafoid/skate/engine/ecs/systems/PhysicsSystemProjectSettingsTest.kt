@@ -10,7 +10,9 @@ import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -51,6 +53,7 @@ class PhysicsSystemProjectSettingsTest {
     fun tearDown() {
         Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
         Physics3DFactory.solverIterations = SolverIterations.DEFAULT
+        Physics3DFactory.collisionLayers = CollisionLayerTable()
     }
 
     private fun body(name: String, y: Float, mass: Float = 1f) = GameObject(name).apply {
@@ -194,5 +197,29 @@ class PhysicsSystemProjectSettingsTest {
 
         assertEquals(PhysicsBackend.JOLT, physics.backend)
         assertEquals(40, physics.solverIterations)
+    }
+
+    @Test
+    fun collisionLayers_ANewTableReachesEveryBodyOnTheNextFrame() {
+        // PHY-30: Project Settings replaces the table while the scene is loaded
+        val scene = scene()
+        scene.children.first { it.name == "Crate" }.getComponent<RigidBody3D>()!!.collisionLayer = 0b10
+        manager.loadScene(scene)
+        assertEquals(ALL_LAYERS, scene.rawBody("Crate")!!.collisionMask)
+
+        Physics3DFactory.collisionLayers = CollisionLayerTable().withPair(0, 1, false)
+        physics.onFrame(0f, 0f)
+
+        assertEquals(ALL_LAYERS and 0b1.inv(), scene.rawBody("Crate")!!.collisionMask)
+        assertEquals(ALL_LAYERS and 0b10.inv(), scene.rawBody("Floor")!!.collisionMask)
+    }
+
+    @Test
+    fun collisionLayers_BodiesAddedAfterwardUseTheTable() {
+        Physics3DFactory.collisionLayers = CollisionLayerTable().withPair(0, 1, false)
+        val scene = scene()
+        manager.loadScene(scene)
+
+        assertEquals(ALL_LAYERS and 0b10.inv(), scene.rawBody("Floor")!!.collisionMask)
     }
 }
