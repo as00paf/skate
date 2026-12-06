@@ -52,7 +52,7 @@ interface ExportMemory {
 
 /**
  * State of the export wizard (EDT-09): the options the user picks and the progress of the running export. It holds
- * no ImGui code so it can be unit tested; [com.pafoid.skate.editor.ui.windows.ExportWizardWindow] renders it.
+ * no ImGui code so it can be unit tested; [com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow] renders it.
  */
 class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     enum class Phase { EDITING, SAVING, RUNNING, SUCCEEDED, FAILED }

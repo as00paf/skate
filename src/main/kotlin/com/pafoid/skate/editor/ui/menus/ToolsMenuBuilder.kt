@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.HamburgerMenuRenderer
 import com.pafoid.skate.editor.imgui.MenuAction
-import com.pafoid.skate.editor.ui.windows.KeyBindingsWindow
+import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui

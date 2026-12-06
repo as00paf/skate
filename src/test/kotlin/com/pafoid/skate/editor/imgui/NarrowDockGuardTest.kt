@@ -175,12 +175,12 @@ class NarrowDockGuardTest {
         }
         val undo = com.pafoid.skate.editor.systems.UndoRedoManager(events, logger)
         return listOf(
-            com.pafoid.skate.editor.ui.windows.ConsoleWindow(windowEngine),
-            com.pafoid.skate.editor.ui.windows.CommandHistoryWindow(windowEngine, undo),
-            com.pafoid.skate.editor.ui.windows.ProfilerWindow(strings),
-            com.pafoid.skate.editor.ui.windows.AudioInspectorWindow(windowEngine, projects),
-            com.pafoid.skate.editor.ui.windows.SceneHierarchyWindow(windowEngine, mockk(relaxed = true)) { false },
-            com.pafoid.skate.editor.ui.windows.ProjectWindow(windowEngine, projects),
+            com.pafoid.skate.editor.ui.windows.debug.ConsoleWindow(windowEngine),
+            com.pafoid.skate.editor.ui.windows.debug.CommandHistoryWindow(windowEngine, undo),
+            com.pafoid.skate.editor.ui.windows.debug.ProfilerWindow(strings),
+            com.pafoid.skate.editor.ui.windows.audio.AudioInspectorWindow(windowEngine, projects),
+            com.pafoid.skate.editor.ui.windows.scene.SceneHierarchyWindow(windowEngine, mockk(relaxed = true)) { false },
+            com.pafoid.skate.editor.ui.windows.project.ProjectWindow(windowEngine, projects),
         )
     }
 

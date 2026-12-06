@@ -193,6 +193,6 @@ class BranchModelsTest {
     fun WindowNames_MatchTheDialogs() {
         assertEquals(VcsWindows.COMMIT, com.pafoid.skate.editor.ui.windows.vcs.CommitDialog.NAME)
         assertEquals(VcsWindows.CONFLICTS, com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog.NAME)
-        assertEquals(VcsWindows.LOG, com.pafoid.skate.editor.ui.windows.VersionControlWindow.NAME)
+        assertEquals(VcsWindows.LOG, com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow.NAME)
     }
 }

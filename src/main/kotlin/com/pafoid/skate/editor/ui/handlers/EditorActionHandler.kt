@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.editor.ui.handlers.environment.EnvironmentActionHandler
 
 class EditorActionHandler(
     engine: Engine,

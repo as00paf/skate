@@ -67,39 +67,39 @@ class AnimatorCharacterParametersTest {
         val w = opened(window())
         w.preview = skater()
         val written = SkateStateComponent.ANIMATION_PARAMETERS
-        assertEquals(written.filter { it.name != "speed" }, w.characterParameters(), "every written parameter but the declared speed")
+        assertEquals(written.filter { it.name != "speed" }, w.parameterEdits.characterParameters(), "every written parameter but the declared speed")
 
-        val first = w.characterParameters().first()
-        assertTrue(w.declareCharacterParameter(first.name))
+        val first = w.parameterEdits.characterParameters().first()
+        assertTrue(w.parameterEdits.declareCharacterParameter(first.name))
         assertEquals(first, w.asset!!.parameters.last(), "declared with the character's type and default")
-        assertFalse(first in w.characterParameters())
+        assertFalse(first in w.parameterEdits.characterParameters())
         undo.undo()
-        assertTrue(first in w.characterParameters(), "undo brings the suggestion back")
+        assertTrue(first in w.parameterEdits.characterParameters(), "undo brings the suggestion back")
 
         val before = undo.getUndoCount()
-        assertTrue(w.declareAllCharacterParameters())
+        assertTrue(w.parameterEdits.declareAllCharacterParameters())
         assertEquals(before + 1, undo.getUndoCount(), "declare all is one step")
-        assertTrue(w.characterParameters().isEmpty())
+        assertTrue(w.parameterEdits.characterParameters().isEmpty())
         assertEquals(written.map { it.name }.toSet(), w.asset!!.parameters.map { it.name }.toSet())
         assertTrue(w.isDeclared("turn"), "the condition's parameter is now declared")
-        assertFalse(w.declareAllCharacterParameters(), "nothing left")
+        assertFalse(w.parameterEdits.declareAllCharacterParameters(), "nothing left")
     }
 
     @Test
     fun NoCharacter_NoSuggestions() {
         val w = opened(window())
-        assertTrue(w.characterParameters().isEmpty(), "no preview")
+        assertTrue(w.parameterEdits.characterParameters().isEmpty(), "no preview")
         w.preview = Animator().also { GameObject("Prop").addComponent(it) }
-        assertTrue(w.characterParameters().isEmpty(), "a preview without a character behind it")
-        assertFalse(w.declareCharacterParameter("speed"))
+        assertTrue(w.parameterEdits.characterParameters().isEmpty(), "a preview without a character behind it")
+        assertFalse(w.parameterEdits.declareCharacterParameter("speed"))
     }
 
     @Test
     fun Suggestions_SkipDuplicatesAndUnknownNames() {
         val w = opened(window { listOf(ParameterDef("lean", ParameterType.FLOAT, 0.5f), ParameterDef("lean", ParameterType.BOOL), ParameterDef("speed", ParameterType.FLOAT)) })
         w.preview = Animator()
-        assertEquals(listOf(ParameterDef("lean", ParameterType.FLOAT, 0.5f)), w.characterParameters())
-        assertFalse(w.declareCharacterParameter("nope"))
+        assertEquals(listOf(ParameterDef("lean", ParameterType.FLOAT, 0.5f)), w.parameterEdits.characterParameters())
+        assertFalse(w.parameterEdits.declareCharacterParameter("nope"))
         assertEquals(0, undo.getUndoCount())
     }
 
@@ -108,9 +108,9 @@ class AnimatorCharacterParametersTest {
         val w = window()
         w.preview = skater()
         assertTrue(w.open(Assets.Configs.SKATER_CONTROLLER))
-        assertEquals(SkateStateComponent.ANIMATION_PARAMETERS, w.characterParameters(), "the bundled skater controller declares none")
-        assertFalse(w.declareCharacterParameter(w.characterParameters().first().name))
-        assertEquals(AnimatorWindowController.READ_ONLY, w.message)
+        assertEquals(SkateStateComponent.ANIMATION_PARAMETERS, w.parameterEdits.characterParameters(), "the bundled skater controller declares none")
+        assertFalse(w.parameterEdits.declareCharacterParameter(w.parameterEdits.characterParameters().first().name))
+        assertEquals(READ_ONLY_MESSAGE, w.message)
         assertEquals(0, undo.getUndoCount())
     }
 }
