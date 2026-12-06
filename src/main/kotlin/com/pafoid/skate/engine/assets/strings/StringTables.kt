@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.strings
 
+import com.pafoid.skate.engine.core.StringSource
 import java.io.File
 import java.util.Properties
 
