@@ -55,8 +55,6 @@ internal class BindingCache(
         if (vao > 0) glBindVao(0)
         invalidate()
     }
-
-    private companion object {
-        const val UNKNOWN = -1
-    }
 }
+
+private const val UNKNOWN = -1

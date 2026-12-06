@@ -3,12 +3,14 @@ package com.pafoid.skate.editor.ui.windows
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.FooterButton.Role
-import com.pafoid.skate.editor.ui.windows.ExportWizardWindow.FooterState
+import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow.FooterState
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
+import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 
 /** EDT-52 E: the standard footers of the Key Bindings and Export dialogs. */
 class SettingsDialogFootersTest {

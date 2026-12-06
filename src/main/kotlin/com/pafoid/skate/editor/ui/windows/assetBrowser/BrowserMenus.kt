@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiPopupFlags
+import com.pafoid.skate.engine.render.shader.ShaderTemplates
 
 /** What a browser list (Project tree, Asset Browser tab) shows when it has nothing to list (EDT-51 §2.5). */
 enum class BrowserEmptyState {
@@ -31,7 +32,7 @@ enum class BrowserEmptyState {
 enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Group) {
     NEW_FOLDER("context.project.new_folder", Icons.FOLDER, Group.CREATE),
     NEW_FILE("context.project.new_file", Icons.PLUS, Group.CREATE),
-    /** A `.glsl` from [com.pafoid.skate.engine.render.shader.ShaderTemplates.PBR_MATERIAL] in `Assets/Shaders/` (EDT-80). */
+    /** A `.glsl` from [ShaderTemplates.PBR_MATERIAL] in `Assets/Shaders/` (EDT-80). */
     NEW_SHADER("context.browser.new_shader", Icons.PLUS, Group.CREATE),
     REFRESH("context.browser.refresh", Icons.ARROW_ROTATE, Group.MAIN),
     SHOW_FOLDER("context.browser.show_folder", Icons.EXTERNAL_LINK, Group.MAIN),

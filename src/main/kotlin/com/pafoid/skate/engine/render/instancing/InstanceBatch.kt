@@ -81,8 +81,6 @@ class InstanceBatch(
         gpuCapacity = 0
         count = 0
     }
-
-    companion object {
-        const val INITIAL_CAPACITY = 64
-    }
 }
+
+private const val INITIAL_CAPACITY = 64

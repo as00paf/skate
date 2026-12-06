@@ -46,10 +46,6 @@ internal class WaterWaveGestures {
     /** Ends [water]'s gesture: the edit to publish, or null when none was open. */
     fun finish(water: WaterComponent): WaterAction.EditWaves? =
         open.remove(water)?.let { WaterAction.EditWaves(water, it, WaterWaveSettings.of(water)) }
-
-    companion object {
-        val shared = WaterWaveGestures()
-    }
 }
 
 private const val KEY = "component.WaterComponent"
@@ -69,7 +65,7 @@ internal fun newWave() = GerstnerWave(directionDeg = 45f, wavelength = 4f, ampli
 fun WaterComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val events = engine.eventSystem
-    val gestures = WaterWaveGestures.shared
+    val gestures = waveGestures
     ImGui.pushID(System.identityHashCode(this))
 
     sectionHeader(strings.getString("$KEY.section.surface"))
@@ -149,7 +145,7 @@ internal fun freezeTime(engine: Engine) {
 private val ANIMATE_IN_EDITOR = EnvironmentComponent::class.java.getDeclaredField("animateInEditor").apply { isAccessible = true }
 private val MATERIAL = WaterComponent::class.java.getDeclaredField("material").apply { isAccessible = true }
 
-internal fun WaterComponent.waveList(engine: Engine, gestures: WaterWaveGestures = WaterWaveGestures.shared) {
+internal fun WaterComponent.waveList(engine: Engine, gestures: WaterWaveGestures = waveGestures) {
     val strings = engine.stringManager
     val start = WaterWaveSettings.of(this)
     var removeAt = -1
@@ -437,3 +433,5 @@ private fun WaterComponent.splashClipsRows(engine: Engine, defaults: WaterAudioC
         AssetRefPicker.dropTarget(AssetFolder.SOUNDS) { WaterSplashClips.add(this, it, defaults) }
     }
 }
+
+private val waveGestures = WaterWaveGestures()

@@ -1,6 +1,6 @@
 package com.pafoid.skate
 
-import com.pafoid.skate.app.EditorScreen
+import com.pafoid.skate.editor.EditorScreen
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.Window

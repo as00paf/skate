@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.EditorPaths
-import com.pafoid.skate.app.Editor
+import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.events.ViewportAction

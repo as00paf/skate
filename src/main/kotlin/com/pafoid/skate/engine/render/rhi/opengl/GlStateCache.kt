@@ -147,10 +147,6 @@ internal class GlStateCache(private val gl: GlStateOps) {
     private fun changed() {
         EngineStats.stateChanges.incrementAndGet()
     }
-
-    private companion object {
-        const val UNKNOWN = -1
-    }
 }
 
 /** [GlStateOps] on the current LWJGL context. */
@@ -181,3 +177,5 @@ internal object LwjglStateOps : GlStateOps {
 internal object GlState {
     val cache = GlStateCache(LwjglStateOps)
 }
+
+private const val UNKNOWN = -1

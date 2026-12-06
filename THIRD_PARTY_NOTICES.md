@@ -5,9 +5,9 @@ here.
 
 ## FastNoiseLite 1.1.1
 
-- **Where:** `src/main/java/com/pafoid/skate/engine/procedural/noise/FastNoiseLite.java` (Java version, unmodified
-  apart from the `package` line; SHA-256 of the upstream file
-  `e6d7e24cb18498c34c909abfd2cc7aa656872d294bda1dc1bcdb8638d6030d1f`).
+- **Where:** `src/main/kotlin/com/pafoid/skate/engine/procedural/noise/FastNoiseLite.kt`, a Kotlin port of the Java
+  version (upstream SHA-256 `e6d7e24cb18498c34c909abfd2cc7aa656872d294bda1dc1bcdb8638d6030d1f`) that gives the same
+  output bit for bit (`FastNoiseLiteTest`).
 - **Upstream:** https://github.com/Auburn/FastNoiseLite, tag `v1.1.1`.
 - **Used by:** `engine/procedural` (`NoiseField`), for terrain and other procedural content (REN-28).
 - **Licence:** MIT.

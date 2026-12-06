@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.assets.Assets
 
 /** ANI-14 acceptance: a clip is scrubbed, keyed, retimed and saved, every edit undoable (no ImGui, no GL). */
 class AnimationEditorControllerTest {
@@ -266,7 +267,7 @@ class AnimationEditorControllerTest {
 
     @Test
     fun EveryEditAction_HasATranslatedName() {
-        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(com.pafoid.skate.engine.assets.Assets.Strings.EDITOR_STRINGS) }
+        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
         val doc = ClipDocument(File(dir, "x.skanim"), walk)
         listOf("key_bones", "delete_keys", "set_key", "move_keys", "scale_keys", "paste_keys", "move_event", "add_event",
             "rename_event", "delete_event", "set_loop", "set_fps", "retime_clip", "set_duration",

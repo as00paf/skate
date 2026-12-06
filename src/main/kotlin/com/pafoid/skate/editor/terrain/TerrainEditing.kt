@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.terrain.TerrainAssetStore
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import java.io.File
+import com.pafoid.skate.engine.ecs.GameObject
 
 /**
  * Terrain asset plumbing for the terrain tools (EDT-92 §5): creates the `.skterrain` asset a terrain needs before it
@@ -57,9 +58,9 @@ class TerrainEditing(
         var active: TerrainEditing? = null
 
         /** Enabled terrains in [root]'s tree, [root] included. */
-        fun terrainsIn(root: com.pafoid.skate.engine.ecs.GameObject): List<TerrainComponent> {
+        fun terrainsIn(root: GameObject): List<TerrainComponent> {
             val out = ArrayList<TerrainComponent>()
-            fun walk(go: com.pafoid.skate.engine.ecs.GameObject) {
+            fun walk(go: GameObject) {
                 go.components.filterIsInstance<TerrainComponent>().firstOrNull()?.takeIf { it.enabled }?.let { out += it }
                 go.children.forEach(::walk)
             }

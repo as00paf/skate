@@ -5,6 +5,8 @@ import com.pafoid.skate.editor.imgui.MaximizeMode
 import com.pafoid.skate.editor.imgui.theme.EditorTheme
 import com.pafoid.skate.engine.utils.UnitSystem
 import kotlinx.serialization.Serializable
+import com.pafoid.skate.editor.assetimport.osm.OverpassClient
+import com.pafoid.skate.editor.project.ExportPreferences
 
 @Serializable
 data class EditorSettings(
@@ -55,7 +57,7 @@ data class EditorSettings(
     /** EDT-84: the tool window bars on the left and right (View > Tool Window Bars). */
     var showToolWindowBars: Boolean = true,
     /** Export wizard choices per project path (AST-29); build choices, kept out of the `.skateproject`. */
-    var exportPreferences: Map<String, com.pafoid.skate.editor.project.ExportPreferences> = emptyMap(),
+    var exportPreferences: Map<String, ExportPreferences> = emptyMap(),
     /**
      * City from OpenStreetMap (AST-34, docs/design/AST-17.md §3.1): an optional raster tile template
      * (`https://…/{z}/{x}/{y}.png`) replacing the OpenFreeMap vector map, with its mandatory attribution, and the
@@ -63,7 +65,7 @@ data class EditorSettings(
      */
     var osmTileUrl: String? = null,
     var osmTileAttribution: String? = null,
-    var overpassUrl: String = com.pafoid.skate.editor.assetimport.osm.OverpassClient.DEFAULT_ENDPOINT,
+    var overpassUrl: String = OverpassClient.DEFAULT_ENDPOINT,
     /** `steamcmd.exe` or its folder (NET-07); null uses the managed install, then PATH. Per machine. */
     var steamCmdPath: String? = null,
     /** Steam build account name (NET-07). The password is never stored; steamcmd keeps its own login session. */

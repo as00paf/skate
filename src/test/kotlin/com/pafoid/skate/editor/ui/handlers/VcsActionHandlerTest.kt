@@ -27,6 +27,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.events.FileSystemEvent
 
 class VcsActionHandlerTest {
     @TempDir
@@ -104,7 +106,7 @@ class VcsActionHandlerTest {
         VcsActionHandler(events, undo, s, { false }, { false }, { null })
         s.followProject()
         val v = s.state.version
-        events.publish(com.pafoid.skate.editor.events.FileSystemEvent.FileSystemChangedEvent(null))
+        events.publish(FileSystemEvent.FileSystemChangedEvent(null))
         now += VcsSession.REFRESH_INTERVAL_MS
         s.followProject()
         assertEquals(v + 1, s.state.version)
@@ -143,7 +145,7 @@ class VcsActionHandlerTest {
     @Test
     fun Commands_AreExecutedThroughTheUndoManager() {
         val manager = mockk<UndoRedoManager>(relaxed = true)
-        val captured = slot<com.pafoid.skate.editor.commands.Command>()
+        val captured = slot<Command>()
         every { manager.executeCommand(capture(captured)) } returns Unit
         VcsActionHandler(events, manager, session, { false }, { false }, { null })
         events.publish(VcsAction.Commit("m", listOf("a")))

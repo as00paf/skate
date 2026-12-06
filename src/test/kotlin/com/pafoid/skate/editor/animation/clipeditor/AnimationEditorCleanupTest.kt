@@ -160,7 +160,7 @@ class AnimationEditorCleanupTest {
         // Smoothing over a range, limited to the selected bone: keys outside the range and other bones stay.
         c.selectBone("mixamorig:LeftUpLeg")
         c.setRange(0.5f, 1.5f)
-        c.smooth(com.pafoid.skate.editor.animation.clipeditor.SmoothFilter.GAUSSIAN, 2f)
+        c.smooth(SmoothFilter.GAUSSIAN, 2f)
         val smooth = c.clip!!
         val leg = { clip: SkClip -> clip.track("mixamorig:LeftUpLeg", ROTATION)!!.keys }
         assertEquals(leg(before)[5], leg(smooth)[5], "before the range")

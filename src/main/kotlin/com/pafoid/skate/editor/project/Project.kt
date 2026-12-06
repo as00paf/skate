@@ -26,7 +26,8 @@ data class Project(
     var defaultScene: String,
     val scenesPath: List<String>,
     var physicsFPS: Int = 60,
-    @Contextual val resolution: Vector2i = Vector2i(1920, 1080),//TODO: Should be in gfx settings
+    /** Window size of the exported game. */
+    @Contextual val resolution: Vector2i = Vector2i(1920, 1080),
     var useFbo: Boolean = true,
     var gameplaySettings: GameplaySettings = GameplaySettings(),
     /** Backend the exported game renders with (AST-12); the editor always uses OpenGL. */
