@@ -88,7 +88,7 @@ class AudioSystemShowcaseTest {
         val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = assetsDir.path + File.separator }
         val serializer = Serializer()
         val file = File(dir, "${FeatureShowcase.SCENE_NAME}.scene")
-        file.writeText(serializer.encodeFile(FileKind.SCENE, FeatureShowcase(prefabs).populate(Scene(FeatureShowcase.SCENE_NAME))))
+        file.writeText(serializer.encodeFile(FileKind.SCENE, FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)))
         return serializer.decodeFile<Scene>(FileKind.SCENE, file.readText())
     }
 

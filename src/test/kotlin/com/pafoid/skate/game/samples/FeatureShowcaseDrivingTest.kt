@@ -55,8 +55,13 @@ import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.atan2
 
+private const val DT = 1f / 60f
+private const val COMPILE_TIMEOUT_NS = 180_000_000_000L
+/** The script's maxSpeed default (4 m/s) plus a little overshoot. */
+private const val MAX_TOY_SPEED = 4.5f
+
 /**
- * SCR-12 (human test of round 45a): the Feature Showcase car is driven the way the human drives it. A new project is
+ * The Feature Showcase car is driven the way the human drives it. A new project is
  * created, the showcase is loaded from disk and played with real Bullet physics and the real [ScriptingSystem], which
  * compiles `ShowcaseVehicle.kts` on a background thread as in the editor. Keys are held through the project's own
  * input actions file, so a wrong default binding fails here too.
@@ -224,11 +229,4 @@ class FeatureShowcaseDrivingTest {
     }
 
     private fun wrap(d: Float): Float = ((d + 540f) % 360f) - 180f
-
-    private companion object {
-        const val DT = 1f / 60f
-        const val COMPILE_TIMEOUT_NS = 180_000_000_000L
-        /** The script's maxSpeed default (4 m/s) plus a little overshoot. */
-        const val MAX_TOY_SPEED = 4.5f
-    }
 }

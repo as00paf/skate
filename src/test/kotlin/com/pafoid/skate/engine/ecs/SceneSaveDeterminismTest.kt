@@ -53,7 +53,7 @@ class SceneSaveDeterminismTest {
         prefabs.spawnDefaultsSync().forEach { addChild(it) }
     }
 
-    private fun showcase(): Scene = FeatureShowcase(prefabs).populate(Scene(FeatureShowcase.SCENE_NAME))
+    private fun showcase(): Scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
 
     private fun save(scene: Scene): String = serializer.encodeFile(FileKind.SCENE, scene)
 

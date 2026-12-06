@@ -151,8 +151,8 @@ class UiViewportPickTest {
     }
     private val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager }
 
-    private fun showcase() = FeatureShowcase(PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
-        .populate(Scene(FeatureShowcase.SCENE_NAME))
+    private fun showcase() = FeatureShowcase.populate(
+        Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
 
     @Test
     fun FeatureShowcase_MapButton_IsPicked_At100And150Percent() {

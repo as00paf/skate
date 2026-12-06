@@ -49,7 +49,7 @@ class MaterialFileInspectorTest {
         val prefabEngine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns prefabAssets }
         val prefabs = PrefabsGenerator(prefabEngine).apply { projectAssetsDir = File(project, "Assets").path + File.separator }
         File(project, "Assets").mkdirs()
-        return FeatureShowcase(prefabs).populate(Scene(FeatureShowcase.SCENE_NAME))
+        return FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
     }
 
     private fun sphere(scene: Scene) = scene.findFirstByName("[Materials] Asset")!!.getComponent<RenderComponent>()!!

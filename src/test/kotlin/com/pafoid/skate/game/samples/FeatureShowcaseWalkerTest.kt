@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-40h: the Showcase walker is a player made of engine components only, and walks through the engine systems. */
+/** The Showcase walker is a player made of engine components only, and walks through the engine systems. */
 class FeatureShowcaseWalkerTest {
     private val assets = mockk<AssetsManager>(relaxed = true).also {
         every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
@@ -44,7 +44,7 @@ class FeatureShowcaseWalkerTest {
         every { it.assetsManager } returns assets
         every { it.logger } returns LoggerService()
     }
-    private val showcase = FeatureShowcase(PrefabsGenerator(engine)).populate(Scene(FeatureShowcase.SCENE_NAME))
+    private val showcase = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine))
     private val walker = showcase.children.single { it.name == FeatureShowcase.WALKER }
 
     @Test
