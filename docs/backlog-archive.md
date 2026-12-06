@@ -201,6 +201,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - 2026-11-29: never started (prompt lost behind a usage panel); paused at usage credits cap. Re-dispatch on restart.
   - 2026-11-29: skate-render committed the format plumbing on agents/render (loader, RHI GL mapping, tests). Remaining: Vulkan block compression (BC3 encoder?), GPU/parity tests, showcase sRGB texture. Not integrated yet; decide at the next round.
   - Deps: AST-45
+- [x] **REN-44** `P2` Terrain surface types: sand and snow
+  - Do: (human, Discord 2026-11-17): plan sand and snow (and other surfaces) as part of TerrainComponent, next to water: material layers, deformation or footprints/trails, physics response (friction, sinking, skate grip), audio, and how biomes assign them. Design note `docs/design/REN-44.md` with sliced tasks across REN, PHY and AUD; ask for approval before code.
+  - Done when: The note is approved and its slices are in the backlog.
+  - Decisions (human, 2026-11-18): Q1 CHANGED: add skate-specific surfaces to the built-ins (render proposes: skatepark concrete, coping, plywood ramp, brick, tile, carpet); Q2 CHANGED: trails persist and are saved (per-chunk deltas, REN-28 §15.10); Q3 scene-wide snow cover as a small slice; Q4 built-in surfaces first, `.sksurface` assets later; Q5 shading-only depth first, trail mesh next; Q6 per-contact friction; Q7 sand slows hard and the skater steps off below walking speed (no bail).
+  - Slices created 2026-12-05 with real IDs (the note's proposed IDs were taken by the code-quality round): AST-56 (material surface), REN-60 (surface types), PHY-46, GPL-49, AUD-19, REN-61 (trails), REN-62 (SKTR save), GPL-50 (stamps), REN-63 (trail mesh), REN-64 (particles), EDT-138, VK-13, TLG-35, REN-65 (snow cover), AST-57 (.sksurface, later).
+  - Deps: REN-36
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -378,6 +384,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-54** `P1` Support WebP textures (asset store thumbnails fail to decode)
   - Do: (human 2026-11-29): opening the asset store logs 'Failed to load texture ...assetstore-cache/thumbs/<hash>.webp: Could not decode texture'. Add WebP decoding (loader or decode-on-cache) for textures and thumbnails.
   - Done when: Asset store thumbnails in WebP show; WebP can be imported as a texture; test with a small .webp fixture.
+- [x] **AST-43** `P2` Single-jar game packaging review
+  - Do: (human, Discord 2026-11-17): review game packaging and allow `game.bin` and everything else to be packaged inside the game jar (one file to ship), keeping the separate-file mode if it helps patching or streaming (AST-40). Design note first.
+  - Done when: An export option produces a single runnable jar; tests.
+  - Human decisions 2026-12-05: Q1 settings next to the jar (a); Q2 CHANGED: a checkbox 'Pack data inside the game file' that also applies to the exe target (b); Q3 CHANGED: CREDITS.txt inside the jar only (b); Q4 skate-assets makes the ExportWizardWindow change, EDT reviews (a).
+  - Deps: AST-40
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -611,6 +622,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: when a 3D model is placed in a scene, read 3dModel.importSettings.collision from its sidecar and give it a collider accordingly (via Physics3DFactory abstractions).
   - Done when: placing a model whose import settings request a collider yields a GameObject with that collider; unit test covers none/convex/mesh.
   - Deps: AST-46
+- [x] **PHY-40** `P2` Expose fixed timestep, backend and solver iterations
+  - Do: (QA-20 gap, docs/design/QA-20.md) verify and expose the physics fixed timestep, backend and solver iterations in project settings.
+  - Done when: Each is editable in the editor and saved with the project; tests.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -746,6 +760,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-42** `P1` Pushing: the push foot leaves the deck and plants on the ground
   - Do: (human 2026-12-05, PR #99): with the ANI-41 deck lock, the skater's back foot stays on the board while pushing, which makes no sense. During a push the push foot must release the deck lock, follow the push animation, plant on the ground (ground raycast target) and return to the deck; the front foot stays locked. Expose the push phase or foot weight API that gameplay drives. Base on integration/48c-2.
   - Done when: Push foot reaches the ground during the push and goes back to the deck after; front foot stays on the deck; tests on the IK weights and targets per phase. Gameplay wiring is a separate GPL task if the API needs a call from the controller.
+- [x] **ANI-30** `P2` Per-state IK weights in the controller asset (ANI-28 slice d)
+  - Do: (ANI-28 §6 slice d): per-state IK weight tracks in the `.controller.json` asset and the Animator window; weight ramps over transition durations; tests.
+  - Done when: A controller state drives IK weight; ramp tests pass.
+  - Deps: ANI-28b
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -871,6 +889,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-20** `P1` Skate template: keyboard OR gamepad, one at a time
   - Do: (human 2026-11-29): the skate template must not support gamepad and keyboard simultaneously; pick one scheme at a time (switch on last-used device or setting) and update the template's bindings.
   - Done when: Only the active scheme drives the player; switching works and is shown in the UI; test.
+- [x] **INP-21** `P1` Input: device switch must not eat the first press; read pads via glfwGetGamepadState
+  - Do: (NEEDS from skate-gameplay, GPL-47): apply the two changes gameplay sent (ActionInputReader.update() revision key without schemes, so the press that switches device counts; gamepad reading via glfwGetGamepadState), then remove @Disabled from MainSceneControlSchemesTest.AutoDevice_TheFirstPressOnTheOtherDeviceCounts. Also review GPL-47's edits to InputStateComponent.kt, InputSampleSystem.kt, CharacterInputs.kt.
+  - Done when: the disabled test passes; engine.input.* and game.* green; review verdict.
+  - Deps: GPL-47
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -1004,6 +1026,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-47** `P0` Skate demo control schemes: rework (skateboarding only half works)
   - Do: (human 2026-11-29): all control schemes in the skate demo are wrong and skateboarding only half works; audit each scheme (keyboard, gamepad) against the intended mapping and fix. Coordinate with GPL-40 and INP.
   - Done when: Documented mapping per scheme; each action works in MainScene for both schemes; tests.
+- [x] **GPL-46** `P1` Board flick: noticeable, configurable, also for other actions
+  - Do: (human 2026-11-29): the flick of the board during tricks must be noticeable and configurable (strength, timing), and the mechanism must also serve other actions such as walking.
+  - Done when: Flick visible in tricks, settings exposed in the tuner/inspector (EN+FR), reusable for non-skate actions; tests.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1568,6 +1593,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-135** `P2` Texture import panel: drop the 'saved only' note now REN-56 applies sRGB/compression
   - Do: (NEEDS from skate-render, REN-56): remove the 'these settings only save for now' note under sRGB colour/Compression in TextureImportPanel (key lbl.texture_import.saved_only, EN+FR) and update docs/testing/AST-45.md step 7.
   - Done when: Note and key gone, string table tests pass, testing doc updated.
+- [x] **EDT-116** `P1` Inspector list editor for List<String> fields; read-only InputState actions view
+  - Do: (NEEDS from GPL-40b) a generic inspector editor for List<String> fields (add, remove, reorder, edit), used by InputStateComponent.actionBindings and contexts (now in component-inspector-allowlist.txt); a read-only live view of InputStateComponent's actions map in Play (ECS-24 rule).
+  - Done when: both InputStateComponent list fields are editable with undo and leave the allowlist; the actions map shows live values read-only; tests.
+  - Deps: GPL-40
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
