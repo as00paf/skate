@@ -68,14 +68,12 @@ class ScriptInputScope(
         handles.values.forEach { stack?.pop(it) }
         handles.clear()
     }
+}
 
-    companion object {
-        /** "none", "consume" or "all" (case-insensitive); anything else is a script error. */
-        fun parseBlocking(text: String): ContextBlocking = when (text.trim().lowercase()) {
-            "none" -> ContextBlocking.NONE
-            "consume", "consume_bound" -> ContextBlocking.CONSUME_BOUND
-            "all" -> ContextBlocking.ALL
-            else -> throw IllegalArgumentException("pushContext: blocking must be \"none\", \"consume\" or \"all\", was \"$text\"")
-        }
-    }
+/** "none", "consume" or "all" (case-insensitive); anything else is a script error. */
+fun parseBlocking(text: String): ContextBlocking = when (text.trim().lowercase()) {
+    "none" -> ContextBlocking.NONE
+    "consume", "consume_bound" -> ContextBlocking.CONSUME_BOUND
+    "all" -> ContextBlocking.ALL
+    else -> throw IllegalArgumentException("pushContext: blocking must be \"none\", \"consume\" or \"all\", was \"$text\"")
 }

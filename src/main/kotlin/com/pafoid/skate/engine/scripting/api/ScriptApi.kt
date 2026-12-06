@@ -22,7 +22,7 @@ interface ScriptContext {
     val time: ScriptTime
     val log: ScriptLog
 
-    /** Seeded random numbers (ECS-14): this script's own stream, plus named streams and the game seed. */
+    /** Seeded random numbers: this script's own stream, plus named streams and the game seed. */
     val random: ScriptRandom
 
     /** Inspector-exposed values stored on the script component. */
@@ -66,7 +66,7 @@ interface ScriptRigidBody {
 }
 
 /**
- * A raycast vehicle (SCR-12), from `getComponent<ScriptVehicle>()` or `component("Vehicle")`. Set [throttle],
+ * A raycast vehicle, from `getComponent<ScriptVehicle>()` or `component("Vehicle")`. Set [throttle],
  * [steering] and [brake] every frame or fixed step; the physics step turns them into wheel forces. Values are clamped.
  */
 interface ScriptVehicle {
@@ -133,7 +133,7 @@ interface ScriptInput {
     /** Value of a named action in [-1, 1]; 0 when unknown. */
     fun action(name: String): Float
 
-    // INP-10 additions have inert defaults so existing ScriptInput implementations keep compiling.
+    // The members below have inert defaults so existing ScriptInput implementations keep compiling.
 
     /** True while the named action is held (its context active and not shadowed). */
     fun isActionDown(name: String): Boolean = false
@@ -160,8 +160,8 @@ interface ScriptPhysics {
     fun raycast(from: Vector3f, to: Vector3f): Float?
 
     /**
-     * Entities whose colliders touch a box centred at [center] with [halfExtents], turned [yawDegrees] around world Y
-     * (SCR-12). Nearest first, each once; triggers and colliders that belong to no entity (terrain) are left out.
+     * Entities whose colliders touch a box centred at [center] with [halfExtents], turned [yawDegrees] around world Y.
+     * Nearest first, each once; triggers and colliders that belong to no entity (terrain) are left out.
      */
     fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float = 0f): List<ScriptEntity> = emptyList()
 }
@@ -197,7 +197,7 @@ interface ScriptRandomStream {
 }
 
 /**
- * `ctx.random` (ECS-14): draws come from this script's own stream (named after its file), so other scripts and
+ * `ctx.random`: draws come from this script's own stream (named after its file), so other scripts and
  * systems drawing more or less never change its values. Every Play run starts again from [seed].
  */
 interface ScriptRandom : ScriptRandomStream {
