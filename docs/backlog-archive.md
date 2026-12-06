@@ -207,6 +207,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Decisions (human, 2026-11-18): Q1 CHANGED: add skate-specific surfaces to the built-ins (render proposes: skatepark concrete, coping, plywood ramp, brick, tile, carpet); Q2 CHANGED: trails persist and are saved (per-chunk deltas, REN-28 §15.10); Q3 scene-wide snow cover as a small slice; Q4 built-in surfaces first, `.sksurface` assets later; Q5 shading-only depth first, trail mesh next; Q6 per-contact friction; Q7 sand slows hard and the skater steps off below walking speed (no bail).
   - Slices created 2026-12-05 with real IDs (the note's proposed IDs were taken by the code-quality round): AST-56 (material surface), REN-60 (surface types), PHY-46, GPL-49, AUD-19, REN-61 (trails), REN-62 (SKTR save), GPL-50 (stamps), REN-63 (trail mesh), REN-64 (particles), EDT-138, VK-13, TLG-35, REN-65 (snow cover), AST-57 (.sksurface, later).
   - Deps: REN-36
+- [x] **REN-59** `P1` CQ: FastNoiseLite to Kotlin; review ProjectShaders; render TODOs
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) rewrite engine/procedural/noise/FastNoiseLite.java in idiomatic Kotlin (same output; delete src/main/java); review why editor/assets/ProjectShaders.kt exists when no other project asset type has such a class and move or fold it if it belongs elsewhere (state the verdict); resolve the TODOs in render/data/Light.kt and render/renderer/DebugRenderer.kt; convert the clear companion-object cases in engine/render.
+  - Done when: no Java sources remain; noise output equal to the old implementation in a test; ProjectShaders verdict in the result; no TODO in engine/render; render tests green.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -389,6 +392,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: An export option produces a single runnable jar; tests.
   - Human decisions 2026-12-05: Q1 settings next to the jar (a); Q2 CHANGED: a checkbox 'Pack data inside the game file' that also applies to the exe target (b); Q3 CHANGED: CREDITS.txt inside the jar only (b); Q4 skate-assets makes the ExportWizardWindow change, EDT reviews (a).
   - Deps: AST-40
+- [x] **AST-55** `P1` CQ: asset store providers, hashing, engine.assets packages, StringTables, SchemaMigrations
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) editor/assetstore/providers: pass Json through constructors instead of companion objects, unify the repeated JSON parsing into one shared helper, extract CatalogPackProvider's classes into their own files; one hashing helper (MD5, SHA-1) used by every MessageDigest caller (AssetStoreService, StagingDownloader, BlenderImporter, TileSources, EngineAssetCopier, EngineDefaultResolver, PackBuilder, NativeExtractor, the script hosts); sub-packages for engine/assets top-level files; move engine/core/StringTables.kt into an assets package; remove SchemaMigrations if it only migrates versions that never shipped (rule 8), else state why it stays; resolve the AssetsManager multiple-animations TODO (or NEEDS ANI).
+  - Done when: one hashing helper, no MessageDigest elsewhere; providers share the JSON helper; engine/assets root holds only entry points; StringTables moved; assets and assetstore tests green.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -490,6 +496,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: Overrides are visible and revertable in the inspector; tests.
   - Round 47a dispatched 2026-11-29.
   - 2026-11-29: agent reported DONE on agents/<domain>; paused (usage credits cap) before review/integration. On restart: reviews (skate-editor for editor files; skate-gameplay for ANI-34 Skater.kt), then integrate round 47.
+- [x] **ECS-30** `P1` CQ: shared world-up constant, SceneAction to editor, ECS TODOs
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) define the world up vector (and other repeated axis constants) once in an engine constants location and replace the ~55 Vector3f(0,1,0)-style redefinitions across the engine and game (FootIkSystem included); move engine/events/SceneAction.kt to the editor if only the editor uses it (else state why); resolve the TODOs in Component.kt, RenderComponent.kt, TransformSystem.kt and core/WindowController.kt; convert the clear companion-object cases in engine/ecs and engine/core.
+  - Done when: one up-vector definition; SceneAction placed; no TODO in engine/ecs or engine/core; tests green.
+- [x] **ECS-32** `P2` Public cross-domain ECS companions to top level (rule 14c)
+  - Do: convert companions used by other domains (GameObject.LAYER_COUNT/layerBit, TerrainComponent, InventorySystem, DayNightCycleSystem, ...) to top-level declarations; update callers mechanically and list them.
+  - Done when: no companion in engine/ecs remains without class-private access or an interface need; full compile and ECS + architecture tests pass.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -625,6 +637,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-40** `P2` Expose fixed timestep, backend and solver iterations
   - Do: (QA-20 gap, docs/design/QA-20.md) verify and expose the physics fixed timestep, backend and solver iterations in project settings.
   - Done when: Each is editable in the editor and saved with the project; tests.
+- [x] **PHY-45** `P1` CQ: physics TODOs and companion objects
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) resolve the TODOs in RigidBody3D.kt (cleanup) and RagdollBuilder.kt (move); convert the clear companion-object cases in engine/physics3d.
+  - Done when: no TODO in physics files; physics tests green.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -764,6 +779,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (ANI-28 §6 slice d): per-state IK weight tracks in the `.controller.json` asset and the Animator window; weight ramps over transition durations; tests.
   - Done when: A controller state drives IK weight; ramp tests pass.
   - Deps: ANI-28b
+- [x] **ANI-43** `P2` CQ: companion objects and fully qualified names in animation files
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in animation files (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
+  - Done when: no clear companion case and no fully qualified com.pafoid name left in animation files; domain tests green.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -830,6 +848,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-17** `P1` Looping audio restarts before the clip ends
   - Do: (human 2026-11-29): in the Feature Showcase, audio with loop enabled restarts before the clip finishes. Reproduce (likely loop point/buffer length or streaming restart), fix, and check streamed and non-streamed sources.
   - Done when: A looping source plays to its full end before restarting, streamed and not; regression test.
+- [x] **AUD-18** `P2` CQ: companion objects and fully qualified names in engine/audio
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/audio (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
+  - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/audio; domain tests green.
 
 ## Input — `INP` (`skate-input`)
 
@@ -893,6 +914,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from skate-gameplay, GPL-47): apply the two changes gameplay sent (ActionInputReader.update() revision key without schemes, so the press that switches device counts; gamepad reading via glfwGetGamepadState), then remove @Disabled from MainSceneControlSchemesTest.AutoDevice_TheFirstPressOnTheOtherDeviceCounts. Also review GPL-47's edits to InputStateComponent.kt, InputSampleSystem.kt, CharacterInputs.kt.
   - Done when: the disabled test passes; engine.input.* and game.* green; review verdict.
   - Deps: GPL-47
+- [x] **INP-22** `P1` CQ: input TODOs and companion objects
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) resolve the TODOs in engine/input/InputBinding.kt (still needed?) and listeners/MouseListener.kt (stop the Float/Double conversions); convert the clear companion-object cases in engine/input.
+  - Done when: no TODO in engine/input; input tests green.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -1029,6 +1053,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-46** `P1` Board flick: noticeable, configurable, also for other actions
   - Do: (human 2026-11-29): the flick of the board during tricks must be noticeable and configurable (strength, timing), and the mechanism must also serve other actions such as walking.
   - Done when: Flick visible in tricks, settings exposed in the tuner/inspector (EN+FR), reusable for non-skate actions; tests.
+- [x] **GPL-48** `P1` CQ: TrickEvent into GameplayEvent, SpotCameraSystem to engine, GameMain TODO
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) replace TrickEvent (engine/events/TrickEvents.kt) with GameplayEvent and delete it; move game/camera/SpotCameraSystem.kt into the engine; resolve the GameMain.testDraw TODO; convert the clear companion-object cases in game/**.
+  - Done when: TrickEvent gone; SpotCameraSystem in engine; no TODO in game/**; MainScene still plays; tests green.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1117,6 +1144,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-25** `P2` Bundle Victor Mono as an engine default font asset
   - Do: (human 2026-11-29): add Victor Mono (OFL licence, bundle the licence text and attribution) as an engine default font asset available in every project, so font preview/settings (GUI-22) can be tested.
   - Done when: Victor Mono is listed among default font assets in a new project, loads in the Font asset preview, and is placed in the Feature Showcase scene (a text sample using it); licence file shipped; test.
+- [x] **GUI-26** `P2` CQ: companion objects and fully qualified names in engine/ui
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/ui (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
+  - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/ui; domain tests green.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -1163,6 +1193,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-09** `P3` Open `.glsl` files in the Script Editor
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor).
   - Done when: Shaders open in the built-in Script Editor; test.
+- [x] **SCR-13** `P2` CQ: companion objects and fully qualified names in engine/scripting
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/scripting (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
+  - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/scripting; domain tests green.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -1195,6 +1228,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-20 gap, docs/design/QA-20.md) `NetworkIdentity`, `NetState.values` and `LoopbackPredictionComponent` have no keys and are mostly runtime state: `@Transient` or read-only.
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
   - Deps: ECS-29
+- [x] **NET-12** `P2` CQ: companion objects and fully qualified names in engine/net and engine/platform
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/net and engine/platform (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
+  - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/net and engine/platform; domain tests green.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -1597,6 +1633,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from GPL-40b) a generic inspector editor for List<String> fields (add, remove, reorder, edit), used by InputStateComponent.actionBindings and contexts (now in component-inspector-allowlist.txt); a read-only live view of InputStateComponent's actions map in Play (ECS-24 rule).
   - Done when: both InputStateComponent list fields are editable with undo and leave the allowlist; the actions map shows live values read-only; tests.
   - Deps: GPL-40
+- [x] **EDT-136** `P1` CQ: move app package into editor; split Animator window and ui.windows
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) move app/Editor.kt and app/EditorScreen.kt into the editor package and delete app/; split AnimatorWindowController (747 lines): extract its data classes and split responsibilities into classes; move ProjectClipScanner out of AnimatorWindowWiring.kt into its own file; give editor/ui/windows sub-packages by area (scene, assets, project, animation, debug, ...); move the Environment commands, actions and handlers into an environment sub-package; delete InputSettings (and its action/handler) if unused and TrickUIWindow.
+  - Done when: app/ gone; no editor file over ~500 lines in the touched areas; ui.windows has sub-packages; InputSettings and TrickUIWindow gone or kept with a stated reason; editor and architecture tests green.
+- [x] **EDT-137** `P1` CQ: resolve editor TODOs and FQN names; editor companion objects
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) turn each editor TODO into code or a NEEDS line: ViewportAction data classes; colour edits in DirectionalLight/PointLight/SpotLight/SpriteRenderer/Render inspectors through commands (undo); Project.resolution into graphics settings; ActionSearchProvider.createPrimitive fix; DisplayService usage; FileSystemScanner caching; GizmoSystem using the editor input state; ProjectSettingsWindow extraction. Replace fully qualified com.pafoid names with imports in editor/**; convert the clear companion-object cases in editor/** (not assetstore, see the AST task).
+  - Done when: no TODO and no fully qualified com.pafoid name in editor/**; undo works for the colour fields (test); editor tests green.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1688,6 +1730,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-28** `P2` Feature Showcase template: everything the engine can do
   - Do: (human 2026-11-29): update the Feature Showcase template to include every engine capability added so far and each newly added feature.
   - Done when: A coverage list of engine features vs showcase areas has no gaps; new project opens it; test.
+- [x] **TLG-33** `P1` Design: build orchestrator agent for the herdr setup
+  - Do: (human 2026-12-05, skill review): parallel agents kill each other's builds (a shared 'gradlew --stop' kills every daemon; many concurrent compiles run the Kotlin daemon out of memory). Design a herdr build orchestrator agent (e.g. skate-builder) that owns every Gradle run and the daemon lifecycle: agents submit build/test requests (worktree, tasks, filters), it queues them with a concurrency cap, runs them, returns results, and is the only one allowed to stop or restart daemons. Cover the herd.sh/sync-agents.sh wiring, the request/response protocol, how Copilot/OpenCode agents use it, and the failure modes. Design note docs/design/TLG-33.md; no code before approval.
+  - Done when: docs/design/TLG-33.md approved by the human.
+  - Design approved with changes by the human 2026-12-05: Q1 script service; Q2 CHANGED: no gradlew.bat guard and no hook, just a rule in the agent files (use build.sh, never run Gradle directly or --stop); Q3 CHANGED: share the human's Gradle home (no separate home); Q4 3 slots; Q5 yes, -Pskate.testForks with agent runs at 2 forks. Implement slices 1, 2 and 4; slice 3 shrinks to the rule text.
+  - Slices 1 and 4 done 2026-12-05 (d7b86ec7, 7fe4760b on agents/tooling); slice 2 = lead applies the Build & test text after merge.
+- [x] **TLG-34** `P2` CQ: companion objects and fully qualified names in tools/cli, tools/mcp and the sample projects
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in tools/cli, tools/mcp and the sample projects (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
+  - Done when: no clear companion case and no fully qualified com.pafoid name left in tools/cli, tools/mcp and the sample projects; domain tests green.
+- [x] **TLG-37** `P1` TLG-33 slice 2b: integrate.sh on build.sh full, sync-agents guard, --rhi/--ci, JFR profiling
+  - Do: (docs/design/TLG-33.md §11 slice 2b; hand-off /tmp/skate-tooling-TLG-33-slice2.md part 4) integrate.sh runs tools/herdr/build.sh full with its wait-on-75 loop and prints the totals (drop the SKIP_TESTS workaround from the integrate-round skill afterwards: tell the lead); sync-agents.sh refuses an agent file whose Build & test still runs gradlew or lacks tools/herdr/build.sh; build.sh gets --rhi vulkan|gl and --ci forwarded to the test JVM as SKATE_RHI/CI and part of the request key; a way to run the JFR profiling that skate-qa.agent.md (slow-test rule) does through direct gradlew today, e.g. a build.sh --profile option. Include TLG-36 (integrate.sh --git-common-dir) if convenient.
+  - Done when: integrate.sh uses the builder; the sync guard fails on a planted gradlew block; build.sh --rhi vulkan reaches VulkanDevice.selected in a test; QA has a builder path for JFR; builder tests green. Then the lead switches skate-vulkan.agent.md (hand-off part 1c).
+  - Deps: TLG-33
+- [x] **TLG-38** `P0` Hotfix: false 'builder down' (exit 69) while skate-builder is alive
+  - Do: builder.py: the heartbeat in state.json goes stale (>HEARTBEAT_STALE_S=15) while tick() is slow (tree_state = git status on /mnt/c worktrees, run inside the scheduling loop), so wait_for() exits 69 although the builder pid is alive and the job later runs (observations 0042, 0043). Keep the heartbeat fresh independently of tick (heartbeat thread or git work off the loop), make the client treat 'pid alive + stale heartbeat' as still waiting (only report down when the pid is gone or the heartbeat is very old, e.g. >300 s), and make status/wait report a job as lost when the builder is really dead (0042). Small change, on top of master; no behaviour change otherwise.
+  - Done when: builder.test.sh covers a slow tick (heartbeat stays fresh / client keeps waiting) and a dead pid (exit 69, job reported lost); tools/herdr tests pass; commit is a single cherry-pickable commit.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -1767,6 +1824,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-25** `P1` Triage the 4 GPU test failures already failing on master
   - Do: (skate-render, REN-56 run 2026-12-05): 4 testGpu failures under SKATE_RHI=vulkan (and/or GL) fail on master too, and every agent pays a triage for them. Identify each, assign the owner (NEEDS <PREFIX> with the fix) or fix test-only causes, and list them in docs/bugs.md meanwhile.
   - Done when: Each failure is fixed or listed in docs/bugs.md with an owner task; testGpu is green or its known failures are listed.
+- [x] **QA-27** `P2` Inspector coverage guard: count List<String> and nested @Serializable fields as drawable
+  - Do: (NEEDS from skate-gameplay, GPL-46) ComponentInspectorCoverageGuardTest.genericDraws must treat List<String> (EDT-116 editor) and nested @Serializable fields as drawn by the generic inspector; then remove the FlickComponent and InputStateComponent allowlist lines they cover.
+  - Done when: the guard counts both field kinds; those allowlist lines are gone; architecture tests green.
+  - Deps: GPL-46, EDT-116
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -1810,3 +1871,6 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-37): far field (`uFarTile`, `uMacro` on unit 0, `uMacroArea`) and the streamed upload path on Vulkan.
   - Done when: A streamed terrain with far field renders on Vulkan at parity with GL; GPU parity tests.
   - Deps: VK-10 (needs the REN-37 checkpoint, round 38)
+- [x] **VK-12** `P2` CQ: companion objects and fully qualified names in engine/render/rhi/vulkan
+  - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/render/rhi/vulkan (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
+  - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/render/rhi/vulkan; domain tests green.
