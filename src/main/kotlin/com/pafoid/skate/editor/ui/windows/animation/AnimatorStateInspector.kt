@@ -184,13 +184,13 @@ class AnimatorStateInspector(
             val row = ui.trailing(listOf(ui.iconButtonWidth()))
             val current = (motion as? ClipRef)?.clip ?: strings.getString("lbl.animator_window.blend_nested")
             if (ImGui.beginCombo("##blend_clip", current)) {
-                for (o in options) if (ImGui.selectable("${o.name}###blend_clip:${o.source}:${o.name}", o.name == current)) controller.blendTrees.setChildClip(key, i, o)
+                for (o in options) if (ImGui.selectable("${o.name}###blend_clip:${o.source}:${o.name}", o.name == current)) controller.blendTrees.setMotionClip(key, i, o)
                 ImGui.endCombo()
             }
             Tooltips.always(strings.getString("lbl.animator_window.blend_clip.tooltip"))
             row.next()
             ImGui.beginDisabled(children.size <= 1)
-            if (strings.tippedWith(ui.iconButton(Icons.TRASH), "btn.animator_window.remove_blend_motion.tooltip")) controller.blendTrees.removeChild(key, i)
+            if (strings.tippedWith(ui.iconButton(Icons.TRASH), "btn.animator_window.remove_blend_motion.tooltip")) controller.blendTrees.removeMotion(key, i)
             ImGui.endDisabled()
             val share = AnimatorLayout.share(ImGui.getContentRegionAvailX(), ui.em(AnimatorLayout.MIN_VALUE_EMS))
             when (def) {
@@ -225,7 +225,7 @@ class AnimatorStateInspector(
         }
         if (ImGui.beginPopup("##add_blend_motion")) {
             if (options.isEmpty()) MImGui.textDisabled(strings.getString("lbl.animator_window.blend_no_clips"))
-            for (o in options) if (ImGui.selectable("${o.name}###add_blend:${o.source}:${o.name}")) controller.blendTrees.addChild(key, o)
+            for (o in options) if (ImGui.selectable("${o.name}###add_blend:${o.source}:${o.name}")) controller.blendTrees.addMotion(key, o)
             ImGui.endPopup()
         }
         ImGui.spacing()

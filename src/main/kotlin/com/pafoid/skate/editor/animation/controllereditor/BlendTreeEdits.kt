@@ -71,7 +71,7 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
     }
 
     /** Adds [option] as a new motion of the tree: after the last threshold (1D) or on a free spot around the origin (2D). */
-    fun addChild(key: String, option: ClipOption): Boolean {
+    fun addMotion(key: String, option: ClipOption): Boolean {
         val def = controller.asset?.motions?.get(key) ?: return false
         val motion = ClipRef(option.name)
         return editTree(key, option) {
@@ -87,7 +87,7 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
     }
 
     /** Removes motion [index]; refused for the last one (a tree needs a motion). */
-    fun removeChild(key: String, index: Int) = editTree(key) { def ->
+    fun removeMotion(key: String, index: Int) = editTree(key) { def ->
         when (def) {
             is Blend1DDef -> def.withoutChild(index)
             is Blend2DDef -> def.withoutChild(index)
@@ -100,7 +100,7 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
     fun setPosition(key: String, index: Int, x: Float, y: Float) = editTree(key) { (it as? Blend2DDef)?.withPosition(index, x, y) ?: it }
 
     /** Plays [option] as motion [index] of the tree. */
-    fun setChildClip(key: String, index: Int, option: ClipOption) = editTree(key, option) { def ->
+    fun setMotionClip(key: String, index: Int, option: ClipOption) = editTree(key, option) { def ->
         when (def) {
             is Blend1DDef -> def.withChildMotion(index, ClipRef(option.name))
             is Blend2DDef -> def.withChildMotion(index, ClipRef(option.name))

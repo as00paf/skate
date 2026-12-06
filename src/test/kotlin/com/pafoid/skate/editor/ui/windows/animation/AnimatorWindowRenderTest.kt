@@ -192,10 +192,10 @@ class AnimatorWindowBlendTreeRenderTest {
 
         controller.select("walk"); frames(window) // a clip: the Make blend tree buttons
         val oneD = controller.blendTrees.create("walk", com.pafoid.skate.editor.animation.controllereditor.BlendKind.ONE_D)!!
-        controller.blendTrees.addChild(oneD, controller.clipOptions().first { it.name == "run" })
+        controller.blendTrees.addMotion(oneD, controller.clipOptions().first { it.name == "run" })
         frames(window)
         val twoD = controller.blendTrees.create("strafe", com.pafoid.skate.editor.animation.controllereditor.BlendKind.TWO_D)!!
-        controller.blendTrees.addChild(twoD, controller.clipOptions().first { it.name == "run" })
+        controller.blendTrees.addMotion(twoD, controller.clipOptions().first { it.name == "run" })
         controller.select("strafe"); frames(window)
         val before = undo.getUndoCount()
 
@@ -315,8 +315,13 @@ class AnimatorWindowWrittenParametersRenderTest {
 class AnimatorWindowIconButtonsTest {
     @Test
     fun NoIconInASmallButton() {
-        val src = File("src/main/kotlin/com/pafoid/skate/editor/ui/windows/AnimatorWindow.kt").readText()
-        assertTrue(!Regex("""smallButton\(\s*"?\$?\{?Icons\.""").containsMatchIn(src), "use iconButton/iconLabelButton for icons")
-        assertTrue(src.contains("WindowHeader.buttonSize()"))
+        val sources = File("src/main/kotlin/com/pafoid/skate/editor/ui/windows/animation")
+            .listFiles { f -> f.name.startsWith("Animator") && f.extension == "kt" }!!
+            .associate { it.name to it.readText() }
+        assertTrue(sources.size > 1)
+        sources.forEach { (name, src) ->
+            assertTrue(!Regex("""smallButton\(\s*"?\$?\{?Icons\.""").containsMatchIn(src), "$name: use iconButton/iconLabelButton for icons")
+        }
+        assertTrue(sources.getValue("AnimatorUi.kt").contains("WindowHeader.buttonSize()"))
     }
 }
