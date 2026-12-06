@@ -1,10 +1,10 @@
 id: INP-23
 title: Use the shared Json from AST-55 instead of companion Json in ProjectActionSet/BindingProfile
-status: doing
+status: blocked
 priority: P2
 assignee: skate-input
-deps: AST-55
-note: 
+deps: AST-58
+note: waits on AST-58 (shared Json)
 created: 2026-12-05
 updated: 2026-12-06
 ---

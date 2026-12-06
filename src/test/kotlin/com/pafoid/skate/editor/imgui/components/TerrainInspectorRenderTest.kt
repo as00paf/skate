@@ -19,7 +19,6 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.terrain.StampFootprint
-import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import imgui.ImGui
 import imgui.assertion.ImAssertCallback
@@ -58,10 +57,11 @@ class TerrainInspectorRenderTest {
         ImGuiStyleManager.library = ThemeLibrary(emptyList())
         MImGui.strings = null
         TerrainToolState.shared.reset()
+        TerrainSettingsInspector.expandAll = false
     }
 
     private fun terrain(): TerrainComponent {
-        val t = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, recipe = TerrainPreset.ROLLING_HILLS.recipe(),
+        val t = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, recipe = everyStepRecipe(),
             streaming = TerrainStreaming.OFF, seedName = "terrain/inspector")
         GameObject("Hills").addComponent(Transform()).addComponent(t)
         t.runtime.ensureBuilt(t.key(1L), parallel = false)
@@ -90,6 +90,7 @@ class TerrainInspectorRenderTest {
                 ImGui.begin("Properties##terrain_probe")
                 // Open the collapsing headers the inspector draws (stable IDs: text###key)
                 for (key in SECTIONS) ImGui.getStateStorage().setInt(ImGui.getID(strings.label(key)), 1)
+                TerrainSettingsInspector.expandAll = true
                 t.imgui(engine)
                 ImGui.end()
                 ImGui.render()
@@ -133,6 +134,24 @@ class TerrainInspectorRenderTest {
         assertTrue(asserts.isEmpty(), "$asserts")
     }
 
+    /** REN-51: expanded, the recipe, layers, biomes and climate sections draw every field they have a key for. */
+    @Test
+    fun TerrainInspector_Expanded_DrawsEverySettingsField() {
+        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
+        MImGui.strings = strings
+        val t = terrain()
+        draw(t)
+        assertTrue(asserts.isEmpty(), "$asserts")
+
+        val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/TerrainSettingsInspector.kt").readText()
+        // Hints that only show for a Data source, painted biomes or empty lists
+        val conditional = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted").map { "component.TerrainComponent.$it" }
+        val keys = com.pafoid.skate.architecture.EditorStringKeysTest.referencedKeys(source).map { it.second }
+            .filter { it.startsWith("component.TerrainComponent.") && !it.endsWith(".tooltip") && it !in conditional }
+        assertTrue(keys.size > 80, "keys found: ${keys.size}")
+        assertEquals(emptyList<String>(), keys.filter { it !in requested }, "settings fields the expanded inspector did not draw")
+    }
+
     @Test
     fun TerrainInspector_NotesACappedSpacing() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
@@ -148,7 +167,9 @@ class TerrainInspectorRenderTest {
 
     private companion object {
         val SECTIONS = listOf(
-            "component.TerrainComponent.section.asset", "component.TerrainComponent.section.tools", "component.TerrainComponent.section.stamps",
+            "component.TerrainComponent.recipe", "component.TerrainComponent.layers", "component.TerrainComponent.biomes",
+            "component.TerrainComponent.climate", "component.TerrainComponent.asset", "component.TerrainComponent.section.tools",
+            "component.TerrainComponent.stamps",
         )
     }
 }

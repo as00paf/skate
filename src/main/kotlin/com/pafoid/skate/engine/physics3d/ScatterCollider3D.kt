@@ -91,6 +91,10 @@ class ScatterCollider3D(
             out += physics.createRigidBody(ColliderShape.Box(Vector3f(box.halfExtents).mul(item.scale)), 0f).apply {
                 friction = TERRAIN_FRICTION
                 setRotation(rotation)
+                // Terrain is on the Default layer and accepts every layer: the body's own mask (narrowed by the
+                // project's layer matrix, PHY-30) decides. Bullet's default would accept the Default layer only.
+                collisionLayer = DEFAULT_LAYER_BIT
+                collisionMask = ALL_LAYERS
                 setLocation(center)
             }
         }

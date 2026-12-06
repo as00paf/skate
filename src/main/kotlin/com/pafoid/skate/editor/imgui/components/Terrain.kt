@@ -6,8 +6,11 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.terrain.TerrainInspectorEdits
+import com.pafoid.skate.editor.terrain.TerrainRanges
 import com.pafoid.skate.editor.terrain.TerrainTool
 import com.pafoid.skate.editor.terrain.TerrainToolState
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
@@ -18,13 +21,15 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import imgui.ImGui
+import imgui.flag.ImGuiDir
 import imgui.type.ImInt
 
 /**
  * Terrain inspector (EDT-92): the terrain's settings (reflected, undone by the inspector tracker), a note when the
- * sample spacing is capped, presets and reroll, the terrain asset, the sculpt / paint / stamp tools and the stamp list.
- * Biome, layer-rule, scatter-rule and climate inspectors are EDT-96. Every edit that is not a plain value goes
- * through [TerrainAction] to an undoable command.
+ * sample spacing is capped, presets and reroll, then the recipe, material layers, biomes and climate
+ * ([TerrainSettingsInspector], REN-51), the terrain asset, the sculpt / paint / stamp tools and the stamp list.
+ * Stamp edits and asset creation go through [TerrainAction] to undoable commands; the rest is written into the
+ * component and undone by the inspector edit tracker.
  */
 fun TerrainComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -44,12 +49,23 @@ fun TerrainComponent.imgui(engine: Engine) {
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("component.TerrainComponent.reroll")))
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.reroll")), "component.TerrainComponent.reroll")) reroll()
 
-    if (ImGui.collapsingHeader(strings.label("component.TerrainComponent.section.asset"))) assetSection(engine)
+    val settings = TerrainSettingsInspector(engine)
+    settings.recipeSection(this)
+    settings.layersSection(this)
+    settings.biomesSection(this)
+    settings.climateSection(this)
+    if (sectionHeader(strings, "component.TerrainComponent.asset")) assetSection(engine)
     if (ImGui.collapsingHeader(strings.label("component.TerrainComponent.section.tools"))) toolsSection(strings, state)
-    if (ImGui.collapsingHeader(strings.label("component.TerrainComponent.section.stamps"))) stampsSection(engine, state)
+    if (sectionHeader(strings, "component.TerrainComponent.stamps")) stampsSection(engine, state)
 }
 
-/** Fields the terrain inspector draws itself (stamps), or that belong to EDT-96 (recipe, biomes, layers, climate). */
+private fun sectionHeader(strings: StringManager, labelKey: String): Boolean {
+    val open = TerrainSettingsInspector.fittedHeader(strings.getString(labelKey), labelKey)
+    Tooltips.showIfPresent(strings, labelKey + Tooltips.SUFFIX)
+    return open
+}
+
+/** Fields the terrain inspector draws itself (the reflected inspector has no widget for them). */
 private val SKIPPED_FIELDS = setOf("asset", "biomeSource", "recipe", "stamps", "layers", "biomes", "climate")
 
 /** Preset combo selection, per editor session (not saved). */
@@ -70,6 +86,7 @@ private fun TerrainComponent.presetRow(engine: Engine) {
 
 private fun TerrainComponent.assetSection(engine: Engine) {
     val strings = engine.stringManager
+    // The GUID is set by Create (or the first brush stroke) and kept by the scene; it is not typed by hand.
     if (asset.isBlank()) {
         MImGui.wrappedText(strings.getString("component.TerrainComponent.asset.none"))
         if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.asset.create")), "component.TerrainComponent.asset.create")) {
@@ -181,6 +198,7 @@ private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolSta
         state.selectedStamp = stamps.size
     }
     val selected = stamps.getOrNull(state.selectedStamp) ?: return
+    stampMoveButtons(engine, state)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("component.TerrainComponent.stamp.remove")))
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.stamp.remove")), "component.TerrainComponent.stamp.remove")) {
         events.publish(TerrainAction.SetStamps(this, stamps.filterIndexed { i, _ -> i != state.selectedStamp }))
@@ -221,6 +239,22 @@ private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolSta
         floatField("component.TerrainComponent.stamp.depth", draft.depth, 0.1f) { draft.copy(depth = it.coerceAtLeast(0.5f)) }
     }
     floatField("component.TerrainComponent.stamp.falloff", draft.falloff, 0.05f) { draft.copy(falloff = it.coerceAtLeast(0f)) }
+    val priority = intArrayOf(draft.priority)
+    MImGui.field(strings.getString("component.TerrainComponent.stamp.priority"), "component.TerrainComponent.stamp.priority") {
+        if (MImGui.dragIntRanged("##value", priority, 0.1f, TerrainRanges.PRIORITY)) draft = draft.copy(priority = TerrainRanges.PRIORITY.clamp(priority[0]))
+    }
+    Tooltips.show(strings, "component.TerrainComponent.stamp.priority.tooltip")
+    if (ImGui.isItemDeactivatedAfterEdit()) commit = true
+    if (draft.footprint == StampFootprint.PREFAB) {
+        MImGui.field(strings.getString("component.TerrainComponent.stamp.prefabGuid"), "component.TerrainComponent.stamp.prefabGuid") {
+            AssetRefPicker.combo(engine, "terrain.stamp.prefabGuid", draft.prefabGuid.ifEmpty { null }, AssetFolder.PREFABS) {
+                draft = draft.copy(prefabGuid = it.orEmpty()); commit = true
+            }
+            AssetRefPicker.dropTarget(AssetFolder.PREFABS) { draft = draft.copy(prefabGuid = it); commit = true }
+        }
+        Tooltips.show(strings, "component.TerrainComponent.stamp.prefabGuid.tooltip")
+        if (draft.prefabGuid.isNotEmpty()) MImGui.wrappedText(draft.prefabGuid)
+    }
 
     if (commit) {
         TerrainStampDraft.clear()
@@ -228,4 +262,22 @@ private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolSta
     } else if (draft != selected) {
         TerrainStampDraft.set(this, index, draft)
     }
+}
+
+/** Moves the selected stamp up or down the list (list order breaks priority ties: a later stamp wins). */
+private fun TerrainComponent.stampMoveButtons(engine: Engine, state: TerrainToolState) {
+    val strings = engine.stringManager
+    val i = state.selectedStamp
+    MImGui.sameLineIfFits(ImGui.getFrameHeight())
+    if (ImGui.arrowButton("##stampUp", ImGuiDir.Up) && i > 0) moveStamp(engine, state, i, i - 1)
+    Tooltips.showIfPresent(strings, "inspector.list.up.tooltip")
+    MImGui.sameLineIfFits(ImGui.getFrameHeight())
+    if (ImGui.arrowButton("##stampDown", ImGuiDir.Down) && i < stamps.size - 1) moveStamp(engine, state, i, i + 1)
+    Tooltips.showIfPresent(strings, "inspector.list.down.tooltip")
+}
+
+private fun TerrainComponent.moveStamp(engine: Engine, state: TerrainToolState, from: Int, to: Int) {
+    engine.eventSystem.publish(TerrainAction.SetStamps(this, TerrainInspectorEdits.swap(stamps, from, to)))
+    state.selectedStamp = to
+    TerrainStampDraft.clear()
 }

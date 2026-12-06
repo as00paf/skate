@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.animation.controllereditor.OpenAnimatorController
 import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.core.Engine
@@ -22,6 +23,9 @@ import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiDragDropFlags
 import java.io.File
+import java.util.WeakHashMap
+
+private val lodDrafts = WeakHashMap<Animator, AnimationLodSettings>()
 
 fun Animator.imgui(engine: Engine) {
     val renderComponent = gameObject?.getComponent<RenderComponent>()
@@ -35,6 +39,7 @@ fun Animator.imgui(engine: Engine) {
 
     controllerSection(engine)
     maskSection(engine, skeletonComponent)
+    lodSection(engine)
     ImGui.separator()
 
     ImGui.beginGroup()
@@ -200,5 +205,46 @@ private fun Animator.maskSection(engine: Engine, skeletonComponent: SkeletonComp
             ImGui.endCombo()
         }
         Tooltips.showIfPresent(strings, "lbl.animator.mask_bone.tooltip")
+    }
+}
+
+/** Distance and visibility update rates; a drag is one undoable edit, committed on release. */
+private fun Animator.lodSection(engine: Engine) {
+    val strings = engine.stringManager
+    val open = ImGui.collapsingHeader("${strings.getString("lbl.animator.lod")}###animator_lod")
+    Tooltips.showIfPresent(strings, "lbl.animator.lod.tooltip")
+    if (!open) return
+    var draft = lodDrafts[this] ?: lod
+    var changed = false
+    var commit = false
+
+    if (MImGui.checkbox(strings.getString("lbl.animator.lod.enabled"), draft.enabled, "lbl.animator.lod.enabled")) {
+        commit = true
+        draft = draft.copy(enabled = !draft.enabled)
+    }
+
+    fun drag(key: String, value: Float, max: Float, apply: (AnimationLodSettings, Float) -> AnimationLodSettings) {
+        val values = floatArrayOf(value)
+        MImGui.field(strings.getString("lbl.animator.lod.$key"), "lbl.animator.lod.$key") {
+            if (ImGui.dragFloat("##value", values, 0.1f, 0f, max, "%.1f")) { draft = apply(draft, values[0]); changed = true }
+            Tooltips.showIfPresent(strings, "lbl.animator.lod.$key.tooltip")
+            if (ImGui.isItemDeactivatedAfterEdit()) commit = true
+        }
+    }
+    ImGui.beginDisabled(!draft.enabled)
+    drag("near", draft.nearDistance, 10_000f) { d, v -> d.copy(nearDistance = v) }
+    drag("far", draft.farDistance, 10_000f) { d, v -> d.copy(farDistance = v) }
+    drag("mid_rate", draft.midRate, 240f) { d, v -> d.copy(midRate = v) }
+    drag("far_rate", draft.farRate, 240f) { d, v -> d.copy(farRate = v) }
+    drag("offscreen_rate", draft.offscreenRate, 240f) { d, v -> d.copy(offscreenRate = v) }
+    ImGui.endDisabled()
+
+    if (commit) {
+        lodDrafts.remove(this)
+        engine.eventSystem.publish(AnimatorAction.SetLod(this, draft))
+    } else if (changed) {
+        lodDrafts[this] = draft
+    } else if (!ImGui.isAnyItemActive()) {
+        lodDrafts.remove(this)
     }
 }
