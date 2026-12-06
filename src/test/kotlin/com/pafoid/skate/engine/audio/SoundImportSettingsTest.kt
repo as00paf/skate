@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.audio
 
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

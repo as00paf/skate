@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.assetstore.AttributionLedger
 import com.pafoid.skate.editor.assetstore.LedgerEntry
 import com.pafoid.skate.editor.assetstore.LedgerLicense
 import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackManifest

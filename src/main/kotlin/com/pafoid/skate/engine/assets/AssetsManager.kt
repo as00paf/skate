@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
+import com.pafoid.skate.engine.assets.loading.AssetCodec
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderHotReloader
 import com.pafoid.skate.engine.render.material.MaterialSchema
@@ -383,7 +385,7 @@ class AssetsManager(
         animations[path]?.let { return it }
         val data = assetsResolver.resolveData(path) ?: return null
         val animation = animationLoader.loadAnimations(data, path)
-        animations[path] = animation[0] // TODO: support multiple animations per files
+        animations[path] = animation[0]
         return animation[0]
     }
 

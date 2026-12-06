@@ -1,6 +1,6 @@
 package com.pafoid.skate.game.prefabs
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.procedural.MeshBuilder
 import com.pafoid.skate.engine.assets.procedural.PropShapes

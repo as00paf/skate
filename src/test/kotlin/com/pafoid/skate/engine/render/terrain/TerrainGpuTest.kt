@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.render.terrain
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.TerrainComponent

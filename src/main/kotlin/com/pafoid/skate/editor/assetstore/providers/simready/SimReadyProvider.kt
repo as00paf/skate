@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.assetstore.Author
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.DownloadItem
 import com.pafoid.skate.editor.assetstore.DownloadPlan
+import com.pafoid.skate.editor.assetstore.HttpResult
 import com.pafoid.skate.editor.assetstore.ImportEntry
 import com.pafoid.skate.editor.assetstore.ImportPlan
 import com.pafoid.skate.editor.assetstore.LicenseCatalog
@@ -18,7 +19,6 @@ import com.pafoid.skate.editor.assetstore.StoreAssetSummary
 import com.pafoid.skate.editor.assetstore.StoreCancelledException
 import com.pafoid.skate.editor.assetstore.StoreFormats
 import com.pafoid.skate.editor.assetstore.StoreHttp
-import com.pafoid.skate.editor.assetstore.StoreHttpException
 import com.pafoid.skate.editor.assetstore.StorePage
 import com.pafoid.skate.editor.assetstore.StorePaths
 import com.pafoid.skate.editor.assetstore.StoreQuery
@@ -26,13 +26,18 @@ import com.pafoid.skate.editor.assetstore.StoreVariant
 import com.pafoid.skate.editor.assetstore.convert.BlenderUsdConverter
 import com.pafoid.skate.editor.assetstore.convert.ConversionResult
 import com.pafoid.skate.editor.assetstore.convert.UsdConverter
+import com.pafoid.skate.editor.assetstore.providers.getOk
+import com.pafoid.skate.editor.assetstore.providers.long
+import com.pafoid.skate.editor.assetstore.providers.obj
+import com.pafoid.skate.editor.assetstore.providers.storeJson
+import com.pafoid.skate.editor.assetstore.providers.string
+import com.pafoid.skate.editor.assetstore.providers.strings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import java.io.File
 import java.io.IOException
 import java.net.URLEncoder
@@ -56,6 +61,7 @@ class SimReadyProvider(
     private val converter: UsdConverter?,
     private val repos: List<String> = DEFAULT_REPOS,
     private val hub: String = HUB,
+    private val json: Json = storeJson,
 ) : AssetStoreProvider {
     override val id = ID
     override val displayNameKey = "assetstore.provider.simready"
@@ -177,19 +183,33 @@ class SimReadyProvider(
         var url: String? = first
         var guard = 0
         while (url != null && guard++ < MAX_PAGES) {
-            val result = http.get(url)
-            if (!result.isSuccess) throw StoreHttpException(result.status, "Hugging Face HTTP ${result.status}: ${result.text.take(200)}")
+            val result = http.getOk(url, ::hubError)
             json.parseToJsonElement(result.text).jsonArray.forEach { (it as? JsonObject)?.let(out::add) }
             url = nextLink(result.headers)
         }
         return out
     }
 
-    private fun fetchJson(url: String): JsonObject {
-        val result = http.get(url)
-        if (!result.isSuccess) throw StoreHttpException(result.status, "Hugging Face HTTP ${result.status}: ${result.text.take(200)}")
-        return json.parseToJsonElement(result.text).jsonObject
+    private fun fetchJson(url: String): JsonObject = json.parseToJsonElement(http.getOk(url, ::hubError).text).jsonObject
+
+    /**
+     * The root USD among [files] (package-relative): the first entry of `root_usds.json` that was downloaded, else
+     * a USD file directly in `simready_usd/`, else the least nested USD outside `payloads/`.
+     */
+    private fun rootUsd(rootUsdsJson: String?, files: List<String>): String? {
+        val listed = rootUsdsJson?.let { text ->
+            runCatching { json.parseToJsonElement(text).jsonObject["entries"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } }.getOrNull()
+        }.orEmpty()
+        listed.firstOrNull { it in files && UsdConverter.isUsd(it) }?.let { return it }
+        val usd = files.filter { UsdConverter.isUsd(it) && "payloads" !in it.split('/') }
+        return usd.firstOrNull { it.startsWith("simready_usd/") && it.count { c -> c == '/' } == 1 }
+            ?: usd.minWithOrNull(compareBy<String> { it.count { c -> c == '/' } }.thenBy { it.length })
     }
+
+    /** `license` of `com.nvidia.simready.packaging.json`, or null when absent or unknown. */
+    private fun packageLicense(text: String): LicenseInfo? = runCatching {
+        json.parseToJsonElement(text).jsonObject.string("license")
+    }.getOrNull()?.let(LicenseCatalog::lookup)?.takeIf { it.isKnown }
 
     /** Body of a small optional file, or null when it is missing. */
     private fun fetchText(url: String): String? = http.get(url).takeIf { it.isSuccess }?.text
@@ -220,8 +240,6 @@ class SimReadyProvider(
         const val INFO_FIELDS = "expand%5B%5D=sha&expand%5B%5D=cardData&expand%5B%5D=tags"
         private val IMAGES = setOf("png", "jpg", "jpeg", "exr", "tga", "tif", "tiff", "hdr", "dds")
 
-        private val json = Json { ignoreUnknownKeys = true }
-
         /** `nvidia/simready-assets/IV_pole_a01` → (`nvidia/simready-assets`, `IV_pole_a01`). */
         fun split(sourceId: String): Pair<String, String> {
             val cut = sourceId.lastIndexOf('/')
@@ -246,20 +264,6 @@ class SimReadyProvider(
             return true
         }
 
-        /**
-         * The root USD among [files] (package-relative): the first entry of `root_usds.json` that was downloaded, else
-         * a USD file directly in `simready_usd/`, else the least nested USD outside `payloads/`.
-         */
-        fun rootUsd(rootUsdsJson: String?, files: List<String>): String? {
-            val listed = rootUsdsJson?.let { text ->
-                runCatching { json.parseToJsonElement(text).jsonObject["entries"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } }.getOrNull()
-            }.orEmpty()
-            listed.firstOrNull { it in files && UsdConverter.isUsd(it) }?.let { return it }
-            val usd = files.filter { UsdConverter.isUsd(it) && "payloads" !in it.split('/') }
-            return usd.firstOrNull { it.startsWith("simready_usd/") && it.count { c -> c == '/' } == 1 }
-                ?: usd.minWithOrNull(compareBy<String> { it.count { c -> c == '/' } }.thenBy { it.length })
-        }
-
         /** Omniverse thumbnail of [root] (`<dir>/.thumbs/256x256/<file>.png`) when the package has one. */
         fun thumbnail(root: String, files: List<String>): String? {
             val dir = root.substringBeforeLast('/', "")
@@ -267,16 +271,10 @@ class SimReadyProvider(
             return path.takeIf { it in files }
         }
 
-        /** `license` of `com.nvidia.simready.packaging.json`, or null when absent or unknown. */
-        fun packageLicense(text: String): LicenseInfo? = runCatching {
-            json.parseToJsonElement(text).jsonObject.string("license")
-        }.getOrNull()?.let(LicenseCatalog::lookup)?.takeIf { it.isKnown }
-
         /** Dataset card `license` (`cc-by-4.0`), else a `license:` tag; unknown blocks import (AST-16 §6.1). */
         fun datasetLicense(info: JsonObject): LicenseInfo {
-            val card = (info["cardData"] as? JsonObject)?.string("license")
-            val tag = (info["tags"] as? kotlinx.serialization.json.JsonArray)
-                ?.mapNotNull { it.jsonPrimitive.contentOrNull }?.firstOrNull { it.startsWith("license:") }?.removePrefix("license:")
+            val card = info.obj("cardData")?.string("license")
+            val tag = info.strings("tags").firstOrNull { it.startsWith("license:") }?.removePrefix("license:")
             return LicenseCatalog.lookup(card ?: tag)
         }
 
@@ -291,7 +289,6 @@ class SimReadyProvider(
         fun encodePath(path: String): String =
             path.split('/').joinToString("/") { URLEncoder.encode(it, Charsets.UTF_8).replace("+", "%20") }
 
-        private fun JsonObject.string(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
-        private fun JsonObject.long(key: String): Long? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.longOrNull
+        private fun hubError(result: HttpResult) = "Hugging Face HTTP ${result.status}: ${result.text.take(200)}"
     }
 }

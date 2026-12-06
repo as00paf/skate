@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -20,8 +20,8 @@ import com.pafoid.skate.editor.project.EngineAssetCopier
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.AssetPaths
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine

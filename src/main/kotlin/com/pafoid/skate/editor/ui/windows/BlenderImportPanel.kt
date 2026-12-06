@@ -10,7 +10,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.tools.external.BlenderAvailability
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImBoolean

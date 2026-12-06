@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.commands
 
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

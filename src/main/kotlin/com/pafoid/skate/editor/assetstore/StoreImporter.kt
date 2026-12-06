@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.assetstore
 
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import java.io.File

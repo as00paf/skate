@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.templates.createDefaultScenes
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.data.models.`3dModel`

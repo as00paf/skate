@@ -8,7 +8,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode

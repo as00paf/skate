@@ -8,9 +8,9 @@ import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
-import com.pafoid.skate.engine.assets.AssetPaths
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator

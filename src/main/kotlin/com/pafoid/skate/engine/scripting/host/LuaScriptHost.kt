@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.scripting.completion.LanguageProfile
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.utils.Hashing
 import org.joml.Vector3f
 import org.luaj.vm2.Globals
 import org.luaj.vm2.LoadState
@@ -23,7 +24,6 @@ import org.luaj.vm2.lib.StringLib
 import org.luaj.vm2.lib.TableLib
 import org.luaj.vm2.lib.VarArgFunction
 import org.luaj.vm2.lib.jse.JseMathLib
-import java.security.MessageDigest
 
 /**
  * Lua host on LuaJ. Scripts define global `onCreate/onUpdate/onFixedUpdate/onDestroy(ctx[, dt])` functions.
@@ -47,7 +47,7 @@ class LuaScriptHost : ScriptHost {
     override fun reload(source: ScriptSource): ScriptLoadResult = compile(source, useCache = false)
 
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
-        val key = source.path + "\u0000" + sha(source.text)
+        val key = source.path + "\u0000" + Hashing.sha256(source.text)
         return try {
             synchronized(cache) {
                 if (!useCache || key !in cache) {
@@ -98,9 +98,6 @@ class LuaScriptHost : ScriptHost {
 
     private companion object {
         fun chunkName(path: String) = java.io.File(path).name
-
-        fun sha(text: String): String =
-            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
         /** Only safe libraries; no io, os, debug, luajava, coroutine-free package loading. */
         fun newGlobals(): Globals {

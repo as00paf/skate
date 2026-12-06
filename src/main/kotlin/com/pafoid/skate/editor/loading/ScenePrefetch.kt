@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.loading
 
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.SceneAssetCollector
+import com.pafoid.skate.engine.assets.loading.SceneAssetCollector
 import com.pafoid.skate.engine.ecs.Scene
 import java.io.File
 

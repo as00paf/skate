@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.ui.windows
 import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.project.SaveFontImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings

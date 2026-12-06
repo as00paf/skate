@@ -7,7 +7,7 @@ import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine

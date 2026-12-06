@@ -14,20 +14,21 @@ import com.pafoid.skate.editor.assetstore.StoreAssetKind
 import com.pafoid.skate.editor.assetstore.StoreAssetRef
 import com.pafoid.skate.editor.assetstore.StoreAssetSummary
 import com.pafoid.skate.editor.assetstore.StoreHttp
-import com.pafoid.skate.editor.assetstore.StoreHttpException
 import com.pafoid.skate.editor.assetstore.StorePage
 import com.pafoid.skate.editor.assetstore.StoreQuery
 import com.pafoid.skate.editor.assetstore.StoreVariant
+import com.pafoid.skate.editor.assetstore.providers.getOk
+import com.pafoid.skate.editor.assetstore.providers.int
+import com.pafoid.skate.editor.assetstore.providers.long
+import com.pafoid.skate.editor.assetstore.providers.obj
+import com.pafoid.skate.editor.assetstore.providers.storeJson
+import com.pafoid.skate.editor.assetstore.providers.string
+import com.pafoid.skate.editor.assetstore.providers.strings
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
@@ -39,7 +40,11 @@ import java.util.concurrent.ConcurrentHashMap
  * session. Models import as glTF plus its `include` files; textures as the diffuse, OpenGL normal and ARM maps plus a
  * `.skmat` (ARM = AO/roughness/metal, the glTF ORM layout, so it fills both metallicRoughness and ao).
  */
-class PolyHavenProvider(private val http: StoreHttp, private val apiBase: String = API_BASE) : AssetStoreProvider {
+class PolyHavenProvider(
+    private val http: StoreHttp,
+    private val apiBase: String = API_BASE,
+    private val json: Json = storeJson,
+) : AssetStoreProvider {
     override val id = ID
     override val displayNameKey = "assetstore.provider.polyhaven"
     override val kinds = setOf(StoreAssetKind.MODEL, StoreAssetKind.TEXTURE_SET)
@@ -80,7 +85,7 @@ class PolyHavenProvider(private val http: StoreHttp, private val apiBase: String
             authors = authors(info).map { Author(it) },
             license = LicenseCatalog.CC0,
             variants = variants,
-            tags = info["tags"]?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.contentOrNull },
+            tags = info.strings("tags"),
         )
     }
 
@@ -144,8 +149,7 @@ class PolyHavenProvider(private val http: StoreHttp, private val apiBase: String
         }.sortedBy { resolutionOrder(it.resolution) }
 
     private fun fetch(url: String): JsonObject {
-        val result = http.get(url)
-        if (!result.isSuccess) throw StoreHttpException(result.status, "Poly Haven HTTP ${result.status}: ${result.text.take(200)}")
+        val result = http.getOk(url) { "Poly Haven HTTP ${it.status}: ${it.text.take(200)}" }
         return json.parseToJsonElement(result.text).jsonObject
     }
 
@@ -161,8 +165,6 @@ class PolyHavenProvider(private val http: StoreHttp, private val apiBase: String
         /** Maps downloaded for a texture set: base colour, OpenGL normal, packed AO/rough/metal. */
         val TEXTURE_MAPS = listOf("Diffuse", "nor_gl", "arm")
 
-        private val json = Json { ignoreUnknownKeys = true }
-
         fun apiType(kind: StoreAssetKind): String = when (kind) {
             StoreAssetKind.MODEL -> "models"
             StoreAssetKind.TEXTURE_SET -> "textures"
@@ -170,7 +172,7 @@ class PolyHavenProvider(private val http: StoreHttp, private val apiBase: String
         }
 
         /** `type` in `/info`: 0 HDRI, 1 texture, 2 model. */
-        fun kindOf(info: JsonObject): StoreAssetKind = when (info["type"]?.jsonPrimitive?.intOrNull) {
+        fun kindOf(info: JsonObject): StoreAssetKind = when (info.int("type")) {
             0 -> StoreAssetKind.HDRI
             1 -> StoreAssetKind.TEXTURE_SET
             else -> StoreAssetKind.MODEL
@@ -182,11 +184,5 @@ class PolyHavenProvider(private val http: StoreHttp, private val apiBase: String
         private fun authors(obj: JsonObject): List<String> = obj.obj("authors")?.keys?.toList().orEmpty()
 
         private fun fileName(url: String): String = url.substringBefore('?').substringAfterLast('/')
-
-        private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
-        private fun JsonObject.string(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
-        private fun JsonObject.long(key: String): Long? = this[key]?.jsonPrimitive?.longOrNull
-        private fun JsonObject?.orEmpty(): Map<String, kotlinx.serialization.json.JsonElement> = this ?: emptyMap()
-        private fun JsonArray?.orEmpty(): List<kotlinx.serialization.json.JsonElement> = this ?: emptyList()
     }
 }

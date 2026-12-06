@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.utils.Hashing
 import org.graalvm.polyglot.Context
 import org.graalvm.polyglot.Engine
 import org.graalvm.polyglot.HostAccess
@@ -29,7 +30,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -70,7 +70,7 @@ class TypeScriptHost : ScriptHost {
     override fun reload(source: ScriptSource): ScriptLoadResult = compile(source, useCache = false)
 
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
-        val key = source.path + "\u0000" + sha(source.text)
+        val key = source.path + "\u0000" + Hashing.sha256(source.text)
         return try {
             val compiled = cache[key]?.takeIf { useCache } ?: run {
                 compilations++
@@ -158,9 +158,6 @@ class TypeScriptHost : ScriptHost {
 
     private companion object {
         val HANDLER_NAMES = listOf("onCreate", "onUpdate", "onFixedUpdate", "onDestroy")
-
-        fun sha(text: String) =
-            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
         /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */
         fun buildHostAccess(): HostAccess {

@@ -1,11 +1,13 @@
 package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shader.ShaderFeature
+import com.pafoid.skate.engine.utils.Hashing
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -54,7 +56,7 @@ class AssetsManagerProjectShadersTest {
         copy.writeText(bloom(1, "ENGINE_V1"))
         AssetMeta.write(copy, AssetMeta(guid = AssetId.generate(), settings = mapOf(
             EngineDefaults.META_SOURCE to "Shaders/post_bloom.glsl",
-            EngineDefaults.META_SHA256 to EngineDefaultResolver.sha256(copy),
+            EngineDefaults.META_SHA256 to Hashing.sha256(copy),
         )))
         val paths = AssetPaths().apply {
             projectRoot = project

@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.assets.terrain
 
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.ecs.components.TerrainComponent

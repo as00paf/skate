@@ -18,7 +18,7 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.PrefabsTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.SoundsTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.TexturesTab
-import com.pafoid.skate.engine.assets.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
 import imgui.type.ImString

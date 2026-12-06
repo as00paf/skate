@@ -1,7 +1,7 @@
 package com.pafoid.skate.cli
 
 import org.junit.jupiter.api.Assertions.assertFalse
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test

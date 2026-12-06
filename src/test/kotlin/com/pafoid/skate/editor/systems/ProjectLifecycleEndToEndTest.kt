@@ -6,7 +6,7 @@ import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.ProjectFiles
 import com.pafoid.skate.templates.TemplateContext
 import com.pafoid.skate.engine.assets.pack.PackBuilder
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.events.ProjectEvent
@@ -14,7 +14,7 @@ import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader

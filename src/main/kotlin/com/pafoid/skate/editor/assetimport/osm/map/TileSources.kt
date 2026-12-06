@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.assetimport.osm.map
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.StoreHttpException
 import com.pafoid.skate.editor.assetimport.osm.OsmHttp
+import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -11,7 +12,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
-import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 
@@ -58,8 +58,7 @@ sealed interface TileSource {
         fun expand(template: String, key: TileKey): String =
             template.replace("{z}", key.z.toString()).replace("{x}", key.x.toString()).replace("{y}", key.y.toString())
 
-        private fun hash(text: String): String =
-            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(6).joinToString("") { "%02x".format(it) }
+        private fun hash(text: String): String = Hashing.sha256(text).take(12)
     }
 }
 

@@ -11,7 +11,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailPixels
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailScaler
 import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.FontCharset

@@ -3,7 +3,7 @@ package com.pafoid.skate.game.samples
 import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation

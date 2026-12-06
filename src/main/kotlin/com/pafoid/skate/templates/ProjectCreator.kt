@@ -6,10 +6,10 @@ import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.vcs.JGitVcsService
 import com.pafoid.skate.editor.vcs.VcsAuthor
 import com.pafoid.skate.editor.vcs.VcsService
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.PrefabsGenerator
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.random.RandomService
 import org.joml.Vector2i

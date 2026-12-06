@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.loading
 
-import com.pafoid.skate.engine.assets.AssetPaths
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.FakeAssetCodec
+import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem

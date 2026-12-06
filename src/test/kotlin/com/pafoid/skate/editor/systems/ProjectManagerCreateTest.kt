@@ -62,7 +62,7 @@ class ProjectManagerCreateTest {
         }
         every { assets.getTexture(any()) } answers { com.pafoid.skate.engine.assets.data.Texture(filePath = firstArg()) }
         every { engine.assetsManager } returns assets
-        every { engine.prefabsGenerator } returns com.pafoid.skate.engine.assets.PrefabsGenerator(engine)
+        every { engine.prefabsGenerator } returns com.pafoid.skate.engine.assets.prefab.PrefabsGenerator(engine)
         com.pafoid.skate.templates.TemplateRegistry.all().forEach { template ->
             val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
             every { engine.sceneManager } returns sceneManager
@@ -161,7 +161,7 @@ class ProjectManagerCreateTest {
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
         every { engine.assetsManager } returns assets
-        val prefabs = com.pafoid.skate.engine.assets.PrefabsGenerator(engine)
+        val prefabs = com.pafoid.skate.engine.assets.prefab.PrefabsGenerator(engine)
         every { engine.prefabsGenerator } returns prefabs
 
         val result = ProjectManager(engine).createProject("P", dir, NewProjectSettings(template = "feature-showcase"))

@@ -23,7 +23,7 @@ import imgui.ImGui
 import java.util.IdentityHashMap
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.imgui.InspectorLayout
-import com.pafoid.skate.engine.assets.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.core.StringManager
 import imgui.flag.ImGuiTreeNodeFlags

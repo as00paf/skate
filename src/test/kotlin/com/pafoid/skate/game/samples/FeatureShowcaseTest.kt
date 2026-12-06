@@ -1,6 +1,6 @@
 package com.pafoid.skate.game.samples
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ui.UiRectF
 import com.pafoid.skate.engine.ui.UiTree
 import com.pafoid.skate.engine.ui.UiLayout
@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -63,7 +63,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import java.io.File
 
 class FeatureShowcaseTest {
@@ -172,7 +172,7 @@ class FeatureShowcaseTest {
         val car = withComponent<VehicleComponent>().single()
         assertNotNull(car.getComponent<RigidBody3D>())
         val audio = withComponent<AudioComponent>().single().getComponent<AudioComponent>()!!
-        assertEquals(com.pafoid.skate.engine.assets.EngineDefaults.Sounds.MUSIC, audio.soundFilePath)
+        assertEquals(com.pafoid.skate.engine.assets.defaults.EngineDefaults.Sounds.MUSIC, audio.soundFilePath)
     }
 
     @Test

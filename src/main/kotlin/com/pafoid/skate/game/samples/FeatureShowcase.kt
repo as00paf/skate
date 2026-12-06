@@ -1,19 +1,19 @@
 package com.pafoid.skate.game.samples
 
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.TextureCompression
-import com.pafoid.skate.engine.assets.TextureImportSettings
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.meta.TextureCompression
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
-import com.pafoid.skate.engine.assets.ModelCollision
-import com.pafoid.skate.engine.assets.ModelImportSettings
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.ModelCollision
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -127,7 +127,7 @@ import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SkaterPredictionModel
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.engine.assets.PrefabStore
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.game.prefabs.Skater

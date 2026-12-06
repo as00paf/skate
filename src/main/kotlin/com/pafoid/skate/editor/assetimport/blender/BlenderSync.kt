@@ -8,8 +8,8 @@ import com.pafoid.skate.editor.tools.external.BlenderLocator
 import com.pafoid.skate.editor.tools.external.BlenderTestResult
 import com.pafoid.skate.editor.tools.external.JdkProcessRunner
 import com.pafoid.skate.editor.tools.external.ProcessRunner
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.io.File
