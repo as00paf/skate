@@ -91,6 +91,7 @@ abstract class Component {
                 is EnvironmentComponent -> ENVIRONMENT
                 is FollowCameraComponent -> ComponentType.FOLLOW_CAMERA
                 is FirstPersonCameraComponent -> ComponentType.FIRST_PERSON_CAMERA
+                is FlickComponent -> ComponentType.FLICK
                 is FootIkComponent -> ComponentType.FOOT_IK
                 is CameraCycleComponent -> ComponentType.CAMERA_CYCLE
                 is InventoryComponent -> ComponentType.INVENTORY

@@ -5,9 +5,11 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.passes.PostEffect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
@@ -50,7 +52,30 @@ class FeatureShowcaseVulkanParityGpuTest {
     }
 
     private fun view(name: String, scene: String, passes: (String) -> Boolean = allButDebug, setup: (Engine) -> Unit) =
-        ParityView(name, scene, passes) { e -> e.defaults(); setup(e) }
+        ParityView(name, scene, passes) { e -> e.defaults(); setup(e); if (scene == SHOWCASE) e.settleTerrain() }
+
+    /**
+     * QA-25: the showcase terrain streams its chunks on worker threads at a backend- and machine-dependent pace, so the
+     * harness's three frames could capture the hill half built on one backend. Renders zero-length frames (water and
+     * other timed content stay put) until nothing is queued and every terrain's resident chunk set, the uploaded bytes
+     * and the far tiles hold for [SETTLE_FRAMES] frames (VK-11's settle: on state identity, not counts).
+     */
+    private fun Engine.settleTerrain() {
+        val terrains = sceneManager.currentScene!!.getAllComponents<TerrainComponent>()
+        var stable = 0
+        var last: Any? = null
+        var frames = 0
+        while (stable < SETTLE_FRAMES && frames < MAX_SETTLE_FRAMES) {
+            update(0f)
+            Thread.sleep(2)
+            frames++
+            val now = listOf(EngineStats.terrainGpuBytes.get(), EngineStats.terrainFarTiles.get()) +
+                terrains.map { t -> t.runtime.chunks.map { it.cz * 4096 + it.cx }.toSet() }
+            stable = if (now == last && EngineStats.terrainQueued.get() == 0) stable + 1 else 0
+            last = now
+        }
+        check(stable >= SETTLE_FRAMES) { "terrain streaming did not settle in $MAX_SETTLE_FRAMES frames" }
+    }
 
     /** Showcase area keys covered by the views below, besides the generic focus views. */
     private val special = setOf("animation", "physics", "particles")
@@ -136,5 +161,7 @@ class FeatureShowcaseVulkanParityGpuTest {
 
     private companion object {
         const val DEBUG = "DebugPass"
+        const val SETTLE_FRAMES = 30
+        const val MAX_SETTLE_FRAMES = 1500
     }
 }

@@ -124,7 +124,11 @@ object StructuredFields {
             is FieldKind.ArrayOf -> row {
                 ImGui.textDisabled(strings.getString("inspector.array.readonly", if (value == null) 0 else java.lang.reflect.Array.getLength(value)))
             }
-            is FieldKind.ListOf -> list(engine, id, label, tooltipKey, kind.element, value)
+            // EDT-116: string lists get the shared List<String> editor, which also edits read-only (`emptyList()`) lists.
+            is FieldKind.ListOf -> if (kind.element == String::class.java) {
+                val current = (value as? List<*>)?.map { it?.toString().orEmpty() }.orEmpty()
+                StringListEditor.draw(engine, id, label, tooltipKey, current)?.let { StringListEdit.apply(value, it) { l -> set(l) } }
+            } else list(engine, id, label, tooltipKey, kind.element, value)
             is FieldKind.MapOf -> map(engine, id, label, tooltipKey, kind.value, value)
             is FieldKind.Nested -> nested(engine, id, label, tooltipKey, kind.type, value)
             is FieldKind.Unsupported -> row { ImGui.textDisabled(strings.getString("inspector.struct.unsupported")) }

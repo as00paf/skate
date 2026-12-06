@@ -78,6 +78,8 @@ internal class VkCore private constructor(
     val anisotropy: Boolean,
     val wideLines: Boolean,
     val timestampQueries: Boolean,
+    /** BC formats are enabled: COMPRESSED textures are stored as BC3 (REN-56). */
+    val textureCompressionBC: Boolean = false,
 ) : AutoCloseable {
     private val memoryProperties = VkPhysicalDeviceMemoryProperties.calloc().also { vkGetPhysicalDeviceMemoryProperties(physical, it) }
 
@@ -267,6 +269,7 @@ internal class VkCore private constructor(
                 .depthClamp(supported.depthClamp())
                 .samplerAnisotropy(supported.samplerAnisotropy())
                 .wideLines(supported.wideLines())
+                .textureCompressionBC(supported.textureCompressionBC())
 
             val queueInfo = VkDeviceQueueCreateInfo.calloc(1, s)
             queueInfo[0].`sType$Default`().queueFamilyIndex(family).pQueuePriorities(s.floats(1f))
@@ -291,6 +294,7 @@ internal class VkCore private constructor(
                 limits.minUniformBufferOffsetAlignment(),
                 supported.depthClamp(), supported.samplerAnisotropy(), supported.wideLines(),
                 limits.timestampComputeAndGraphics(),
+                supported.textureCompressionBC(),
             )
         }
 

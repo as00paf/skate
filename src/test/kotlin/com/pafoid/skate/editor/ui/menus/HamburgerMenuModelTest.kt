@@ -56,7 +56,7 @@ class HamburgerMenuModelTest {
         assertEquals(
             listOf(
                 "language>[language_en, language_fr]", "units>[units_metric, units_imperial]",
-                "show_tooltips", "show_gamepad_overlay", "-", "editor_settings", "project_settings", "keybindings",
+                "show_tooltips", "show_gamepad_overlay", "show_fps_counter", "show_frame_time", "-", "editor_settings", "project_settings", "keybindings",
             ),
             shape(HamburgerMenuModel.SETTINGS.entries),
         )
@@ -64,6 +64,8 @@ class HamburgerMenuModelTest {
         assertTrue(items.filterKeys { it.startsWith("language_") || it.startsWith("units_") }.values.all { it.kind == HamburgerMenuModel.Kind.RADIO })
         assertEquals(HamburgerMenuModel.Kind.CHECK, items.getValue("show_tooltips").kind)
         assertEquals(HamburgerMenuModel.Kind.CHECK, items.getValue("show_gamepad_overlay").kind)
+        assertEquals(HamburgerMenuModel.Kind.CHECK, items.getValue("show_fps_counter").kind)
+        assertEquals(HamburgerMenuModel.Kind.CHECK, items.getValue("show_frame_time").kind)
         // The overlay size slider moved to Editor Settings only.
         assertTrue(HamburgerMenuModel.MENUS.flatMap { it.items }.none { "size" in it.id })
     }

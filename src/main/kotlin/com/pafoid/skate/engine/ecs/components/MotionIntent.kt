@@ -7,8 +7,8 @@ import kotlinx.serialization.Transient
 import org.joml.Vector3f
 
 /**
- * What a character wants to do with its body this frame (GPL-40 §2.2): written by `LocomotionSystem` or by the
- * behavior adapter (`PlayerMotionSystem`), applied and consumed by `CharacterMotionSystem`. Runtime only: nothing is
+ * What a character wants to do with its body this frame (GPL-40 §2.2): written by `LocomotionSystem` or by a game's
+ * state system (the skater's `SkateStateSystem`), applied and consumed by `CharacterMotionSystem`. Runtime only: nothing is
  * saved, and the systems add it when it is missing.
  */
 @Serializable

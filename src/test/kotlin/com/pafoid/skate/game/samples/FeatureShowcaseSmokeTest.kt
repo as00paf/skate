@@ -269,6 +269,12 @@ class FeatureShowcaseSmokeTest {
             val y = go.getComponent<Transform>()!!.pos().y
             assertTrue(y > FLOOR_TOP, "${go.name} fell through the floor: y=$y")
         }
+        val tower = bodies.filter { it.name.startsWith(FeatureShowcase.SOLVER_TOWER) }
+        assertEquals(FeatureShowcase.SOLVER_TOWER_BOXES, tower.size)
+        // PHY-40: at the default solver iterations the tall tower stands (it collapses at 1, see SolverIterationsStackTest)
+        val towerTop = FeatureShowcase.SOLVER_TOWER + (FeatureShowcase.SOLVER_TOWER_BOXES - 1)
+        val towerDrift = Vector3f(obj(towerTop).getComponent<Transform>()!!.pos()).sub(start.getValue(towerTop))
+        assertTrue(towerDrift.y > -1.5f && kotlin.math.hypot(towerDrift.x, towerDrift.z) < 0.5f, "the solver tower fell: $towerDrift")
         val stack = bodies.filter { it.name.startsWith("[Physics] Box_") }
         assertEquals(5, stack.size)
         val topStart = start.getValue("[Physics] Box_4").y

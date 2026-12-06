@@ -11,5 +11,7 @@ Uses the Feature Showcase's `[Materials] Textured` cube (the asphalt texture), i
 4. Press Play: the cube stays blocky. Stop.
 5. File > Export, run the exported game, fly to the Materials area: the cube is blocky there too.
 6. Ctrl+Z: the asphalt is smooth again and the Command History shows "Texture Import Settings"; Ctrl+Y makes it blocky again.
-7. sRGB colour and Compression are saved in the `.meta` file, but the renderer does not use them until REN-56; one note under
-   the rows says so.
+7. Tick **sRGB colour** and **Apply**: the asphalt turns darker right away (its pixels are now decoded from sRGB), and
+   `asphalt.png.meta` has `texture.srgb: true`. Set **Compression** to *Compressed* and **Apply**: the cube looks the
+   same or very slightly blurrier, and the `.meta` has `texture.compression: COMPRESSED`. No note under the rows says
+   these settings only save.

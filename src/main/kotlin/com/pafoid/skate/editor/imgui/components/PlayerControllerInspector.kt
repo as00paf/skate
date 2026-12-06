@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.gameplay.CharacterBehaviors
 import com.pafoid.skate.engine.gameplay.LocomotionPresets
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
@@ -27,24 +26,12 @@ private val LOCOMOTION_RUNTIME = setOf("state", "stateTime", "previousState", "s
 private val presetPaths = WeakHashMap<LocomotionComponent, String>()
 
 /**
- * PlayerController inspector (GPL-34, GPL-40c): the behavior as a dropdown of the registered game behaviors (none =
- * the player walks with its LocomotionComponent), then the generic rows (config path as an asset reference, water
- * response, respawn delay), and the time left before a pending respawn (GPL-40d). Edits go
- * through the shared edit tracker, so each change is one undo step.
+ * PlayerController inspector (GPL-34, GPL-40c): the generic rows (water response, respawn delay), then the time left
+ * before a pending respawn (GPL-40d). Edits go through the shared edit tracker, so each change is one undo step.
  */
 fun PlayerController.imgui(engine: Engine) {
     val strings = engine.stringManager
-    val none = strings.getString("$PLAYER.behaviorId.none")
-    val ids = (CharacterBehaviors.ids + behaviorId).filter { it.isNotBlank() }.distinct()
-    inspectorRow(strings, "player.behaviorId", "$PLAYER.behaviorId") {
-        ImGui.setNextItemWidth(-1f)
-        if (ImGui.beginCombo("##player.behaviorId", behaviorId.ifBlank { none })) {
-            if (ImGui.selectable("$none##player.behavior.none", behaviorId.isBlank())) behaviorId = ""
-            ids.forEach { id -> if (ImGui.selectable("$id##player.behavior.$id", id == behaviorId)) behaviorId = id }
-            ImGui.endCombo()
-        }
-    }
-    reflectedImgui(engine, skip = setOf("behaviorId"))
+    reflectedImgui(engine)
     if (!respawnIn.isNaN()) {
         inspectorRow(strings, "player.respawnIn", "$PLAYER.respawnIn") { ImGui.textDisabled("%.2f s".format(respawnIn)) }
     }

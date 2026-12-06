@@ -139,6 +139,15 @@ class LocomotionMathTest {
     }
 
     @Test
+    fun Input_KeysWalk_OnlySprintRuns() {
+        // GPL-47: a key is all or nothing, so its full length must not pick run.
+        assertFalse(LocomotionMath.wantsRun(1f, false, c, digital = true))
+        assertTrue(LocomotionMath.wantsRun(1f, true, c, digital = true))
+        assertEquals(c.walkSpeed, LocomotionMath.targetSpeed(LocomotionState.AIR, 1f, false, c, digital = true))
+        assertEquals(c.runSpeed, LocomotionMath.targetSpeed(LocomotionState.AIR, 1f, true, c, digital = true))
+    }
+
+    @Test
     fun AirTime_AndJumpImpulseOnlyAtTakeOffEnd() {
         assertEquals(0f, LocomotionMath.airborneTime(1f, true, 0.1f))
         assertEquals(1.1f, LocomotionMath.airborneTime(1f, false, 0.1f), 1e-5f)

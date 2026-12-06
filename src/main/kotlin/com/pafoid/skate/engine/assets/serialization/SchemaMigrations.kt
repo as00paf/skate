@@ -9,8 +9,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** Kinds of versioned data files. Files without a `schema` field are version 0. */
 enum class FileKind(val currentSchema: Int) {
-    SCENE(2),
-    PREFAB(1),
+    SCENE(3),
+    PREFAB(2),
     PROJECT(1)
 }
 
@@ -60,7 +60,8 @@ class SchemaMigrations(
 
         // v0 -> v1 only introduces the schema field; the layout is unchanged. Later layout changes bump the schema
         // without a migration (rule 8): older files fail with OutdatedSchemaException. Scenes v2 (REN-26): ambient
-        // light in the environment, the sun as an entity.
+        // light in the environment, the sun as an entity. Scenes v3 and prefabs v2 (GPL-40h): characters as ECS components
+        // (PlayerController lost behaviorId and configPath).
         val DEFAULT: Map<FileKind, Map<Int, Migration>> = FileKind.values().associateWith {
             mapOf(0 to Migration { root -> root })
         }

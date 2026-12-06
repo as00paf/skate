@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -119,7 +120,7 @@ class VulkanShadowParityGpuTest {
         try {
             engine.start(window, device)
             engine.resizeFrameBuffer(width, height)
-            check(ProjectManager(engine).createProject("Vk04", dir).isSuccess)
+            check(ProjectManager(engine).createWithShowcase(engine, engine.serializer, "Vk04", dir).isSuccess)
             engine.renderer.renderGraph.getAllPasses().forEach { it.isEnabled = it.name == "GeometryPass" || it.name == "ShadowPass" }
             for (quality in ShadowQualityLevel.entries) {
                 ShadowSettings.quality = quality

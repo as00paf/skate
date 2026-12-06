@@ -12,7 +12,7 @@ data class InputContextRequest(
 )
 
 /**
- * This frame's actions as a character behavior sees them (INP-10), in [CharacterInput.actions]. Behaviors read their
+ * This frame's actions as a character state step sees them (INP-10), in [CharacterInput.actions]. Steps read their
  * own actions here (a game's ride or vehicle actions) instead of reinterpreting the generic character fields, and say
  * which input contexts they need with [holdContexts]. [NONE] reads nothing and holds nothing (tests, replays).
  */
@@ -25,7 +25,7 @@ interface ActionQuery {
     /**
      * Makes [contexts] exactly the contexts this character holds on the input stack, from now on (the same frame
      * included). Call it every frame with the current wish; an unchanged list costs nothing. The engine releases
-     * them when play stops or the scene changes, so a behavior never has to clean up.
+     * them when play stops or the scene changes, so a step never has to clean up.
      */
     fun holdContexts(contexts: List<InputContextRequest>)
 

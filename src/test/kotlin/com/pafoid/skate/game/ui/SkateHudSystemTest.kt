@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import com.pafoid.skate.engine.input.InputScheme
 import org.junit.jupiter.api.Test
 
 /** GPL-21 / GPL-23: the HUD names tricks, shows the combo chain, hints and the manual meter in the MainScene HUD. */
@@ -151,14 +152,28 @@ class SkateHudSystemTest {
     @Test
     fun hints_FollowTheSchemeAndSituation_AndTheOptionHidesThem() {
         frame()
-        assertEquals("hint.thps.ride", text(SkateHudSystem.HINT_TEXT).key)
+        assertEquals("hint.thps.ride.keyboard", text(SkateHudSystem.HINT_TEXT).key)
         kickflip()
         frame(grounded = false)
-        assertEquals("hint.thps.air", text(SkateHudSystem.HINT_TEXT).key)
+        assertEquals("hint.thps.air.keyboard", text(SkateHudSystem.HINT_TEXT).key)
 
         ControlHints.option().apply(ControlHints.OFF)
         frame(grounded = false)
         assertEquals("", text(SkateHudSystem.HINT_TEXT).key)
+    }
+
+    @Test
+    fun hints_NameTheActiveDevice_AndOnFootTheMount() {
+        var device = InputScheme.GAMEPAD
+        val padHud = SkateHudSystem(events, showSec = 0.5f, device = { device }).also { it.init(scene) }
+        frame(); padHud.update(dt)
+        assertEquals("hint.thps.ride.gamepad", padHud.hintKey)
+        device = InputScheme.KEYBOARD_MOUSE
+        padHud.update(dt)
+        assertEquals("hint.thps.ride.keyboard", padHud.hintKey)
+        rider.mounted = false
+        padHud.update(dt)
+        assertEquals("hint.foot.keyboard", padHud.hintKey)
     }
 
     @Test
@@ -209,7 +224,7 @@ class SkateHudSystemTest {
         }
         walk(scene)
         assertEquals(2, texts.size)
-        texts.forEach { assertEquals("hint.thps.ride", it.key) }
+        texts.forEach { assertEquals("hint.thps.ride.keyboard", it.key) }
     }
 
     /** The MainScene HUD as the project generator builds it. */
