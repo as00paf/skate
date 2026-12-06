@@ -5,7 +5,7 @@ import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.PrefabsGenerator
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -66,7 +66,7 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem

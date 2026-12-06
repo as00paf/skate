@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
 import com.pafoid.skate.editor.commands.objects.AddComponentCommand

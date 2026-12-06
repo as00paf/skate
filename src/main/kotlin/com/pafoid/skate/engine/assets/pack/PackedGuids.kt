@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.assets.pack
 
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetPaths
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer

@@ -5,11 +5,23 @@ import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
+import com.pafoid.skate.engine.assets.loading.AssetCodec
+import com.pafoid.skate.engine.assets.loading.AssetLoadService
+import com.pafoid.skate.engine.assets.loading.AssetReloader
+import com.pafoid.skate.engine.assets.loading.AssetResult
+import com.pafoid.skate.engine.assets.loading.AssetTicket
+import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
+import com.pafoid.skate.engine.assets.loading.ResourceCache
+import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderHotReloader
 import com.pafoid.skate.engine.render.material.MaterialSchema
@@ -383,7 +395,7 @@ class AssetsManager(
         animations[path]?.let { return it }
         val data = assetsResolver.resolveData(path) ?: return null
         val animation = animationLoader.loadAnimations(data, path)
-        animations[path] = animation[0] // TODO: support multiple animations per files
+        animations[path] = animation[0]
         return animation[0]
     }
 

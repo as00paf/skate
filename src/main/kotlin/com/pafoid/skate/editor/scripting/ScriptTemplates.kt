@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.scripting
 
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 
 /** Template and file-name rules for new `.kts` scripts. */
 object ScriptTemplates {

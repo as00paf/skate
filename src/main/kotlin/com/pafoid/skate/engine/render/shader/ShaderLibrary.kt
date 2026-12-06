@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.render.shader
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 
 /** A shader load that failed; [dependencies] are the files it read, so a watcher can retry when one changes. */
 open class ShaderLoadException(message: String, val dependencies: Set<String>, cause: Throwable? = null) :

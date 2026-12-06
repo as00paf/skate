@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.animation
 
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import java.io.File
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 
 /**
  * Controller assets offered by the Animator inspector (EDT-16): the engine's bundled controllers plus every

@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.gameplay.items
 
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import java.io.File
 

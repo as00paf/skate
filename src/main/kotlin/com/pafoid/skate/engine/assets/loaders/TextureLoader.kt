@@ -1,13 +1,13 @@
 package com.pafoid.skate.engine.assets.loaders
 
-import com.pafoid.skate.engine.assets.TextureCompression
+import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import org.lwjgl.stb.STBImage.stbi_failure_reason
-import com.pafoid.skate.engine.assets.TextureImportSettings
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.assets.data.Texture
 import org.lwjgl.BufferUtils
 import org.lwjgl.stb.STBImage.stbi_image_free

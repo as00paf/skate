@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -236,7 +236,7 @@ class ProjectExporterTest {
     fun ExportDetail_EveryKeyIsTranslatedInEnglishAndFrench() {
         val editorStrings = File(com.pafoid.skate.engine.assets.Assets.Strings.EDITOR_STRINGS)
         for (locale in listOf(null, "fr")) {
-            val table = com.pafoid.skate.engine.core.StringTables.merged(editorStrings, locale)
+            val table = com.pafoid.skate.engine.assets.strings.StringTables.merged(editorStrings, locale)
             ExportDetail.entries.forEach { assertTrue(table.containsKey(it.key), "${it.key} missing ($locale)") }
             ExportFailure.entries.forEach { assertTrue(table.containsKey("lbl.export.failure.${it.name.lowercase()}"), "$it ($locale)") }
         }

@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.engine.utils.ProjectExporter
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
@@ -43,6 +44,8 @@ private val frameLimiter = FrameLimiter()
 fun main(args: Array<String>) {
     SkateGameplay.register()
     val pack = GameBin.read(engine.logger) ?: return
+    // A jar cannot carry -Dskate.debug; a Debug export with the pack inside the jar records it in the pack index (AST-43).
+    if (pack.debug && System.getProperty(ProjectExporter.DEBUG_PROPERTY) == null) System.setProperty(ProjectExporter.DEBUG_PROPERTY, "true")
     val binFile = pack.source
     val (header, headerSize) = readFileHeader(binFile)
     if (header == null || headerSize <= 0) return
@@ -51,8 +54,8 @@ fun main(args: Array<String>) {
     if (project == null) return
 
     val projectManager = ProjectManager(engine)
-    // game.settings.json next to the pack: the player's backend choice (AST-12) and locale (GUI-10).
-    val settings = GameSettingsStore(gameSettingsFileIn(pack.file.parentFile), engine.logger)
+    // game.settings.json next to the pack (or the jar holding it): the player's backend choice (AST-12) and locale (GUI-10).
+    val settings = GameSettingsStore(gameSettingsFileIn(pack.dir), engine.logger, pack.settingsDefaults)
 
     // The player's language, else the editor's game language the export saved (GUI-15, GUI-20).
     GameStartup.applyLanguage(project, settings)

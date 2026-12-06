@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.imgui.components.FieldKind
 import com.pafoid.skate.editor.imgui.components.usesReflectedInspector
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.StringTables
+import com.pafoid.skate.engine.assets.strings.StringTables
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer

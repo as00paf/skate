@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.assetimport.blender
 
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetDiscovery
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

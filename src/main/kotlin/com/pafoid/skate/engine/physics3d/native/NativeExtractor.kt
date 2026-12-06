@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.physics3d.native
 
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 
 /**
  * Installs a native binary into a shared folder that several processes use at once (editor, exported game, parallel
@@ -69,8 +69,5 @@ internal object NativeExtractor {
     private const val READ_ATTEMPTS = 50
     private const val READ_RETRY_MS = 20L
 
-    private fun hashOf(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes)
-            .joinToString("") { "%02x".format(it) }
-            .take(HASH_HEX_CHARS)
+    private fun hashOf(bytes: ByteArray): String = Hashing.sha256(bytes).take(HASH_HEX_CHARS)
 }

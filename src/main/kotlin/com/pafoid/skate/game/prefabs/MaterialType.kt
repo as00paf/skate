@@ -1,6 +1,6 @@
 package com.pafoid.skate.game.prefabs
 
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.Assets
 
 enum class MaterialType(val displayName: String, val texturePath: String) {

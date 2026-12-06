@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
-import com.pafoid.skate.engine.assets.ModelCollision
-import com.pafoid.skate.engine.assets.ModelImportSettings
+import com.pafoid.skate.engine.assets.meta.ModelCollision
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject

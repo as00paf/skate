@@ -2,8 +2,8 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.data.FileType
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.ProjectLayout
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 /**

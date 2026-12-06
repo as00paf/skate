@@ -1,10 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.engine.assets.AssetFolder
-import com.pafoid.skate.engine.assets.AssetId
-import com.pafoid.skate.engine.assets.AssetMeta
-import com.pafoid.skate.engine.assets.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.utils.Hashing
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -34,7 +35,7 @@ class AssetBrowserListingTest {
         val file = write(File(project, "Assets/$logical"), text)
         AssetMeta.write(file, AssetMeta(
             guid = AssetId.generate(),
-            settings = mapOf(EngineDefaults.META_SOURCE to logical, EngineDefaults.META_SHA256 to EngineDefaultResolver.sha256(copiedText.toByteArray())),
+            settings = mapOf(EngineDefaults.META_SOURCE to logical, EngineDefaults.META_SHA256 to Hashing.sha256(copiedText.toByteArray())),
         ))
         return file
     }
