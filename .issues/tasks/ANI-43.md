@@ -1,6 +1,6 @@
 id: ANI-43
 title: CQ: companion objects and fully qualified names in animation files
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: 

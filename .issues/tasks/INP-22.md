@@ -1,6 +1,6 @@
 id: INP-22
 title: CQ: input TODOs and companion objects
-status: doing
+status: done
 priority: P1
 assignee: skate-input
 deps: 

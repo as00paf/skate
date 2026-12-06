@@ -1,6 +1,6 @@
 id: SCR-13
 title: CQ: companion objects and fully qualified names in engine/scripting
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 

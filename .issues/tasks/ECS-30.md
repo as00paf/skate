@@ -1,6 +1,6 @@
 id: ECS-30
 title: CQ: shared world-up constant, SceneAction to editor, ECS TODOs
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 

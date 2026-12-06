@@ -1,6 +1,6 @@
 id: PHY-45
 title: CQ: physics TODOs and companion objects
-status: doing
+status: done
 priority: P1
 assignee: skate-physics
 deps: 

@@ -1,6 +1,6 @@
 id: NET-12
 title: CQ: companion objects and fully qualified names in engine/net and engine/platform
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: 
