@@ -55,21 +55,64 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 
 ## Build & test
 
-Natives are Windows-only, so always build through Windows Gradle, even from WSL/herdr:
+Every Gradle run goes through the herd's build queue, `skate-builder`: `tools/herdr/build.sh`. It runs Windows Gradle
+for you (natives are Windows-only), at most 3 builds at once. The GPU tests run one at a time and the full suite runs
+alone. Unit-test runs are capped at 2 test forks.
+
+**Never run Gradle yourself**: no `cmd.exe /c gradlew.bat`, no `./gradlew`, no `.\gradlew.bat`, not even "just once".
+**Never run `gradlew --stop`**: it kills every build in the herd, and the human's IDE too. Never kill Java or Gradle
+processes yourself, and never wrap a build in `timeout`: the builder owns those processes.
 
 ```bash
-cmd.exe /c gradlew.bat build
-cmd.exe /c gradlew.bat :test --tests "com.pafoid.skate.<package>.<TestClass>"
-cmd.exe /c gradlew.bat test
+tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # :test, filtered
+tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*" --tests "com.pafoid.skate.architecture.*"
+tools/herdr/build.sh test --module tools:cli                                    # :tools:cli:test (also tools:mcp)
+tools/herdr/build.sh gpu  --tests "com.pafoid.skate.engine.render.*"            # :testGpu (serial GPU lane)
+tools/herdr/build.sh compile [--module M]                                       # compileKotlin compileTestKotlin
+tools/herdr/build.sh clean [--module M]                                         # after stale classes
+tools/herdr/build.sh full                                                       # test testGpu, runs alone
+tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 ```
 
-(On native Windows: `.\gradlew.bat ...`.) Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package (`:test --tests "...package.*"`). Before you report `DONE`, run your domain's packages plus `--tests "com.pafoid.skate.architecture.*"` (and the GPU tests when you touch rendering). Do not run the full suite: the lead runs it once per integration round and CI runs it on every PR. Run it yourself only when the lead asks, or when your change touches shared build files (`build.gradle.kts`, `settings.gradle`, `gradle/`).
+`build.sh` takes no Gradle flags: `-D…`, `-P…`, `--no-daemon`, `--stop`, and raw tasks such as `run` or `runGame` are
+refused (exit 2). The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
+up to date.
 
-- `:test` is the root project. Without the `:` the `--tests` filter also runs in `tools:cli` and `tools:mcp`, matches nothing there and fails the build; their own tests run with `:tools:cli:test` / `:tools:mcp:test`.
-- `NoSuchMethodError` or `NoClassDefFoundError` in a test run right after a branch update means stale incremental classes: run `cmd.exe /c gradlew.bat :<module>:clean :<module>:test` before you investigate.
-- Run the full suite in the foreground (split it across calls if one call's timeout is too short). If it must run in the background, do not end your turn while it runs: end with `BLOCKED <TASK-ID>: verification running (<job id>)`, and on the next prompt stop or await that job before you touch the tree. A test result only describes the tree it started on.
-- Stopping the WSL shell of a background `cmd.exe /c gradlew.bat` run leaves the Windows test JVM alive, and it locks `build/test-results` for the next run. Kill only your own worktree's executor: `powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | ? { $_.CommandLine -like '*Gradle Test Executor*' -and $_.CommandLine -like '*skate-worktrees\\<domain>*' } | % { Stop-Process -Id $_.ProcessId -Force }"`. Never run `gradlew --stop`: it stops the daemons the other agents share.
-- Herd contention failures are not your code: `stop command received` means another session stopped the shared daemons, so rerun. `OutOfMemoryError: GC overhead limit exceeded` or `Not enough memory to run compilation` in a compile task: rerun once with `"-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8"` on the command line; do not edit `gradle.properties`. Never wrap Gradle in `timeout`: it kills the WSL side and leaves the Windows client running.
+Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package
+(`build.sh test --tests "...package.*"`). Before you report `DONE`, run your domain's packages plus
+`--tests "com.pafoid.skate.architecture.*"` (and `build.sh gpu` when you touch rendering). Do not run the full suite:
+the lead runs it once per integration round and CI runs it on every PR. Run it yourself (`build.sh full`) only when
+the lead asks, or when your change touches shared build files (`build.gradle.kts`, `settings.gradle`, `gradle/`).
+
+- `build.sh test` is the root project's `:test`, so a `--tests` filter never runs in `tools:cli` or `tools:mcp`.
+  Their own tests run with `build.sh test --module tools:cli` / `--module tools:mcp`.
+- **One build at a time per worktree.** A second request from your worktree waits behind the first. An identical
+  request already queued is shared, not run twice.
+- **Long runs:** the client waits at most 540 s (`--wait-max`), under the tool-call limit. Exit 75 means the job is
+  **still running**, not failed: call `tools/herdr/build.sh wait <id>` until it ends. The job keeps running if your
+  call or turn ends. If you must end the turn first, end with `BLOCKED <TASK-ID>: verification running (<job id>)`,
+  and on the next prompt run `build.sh wait <job id>` before you touch the tree.
+- **The result describes the tree at the job's start.** Do not edit while your job runs. If the result says the tree
+  changed during the run, run it again.
+- **Read the result, not the log:** it lists totals, `FAILED <class> > <test>: <message>` lines and `e:` compiler
+  errors. For more, `build.sh log <id> --failed`.
+
+What to do on each exit code:
+
+| Exit | Meaning | What you do |
+|---|---|---|
+| 0 | passed | carry on |
+| 1 | failed or timed out: **your code** (test failure, compile error, a test that hung past the wall-clock limit) | fix it. Tests listed in `docs/bugs.md` are pre-existing, not yours |
+| 2 | refused: a flag, a raw task or a bad `--tests` pattern; or "merge master into your branch" (your branch carries an older client) | fix the command; never fall back to `gradlew` |
+| 69 | builder not running | do not run Gradle yourself; end with `BLOCKED <TASK-ID>: builder down` (the lead restarts it) |
+| 70 | build host failure after the builder's own retry (foreign `--stop`, compiler OOM, broken compiler daemon, locked test results, daemon unreachable) | **not your code**; do not retry in a loop, do not change heap settings or `gradle.properties`; end with `BLOCKED <TASK-ID>: build host failure (<job id>)` |
+| 75 | still running | `build.sh wait <id>` |
+
+The builder already retries host failures once: a foreign `stop command received`, `OutOfMemoryError` /
+`Not enough memory to run compilation`, a half-initialised compiler (`FirErrors`), a locked `build/test-results`, an
+unreachable daemon, and `NoSuchMethodError` / `NoClassDefFoundError` from stale classes (retried after a clean). So
+a failure you get back (exit 1) is real. The `infra` field shows what was retried. If stale classes survive the
+builder's clean retry, run `build.sh clean` and the test again once before you investigate.
 
 ## herdr protocol
 
