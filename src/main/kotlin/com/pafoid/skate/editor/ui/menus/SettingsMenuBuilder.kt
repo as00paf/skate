@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.utils.UnitSystem
 
 /**
  * Settings, as reviewed in EDT-51 §2.7: Language ▸ and Units ▸ as radio items (a combo would close the menu), the
- * Show tooltips and Show gamepad overlay toggles, then the three settings dialogs. The gamepad overlay size lives in
+ * Show tooltips, Show gamepad overlay, Show FPS and Show frame time toggles, then the three settings dialogs. The gamepad overlay size lives in
  * Editor Settings only.
  */
 class SettingsMenuBuilder(
@@ -20,7 +20,7 @@ class SettingsMenuBuilder(
 ) {
     fun render() = HamburgerMenuRenderer.menu(stringManager, HamburgerMenuModel.SETTINGS, ::action)
 
-    private fun action(id: String): MenuAction? {
+    internal fun action(id: String): MenuAction? {
         val settings = settingsManager.editorSettings
         if (id.startsWith(HamburgerMenuModel.LANGUAGE_PREFIX)) {
             val code = id.removePrefix(HamburgerMenuModel.LANGUAGE_PREFIX)
@@ -34,6 +34,12 @@ class SettingsMenuBuilder(
             "show_tooltips" -> MenuAction(checked = showTooltips) { showTooltips = !showTooltips }
             "show_gamepad_overlay" -> MenuAction(checked = settings.showGamepadOverlay) {
                 settingsManager.updateEditorSettings(showGamepadOverlay = !settings.showGamepadOverlay)
+            }
+            "show_fps_counter" -> MenuAction(checked = settings.showFpsCounter) {
+                settingsManager.update { it.copy(showFpsCounter = !it.showFpsCounter) }
+            }
+            "show_frame_time" -> MenuAction(checked = settings.showFrameTime) {
+                settingsManager.update { it.copy(showFrameTime = !it.showFrameTime) }
             }
             "editor_settings" -> MenuAction { eventSystem.publish(WindowAction.Show("window.editor_settings")) }
             "project_settings" -> MenuAction { eventSystem.publish(WindowAction.Show("window.project_settings")) }

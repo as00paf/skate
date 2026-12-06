@@ -55,4 +55,18 @@ class FpsOverlayLayoutTest {
         assertEquals(16.666f, FpsOverlayLayout.frameMs(60f), 0.01f)
         assertEquals(0f, FpsOverlayLayout.frameMs(0f))
     }
+
+    private fun format(key: String, args: Array<out Any>) = "$key:" + args.joinToString(",") { if (it is Float) "%.1f".format(java.util.Locale.ROOT, it) else "$it" }
+
+    @Test
+    fun FpsOverlay_TextShowsOnlyTheEnabledParts() {
+        assertEquals("lbl.viewport.fps:60,16.7", FpsOverlayLayout.text(60f, true, true, ::format))
+        assertEquals("lbl.viewport.fps_only:60", FpsOverlayLayout.text(60f, true, false, ::format))
+        assertEquals("lbl.viewport.frame_ms:16.7", FpsOverlayLayout.text(60f, false, true, ::format))
+    }
+
+    @Test
+    fun FpsOverlay_BothHiddenDrawsNoPanel() {
+        assertEquals(null, FpsOverlayLayout.text(60f, false, false, ::format))
+    }
 }

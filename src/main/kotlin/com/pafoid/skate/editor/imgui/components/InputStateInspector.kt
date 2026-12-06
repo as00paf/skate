@@ -33,12 +33,21 @@ object InputStateReadout {
 }
 
 /**
- * InputStateComponent inspector (INP-14, EDT-106 Q2): the tuning fields through the generic rows (the component is
- * code-only: not offered in Add Component), then the live values, read-only, while the scene plays.
+ * InputStateComponent inspector (INP-14, EDT-106 Q2): [InputStateComponent.source] through the generic rows (the
+ * component is code-only: not offered in Add Component), the two id lists through the List<String> editor (EDT-116;
+ * action ids with the action picker), then the live values, read-only, while the scene plays.
  */
 fun InputStateComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
-    reflectedImgui(engine)
+    reflectedImgui(engine, skip = setOf("actionBindings", "contexts"))
+    ImGui.pushID("inputState.lists")
+    StringListEditor.draw(engine, "actionBindings", strings.getString("$INPUT_STATE.actionBindings"), "$INPUT_STATE.actionBindings.tooltip", actionBindings) { id, _, value, onPick ->
+        InputActionRefPicker.combo(engine, id, value) { picked -> picked?.let(onPick) }
+        InputActionRefPicker.flag(engine, value.ifEmpty { null })
+    }?.let { actionBindings = it }
+    StringListEditor.draw(engine, "contexts", strings.getString("$INPUT_STATE.contexts"), "$INPUT_STATE.contexts.tooltip", contexts)
+        ?.let { contexts = it }
+    ImGui.popID()
 
     sectionHeader(strings.getString("$INPUT_STATE.runtime"))
     Tooltips.showIfPresent(strings, "$INPUT_STATE.runtime${Tooltips.SUFFIX}")

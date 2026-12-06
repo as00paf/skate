@@ -37,6 +37,7 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.toDegreesF
@@ -47,13 +48,32 @@ import org.joml.Vector3f
 import java.util.Collections
 import java.util.IdentityHashMap
 
+/**
+ * Drives one physics world for the loaded scene. Without an injected world, the world comes from [Physics3DFactory]
+ * and follows the project's settings (PHY-40): it is rebuilt on [Physics3DFactory.defaultBackend] when that changes
+ * (at the next scene load or edit-mode frame, never mid-play) and takes [Physics3DFactory.solverIterations] at once.
+ */
 class PhysicsSystem(
     private val debugRenderer: DebugRenderer,
     private val eventSystem: EventSystem? = null,
-    private val physics3d: IPhysics3D = Physics3DFactory.create(debugRenderer) { fallback ->
-        eventSystem?.publish(PhysicsBackendFellBack(fallback.requested, fallback.used, fallback.reason))
-    },
+    physics3d: IPhysics3D? = null,
 ) : System(priority = ExecutionPriority.EARLY) {
+
+    /** The backend the factory-made world was requested on; null for an injected world, which is never replaced. */
+    private var worldBackend: PhysicsBackend? = if (physics3d == null) Physics3DFactory.defaultBackend else null
+
+    private var world: IPhysics3D = physics3d ?: createWorld(Physics3DFactory.defaultBackend)
+
+    /** The backend requested for the current world, or null when the world was injected. */
+    val backend: PhysicsBackend? get() = worldBackend
+
+    /** Solver iterations the current world runs with (0 when its backend has no iterative solver). */
+    val solverIterations: Int get() = world.solverIterations
+
+    private fun createWorld(backend: PhysicsBackend): IPhysics3D =
+        Physics3DFactory.create(debugRenderer, backend) { fallback ->
+            eventSystem?.publish(PhysicsBackendFellBack(fallback.requested, fallback.used, fallback.reason))
+        }
 
     override val phase = SystemPhase.FIXED_UPDATE
 
@@ -64,15 +84,15 @@ class PhysicsSystem(
     private val jointAnchors = IdentityHashMap<JointComponent, IRigidBodyHandle>()
     private val ragdolls = query(RagdollComponent::class, topLevelOnly = true, includeDisabled = true)
     private val vehicles = query(VehicleComponent::class, RigidBody3D::class, topLevelOnly = true)
-    private val vehicleSolver = RaycastVehicleSolver(physics3d)
+    private var vehicleSolver = RaycastVehicleSolver(world)
     private val activeRagdolls: MutableSet<RagdollComponent> = Collections.newSetFromMap(IdentityHashMap())
     private val waters = query(WaterComponent::class, Transform::class)
     private val buoyancy = BuoyancySystem(eventSystem)
     private val terrains = query(TerrainComponent::class, Transform::class)
     /** Ground (PHY-26) and scatter (PHY-27) colliders of one terrain. */
     private inner class TerrainColliders(val terrain: TerrainComponent) {
-        val ground = HeightfieldCollider3D(physics3d)
-        val scatter = ScatterCollider3D(physics3d)
+        val ground = HeightfieldCollider3D(world)
+        val scatter = ScatterCollider3D(world)
         /** World position the colliders were last synced at. */
         val position = Vector3f()
         /** Chunk indices with bodies frozen over them: their colliders are added first (PHY-28). */
@@ -97,7 +117,7 @@ class PhysicsSystem(
      * Rays, shape sweeps and overlaps against this scene's physics world (PHY-22), for gameplay systems such as
      * `CombatSystem`; they take [ScenePhysicsQueries] so tests can pass a fake.
      */
-    val queries: ScenePhysicsQueries = ScenePhysicsQueries.of(physics3d)
+    val queries: ScenePhysicsQueries = ScenePhysicsQueries.of { world }
 
     /**
      * Water lookups (surface, flow, depth, capsule submersion) for gameplay and audio, refreshed every fixed step
@@ -106,7 +126,11 @@ class PhysicsSystem(
     val waterQueries = WaterQueries()
 
     init {
-        physics3d.contactListener = object : PhysicsContactListener {
+        listenForContacts(world)
+    }
+
+    private fun listenForContacts(target: IPhysics3D) {
+        target.contactListener = object : PhysicsContactListener {
             override fun onCollisionStarted(a: GameObject, b: GameObject, point: Vector3f, normal: Vector3f, impulse: Float) {
                 eventSystem?.publish(Collision(a, b, point, normal, impulse))
                 eventSystem?.publish(Collision(b, a, point, Vector3f(normal).negate(), impulse))
@@ -124,6 +148,9 @@ class PhysicsSystem(
 
     override fun init(scene: Scene) {
         super.init(scene)
+        // A changed project backend applies here; the bodies are re-added below like any loaded scene's
+        if (worldOutdated()) rebuildWorld()
+        applySolverIterations()
         releaseObjectsOutsideScene()
         buoyancy.reset()
         // Rebuilt from the loaded scene's terrains on the next sync
@@ -136,9 +163,9 @@ class PhysicsSystem(
         publishCollisionMeshFailures()
 
         scene.getComponent<ScenePhysicsComponent>()?.let { component ->
-            physics3d.debugEnabled = component.debugEnabled
+            world.debugEnabled = component.debugEnabled
             appliedGravity.set(component.gravity)
-            physics3d.setGravity(component.gravity)
+            world.setGravity(component.gravity)
         }
     }
 
@@ -208,12 +235,15 @@ class PhysicsSystem(
      * interpolated poses are written into transforms. Then debug shapes are drawn.
      */
     fun onFrame(dt: Float, alpha: Float) {
+        applySolverIterations()
         if (!scene.isRunning) {
             simulating = false
+            // Re-adds every body to a rebuilt world (their handles were released)
+            if (worldOutdated()) rebuildWorld()
             syncEditedTransforms()
         }
-        physics3d.debugEnabled = isDebugEnabled()
-        physics3d.debugDraw(dt)
+        world.debugEnabled = isDebugEnabled()
+        world.debugDraw(dt)
         if (!scene.isRunning) return
 
         for (i in stateList.indices) {
@@ -232,6 +262,57 @@ class PhysicsSystem(
     /** False until the first fixed step after the scene starts running. */
     private var simulating = false
 
+    private fun worldOutdated(): Boolean = worldBackend.let { it != null && it != Physics3DFactory.defaultBackend }
+
+    private fun applySolverIterations() {
+        val wanted = Physics3DFactory.solverIterations
+        // Backends without a solver report 0 and never match; skip them so they are not set every frame
+        val current = world.solverIterations
+        if (current != 0 && current != wanted) world.solverIterations = wanted
+    }
+
+    /**
+     * Replaces the world with one on the project's backend (PHY-40). Everything made in the old world is released:
+     * body handles, joint constraints and anchors, ragdoll bones (rebuilt from the skeleton), terrain colliders and
+     * frozen bodies. The caller re-adds the scene's bodies ([init] or [syncEditedTransforms]); joints, ragdolls and
+     * terrain colliders follow on their usual sync.
+     */
+    private fun rebuildWorld() {
+        val backend = Physics3DFactory.defaultBackend
+        val old = world
+        freezer.releaseAll()
+        freezeSeen.clear()
+        terrainColliders.values.forEach { it.clear() }
+        terrainColliders.clear()
+        activeJoints.keys.forEach { it.constraint = null }
+        activeJoints.clear()
+        jointAnchors.clear()
+        ragdolls.forEach { go ->
+            val ragdoll = go.getComponent<RagdollComponent>() ?: return@forEach
+            ragdoll.boneBodies.clear()
+            ragdoll.joints.clear()
+            ragdoll.bonesBuilt = false
+            ragdoll.boundBodyCount = -1
+        }
+        activeRagdolls.clear()
+        stateList.forEach { old.remove(it.go) }
+        bodies.forEach { go -> go.getComponent<RigidBody3D>()?.rawBody = null }
+        states.clear()
+        stateList.clear()
+        buoyancy.reset()
+        old.contactListener = null
+        old.destroy()
+
+        val fresh = createWorld(backend)
+        listenForContacts(fresh)
+        fresh.setGravity(appliedGravity)
+        fresh.debugEnabled = old.debugEnabled
+        world = fresh
+        worldBackend = backend
+        vehicleSolver = RaycastVehicleSolver(fresh)
+        simulating = false
+    }
+
     /**
      * Brings the world in line with Transforms changed outside the simulation (inspector, gizmos, undo/redo, scripts
      * in edit mode). Bodies whose pose changed are teleported with velocities cleared, bodies whose scale changed are
@@ -248,12 +329,12 @@ class PhysicsSystem(
             val transform = go.getComponent<Transform>()?.also { state.transform = it } ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
             when {
-                body.rawBody == null -> physics3d.add(go)
+                body.rawBody == null -> world.add(go)
                 !state.scaleMatches(transform) -> {
-                    physics3d.remove(go)
-                    physics3d.add(go)
+                    world.remove(go)
+                    world.add(go)
                 }
-                !state.poseMatches(transform) -> physics3d.teleport(go)
+                !state.poseMatches(transform) -> world.teleport(go)
                 else -> return@forEach
             }
             state.markSynced(transform)
@@ -352,13 +433,13 @@ class PhysicsSystem(
      * For poses set on purpose at runtime (respawn, editor edits during play).
      */
     fun teleport(go: GameObject) {
-        val transform = go.getComponent<Transform>() ?: return physics3d.add(go)
+        val transform = go.getComponent<Transform>() ?: return world.add(go)
         val body = go.getComponent<RigidBody3D>() ?: return
         val state = trackedState(go)
         // Moved on purpose: a frozen body restarts at rest; the next step freezes it again if it is still over a gap
         body.rawBody?.let(freezer::release)
-        if (body.rawBody != null && !state.scaleMatches(transform)) physics3d.remove(go)
-        physics3d.teleport(go)
+        if (body.rawBody != null && !state.scaleMatches(transform)) world.remove(go)
+        world.teleport(go)
         state.transform = transform
         state.markSynced(transform)
         body.rawBody?.let { state.restartAt(it) }
@@ -383,12 +464,12 @@ class PhysicsSystem(
         syncTerrainColliders(waitForStableEdits = false)
         updateFreezes()
         stepWater(fixedDt)
-        physics3d.step(fixedDt)
+        world.step(fixedDt)
 
         scene.getComponent<ScenePhysicsComponent>()?.let { component ->
             if (appliedGravity != component.gravity) {
                 appliedGravity.set(component.gravity)
-                physics3d.setGravity(component.gravity)
+                world.setGravity(component.gravity)
             }
         }
 
@@ -436,7 +517,7 @@ class PhysicsSystem(
             if (!ragdoll.bonesBuilt && !buildRagdoll(go, ragdoll)) return@forEach
             live++
             if (activeRagdolls.add(ragdoll)) {
-                ragdoll.joints.forEach { physics3d.addConstraint(it) }
+                ragdoll.joints.forEach { world.addConstraint(it) }
                 ragdoll.playTime = 0f
             }
             ragdoll.playTime += fixedDt
@@ -456,16 +537,16 @@ class PhysicsSystem(
         if (ragdoll.boneBodies.isEmpty()) {
             val skeletonComponent = go.getComponent<SkeletonComponent>() ?: return false
             // Ragdolls are top-level, so the local TRS is the world matrix (worldMatrix may not be computed yet)
-            val world = Matrix4f()
+            val rootMatrix = Matrix4f()
             go.getComponent<Transform>()?.let { t ->
-                world.translate(t.translation)
+                rootMatrix.translate(t.translation)
                     .rotate(t.rotation.x.toRadiansF(), 1f, 0f, 0f)
                     .rotate(t.rotation.y.toRadiansF(), 0f, 1f, 0f)
                     .rotate(t.rotation.z.toRadiansF(), 0f, 0f, 1f)
                     .scale(t.scale)
             }
             // Laid out from the bind pose: the pose's globals are not computed until animation runs
-            if (!RagdollBuilder.buildInto(physics3d, skeletonComponent.pose.skeleton, ragdoll, ragdoll.totalMass, world)) return false
+            if (!RagdollBuilder.buildInto(world, skeletonComponent.pose.skeleton, ragdoll, ragdoll.totalMass, rootMatrix)) return false
         }
         ragdoll.bonesBuilt = true
         return true
@@ -474,14 +555,14 @@ class PhysicsSystem(
     private fun removeStaleRagdolls() {
         val liveSet = ragdolls.entities.mapNotNull { it.getComponent<RagdollComponent>() }
         activeRagdolls.filter { r -> liveSet.none { it === r } }.forEach { ragdoll ->
-            ragdoll.joints.forEach { physics3d.removeConstraint(it) }
-            ragdoll.boneBodies.values.forEach { physics3d.removeRigidBody(it) }
+            ragdoll.joints.forEach { world.removeConstraint(it) }
+            ragdoll.boneBodies.values.forEach { world.removeRigidBody(it) }
             activeRagdolls.remove(ragdoll)
         }
     }
 
     /** Number of rigid bodies in the physics world; each scene body must be registered exactly once. */
-    val worldBodyCount: Int get() = physics3d.rigidBodyCount
+    val worldBodyCount: Int get() = world.rigidBodyCount
 
     /**
      * On (re)load, removes every body, joint and ragdoll registered for objects that are not in the newly loaded scene.
@@ -493,7 +574,7 @@ class PhysicsSystem(
         live.addAll(bodies.entities)
         val stale = stateList.filter { it.go !in live }
         stale.forEach {
-            physics3d.remove(it.go)
+            world.remove(it.go)
             states.remove(it.go)
         }
         stateList.removeAll(stale.toSet())
@@ -505,7 +586,7 @@ class PhysicsSystem(
     private fun removeStaleBodies(stamp: Long) {
         val stale = stateList.filter { it.stamp != stamp }
         stale.forEach {
-            physics3d.remove(it.go)
+            world.remove(it.go)
             states.remove(it.go)
         }
         stateList.removeAll(stale.toSet())
@@ -528,10 +609,10 @@ class PhysicsSystem(
     private fun removeStaleJoints() {
         val live = bodies.entities.mapNotNull { it.getComponent<JointComponent>() }
         activeJoints.keys.filter { joint -> live.none { it === joint } }.forEach { joint ->
-            joint.constraint?.let { physics3d.removeConstraint(it) }
+            joint.constraint?.let { world.removeConstraint(it) }
             joint.constraint = null
             activeJoints.remove(joint)
-            jointAnchors.remove(joint)?.let { physics3d.removeRigidBody(it) }
+            jointAnchors.remove(joint)?.let { world.removeRigidBody(it) }
         }
     }
 
@@ -541,12 +622,12 @@ class PhysicsSystem(
             // Static world anchor placed at this body's anchor point
             val worldAnchor = Vector3f(joint.anchor).add(bodyA.getLocation(Vector3f()))
             joint.connectedAnchor.set(0f, 0f, 0f)
-            physics3d.createStaticAnchor(worldAnchor).also { jointAnchors[joint] = it }
+            world.createStaticAnchor(worldAnchor).also { jointAnchors[joint] = it }
         } else {
             bodies.entities.firstOrNull { it.guid == joint.connectedBodyGuid }?.getComponent<RigidBody3D>()?.rawBody ?: return
         }
         val constraint = joint.createConstraint(bodyA, bodyB)
-        physics3d.addConstraint(constraint)
+        world.addConstraint(constraint)
         joint.constraint = constraint
         activeJoints[joint] = constraint
     }
@@ -557,25 +638,25 @@ class PhysicsSystem(
      */
     fun toggleDebug() {
         val enabled = !isDebugEnabled()
-        physics3d.debugEnabled = enabled
+        world.debugEnabled = enabled
         scene.getComponent<ScenePhysicsComponent>()?.debugEnabled = enabled
     }
 
-    fun isDebugEnabled(): Boolean = scene.getComponent<ScenePhysicsComponent>()?.debugEnabled ?: physics3d.debugEnabled
+    fun isDebugEnabled(): Boolean = scene.getComponent<ScenePhysicsComponent>()?.debugEnabled ?: world.debugEnabled
 
     /**
      * Sweeps a sphere of [radius] from [from] to [to] against solid bodies (triggers ignored), skipping [exclude];
      * returns the hit fraction (0..1) or null when clear. Used by camera spring arms.
      */
     fun sphereCast(from: Vector3f, to: Vector3f, radius: Float, exclude: IPhysicsBody3D? = null): Float? =
-        physics3d.shapeCast(ColliderShape.Capsule(radius, SPHERE_CAPSULE_HEIGHT, 1), from, to, ALL_LAYERS, exclude)?.fraction
+        world.shapeCast(ColliderShape.Capsule(radius, SPHERE_CAPSULE_HEIGHT, 1), from, to, ALL_LAYERS, exclude)?.fraction
 
     val groundQueries = object : GroundQueries {
         override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) =
-            physics3d.raycast(from, to, layerMask, exclude)
+            world.raycast(from, to, layerMask, exclude)
 
         override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) =
-            physics3d.shapeCast(ColliderShape.Capsule(radius, SPHERE_CAPSULE_HEIGHT, 1), from, to, layerMask, exclude)
+            world.shapeCast(ColliderShape.Capsule(radius, SPHERE_CAPSULE_HEIGHT, 1), from, to, layerMask, exclude)
     }
 
     private companion object {
