@@ -1,12 +1,36 @@
 package com.pafoid.skate.game.player
 
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
+import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
 import com.pafoid.skate.game.skateboard.PreferredStance
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
 enum class SkateState { IDLE, PUSH, RIDE, AIR, GRIND, MANUAL, BAIL }
+
+/** Clip per [SkateState] name: the state requests of configs/skater.controller.json (ANI-09). */
+val DEFAULT_SKATE_ANIMATIONS: Map<String, String> = mapOf(
+    "IDLE" to "ride_idle",
+    "PUSH" to "push",
+    "RIDE" to "ride",
+    "AIR" to "ollie",
+    "GRIND" to "grind",
+    "MANUAL" to "manual",
+    "BAIL" to "bail",
+)
+
+/** Fade times into the controller states above, plus the controller-only `land`. */
+val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
+    "ride_idle" to 0.2f,
+    "push" to 0.2f,
+    "ride" to 0.2f,
+    "ollie" to 0.05f,
+    "land" to 0.05f,
+    "grind" to 0.15f,
+    "manual" to 0.2f,
+    "bail" to 0.1f,
+)
 
 /**
  * All skate tuning as a `*.character.json` preset (GPL-40e): the skater's components start from it (riding:
@@ -39,39 +63,13 @@ data class SkateControllerConfig(
     /** `*.skeleton.json` (in `Assets/Data/`) with the skater's sockets and equip slots; blank = built-in humanoid. */
     val skeletonConfig: String = "",
     /** Animation clip per [SkateState] name. */
-    val animations: Map<String, String> = DEFAULT_ANIMATIONS,
+    val animations: Map<String, String> = DEFAULT_SKATE_ANIMATIONS,
     /**
      * Fade time in seconds into each controller state (request names above, plus the controller-only `land`). It
      * replaces the controller's own transition durations; states not listed keep them.
      */
-    val blendTimes: Map<String, Float> = DEFAULT_BLEND_TIMES,
-) {
-    companion object {
-        /** Clip per [SkateState] name: the state requests of configs/skater.controller.json (ANI-09). */
-        val DEFAULT_ANIMATIONS: Map<String, String> = mapOf(
-            // State requests for configs/skater.controller.json (ANI-09); its procedural poses stand in until real clips ship.
-            "IDLE" to "ride_idle",
-            "PUSH" to "push",
-            "RIDE" to "ride",
-            "AIR" to "ollie",
-            "GRIND" to "grind",
-            "MANUAL" to "manual",
-            "BAIL" to "bail",
-        )
-
-        /** Fade times into the controller states above, plus the controller-only `land`. */
-        val DEFAULT_BLEND_TIMES: Map<String, Float> = mapOf(
-            "ride_idle" to 0.2f,
-            "push" to 0.2f,
-            "ride" to 0.2f,
-            "ollie" to 0.05f,
-            "land" to 0.05f,
-            "grind" to 0.15f,
-            "manual" to 0.2f,
-            "bail" to 0.1f,
-        )
-    }
-}
+    val blendTimes: Map<String, Float> = DEFAULT_SKATE_BLEND_TIMES,
+)
 
 @Serializable
 data class MountTuning(
@@ -94,22 +92,6 @@ data class MountTuning(
 
 @Serializable
 data class CameraTuning(val distance: Float, val height: Float)
-
-/** Spot camera that follows the skater from the nearest zone spot (GPL-23, [com.pafoid.skate.game.camera.SpotCameraSystem]). */
-@Serializable
-data class SpotCameraTuning(
-    /** Scene object name of the camera driven from the spots. */
-    var cameraName: String = "SpotCamera",
-    /** [com.pafoid.skate.engine.ecs.GameObject.tag] of the spot markers (one per park zone). */
-    var spotTag: String = "CameraSpot",
-    /** Horizontal distance kept to the skater, in metres. */
-    var minDistance: Float = 3f,
-    var maxDistance: Float = 9f,
-    /** How fast the camera catches up, in 1/s. */
-    var followSharpness: Float = 3f,
-    /** Height above the skater's feet it aims at, in metres. */
-    var aimHeight: Float = 1f,
-)
 
 @Serializable
 data class InputTuning(

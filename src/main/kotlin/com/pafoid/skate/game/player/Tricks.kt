@@ -55,12 +55,10 @@ data class TrickTuning(
 
     /** A copy that shares nothing with this one (the flicks are copied too). */
     fun deepCopy(): TrickTuning = copy(popFlick = popFlick.copy(), trickFlick = trickFlick.copy())
-
-    companion object {
-        val DEFAULT_POP_FLICK = FlickProfile(durationSec = 0.35f, peak = 0.25f, lift = 0.12f, pitchDeg = 22f)
-        val DEFAULT_TRICK_FLICK = FlickProfile(durationSec = 0f, peak = 0.45f, snap = 2f, lift = 0.15f)
-    }
 }
+
+val DEFAULT_POP_FLICK = FlickProfile(durationSec = 0.35f, peak = 0.25f, lift = 0.12f, pitchDeg = 22f)
+val DEFAULT_TRICK_FLICK = FlickProfile(durationSec = 0f, peak = 0.45f, snap = 2f, lift = 0.15f)
 
 /** Named grinds (GPL-23): picked by the lean on entry, or how the board sits on the rail. */
 enum class GrindType(val nameKey: String) {

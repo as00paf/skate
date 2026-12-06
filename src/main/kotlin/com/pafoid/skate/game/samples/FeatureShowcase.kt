@@ -124,7 +124,7 @@ import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.game.items.SkateItems
-import com.pafoid.skate.game.net.SkaterPredictionModel
+import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.engine.assets.PrefabStore
@@ -933,7 +933,7 @@ class FeatureShowcase(private val prefabs: PrefabsGenerator) {
         add(mesh(NETCODE_INTERPOLATED, EngineDefaults.Models.CUBE, at("netcode", 0f, VIEW_HALF_HEIGHT, 0f), half,
             Material(baseColor = Vector4f(1f, 0.55f, 0.15f, 1f))))
         add(node("[Netcode] Session", at("netcode", 0f, VIEW_HALF_HEIGHT, 0f)).addComponent(LoopbackPredictionComponent(
-            modelId = SkaterPredictionModel.ID, latencyMs = NETCODE_LATENCY_MS,
+            modelId = SKATER_PREDICTION_MODEL_ID, latencyMs = NETCODE_LATENCY_MS,
             serverView = NETCODE_SERVER, predictedView = NETCODE_PREDICTED, interpolatedView = NETCODE_INTERPOLATED,
         )))
     }
