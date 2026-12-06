@@ -68,6 +68,22 @@ class ProjectActionSetTest {
     }
 
     @Test
+    fun ProjectActionSet_AndBindingProfile_UseTheJsonTheyAreGiven() {
+        val set = ProjectActionSet(contexts = listOf(vehicle), actions = listOf(fire))
+        val compact = Json { encodeDefaults = false }
+        val text = set.toJson(compact)
+        assertFalse(text.contains('\n'), "compact Json must not pretty-print: $text")
+        assertEquals(set, ProjectActionSet.fromJson(text, compact))
+        assertTrue(set.toJson().contains('\n'), "the shared default Json pretty-prints")
+
+        val profile = BindingProfile("p", overrides = mapOf("fire" to listOf(ActionBinding.Key(71))))
+        assertFalse(profile.toJson(compact).contains('\n'))
+        assertEquals(profile, BindingProfile.fromJson(profile.toJson(compact), compact))
+        // The shared default ignores keys written by newer versions.
+        assertEquals(profile, BindingProfile.fromJson(profile.toJson().replaceFirst("{", "{\"future\":1,")))
+    }
+
+    @Test
     fun ProjectActionSet_ValidationSkipsBadEntriesAndKeepsTheRest() {
         val set = ProjectActionSet(
             contexts = listOf(vehicle, ProjectContext("Bad Id"), vehicle.copy(name = "again")),
