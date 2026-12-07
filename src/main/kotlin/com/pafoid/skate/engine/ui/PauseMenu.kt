@@ -210,6 +210,12 @@ class PauseMenuSystem(
 
     private val chosen = HashMap<String, String>()
     private var builtOptions = -1
+    private var builtHidden: Set<String>? = null
+
+    /** The options whose rows the menu shows: all registered ones but those hidden in the settings (GUI-24). */
+    fun shownOptions(): List<GameOption> = options.shown(hidden())
+
+    private fun hidden(): Set<String> = settings()?.settings?.hiddenOptions.orEmpty()
 
     /** The current value of [option]: saved in the settings, else chosen this session, else its default. */
     fun valueOf(option: GameOption): String =
@@ -235,21 +241,24 @@ class PauseMenuSystem(
     }
 
     /**
-     * Rebuilds the option rows when options were registered since, and applies every option's current value.
-     * Returns true when it did.
+     * Rebuilds the option rows when options were registered or hidden since, and applies every option's current
+     * value. Returns true when it did.
      */
     private fun syncOptions(): Boolean {
-        if (builtOptions == options.revision) return false
+        val hidden = hidden()
+        if (builtOptions == options.revision && builtHidden == hidden) return false
         builtOptions = options.revision
+        builtHidden = hidden
         val panel = PauseMenu.find(menu, PauseMenu.PANEL) ?: return false
         panel.children.filter { it.name.startsWith(PauseMenu.OPTION_PREFIX) }.forEach(panel::removeChild)
         val at = panel.children.indexOfFirst { it.name == PauseMenu.LANGUAGE } + 1
-        options.all.forEachIndexed { i, option ->
+        val shown = options.shown(hidden)
+        shown.forEachIndexed { i, option ->
             val row = PauseMenu.optionButton(option, valueOf(option))
             row.getComponent<UIButtonComponent>()!!.onClick = { cycle(option) }
             panel.addChild(row, at + i)
         }
-        panel.getComponent<UIElementComponent>()?.height = PauseMenu.PANEL_HEIGHT + options.all.size * PauseMenu.OPTION_ROW_HEIGHT
+        panel.getComponent<UIElementComponent>()?.height = PauseMenu.PANEL_HEIGHT + shown.size * PauseMenu.OPTION_ROW_HEIGHT
         applyOptions()
         return true
     }
