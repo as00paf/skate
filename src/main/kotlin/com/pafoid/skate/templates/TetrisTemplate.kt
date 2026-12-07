@@ -32,10 +32,12 @@ import kotlin.math.sin
 object TetrisTemplate : ProjectTemplate {
     const val ID = "tetris"
     const val SCENE_NAME = "Game"
-    const val SCRIPT_RESOURCE = "/samples/tetris/tetris.kts"
+    // Not under /samples/tetris/: stale tools/cli/build/resources from before EDT-59 still hold old copies there and
+    // shadow these on the CLI test classpath (TLG-30)
+    const val SCRIPT_RESOURCE = "/templates/tetris/tetris.kts"
     const val SCRIPT_FILE = "tetris.kts"
     const val GAME_OVER_SCENE = "GameOver"
-    const val GAME_OVER_RESOURCE = "/samples/tetris/gameover.kts"
+    const val GAME_OVER_RESOURCE = "/templates/tetris/gameover.kts"
     const val GAME_OVER_SCRIPT_FILE = "gameover.kts"
     const val COLS = 10
     const val ROWS = 20
