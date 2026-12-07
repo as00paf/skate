@@ -214,6 +214,13 @@ internal object LuaContextWrapper {
             fn("reseed") { a -> c.random.reseed(a.checklong(1)); LuaValue.NIL }
         })
         ctx.set("reloadCount", LuaValue.valueOf(c.reloadCount))
+        ctx.set("saves", LuaTable().apply {
+            fn("save") { a -> bool(c.saves.save(a.checkjstring(1))) }
+            fn("load") { a -> bool(c.saves.load(a.checkjstring(1))) }
+            fn("exists") { a -> bool(c.saves.exists(a.checkjstring(1))) }
+            fn("slots") { list(c.saves.slots().map { LuaValue.valueOf(it) }) }
+            fn("delete") { a -> bool(c.saves.delete(a.checkjstring(1))) }
+        })
         return ctx
     }
 

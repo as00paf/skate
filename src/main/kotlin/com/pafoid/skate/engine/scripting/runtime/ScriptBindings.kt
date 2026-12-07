@@ -30,6 +30,9 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.input.InputContextStack
+import com.pafoid.skate.engine.assets.save.GameSaves
+import com.pafoid.skate.engine.scripting.api.NoScriptSaves
+import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 
@@ -42,6 +45,8 @@ class ScriptServices(
     val random: RandomService = RandomService(),
     /** Stack that scripts push their input contexts on; null when contexts are unsupported. */
     val inputContexts: InputContextStack? = null,
+    /** The game's save slots (`ctx.saves`); null when saving is unavailable. */
+    val saves: GameSaves? = null,
 )
 
 /** Engine-side scene switching. [request] returns whether a scene with that name exists; the switch itself is deferred. */
@@ -254,6 +259,7 @@ class ScriptContextImpl(
     override val state: MutableMap<String, Any?>,
     override val reloadCount: Int,
     override val random: ScriptRandom,
+    override val saves: ScriptSaves = NoScriptSaves,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

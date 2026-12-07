@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptLog
+import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptParameter
 import com.pafoid.skate.engine.scripting.api.ScriptParameters
 import com.pafoid.skate.engine.scripting.host.ScriptError
@@ -373,6 +374,7 @@ class ScriptRuntime(
             state = owner.state,
             reloadCount = owner.reloads,
             random = ScriptRandomImpl(services.random, path),
+            saves = services.saves?.let { GameScriptSaves(it, sceneRoot, log::warn) } ?: NoScriptSaves,
         )
     }
 }
