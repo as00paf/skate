@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.engine.physics3d.constraints.JointMotor
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix3f
@@ -35,6 +36,13 @@ object RagdollBuilder {
     const val BONE_LAYER = 1 shl 31
 
     private const val MIN_SEGMENT = 1e-4f
+
+    /**
+     * Torque limit of each joint motor at `motorStrength` 1, in N·m (PHY-19b): enough for the spine to hold a 35 kg
+     * upper body about 0.3 m out. The motor itself is a 20 Hz, critically damped spring ([JointMotor] defaults); it
+     * only acts while the ragdoll is POWERED.
+     */
+    const val DEFAULT_MOTOR_TORQUE = 150f
 
     /** Joint frame in the child body: its X (the cone-twist axis) along the body's Y (the bone). */
     private val TWIST_ALONG_BONE: Matrix3f = Matrix3f().rotationZ((PI / 2).toFloat())
@@ -109,6 +117,7 @@ object RagdollBuilder {
                 bodyB = ragdoll.boneBodies.getValue(child.name),
                 pivotA = pivotA, pivotB = pivotB, rotA = frameA, rotB = frameB,
                 swingSpan1 = limits.swing1.toRadiansF(), swingSpan2 = limits.swing2.toRadiansF(), twistSpan = limits.twist.toRadiansF(),
+                motor = JointMotor(maxTorque = DEFAULT_MOTOR_TORQUE * ragdoll.motorStrength.coerceAtLeast(0f)),
             ))
         }
         return true

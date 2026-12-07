@@ -110,6 +110,9 @@ interface IPhysics3D {
      * body A's. Returns false when the backend, the joint type or a missing motor does not allow it.
      */
     fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: Quaternionf): Boolean = false
+
+    /** Turns [constraint]'s motor off until the next [setJointMotorTarget]: the joint is limp again (PHY-19b). */
+    fun releaseJointMotor(constraint: IPhysicsConstraint): Boolean = false
     /** Advances the simulation by exactly one fixed step of [fixedDt] seconds. */
     fun step(fixedDt: Float)
     fun debugDraw(dt: Float)

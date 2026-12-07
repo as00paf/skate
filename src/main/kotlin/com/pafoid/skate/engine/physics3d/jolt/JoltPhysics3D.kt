@@ -358,6 +358,17 @@ class JoltPhysics3D internal constructor(
         return true
     }
 
+    override fun releaseJointMotor(constraint: IPhysicsConstraint): Boolean {
+        if (constraint !is ConeTwistConstraint3D || constraint.motor == null) return false
+        val joint = constraint.rawJoint as? JoltJoint ?: return false
+        if (joint !in joints || !joint.added) return false
+        val swingTwist = joint.constraint as? SwingTwistConstraint ?: return false
+        swingTwist.setSwingMotorState(EMotorState.Off)
+        swingTwist.setTwistMotorState(EMotorState.Off)
+        bodies.activateConstraint(joint.constraint)
+        return true
+    }
+
     private fun isLive(joint: JoltJoint) = handles[joint.bodyA.id] === joint.bodyA && handles[joint.bodyB.id] === joint.bodyB
 
     /** Removes the joint from the system and frees it. */
