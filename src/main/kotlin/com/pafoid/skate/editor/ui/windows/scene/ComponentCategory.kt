@@ -1,0 +1,49 @@
+package com.pafoid.skate.editor.ui.windows.scene
+
+import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentType as T
+
+/**
+ * The Add Component menu's groups (EDT-109), in menu order. The translated name is `lbl.component_category.<id>`
+ * (not under `component.`, whose keys are inspector fields that need tooltips). The engine's types are sorted by an
+ * exhaustive `when`, so a new [ComponentType] does not compile until it has a group; game components go in [GAME].
+ */
+enum class ComponentCategory(val id: String) {
+    GENERAL("general"),
+    RENDERING("rendering"),
+    LIGHTING("lighting"),
+    CAMERA("camera"),
+    PHYSICS("physics"),
+    ANIMATION("animation"),
+    AUDIO("audio"),
+    INPUT("input"),
+    GAMEPLAY("gameplay"),
+    UI("ui"),
+    SCRIPTING("scripting"),
+    NETWORK("network"),
+    SCENE("scene"),
+    GAME("game");
+
+    val nameKey: String get() = "lbl.component_category.$id"
+
+    companion object {
+        fun of(type: ComponentType): ComponentCategory = when (type) {
+            T.TRANSFORM, T.NON_PICKABLE -> GENERAL
+            T.RENDER, T.SPRITE_RENDERER, T.PARTICLE_EMITTER, T.GRID_LINES, T.WATER, T.TERRAIN -> RENDERING
+            T.DIRECTIONAL_LIGHT, T.POINT_LIGHT, T.SPOT_LIGHT, T.DAY_NIGHT_CYCLE -> LIGHTING
+            T.CAMERA, T.CAMERA_CYCLE, T.CAMERA_FOCUS, T.FIRST_PERSON_CAMERA, T.FOLLOW_CAMERA, T.FREE_FLY_CAMERA -> CAMERA
+            T.BOX_COLLIDER_3D, T.CAPSULE_COLLIDER, T.COMPOUND_HULL_COLLIDER, T.CUSTOM_COLLIDER, T.CYLINDER_COLLIDER, T.MESH_COLLIDER,
+            T.RIGID_BODY_3D, T.JOINT, T.RAGDOLL, T.VEHICLE -> PHYSICS
+            T.ANIMATOR, T.CHARACTER_ANIMATION, T.BONE_ATTACHMENT, T.FOOT_IK, T.IK_SETUP, T.IK_TARGET, T.SKELETON -> ANIMATION
+            T.AUDIO, T.AUDIO_LISTENER, T.REVERB_ZONE -> AUDIO
+            T.INPUT_CONTEXT, T.INPUT_STATE -> INPUT
+            T.PLAYER_CONTROLLER, T.LOCOMOTION, T.MOTION_INTENT, T.MOUNT_RIDER, T.GROUND_STATE, T.FLICK,
+            T.HEALTH, T.INVENTORY, T.INTERACTABLE, T.PICKUP, T.EQUIPMENT -> GAMEPLAY
+            T.UI_BUTTON, T.UI_CANVAS, T.UI_ELEMENT, T.UI_IMAGE, T.UI_LIST, T.UI_MAP, T.UI_MAP_MARKER, T.UI_PROGRESS_BAR, T.UI_SLIDER,
+            T.UI_TEXT -> UI
+            T.SCRIPT, T.NATIVE_SCRIPT -> SCRIPTING
+            T.NETWORK_IDENTITY, T.NET_STATE, T.LOOPBACK_PREDICTION -> NETWORK
+            T.ENVIRONMENT, T.SCENE_PHYSICS -> SCENE
+        }
+    }
+}

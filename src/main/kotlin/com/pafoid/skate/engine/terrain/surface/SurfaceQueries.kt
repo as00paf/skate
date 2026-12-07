@@ -159,6 +159,33 @@ class SurfaceQueries {
         return out
     }
 
+    /** The terrain whose stamp is being applied (for [stampLookup]). */
+    private var stamping: TerrainSource? = null
+    private val stampLookup = TrailSurfaceLookup { lx, lz ->
+        val s = stamping!!
+        surfaceAt(lx + s.x, lz + s.z)
+    }
+
+    /**
+     * Presses a capsule from world ([ax], [az]) to ([bx], [bz]) of [radius] into the terrain under its middle (REN-44
+     * §4.2): the stamp writers' entry point (wheel contacts each fixed step, foot plants, bail contacts). [strength] is
+     * the fraction of each surface's sink depth (1 = a full footprint); only deformable surfaces take it, and water
+     * above the ground never does. Uses the terrain's game time. Returns true when the ground changed.
+     */
+    fun stamp(ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind): Boolean {
+        val src = terrainAt((ax + bx) * 0.5f, (az + bz) * 0.5f) ?: return false
+        val runtime = src.runtime!!
+        stamping = src
+        try {
+            return runtime.trails.stamp(ax - src.x, az - src.z, bx - src.x, bz - src.z, radius, strength, kind, runtime.stateTime, stampLookup)
+        } finally {
+            stamping = null
+        }
+    }
+
+    /** A disc stamp at world ([x], [z]); see the capsule [stamp]. */
+    fun stamp(x: Float, z: Float, radius: Float, strength: Float, kind: TrailStampKind): Boolean = stamp(x, z, x, z, radius, strength, kind)
+
     private fun terrainAt(x: Float, z: Float): TerrainSource? {
         for (k in 0 until count) {
             val s = sources[k]

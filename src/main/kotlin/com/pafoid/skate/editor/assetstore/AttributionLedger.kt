@@ -28,8 +28,12 @@ data class LedgerEntry(
     val license: LedgerLicense,
     val modifications: List<String> = emptyList(),
     val retrievedAt: String,
-    /** Import folder, project-relative with `/`; lets undo and re-import find the files without the registry. */
-    val folder: String = "",
+    /**
+     * What the import put in the project, project-relative with `/` (AST-28): item folders (`Assets/Models/<slug>`,
+     * `Assets/Textures/<slug>`) and single files (`Assets/Materials/<slug>.skmat`). Undo and re-import find the files
+     * through them, without the registry.
+     */
+    val folders: List<String> = emptyList(),
 )
 
 /** `<project>/.skate/attribution.json`: committed with the project, never scanned into the `AssetRegistry`. */
@@ -53,7 +57,8 @@ data class AttributionLedger(val schema: Int = CURRENT_SCHEMA, val entries: List
     fun entriesFor(ids: Set<String>): List<LedgerEntry> = entries.filter { e -> e.assetIds.any { it in ids } }
 
     companion object {
-        const val CURRENT_SCHEMA = 1
+        /** 2 (AST-28): `folder` became [LedgerEntry.folders], with imports in the type folders. */
+        const val CURRENT_SCHEMA = 2
         const val FILE_NAME = "attribution.json"
 
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
@@ -68,9 +73,13 @@ data class AttributionLedger(val schema: Int = CURRENT_SCHEMA, val entries: List
             return json.decodeFromJsonElement(serializer(), migrate(schema, element))
         }
 
-        /** Upgrade hook mirroring `SchemaMigrations`; empty until there is a schema 2 (rule 8: no upgrade code yet). */
+        /**
+         * Upgrade hook mirroring `SchemaMigrations`. Schema 1 ledgers (imports under `Assets/Store/`, before AST-26)
+         * are not converted (AST-26 decision 7): they are reported as unsupported.
+         */
         fun migrate(schema: Int, element: JsonElement): JsonElement {
             require(schema <= CURRENT_SCHEMA) { "Attribution ledger schema $schema is newer than supported $CURRENT_SCHEMA" }
+            if (schema < CURRENT_SCHEMA) throw UnsupportedLedgerException(schema)
             return element
         }
 
@@ -104,3 +113,7 @@ data class AttributionLedger(val schema: Int = CURRENT_SCHEMA, val entries: List
         }
     }
 }
+
+/** A ledger written before AST-28 (schema [schema]); projects from before the typed folders are unsupported. */
+class UnsupportedLedgerException(val schema: Int) :
+    java.io.IOException("Attribution ledger schema $schema is from before typed asset folders and is not supported; remove .skate/attribution.json to import again")

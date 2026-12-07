@@ -44,10 +44,11 @@ data class MeshCollider3D(
     }
 }
 
-private val DEFAULT_MESH_VERTICES: List<Vector3f> get() = listOf(
+// Fresh mutable lists per use: undo and redo refill a collider's lists in place (ComponentValues.write)
+private val DEFAULT_MESH_VERTICES: List<Vector3f> get() = arrayListOf(
     Vector3f(-1f, 0f, -1f), Vector3f(1f, 0f, -1f), Vector3f(1f, 0f, 1f), Vector3f(-1f, 0f, 1f),
 )
-private val DEFAULT_MESH_INDICES = listOf(0, 2, 1, 0, 3, 2)
+private val DEFAULT_MESH_INDICES: List<Int> get() = arrayListOf(0, 2, 1, 0, 3, 2)
 
 /** A collider whose triangles come from the model with asset GUID [meshRef]; no inline triangles are stored. */
 fun meshColliderFromModel(meshRef: String, offset: Vector3f = Vector3f()) = MeshCollider3D(emptyList(), emptyList(), offset, meshRef)

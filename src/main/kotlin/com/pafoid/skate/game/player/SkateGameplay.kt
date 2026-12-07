@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.SpotCameraSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
@@ -38,6 +39,17 @@ object SkateGameplay {
             systems.addSystem(SkateIntentSystem(engine.cameraManager, inputSample))
             systems.addSystem(states)
             systems.getSystem<RespawnSystem>()?.addParticipant(states)
+        }
+        // GPL-39: the head looks at the landing point while the skater is in the air.
+        if (systems.getSystem<SkateLandingLookSystem>() == null) systems.addSystem(SkateLandingLookSystem())
+        // GPL-52: the board's roll, slide and landing sounds (AUD-19's AudioSystem plays them).
+        val physics = systems.getSystem<PhysicsSystem>()
+        if (physics != null && systems.getSystem<SkateSurfaceAudioSystem>() == null) {
+            systems.addSystem(SkateSurfaceAudioSystem(physics.groundQueries, engine.eventSystem))
+        }
+        // GPL-49: the surface under each skater (sand, snow, ice...) for its riding and walking.
+        if (physics != null && systems.getSystem<SkateSurfaceSystem>() == null) {
+            systems.addSystem(SkateSurfaceSystem(physics.groundQueries, physics.surfaceQueries))
         }
         // Once per engine: a second HUD would report every trick twice (GPL-25).
         if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(

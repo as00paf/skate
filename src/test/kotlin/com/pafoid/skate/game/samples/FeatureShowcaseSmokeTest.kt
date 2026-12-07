@@ -632,6 +632,29 @@ class FeatureShowcaseSmokeTest {
         assertEquals(listOf("walking", "running"), tree.children.map { it.motion.clipNames().single() })
     }
 
+    /** ANI-32: the IK weight curve clip is written under Assets, and its character's left-foot chain reaches its own target. */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_IkWeightCurveClipIsInTheProject() {
+        val character = obj(FeatureShowcase.IK_CURVE_CHARACTER)
+        val file = File(dir, "Smoke/Assets/Animations/${FeatureShowcase.IK_CURVE_CLIP}")
+        assertEquals(file.canonicalFile, File(character.getComponent<Animator>()!!.animations.single().path).canonicalFile)
+        val curve = com.pafoid.skate.engine.animation.edit.SkAnimFormat.decode(file.readText()).ikCurves.single()
+        assertEquals(FeatureShowcase.IK_CURVE_CHAIN, curve.chain)
+        assertTrue(curve.keys.any { it.weight == 0f } && curve.keys.any { it.weight == 1f }, "the weight goes on and off: ${curve.keys}")
+        val chain = character.getComponent<IkSetup>()!!.chains.single()
+        assertEquals(FeatureShowcase.IK_CURVE_CHAIN to FeatureShowcase.IK_CURVE_TARGET, chain.name to chain.target)
+        assertNotNull(obj(FeatureShowcase.IK_CURVE_TARGET).getComponent<IkTarget>())
+    }
+
+    /** ANI-45: both root motion characters keep their settings through the saved scene (the walk itself: RootMotionRealAssetsTest). */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_RootMotionCharactersLoadTheirSettings() {
+        assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true), obj(FeatureShowcase.ROOT_MOTION_IN_PLACE).getComponent<Animator>()!!.rootMotion)
+        assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.ROOT_MOTION_APPLIED).getComponent<Animator>()!!.rootMotion)
+    }
+
     /** The LOD demo character keeps its short-range LOD settings through the saved scene. */
     @Test
     @Order(13)

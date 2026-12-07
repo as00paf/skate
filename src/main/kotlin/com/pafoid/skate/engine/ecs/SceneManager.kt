@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
@@ -37,11 +38,18 @@ class SceneManager(
 
     val openScenes = mutableListOf<Scene>()
 
+    /** Writes saved scene files off the main thread (ECS-25). */
+    internal var sceneWriter = SceneWriter()
+
+    /**
+     * Runs a save's completion (log, dirty flag, [SceneAction.SaveFailed]) on the main thread. The engine sets it to its
+     * job system's main queue; unset (unit tests, tools) it runs on the writer's thread.
+     */
+    var mainThreadPoster: (() -> Unit) -> Unit = { it() }
+
     private val prefabService = PrefabService(serializer)
     private val prefabStore = PrefabStore(serializer)
-    private val prefabLibrary = PrefabLibrary(serializer) { file, e ->
-        logger.log("Could not read prefab ${file.name}: ${e.message}", LogLevel.WARN)
-    }
+    private val prefabLibrary = PrefabLibrary(serializer, ::warnUnreadablePrefab)
     private val projectRoot: File? get() = serializer.assetPaths.projectRoot
     var activeSceneIndex: Int = -1
 
@@ -75,23 +83,63 @@ class SceneManager(
         }
     }
 
+    /**
+     * Makes a decoded scene ready to open: [prepareScene] (unless done already, e.g. on a loader thread), then the
+     * main-thread part: the sky texture and the models, animations and sprites (GPU uploads).
+     */
     fun resolveSceneReferences(scene: Scene) {
+        if (!scene.isPrepared) prepareScene(scene)
         val envComponent = scene.getComponent<EnvironmentComponent>()
         envComponent?.skyTexture?.filePath?.let { filePath ->
             envComponent.skyTexture = assetsManager.getTexture(filePath)
         }
-        // Parent links are not serialized: top-level objects point at the scene, nested ones at their parent.
-        scene.linkChildren()
-        if (scene.prefabSource == null) refreshPrefabInstances(scene)
         scene.children.forEach { obj ->
             try {
-                obj.components.forEach { it.init(obj) }
-                resolveObjectReferences(obj)
+                resolveReferences(obj)
             } catch (e: Exception) {
                 logger.log("Error while loading object: ${obj.name}. ${e.message}", LogLevel.ERROR)
             }
         }
-        scene.components.forEach { it.init(scene) }
+    }
+
+    /**
+     * The CPU part of opening [scene], safe on a loader thread while the scene is not open yet (ECS-36): parent links,
+     * prefab instances brought up to date with their prefabs (ECS-23), and every component initialised. Loads no
+     * asset and touches no open scene. [paths] are where the scene's references resolve when its project is not open
+     * yet (Open Project prepares before it switches); null uses the open project's. Opening the scene
+     * ([openScene], [openScenes]) runs it when it was not done.
+     */
+    fun prepareScene(scene: Scene, paths: AssetPaths? = null) {
+        scene.isPreparing = true
+        try {
+            // Parent links are not serialized: top-level objects point at the scene, nested ones at their parent.
+            scene.linkChildren()
+            if (scene.prefabSource == null) {
+                if (paths == null) {
+                    refreshPrefabInstances(scene, projectRoot, prefabService, prefabLibrary)
+                } else {
+                    // Own service and library: the shared ones belong to the main thread and the open project.
+                    val own = Serializer(paths)
+                    refreshPrefabInstances(scene, paths.projectRoot, PrefabService(own), PrefabLibrary(own, ::warnUnreadablePrefab))
+                }
+            }
+            scene.children.forEach { obj ->
+                try {
+                    initTree(obj)
+                } catch (e: Exception) {
+                    logger.log("Error while loading object: ${obj.name}. ${e.message}", LogLevel.ERROR)
+                }
+            }
+            scene.components.forEach { it.init(scene) }
+            scene.isPrepared = true
+        } finally {
+            scene.isPreparing = false
+        }
+    }
+
+    private fun initTree(obj: GameObject) {
+        obj.components.forEach { it.init(obj) }
+        obj.children.forEach(::initTree)
     }
 
     /**
@@ -131,11 +179,15 @@ class SceneManager(
     /** The `.prefab` file [findPrefab] reads [id] from. */
     fun prefabFileOf(id: String): File? = prefabLibrary.fileOf(projectRoot, id)
 
-    /** Every prefab instance of [id] in the open scenes, prefab stages excluded, in scene and tree order. */
+    /**
+     * Every prefab instance of [id] in the open scenes, prefab stages excluded, in scene and tree order. Runtime-only
+     * objects are skipped: the system that spawned them owns them (ECS-37: terrain scatter entities are not rebuilt).
+     */
     fun prefabInstancesOf(id: String): List<GameObject> {
         val out = mutableListOf<GameObject>()
         fun walk(node: GameObject) {
             node.children.forEach { child ->
+                if (child.isRuntimeOnly) return@forEach
                 if (child.getComponent<PrefabInstance>()?.prefabId == id) out += child
                 walk(child)
             }
@@ -199,10 +251,14 @@ class SceneManager(
         return true
     }
 
+    private fun warnUnreadablePrefab(file: File, e: Throwable) =
+        logger.log("Could not read prefab ${file.name}: ${e.message}", LogLevel.WARN)
+
     /** ECS-23 Q1: each instance whose prefab changed since its overrides were captured is rebuilt from the prefab. */
-    private fun refreshPrefabInstances(scene: Scene) {
-        forEachInstance(scene) { instance, asset ->
-            val result = prefabService.refresh(instance, asset)
+    private fun refreshPrefabInstances(scene: Scene, root: File?, service: PrefabService, library: PrefabLibrary) {
+        if (root == null) return
+        forEachInstance(scene, find = { id -> library.find(root, id) }) { instance, asset ->
+            val result = service.refresh(instance, asset)
             warnDropped(instance, result.droppedOverrides)
             if (result.changed) scene.isDirty = true
         }
@@ -213,19 +269,27 @@ class SceneManager(
      * disk keeps its stored overrides: diffing against a prefab it was not built from would bake the old prefab in.
      */
     private fun captureInstanceOverrides(scene: Scene) {
+        if (projectRoot == null) return
         forEachInstance(scene) { instance, asset ->
             val hash = instance.getComponent<PrefabInstance>()?.templateHash
             if (hash == null || hash == asset.hash) prefabService.captureOverrides(instance, asset)
         }
     }
 
-    /** Calls [action] for each prefab instance in [scene] whose prefab is found; nested instances after their parent. */
-    private fun forEachInstance(scene: Scene, action: (GameObject, PrefabAsset) -> Unit) {
-        if (projectRoot == null) return
+    /**
+     * Calls [action] for each prefab instance in [scene] whose prefab is found; nested instances after their parent.
+     * Runtime-only objects are skipped (never saved, owned by the system that spawned them; ECS-37).
+     */
+    private fun forEachInstance(
+        scene: Scene,
+        find: (String) -> PrefabAsset? = ::findPrefab,
+        action: (GameObject, PrefabAsset) -> Unit,
+    ) {
         fun walk(node: GameObject) {
             node.children.toList().forEach { child ->
+                if (child.isRuntimeOnly) return@forEach
                 val id = child.getComponent<PrefabInstance>()?.prefabId
-                val asset = id?.let(::findPrefab)
+                val asset = id?.let(find)
                 if (asset != null) action(child, asset)
                 walk(child)
             }
@@ -243,15 +307,6 @@ class SceneManager(
     }
 
     private fun sceneOf(go: GameObject): Scene? = generateSequence(go) { it.parent }.filterIsInstance<Scene>().firstOrNull()
-
-    private fun resolveObjectReferences(obj: GameObject) {
-        resolveAssets(obj)
-
-        obj.children.forEach { child ->
-            child.components.forEach { it.init(child) }
-            resolveObjectReferences(child)
-        }
-    }
 
     fun switchScene(scene: Scene) {
         val sceneIndex = openScenes.indexOf(scene)
@@ -306,6 +361,7 @@ class SceneManager(
     }
 
     fun destroy() {
+        flushSaves()
         openScenes.forEach { it.destroyScene() }
         openScenes.clear()
         activeSceneIndex = -1
@@ -353,23 +409,42 @@ class SceneManager(
     /**
      * Writes [scene] to `<dirPath>/<name>.scene`. Each prefab instance's overrides are captured first, so the file
      * holds what to re-apply when the prefab changes (ECS-23). A prefab stage writes its `.prefab` instead.
+     *
+     * The scene is encoded here and the file is written in the background (ECS-25): false means the scene could not be
+     * encoded. A failed write logs an error, marks the scene dirty again and publishes [SceneAction.SaveFailed] on the
+     * main thread. Use [flushSaves] before reading the file back.
      */
     fun saveScene(scene: Scene, dirPath: String): Boolean {
         scene.prefabSource?.let { return savePrefabStage(scene, it) }
         captureInstanceOverrides(scene)
-        val dir = File(dirPath)
-        if (!dir.exists()) dir.mkdirs()
-        val file = File(dir, "${scene.name}.scene")
-        return try {
-            file.writeText(serializer.encodeFile(FileKind.SCENE, scene))
-            scene.isDirty = false
-            logger.logEditor("Scene saved to ${file.absolutePath}")
-            true
+        val file = File(dirPath, "${scene.name}.scene")
+        val text = try {
+            serializer.encodeFile(FileKind.SCENE, scene)
         } catch (e: Exception) {
             logger.logEditor("Failed to save scene to ${file.absolutePath}: ${e.message}", LogLevel.ERROR)
-            false
+            return false
         }
+        // ECS-25: the scene is read here, on the main thread; the file is written on the scene writer's thread.
+        scene.isDirty = false
+        sceneWriter.submit(file, text).whenComplete { _, error ->
+            mainThreadPoster { onSceneWritten(scene, file, error?.let { it.cause ?: it }) }
+        }
+        return true
     }
+
+    private fun onSceneWritten(scene: Scene, file: File, error: Throwable?) {
+        if (error == null) {
+            logger.logEditor("Scene saved to ${file.absolutePath}")
+            return
+        }
+        val reason = "${file.absolutePath}: ${error.message ?: error.javaClass.simpleName}"
+        logger.logEditor("Failed to save scene to $reason", LogLevel.ERROR)
+        scene.isDirty = true
+        eventSystem.publish(SceneAction.SaveFailed(scene, file, reason))
+    }
+
+    /** Waits until every scene file queued by [saveScene] is written (ECS-25): before a project closes or reopens. */
+    fun flushSaves() = sceneWriter.flush()
 
     fun deleteScene(projectPath: String, scene: Scene): Boolean {
         if (!openScenes.contains(scene)) return false

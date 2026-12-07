@@ -34,7 +34,7 @@ class ClientPredictor(
     var smoothingTimeS: Float = 0.1f,
     var snapDistance: Float = 2f,
     /** Inputs kept for replay; must cover the round trip (see [NetConfig.maxPendingInputs]) or replays diverge. */
-    private val maxPending: Int = NetConfig().maxPendingInputs,
+    private val maxPending: Int = NetSettings.config.maxPendingInputs,
 ) {
     private val pending = ArrayDeque<InputCommand>(maxPending + 1)
     private val posOffset: Int = run {

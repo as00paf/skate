@@ -163,4 +163,30 @@ class PrefabServiceTest {
 
         assertTrue(projectService.liveOverrides(inst, asset).isEmpty(), projectService.liveOverrides(inst, asset).toString())
     }
+
+    /** ECS-38: the diff a scatter crate records on unload reads the instance and its prefab and changes neither. */
+    @Test
+    fun Prefab_LiveOverridesLeaveTheInstanceAndThePrefabUnchanged() {
+        val ser = Serializer()
+        val asset = service.createAsset("rail", source())
+        val template = asset.template
+        val inst = service.instantiate(asset, mapOf(scaleKey to ser.json.parseToJsonElement("{\"x\":7.0,\"y\":1.0,\"z\":1.0}")))
+        inst.children.single().getComponent<Transform>()!!.translation.set(0f, 3f, 0f)
+        val marker = inst.components.filterIsInstance<PrefabInstance>().single()
+        val storedBefore = marker.overrides.toMap()
+        val hashBefore = marker.templateHash
+        val encodedBefore = ser.encode(inst)
+        val ids = listOf(inst.uId, inst.guid, inst.children.single().uId, inst.children.single().guid)
+        val objects = listOf(inst.children.single()) + inst.components
+
+        val live = service.liveOverrides(inst, asset)
+
+        assertEquals(setOf(scaleKey, PrefabOverrideKey.of("Post#0", "Transform#0", "translation")), live.keys)
+        assertEquals(storedBefore, marker.overrides)
+        assertEquals(hashBefore, marker.templateHash)
+        assertEquals(encodedBefore, ser.encode(inst))
+        assertEquals(ids, listOf(inst.uId, inst.guid, inst.children.single().uId, inst.children.single().guid))
+        assertTrue(objects.zip(listOf(inst.children.single()) + inst.components).all { (a, b) -> a === b })
+        assertEquals(template, asset.template)
+    }
 }

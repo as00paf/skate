@@ -12,6 +12,14 @@ interface IPhysics3D {
     var contactListener: PhysicsContactListener?
 
     /**
+     * Surface lookup for contacts with bodies that have [IRigidBodyHandle.usesContactSurfaces] (PHY-46): per-contact
+     * friction and rolling resistance. Null keeps every body's own friction. Backends without support ignore it.
+     */
+    var contactSurfaces: ContactSurfaces?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
+    /**
      * Constraint solver iterations per step (PHY-40): more iterations make stacks, joints and ragdolls stiffer and
      * steadier at a CPU cost. 0 means the backend has no iterative solver (Simple), which ignores the setter.
      */
@@ -92,6 +100,16 @@ interface IPhysics3D {
     fun remove(go: GameObject)
     fun addConstraint(constraint: IPhysicsConstraint)
     fun removeConstraint(constraint: IPhysicsConstraint)
+
+    /** Whether [setJointMotorTarget] drives joints on this backend (PHY-19a). */
+    val supportsJointMotors: Boolean get() = false
+
+    /**
+     * Drives the motor of [constraint] (a [com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D] with a
+     * motor, added to this world) toward [targetInConstraintSpace]: the rotation of body B's joint frame relative to
+     * body A's. Returns false when the backend, the joint type or a missing motor does not allow it.
+     */
+    fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: Quaternionf): Boolean = false
     /** Advances the simulation by exactly one fixed step of [fixedDt] seconds. */
     fun step(fixedDt: Float)
     fun debugDraw(dt: Float)

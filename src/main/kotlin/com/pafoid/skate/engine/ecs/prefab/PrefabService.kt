@@ -152,7 +152,8 @@ class PrefabService(private val serializer: Serializer) {
 
     /**
      * Rebuilds [instance] in place from the (possibly edited) [asset] with its overrides re-applied.
-     * The instance keeps its identity, uId, parent and sibling position.
+     * The instance keeps its identity, uId, parent and sibling position. Runtime-only children (terrain scatter
+     * entities) are kept, after the rebuilt ones: they belong to the system that spawned them (ECS-37).
      */
     fun update(instance: GameObject, asset: PrefabAsset): PrefabUpdateResult {
         val marker = instance.marker()
@@ -162,9 +163,11 @@ class PrefabService(private val serializer: Serializer) {
         marker.templateHash = asset.hash
 
         val fresh = decode(json)
-        initTree(fresh)
+        initTree(fresh, rootGuid = instance.guid)
 
-        instance.children.toList().forEach { it.destroy(); instance.removeChild(it) }
+        val runtimeOnly = instance.children.filter { it.isRuntimeOnly }
+        instance.children.filterNot { it.isRuntimeOnly }.forEach { it.destroy(); instance.removeChild(it) }
+        runtimeOnly.forEach(instance::removeChild)
         instance.components.filter { it !== marker }.forEach { it.destroy() }
         instance.components.removeAll { it !== marker }
 
@@ -174,6 +177,7 @@ class PrefabService(private val serializer: Serializer) {
         instance.isLocked = fresh.isLocked
         fresh.components.toList().forEach { instance.components.add(it); it.init(instance) }
         fresh.children.toList().forEach { instance.addChild(it) }
+        runtimeOnly.forEach { instance.addChild(it) }
         EcsChanges.touch()
         return PrefabUpdateResult(dropped)
     }
@@ -204,10 +208,25 @@ class PrefabService(private val serializer: Serializer) {
      */
     private fun referenced(node: JsonObject): JsonObject = serializer.assetPaths.relativizeJson(node) as JsonObject
 
-    private fun initTree(go: GameObject) {
+    /**
+     * Initialises a freshly decoded instance tree. The root gets a new identity unless [rootGuid] (a rebuild keeps the
+     * instance's own). Each child's guid is derived from the root's and the template node's (ECS-34), so a rebuild
+     * gives the same child the same guid and undo entries find it again.
+     */
+    private fun initTree(go: GameObject, rootGuid: String? = null) {
         go.generateUid()
+        if (rootGuid != null) go.guid = rootGuid
         go.components.forEach { it.generateId(); it.init(go) }
-        go.children.forEach { it.parent = go; initTree(it) }
+        go.children.forEach { initChild(it, go, go.guid) }
+    }
+
+    private fun initChild(go: GameObject, parent: GameObject, rootGuid: String) {
+        val templateGuid = go.guid
+        go.generateUid()
+        go.guid = instanceChildGuid(rootGuid, templateGuid)
+        go.parent = parent
+        go.components.forEach { it.generateId(); it.init(go) }
+        go.children.forEach { initChild(it, go, rootGuid) }
     }
 
     private fun typeName(component: JsonObject) =
@@ -291,3 +310,7 @@ private val OBJECT_IGNORED = setOf("uId", "guid", "isDead", "children", "compone
 private val COMPONENT_IGNORED = setOf("uId")
 private const val TYPE_KEY = "type"
 private const val HASH_BYTES = 8
+
+/** The guid of the instance child made from template node [templateGuid] under instance root [rootGuid] (ECS-34). */
+internal fun instanceChildGuid(rootGuid: String, templateGuid: String): String =
+    java.util.UUID.nameUUIDFromBytes("$rootGuid/$templateGuid".toByteArray()).toString().replace("-", "")

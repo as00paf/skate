@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.getComponent
 class ReplicationServer(
     private val transport: Transport,
     val schema: ReplicationSchema = ReplicationSchema(),
-    val config: NetConfig = NetConfig(),
+    val config: NetConfig = NetSettings.config,
 ) : TransportListener {
     private class Slot(val connection: Connection, val clientId: Int) {
         var name = ""
