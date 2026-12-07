@@ -230,6 +230,9 @@ object FeatureShowcase {
     const val IK_TARGET_LEFT = "[Animation] IK target left foot"
     const val IK_TARGET_RIGHT = "[Animation] IK target right foot"
     const val IK_TARGET_LOOK = "[Animation] IK target look"
+
+    /** An IkSetup with no chains yet: pick a preset, then "Create target here" per chain, with IK preview on. */
+    const val IK_PRESET_CHARACTER = "[Animation] IK presets (select me: pick a preset)"
     fun crateName(suffix: String) = "[Nature] Crate$suffix"
 
     /** A breakable crate whose inspector shows every DestructibleComponent field. */
@@ -1020,6 +1023,9 @@ object FeatureShowcase {
             add(node(IK_TARGET_LEFT, Vector3f(base).add(-0.2f, 0.15f, 0.3f)).addComponent(IkTarget("Left foot")))
             add(node(IK_TARGET_RIGHT, Vector3f(base).add(0.2f, 0.05f, 0.1f)).addComponent(IkTarget("Right foot")))
             add(node(IK_TARGET_LOOK, Vector3f(base).add(1f, 1.6f, 1f)).addComponent(IkTarget("Look")))
+            add(prefabs.spawnAnimatedCharacter(IK_PRESET_CHARACTER, at("animation", 1.8f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
+                addComponent(IkSetup())
+            })
         }
 
         private fun fog() {
