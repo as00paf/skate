@@ -1,6 +1,6 @@
 id: PHY-46
 title: Per-contact friction and rolling resistance from surfaceOf on Bullet, Jolt and Simple (Q6)
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: REN-60

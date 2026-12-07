@@ -133,16 +133,23 @@ class ScatterStateStore(
     /** A different world (runtime reseed, recipe or rule edit in Play): every record is meaningless. */
     fun clear() {
         if (chunks.isEmpty()) return
-        chunks.clear(); chunkVersions.clear(); version++
+        // Versions only grow: a reset one could match a batch built before and skip its rebuild
+        for (k in chunks.keys) chunkVersions.merge(k, 1, Int::plus)
+        chunks.clear(); version++
     }
 
     /** Immutable copy for workers and saving. */
     fun snapshot(): Map<Long, ChunkStateDelta> = chunks.mapValues { it.value.copy() }
 
-    /** Replaces everything with [deltas] (a loaded save game). */
+    /**
+     * Replaces everything with [deltas] (a loaded save game). Every chunk that had or now has a delta gets a newer
+     * [chunkVersion] (never reset), so resident chunks rebuild their batches and spawns (AST-60).
+     */
     fun restore(deltas: Map<Long, ChunkStateDelta>) {
-        chunks.clear(); chunkVersions.clear()
-        for ((k, d) in deltas) { chunks[k] = d.copy(); chunkVersions[k] = 1 }
+        val changed = HashSet(chunks.keys).apply { addAll(deltas.keys) }
+        chunks.clear()
+        for ((k, d) in deltas) chunks[k] = d.copy()
+        for (k in changed) chunkVersions.merge(k, 1, Int::plus)
         version++
         checkBudget()
     }

@@ -1,6 +1,6 @@
 id: INP-18
 title: Edit action presets next to the action map
-status: doing
+status: done
 priority: P3
 assignee: skate-input
 deps: 

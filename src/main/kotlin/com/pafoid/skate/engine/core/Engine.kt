@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
@@ -69,6 +70,7 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiMapSystem
+import com.pafoid.skate.engine.render.terrain.TerrainStatsOverlaySystem
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
@@ -282,6 +284,7 @@ class Engine {
                 loadModel = assetsManager::loadModel,
                 projectRoot = { assetsManager.paths.projectRoot },
                 interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) },
+                packedItems = { ItemSets.packedItems(assetsManager.paths) },
             ).toTypedArray(),
             LoopbackPredictionSystem(),
             // Look while a right-button press that started in the game view is held (INP-09 button rule).
@@ -371,6 +374,12 @@ class Engine {
                 font = { font ?: SdfFont.create().also { font = it } },
                 fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
                 textures = { assetsManager.getTexture(it) },
+            ),
+            // REN-67: the terrain streaming stats a scene switches on (EnvironmentComponent.streamingStatsOverlay).
+            TerrainStatsOverlaySystem(
+                drawList = { geometry.renderer2D.ui },
+                font = { font ?: SdfFont.create().also { font = it } },
+                terrainLines = { systemManager.getSystem<TerrainStreamingSystem>()?.statsLines().orEmpty() },
             ),
         )
     }

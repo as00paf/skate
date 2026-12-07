@@ -35,8 +35,8 @@ object GltfFixture {
             {
               "asset": {"version": "2.0"},
               "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
-              "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": 0}]}],
-              "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+              "meshes": [{"name": "${name}_part", "primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": 0}]}],
+              "materials": [{"name": "${name}_material", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
               "textures": [{"source": 0}],
               "images": [{"uri": "$textureUri"}],
               "buffers": [{"byteLength": ${bytes.size}, "uri": "$bufferUri"}],

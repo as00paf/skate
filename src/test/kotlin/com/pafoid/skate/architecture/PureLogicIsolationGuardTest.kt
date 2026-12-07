@@ -73,6 +73,8 @@ class PureLogicIsolationGuardTest {
             // REN-60: surface types and queries feed physics, the skater and audio, also on a headless server
             "engine/terrain/surface/SurfaceType.kt",
             "engine/terrain/surface/SurfaceQueries.kt",
+            // REN-61: trails are the CPU source of truth (saved, server-safe); the GPU field only caches them
+            "engine/terrain/surface/TrailStore.kt",
         )
         val forbidden = listOf("import org.lwjgl.", "import com.pafoid.skate.editor.", "import imgui.")
         val violations = pureFiles.flatMap { f ->

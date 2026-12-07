@@ -1,6 +1,6 @@
 id: ANI-32
 title: IK weight curves in `.skanim` clips (ANI-28 slice h)
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-30
