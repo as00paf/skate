@@ -1,6 +1,6 @@
 id: ANI-47
 title: Parkour i2: motion warping and the Warp row
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-45
