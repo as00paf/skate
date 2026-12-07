@@ -8,9 +8,19 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.security.MessageDigest
 
 /** Immutable prefab template: the serialized [GameObject] tree, without [PrefabInstance] markers. */
-class PrefabAsset(val id: String, val template: JsonObject)
+class PrefabAsset(val id: String, val template: JsonObject) {
+    /** Content hash of [template] (ECS-23): an instance stamped with another hash was captured against an older prefab. */
+    val hash: String by lazy {
+        MessageDigest.getInstance("SHA-256").digest(template.toString().toByteArray())
+            .take(HASH_BYTES).joinToString("") { "%02x".format(it) }
+    }
+}
+
+/** What [PrefabService.refresh] did to an instance when its scene opened. */
+class PrefabRefreshResult(val changed: Boolean, val droppedOverrides: List<String>)
 
 /**
  * Override addressing: `nodePath|component|property`.
@@ -55,7 +65,7 @@ class PrefabService(private val serializer: Serializer) {
         val (json, _) = merge(asset.template, overrides)
         val go = decode(json)
         initTree(go)
-        val marker = PrefabInstance(asset.id, overrides.toMutableMap())
+        val marker = PrefabInstance(asset.id, overrides.toMutableMap(), asset.hash)
         go.components.add(marker)
         marker.init(go)
         return go
@@ -71,11 +81,59 @@ class PrefabService(private val serializer: Serializer) {
         return out
     }
 
-    /** Recomputes the instance's overrides by diffing its current state against [asset], and stores them. */
+    /**
+     * Recomputes the instance's overrides by diffing its current state against [asset], and stores them, stamped with
+     * [asset]'s hash.
+     */
     fun captureOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {
         val out = liveOverrides(instance, asset)
-        instance.marker().overrides.apply { clear(); putAll(out) }
+        val marker = instance.marker()
+        marker.overrides.apply { clear(); putAll(out) }
+        marker.templateHash = asset.hash
         return out
+    }
+
+    /**
+     * [asset] with [instance]'s live values for [keys] written into its template (ECS-23, Apply). Pure: nothing is
+     * saved and no instance changes. Keys the instance does not override are ignored.
+     */
+    fun applyOverrides(asset: PrefabAsset, instance: GameObject, keys: Collection<String>): PrefabAsset {
+        val live = liveOverrides(instance, asset).filterKeys { it in keys }
+        return PrefabAsset(asset.id, merge(asset.template, live).first)
+    }
+
+    /**
+     * The template's tree as objects to edit (ECS-23 prefab stage): same guids as the template, fresh session ids,
+     * components initialised, no [PrefabInstance] marker. [createAsset] on the result gives the template back.
+     */
+    fun decodeTemplate(asset: PrefabAsset): GameObject {
+        val go = decode(asset.template)
+        fun init(node: GameObject) {
+            node.components.forEach { it.generateId(); it.init(node) }
+            node.children.forEach { it.parent = node; init(it) }
+        }
+        init(go)
+        return go
+    }
+
+    /**
+     * Brings [instance] up to date with [asset] when its scene opens (ECS-23 Q1): nothing when its marker already has
+     * [asset]'s hash; a marker without a hash (saved before ECS-23) is captured against [asset] without a rebuild;
+     * otherwise the instance is rebuilt from [asset] with its stored overrides. [PrefabRefreshResult.changed] is true
+     * only when the rebuilt instance differs from before.
+     */
+    fun refresh(instance: GameObject, asset: PrefabAsset): PrefabRefreshResult {
+        val marker = instance.marker()
+        when (marker.templateHash) {
+            asset.hash -> return PrefabRefreshResult(false, emptyList())
+            null -> {
+                captureOverrides(instance, asset)
+                return PrefabRefreshResult(false, emptyList())
+            }
+        }
+        val before = content(instance)
+        val result = update(instance, asset)
+        return PrefabRefreshResult(content(instance) != before || result.droppedOverrides.isNotEmpty(), result.droppedOverrides)
     }
 
     /** Replaces the stored overrides with [overrides] (applied on the next [update]). */
@@ -101,6 +159,7 @@ class PrefabService(private val serializer: Serializer) {
         val (json, dropped) = merge(asset.template, marker.overrides)
         dropped.forEach { marker.overrides.remove(it) }
         marker.prefabId = asset.id
+        marker.templateHash = asset.hash
 
         val fresh = decode(json)
         initTree(fresh)
@@ -117,6 +176,15 @@ class PrefabService(private val serializer: Serializer) {
         fresh.children.toList().forEach { instance.addChild(it) }
         EcsChanges.touch()
         return PrefabUpdateResult(dropped)
+    }
+
+    /** [go]'s saved form without ids or markers, to tell whether a rebuild changed anything. */
+    private fun content(go: GameObject): JsonObject = withoutIds(referenced(stripMarkers(encode(go))))
+
+    private fun withoutIds(node: JsonObject): JsonObject {
+        val comps = components(node).map { JsonObject(it - COMPONENT_IGNORED) }
+        val kids = children(node).map(::withoutIds)
+        return JsonObject(node - OBJECT_IGNORED + mapOf("components" to JsonArray(comps), "children" to JsonArray(kids)))
     }
 
     private fun GameObject.marker(): PrefabInstance =
@@ -222,3 +290,4 @@ class PrefabService(private val serializer: Serializer) {
 private val OBJECT_IGNORED = setOf("uId", "guid", "isDead", "children", "components")
 private val COMPONENT_IGNORED = setOf("uId")
 private const val TYPE_KEY = "type"
+private const val HASH_BYTES = 8
