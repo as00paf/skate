@@ -368,23 +368,43 @@ class ProjectActionHandler(
     }
 
     /**
-     * Creates a project behind the loading screen (EDT-56): folders, the engine defaults and the template's files are written in the
-     * background, then the template's scenes (which load textures) are made and opened on the main thread.
+     * Creates a project behind the loading screen (EDT-56, EDT-111). In the background: folders, engine defaults and
+     * the template's files, then the template's scenes and the project file, decoded back, then their textures and
+     * models (EDT-117). On the main thread: uploads, closing the open project (its unsaved scenes are saved there, in
+     * a step of their own), then opening the new one, which only hands over what the background made.
      */
     private fun createWithLoading(event: CreateProjectRequested) {
         var preparedDir: Result<File>? = null
+        var prepared: PreparedProject? = null
         var command: CreateProjectCommand? = null
         val operation = LoadingOperation.Builder("loading.create_project.title", event.name)
             .background("loading.step.copy_assets", weight = 3f) {
                 preparedDir = projectManager.prepareProjectFolder(event.name, File(event.folderPath), event.settings)
             }
-            .main("loading.step.create_scenes") {
-                val dir = preparedDir?.getOrNull()
-                // A failed folder step leaves dir null: the command retries it and reports the reason.
-                command = CreateProjectCommand(event, projectManager, dir).also { undoRedoManager.executeCommand(it) }
+            .background("loading.step.create_scenes", weight = 2f) {
+                // A failure ends the operation here, with its reason (no retry on the main thread).
+                val dir = preparedDir?.getOrThrow() ?: error("The project folder was not prepared")
+                prepared = projectManager.buildProject(event.name, File(event.folderPath), event.settings, dir).getOrThrow()
+            }
+            .background("loading.step.decode_assets", weight = 2f) {
+                prepared?.let { ready ->
+                    runCatching { prefetch.decode(ready.scenes.scenes, ready.paths) }
+                        .onFailure { logger.logEditor("Could not prefetch the scene assets: ${it.message}", LogLevel.WARN) }
+                }
+            }
+            .uploadPrefetched(prefetch)
+            .main("loading.step.close_project") {
+                if (projectManager.hasProject()) projectManager.closeProject()
+            }
+            .main("loading.step.open_scenes") {
+                command = CreateProjectCommand(event, projectManager, preparedDir?.getOrNull(), prepared).also { undoRedoManager.executeCommand(it) }
             }
             .build()
-        val started = loading.run(operation, onDone = { reportCreated(event, command) }, onFailed = { error ->
+        val started = loading.run(operation, onDone = {
+            prefetch.discard()
+            reportCreated(event, command)
+        }, onFailed = { error ->
+            prefetch.discard()
             logger.logEditor("Could not create project: ${error.message}", LogLevel.ERROR)
             reportCreated(event, null, error.message)
         })
