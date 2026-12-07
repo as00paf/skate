@@ -1,7 +1,7 @@
 package com.pafoid.skate.game.items
 
+import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.project.AssetFolder
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import java.io.File
@@ -16,8 +16,8 @@ object SkateItems {
     const val HAT = "skate.hat"
     const val GLASSES = "skate.glasses"
 
-    /** Bundled item files (classpath resources): a hat and glasses on placeholder meshes (GPL-24e). */
-    val BUNDLED: List<String> = listOf(PrefabsGenerator.SKATER_HAT_ITEM, PrefabsGenerator.SKATER_GLASSES_ITEM)
+    /** Bundled item files (engine defaults): a hat and glasses on placeholder meshes (GPL-24e). */
+    val BUNDLED: List<String> = listOf(Assets.Items.HAT, Assets.Items.GLASSES)
 
     fun load(db: ItemDatabase, projectRoot: File?) {
         db.loadAll(BUNDLED)

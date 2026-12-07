@@ -64,6 +64,10 @@ object Assets {
         /** Background music for the default MainScene (by the project author), copied into new projects. */
         const val MUSIC = "assets/Sounds/Music/aquarela do brasil.mp3"
     }
+    object Items {
+        const val HAT = EngineDefaults.Items.HAT
+        const val GLASSES = EngineDefaults.Items.GLASSES
+    }
     object Fonts {
         const val FONTS_FILE = "/fonts/Font Awesome 7 Free-Solid-900.otf"
     }

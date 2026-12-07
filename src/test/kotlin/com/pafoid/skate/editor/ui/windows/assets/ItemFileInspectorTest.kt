@@ -34,7 +34,7 @@ class ItemFileInspectorTest {
 
     private val project: File = createTempDirectory("gpl36").toFile()
     private val itemsDir = File(project, "Assets/Items").apply { mkdirs() }
-    private val hatText = javaClass.getResource("/items/skate/hat.item.json")!!.readText()
+    private val hatText = File("assets/Items/skate/hat.item.json").readText()
     private val requested = mutableSetOf<String>()
     private val strings = mockk<StringManager>(relaxed = true) {
         every { getString(any()) } answers { firstArg<String>().also { requested += it } }

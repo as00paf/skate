@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
@@ -279,6 +280,7 @@ class Engine {
                 loadModel = assetsManager::loadModel,
                 projectRoot = { assetsManager.paths.projectRoot },
                 interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) },
+                packedItems = { ItemSets.packedItems(assetsManager.paths) },
             ).toTypedArray(),
             LoopbackPredictionSystem(),
             // Look while a right-button press that started in the game view is held (INP-09 button rule).
