@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -37,9 +38,8 @@ class NetworkSettingsPanel(
     private val eventSystem: EventSystem,
     private val config: () -> NetConfig?,
 ) {
-    private val values = IntArray(1)
+    private val drafts = NetSliderDrafts()
     private val portValue = ImInt()
-    private var editing: NetSettingRow? = null
 
     fun render() {
         val current = config() ?: return
@@ -66,7 +66,7 @@ class NetworkSettingsPanel(
             current.snapshotIntervalTicks, current.interpolationDelayTicks, current.maxPendingInputs,
         ))
         ImGui.spacing()
-        if (strings.tipped(ImGui.button(strings.getString("settings.project.network.reset")), "settings.project.network.reset")) {
+        if (strings.tipped(ImGui.button(strings.label("settings.project.network.reset")), "settings.project.network.reset")) {
             publish(NetConfig())
         }
         MImGui.propertyRowReadOnly(
@@ -80,17 +80,16 @@ class NetworkSettingsPanel(
     private fun renderSlider(current: NetConfig, row: NetSettingRow) {
         val key = "settings.project.network.${row.key}"
         MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc"), onReset = { publish(row.reset(current)) }) {
+            val value = drafts.buffer(row, current)
             if (row == NetSettingRow.PORT) {
-                if (editing != row) portValue.set(row.get(current))
+                portValue.set(value[0])
                 ImGui.inputInt("##net_${row.key}", portValue, 0, 0)
+                value[0] = portValue.get()
             } else {
-                if (editing != row) values[0] = row.get(current)
-                ImGui.sliderInt("##net_${row.key}", values, row.range.first, row.range.last)
+                ImGui.sliderInt("##net_${row.key}", value, row.range.first, row.range.last)
             }
-            if (ImGui.isItemActive()) editing = row else if (editing == row) editing = null
-            if (ImGui.isItemDeactivatedAfterEdit()) {
-                publish(row.set(current, if (row == NetSettingRow.PORT) portValue.get() else values[0]))
-            }
+            drafts.track(row, ImGui.isItemActive())
+            if (ImGui.isItemDeactivatedAfterEdit()) publish(row.set(current, value[0]))
         }
     }
 
@@ -140,6 +139,28 @@ class NetworkSettingsPanel(
                 ImGui.endCombo()
             }
         }
+    }
+}
+
+/**
+ * The numeric rows' values while they are edited (EDT-145). Each row has its own buffer: with one shared buffer, the rows
+ * drawn after the dragged one overwrote it every frame, so the release published the last row's value (dragging Tick
+ * rate saved Max prediction's milliseconds, clamped to the tick rate range). A row not being edited shows the config.
+ */
+internal class NetSliderDrafts {
+    private val buffers = NetSettingRow.entries.associateWith { IntArray(1) }
+    private var editing: NetSettingRow? = null
+
+    /** The buffer [row]'s slider edits: the config's value unless the row is being dragged. */
+    fun buffer(row: NetSettingRow, current: NetConfig): IntArray {
+        val buffer = buffers.getValue(row)
+        if (editing != row) buffer[0] = row.get(current)
+        return buffer
+    }
+
+    /** Records whether [row]'s slider is [active] this frame. */
+    fun track(row: NetSettingRow, active: Boolean) {
+        if (active) editing = row else if (editing == row) editing = null
     }
 }
 
