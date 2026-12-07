@@ -96,6 +96,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | `NonPickable` | **Showcase** `Physics` `[Physics] Click-through glass`: a click in the viewport selects the crate behind it |
 | `BoneAttachment` | **Showcase** `Animation`: the red ball on `[Animation] Character` follows the HEAD socket |
 | `IkSetup`, `IkTarget` | **Showcase** `Animation` `[Animation] IK character`: the head looks at, and the right hand reaches for, the two target spheres; move them with the gizmo |
+| IK inspector (ANI-31) | **Showcase** `Animation` `[Animation] IK presets (select me: pick a preset)`: an empty IkSetup; pick Humanoid walker or Skater, click **Create target here** on a chain, tick **IK preview** and drag the target: the limb follows without Play. IK targets draw as spheres with a tripod; the viewport toolbar person icon shows the IK debug lines |
 | `UIListComponent` | **Showcase** UI: the `List` at the top of the widget panel |
 | Pickups, interactables, spawn point, props | **Skate Game** template (TLG-27) |
 | `MotionIntent`, `NativeScriptComponent` | no demo, by design: runtime-only state and code-set lambdas |
@@ -107,6 +108,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 |------|---------|----------|
 | REN-24, REN-45 | Post-processing stack, per-scene overrides | **Showcase** `PostFX` (`Showcase_PostFx_SceneOverridesTurnSsaoOnAndRaiseBloom`) |
 | ANI-23, ANI-26 | Blend trees, Animator parameters | **Showcase** `Animation`: `[Animation] Blend tree` (`Showcase_Animation_BlendTreeControllerIsInTheProject`) |
+| ANI-31 | IK presets, Create target here, target gizmos, IK debug toggle, edit-mode IK preview | **Showcase** `Animation`: `[Animation] IK presets (select me: pick a preset)` and `[Animation] IK Setup (select me: IkSetup chains)` |
 | ANI-37 | Animation LOD distances and rates | **Showcase** `Animation`: `[Animation] LOD (back away: choppier)` (`Showcase_Animation_LodCharacterLoadsItsSettings`) |
 | GPL-27 | Items, inventory, health, worn accessories | **Showcase** `Items` (`Showcase_Items_MannequinWearsHatAndGlasses`); pickups stay in **MainScene** only (they need a player) |
 | PHY-09, SCR-12 | Driving the vehicle | **Showcase** `Vehicle`: `ShowcaseVehicle.kts` drives `[Vehicle] Car` through `ScriptVehicle` (`FeatureShowcaseVehicleTest`) |
