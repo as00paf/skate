@@ -1,6 +1,6 @@
 id: ECS-39
 title: @AssetRef optional file-name filter
-status: doing
+status: done
 priority: P3
 assignee: skate-ecs
 deps: 
