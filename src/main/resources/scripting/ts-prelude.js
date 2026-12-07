@@ -29,9 +29,13 @@ globalThis.__skateWrap = function (c) {
         };
     }
 
+    // The host entity behind a wrapped one, for scene.destroy; a local symbol, so scripts never meet it by name.
+    const host = Symbol('entity');
+
     function entity(e) {
         const t = e.getTransform();
         return {
+            [host]: e,
             get id() { return e.getId(); },
             get name() { return e.getName(); },
             set name(v) { e.setName(v); },
@@ -53,6 +57,7 @@ globalThis.__skateWrap = function (c) {
         scene: {
             find(name) { const e = scene.find(name); return e ? entity(e) : null; },
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
+            destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
         },
         input: {
             isKeyDown: (k) => input.isKeyDown(k),
@@ -68,6 +73,14 @@ globalThis.__skateWrap = function (c) {
         physics: {
             get gravity() { return physics.getGravity(); },
             raycast: (from, to) => { const d = physics.raycast(from, to); return d === null ? null : d; },
+            raycastHit: (from, to) => {
+                const h = physics.raycastHit(from, to);
+                if (h === null || h === undefined) return null;
+                const e = h.getEntity();
+                return { entity: e ? entity(e) : null, point: h.getPoint(), normal: h.getNormal(), distance: h.getDistance() };
+            },
+            overlapBox: (center, halfExtents, yaw) =>
+                Array.from(physics.overlapBox(center, halfExtents, yaw === undefined ? 0 : yaw)).map(entity),
         },
         events: {
             on: (name, handler) => events.on(name, (payload) => { handler(payload); }),

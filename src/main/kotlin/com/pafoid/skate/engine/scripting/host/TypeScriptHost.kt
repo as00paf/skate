@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
@@ -172,7 +173,7 @@ private fun buildHostAccess(): HostAccess {
         .allowAccessInheritance(true)
     listOf(
         ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class,
-        ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
+        ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptEvents::class,
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }

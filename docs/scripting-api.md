@@ -6,9 +6,9 @@ The editor's completion popup (EDT-26) shows these entries, generated from `Comp
 | Member | Meaning |
 |---|---|
 | `ctx.entity` (`id`, `name`, `transform.position/rotation/scale`, `getComponent`, `hasComponent`) | The entity the script is attached to |
-| `ctx.scene.find(name)` / `findAll(name)` | Look up other entities |
+| `ctx.scene.find(name)` / `findAll(name)` / `destroy(entity)` | Look up other entities; `destroy` removes an entity and its children once every script has run this frame (their scripts get `onDestroy` next frame) and returns false for the scene root or an entity no longer in the scene (SCR-14) |
 | `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`; Lua/TS default to `0, "consume"`) and returns a handle for `popContext`. The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). |
-| `ctx.physics` (`gravity`, `raycast`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
+| `ctx.physics` (`gravity`, `raycast`, `raycastHit(from, to)`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `raycast` returns the hit distance, `raycastHit` the hit itself (`entity`, null on terrain; `point`, `normal`, `distance`) or null (SCR-14); `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
 | `ctx.events` (`on`, `emit`) | Custom string-keyed events |
 | `ctx.time` (`deltaTime`, `fixedDeltaTime`, `elapsed`) | Timing |
 | `ctx.log` (`info`, `warn`, `error`) | Writes to the console Engine tab |

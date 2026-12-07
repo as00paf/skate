@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -28,6 +29,12 @@ class SceneScriptPhysics(
         if (!from.isFinite() || !to.isFinite()) null
         else queries.raycast(Vector3f(from), Vector3f(to))?.let { it.fraction * from.distance(to) }
 
+    override fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit? {
+        if (!from.isFinite() || !to.isFinite()) return null
+        val hit = queries.raycast(Vector3f(from), Vector3f(to)) ?: return null
+        return RaycastHitImpl(hit.gameObject?.let { ScriptEntityImpl(it) }, Vector3f(hit.point), Vector3f(hit.normal), hit.fraction * from.distance(to))
+    }
+
     override fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float): List<ScriptEntity> {
         if (!center.isFinite() || !halfExtents.isFinite() || !yawDegrees.isFinite()) return emptyList()
         val half = Vector3f(halfExtents).absolute().max(Vector3f(MIN_EXTENT))
@@ -37,6 +44,16 @@ class SceneScriptPhysics(
 }
 
 private const val MIN_EXTENT = 0.05f
+
+private class RaycastHitImpl(
+    override val entity: ScriptEntity?,
+    private val hitPoint: Vector3f,
+    private val hitNormal: Vector3f,
+    override val distance: Float,
+) : ScriptRaycastHit {
+    override val point: Vector3f get() = Vector3f(hitPoint)
+    override val normal: Vector3f get() = Vector3f(hitNormal)
+}
 
 /** [ScriptVehicle] over a [VehicleComponent]; [body] (when present) gives the live pose and velocity. */
 internal class VehicleFacade(

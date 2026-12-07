@@ -143,6 +143,7 @@ internal object LuaContextWrapper {
         ctx.set("scene", LuaTable().apply {
             fn("find") { a -> c.scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
             fn("findAll") { a -> list(c.scene.findAll(a.checkjstring(1)).map { entity(it) }) }
+            fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { c.scene.destroy(it.entity) } ?: false) }
         })
         ctx.set("input", LuaTable().apply {
             fn("isKeyDown") { a -> bool(c.input.isKeyDown(a.checkint(1))) }
@@ -161,6 +162,16 @@ internal object LuaContextWrapper {
             set("gravity", vectorProxy(c.physics.gravity))
             fn("raycast") { a ->
                 c.physics.raycast(toVector(a.arg(1)), toVector(a.arg(2)))?.let { num(it.toDouble()) } ?: LuaValue.NIL
+            }
+            fn("raycastHit") { a ->
+                c.physics.raycastHit(toVector(a.arg(1)), toVector(a.arg(2)))?.let { hit ->
+                    LuaTable().apply {
+                        set("entity", hit.entity?.let { entity(it) } ?: LuaValue.NIL)
+                        set("point", vectorProxy(hit.point))
+                        set("normal", vectorProxy(hit.normal))
+                        set("distance", num(hit.distance.toDouble()))
+                    }
+                } ?: LuaValue.NIL
             }
             fn("overlapBox") { a ->
                 val yaw = if (a.isnil(3)) 0f else a.checkdouble(3).toFloat()
@@ -213,7 +224,10 @@ internal object LuaContextWrapper {
         fn("chance") { a -> bool(r.chance(a.checkdouble(1).toFloat())) }
     }
 
-    private fun entity(e: ScriptEntity): LuaTable = LuaTable().apply {
+    /** An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table. */
+    private class EntityTable(val entity: ScriptEntity) : LuaTable()
+
+    private fun entity(e: ScriptEntity): LuaTable = EntityTable(e).apply {
         set("id", LuaValue.valueOf(e.id))
         set("transform", LuaTable().apply {
             set("position", vectorProxy(e.transform.position))
