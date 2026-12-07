@@ -109,6 +109,17 @@ data class Animator(
     var controllerPaused: Boolean = false
 
     /**
+     * Animation's IK weight for [chain] (multiplied into the chain's `IkSetup` weight): what [applyPose] shows decides,
+     * the inspector's clip's IK curve at [inspectorTime], else the controller's ([AnimationStateMachine.ikWeight]: state
+     * weight times its clip's curve), else the selected clip's curve at [currentTime]. 1 when nothing has a say (ANI-32).
+     */
+    fun ikWeight(chain: String): Float {
+        inspectorClip?.let { return it.ikWeight(chain, inspectorTime) ?: 1f }
+        stateMachine?.let { return it.ikWeight(chain) }
+        return currentAnimation?.ikWeight(chain, currentTime) ?: 1f
+    }
+
+    /**
      * Writes the current pose into [skeleton] and rebuilds its skin matrices, so the view updates at once (scrub,
      * reset): the inspector's clip ([inspectorClip]), else the controller's pose, else the selected clip at [currentTime], else the bind pose.
      */
