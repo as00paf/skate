@@ -13,10 +13,13 @@ import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.sampleWeight
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
+import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiMouseButton
 import imgui.type.ImInt
 import imgui.type.ImString
 import kotlin.math.abs
+
+private const val RENAME_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInputTextFlags.EnterReturnsTrue
 
 /** Width of the weight labels left of the graph. */
 private const val AXIS_W = 48f
@@ -90,9 +93,14 @@ class AnimationIkCurveEditor(
         }
         if (ImGui.beginPopup("##ik_rename_popup")) {
             ImGui.setNextItemWidth(160f)
-            ImGui.inputText("##ik_rename_field", renameField)
+            // Enter applies, like Create; a blank, unchanged or taken name greys Rename instead of doing nothing.
+            val entered = ImGui.inputText("##ik_rename_field", renameField, RENAME_FLAGS)
             ImGui.sameLine()
-            if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.ik.rename_ok")), "btn.animation_editor.ik.rename_ok")) {
+            val valid = controller.canRenameIkCurve(curve.chain, renameField.get())
+            ImGui.beginDisabled(!valid)
+            val clicked = strings.tipped(ImGui.button(strings.label("btn.animation_editor.ik.rename_ok")), "btn.animation_editor.ik.rename_ok")
+            ImGui.endDisabled()
+            if (valid && (clicked || entered)) {
                 controller.renameIkCurve(curve.chain, renameField.get())
                 ImGui.closeCurrentPopup()
             }
