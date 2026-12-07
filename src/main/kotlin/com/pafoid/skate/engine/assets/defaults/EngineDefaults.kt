@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets.defaults
 
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
@@ -141,7 +142,10 @@ object EngineDefaults {
         /** Water ambience and splashes (AUD-01), played by `AudioSystem` for every `WaterComponent`. */
         val WATER: List<String> = listOf(WaterAudio.DEFAULT_AMBIENCE) + WaterAudio.DEFAULT_SPLASHES
 
-        val ALL = listOf(MUSIC) + WATER
+        /** Placeholder footstep, roll, land and slide clips of the built-in surfaces (AUD-19, REN-44 §6). */
+        val SURFACES: List<String> = SurfaceSounds.ALL_PLACEHOLDERS
+
+        val ALL = listOf(MUSIC) + WATER + SURFACES
     }
 
     /**
