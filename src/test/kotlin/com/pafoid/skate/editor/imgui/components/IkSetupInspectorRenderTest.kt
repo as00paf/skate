@@ -105,6 +105,29 @@ class IkSetupInspectorRenderTest {
         assertEquals(emptyList<String>(), expected.filter { it !in requested }, "keys the inspector should have drawn")
     }
 
+    /** ANI-46: the Parkour preset's HIPS and CHAIN rows draw, and every key they ask for is in EN and FR. */
+    @Test
+    fun IkSetupInspector_HipsAndChainKinds_DrawWithTranslatedStrings() {
+        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
+        MImGui.strings = strings
+        draw(setup(IkPreset.PARKOUR.chains), 460f)
+        assertTrue(asserts.isEmpty(), "$asserts")
+        val wanted = listOf(
+            "component.IkChainDef.bone.hips", "component.IkChainDef.bone.chain.0", "component.IkChainDef.bone.chain.1",
+            "component.IkChainDef.maxReach", "component.IkChainDef.maxBendDegrees",
+        )
+        assertEquals(emptyList<String>(), wanted.filter { it !in requested }, "drawn keys")
+        // Enum labels (kinds, presets) are checked in EN and FR by IkSetupInspectorTest.
+        val asked = requested.filter { it.startsWith("component.IkChainDef") }
+        for (lang in listOf("", "_fr")) {
+            val table = java.util.Properties()
+            for (file in listOf("animation", "components")) {
+                File("src/main/resources/editor/strings/$file$lang.properties").reader(Charsets.UTF_8).use(table::load)
+            }
+            asked.forEach { assertTrue(table.containsKey(it), "$it missing in$lang") }
+        }
+    }
+
     @Test
     fun IkSetupInspector_CustomChainsAndAnEmptySetupDraw() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))

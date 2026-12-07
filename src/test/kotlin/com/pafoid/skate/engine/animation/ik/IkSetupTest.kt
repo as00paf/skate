@@ -150,10 +150,96 @@ class IkSetupTest {
         assertEquals(listOf("'Tail': no bone named 'Tail1'"), setup.problems)
     }
 
+    private fun solved(rig: IkRig): Array<Matrix4f> {
+        val locals = Array(skeleton.boneCount) { Matrix4f() }
+        fun walk(b: Bone) { locals[b.index].set(b.bindLocalTransform); b.children.forEach(::walk) }
+        walk(skeleton.rootBone)
+        IkPass.apply(rig, skeleton, locals)
+        return locals
+    }
+
+    private fun model(locals: Array<Matrix4f>, bone: String) =
+        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(bone)!!.index).getTranslation(Vector3f())
+
+    /** ANI-46: a HIPS chain moves the hips (and everything under them) to its goal, no further than its reach. */
+    @Test
+    fun Hips_BindsAndMovesTheHipsToTheGoal_WithinReach() {
+        val hips = IkChainDef("Hips", IkChainKind.HIPS, listOf(HumanoidBone.HIPS), goal = "wall", rampSeconds = 0f, maxReach = 0.3f)
+        assertEquals(ResolvedChain.Bones(listOf("mixamorig:Hips")), IkChains.resolve(hips, skeleton))
+        val setup = IkSetup(mutableListOf(hips))
+        val rig = IkRig()
+        val binder = IkSetupBinder()
+        val rest = model(solved(IkRig()), "mixamorig:Hips")
+        val headRest = model(solved(IkRig()), "mixamorig:Head")
+        setup.setGoal("wall", Vector3f(rest).add(0f, -0.1f, 0.2f))
+        binder.update(setup, skeleton, rig, 0.1f) { null }
+        assertEquals(1f, rig.boneOffsets.single().weight)
+        val locals = solved(rig)
+        assertTrue(model(locals, "mixamorig:Hips").distance(Vector3f(rest).add(0f, -0.1f, 0.2f)) < 1e-4f, "hips on the goal")
+        assertTrue(model(locals, "mixamorig:Head").distance(Vector3f(headRest).add(0f, -0.1f, 0.2f)) < 1e-4f, "the body comes along")
+
+        setup.setGoal("wall", Vector3f(rest).add(0f, 0f, 2f))
+        binder.update(setup, skeleton, rig, 0.1f) { null }
+        assertEquals(0.3f, model(solved(rig), "mixamorig:Hips").distance(rest), 1e-4f, "only as far as its reach")
+        assertTrue(IkChains.resolve(hips.copy(slots = listOf(HumanoidBone.HIPS, HumanoidBone.SPINE)), skeleton) is ResolvedChain.Problem)
+    }
+
+    /** ANI-46: a CHAIN fills in the bones between its ends and bends so its end leans toward the goal. */
+    @Test
+    fun Chain_FillsInTheSpineAndLeansTowardTheGoal() {
+        val spine = IkChainDef("Spine", IkChainKind.CHAIN, listOf(HumanoidBone.SPINE, HumanoidBone.NECK), goal = "lean", rampSeconds = 0f, maxBendDegrees = 30f)
+        assertEquals(
+            ResolvedChain.Bones(listOf("mixamorig:Spine", "mixamorig:Spine1", "mixamorig:Spine2", "mixamorig:Neck")),
+            IkChains.resolve(spine, skeleton),
+        )
+        val setup = IkSetup(mutableListOf(spine))
+        val rig = IkRig()
+        val neckRest = model(solved(IkRig()), "mixamorig:Neck")
+        val goal = Vector3f(neckRest).add(0f, -0.1f, 0.25f)
+        setup.setGoal("lean", goal)
+        IkSetupBinder().update(setup, skeleton, rig, 0.1f) { null }
+        val c = rig.chains.single()
+        assertEquals(30f, c.maxBendDegrees)
+        val neck = model(solved(rig), "mixamorig:Neck")
+        assertTrue(neck.distance(goal) < neckRest.distance(goal) * 0.5f, "leans toward the goal: $neck, goal $goal")
+        assertTrue(neck.z > neckRest.z + 0.1f, "forward: $neck")
+
+        fun reason(def: IkChainDef) = (IkChains.resolve(def, skeleton) as ResolvedChain.Problem).reason
+        assertTrue(reason(spine.copy(slots = listOf(HumanoidBone.NECK, HumanoidBone.SPINE))).contains("is not under"))
+        assertTrue(reason(spine.copy(slots = listOf(HumanoidBone.SPINE))).contains("needs 2 or more"))
+    }
+
+    /** ANI-46: on the bundled James rig, the Parkour preset (and so the showcase's hips and spine chains) all set up. */
+    @Test
+    fun RealRig_ParkourPresetSetsUp_TheSpineChainFillsIn() {
+        val james = com.pafoid.skate.engine.assets.loaders.AssimpLoader(io.mockk.mockk(relaxed = true), io.mockk.mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton!!
+        val setup = IkSetup(IkPreset.PARKOUR.chains.toMutableList())
+        IkSetupBinder().update(setup, james, IkRig(), 0f) { null }
+        assertTrue(setup.problems.isEmpty(), "${setup.problems}")
+        val spine = IkChains.resolve(IkPreset.PARKOUR.chains.first { it.kind == IkChainKind.CHAIN }, james) as ResolvedChain.Bones
+        assertTrue(spine.names.size >= 3, "spine to neck with the bones between: ${spine.names}")
+    }
+
+    /** ANI-46: removing the chains takes their constraints out of the rig. */
+    @Test
+    fun HipsAndChain_DetachCleanly() {
+        val setup = IkSetup(IkPreset.PARKOUR.chains.toMutableList())
+        val rig = IkRig()
+        val binder = IkSetupBinder()
+        binder.update(setup, skeleton, rig, 0f) { null }
+        assertTrue(setup.problems.isEmpty(), "${setup.problems}")
+        assertEquals(1, rig.boneOffsets.size)
+        assertEquals(1, rig.chains.size)
+        setup.chains.clear()
+        binder.update(setup, skeleton, rig, 0f) { null }
+        assertTrue(rig.boneOffsets.isEmpty() && rig.chains.isEmpty() && rig.twoBone.isEmpty())
+    }
+
     @Test
     fun Components_SaveAndLoad() {
         val serializer = Serializer()
-        val setup = IkSetup(mutableListOf(leftLeg.copy(pole = "Knee", alignRotation = true), look))
+        val setup = IkSetup((listOf(leftLeg.copy(pole = "Knee", alignRotation = true), look) + IkPreset.PARKOUR.chains.map { it.copy(maxReach = 0.4f, maxBendDegrees = 25f) }).toMutableList())
         setup.setGoal("board", Vector3f(1f, 2f, 3f))
         val back = serializer.json.decodeFromString(Component.serializer(), serializer.json.encodeToString(Component.serializer(), setup)) as IkSetup
         assertEquals(setup.chains, back.chains)
