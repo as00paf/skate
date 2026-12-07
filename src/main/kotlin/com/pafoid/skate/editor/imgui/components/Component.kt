@@ -133,7 +133,10 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
             if (Readouts.isReadout(field)) {
                 // NET-09: runtime state (server-assigned ids, live measurements) is shown, never written.
                 MImGui.row(localizedName, name) {
+                    // Arrays (NetState) can be longer than a narrow dock: wrap instead of widening the window.
+                    ImGui.pushTextWrapPos(0f)
                     ImGui.textDisabled(Readouts.format(value))
+                    ImGui.popTextWrapPos()
                     Tooltips.showIfPresent(engine.stringManager, "inspector.readout.readonly")
                 }
                 Tooltips.showIfPresent(engine.stringManager, "component.${this.javaClass.simpleName}.$name${Tooltips.SUFFIX}")
