@@ -1,7 +1,7 @@
 # ANI-33: Parkour IK (vault, stairs, ledge grab, motion warping)
 
-Design note for ANI-28 slice **i**, written after slices b–h landed. **Status: awaiting the human's approval.** No code
-is written until it is approved. The slices in §7 then go into the backlog.
+Design note for ANI-28 slice **i**, written after slices b–h landed. **Status: approved 2026-12-07** (decisions in §9). The
+slices in §7 go into the backlog.
 
 ## 1. Goal
 
@@ -122,7 +122,8 @@ Foot IK already puts feet on treads. What is left:
 - **Collisions while kinematic:** the body passes through the obstacle it is vaulting. The move's warped path is
   checked with a shape cast at start, and the move is refused if it would end inside geometry.
 - **Clips:** with no real vault or climb clips, the moves look wrong. Procedural poses (`HumanoidPoseBuilder`) can
-  prototype the timing until real clips exist (Q6).
+  prototype the timing until real clips exist (§9 Q6). The CC0 source found (§9.1) has a vault and climb-ups
+  but no hang, shimmy or drop clip; those stay procedural or reuse the climbing loops until a better source turns up.
 - **Root bone choice:** rigs whose motion is on a separate root bone and not the hips need the name override.
 - **Networking:** traversal states must replicate like other locomotion states. That is not in these slices; a NET
   follow-up is noted.
@@ -138,7 +139,7 @@ Foot IK already puts feet on treads. What is left:
 | **i5** | GPL | Vault: `TraversalComponent` and `TraversalSystem` (vault only), kinematic follow of the warped root, hand goals, controller states; tests; showcase box. | i1, i2, i4 |
 | **i6** | GPL | Ledge grab, hang, shimmy, climb up, drop; wall feet and hips (HIPS chain); tests; showcase wall and ledge. | i3, i5 |
 | **i7** | GPL (ANI reviews) | Stairs: swing-foot lookahead and pelvis limit in foot IK; tests; showcase stairs. | — |
-| **i8** | ANI or TLG | Clips: vault, climb up, hang idle, shimmy left and right, drop. Bring them in with warp windows and IK curves authored (per Q6). | i2 |
+| **i8** | ANI | Clips: import the CC0 Quaternius clips (§9.1), retarget them to the humanoid, author warp windows and IK curves; record source, licence and attribution in `THIRD_PARTY_NOTICES.md`; procedural placeholders for the moves the source lacks. | i2 |
 | **i9** | TLG | The parkour template (TLG-13's parkour demo) built on i5–i7. | i5, i6, i7 |
 
 Order: **i1, i3, i4, i7** can start in parallel; then **i2**, then **i5 → i6**; **i8** whenever clips are available;
@@ -149,37 +150,41 @@ Order: **i1, i3, i4, i7** can start in parallel; then **i2**, then **i5 → i6**
 Wall run, free climbing, bars and swings, full-body IK, physics-based balance and ragdoll recovery, motion matching,
 and networked replication of traversal (a NET follow-up after i6).
 
-## 9. Questions for the human
+## 9. Decisions (2026-12-07)
 
-Each question is one decision. My recommended option comes first.
+| # | Question | Decision | By |
+|---|---|---|---|
+| 1 | How does the body move during a move? | **A:** kinematic, following the clip's warped root motion. | lead |
+| 2 | Where is root motion used? | **A:** only while a traversal move plays; `Animator.rootMotion` stays off for locomotion. | lead |
+| 3 | Where do warp windows live? | **A:** in the `.skanim` clip, next to events and IK curves, edited in the Animation editor. | lead |
+| 4 | First version's moves? | **A:** vault, ledge grab with hang, shimmy, climb up and drop, plus the stairs polish. | human |
+| 5 | How is a move triggered? | **A:** contextual. Jump near a valid edge vaults or grabs; running into a vaultable box at run speed vaults on its own (`TraversalComponent.autoVault`, on by default). | human |
+| 6 | Where do the clips come from? | Found online under a licence that allows bundling with the engine and exported games (CC0 preferred, CC-BY acceptable with attribution). `HumanoidPoseBuilder` placeholders until the clips are in. Mixamo stays a fallback the human downloads himself: no Mixamo file is committed to the repo. | human |
+| 7 | Where does traversal live? | **A:** the engine's gameplay layer (`engine/gameplay`), so any 3D game gets it. | lead |
 
-1. **How does the body move during a move?**
-   - **A (recommended):** kinematic, following the clip's warped root motion. It is exact and repeatable, and the
-     pose and body never disagree.
-   - **B:** stay dynamic and drive it with velocities toward the warped path. Collisions stay live, but it drifts and
-     needs tuning per move.
-2. **Where is root motion used?**
-   - **A (recommended):** only while a traversal move plays (`Animator.rootMotion` stays off for locomotion), so
-     today's walking and skating are untouched.
-   - **B:** for all on-foot locomotion as well. This needs every locomotion clip checked for root motion.
-3. **Where do warp windows live?**
-   - **A (recommended):** in the `.skanim` clip, next to its events and IK curves, edited in the Animation editor.
-     The window belongs to the clip's timing.
-   - **B:** in the controller state, edited in the Animator window.
-4. **First version's moves?**
-   - **A (recommended):** vault, ledge grab with hang, shimmy, climb up and drop, plus the stairs polish.
-   - **B:** vault and stairs only, with ledges later.
-5. **How is a move triggered?**
-   - **A (recommended):** contextual. The jump action near a valid edge vaults or grabs instead of jumping, and
-     running into a vaultable box at run speed vaults on its own (a toggle, on by default).
-   - **B:** always automatic on approach.
-   - **C:** a dedicated "parkour" action.
-6. **Where do the clips come from?**
-   - **A (recommended):** the same source as the bundled locomotion clips (walking, running, jump, ...), with
-     procedural `HumanoidPoseBuilder` poses as placeholders until they are in.
-   - **B:** procedural poses only.
-   - **C:** the human supplies them.
-7. **Where does traversal live?**
-   - **A (recommended):** the engine's gameplay layer (`engine/gameplay`, like locomotion), so any 3D game gets it;
-     the skate game uses it on foot.
-   - **B:** the skate game only.
+### 9.1 Clip source (Q6)
+
+**Quaternius, Universal Animation Library 1 and 2.** Licence **CC0 1.0** (public domain): bundling with the engine
+and with exported games is allowed, and no attribution is required. We credit it anyway.
+
+- Source: <https://quaternius.com/packs/universalanimationlibrary2.html> (also
+  <https://quaternius.itch.io/universal-animation-library> and OpenGameArt). Preview of every clip:
+  <https://quaternius.com/animviewer.html>.
+- Author: Quaternius (Paul Laulhé). Formats: FBX, glTF/GLB, Blend; exported with and without root motion. We take
+  the **root-motion** export, which i1 and i2 need.
+- Credit line for `THIRD_PARTY_NOTICES.md` (added in i8 with the files): *"Parkour animations: Universal Animation
+  Library by Quaternius (quaternius.com), CC0 1.0."*
+
+| Move | Candidate clip | Notes |
+|---|---|---|
+| Vault | `SafetyVault` | one-hand vault |
+| Climb up | `ClimbUp_1m`, `ClimbUp_2m`, `ClimbLedge` | 1 m for a mantle, 2 m from the hang |
+| Step up | `StepUp` | the higher stairs and curbs |
+| Hang | `Climb_Idle_Loop` (to check) | wall-climb idle; procedural hang pose otherwise |
+| Shimmy | `Climb_Left_Loop`, `Climb_Right_Loop` (to check) | wall-climb loops; the hands stay on the edge via IK |
+| Drop | `GetOffWall_2m` (to check) | otherwise a procedural release into `Jump_Loop` |
+
+**Not yet verified (i8 checks it first):** the clip names come from a third-party listing of the 253 clips and from
+the pack page, not from the files. Some clips may be only in the paid "Source" edition (the free "Standard"
+edition is about 70 % of UAL 2). i8 keeps only clips from the free edition or a copy the human has bought; a CC0 clip
+from either can be committed. A move without a usable clip keeps its procedural placeholder.
