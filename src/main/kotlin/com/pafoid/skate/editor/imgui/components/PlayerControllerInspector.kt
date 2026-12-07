@@ -41,9 +41,9 @@ private const val LOCOMOTION_PRESET_SUFFIX = ".character.json"
 
 /**
  * Gives this component its own copy of [LocomotionComponent.animations] before the inspector edits the map in place
- * (EDT-121). A new component, or one built from a shared preset, holds the shared `LocomotionConfig.DEFAULT_ANIMATIONS`
- * (or the preset's map): editing that would change every other component and the default itself. Copies once per
- * map, so the map editor keeps its key draft.
+ * (EDT-121). The component copies the default and presets itself (GPL-51); this covers what it cannot, such as a
+ * map handed to its constructor or assigned by code and still shared with others, where an edit would change them
+ * too. Copies once per map, so the map editor keeps its key draft.
  */
 internal fun LocomotionComponent.ownAnimations() {
     if (ownedAnimations[this] === animations) return

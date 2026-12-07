@@ -33,7 +33,9 @@ class LocomotionInspectorTest {
     fun ownAnimations_EditingOneComponentLeavesTheDefaultAndOthersAlone() {
         val edited = LocomotionComponent()
         val other = locomotionOf(LocomotionConfig())
-        assertSame(LocomotionConfig.DEFAULT_ANIMATIONS, edited.animations, "precondition: new components share the default")
+        // GPL-51: each component starts with its own copy of the default.
+        assertEquals(LocomotionConfig.DEFAULT_ANIMATIONS, edited.animations)
+        assertNotSame(LocomotionConfig.DEFAULT_ANIMATIONS, edited.animations)
 
         edited.ownAnimations()
         edited.editableAnimations()["IDLE"] = "wave"
@@ -41,6 +43,20 @@ class LocomotionInspectorTest {
         assertEquals("idle", LocomotionConfig.DEFAULT_ANIMATIONS["IDLE"])
         assertEquals("idle", other.animations["IDLE"])
         assertEquals("idle", LocomotionComponent().animations["IDLE"])
+    }
+
+    @Test
+    fun ownAnimations_SeparatesAMapSharedThroughTheConstructor() {
+        val shared = LinkedHashMap(LocomotionConfig.DEFAULT_ANIMATIONS)
+        val edited = LocomotionComponent(animations = shared)
+        val other = LocomotionComponent(animations = shared)
+        assertSame(shared, edited.animations, "precondition: the constructor keeps the map it is given")
+
+        edited.ownAnimations()
+        edited.editableAnimations()["IDLE"] = "wave"
+
+        assertEquals("idle", shared["IDLE"])
+        assertEquals("idle", other.animations["IDLE"])
     }
 
     @Test
