@@ -1,6 +1,6 @@
 id: GPL-55
 title: Parkour i5: vault
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: ANI-45, ANI-47, GPL-53

@@ -1,8 +1,8 @@
 id: GPL-56
 title: Parkour i6: ledge grab, hang, shimmy, climb up, drop
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameplay
 deps: ANI-46, GPL-55
 note: 
 created: 2026-12-07
