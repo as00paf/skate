@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
@@ -48,9 +49,7 @@ class SceneManager(
 
     private val prefabService = PrefabService(serializer)
     private val prefabStore = PrefabStore(serializer)
-    private val prefabLibrary = PrefabLibrary(serializer) { file, e ->
-        logger.log("Could not read prefab ${file.name}: ${e.message}", LogLevel.WARN)
-    }
+    private val prefabLibrary = PrefabLibrary(serializer, ::warnUnreadablePrefab)
     private val projectRoot: File? get() = serializer.assetPaths.projectRoot
     var activeSceneIndex: Int = -1
 
@@ -84,23 +83,63 @@ class SceneManager(
         }
     }
 
+    /**
+     * Makes a decoded scene ready to open: [prepareScene] (unless done already, e.g. on a loader thread), then the
+     * main-thread part: the sky texture and the models, animations and sprites (GPU uploads).
+     */
     fun resolveSceneReferences(scene: Scene) {
+        if (!scene.isPrepared) prepareScene(scene)
         val envComponent = scene.getComponent<EnvironmentComponent>()
         envComponent?.skyTexture?.filePath?.let { filePath ->
             envComponent.skyTexture = assetsManager.getTexture(filePath)
         }
-        // Parent links are not serialized: top-level objects point at the scene, nested ones at their parent.
-        scene.linkChildren()
-        if (scene.prefabSource == null) refreshPrefabInstances(scene)
         scene.children.forEach { obj ->
             try {
-                obj.components.forEach { it.init(obj) }
-                resolveObjectReferences(obj)
+                resolveReferences(obj)
             } catch (e: Exception) {
                 logger.log("Error while loading object: ${obj.name}. ${e.message}", LogLevel.ERROR)
             }
         }
-        scene.components.forEach { it.init(scene) }
+    }
+
+    /**
+     * The CPU part of opening [scene], safe on a loader thread while the scene is not open yet (ECS-36): parent links,
+     * prefab instances brought up to date with their prefabs (ECS-23), and every component initialised. Loads no
+     * asset and touches no open scene. [paths] are where the scene's references resolve when its project is not open
+     * yet (Open Project prepares before it switches); null uses the open project's. Opening the scene
+     * ([openScene], [openScenes]) runs it when it was not done.
+     */
+    fun prepareScene(scene: Scene, paths: AssetPaths? = null) {
+        scene.isPreparing = true
+        try {
+            // Parent links are not serialized: top-level objects point at the scene, nested ones at their parent.
+            scene.linkChildren()
+            if (scene.prefabSource == null) {
+                if (paths == null) {
+                    refreshPrefabInstances(scene, projectRoot, prefabService, prefabLibrary)
+                } else {
+                    // Own service and library: the shared ones belong to the main thread and the open project.
+                    val own = Serializer(paths)
+                    refreshPrefabInstances(scene, paths.projectRoot, PrefabService(own), PrefabLibrary(own, ::warnUnreadablePrefab))
+                }
+            }
+            scene.children.forEach { obj ->
+                try {
+                    initTree(obj)
+                } catch (e: Exception) {
+                    logger.log("Error while loading object: ${obj.name}. ${e.message}", LogLevel.ERROR)
+                }
+            }
+            scene.components.forEach { it.init(scene) }
+            scene.isPrepared = true
+        } finally {
+            scene.isPreparing = false
+        }
+    }
+
+    private fun initTree(obj: GameObject) {
+        obj.components.forEach { it.init(obj) }
+        obj.children.forEach(::initTree)
     }
 
     /**
@@ -208,10 +247,14 @@ class SceneManager(
         return true
     }
 
+    private fun warnUnreadablePrefab(file: File, e: Throwable) =
+        logger.log("Could not read prefab ${file.name}: ${e.message}", LogLevel.WARN)
+
     /** ECS-23 Q1: each instance whose prefab changed since its overrides were captured is rebuilt from the prefab. */
-    private fun refreshPrefabInstances(scene: Scene) {
-        forEachInstance(scene) { instance, asset ->
-            val result = prefabService.refresh(instance, asset)
+    private fun refreshPrefabInstances(scene: Scene, root: File?, service: PrefabService, library: PrefabLibrary) {
+        if (root == null) return
+        forEachInstance(scene, find = { id -> library.find(root, id) }) { instance, asset ->
+            val result = service.refresh(instance, asset)
             warnDropped(instance, result.droppedOverrides)
             if (result.changed) scene.isDirty = true
         }
@@ -222,6 +265,7 @@ class SceneManager(
      * disk keeps its stored overrides: diffing against a prefab it was not built from would bake the old prefab in.
      */
     private fun captureInstanceOverrides(scene: Scene) {
+        if (projectRoot == null) return
         forEachInstance(scene) { instance, asset ->
             val hash = instance.getComponent<PrefabInstance>()?.templateHash
             if (hash == null || hash == asset.hash) prefabService.captureOverrides(instance, asset)
@@ -229,12 +273,15 @@ class SceneManager(
     }
 
     /** Calls [action] for each prefab instance in [scene] whose prefab is found; nested instances after their parent. */
-    private fun forEachInstance(scene: Scene, action: (GameObject, PrefabAsset) -> Unit) {
-        if (projectRoot == null) return
+    private fun forEachInstance(
+        scene: Scene,
+        find: (String) -> PrefabAsset? = ::findPrefab,
+        action: (GameObject, PrefabAsset) -> Unit,
+    ) {
         fun walk(node: GameObject) {
             node.children.toList().forEach { child ->
                 val id = child.getComponent<PrefabInstance>()?.prefabId
-                val asset = id?.let(::findPrefab)
+                val asset = id?.let(find)
                 if (asset != null) action(child, asset)
                 walk(child)
             }
@@ -252,15 +299,6 @@ class SceneManager(
     }
 
     private fun sceneOf(go: GameObject): Scene? = generateSequence(go) { it.parent }.filterIsInstance<Scene>().firstOrNull()
-
-    private fun resolveObjectReferences(obj: GameObject) {
-        resolveAssets(obj)
-
-        obj.children.forEach { child ->
-            child.components.forEach { it.init(child) }
-            resolveObjectReferences(child)
-        }
-    }
 
     fun switchScene(scene: Scene) {
         val sceneIndex = openScenes.indexOf(scene)
