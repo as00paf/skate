@@ -1,6 +1,6 @@
 id: GPL-34
 title: PlayerController inspector
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: EDT-107, EDT-108
