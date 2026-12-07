@@ -52,11 +52,11 @@ class FootIkComponent(
     @Range(min = 0.0, max = 1.0) var deckLockWeight: Float = 1f,
     /** The left foot is the front one (a "regular" stance). Off: the right foot leads. */
     var leftFootForward: Boolean = true,
-    /** Distance of the front foot from the deck's centre, toward the nose (m). */
+    /** Distance of the front foot from the deck's centre, toward the nose (m). A board `front foot` socket wins (ANI-44). */
     @Range(min = 0.0) var deckFrontFoot: Float = 0.2f,
-    /** Distance of the back foot from the deck's centre, toward the tail (m). */
+    /** Distance of the back foot from the deck's centre, toward the tail (m). A board `back foot` socket wins. */
     @Range(min = 0.0) var deckBackFoot: Float = 0.2f,
-    /** Height of the deck's top above the mount object's origin (m). */
+    /** Height of the deck's top above the mount object's origin (m); not used for a foot standing on a socket. */
     var deckHeight: Float = 0.05f,
     /** The feet follow the board's trick spin (a shuvit turns them with it). Off: the board turns under the feet. */
     var deckFollowSpin: Boolean = false,
