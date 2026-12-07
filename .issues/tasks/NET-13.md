@@ -1,6 +1,6 @@
 id: NET-13
 title: Call PlatformServicesFactory.create() at game and Play start
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: NET-11

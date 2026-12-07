@@ -30,6 +30,9 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.input.InputContextStack
+import com.pafoid.skate.engine.assets.save.GameSaves
+import com.pafoid.skate.engine.scripting.api.NoScriptSaves
+import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 
@@ -42,7 +45,23 @@ class ScriptServices(
     val random: RandomService = RandomService(),
     /** Stack that scripts push their input contexts on; null when contexts are unsupported. */
     val inputContexts: InputContextStack? = null,
+    /** The game's save slots (`ctx.saves`), read at each call; null when saving is unavailable (no project open). */
+    val saves: () -> GameSaves? = { null },
+    /** Moves an object's body to its Transform and stops it (`PhysicsSystem.teleport`); `ScriptRigidBody.teleport` uses it. */
+    val teleport: (GameObject) -> Unit = {},
+) {
+    /** What component facades get from the engine. */
+    val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
+}
+
+/** Engine hooks a component facade needs beyond its GameObject. */
+class ScriptFacadeEnv(
+    /** Moves the object's body to its Transform pose and clears its motion; a no-op without a physics system. */
+    val teleport: (GameObject) -> Unit = {},
 )
+
+/** Facades with no engine behind them (tests, tools): teleport only writes the Transform and velocities. */
+val NoFacadeEnv = ScriptFacadeEnv()
 
 /** Engine-side scene switching. [request] returns whether a scene with that name exists; the switch itself is deferred. */
 interface ScriptSceneSwitcher {
@@ -74,13 +93,13 @@ object NoOpScriptPhysics : ScriptPhysics {
 
 /** Whitelist of component facades scripts may obtain; other domains can register more. */
 object ScriptFacades {
-    private val factories = mutableMapOf<KClass<*>, (GameObject) -> Any?>()
+    private val factories = mutableMapOf<KClass<*>, (GameObject, ScriptFacadeEnv) -> Any?>()
 
     private val names = mutableMapOf<String, KClass<*>>()
 
     init {
-        register(ScriptRigidBody::class) { go ->
-            go.getComponent<RigidBody3D>()?.let { RigidBodyFacade(it) }
+        registerWithEnv(ScriptRigidBody::class) { go, env ->
+            go.getComponent<RigidBody3D>()?.let { RigidBodyFacade(it, go, env) }
         }
         registerName("RigidBody", ScriptRigidBody::class)
 
@@ -104,6 +123,11 @@ object ScriptFacades {
     }
 
     fun <T : Any> register(type: KClass<T>, factory: (GameObject) -> T?) {
+        factories[type] = { go, _ -> factory(go) }
+    }
+
+    /** Like [register], for facades that call into the engine through [ScriptFacadeEnv]. */
+    fun <T : Any> registerWithEnv(type: KClass<T>, factory: (GameObject, ScriptFacadeEnv) -> T?) {
         factories[type] = factory
     }
 
@@ -111,13 +135,17 @@ object ScriptFacades {
         names[name] = type
     }
 
-    fun create(name: String, go: GameObject): Any? = names[name]?.let { create(it, go) }
+    fun create(name: String, go: GameObject, env: ScriptFacadeEnv = NoFacadeEnv): Any? = names[name]?.let { create(it, go, env) }
 
     @Suppress("UNCHECKED_CAST")
-    fun <T : Any> create(type: KClass<T>, go: GameObject): T? = factories[type]?.invoke(go) as T?
+    fun <T : Any> create(type: KClass<T>, go: GameObject, env: ScriptFacadeEnv = NoFacadeEnv): T? = factories[type]?.invoke(go, env) as T?
 }
 
-private class RigidBodyFacade(private val body: RigidBody3D) : ScriptRigidBody {
+private class RigidBodyFacade(
+    private val body: RigidBody3D,
+    private val go: GameObject,
+    private val env: ScriptFacadeEnv,
+) : ScriptRigidBody {
     override var mass: Float
         get() = body.mass
         set(value) { body.mass = value }
@@ -127,6 +155,17 @@ private class RigidBodyFacade(private val body: RigidBody3D) : ScriptRigidBody {
     override var angularVelocity: Vector3f
         get() = Vector3f(body.angularVelocity)
         set(value) { body.angularVelocity = Vector3f(value) }
+
+    override fun teleport(position: Vector3f, rotation: Vector3f?): Boolean {
+        if (!position.isFinite() || rotation?.isFinite() == false) return false
+        val transform = go.getComponent<Transform>() ?: return false
+        transform.translation.set(position)
+        rotation?.let { transform.rotation.set(it) }
+        body.linearVelocity = Vector3f()
+        body.angularVelocity = Vector3f()
+        env.teleport(go)
+        return true
+    }
 }
 
 private class AudioSourceFacade(private val audio: AudioComponent) : ScriptAudioSource {
@@ -172,7 +211,7 @@ private class TransformFacade(transform: Transform) : ScriptTransform {
     override val scale: Vector3f = transform.scale
 }
 
-class ScriptEntityImpl(val gameObject: GameObject) : ScriptEntity {
+class ScriptEntityImpl(val gameObject: GameObject, private val env: ScriptFacadeEnv = NoFacadeEnv) : ScriptEntity {
     override val id: Int get() = gameObject.uId
     override var name: String
         get() = gameObject.name
@@ -181,28 +220,33 @@ class ScriptEntityImpl(val gameObject: GameObject) : ScriptEntity {
     override val transform: ScriptTransform =
         TransformFacade(gameObject.getComponent<Transform>() ?: Transform())
 
-    override fun <T : Any> getComponent(type: KClass<T>): T? = ScriptFacades.create(type, gameObject)
+    override fun <T : Any> getComponent(type: KClass<T>): T? = ScriptFacades.create(type, gameObject, env)
 
-    override fun hasComponent(type: KClass<*>): Boolean = ScriptFacades.create(type, gameObject) != null
+    override fun hasComponent(type: KClass<*>): Boolean = ScriptFacades.create(type, gameObject, env) != null
 
-    override fun component(name: String): Any? = ScriptFacades.create(name, gameObject)
+    override fun component(name: String): Any? = ScriptFacades.create(name, gameObject, env)
 }
 
+/** [destroyer] queues an entity of the running scene for removal; false when it cannot be removed. */
 class ScriptSceneImpl(
     private val root: () -> GameObject,
     private val switcher: ScriptSceneSwitcher = NoOpScriptSceneSwitcher,
+    private val destroyer: (GameObject) -> Boolean = { false },
+    private val env: ScriptFacadeEnv = NoFacadeEnv,
 ) : ScriptScene {
     override val name: String get() = switcher.currentName
 
     override fun load(sceneName: String): Boolean = switcher.request(sceneName)
 
+    override fun destroy(entity: ScriptEntity): Boolean = (entity as? ScriptEntityImpl)?.gameObject?.let(destroyer) ?: false
+
     private fun all() = root().getAllChildren()
 
     override fun find(name: String): ScriptEntity? =
-        all().firstOrNull { it.name == name }?.let { ScriptEntityImpl(it) }
+        all().firstOrNull { it.name == name }?.let { ScriptEntityImpl(it, env) }
 
     override fun findAll(name: String): List<ScriptEntity> =
-        all().filter { it.name == name }.map { ScriptEntityImpl(it) }
+        all().filter { it.name == name }.map { ScriptEntityImpl(it, env) }
 }
 
 /** Per-runtime string-keyed event bus; handlers are tracked per owner so they can be dropped on destroy. */
@@ -250,6 +294,7 @@ class ScriptContextImpl(
     override val state: MutableMap<String, Any?>,
     override val reloadCount: Int,
     override val random: ScriptRandom,
+    override val saves: ScriptSaves = NoScriptSaves,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {
