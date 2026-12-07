@@ -140,6 +140,8 @@ class SkateStep {
         val steered = input.yaw - s.move.x * turnRate * dt
         val impulse = if (s.ollie) Vector3f(0f, s.air.ollieImpulse, 0f) else null
         val clip = s.animations[state.name]
+        val surface = s.responseSurface
+        val response = s.surfaceResponse
 
         // Fakie: the board rolls the way the rider's back faces.
         val travelOffset = if (s.fakie) PI.toFloat() else 0f
@@ -153,13 +155,19 @@ class SkateStep {
 
         return when (state) {
             SkateState.IDLE -> CharacterMotion(state.name, animation = clip, impulse = impulse)
-            SkateState.PUSH -> rolling(MotionMath.approach(speed, s.push.maxSpeed, s.push.acceleration * dt), steered)
-            SkateState.RIDE, SkateState.MANUAL -> {
-                // Stick back balances a nose manual instead of braking.
-                val noseManual = state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
-                val braking = !noseManual && s.move.y < -s.input.pushStickThreshold
-                val decel = if (braking) ride.brakeDecel else ride.rollingDrag
-                rolling(MotionMath.approach(speed, 0f, decel * dt), steered)
+            // GPL-49: the surface slows the wheels, and a slippery one lets the carve slide (travel lags the heading).
+            SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
+                val pushed = if (state == SkateState.PUSH && SkateSurfaceResponse.canPush(surface)) {
+                    MotionMath.approach(speed, s.push.maxSpeed, s.push.acceleration * dt)
+                } else {
+                    // Stick back balances a nose manual instead of braking.
+                    val noseManual = state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
+                    val braking = !noseManual && s.move.y < -s.input.pushStickThreshold
+                    val decel = if (braking) ride.brakeDecel else ride.rollingDrag
+                    MotionMath.approach(speed, 0f, decel * dt)
+                }
+                val travel = SkateSurfaceResponse.travelYaw(steered + travelOffset, input.velocityYaw, surface, response, dt)
+                rolling(SkateSurfaceResponse.roll(pushed, surface, response, dt), steered, travel)
             }
             // Along the rail the way the board came in: a boardslide sits across its travel.
             SkateState.GRIND -> rolling(speed, input.yaw, input.velocityYaw.takeIf { it.isFinite() } ?: (input.yaw + travelOffset))
@@ -208,18 +216,20 @@ class SkateStep {
             val landed = { c: SkateStateComponent -> c.grounded && timeInState >= c.air.minAirTime }
             // Backward (fakie) counts as straight; a board across a rail locks into a boardslide instead.
             transition(SkateState.AIR, SkateState.BAIL, 20) {
-                landed(it) && (it.fallSpeed >= it.air.bailImpactSpeed || it.trickUnfinished ||
+                landed(it) && (it.softenedImpact >= it.air.bailImpactSpeed || it.trickUnfinished ||
                     (it.straightErrorDeg > it.air.landingToleranceDeg && !(it.canLockGrind && it.acrossTravel)))
             }
             transition(SkateState.AIR, SkateState.RIDE, 10) { landed(it) && it.speed >= it.ride.idleSpeed }
             transition(SkateState.AIR, SkateState.IDLE, 5) { landed(it) }
 
             // Ground movement
-            transition(SkateState.IDLE, SkateState.PUSH) { it.pushHeld && it.speed < it.push.maxSpeed }
+            // A push needs a pushable surface (GPL-49): on deep snow or sand the skater rolls on what it has.
+            val pushing = { c: SkateStateComponent -> c.pushHeld && SkateSurfaceResponse.canPush(c.responseSurface) }
+            transition(SkateState.IDLE, SkateState.PUSH) { pushing(it) && it.speed < it.push.maxSpeed }
             transition(SkateState.IDLE, SkateState.RIDE) { it.speed >= it.ride.idleSpeed }
-            transition(SkateState.PUSH, SkateState.RIDE) { it.speed >= it.push.maxSpeed || (!it.pushHeld && it.speed >= it.ride.idleSpeed) }
-            transition(SkateState.PUSH, SkateState.IDLE) { !it.pushHeld && it.speed < it.ride.idleSpeed }
-            transition(SkateState.RIDE, SkateState.PUSH) { it.pushHeld && it.speed < it.push.maxSpeed }
+            transition(SkateState.PUSH, SkateState.RIDE) { it.speed >= it.push.maxSpeed || (!pushing(it) && it.speed >= it.ride.idleSpeed) }
+            transition(SkateState.PUSH, SkateState.IDLE) { !pushing(it) && it.speed < it.ride.idleSpeed }
+            transition(SkateState.RIDE, SkateState.PUSH) { pushing(it) && it.speed < it.push.maxSpeed }
             transition(SkateState.RIDE, SkateState.IDLE) { !it.pushHeld && it.speed < it.ride.idleSpeed }
 
             // Manual

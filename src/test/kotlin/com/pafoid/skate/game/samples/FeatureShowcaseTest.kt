@@ -211,6 +211,22 @@ class FeatureShowcaseTest {
     }
 
     @Test
+    fun `items area writes the project's hat item for the item inspector, keeping later edits`() {
+        val dir = kotlin.io.path.createTempDirectory("gpl36").toFile()
+        try {
+            FeatureShowcase.writeItems(dir)
+            val file = File(dir, FeatureShowcase.ITEMS_HAT_FILE)
+            val hat = com.pafoid.skate.engine.gameplay.items.ItemDatabase().load(file.path, file.readText())!!
+            assertEquals(com.pafoid.skate.game.items.SkateItems.HAT, hat.id, "it overrides the bundled hat the mannequin wears")
+            file.writeText(file.readText().replace("cosmetic", "edited"))
+            FeatureShowcase.writeItems(dir)
+            assertTrue("edited" in file.readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `physics area has a destructible crate for the inspector`() {
         val crate = scene.children.single { it.name == FeatureShowcase.DESTRUCTIBLE }
         val d = crate.getComponent<com.pafoid.skate.engine.ecs.components.DestructibleComponent>()!!
