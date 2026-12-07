@@ -10,3 +10,4 @@ updated: 2026-12-07
 ---
 - Do: (NEEDS from REN-37): a 4 km streamed island sample (flattened plateau, free-fly camera, streaming stats overlay from the `EngineStats.terrain*` counters), budget and hitch measurements; and the stateful props check (task 27).
 - Done when: *Big Island* streams within the budgets; destroyed or taken props stay that way across unload, save and load; tests.
+- REN-67 done: set EnvironmentComponent(streamingStatsOverlay = true) on the Big Island scene for the overlay.

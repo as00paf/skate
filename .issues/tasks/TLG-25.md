@@ -1,10 +1,10 @@
 id: TLG-25
 title: Showcase follow-ups left by TLG-23: pool audio check and clothing remap demo
-status: doing
+status: blocked
 priority: P2
 assignee: skate-tooling
-deps: AUD-15
-note: 
+deps: GPL-28
+note: item 1 done (dd55eb60d); clothing remap demo waits on GPL-28 (skinned equipment)
 created: 2026-11-28
 updated: 2026-12-07
 ---
