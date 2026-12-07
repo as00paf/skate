@@ -58,6 +58,7 @@ import com.pafoid.skate.engine.ui.UITextComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -181,7 +182,9 @@ class FeatureShowcaseTest {
         assertTrue(nested.none { o -> o.components.any { it is RigidBody3D || it is Animator } })
         val character = scene.children.single { it.name == "[Animation] Character" }
         assertTrue(character.getComponent<Animator>()!!.isPlaying)
-        assertNotNull(character.getComponent<SkeletonComponent>())
+        // GPL-37: generated as a path reference; the skeleton is built when the scene opens and loads the model.
+        assertEquals(EngineDefaults.Models.JAMES, character.getComponent<RenderComponent>()!!.model!!.path)
+        assertNull(character.getComponent<SkeletonComponent>())
     }
 
     @Test

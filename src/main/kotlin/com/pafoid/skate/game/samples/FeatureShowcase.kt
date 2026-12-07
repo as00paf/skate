@@ -606,8 +606,10 @@ object FeatureShowcase {
      *
      * @param prefabs spawns the prefab library pieces and the animated character; its `projectAssetsDir` is the
      *   project's `Assets` folder (with the trailing separator), where the showcase writes its scripts and material.
+     *   The showcase spawns path references only ([PrefabsGenerator.referencesOnly], GPL-37): it loads no asset, so it
+     *   can run on a worker; the scene loads its models, textures and clips when it opens.
      */
-    fun populate(target: Scene, prefabs: PrefabsGenerator): Scene = Builder(prefabs).populate(target)
+    fun populate(target: Scene, prefabs: PrefabsGenerator): Scene = Builder(prefabs.referencesOnly()).populate(target)
 
     private class Builder(private val prefabs: PrefabsGenerator) {
         private val assets get() = prefabs.projectAssetsDir
