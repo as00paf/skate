@@ -1,6 +1,6 @@
 id: GPL-54
 title: Parkour i7: stairs polish (ANI reviews)
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
