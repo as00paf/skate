@@ -57,6 +57,8 @@ class PropertiesWindow(
     /** Last drawn Add Component rows by component class, and the add button, for tests. */
     internal val lastAddMenu = LinkedHashMap<String, MenuRow>()
     internal var lastAddButton: FloatArray? = null
+    /** The Add Component menu's group items last drawn (EDT-109), by translated group name, for the UI test. */
+    internal val lastAddGroups = LinkedHashMap<String, MenuRow>()
 
     private fun itemRect() = floatArrayOf(ImGui.getItemRectMinX(), ImGui.getItemRectMinY(), ImGui.getItemRectMaxX(), ImGui.getItemRectMaxY())
 
@@ -246,17 +248,38 @@ class PropertiesWindow(
     private fun contextualMenu(go: GameObject) {
         if (ImGui.beginPopup("add_component_popup")) {
             lastAddMenu.clear()
-            // EDT-124: engine components and the game's registered ones, by translated name.
-            AddableComponents.menu(go, searchString.get(), stringManager::getString).forEach { (entry, name) ->
-                val clicked = ImGui.menuItem("$name##add_${entry.type.java.simpleName}")
-                Tooltips.always(entry.type.java.simpleName)
-                lastAddMenu[entry.type.java.simpleName] = MenuRow(name, itemRect())
-                if (clicked) {
-                    eventSystem.publish(AddComponent(go, entry.create))
-                    ImGui.closeCurrentPopup()
+            lastAddGroups.clear()
+            // EDT-124: engine components and the game's registered ones, by translated name. EDT-109: by group, one
+            // submenu each (the whole list is taller than the screen); a search shows every match under its group.
+            val filter = searchString.get()
+            val groups = AddableComponents.grouped(go, filter, stringManager::getString)
+            if (groups.isEmpty()) MImGui.textDisabled(stringManager.getString("lbl.properties.add_component.none"))
+            groups.forEach { (category, rows) ->
+                if (filter.isBlank()) {
+                    val open = ImGui.beginMenu("$category##add_group_${rows.first().first.category.id}")
+                    lastAddGroups[category] = MenuRow(category, itemRect())
+                    if (open) {
+                        addComponentRows(go, rows)
+                        ImGui.endMenu()
+                    }
+                } else {
+                    MImGui.labeledSeparator(category)
+                    addComponentRows(go, rows)
                 }
             }
             ImGui.endPopup()
+        }
+    }
+
+    private fun addComponentRows(go: GameObject, rows: List<Pair<AddableComponent, String>>) {
+        rows.forEach { (entry, name) ->
+            val clicked = ImGui.menuItem("$name##add_${entry.type.java.simpleName}")
+            Tooltips.always(entry.type.java.simpleName)
+            lastAddMenu[entry.type.java.simpleName] = MenuRow(name, itemRect())
+            if (clicked) {
+                eventSystem.publish(AddComponent(go, entry.create))
+                ImGui.closeCurrentPopup()
+            }
         }
     }
 
