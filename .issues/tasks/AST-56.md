@@ -1,6 +1,6 @@
 id: AST-56
 title: MaterialAsset.surface (optional, default concrete)
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 

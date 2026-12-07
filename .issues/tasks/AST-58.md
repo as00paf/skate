@@ -1,6 +1,6 @@
 id: AST-58
 title: Engine-wide shared Json in engine/assets/serialization
-status: doing
+status: done
 priority: P1
 assignee: skate-assets
 deps: 
