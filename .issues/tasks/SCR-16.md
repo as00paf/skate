@@ -1,6 +1,6 @@
 id: SCR-16
 title: ScriptRigidBody.teleport(position, rotation?)
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
