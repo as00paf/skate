@@ -1,6 +1,6 @@
 id: GPL-49
 title: Skater surface response: grip, rolling resistance, no-push surfaces, walking speed, soft landings, sink offset; step off on sand below walking speed (Q7)
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: REN-60, PHY-46
