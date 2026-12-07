@@ -1,6 +1,6 @@
 id: ECS-25
 title: Write saved scenes in the background
-status: doing
+status: done
 priority: P3
 assignee: skate-ecs
 deps: 
