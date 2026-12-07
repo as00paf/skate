@@ -1,6 +1,6 @@
 id: AST-33
 title: Keep mesh part and material names on import (GPL-24)
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: GPL-24

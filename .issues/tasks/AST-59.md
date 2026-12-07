@@ -1,8 +1,8 @@
 id: AST-59
 title: Add SurfaceSounds placeholders to EngineDefaults.Sounds.ALL
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-assets
 deps: AUD-19
 note: 
 created: 2026-12-06
