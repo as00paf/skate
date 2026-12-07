@@ -248,11 +248,26 @@ class TrailStore(
 
     /** Forgets every trail (the world changed: a reseed or recipe edit). */
     fun clear() {
-        tiles.clear(); order.clear(); cursor = 0
+        tiles.clear(); order.clear(); cursor = 0; cachedTile = null
         removedKeys.clear(); removedAt.clear()
         revision++
         resetRevision = revision
         capLogged = false
+    }
+
+    /**
+     * Replaces every trail with [restored] (a loaded save, [TrailStateService.restore]). Consumers such as the
+     * deformation field see a reset and refresh everything.
+     */
+    internal fun restore(restored: List<TrailTile>) {
+        clear()
+        for (t in restored) {
+            tiles.remove(t.key)?.let(order::remove)
+            tiles[t.key] = t
+            order += t
+            touch(t)
+        }
+        cachedTile = null
     }
 
     /**

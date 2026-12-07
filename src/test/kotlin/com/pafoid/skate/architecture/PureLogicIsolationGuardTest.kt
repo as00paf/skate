@@ -75,6 +75,7 @@ class PureLogicIsolationGuardTest {
             "engine/terrain/surface/SurfaceQueries.kt",
             // REN-61: trails are the CPU source of truth (saved, server-safe); the GPU field only caches them
             "engine/terrain/surface/TrailStore.kt",
+            "engine/terrain/surface/TrailStateService.kt",
         )
         val forbidden = listOf("import org.lwjgl.", "import com.pafoid.skate.editor.", "import imgui.")
         val violations = pureFiles.flatMap { f ->
