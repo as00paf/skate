@@ -598,6 +598,23 @@ class FeatureShowcaseSmokeTest {
         assertNotNull(obj(FeatureShowcase.IK_CURVE_TARGET).getComponent<IkTarget>())
     }
 
+    /** ANI-45: both root motion characters keep their settings through the saved scene (the walk itself: RootMotionRealAssetsTest). */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_RootMotionCharactersLoadTheirSettings() {
+        assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true), obj(FeatureShowcase.ROOT_MOTION_IN_PLACE).getComponent<Animator>()!!.rootMotion)
+        assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.ROOT_MOTION_APPLIED).getComponent<Animator>()!!.rootMotion)
+    }
+
+    /** ANI-47: the warp character applies root motion and its marker names the window (the bake itself: RootMotionRealAssetsTest). */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_WarpCharacterAndMarker() {
+        assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.WARP_CHARACTER).getComponent<Animator>()!!.rootMotion)
+        val marker = obj(FeatureShowcase.WARP_TARGET).getComponent<com.pafoid.skate.engine.ecs.components.WarpTarget>()!!
+        assertEquals(com.pafoid.skate.engine.ecs.components.WarpTarget(FeatureShowcase.WARP_WINDOW, FeatureShowcase.WARP_CHARACTER), marker)
+    }
+
     /** The LOD demo character keeps its short-range LOD settings through the saved scene. */
     @Test
     @Order(13)

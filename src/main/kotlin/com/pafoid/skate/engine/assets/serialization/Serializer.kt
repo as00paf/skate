@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.IkTarget
+import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
@@ -142,6 +143,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(MotionIntent::class)
             subclass(MountRiderComponent::class)
             subclass(IkTarget::class)
+            subclass(WarpTarget::class)
             subclass(SkeletonComponent::class)
             subclass(Animator::class)
             subclass(SpriteRenderer::class)

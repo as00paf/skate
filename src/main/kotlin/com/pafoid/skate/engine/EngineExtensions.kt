@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
+import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
@@ -95,6 +96,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.GROUND_STATE -> getComponent<GroundStateComponent>()
         ComponentType.IK_SETUP -> getComponent<IkSetup>()
         ComponentType.IK_TARGET -> getComponent<IkTarget>()
+        ComponentType.WARP_TARGET -> getComponent<WarpTarget>()
         ComponentType.INPUT_CONTEXT -> getComponent<InputContextComponent>()
         ComponentType.INPUT_STATE -> getComponent<InputStateComponent>()
         ComponentType.JOINT -> getComponent<JointComponent>()

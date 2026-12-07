@@ -2,6 +2,10 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.AnimationUpdateGate
 import com.pafoid.skate.engine.animation.AnimationVisibility
+import com.pafoid.skate.engine.animation.RootBone
+import com.pafoid.skate.engine.animation.RootDelta
+import com.pafoid.skate.engine.animation.RootMotion
+import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.ik.IkDebugDraw
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
@@ -14,6 +18,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.EngineStats
@@ -41,6 +46,10 @@ class AnimationSystem(
     private val tmpViewer = Vector3f()
     private val tmpScale = Vector3f()
     private val tmpWorldToModel = Matrix4f()
+    private val tmpRootDelta = RootDelta()
+    private val tmpWarpDelta = RootDelta()
+    private val warpTargets = query(WarpTarget::class)
+    private val tmpMove = Vector3f()
 
     override fun invalidateCache() {
         super.invalidateCache()
@@ -165,14 +174,26 @@ class AnimationSystem(
             return
         }
 
+        // Root motion (ANI-45): the root is pinned in place and its movement goes to the Animator for gameplay.
+        val root = if (animator.rootMotion.enabled) animator.rootBone(skeleton)?.takeIf { it.index in pose.localTransforms.indices } else null
+
         val machine = animator.stateMachine
         if (machine != null) {
+            machine.rootMotion = root?.let { it to animator.rootMotion }
             // Paused from the inspector while playing: the controller holds its pose.
-            if (editMode || !animator.controllerPaused) machine.update(dt)
+            val advancing = editMode || !animator.controllerPaused
+            if (advancing) machine.update(dt)
             if (!editMode) publishEvents(ago, machine)
             val result = masked(ago, machine.pose, dt)
             for (i in 0 until minOf(result.boneCount, pose.localTransforms.size)) {
                 result.toMatrix(i, pose.localTransforms[i])
+            }
+            if (root != null) {
+                RootMotion.pin(pose.localTransforms[root.index], root, animator.rootMotion)
+                if (advancing && !editMode) {
+                    animator.addRootMotion(warpedMachineMotion(ago, machine, root) ?: machine.rootDelta)
+                    applyRootMotion(ago)
+                }
             }
             applyIk(ago, sourceFresh = true)
             SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
@@ -186,6 +207,7 @@ class AnimationSystem(
             val animation = animator.currentAnimation
             if (animation != null) {
                 animator.currentTime += dt
+                var blendAlpha = 1f
 
                 if (animator.blendTime > 0f) {
                     // During blending: blend between previous and new animation
@@ -193,6 +215,7 @@ class AnimationSystem(
                     val alpha = 1f - (animator.blendTime / animator.blendDuration)
 
                     animator.previousAnimation?.let { prev ->
+                        blendAlpha = alpha.coerceIn(0f, 1f)
                         // Update previous animation time
                         animator.previousTime += dt
 
@@ -228,6 +251,15 @@ class AnimationSystem(
                         pose.localTransforms[bone.index].set(bone.localTransform)
                     }
                 }
+                if (root != null) {
+                    RootMotion.pin(pose.localTransforms[root.index], root, animator.rootMotion)
+                    if (!editMode) {
+                        useSceneWarpTargets(ago)
+                        val (position, yaw, scale) = objectPose(ago)
+                        animator.gatherClipRootMotion(root, dt, blendAlpha, position, yaw, scale)
+                        applyRootMotion(ago)
+                    }
+                }
                 sourceFresh = true
             }
         }
@@ -238,6 +270,65 @@ class AnimationSystem(
         SkeletonMath.computeGlobalTransforms(skeleton.rootBone, pose.localTransforms, pose.globalTransforms)
         SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
         ago.skeleton.markPaletteDirty()
+    }
+
+    /** The controller's leading state warped by the warp targets (ANI-47), or null when no warp acts this update. */
+    private fun warpedMachineMotion(ago: AnimatedGameObject, machine: AnimationStateMachine, root: RootBone): RootDelta? {
+        val span = machine.leadSpan ?: return null
+        val windows = span.motion.warpWindows
+        if (windows.isEmpty()) return null
+        useSceneWarpTargets(ago)
+        val animator = ago.animator
+        val duration = span.motion.duration(machine.parameters)
+        val (position, yaw, scale) = objectPose(ago)
+        return animator.warpedRootMotion(span.motion, windows, duration, span.loop, span.from * duration, span.to * duration,
+            { a, b, out -> span.motion.rootMotion(machine.parameters, a / duration, b / duration, span.loop, root, animator.rootMotion, out) },
+            position, yaw, scale, tmpWarpDelta)
+    }
+
+    /**
+     * Scene [WarpTarget]s (ANI-47): each one names a window, and optionally the character, whose root lands on it. Used
+     * once per window and character; gameplay's own `setWarpTarget` calls are not limited.
+     */
+    private fun useSceneWarpTargets(ago: AnimatedGameObject) {
+        val animator = ago.animator
+        val owner = ago.skeleton.gameObject ?: return
+        warpTargets.forEach { go ->
+            val target = go.getComponent<WarpTarget>() ?: return@forEach
+            if (target.window.isBlank() || target.window in animator.landedWarps || animator.warpTarget(target.window) != null) return@forEach
+            if (target.character.isNotBlank() && target.character != owner.name) return@forEach
+            val transform = go.getComponent<Transform>() ?: return@forEach
+            animator.setWarpTarget(target.window, worldPosition(transform), Math.toRadians(transform.rotation.y.toDouble()).toFloat())
+        }
+    }
+
+    /** World position, yaw (radians, `rotation.y`) and scale of the animated object. */
+    private fun objectPose(ago: AnimatedGameObject): Triple<Vector3f, Float, Vector3f> {
+        val transform = ago.skeleton.gameObject?.getComponent<Transform>() ?: return Triple(Vector3f(), 0f, Vector3f(1f))
+        return Triple(worldPosition(transform), Math.toRadians(transform.rotation.y.toDouble()).toFloat(), Vector3f(transform.scale))
+    }
+
+    /**
+     * Where [transform] is in the world. A top-level object's translation is read directly: the world matrix is only
+     * rebuilt late in the frame (TransformSystem), so it lags on the first frame and after root motion moved the object.
+     */
+    private fun worldPosition(transform: Transform): Vector3f =
+        if (transform.gameObject?.parent?.getComponent<Transform>() == null) Vector3f(transform.translation)
+        else transform.worldMatrix.getTranslation(Vector3f())
+
+    /**
+     * [RootMotionSettings.applyToObject]: moves the object's [Transform] by the gathered root movement, turned into the
+     * direction it faces (its yaw, `rotation.y`; the object is assumed upright) and scaled like it.
+     */
+    private fun applyRootMotion(ago: AnimatedGameObject) {
+        if (!ago.animator.rootMotion.applyToObject) return
+        val transform = ago.skeleton.gameObject?.getComponent<Transform>() ?: return
+        val delta = ago.animator.consumeRootMotion(tmpRootDelta)
+        if (delta.isZero) return
+        val move = tmpMove.set(delta.translation).mul(transform.scale)
+        move.rotateY(Math.toRadians(transform.rotation.y.toDouble()).toFloat())
+        transform.translation.add(move)
+        transform.rotation.y += Math.toDegrees(delta.yaw.toDouble()).toFloat()
     }
 
     /**
