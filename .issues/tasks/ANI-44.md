@@ -1,6 +1,6 @@
 id: ANI-44
 title: FootIkSystem deck lock reads the board's front foot / back foot sockets
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: 
