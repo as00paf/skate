@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -93,6 +94,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is IkSetup -> this.imgui(engine)
         is CameraFocusComponent -> this.imgui(engine)
         is CameraCycleComponent -> this.imgui(engine)
+        is FollowCameraComponent -> this.imgui(engine)
         is MeshCollider3D -> this.imgui(engine)
         is CustomCollider3D -> this.imgui(engine)
         is CompoundHullCollider3D -> this.imgui(engine)
@@ -111,7 +113,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     EnvironmentComponent::class.java, PostProcessComponent::class.java,
     PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java, FootIkComponent::class.java,
     MountRiderComponent::class.java, SkateStateComponent::class.java, PrefabInstance::class.java,
-    InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
+    InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, FollowCameraComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
     RagdollComponent::class.java,
 )
 
