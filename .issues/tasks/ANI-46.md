@@ -1,6 +1,6 @@
 id: ANI-46
 title: Parkour i3: HIPS and CHAIN IK kinds in IkSetup
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: 
