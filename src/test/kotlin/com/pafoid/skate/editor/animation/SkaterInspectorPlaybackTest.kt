@@ -40,7 +40,7 @@ class SkaterInspectorPlaybackTest {
     private val clips: List<Animation> = Skater.DEFAULT_ANIMATIONS.map { AnimationLoader().loadAnimations(it.replace("engine:", "assets/")).first() }
     private val skater: Skater = Skater("Skater", `3dModel`(skeleton = rig()), animations = clips)
     private val animator: Animator = skater.animator
-    private val skeleton: SkeletonComponent = skater.skeletonComponent
+    private val skeleton: SkeletonComponent = skater.skeletonComponent!!
     private val scene = Scene("S").apply { addChild(skater) }
     private val systems = SystemManager().apply { addSystem(AnimationSystem()); loadScene(scene) }
     private val behavior = SkateCharacter.standalone(SkateControllerConfig())
