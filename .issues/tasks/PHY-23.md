@@ -12,3 +12,4 @@ updated: 2026-12-07
 - Done when: Each slice's tests pass; cross-backend vehicle tests within the note's tolerances.
 - 19a done 2026-12-07 (joint motors on Bullet and Jolt; Simple reports unsupported).
 - 19b done 2026-12-07 (POWERED ragdoll on Bullet and Jolt; Simple stays limp).
+- Ragdoll frames slice done 2026-12-07 (capsule sizes from bone lengths; frames/pivots were already done by PHY-43). Next: 19c vehicle drivetrain.

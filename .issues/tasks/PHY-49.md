@@ -1,8 +1,8 @@
 id: PHY-49
 title: PhysicsSystem builds bodies for child objects, not only top-level ones
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-07
