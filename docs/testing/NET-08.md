@@ -1,4 +1,4 @@
-# NET-08: Manual test steps (network settings and components in the editor)
+# NET-08 / NET-10: Manual test steps (network settings and components in the editor)
 
 Networking setup is now editable in the editor. **Project Settings › Network** edits the project's `NetConfig`, which is saved in the `.skateproject` file. Network Identity, Network State and Netcode Test Bench now appear in **Add Component**. Real multiplayer (UDP or Steam players) is not wired into the game yet, so these steps use the Feature Showcase **Netcode** demo. That demo runs a server and two clients in-process with the project's network settings.
 
@@ -15,6 +15,10 @@ Start the editor the way you usually do (IntelliJ `PAFSK8`, or `.\gradlew.bat ru
 4. Press **Ctrl+Z**. Tick rate goes back to 60 and Snapshot rate to 20. The **Command History** window (a Debug window, docked at the bottom by default) lists "Set Network Settings".
 5. Set **Max players** to 4, then click the **↺** button on that row. It returns to 16. Change two or three values, then click **Reset to defaults**: every row returns to the values in step 1, as one undoable change.
 6. Set **Interpolation delay** to 400 and **Max players** to 8, then click **OK** (it saves the project). Close the project and reopen it from the start screen. Open Project Settings › Network again: the values are still 400 and 8.
+7. (NET-10) Below them, the **Connection** group has **Transport** (Automatic (Steam, else UDP)), **Port** (27015) and **Lobby visibility** (Friends only). Hover each Transport choice for its tooltip.
+   - Type `80` in **Port** and press Enter: it becomes **1024** (unprivileged ports only). Type `40000`: it stays. Ctrl+Z restores 1024, then 27015.
+   - Set **Transport** to **Direct UDP**: **Lobby visibility** greys out and its help says lobbies are off. Set it back to Automatic: the list is enabled again.
+   - Set **Lobby visibility** to **Public**, Transport to Direct UDP and Port to 40000, click **OK**, close and reopen the project: the three values are kept.
 
 ## 2. The Netcode demo uses the settings
 
@@ -50,6 +54,11 @@ tools/herdr/build.sh test --tests "com.pafoid.skate.engine.net.*" --tests "com.p
   - The command applies to the project and `NetSettings`, and undo restores both.
   - The project file keeps the settings.
   - Every panel row gives a valid config, and ↺ restores the default.
+- `LobbySessionTest` (NET-10):
+  - `host()` uses the project's max players, lobby visibility and port; `joinDirect` uses its port.
+  - Direct UDP ignores Steam: no lobby is created and `join` fails with "lobbies off".
+  - New sessions default to `NetSettings`.
+- `NetConfigEditsTest` (NET-10): the port is clamped to 1024..65535; transport, port and visibility round-trip, and older project files get the defaults.
 - `ProjectManagerCreateTest.ProjectManager_SaveOpenAndClose_KeepAndApplyTheNetworkSettings`: open applies the project's settings, and close resets them.
 - `LoopbackPredictionSystemTest`:
   - A settings change restarts the demo session with the new values.
