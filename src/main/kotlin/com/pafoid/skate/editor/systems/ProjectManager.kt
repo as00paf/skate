@@ -5,6 +5,8 @@ import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
+import com.pafoid.skate.engine.platform.PlatformSettings
+import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
@@ -142,6 +144,7 @@ class ProjectManager(
             Physics3DFactory.solverIterations = project.physicsSolverIterations
             Physics3DFactory.collisionLayers = project.collisionLayers
             NetSettings.config = project.network
+            PlatformSettings.steam = project.steam
             engine.random.reseed(resolveSeed(project.randomSeed))
             applyInputMappings(project)
 
@@ -246,6 +249,7 @@ class ProjectManager(
         Physics3DFactory.solverIterations = project.physicsSolverIterations
         Physics3DFactory.collisionLayers = project.collisionLayers
         NetSettings.config = project.network
+        PlatformSettings.steam = project.steam
         // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
         engine.random.reseed(resolveSeed(project.randomSeed))
         // Editor: references resolve in the project folder. Exported game: they stay relative and come from the pack.
@@ -329,6 +333,7 @@ class ProjectManager(
         Physics3DFactory.solverIterations = SolverIterations.DEFAULT
         Physics3DFactory.collisionLayers = CollisionLayerTable()
         NetSettings.config = NetConfig()
+        PlatformSettings.steam = SteamSettings()
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE
         TerrainAssets.source = TerrainAssetSource.NONE

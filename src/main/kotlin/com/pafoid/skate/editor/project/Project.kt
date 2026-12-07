@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.steampipe.SteamPublishTarget
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import kotlinx.serialization.Contextual
@@ -72,6 +73,8 @@ data class Project(
     var steamPublish: SteamPublishTarget? = null,
     /** Networking tunables (NET-08), applied to `NetSettings` in the editor and the exported game. */
     var network: NetConfig = NetConfig(),
+    /** Steam app ID, on/off and achievement IDs (NET-11), applied to `PlatformSettings`. */
+    var steam: SteamSettings = SteamSettings(),
     /**
      * Post-processing defaults of every scene (REN-45 §3.3, EDT-120); a scene overrides single fields with its
      * `PostProcessComponent`. Loaded into `PostProcessConfig.shared` when the project opens, in the editor and in the
