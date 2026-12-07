@@ -17,6 +17,10 @@ import com.pafoid.skate.engine.audio.StreamingPlayer
 import com.pafoid.skate.engine.audio.VoiceManager
 import com.pafoid.skate.engine.audio.SpatialAudio
 import com.pafoid.skate.engine.audio.SplashCooldown
+import com.pafoid.skate.engine.audio.SurfaceAudioConfig
+import com.pafoid.skate.engine.audio.SurfaceLoopMix
+import com.pafoid.skate.engine.audio.SurfaceSoundKind
+import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.core.EventSystem
@@ -28,11 +32,18 @@ import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.events.SurfaceContact
+import com.pafoid.skate.engine.events.SurfaceLanded
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.terrain.surface.SurfaceBlend
+import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
+import com.pafoid.skate.engine.terrain.surface.SurfaceType
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -46,7 +57,10 @@ import kotlin.math.atan2
  * (the inspector previews sounds while editing). All OpenAL access goes through [audioEngine]'s backend.
  *
  * In Play it also plays the water sounds ([waterAudio]): a splash on every [WaterEntered] from [eventSystem]
- * and a looping ambience from the nearest edge of each `WaterComponent` within reach of the listener.
+ * and a looping ambience from the nearest edge of each `WaterComponent` within reach of the listener; and the surface
+ * sounds ([surfaceAudio], AUD-19): footsteps on [AnimationEvent] `footstep` markers, landings on [SurfaceLanded], and a
+ * roll and a slide loop per body from [SurfaceContact], each from the sound set of the surface under it
+ * ([surfaceQueries]).
  */
 class AudioSystem(
     val audioEngine: AudioEngine,
@@ -59,6 +73,8 @@ class AudioSystem(
     eventSystem: EventSystem? = null,
     /** A sound's import settings by local file path: stream mode and loop points. */
     private val soundSettings: (String) -> SoundImportSettings = SoundImportSettingsCache()::get,
+    /** Which surface is where (PhysicsSystem's, refreshed every fixed step); null hears every surface as concrete. */
+    var surfaceQueries: SurfaceQueries? = null,
 ) : System(priority = ExecutionPriority.LATE) {
     override val runsAfter = listOf(CameraManager::class)
 
@@ -98,17 +114,51 @@ class AudioSystem(
     var waterAudio = WaterAudioConfig()
 
     /** Engine-owned water voices by voice key (never an entity id: see [ambienceKey], [nextSplashKey]). */
-    private val waterSounds = mutableMapOf<Int, WaterSound>()
+    private val engineSounds = mutableMapOf<Int, EngineSound>()
     private val pendingSplashes = ConcurrentLinkedQueue<WaterEntered>()
     private val splashCooldown = SplashCooldown()
     private val splashPicker = ClipPicker()
     private var nextSplashKey = -1
     private var clock = 0f
-    private val heldWater = mutableSetOf<Int>()
+    private val heldEngine = mutableSetOf<Int>()
+
+    /** Footstep, landing and wheel sounds by surface; applied from the next frame. */
+    var surfaceAudio = SurfaceAudioConfig()
+
+    /** A footstep or landing waiting for the next frame: where, which surface (null: look it up), how loud. */
+    private class SurfaceHit(val position: Vector3f, val surface: String?, val kind: SurfaceSoundKind, val volume: Float)
+
+    /** One body's roll and slide loops, from its latest [SurfaceContact]. */
+    private class SurfaceBody {
+        val roll = SurfaceLoopMix()
+        val slide = SurfaceLoopMix()
+        val position = Vector3f()
+        var rollSpeed = 0f
+        var slideSpeed = 0f
+        var grounded = false
+        var surface: String? = null
+        var lastSeen = 0f
+    }
+
+    private val pendingSurfaceHits = ConcurrentLinkedQueue<SurfaceHit>()
+    private val pendingContacts = ConcurrentLinkedQueue<SurfaceContact>()
+    private val surfaceBodies = mutableMapOf<Int, SurfaceBody>()
+    private val surfacePicker = ClipPicker()
+    private val surfaceBlend = SurfaceBlend()
+    private var nextSurfaceKey = -2
 
     init {
         // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type, gameplay's included.
         eventSystem?.subscribe<WaterEntered> { pendingSplashes.add(it) }
+        eventSystem?.subscribe<AnimationEvent> { e ->
+            if (!SurfaceSounds.isFootstep(e.name)) return@subscribe
+            val m = e.gameObject.getComponent<Transform>()?.worldMatrix ?: return@subscribe
+            pendingSurfaceHits.add(SurfaceHit(Vector3f(m.m30(), m.m31(), m.m32()), null, SurfaceSoundKind.FOOTSTEP, 1f))
+        }
+        eventSystem?.subscribe<SurfaceLanded> { e ->
+            pendingSurfaceHits.add(SurfaceHit(Vector3f(e.point), e.surface, SurfaceSoundKind.LAND, e.speed))
+        }
+        eventSystem?.subscribe<SurfaceContact> { pendingContacts.add(it) }
     }
 
     /** Runs while paused to hold and later continue the playing voices. */
@@ -124,7 +174,7 @@ class AudioSystem(
             wasPaused = false
             wasRunning = false
             playbacks.keys.toList().forEach { releasePlayback(it) }
-            releaseWater()
+            releaseEngineSounds()
         }
         super.init(scene)
     }
@@ -158,7 +208,7 @@ class AudioSystem(
         updateReverbZone()
         updateAudioSources(running)
         clock += dt
-        updateWater(running)
+        updateEngineSounds(running)
     }
 
     /** Pause menu opened: holds every playing voice where it is (not released, so Resume continues it). */
@@ -172,11 +222,11 @@ class AudioSystem(
             pb.stream?.paused = true
             heldByPause.add(go.uId)
         }
-        heldWater.clear()
-        waterSounds.forEach { (key, ws) ->
+        heldEngine.clear()
+        engineSounds.forEach { (key, ws) ->
             if (!ws.playback.source.isPlaying()) return@forEach
             ws.playback.source.pause()
-            heldWater.add(key)
+            heldEngine.add(key)
         }
     }
 
@@ -189,8 +239,8 @@ class AudioSystem(
             }
         }
         heldByPause.clear()
-        heldWater.forEach { waterSounds[it]?.playback?.source?.play() }
-        heldWater.clear()
+        heldEngine.forEach { engineSounds[it]?.playback?.source?.play() }
+        heldEngine.clear()
     }
 
     /** End of Play: silence every source and re-arm playOnAwake. */
@@ -198,7 +248,7 @@ class AudioSystem(
         heldByPause.clear()
         wasPaused = false
         playbacks.keys.toList().forEach { releasePlayback(it) }
-        releaseWater()
+        releaseEngineSounds()
         scene.children.forEach { go ->
             go.getComponent<AudioComponent>()?.apply {
                 awoken = false
@@ -466,18 +516,23 @@ class AudioSystem(
         if (wanted == null) bufferLoops.remove(bufferId) else bufferLoops[bufferId] = wanted
     }
 
-    /** A stolen voice: an entity's ([AudioComponent]) or an engine water sound's (negative key). */
-    private fun releaseVoice(key: Int) = if (key >= 0) releasePlayback(key) else releaseWaterSound(key)
+    /** A stolen voice: an entity's ([AudioComponent]) or an engine water or surface sound's (negative key). */
+    private fun releaseVoice(key: Int) = if (key >= 0) releasePlayback(key) else releaseEngineSound(key)
+
+    private enum class EngineSoundKind(val oneShot: Boolean, val water: Boolean) {
+        SPLASH(true, true), AMBIENCE(false, true), SURFACE_ONE_SHOT(true, false), SURFACE_LOOP(false, false),
+    }
 
     /**
-     * An engine-owned water voice: a splash at a fixed point, or an ambience that follows the nearest edge. [clip] is
-     * the reference it was started with, so an ambience restarts when its water's clip is edited.
+     * An engine-owned voice: a splash, footstep or landing at a fixed point, a water ambience that follows the nearest
+     * edge, or a surface loop that follows its body. [clip] is the reference it was started with, so an ambience
+     * restarts when its water's clip is edited.
      */
-    private class WaterSound(
+    private class EngineSound(
         val playback: Playback,
         val position: Vector3f,
         val volume: Float,
-        val ambience: Boolean,
+        val kind: EngineSoundKind,
         val clip: String,
         val minDistance: Float,
         val maxDistance: Float,
@@ -485,23 +540,28 @@ class AudioSystem(
 
     private val waterCenter = Vector3f()
 
+    private fun updateEngineSounds(running: Boolean) {
+        updateWater(running)
+        updateSurfaces(running)
+        // One-shots stay where they started; the listener moves, so their gain is refreshed every frame.
+        engineSounds.entries.filter { it.value.kind.oneShot }.forEach { (key, ws) ->
+            if (!ws.playback.source.isPlaying()) {
+                releaseEngineSound(key)
+                return@forEach
+            }
+            applyEngineSound(key, ws, splashGain(ws.position, ws.volume, ws.minDistance, ws.maxDistance))
+        }
+    }
+
     private fun updateWater(running: Boolean) {
         val config = waterAudio
         if (!running || !config.enabled) {
             pendingSplashes.clear()
-            if (waterSounds.isNotEmpty()) releaseWater()
+            if (engineSounds.values.any { it.kind.water }) releaseWater()
             return
         }
         startSplashes(config)
         updateAmbience(config)
-        // Splashes stay where they started; the listener moves, so their gain is refreshed every frame.
-        waterSounds.entries.filter { !it.value.ambience }.forEach { (key, ws) ->
-            if (!ws.playback.source.isPlaying()) {
-                releaseWaterSound(key)
-                return@forEach
-            }
-            applyWater(key, ws, splashGain(ws.position, ws.volume, ws.minDistance, ws.maxDistance))
-        }
     }
 
     private fun splashGain(position: Vector3f, volume: Float, minDistance: Float, maxDistance: Float): Float =
@@ -524,12 +584,12 @@ class AudioSystem(
             val key = nextSplashKey
             nextSplashKey = if (nextSplashKey <= Int.MIN_VALUE + 2) -1 else nextSplashKey - 2
             val gain = splashGain(position, volume, config.splashMinDistance, config.splashMaxDistance)
-            val sound = startWaterSound(key, clip, looping = false, config.splashPriority, gain) ?: continue
-            WaterSound(
-                sound, position, volume, ambience = false, clip, config.splashMinDistance, config.splashMaxDistance,
+            val sound = startEngineSound(key, clip, looping = false, config.splashPriority, gain) ?: continue
+            EngineSound(
+                sound, position, volume, EngineSoundKind.SPLASH, clip, config.splashMinDistance, config.splashMaxDistance,
             ).also {
-                waterSounds[key] = it
-                applyWater(key, it, gain)
+                engineSounds[key] = it
+                applyEngineSound(key, it, gain)
             }
             sound.source.play()
             started++
@@ -549,9 +609,9 @@ class AudioSystem(
             val m = go.getComponent<Transform>()?.takeIf { it.enabled }?.worldMatrix ?: return@forEach
             waterCenter.set(m.m30(), m.m31(), m.m32())
             val key = ambienceKey(go.uId)
-            var existing = waterSounds[key]
+            var existing = engineSounds[key]
             if (existing != null && existing.clip != config.ambienceClip) {
-                releaseWaterSound(key)
+                releaseEngineSound(key)
                 existing = null
             }
             val point = WaterAudio.nearestSurfacePoint(
@@ -565,21 +625,21 @@ class AudioSystem(
                 AttenuationModel.LINEAR_CLAMPED, distance, config.ambienceMinDistance, config.ambienceMaxDistance, 1f,
             )
             val ws = existing ?: run {
-                val sound = startWaterSound(key, config.ambienceClip, looping = true, config.ambiencePriority, gain)
+                val sound = startEngineSound(key, config.ambienceClip, looping = true, config.ambiencePriority, gain)
                     ?: return@forEach
-                WaterSound(
-                    sound, point, config.ambienceVolume, ambience = true, config.ambienceClip,
+                EngineSound(
+                    sound, point, config.ambienceVolume, EngineSoundKind.AMBIENCE, config.ambienceClip,
                     config.ambienceMinDistance, config.ambienceMaxDistance,
                 ).also {
-                    waterSounds[key] = it
-                    applyWater(key, it, gain)
+                    engineSounds[key] = it
+                    applyEngineSound(key, it, gain)
                     sound.source.play()
                 }
             }
             seen += key
-            applyWater(key, ws, gain)
+            applyEngineSound(key, ws, gain)
         }
-        waterSounds.filter { it.value.ambience && it.key !in seen }.keys.forEach { releaseWaterSound(it) }
+        engineSounds.filter { it.value.kind == EngineSoundKind.AMBIENCE && it.key !in seen }.keys.forEach { releaseEngineSound(it) }
     }
 
     /** The defaults with [water]'s own audio fields over them; the defaults alone without a water. */
@@ -594,7 +654,7 @@ class AudioSystem(
         splashMaxDistance = water.splashMaxDistance,
     )
 
-    private fun applyWater(key: Int, ws: WaterSound, gain: Float) {
+    private fun applyEngineSound(key: Int, ws: EngineSound, gain: Float) {
         val source = ws.playback.source
         source.setPosition(ws.position.x, ws.position.y, ws.position.z)
         source.setVolume(gain)
@@ -604,7 +664,7 @@ class AudioSystem(
     }
 
     /** A loaded, positioned (not yet playing) source for an engine water clip, or null (missing, failed, no voice). */
-    private fun startWaterSound(key: Int, reference: String, looping: Boolean, priority: Int, gain: Float): Playback? {
+    private fun startEngineSound(key: Int, reference: String, looping: Boolean, priority: Int, gain: Float): Playback? {
         val clip = localPath(reference)
         if (clip.isBlank() || clip in failedClips) return null
         if (!File(clip).isFile) {
@@ -632,25 +692,167 @@ class AudioSystem(
         }
     }
 
-    private fun releaseWaterSound(key: Int) {
-        waterSounds.remove(key)?.let {
+    /** The surface [id] names, else the one at world ([x], [z]). */
+    private fun surfaceFor(id: String?, x: Float, z: Float): SurfaceType =
+        id?.let { SurfaceTypes[it] } ?: surfaceQueries?.surfaceAt(x, z) ?: SurfaceTypes.DEFAULT
+
+    private fun takeSurfaceKey(): Int = nextSurfaceKey.also {
+        nextSurfaceKey = if (nextSurfaceKey <= Int.MIN_VALUE + 4) -2 else nextSurfaceKey - 4
+    }
+
+    private fun updateSurfaces(running: Boolean) {
+        val config = surfaceAudio
+        if (!running || !config.enabled) {
+            if (surfaceBodies.isNotEmpty() || engineSounds.values.any { !it.kind.water }) releaseSurfaces()
+            pendingSurfaceHits.clear()
+            pendingContacts.clear()
+            return
+        }
+        startSurfaceHits(config)
+        while (true) {
+            val c = pendingContacts.poll() ?: break
+            val body = surfaceBodies.getOrPut(c.body.uId) { SurfaceBody() }
+            body.position.set(c.point)
+            body.rollSpeed = c.rollSpeed
+            body.slideSpeed = c.slideSpeed
+            body.grounded = c.grounded
+            body.surface = c.surface
+            body.lastSeen = clock
+        }
+        val it = surfaceBodies.entries.iterator()
+        while (it.hasNext()) {
+            val body = it.next().value
+            updateSurfaceBody(body, config)
+            if (clock - body.lastSeen > config.contactTimeout && body.roll.isSilent && body.slide.isSilent) it.remove()
+        }
+    }
+
+    /** Footsteps and landings queued since the last frame, from the set of the surface under each. */
+    private fun startSurfaceHits(config: SurfaceAudioConfig) {
+        var started = 0
+        while (true) {
+            val hit = pendingSurfaceHits.poll() ?: break
+            if (started >= config.maxOneShotsPerFrame) continue
+            val surface = surfaceFor(hit.surface, hit.position.x, hit.position.z)
+            val volume = if (hit.kind == SurfaceSoundKind.LAND) {
+                config.landVolume * SurfaceSounds.landGain(hit.volume, config.fullLandSpeed)
+            } else {
+                config.footstepVolume * hit.volume
+            }
+            val clips = config.clips(surface, hit.kind)
+            if (clips.isEmpty()) continue
+            val clip = surfacePicker.pick(SurfaceSounds.setName(surface, hit.kind).hashCode(), "", clips)
+            val key = takeSurfaceKey()
+            val gain = splashGain(hit.position, volume, config.minDistance, config.maxDistance)
+            val sound = startEngineSound(key, clip, looping = false, config.oneShotPriority, gain) ?: continue
+            EngineSound(
+                sound, hit.position, volume, EngineSoundKind.SURFACE_ONE_SHOT, clip, config.minDistance, config.maxDistance,
+            ).also {
+                engineSounds[key] = it
+                applyEngineSound(key, it, gain)
+            }
+            sound.source.play()
+            started++
+        }
+    }
+
+    /** Sets the targets of [body]'s roll and slide mixes, fades them, and starts, moves or releases their voices. */
+    private fun updateSurfaceBody(body: SurfaceBody, config: SurfaceAudioConfig) {
+        val p = body.position
+        val heard = body.grounded && clock - body.lastSeen <= config.contactTimeout
+        if (!heard) {
+            body.roll.silence()
+            body.slide.silence()
+        } else {
+            val fixed = body.surface?.let { SurfaceTypes[it] }
+            val blend = surfaceBlend
+            if (fixed != null) {
+                blend.first = fixed; blend.firstWeight = 1f; blend.second = fixed; blend.secondWeight = 0f
+            } else {
+                val queries = surfaceQueries
+                if (queries != null) queries.blendAt(p.x, p.z, blend) else {
+                    blend.first = SurfaceTypes.DEFAULT; blend.firstWeight = 1f
+                    blend.second = SurfaceTypes.DEFAULT; blend.secondWeight = 0f
+                }
+            }
+            val rollLevel = config.rollVolume * SurfaceSounds.speedLevel(body.rollSpeed, config.fullRollSpeed)
+            body.roll.setTargets(blend.first, blend.firstWeight, blend.second, blend.secondWeight, rollLevel)
+            // A slide grinds on the surface under it: the strongest one, no cross-fade.
+            val slideLevel = config.slideVolume * SurfaceSounds.speedLevel(body.slideSpeed, config.fullSlideSpeed)
+            body.slide.setTargets(blend.first, 1f, blend.first, 0f, slideLevel)
+        }
+        val dt = frameDt
+        body.roll.step(dt, config.fadePerSecond)
+        body.slide.step(dt, config.fadePerSecond)
+        val pitch = SurfaceSounds.rollPitch(body.rollSpeed, config)
+        playLoopLayers(body.roll, SurfaceSoundKind.ROLL, p, pitch, config)
+        playLoopLayers(body.slide, SurfaceSoundKind.SLIDE, p, 1f, config)
+    }
+
+    private fun playLoopLayers(mix: SurfaceLoopMix, kind: SurfaceSoundKind, position: Vector3f, pitch: Float, config: SurfaceAudioConfig) {
+        mix.removeSilent { layer -> if (layer.voiceKey != 0) releaseEngineSound(layer.voiceKey) }
+        for (layer in mix.layers) {
+            // A stolen voice is gone from the map: start again when a voice frees up.
+            if (layer.voiceKey != 0 && layer.voiceKey !in engineSounds) layer.voiceKey = 0
+            if (layer.gain <= 0f) continue
+            val gain = splashGain(position, layer.gain, config.minDistance, config.maxDistance)
+            var ws = engineSounds[layer.voiceKey]
+            if (ws == null) {
+                val clip = config.clips(layer.surface, kind).firstOrNull { it.isNotBlank() } ?: continue
+                val key = takeSurfaceKey()
+                val sound = startEngineSound(key, clip, looping = true, config.loopPriority, gain) ?: continue
+                ws = EngineSound(
+                    sound, Vector3f(position), layer.gain, EngineSoundKind.SURFACE_LOOP, clip, config.minDistance, config.maxDistance,
+                )
+                engineSounds[key] = ws
+                layer.voiceKey = key
+                applyEngineSound(key, ws, gain)
+                sound.source.setPitch(pitch)
+                sound.source.play()
+                continue
+            }
+            ws.position.set(position)
+            applyEngineSound(layer.voiceKey, ws, gain)
+            ws.playback.source.setPitch(pitch)
+        }
+    }
+
+    /** Every surface voice and body; queued footsteps and contacts too. */
+    private fun releaseSurfaces() {
+        engineSounds.filterValues { !it.kind.water }.keys.forEach { releaseEngineSound(it) }
+        surfaceBodies.clear()
+        pendingSurfaceHits.clear()
+        pendingContacts.clear()
+    }
+
+    private fun releaseEngineSound(key: Int) {
+        engineSounds.remove(key)?.let {
             audioEngine.effects.release(it.playback.source.sourceId)
             it.playback.close()
         }
-        heldWater.remove(key)
+        heldEngine.remove(key)
         audioEngine.voices.release(key)
     }
 
+    /** Water's own voices and queued splashes; surface sounds keep playing. */
     private fun releaseWater() {
-        waterSounds.keys.toList().forEach { releaseWaterSound(it) }
-        heldWater.clear()
+        engineSounds.filterValues { it.kind.water }.keys.forEach { releaseEngineSound(it) }
         pendingSplashes.clear()
         splashCooldown.clear()
     }
 
+    /** Every engine-owned voice (water and surfaces) and their queued events. */
+    private fun releaseEngineSounds() {
+        engineSounds.keys.toList().forEach { releaseEngineSound(it) }
+        heldEngine.clear()
+        pendingSplashes.clear()
+        splashCooldown.clear()
+        releaseSurfaces()
+    }
+
     override fun destroy() {
         isInitialized = false
-        releaseWater()
+        releaseEngineSounds()
         playbacks.values.forEach { it.close() }
         playbacks.clear()
         audioEngine.voices.clear()
@@ -659,5 +861,8 @@ class AudioSystem(
 
 private const val SPLASH_PICKER_OWNER = -1
 
-/** Even negative voice keys for ambiences; splashes use odd negative ones, entities their (positive) ids. */
-private fun ambienceKey(waterId: Int) = -2 * (waterId + 1)
+/**
+ * Negative voice keys of engine sounds, never colliding: ambiences are multiples of -4, splashes odd, surface sounds
+ * -2 modulo 4 ([nextSurfaceKey]); entities use their (positive) ids.
+ */
+private fun ambienceKey(waterId: Int) = -4 * (waterId + 1)
