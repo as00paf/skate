@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.terrain.TerrainWeights
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.engine.render.terrain.deform.TrailFieldTexture
 import org.joml.Vector4f
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.FrustumIntersection
@@ -77,6 +78,9 @@ class TerrainRenderer(
     private val viewProjection = Matrix4f()
     private val corner = Vector3f()
     private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
+
+    /** Trail depth around the camera (REN-44 §4.1), shared by every terrain. */
+    private val trails = TrailFieldTexture(device)
 
     /** Chunks drawn and culled by the last [drawChunks] calls since [resetCounters]. */
     var chunksDrawn = 0
@@ -263,6 +267,10 @@ class TerrainRenderer(
             val c = draw.terrain.biomes.getOrNull(b)?.debugColor
             shader.uploadVec3f(Uniforms.TERRAIN_BIOME_COLORS[b], if (c != null && c.size >= 3) vec3.set(c[0], c[1], c[2]) else vec3.set(1f, 0f, 1f))
         }
+        // Trails (REN-61): the depth field, or a zero texture with an empty window
+        cmd.setTexture(UNIT_TRAIL, trails.texture)
+        shader.uploadInt(Uniforms.TERRAIN_TRAIL_FIELD, UNIT_TRAIL)
+        shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_WINDOW, vec4.set(trails.minX, trails.minZ, trails.sideMetres, TrailFieldTexture.MAX_DEPTH))
         // Surface debug view (REN-60): each layer's surface colour; the shader tints by the dominant layer
         val surfaces = SurfaceDebugView.enabled
         shader.uploadInt(Uniforms.TERRAIN_SURFACE_DEBUG, if (surfaces) 1 else 0)
@@ -270,6 +278,21 @@ class TerrainRenderer(
             val s = l.getOrNull(i)?.surfaceType(i) ?: SurfaceTypes.forLayerRole(i)
             shader.uploadVec3f(Uniforms.TERRAIN_SURFACE_COLORS[i], vec3.set(s.debugRed, s.debugGreen, s.debugBlue))
         }
+    }
+
+    /**
+     * Brings the trail field in step with [draws]' trail stores around the camera at [camera] (REN-44 §4.1): uploads
+     * newly exposed strips and changed tiles only. Call once per frame before [bindMaterials].
+     */
+    fun updateTrails(draws: List<Draw>, camera: Vector3f) {
+        trails.begin()
+        var tiles = 0
+        for (d in draws) {
+            trails.add(d.terrain.runtime.trails, d.position.x, d.position.z)
+            tiles += d.terrain.runtime.trails.tileCount
+        }
+        EngineStats.trailTiles.set(tiles)
+        trails.update(camera.x, camera.z)
     }
 
     /** Drops GPU data of terrains not passed to [retain] (removed or disabled terrains). */
@@ -340,6 +363,7 @@ class TerrainRenderer(
         terrains.clear()
         layout?.close(); layout = null
         colourPipelines.close(); shadowPipelines.close()
+        trails.close()
     }
 
     companion object {
@@ -356,6 +380,9 @@ class TerrainRenderer(
          * sampler-free shadow variant still draws (REN-55). Clear of shadows (5, 6) and IBL (7–9).
          */
         const val UNIT_MACRO = 10
+
+        /** The trail depth field (sampler2D, REN-61), on its own unit after the macro map. */
+        const val UNIT_TRAIL = 11
 
         /** Skirts hang below the chunk's lowest sample; the culling box extends down by this much. */
         const val SKIRT_MARGIN = 8f
