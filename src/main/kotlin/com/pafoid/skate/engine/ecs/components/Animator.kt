@@ -1,6 +1,11 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.RootBone
+import com.pafoid.skate.engine.animation.RootDelta
+import com.pafoid.skate.engine.animation.RootMotion
+import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.RootTrack
 import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.ik.IkRig
@@ -27,6 +32,7 @@ import kotlinx.serialization.Transient
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
+import java.util.IdentityHashMap
 
 @Serializable
 data class Animator(
@@ -60,6 +66,67 @@ data class Animator(
 
     /** How often this object animates by camera distance and visibility. Saved with the scene. */
     var lod: AnimationLodSettings = AnimationLodSettings()
+
+    /**
+     * Root motion (ANI-45). Off by default, so clips play as authored. When on, the root bone's movement on the chosen
+     * axes leaves the pose (the character plays in place) and waits in [consumeRootMotion] for gameplay to move the
+     * object. Saved with the scene. Traversal turns it on only while a move plays (ANI-33 §9 Q2).
+     */
+    var rootMotion: RootMotionSettings = RootMotionSettings()
+
+    @Transient
+    private val pendingRoot = RootDelta()
+
+    @Transient
+    private var rootCache: Triple<String, Skeleton, RootBone?>? = null
+
+    @Transient
+    private val rootTracks = IdentityHashMap<Animation, RootTrack?>()
+
+    @Transient
+    private val rootPart = RootDelta()
+
+    /** [rootMotion]'s root bone on [skeleton] (cached): the named bone, else the humanoid hips; null when not found. */
+    fun rootBone(skeleton: Skeleton): RootBone? {
+        rootCache?.let { (name, sk, bone) -> if (name == rootMotion.rootBone && sk === skeleton) return bone }
+        rootTracks.clear()
+        return RootBone.resolve(skeleton, rootMotion.rootBone).also { rootCache = Triple(rootMotion.rootBone, skeleton, it) }
+    }
+
+    /**
+     * The root movement gathered since the last call, into [out], and starts a new one. Translation is in model units
+     * in the frame the object faced when the movement started; yaw is radians about +Y (`rotateY(yaw)`). Zero while
+     * [rootMotion] is off.
+     */
+    fun consumeRootMotion(out: RootDelta = RootDelta()): RootDelta {
+        out.set(pendingRoot)
+        pendingRoot.clear()
+        return out
+    }
+
+    /** Adds the movement of the next span (from the animation system). */
+    fun addRootMotion(delta: RootDelta) {
+        pendingRoot.append(delta)
+    }
+
+    /** The selected clip's root movement from [from] to [to] seconds (the clip loops), into [out]. */
+    fun clipRootMotion(clip: Animation, root: RootBone, from: Float, to: Float, out: RootDelta): RootDelta {
+        val track = rootTracks.getOrPut(clip) { RootTrack.of(clip, root.name) } ?: return out.clear()
+        return RootMotion.extract(track, root, rootMotion, from, to, loop = true, out)
+    }
+
+    /**
+     * Root movement of single-clip playback over the last step: the selected clip from [currentTime] − [dt], blended
+     * with the previous clip by [blendAlpha] while a [play] crossfade runs. Added to the pending movement.
+     */
+    fun gatherClipRootMotion(root: RootBone, dt: Float, blendAlpha: Float) {
+        val clip = currentAnimation ?: return
+        val total = RootDelta()
+        total.addScaled(clipRootMotion(clip, root, currentTime - dt, currentTime, rootPart), blendAlpha)
+        val prev = previousAnimation
+        if (prev != null && blendAlpha < 1f) total.addScaled(clipRootMotion(prev, root, previousTime - dt, previousTime, rootPart), 1f - blendAlpha)
+        addRootMotion(total)
+    }
 
     @Transient
     private var maskCache: Triple<AnimatorMaskDef, Skeleton, BoneMask?>? = null
