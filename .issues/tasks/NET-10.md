@@ -1,6 +1,6 @@
 id: NET-10
 title: Network project settings panel
-status: doing
+status: done
 priority: P3
 assignee: skate-online
 deps: 
