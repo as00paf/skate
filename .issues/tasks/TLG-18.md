@@ -1,12 +1,12 @@
 id: TLG-18
 title: Showcase Terrain area (REN-28 task 11)
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: REN-36, PHY-26, ECS-17, TLG-17
 note: 
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-06
 ---
 - Do: (NEEDS from REN-36): a 96 m procedural island, a stamp under a ramp, a reroll button (`seedOffset`). Best after REN-36 tasks 5–7 (biomes, scatter).
 - Done when: The Showcase Terrain area plays in the editor and an export; tests.

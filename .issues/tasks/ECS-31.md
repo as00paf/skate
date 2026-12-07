@@ -1,6 +1,6 @@
 id: ECS-31
 title: Cache the parent Transform in TransformSystem.updateTransform
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
