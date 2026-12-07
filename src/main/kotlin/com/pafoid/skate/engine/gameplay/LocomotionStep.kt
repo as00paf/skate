@@ -17,13 +17,16 @@ object LocomotionMath {
     private fun runs(magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean) =
         sprint || (!digital && magnitude > c.runInputThreshold)
 
-    /** Speed the character accelerates toward in [state]; in the air it keeps the walk or run speed it asks for. */
+    /**
+     * Speed the character accelerates toward in [state], scaled by [LocomotionComponent.speedScale]; in the air it keeps
+     * the walk or run speed it asks for.
+     */
     fun targetSpeed(state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false): Float = when (state) {
         LocomotionState.RUN -> c.runSpeed
         LocomotionState.WALK -> c.walkSpeed
         LocomotionState.TAKEOFF, LocomotionState.AIR -> if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed
         LocomotionState.IDLE -> 0f
-    }
+    } * c.speedScale.coerceAtLeast(0f)
 
     /** Ground acceleration, scaled by air control while airborne. */
     fun acceleration(grounded: Boolean, c: LocomotionComponent): Float = c.acceleration * if (grounded) 1f else c.airControl

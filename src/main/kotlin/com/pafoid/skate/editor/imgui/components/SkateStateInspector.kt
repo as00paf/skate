@@ -21,6 +21,7 @@ fun SkateStateComponent.imgui(engine: Engine) {
     readOnly(engine, "state", state.name)
     readOnly(engine, "stateTime", "%.2f s".format(stateTime))
     readOnly(engine, "speed", "%.2f m/s".format(speed))
+    readOnly(engine, "groundSurface", groundSurface?.id ?: "-")
     readOnly(engine, "airborneTime", "%.2f s".format(airborneTime))
     readOnly(engine, "trick", trick?.name ?: "-")
     readOnly(engine, "fakie", strings.getString(if (fakie) "$SKATE_STATE.fakie.yes" else "$SKATE_STATE.fakie.no"))
