@@ -9,6 +9,8 @@ import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.TerrainStamp
+import com.pafoid.skate.engine.terrain.surface.SurfaceType
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -159,7 +161,11 @@ data class TerrainLayer(
     val material: String = "",
     val tilingMetres: Float = 4f,
     val triplanar: Boolean = false,
+    /** Surface type id (REN-44 §3.2); empty uses the layer's role in the default set (sand, grass, rock, snow). */
+    val surface: String = "",
 ) {
+    /** The surface this layer gives the ground when it is layer [index]. */
+    fun surfaceType(index: Int): SurfaceType = if (surface.isEmpty()) SurfaceTypes.forLayerRole(index) else SurfaceTypes[surface]
 }
 
 const val TERRAIN_DEFAULT_SIZE = 256f
