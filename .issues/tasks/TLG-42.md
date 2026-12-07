@@ -1,6 +1,6 @@
 id: TLG-42
 title: Feature Showcase City area from the bundled MACBA OSM tile
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: AST-53
