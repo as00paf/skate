@@ -65,3 +65,5 @@ imgui.windows
 
 # graphify code graph (tools/herdr/graph.sh); a symlink in worktrees
 graphify-out
+# Steamworks development app ID, written at Play/game start when Steam is on (NET-13)
+steam_appid.txt
