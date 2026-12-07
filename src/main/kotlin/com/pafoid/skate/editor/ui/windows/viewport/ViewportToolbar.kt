@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.viewport
 
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ViewportAction.ScreenshotRequested
 import com.pafoid.skate.editor.events.ViewportAction.ToggleGizmo
@@ -13,6 +14,7 @@ import com.pafoid.skate.editor.imgui.HelpButtonLayout
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_HEIGHT
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_SPACING
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.systems.GizmoSystem
@@ -22,6 +24,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.ImVec2
@@ -125,6 +128,14 @@ class ViewportToolbar(
                 }
                 if (on) ImGui.popStyleColor()
             }
+            ToolbarButton.IK_DEBUG -> {
+                val on = engine.systemManager.getSystem<AnimationSystem>()?.drawIkDebug ?: false
+                if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
+                if (stringManager.tippedWith(ImGui.button(Icons.USER, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), "tooltip.viewport_toolbar.ik_debug")) {
+                    eventSystem.publish(AnimatorAction.ToggleIkDebug)
+                }
+                if (on) ImGui.popStyleColor()
+            }
             // A square like the other toolbar buttons, so it fills its slot of the toolbar width (EDT-67).
             ToolbarButton.HELP -> helpButton(TOOLBAR_BUTTON_HEIGHT)
             ToolbarButton.SCREENSHOT -> {
@@ -163,6 +174,14 @@ class ViewportToolbar(
                 logger.logEditor("Simulation paused")
             }
             ImGui.popStyleColor()
+            return
+        }
+        // A prefab stage cannot play (ECS-23): the button is greyed and says why.
+        if (engine.sceneManager.currentScene?.prefabSource != null) {
+            ImGui.beginDisabled()
+            ImGui.button(Icons.PLAY, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT)
+            ImGui.endDisabled()
+            Tooltips.show(stringManager, "inspector.prefab.stage.play_disabled")
             return
         }
         val tooltipKey = if (mode == PlayMode.PAUSED) "tooltip.viewport_toolbar.resume_simulation" else "tooltip.viewport_toolbar.play_simulation"

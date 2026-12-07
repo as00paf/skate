@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.input
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -72,7 +73,8 @@ data class ProjectActionSet(
     val contexts: List<ProjectContext> = emptyList(),
     val actions: List<ProjectAction> = emptyList(),
 ) {
-    fun toJson(): String = json.encodeToString(this)
+    /** Serializes with [json], the engine's shared [engineJson] by default. */
+    fun toJson(json: Json = engineJson): String = json.encodeToString(this)
 
     fun action(id: String): ProjectAction? = actions.firstOrNull { it.id == id }
     fun context(id: String): ProjectContext? = contexts.firstOrNull { it.id == id }
@@ -125,9 +127,7 @@ data class ProjectActionSet(
         val ID_PATTERN = Regex("[a-z][a-z0-9_.]*")
         val BUILT_IN_CONTEXTS: Set<String> = setOf(InputContext.GAMEPLAY.id, InputContext.UI.id, InputContext.EDITOR.id)
 
-        private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
-
-        fun fromJson(text: String): ProjectActionSet = json.decodeFromString(text)
+        fun fromJson(text: String, json: Json = engineJson): ProjectActionSet = json.decodeFromString(text)
 
         fun isValidId(id: String): Boolean = ID_PATTERN.matches(id)
 

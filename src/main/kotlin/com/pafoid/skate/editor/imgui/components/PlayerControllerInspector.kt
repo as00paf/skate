@@ -2,20 +2,21 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.gameplay.LocomotionPresets
+import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import java.io.File
 import java.util.WeakHashMap
-import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 
 private const val PLAYER = "component.PlayerController"
 private const val LOCOMOTION = "component.LocomotionComponent"
@@ -25,6 +26,30 @@ private val LOCOMOTION_RUNTIME = setOf("state", "stateTime", "previousState", "s
 
 /** The preset each locomotion component was last loaded from, so "Save preset" writes it back. */
 private val presetPaths = WeakHashMap<LocomotionComponent, String>()
+
+/** The animations map each locomotion component owns (see [ownAnimations]). */
+private val ownedAnimations = WeakHashMap<LocomotionComponent, Map<String, String>>()
+
+/**
+ * Only `*.character.json` files are locomotion presets (EDT-121). Any other JSON object of the Data folder parses as a
+ * default preset (unknown keys are ignored), so offering it would silently reset the tuning, and Save would replace
+ * that file with a preset.
+ */
+internal fun isLocomotionPreset(path: String): Boolean = path.lowercase().endsWith(LOCOMOTION_PRESET_SUFFIX)
+
+private const val LOCOMOTION_PRESET_SUFFIX = ".character.json"
+
+/**
+ * Gives this component its own copy of [LocomotionComponent.animations] before the inspector edits the map in place
+ * (EDT-121). The component copies the default and presets itself (GPL-51); this covers what it cannot, such as a
+ * map handed to its constructor or assigned by code and still shared with others, where an edit would change them
+ * too. Copies once per map, so the map editor keeps its key draft.
+ */
+internal fun LocomotionComponent.ownAnimations() {
+    if (ownedAnimations[this] === animations) return
+    animations = LinkedHashMap(animations)
+    ownedAnimations[this] = animations
+}
 
 /**
  * PlayerController inspector (GPL-34, GPL-40c): the generic rows (water response, respawn delay), then the time left
@@ -46,6 +71,7 @@ fun PlayerController.imgui(engine: Engine) {
 fun LocomotionComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     presetRow(engine)
+    ownAnimations()
     reflectedImgui(engine, skip = LOCOMOTION_RUNTIME)
 
     sectionHeader(strings.getString("$LOCOMOTION.runtime"))
@@ -64,17 +90,17 @@ private fun LocomotionComponent.presetRow(engine: Engine) {
     val strings = engine.stringManager
     val current = presetPaths[this]
     inspectorRow(strings, "locomotion.preset", "$LOCOMOTION.preset") {
-        AssetRefPicker.combo(engine, "locomotion.preset", current, AssetFolder.DATA) { path ->
+        AssetRefPicker.combo(engine, "locomotion.preset", current, AssetFolder.DATA, ::isLocomotionPreset) { path ->
             if (path == null) presetPaths.remove(this) else loadPreset(engine, path)
         }
-        AssetRefPicker.dropTarget(AssetFolder.DATA) { loadPreset(engine, it) }
+        AssetRefPicker.dropTarget(AssetFolder.DATA, ::isLocomotionPreset) { loadPreset(engine, it) }
     }
     current?.let { MImGui.row("", "locomotion.preset.path") { ImGui.textDisabled(it) } }
 
     val savable = current != null && !EngineDefaults.isReference(current)
     inspectorRow(strings, "locomotion.savePreset", "$LOCOMOTION.savePreset") {
         ImGui.beginDisabled(!savable)
-        val clicked = strings.tippedWith(ImGui.button("${strings.getString("$LOCOMOTION.savePreset.button")}##locomotion.savePreset"), "$LOCOMOTION.savePreset.tooltip")
+        val clicked = strings.tippedWith(ImGui.button(strings.label("$LOCOMOTION.savePreset.button")), "$LOCOMOTION.savePreset.tooltip")
         if (clicked && current != null) savePreset(engine, current)
         ImGui.endDisabled()
     }
@@ -82,7 +108,7 @@ private fun LocomotionComponent.presetRow(engine: Engine) {
 
 /** Copies the on-foot values of the preset at [path]; its ground section stays with the GroundStateComponent. */
 private fun LocomotionComponent.loadPreset(engine: Engine, path: String) {
-    val preset = engine.assetsManager.readText(path)?.let(LocomotionPresets::read)
+    val preset = path.takeIf(::isLocomotionPreset)?.let(engine.assetsManager::readText)?.let(LocomotionPresets::read)
     if (preset == null) {
         engine.logger.log(engine.stringManager.getString("$LOCOMOTION.preset.invalid", path), LoggerService.LogLevel.WARN, source = "editor")
         return
