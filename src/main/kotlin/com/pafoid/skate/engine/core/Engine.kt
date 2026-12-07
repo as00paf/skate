@@ -63,7 +63,9 @@ import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
@@ -244,9 +246,18 @@ class Engine {
         gameSaves = null
     }
 
-    /** What the scripting system gets from the engine; `ctx.saves` follows [gameSaves] as projects open and close. */
-    internal fun scriptServices(input: ScriptInput, physics: ScriptPhysics): ScriptServices =
-        ScriptServices(input = input, physics = physics, random = random, saves = { gameSaves })
+    /**
+     * What the scripting system gets from the engine: queries and teleports go to [physicsSystem], and `ctx.saves`
+     * follows [gameSaves] as projects open and close.
+     */
+    internal fun scriptServices(input: ScriptInput, physicsSystem: PhysicsSystem): ScriptServices {
+        val teleport: (GameObject) -> Unit = physicsSystem::teleport
+        val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
+        return scriptServices(input, physics, teleport)
+    }
+
+    internal fun scriptServices(input: ScriptInput, physics: ScriptPhysics, teleport: (GameObject) -> Unit = {}): ScriptServices =
+        ScriptServices(input = input, physics = physics, random = random, saves = { gameSaves }, teleport = teleport)
 
     private fun initializeSystems() {
         val debugRenderer = renderer.renderResources.renderers.debug
@@ -337,10 +348,7 @@ class Engine {
             },
             ScriptingSystem(
                 logger, eventSystem,
-                scriptServices(
-                    input = ReaderScriptInput(inputSystem.reader),
-                    physics = SceneScriptPhysics(physicsSystem.queries) { physicsSystem.gravity },
-                ),
+                scriptServices(ReaderScriptInput(inputSystem.reader), physicsSystem),
                 sceneManager = sceneManager,
                 projectRoot = { serializer.assetPaths.projectRoot },
             ),

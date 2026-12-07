@@ -66,6 +66,13 @@ interface ScriptRigidBody {
     var mass: Float
     var linearVelocity: Vector3f
     var angularVelocity: Vector3f
+
+    /**
+     * Moves the body to [position] (and [rotation], Euler degrees, when given), stops it and restarts its
+     * interpolation: respawns, checkpoints, level starts. Writing `transform.position` in Play does not move a body.
+     * False (and nothing moves) when an argument is NaN or infinite.
+     */
+    fun teleport(position: Vector3f, rotation: Vector3f? = null): Boolean
 }
 
 /**

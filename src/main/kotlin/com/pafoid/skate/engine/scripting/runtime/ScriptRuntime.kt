@@ -347,7 +347,7 @@ class ScriptRuntime(
     }
 
     private fun buildContext(component: ScriptComponent): ScriptContext {
-        val entity = ScriptEntityImpl(component.gameObject!!)
+        val entity = ScriptEntityImpl(component.gameObject!!, services.facadeEnv)
         val path = component.path
         val owner = instances[component]!!
         val log = object : ScriptLog {
@@ -363,7 +363,7 @@ class ScriptRuntime(
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path").also { owner.input = it }
         return ScriptContextImpl(
             entity = entity,
-            scene = ScriptSceneImpl(sceneRoot, services.scenes, ::requestDestroy),
+            scene = ScriptSceneImpl(sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv),
             input = input,
             physics = services.physics,
             events = events,

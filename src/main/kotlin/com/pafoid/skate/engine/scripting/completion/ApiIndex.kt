@@ -145,6 +145,7 @@ internal object Docs {
         "ScriptRigidBody.mass" to "Mass in kilograms.",
         "ScriptRigidBody.linearVelocity" to "Linear velocity in m/s.",
         "ScriptRigidBody.angularVelocity" to "Angular velocity in rad/s.",
+        "ScriptRigidBody.teleport" to "Moves the body to a position (and Euler rotation in degrees), stopped; false for NaN or infinite input.",
         "ScriptScene.find" to "First entity with the given name, or null.",
         "ScriptScene.findAll" to "All entities with the given name.",
         "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",

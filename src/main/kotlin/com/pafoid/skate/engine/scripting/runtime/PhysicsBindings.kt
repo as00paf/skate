@@ -21,6 +21,8 @@ import org.joml.Vector3f
  */
 class SceneScriptPhysics(
     private val queries: ScenePhysicsQueries,
+    /** Given to the entities queries return, so their rigid bodies can teleport. */
+    private val env: ScriptFacadeEnv = NoFacadeEnv,
     private val currentGravity: () -> Vector3f,
 ) : ScriptPhysics {
     override val gravity: Vector3f get() = Vector3f(currentGravity())
@@ -32,14 +34,14 @@ class SceneScriptPhysics(
     override fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit? {
         if (!from.isFinite() || !to.isFinite()) return null
         val hit = queries.raycast(Vector3f(from), Vector3f(to)) ?: return null
-        return RaycastHitImpl(hit.gameObject?.let { ScriptEntityImpl(it) }, Vector3f(hit.point), Vector3f(hit.normal), hit.fraction * from.distance(to))
+        return RaycastHitImpl(hit.gameObject?.let { ScriptEntityImpl(it, env) }, Vector3f(hit.point), Vector3f(hit.normal), hit.fraction * from.distance(to))
     }
 
     override fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float): List<ScriptEntity> {
         if (!center.isFinite() || !halfExtents.isFinite() || !yawDegrees.isFinite()) return emptyList()
         val half = Vector3f(halfExtents).absolute().max(Vector3f(MIN_EXTENT))
         val rotation = Quaternionf().rotationY(Math.toRadians(yawDegrees.toDouble()).toFloat())
-        return queries.overlap(ColliderShape.Box(half), Vector3f(center), rotation).map { ScriptEntityImpl(it) }
+        return queries.overlap(ColliderShape.Box(half), Vector3f(center), rotation).map { ScriptEntityImpl(it, env) }
     }
 }
 

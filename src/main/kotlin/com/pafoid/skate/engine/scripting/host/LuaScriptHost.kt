@@ -279,6 +279,10 @@ internal object LuaContextWrapper {
     }
 
     private fun rigidBody(b: ScriptRigidBody): LuaTable = object : LuaTable() {
+        init {
+            fn("teleport") { a -> bool(b.teleport(toVector(a.arg(1)), if (a.isnil(2)) null else toVector(a.arg(2)))) }
+        }
+
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "mass" -> num(b.mass.toDouble())
             "linearVelocity" -> vectorProxy(b.linearVelocity) { b.linearVelocity = it }
