@@ -45,8 +45,8 @@ class ScriptServices(
     val random: RandomService = RandomService(),
     /** Stack that scripts push their input contexts on; null when contexts are unsupported. */
     val inputContexts: InputContextStack? = null,
-    /** The game's save slots (`ctx.saves`); null when saving is unavailable. */
-    val saves: GameSaves? = null,
+    /** The game's save slots (`ctx.saves`), read at each call; null when saving is unavailable (no project open). */
+    val saves: () -> GameSaves? = { null },
 )
 
 /** Engine-side scene switching. [request] returns whether a scene with that name exists; the switch itself is deferred. */

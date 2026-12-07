@@ -62,6 +62,11 @@ import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.assets.save.GameSaves
+import com.pafoid.skate.engine.assets.save.SaveGameStore
+import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.GameLocale
@@ -216,6 +221,33 @@ class Engine {
         AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
             .also { it.surfaceQueries = physicsSystem.surfaceQueries }
 
+    /**
+     * Save slots of the open project, in `defaultSaveDirectory(<project name>)`: one instance shared by scripts
+     * (`ctx.saves`) and the pause menu (GUI-27). Set by [openGameSaves] when a project opens, null while none is open.
+     */
+    @Volatile
+    var gameSaves: GameSaves? = null
+        private set
+
+    /**
+     * Points [gameSaves] at [gameName]'s save folder; the host calls it when a project opens or is created. Reopening
+     * the same game keeps the instance, so its registered participants stay.
+     */
+    fun openGameSaves(gameName: String): GameSaves {
+        val directory = defaultSaveDirectory(gameName)
+        gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
+        return GameSaves(SaveGameStore(directory)).also { gameSaves = it }
+    }
+
+    /** No project open: scripts' saves fail with a warning until [openGameSaves]. */
+    fun closeGameSaves() {
+        gameSaves = null
+    }
+
+    /** What the scripting system gets from the engine; `ctx.saves` follows [gameSaves] as projects open and close. */
+    internal fun scriptServices(input: ScriptInput, physics: ScriptPhysics): ScriptServices =
+        ScriptServices(input = input, physics = physics, random = random, saves = { gameSaves })
+
     private fun initializeSystems() {
         val debugRenderer = renderer.renderResources.renderers.debug
         val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
@@ -305,10 +337,9 @@ class Engine {
             },
             ScriptingSystem(
                 logger, eventSystem,
-                ScriptServices(
+                scriptServices(
                     input = ReaderScriptInput(inputSystem.reader),
                     physics = SceneScriptPhysics(physicsSystem.queries) { physicsSystem.gravity },
-                    random = random,
                 ),
                 sceneManager = sceneManager,
                 projectRoot = { serializer.assetPaths.projectRoot },
