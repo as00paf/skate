@@ -61,6 +61,7 @@ import com.pafoid.skate.engine.ecs.components.InputContextComponent
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
@@ -101,6 +102,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.INPUT_STATE -> getComponent<InputStateComponent>()
         ComponentType.JOINT -> getComponent<JointComponent>()
         ComponentType.LOCOMOTION -> getComponent<LocomotionComponent>()
+        ComponentType.TRAVERSAL -> getComponent<TraversalComponent>()
         ComponentType.CHARACTER_ANIMATION -> getComponent<CharacterAnimationComponent>()
         ComponentType.MOTION_INTENT -> getComponent<MotionIntent>()
         ComponentType.MOUNT_RIDER -> getComponent<MountRiderComponent>()

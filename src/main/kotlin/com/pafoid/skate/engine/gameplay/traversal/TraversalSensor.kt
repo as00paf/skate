@@ -40,31 +40,31 @@ enum class TraversalRefusal {
 @Serializable
 data class TraversalBands(
     /** How far ahead the sensor looks for an edge. */
-    val reach: Float = 1.2f,
+    var reach: Float = 1.2f,
     /** A rise ahead lower than this is flat ground. */
-    val stepMinHeight: Float = 0.1f,
+    var stepMinHeight: Float = 0.1f,
     /** Highest step; above it an obstacle is a vault or a ledge. */
-    val stepMaxHeight: Float = 0.45f,
+    var stepMaxHeight: Float = 0.45f,
     /** Where the step probe looks for the tread, ahead of the origin. */
-    val stepReach: Float = 0.5f,
+    var stepReach: Float = 0.5f,
     /** Highest vault; from [stepMaxHeight] up to here is vaultable. */
-    val vaultMaxHeight: Float = 1.2f,
+    var vaultMaxHeight: Float = 1.2f,
     /** Deepest obstacle that can be vaulted over. */
-    val vaultMaxDepth: Float = 1f,
+    var vaultMaxDepth: Float = 1f,
     /** Distance from the feet to the obstacle's face at the vault clip's hand plant. */
-    val vaultContactDistance: Float = 0.8f,
+    var vaultContactDistance: Float = 0.8f,
     /** How far behind the obstacle's far side the vault lands. */
-    val vaultLandingDistance: Float = 0.4f,
+    var vaultLandingDistance: Float = 0.4f,
     /** Highest ledge that can be grabbed; from [vaultMaxHeight] up to here is a ledge. */
-    val ledgeMaxHeight: Float = 2.2f,
+    var ledgeMaxHeight: Float = 2.2f,
     /** Distance from the feet to the wall at the ledge grab clip's contact. */
-    val ledgeContactDistance: Float = 0.4f,
+    var ledgeContactDistance: Float = 0.4f,
     /** Accepted distance error, as a fraction of the clip's contact distance (0.3: ± 30 %). */
-    val distanceTolerance: Float = 0.3f,
+    var distanceTolerance: Float = 0.3f,
     /** Largest angle between the facing and the obstacle's face normal, in degrees. */
-    val maxYawDegrees: Float = 45f,
+    var maxYawDegrees: Float = 45f,
     /** Calls a found move is kept after the probe loses it. */
-    val holdFrames: Int = 3,
+    var holdFrames: Int = 3,
 ) {
     init {
         require(reach > 0f && stepReach > 0f) { "reach and stepReach must be positive" }
@@ -73,8 +73,30 @@ data class TraversalBands(
         require(vaultMaxDepth > 0f && distanceTolerance >= 0f && holdFrames >= 0) { "depth, tolerance and hold must not be negative" }
     }
 
+    /**
+     * These bands made valid (an inspector edit can break the order): positive reaches, steps under vaults under
+     * ledges, no negative depth, tolerance or hold.
+     */
+    fun sanitized(): TraversalBands {
+        val stepMax = stepMaxHeight.coerceAtLeast(MIN_BAND)
+        val vaultMax = vaultMaxHeight.coerceAtLeast(stepMax + MIN_BAND)
+        return TraversalBands(
+            reach = reach.coerceAtLeast(MIN_BAND), stepMinHeight = stepMinHeight.coerceIn(0f, stepMax), stepMaxHeight = stepMax,
+            stepReach = stepReach.coerceAtLeast(MIN_BAND), vaultMaxHeight = vaultMax, vaultMaxDepth = vaultMaxDepth.coerceAtLeast(MIN_BAND),
+            vaultContactDistance = vaultContactDistance.coerceAtLeast(0f), vaultLandingDistance = vaultLandingDistance.coerceAtLeast(0f),
+            ledgeMaxHeight = ledgeMaxHeight.coerceAtLeast(vaultMax), ledgeContactDistance = ledgeContactDistance.coerceAtLeast(0f),
+            distanceTolerance = distanceTolerance.coerceAtLeast(0f), maxYawDegrees = maxYawDegrees.coerceIn(0f, 90f),
+            holdFrames = holdFrames.coerceAtLeast(0),
+        )
+    }
+
     /** The ledge search covering the vault and ledge bands. */
     fun ledgeSearch(): LedgeSearch = LedgeSearch(reach = reach, minHeight = stepMaxHeight, maxHeight = ledgeMaxHeight)
+
+    private companion object {
+        /** Smallest reach, band height or depth (m). */
+        const val MIN_BAND = 0.01f
+    }
 }
 
 /**

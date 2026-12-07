@@ -88,6 +88,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
@@ -438,6 +439,14 @@ object FeatureShowcase {
      * input source is None so it stands still while the free-fly camera uses WASD; set it to Local in Play to walk it.
      */
     const val WALKER = "[Gameplay] Walker (engine components only)"
+    /** GPL-55: the box the Walker vaults (Traversal component). */
+    const val VAULT_BOX = "[Animation] Vault box (run into it, or jump near it)"
+    /** The Walker's spot in the Animation area, and the vault box's near face this far from it toward -Z (m). */
+    const val WALKER_X = -1.8f
+    const val WALKER_Z = 2.5f
+    const val VAULT_BOX_DISTANCE = 2.6f
+    /** Half extents of the vault box: 1.2 m wide, 1 m high, 0.4 m deep. */
+    val VAULT_BOX_HALF: Vector3f get() = Vector3f(0.6f, 0.5f, 0.2f)
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -1109,7 +1118,7 @@ object FeatureShowcase {
 
         private fun walker() {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
-            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", -1.8f, 0.05f, 2.5f), EngineDefaults.Animations.WALKING, clips).apply {
+            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
                 addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
                 addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
                 addComponent(InputStateComponent(source = InputSource.NONE))
@@ -1117,7 +1126,18 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
+                addComponent(TraversalComponent())
             })
+            vaultBox()
+        }
+
+        /**
+         * GPL-55 (ANI-33 §7 i5): a waist-high box on the Walker's line, [VAULT_BOX_DISTANCE] m ahead of it toward -Z, to
+         * vault by jumping near it or running into it (Auto Vault).
+         */
+        private fun vaultBox() {
+            val center = at("animation", WALKER_X, VAULT_BOX_HALF.y, WALKER_Z - VAULT_BOX_DISTANCE - VAULT_BOX_HALF.z)
+            add(staticBox(VAULT_BOX, center, Vector3f(VAULT_BOX_HALF), Vector4f(0.75f, 0.45f, 0.2f, 1f)))
         }
 
         // An IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.

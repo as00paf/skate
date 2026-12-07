@@ -37,6 +37,7 @@ enum class ComponentType {
     INVENTORY,
     JOINT,
     LOCOMOTION,
+    TRAVERSAL,
     MESH_COLLIDER,
     MOTION_INTENT,
     MOUNT_RIDER,
@@ -110,6 +111,7 @@ enum class ComponentType {
             INPUT_STATE -> InputStateComponent()
             JOINT -> JointComponent()
             LOCOMOTION -> LocomotionComponent()
+            TRAVERSAL -> TraversalComponent()
             MESH_COLLIDER -> MeshCollider3D()
             MOTION_INTENT -> MotionIntent()
             MOUNT_RIDER -> MountRiderComponent()
