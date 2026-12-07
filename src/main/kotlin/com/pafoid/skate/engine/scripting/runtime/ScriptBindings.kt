@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.input.InputContextStack
+import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
@@ -49,6 +50,8 @@ class ScriptServices(
     val saves: () -> GameSaves? = { null },
     /** Moves an object's body to its Transform and stops it (`PhysicsSystem.teleport`); `ScriptRigidBody.teleport` uses it. */
     val teleport: (GameObject) -> Unit = {},
+    /** The project's input context by id (priority, blocking) for `pushContext(id)`; null when the project has none. */
+    val projectContext: (String) -> ProjectContext? = { null },
 ) {
     /** What component facades get from the engine. */
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
@@ -75,6 +78,7 @@ object NoOpScriptSceneSwitcher : ScriptSceneSwitcher {
 }
 
 object NoOpScriptInput : ScriptInput {
+    override fun pushContext(context: String) = -1
     override fun isKeyDown(key: Int) = false
     override fun isKeyPressed(key: Int) = false
     override fun isKeyReleased(key: Int) = false

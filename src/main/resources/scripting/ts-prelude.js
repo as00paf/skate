@@ -68,7 +68,10 @@ globalThis.__skateWrap = function (c) {
             action: (n) => input.action(n),
             isActionDown: (n) => input.isActionDown(n),
             wasActionPressed: (n) => input.wasActionPressed(n),
-            pushContext: (id, priority, blocking) => input.pushContext(id, priority === undefined ? 0 : priority, blocking === undefined ? 'consume' : blocking),
+            // Only an id: the project's priority and blocking for it (SCR-10).
+            pushContext: (id, priority, blocking) => (priority === undefined && blocking === undefined)
+                ? input.pushContext(String(id))
+                : input.pushContext(id, priority === undefined ? 0 : priority, blocking === undefined ? 'consume' : blocking),
             popContext: (h) => input.popContext(h),
         },
         physics: {
