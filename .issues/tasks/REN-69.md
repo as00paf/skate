@@ -1,8 +1,8 @@
 id: REN-69
 title: macOS: core profile and forward-compat GLFW hints in Window.kt
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-07
