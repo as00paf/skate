@@ -1,6 +1,6 @@
 id: REN-69
 title: macOS: core profile and forward-compat GLFW hints in Window.kt
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: 
