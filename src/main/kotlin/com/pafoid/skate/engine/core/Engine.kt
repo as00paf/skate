@@ -69,6 +69,7 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiMapSystem
+import com.pafoid.skate.engine.render.terrain.TerrainStatsOverlaySystem
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
@@ -368,6 +369,12 @@ class Engine {
                 font = { font ?: SdfFont.create().also { font = it } },
                 fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
                 textures = { assetsManager.getTexture(it) },
+            ),
+            // REN-67: the terrain streaming stats a scene switches on (EnvironmentComponent.streamingStatsOverlay).
+            TerrainStatsOverlaySystem(
+                drawList = { geometry.renderer2D.ui },
+                font = { font ?: SdfFont.create().also { font = it } },
+                terrainLines = { systemManager.getSystem<TerrainStreamingSystem>()?.statsLines().orEmpty() },
             ),
         )
     }
