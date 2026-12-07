@@ -1,6 +1,6 @@
 id: REN-70
 title: ScatterItem follow-ups from the ECS-37 review
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: REN-68
