@@ -67,6 +67,7 @@ class KeyBindingsWindow(
         { engine.systemManager.getSystem<InputSystem>()?.actionMap },
         { engine.systemManager.getSystem<InputSystem>()?.contexts },
         { engine.systemManager.getSystem<InputSystem>()?.rumble },
+        { projectManager.currentProject?.gameplaySettings?.inputMappings?.rumbleProfiles },
     )
 
     /** Read live: settings load after start-up and replace the object. */

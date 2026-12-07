@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.RumbleProfile
 import com.pafoid.skate.engine.ui.UiActions
 import io.mockk.every
 import io.mockk.mockk
@@ -132,6 +133,16 @@ class InputSystemTest {
         assertTrue(inputSystem.contexts.isActive(InputContext.GAMEPLAY))
         assertTrue(inputSystem.contexts.isActive(InputContext.UI))
         assertFalse(inputSystem.contexts.isActive(InputContext.EDITOR))
+    }
+
+    @Test
+    fun InputSystem_PlaysProjectRumbleProfileById() {
+        inputSystem.mappings = InputMappings(rumbleProfiles = listOf(RumbleProfile("hit", strong = 0.9f, weak = 0.1f, duration = 0.5f)))
+        assertTrue(inputSystem.playRumble(1, "hit"))
+        assertTrue(inputSystem.rumble.isPlaying(1))
+        assertEquals(0.9f to 0.1f, inputSystem.rumble.output(1))
+        assertFalse(inputSystem.playRumble(2, "missing"))
+        assertFalse(inputSystem.rumble.isPlaying(2))
     }
 
     @Test
