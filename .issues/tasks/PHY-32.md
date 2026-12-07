@@ -1,6 +1,6 @@
 id: PHY-32
 title: Vehicle wheel offsets: viewport handles
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: EDT-107
