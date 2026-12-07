@@ -58,6 +58,7 @@ class AnimationEditorWindow(
     private val strings = engine.stringManager
     private val clipTimeline = ClipTimeline(controller)
     private val curveEditor = AnimationCurveEditor(controller, strings, clipTimeline)
+    private val ikCurveEditor = AnimationIkCurveEditor(controller, strings, clipTimeline)
     private val cleanup = AnimationCleanupTools(controller, strings)
     private val posePreview = AnimationPosePreview(engine, controller, strings)
     private val filter = ImString(128)
@@ -72,11 +73,16 @@ class AnimationEditorWindow(
     private var keyDragStartX = 0f
     private var eventDragging = false
 
-    /** Tab to bring to front on the next frame: true for Curves, false for the dope sheet. */
-    private var requestedTab: Boolean? = null
+    private enum class SheetTab { DOPE, CURVES, IK }
+
+    /** Tab to bring to front on the next frame. */
+    private var requestedTab: SheetTab? = null
 
     /** Brings the Curves tab (or the dope sheet) to front. */
-    fun showCurves(curves: Boolean = true) { requestedTab = curves }
+    fun showCurves(curves: Boolean = true) { requestedTab = if (curves) SheetTab.CURVES else SheetTab.DOPE }
+
+    /** Brings the IK weights tab to front (ANI-32). */
+    fun showIkWeights() { requestedTab = SheetTab.IK }
 
     override fun imgui() {
         if (beginWindow(strings, ImGuiWindowFlags.NoScrollbar)) {
@@ -97,10 +103,10 @@ class AnimationEditorWindow(
                     if (ImGui.beginTabBar("##anim_sheet_tabs")) {
                         val pick = requestedTab
                         requestedTab = null
-                        val dopeFlags = if (pick == false) ImGuiTabItemFlags.SetSelected else 0
-                        val curveFlags = if (pick == true) ImGuiTabItemFlags.SetSelected else 0
-                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_dope"), dopeFlags)) { dopeSheet(clip); ImGui.endTabItem() }
-                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_curves"), curveFlags)) { curveEditor.render(clip); ImGui.endTabItem() }
+                        fun flags(tab: SheetTab) = if (pick == tab) ImGuiTabItemFlags.SetSelected else 0
+                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_dope"), flags(SheetTab.DOPE))) { dopeSheet(clip); ImGui.endTabItem() }
+                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_curves"), flags(SheetTab.CURVES))) { curveEditor.render(clip); ImGui.endTabItem() }
+                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_ik"), flags(SheetTab.IK))) { ikCurveEditor.render(clip); ImGui.endTabItem() }
                         ImGui.endTabBar()
                     }
                 }

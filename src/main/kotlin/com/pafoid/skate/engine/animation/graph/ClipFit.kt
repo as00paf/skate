@@ -29,6 +29,8 @@ data class ClipFitDef(
 /** A motion whose hips translation is shifted by a constant [localShift] (in the hips' parent space). Pure. */
 class FittedMotion(val inner: Motion, private val hips: Int, private val localShift: Vector3f) : Motion {
     override fun duration(params: AnimParameters) = inner.duration(params)
+    override val ikCurveChains: Set<String> get() = inner.ikCurveChains
+    override fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float) = inner.ikWeight(chain, params, normalizedTime)
 
     override fun evaluate(params: AnimParameters, normalizedTime: Float, out: Pose) {
         inner.evaluate(params, normalizedTime, out)

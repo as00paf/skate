@@ -26,6 +26,8 @@ import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.removeComponent
 import org.joml.Quaternionf
+import com.pafoid.skate.engine.gameplay.ik.DeckFeet
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -246,6 +248,61 @@ class FootIkSystemTest {
             }
         }
         assertTrue(footIk.legStates.all { it.deckWeight == 1f })
+    }
+
+    /** ANI-44: a board socket ([DeckFeet.FRONT_FOOT_SOCKET] ...) as a child of the board, placed at [world]. */
+    private fun socket(board: Transform, name: String, world: Vector3f): Transform =
+        GameObject(name).addComponent(Transform()).also { board.gameObject!!.addChild(it) }.getComponent<Transform>()!!
+            .also { it.worldMatrix.translation(world) }
+
+    @Test
+    fun Mounted_FrontFootSocket_MovingItMovesTheLockedFoot_BackFootKeepsTheDeckField() {
+        val board = mountedOnABoard()
+        board.worldMatrix.translation(0f, 0.1f, 0f)
+        val front = socket(board, DeckFeet.FRONT_FOOT_SOCKET, Vector3f(0.05f, 0.15f, 0.25f))
+        frames(4)
+        val ankle = footIk.legStates.first().ankleHeight
+        assertNear(Vector3f(0.05f, 0.15f + ankle, 0.25f), positions().getValue("LeftFoot"), 0.02f, "front foot on its socket")
+        assertNear(Vector3f(0f, 0.1f + footIk.deckHeight + ankle, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f,
+            "no back foot socket: the deck fields")
+        front.worldMatrix.translation(-0.03f, 0.2f, 0.12f)
+        frames(4)
+        assertNear(Vector3f(-0.03f, 0.2f + ankle, 0.12f), positions().getValue("LeftFoot"), 0.02f, "the foot followed the moved socket")
+    }
+
+    @Test
+    fun Mounted_BoardWithoutFootSockets_UsesTheDeckFields() {
+        val board = mountedOnABoard()
+        socket(board, "nose grab", Vector3f(0f, 0.05f, 0.36f))
+        footIk.deckFrontFoot = 0.15f
+        frames(4)
+        val ankle = footIk.legStates.first().ankleHeight
+        assertNear(Vector3f(0f, footIk.deckHeight + ankle, 0.15f), positions().getValue("LeftFoot"), 0.02f, "front deck field")
+        assertNear(Vector3f(0f, footIk.deckHeight + ankle, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f, "back deck field")
+    }
+
+    @Test
+    fun Mounted_SpunBoard_SocketFeetKeepTheirSpotsUnlessTheyFollowTheSpin() {
+        val board = mountedOnABoard()
+        val rider = character.getComponent<MountRiderComponent>()!!
+        rider.mountSpin = Quaternionf().rotateY(Math.PI.toFloat())
+        board.worldMatrix.rotation(rider.mountSpin!!)
+        // The socket turned with the board: 0.2 m toward the nose is now at -Z.
+        socket(board, DeckFeet.FRONT_FOOT_SOCKET, Vector3f(0f, 0.05f, -0.2f))
+        frames(4)
+        val ankle = footIk.legStates.first().ankleHeight
+        assertNear(Vector3f(0f, 0.05f + ankle, 0.2f), positions().getValue("LeftFoot"), 0.02f, "the board turns under the foot")
+        footIk.deckFollowSpin = true
+        frames(4)
+        assertTrue(positions().getValue("LeftFoot").z < 0f, "the foot turned with the board")
+    }
+
+    @Test
+    fun SocketGoal_IsTheSocketPlusTheAnkle_InTheDespunFrame() {
+        val board = Matrix4f().translation(1f, 0.5f, 2f).rotateY(Math.PI.toFloat() / 2f)
+        val socketWorld = board.transformPosition(Vector3f(0f, 0.05f, 0.2f))
+        val frame = DeckFeet.frame(board, null, false)
+        assertNear(Vector3f(socketWorld).add(0f, 0.1f, 0f), DeckFeet.socketGoal(board, frame, socketWorld, 0.1f), 1e-4f, "no spin: socket + ankle")
     }
 
     @Test
