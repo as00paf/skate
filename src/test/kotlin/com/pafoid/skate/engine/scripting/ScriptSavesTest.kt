@@ -56,7 +56,7 @@ class ScriptSavesTest {
         val component = ScriptComponent(path).also { scene.addChild(GameObject("Saver").addComponent(Transform()).addComponent(it)) }
         val runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(host) },
-            services = ScriptServices(saves = saves),
+            services = ScriptServices(saves = { saves }),
             sceneRoot = { scene },
             onError = { errors += it },
             logSink = { level, m -> logs += level to m },

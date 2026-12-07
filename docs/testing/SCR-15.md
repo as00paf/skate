@@ -1,9 +1,9 @@
 # SCR-15: save slots from scripts (`ctx.saves`)
 
-Nothing to test by hand yet. Scripts get `ctx.saves` (`save`, `load`, `exists`, `slots`, `delete`) in Kotlin, Lua and
-TypeScript. In the editor and in exported games every call returns false until the engine gives the scripting system
-a `GameSaves` (`ScriptServices.saves`, in `Engine.kt`), which is a follow-up outside scripting. Once that is wired, a
-quick check:
+Scripts get `ctx.saves` (`save`, `load`, `exists`, `slots`, `delete`) in Kotlin, Lua and TypeScript. Since SCR-17 the
+engine owns the save folder (`engine.openGameSaves(<project name>)`, `%APPDATA%\<project name>\Saves`); it works by
+hand once the project opener calls it (EDT follow-up). Until then every call returns false with one console warning
+"Saving is unavailable: no project is open". A quick check once wired:
 
 1. Attach `Saver.lua` to any entity in a scene with a terrain that scatters props:
    ```lua
