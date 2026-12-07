@@ -1,6 +1,6 @@
 id: REN-60
 title: Surface types: SurfaceType, built-in registry (13 general + 6 skate surfaces), TerrainLayer.surface, SurfaceQueries, surface debug view
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: AST-56

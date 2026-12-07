@@ -1,6 +1,6 @@
 id: TLG-18
 title: Showcase Terrain area (REN-28 task 11)
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: REN-36, PHY-26, ECS-17, TLG-17

@@ -1,6 +1,6 @@
 id: AST-41
 title: Save-game container with named sections (REN-37 task 25)
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: AST-38
