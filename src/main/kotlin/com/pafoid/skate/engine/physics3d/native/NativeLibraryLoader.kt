@@ -22,10 +22,20 @@ class NativeLibrarySpec(val name: String, val platforms: List<Pair<String, Platf
             ),
         )
 
-        /** jolt-jni (Jolt backend). Only the Windows natives are on the classpath today; add a row per new OS classifier. */
+        /**
+         * jolt-jni (Jolt backend), one row per `jolt-jni-<OS>` ReleaseSp jar (PHY-48). The editor's classpath has the
+         * Windows jar; Linux and macOS exports (AST-30) bundle Linux64, MacOSX64 and MacOSX_ARM64. The Linux ARM64 row
+         * is ready for a `jolt-jni-Linux_ARM64` jar, which no build adds yet.
+         */
         val JOLT = NativeLibrarySpec(
             "joltjni",
-            listOf("windows/x86-64/com/github/stephengold" to PlatformPredicate.WIN_X86_64),
+            listOf(
+                "linux/aarch64/com/github/stephengold" to PlatformPredicate.LINUX_ARM_64,
+                "linux/x86-64/com/github/stephengold" to PlatformPredicate.LINUX_X86_64,
+                "osx/aarch64/com/github/stephengold" to PlatformPredicate.MACOS_ARM_64,
+                "osx/x86-64/com/github/stephengold" to PlatformPredicate.MACOS_X86_64,
+                "windows/x86-64/com/github/stephengold" to PlatformPredicate.WIN_X86_64,
+            ),
         )
     }
 }
