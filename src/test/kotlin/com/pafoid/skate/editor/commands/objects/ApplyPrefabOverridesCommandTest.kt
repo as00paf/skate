@@ -114,6 +114,7 @@ class ApplyPrefabOverridesCommandTest {
         command.execute()
 
         assertFalse(command.wasSuccessful())
+        assertEquals("crate", command.getFailureReason(), "EDT-140: the dialog's detail names the prefab; its message is translated")
         assertEquals(Vector3f(1f), s.follower.transform().scale)
         assertFalse(file.exists())
     }

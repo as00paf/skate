@@ -36,7 +36,8 @@ class ApplyPrefabOverridesCommand(
     override fun execute() {
         val file = sceneManager.prefabFileOf(asset.id)
         if (file == null) {
-            failure = "Prefab '${asset.id}' has no file in this project."
+            // The dialog's message (error.prefab_apply.message) explains; the detail line names what failed.
+            failure = asset.id
             return
         }
         val applied = service.applyOverrides(asset, instance, keys)

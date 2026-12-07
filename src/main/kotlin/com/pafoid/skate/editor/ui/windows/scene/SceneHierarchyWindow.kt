@@ -247,7 +247,9 @@ class SceneHierarchyWindow(
             collapseAll(scene)
         }
         ImGui.separator()
-        if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.hierarchy.rename_scene")}"), "context.hierarchy.rename_scene")) {
+        // A prefab stage cannot be renamed (EDT-140): the item stays, greyed, so the menu does not jump.
+        val renamable = scene.prefabSource == null
+        if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.hierarchy.rename_scene")}", null, false, renamable), "context.hierarchy.rename_scene")) {
             startSceneRename(scene)
         }
         ImGui.endPopup()
