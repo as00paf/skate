@@ -11,3 +11,4 @@ updated: 2026-12-07
 - Do: Per `docs/design/PHY-19.md` rev 3 §8: 19a joint motors (all backends; Bullet on New6Dof always), 19b POWERED ragdoll, then the bind-pose ragdoll frames task, 19c vehicle drivetrain on all backends (no migration of old fields), 19d inspector sections (EDT), 19e `CharacterBody3D` with inner body, 19f gameplay on the character body (GPL), 19g showcase walker with "Take control" only (TLG). Each project uses only its own backend.
 - Done when: Each slice's tests pass; cross-backend vehicle tests within the note's tolerances.
 - 19a done 2026-12-07 (joint motors on Bullet and Jolt; Simple reports unsupported).
+- 19b done 2026-12-07 (POWERED ragdoll on Bullet and Jolt; Simple stays limp).
