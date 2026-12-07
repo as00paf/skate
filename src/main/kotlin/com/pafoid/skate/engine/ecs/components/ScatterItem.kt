@@ -8,6 +8,10 @@ import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import com.pafoid.skate.engine.addComponent
+import org.joml.Matrix4f
+import org.joml.Matrix4fc
+import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
@@ -54,17 +58,21 @@ class ScatterItem : Component() {
     @Transient
     internal var clock: () -> Float = { 0f }
 
+    /** The store's [ScatterStateStore.generation] when this entity spawned: a loaded save or new world supersedes it. */
+    @Transient
+    internal var generation = 0L
+
     /** Set by streaming before it despawns the entity itself: that is not a gameplay destroy. */
     @Transient
     internal var released = false
 
     /** True while the terrain manages this entity and records what happens to it. */
-    val isRecording: Boolean get() = store != null && key != null && !released
+    val isRecording: Boolean get() = store.let { it != null && it.generation == generation } && key != null && !released
 
     /**
-     * The item leaves terrain management (REN-28 §15.10.3): records `TAKEN`, moves the entity under the scene at the
-     * same world position, makes it a saved scene object and removes this component. Returns false when the entity
-     * was not a managed scatter item.
+     * The item leaves terrain management (REN-28 §15.10.3): records `TAKEN`, moves the entity under the scene with the
+     * same world transform (its terrain's translation, rotation and scale applied), makes it a saved scene object and
+     * removes this component. Returns false when the entity was not a managed scatter item.
      */
     fun detach(): Boolean {
         val go = gameObject ?: return false
@@ -73,9 +81,8 @@ class ScatterItem : Component() {
         val parent = go.parent
         val transform = go.getComponent<Transform>()
         val scene = generateSequence(parent) { it.parent }.firstOrNull { it is Scene }
-        if (transform != null && parent != null && parent !is Scene) {
-            parent.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())?.let { transform.translation.add(it) }
-        }
+        val parentWorld = parent?.takeIf { it !is Scene }?.getComponent<Transform>()?.worldMatrix
+        if (transform != null && parentWorld != null) toWorld(transform, parentWorld)
         go.isRuntimeOnly = false
         if (scene != null) scene.addChild(go) else parent?.removeChild(go)
         go.removeComponent(ScatterItem::class)
@@ -87,7 +94,7 @@ class ScatterItem : Component() {
     internal fun detachRecordOnly() {
         val s = store
         val k = key
-        if (s != null && k != null && !released) {
+        if (s != null && k != null && !released && s.generation == generation) {
             foreignChunk?.let { s.removeForeign(ScatterStateStore.cx(it), ScatterStateStore.cz(it), k) }
             s.take(k, originX, originZ, clock())
         }
@@ -98,7 +105,7 @@ class ScatterItem : Component() {
     override fun destroy() {
         val s = store
         val k = key
-        if (s != null && k != null && !released) {
+        if (s != null && k != null && !released && s.generation == generation) {
             foreignChunk?.let { s.removeForeign(ScatterStateStore.cx(it), ScatterStateStore.cz(it), k) }
             s.destroy(k, originX, originZ, clock())
         }
@@ -114,12 +121,27 @@ class ScatterItem : Component() {
         this.foreignChunk = foreignChunk
         this.store = store
         this.clock = clock
+        generation = store?.generation ?: 0L
         released = false
     }
 
     internal companion object {
         /** The [ScatterItem] of [go], added when missing. */
         fun of(go: GameObject): ScatterItem = go.getComponent<ScatterItem>()
-            ?: ScatterItem().also { go.components.add(it); it.init(go) }
+            ?: ScatterItem().also { go.addComponent(ScatterItem::class, it) }
+
+        /** Sets [t] (local to a parent at [parentWorld]) to the same transform in world space. */
+        fun toWorld(t: Transform, parentWorld: Matrix4fc) {
+            val r = t.rotation
+            val world = Matrix4f(parentWorld).mul(
+                Matrix4f().translation(t.translation)
+                    .rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
+                    .scale(t.scale),
+            )
+            world.getTranslation(t.translation)
+            world.getScale(t.scale)
+            val euler = Quaternionf().setFromUnnormalized(world).normalize().getEulerAnglesXYZ(Vector3f())
+            t.rotation.set(Math.toDegrees(euler.x.toDouble()).toFloat(), Math.toDegrees(euler.y.toDouble()).toFloat(), Math.toDegrees(euler.z.toDouble()).toFloat())
+        }
     }
 }

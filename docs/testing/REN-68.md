@@ -22,3 +22,12 @@ entity, destroying an entity from a script) is TLG-20 feature D, owned by SCR. U
      always grow).
    `--tests "com.pafoid.skate.engine.ecs.systems.TerrainScatterEntitySystemTest"` checks that the existing behaviour
    (caps, spawn budget, nothing saved in the scene) is unchanged.
+
+## REN-70 follow-ups (ECS-37 review)
+
+Run the same `ScatterItemStateTest`. It now also checks:
+- **A save that destroyed a crate.** Loading it while that crate has been pushed in the current run keeps it
+  destroyed. Before, unloading the pushed crate wrote its new position over the loaded record. Every other crate goes
+  back to where the save had it.
+- **Detach under a moved terrain.** `detach()` keeps the crate exactly where it is in the world, even under a terrain
+  that is rotated or scaled.
