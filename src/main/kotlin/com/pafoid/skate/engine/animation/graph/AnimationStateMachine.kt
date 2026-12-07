@@ -37,7 +37,8 @@ class AnimationStateMachine(
     private var fadeFromFrozen = false
     // IK weights on screen when a fade was interrupted, by chain; null when the fade starts from a state.
     private var frozenIk: Map<String, Float>? = null
-    private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys }
+    private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys } +
+        asset.states.flatMap { this.motions[it.motion]?.ikCurveChains.orEmpty() }
 
     // Unwrapped progress of the transition source this update, so exit times still fire when a loop wraps.
     private var sourceProgress = 0f
@@ -51,15 +52,21 @@ class AnimationStateMachine(
     val controller: AnimationControllerAsset get() = asset
 
     /**
-     * IK weight of [chain] now: the current state's ([StateDef.ikWeight]), crossfaded linearly toward the next
-     * state's over the transition, so it ramps over the transition's duration like the pose. An interrupted fade
-     * starts from the weight that was on screen.
+     * IK weight of [chain] now: the current state's ([StateDef.ikWeight]) times its clip's IK weight curve at the
+     * state's time (ANI-32), crossfaded linearly toward the next state's over the transition, so it ramps over the
+     * transition's duration like the pose. An interrupted fade starts from the weight that was on screen.
      */
     fun ikWeight(chain: String): Float {
-        val ns = nextState ?: return states.getValue(currentState).ikWeight(chain)
-        val from = frozenIk?.let { it[chain] ?: 1f } ?: states.getValue(currentState).ikWeight(chain)
+        val ns = nextState ?: return weightIn(currentState, chain, normalizedTime)
+        val from = frozenIk?.let { it[chain] ?: 1f } ?: weightIn(currentState, chain, normalizedTime)
         val t = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
-        return from + (states.getValue(ns).ikWeight(chain) - from) * t
+        return from + (weightIn(ns, chain, nextTime) - from) * t
+    }
+
+    private fun weightIn(state: String, chain: String, time: Float): Float {
+        val def = states.getValue(state)
+        val curve = motions.getValue(def.motion).ikWeight(chain, parameters, time) ?: 1f
+        return def.ikWeight(chain) * curve
     }
 
     /** The motion [state] plays (for tools and tests). */

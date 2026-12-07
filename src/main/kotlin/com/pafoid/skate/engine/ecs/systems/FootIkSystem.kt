@@ -51,6 +51,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     private val tmp = Matrix4f()
     private val boardFrame = Quaternionf()
     private val tmpScale = Vector3f()
+    private val tmpSocket = Vector3f()
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return
@@ -110,7 +111,8 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
      */
     private fun deckLock(go: GameObject, ik: FootIkComponent, binder: FootIkBinder, world: Matrix4f, dt: Float) {
         val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted }
-        val board = rider?.takeIf { ik.deckLock }?.let { findMountObject(scene, it.mountTargetName, go) }?.getComponent<Transform>()?.worldMatrix
+        val mount = rider?.takeIf { ik.deckLock }?.let { findMountObject(scene, it.mountTargetName, go) }
+        val board = mount?.getComponent<Transform>()?.worldMatrix
         val frame = board?.let { DeckFeet.frame(it, rider.mountSpin, ik.deckFollowSpin, boardFrame) }
         val scale = world.getScale(tmpScale).y
         ik.pushCycle = if (frame != null && ik.pushStep) pushCycle(ik, go.getComponent<Animator>()) else -1f
@@ -121,8 +123,14 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             val gameplay = if (front) ik.frontFootDeckWeight else ik.backFootDeckWeight
             leg.deckWeight = FootPlacement.weightStep(leg.deckWeight, if (frame != null) ik.deckLockWeight.coerceIn(0f, 1f) * gameplay.coerceIn(0f, 1f) else 0f, dt, ik.rampSeconds)
             if (frame != null) {
-                val along = if (front) ik.deckFrontFoot else -ik.deckBackFoot
-                DeckFeet.footGoal(board, frame, along, ik.deckHeight, leg.ankleHeight * scale, leg.deckGoal)
+                // ANI-44: the board's foot socket when it has one, else the component's deck spot.
+                val socket = mount?.let { socketPosition(it, if (front) DeckFeet.FRONT_FOOT_SOCKET else DeckFeet.BACK_FOOT_SOCKET) }
+                if (socket != null) {
+                    DeckFeet.socketGoal(board, frame, socket, leg.ankleHeight * scale, leg.deckGoal)
+                } else {
+                    val along = if (front) ik.deckFrontFoot else -ik.deckBackFoot
+                    DeckFeet.footGoal(board, frame, along, ik.deckHeight, leg.ankleHeight * scale, leg.deckGoal)
+                }
                 constraint.target.set(leg.deckGoal)
                 val deckNormal = frame.transform(Vector3f(WORLD_UP))
                 constraint.endNormal = deckNormal
@@ -134,6 +142,18 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             }
             constraint.weight = leg.deckWeight
         }
+    }
+
+    /** World position of the first descendant of [mount] named [name] (a board socket), or null. */
+    private fun socketPosition(mount: GameObject, name: String): Vector3f? {
+        fun find(go: GameObject): GameObject? {
+            for (child in go.children) {
+                if (child.name == name) return child
+                find(child)?.let { return it }
+            }
+            return null
+        }
+        return find(mount)?.getComponent<Transform>()?.worldMatrix?.getTranslation(tmpSocket)
     }
 
     /** Cycle time of the push: gameplay's `pushPhase`, else the animator's while it plays the push state; -1 otherwise. */

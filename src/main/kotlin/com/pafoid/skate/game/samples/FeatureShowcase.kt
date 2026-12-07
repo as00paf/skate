@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ReverbPreset
@@ -30,6 +31,10 @@ import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.edit.SkAnimFormat
+import com.pafoid.skate.engine.animation.edit.SkClip
+import com.pafoid.skate.engine.animation.edit.SkIkCurve
+import com.pafoid.skate.engine.animation.edit.SkWeightKey
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -233,6 +238,25 @@ object FeatureShowcase {
 
     /** An IkSetup with no chains yet: pick a preset, then "Create target here" per chain, with IK preview on. */
     const val IK_PRESET_CHARACTER = "[Animation] IK presets (select me: pick a preset)"
+
+    /**
+     * Walks a clip ([IK_CURVE_CLIP], the walk plus an IK weight curve, written to `Assets/Animations/`) whose "Left foot"
+     * weight is 0 for most of the cycle and 1 mid-step: in Play the left foot reaches [IK_CURVE_TARGET] only then.
+     */
+    const val IK_CURVE_CHARACTER = "[Animation] IK weight curve (Play: left foot reaches mid-step)"
+    const val IK_CURVE_TARGET = "[Animation] IK curve target left foot"
+    const val IK_CURVE_CLIP = "ShowcaseIkWeights.skanim"
+    const val IK_CURVE_CHAIN = "Left foot"
+
+    /** The walk [walk] with a smooth [IK_CURVE_CHAIN] weight curve: 0, rising to 1 from 30 to 45 %, back to 0 at 70 %. */
+    fun ikCurveClip(walk: Animation): SkClip {
+        val base = SkAnimFormat.fromAnimation(walk)
+        val d = base.duration
+        val curve = SkIkCurve(IK_CURVE_CHAIN, smooth = true, keys = listOf(
+            SkWeightKey(0f, 0f), SkWeightKey(0.3f * d, 0f), SkWeightKey(0.45f * d, 1f), SkWeightKey(0.55f * d, 1f), SkWeightKey(0.7f * d, 0f),
+        ))
+        return base.copy(name = IK_CURVE_CLIP.substringBeforeLast('.'), ikCurves = listOf(curve))
+    }
     fun crateName(suffix: String) = "[Nature] Crate$suffix"
 
     /** A breakable crate whose inspector shows every DestructibleComponent field. */
@@ -1026,6 +1050,32 @@ object FeatureShowcase {
             add(prefabs.spawnAnimatedCharacter(IK_PRESET_CHARACTER, at("animation", 1.8f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
                 addComponent(IkSetup())
             })
+            ikCurveExample()
+        }
+
+        // ANI-32: the walk clip plays an IK weight curve, so the foot IK only holds for part of the step.
+        private fun ikCurveExample() {
+            val base = at("animation", 3.6f, 0f, 2.5f)
+            add(prefabs.spawnAnimatedCharacter(IK_CURVE_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
+                getComponent<Animator>()?.let { animator ->
+                    val walk = animator.currentAnimation ?: return@let
+                    val clip = ikCurveClip(walk)
+                    // Saved into the project so the scene reloads it and the Animation editor opens it (tests build without one).
+                    val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
+                    val path = if (dir != null && (dir.isDirectory || dir.mkdirs())) {
+                        File(dir, IK_CURVE_CLIP).apply { writeText(SkAnimFormat.encode(clip)) }
+                        assets + "Animations/" + IK_CURVE_CLIP
+                    } else IK_CURVE_CLIP
+                    val played = SkAnimFormat.toAnimation(clip, path)
+                    animator.animations.clear()
+                    animator.animations += played
+                    animator.currentAnimation = played
+                }
+                addComponent(IkSetup(mutableListOf(
+                    IkChainDef(IK_CURVE_CHAIN, IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = IK_CURVE_TARGET),
+                )))
+            })
+            add(node(IK_CURVE_TARGET, Vector3f(base).add(-0.2f, 0.35f, 0.35f)).addComponent(IkTarget(IK_CURVE_CHAIN)))
         }
 
         private fun fog() {
