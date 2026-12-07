@@ -33,6 +33,9 @@ interface ScriptContext {
 
     /** Number of times this script was hot reloaded; 0 on first creation. Check it in `onCreate`. */
     val reloadCount: Int
+
+    /** Save slots of the running game. */
+    val saves: ScriptSaves get() = NoScriptSaves
 }
 
 interface ScriptTransform {
@@ -188,6 +191,36 @@ interface ScriptRaycastHit {
 
     /** Distance from the ray start to [point]. */
     val distance: Float
+}
+
+/**
+ * `ctx.saves`: save slots of the running game (terrain state, game clock and every registered save section). Slot names
+ * are 1 to 64 letters, digits, '-' or '_'. Nothing here throws: a failure returns false and is logged in the console.
+ */
+interface ScriptSaves {
+    /** Saves the running scene in [slot], replacing it. False when saving is unavailable or failed. */
+    fun save(slot: String): Boolean
+
+    /** Loads [slot] into the running scene now. False when the slot is empty, from another engine version, or unreadable. */
+    fun load(slot: String): Boolean
+
+    /** True when [slot] holds a save. */
+    fun exists(slot: String): Boolean
+
+    /** Names of the slots that hold a save, sorted. */
+    fun slots(): List<String>
+
+    /** Deletes [slot]; false when it held nothing. */
+    fun delete(slot: String): Boolean
+}
+
+/** Saves when the engine provides none: every call fails quietly. */
+object NoScriptSaves : ScriptSaves {
+    override fun save(slot: String) = false
+    override fun load(slot: String) = false
+    override fun exists(slot: String) = false
+    override fun slots() = emptyList<String>()
+    override fun delete(slot: String) = false
 }
 
 interface ScriptEvents {

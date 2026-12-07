@@ -50,7 +50,7 @@ globalThis.__skateWrap = function (c) {
 
     const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
     const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
-    const props = c.getProperties(), state = c.getState();
+    const props = c.getProperties(), state = c.getState(), saves = c.getSaves();
 
     return {
         entity: entity(c.getEntity()),
@@ -108,5 +108,12 @@ globalThis.__skateWrap = function (c) {
             reseed: (seed) => { random.reseed(seed); },
         },
         get reloadCount() { return c.getReloadCount(); },
+        saves: {
+            save: (slot) => saves.save(String(slot)),
+            load: (slot) => saves.load(String(slot)),
+            exists: (slot) => saves.exists(String(slot)),
+            slots: () => Array.from(saves.slots()),
+            delete: (slot) => saves.delete(String(slot)),
+        },
     };
 };

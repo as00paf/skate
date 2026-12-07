@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
+import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
@@ -54,7 +55,7 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
 
 private val API: List<KClass<*>> = listOf(
     ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class,
-    ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptEvents::class,
+    ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
 )
 
@@ -187,6 +188,12 @@ internal object Docs {
         "ScriptRandom.seed" to "The game's random seed (project setting unless overridden).",
         "ScriptRandom.stream" to "The named stream shared by every script using that name.",
         "ScriptRandom.reseed" to "Switches the game to a new seed and rewinds every stream.",
+        "ScriptContext.saves" to "Save slots of the running game: save, load, exists, slots, delete.",
+        "ScriptSaves.save" to "Saves the running scene in the slot (letters, digits, '-', '_'); false on failure.",
+        "ScriptSaves.load" to "Loads the slot into the running scene; false when empty, from another engine version, or unreadable.",
+        "ScriptSaves.exists" to "True when the slot holds a save.",
+        "ScriptSaves.slots" to "Names of the slots that hold a save, sorted.",
+        "ScriptSaves.delete" to "Deletes the slot; false when it held nothing.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",
