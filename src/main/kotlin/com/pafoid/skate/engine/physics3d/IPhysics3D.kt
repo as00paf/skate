@@ -100,6 +100,16 @@ interface IPhysics3D {
     fun remove(go: GameObject)
     fun addConstraint(constraint: IPhysicsConstraint)
     fun removeConstraint(constraint: IPhysicsConstraint)
+
+    /** Whether [setJointMotorTarget] drives joints on this backend (PHY-19a). */
+    val supportsJointMotors: Boolean get() = false
+
+    /**
+     * Drives the motor of [constraint] (a [com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D] with a
+     * motor, added to this world) toward [targetInConstraintSpace]: the rotation of body B's joint frame relative to
+     * body A's. Returns false when the backend, the joint type or a missing motor does not allow it.
+     */
+    fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: Quaternionf): Boolean = false
     /** Advances the simulation by exactly one fixed step of [fixedDt] seconds. */
     fun step(fixedDt: Float)
     fun debugDraw(dt: Float)
