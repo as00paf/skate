@@ -1,6 +1,6 @@
 id: ANI-38
 title: Verify the retarget map editor is fully translated
-status: doing
+status: done
 priority: P3
 assignee: skate-animation
 deps: 
