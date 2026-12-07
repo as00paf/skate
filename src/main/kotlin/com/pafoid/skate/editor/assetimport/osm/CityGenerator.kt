@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -34,6 +35,19 @@ import java.util.Locale
 
 /** A generation request: [box] is the selected area, [name] the place name (or null for coordinates). */
 data class CityRequest(val box: GeoBox, val name: String? = null, val options: CityOptions = CityOptions())
+
+/**
+ * An OpenStreetMap snapshot bundled with the engine (AST-53): an `engine:` reference to an Overpass response, its area
+ * and place name. [CityGenerator.generateSample] builds a city from it with no network.
+ */
+data class OsmSample(val reference: String, val box: GeoBox, val name: String)
+
+object OsmSamples {
+    /** The MACBA square in Barcelona, about 270 m x 280 m (`assets/Data/Osm/LICENSE.txt`). */
+    val BARCELONA_MACBA = OsmSample(EngineDefaults.Osm.BARCELONA_MACBA, GeoBox(41.3818, 2.1648, 41.3842, 2.1682), "MACBA, Barcelona")
+
+    val ALL = listOf(BARCELONA_MACBA)
+}
 
 /** What [CityGenerator] wrote; [files] are absolute, the prefab first. [root] is the generated tree (not in a scene). */
 class CityResult(
@@ -77,7 +91,26 @@ class CityGenerator(
     private val prefabsDir get() = ProjectLayout.typeDir(projectDir, AssetFolder.PREFABS)
 
     /** Saves [snapshot] (the Overpass response for [request]) and generates from it. */
-    fun generate(request: CityRequest, snapshot: String, backend: PhysicsBackend): CityResult {
+    fun generate(request: CityRequest, snapshot: String, backend: PhysicsBackend): CityResult =
+        generate(request, snapshot, backend, now().toString())
+
+    /**
+     * Generates [sample]'s city from the engine's bundled snapshot, offline (AST-53): the snapshot is copied into the
+     * project like a fetched one, so it regenerates and is credited (ledger, export CREDITS.txt) the same way.
+     */
+    fun generateSample(
+        sample: OsmSample,
+        backend: PhysicsBackend,
+        options: CityOptions = CityOptions(),
+        engine: EngineDefaultResolver = EngineDefaultResolver(),
+    ): CityResult {
+        val file = engine.resolve(sample.reference) ?: error("The engine has no ${sample.reference}")
+        val snapshot = file.readText()
+        val retrieved = OsmParser.parse(snapshot).timestamp ?: Instant.ofEpochMilli(file.lastModified()).toString()
+        return generate(CityRequest(sample.box, sample.name, options), snapshot, backend, retrieved)
+    }
+
+    private fun generate(request: CityRequest, snapshot: String, backend: PhysicsBackend, retrievedAt: String): CityResult {
         val slug = citySlug(request.name, request.box.center)
         val snapshotFile = snapshotFile(slug)
         snapshotFile.parentFile.mkdirs()
@@ -85,7 +118,7 @@ class CityGenerator(
         writeMeta(snapshotFile, mapOf(
             META_BOX to boxText(request.box),
             META_NAME to request.name.orEmpty(),
-            META_RETRIEVED to now().toString(),
+            META_RETRIEVED to retrievedAt,
         ))
         return build(slug, request, OsmParser.parse(snapshot), snapshotFile, backend)
     }
