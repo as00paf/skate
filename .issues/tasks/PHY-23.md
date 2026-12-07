@@ -1,12 +1,12 @@
 id: PHY-23
 title: Jolt ragdolls, vehicle drivetrain and character body (PHY-19 slices a–g)
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-physics
 deps: PHY-19
 note: 
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-07
 ---
 - Do: Per `docs/design/PHY-19.md` rev 3 §8: 19a joint motors (all backends; Bullet on New6Dof always), 19b POWERED ragdoll, then the bind-pose ragdoll frames task, 19c vehicle drivetrain on all backends (no migration of old fields), 19d inspector sections (EDT), 19e `CharacterBody3D` with inner body, 19f gameplay on the character body (GPL), 19g showcase walker with "Take control" only (TLG). Each project uses only its own backend.
 - Done when: Each slice's tests pass; cross-backend vehicle tests within the note's tolerances.

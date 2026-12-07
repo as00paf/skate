@@ -1,6 +1,6 @@
 id: PHY-48
 title: Jolt natives: Linux and macOS rows in NativeLibrarySpec.JOLT
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
