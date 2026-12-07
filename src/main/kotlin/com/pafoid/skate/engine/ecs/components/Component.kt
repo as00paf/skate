@@ -22,6 +22,9 @@ import com.pafoid.skate.engine.ecs.components.ComponentType.SCENE_PHYSICS
 import com.pafoid.skate.engine.ecs.components.ComponentType.SKELETON
 import com.pafoid.skate.engine.ecs.components.ComponentType.SPRITE_RENDERER
 import com.pafoid.skate.engine.ecs.components.ComponentType.TRANSFORM
+import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -86,6 +89,8 @@ abstract class Component {
                 is FlickComponent -> ComponentType.FLICK
                 is FootIkComponent -> ComponentType.FOOT_IK
                 is CameraCycleComponent -> ComponentType.CAMERA_CYCLE
+                is CameraFocusComponent -> ComponentType.CAMERA_FOCUS
+                is FreeFlyCameraComponent -> ComponentType.FREE_FLY_CAMERA
                 is InventoryComponent -> ComponentType.INVENTORY
                 is EquipmentComponent -> ComponentType.EQUIPMENT
                 is BoneAttachment -> ComponentType.BONE_ATTACHMENT
@@ -98,12 +103,15 @@ abstract class Component {
                 is InputStateComponent -> INPUT_STATE
                 is JointComponent -> JOINT
                 is LocomotionComponent -> ComponentType.LOCOMOTION
+                is LoopbackPredictionComponent -> ComponentType.LOOPBACK_PREDICTION
                 is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
                 is MotionIntent -> ComponentType.MOTION_INTENT
                 is MountRiderComponent -> ComponentType.MOUNT_RIDER
                 is MeshCollider3D -> ComponentType.MESH_COLLIDER
                 is PointLightComponent -> POINT_LIGHT
                 is NonPickable -> NON_PICKABLE
+                is NetworkIdentity -> ComponentType.NETWORK_IDENTITY
+                is NetState -> ComponentType.NET_STATE
                 is ParticleEmitter -> ComponentType.PARTICLE_EMITTER
                 is PlayerController -> PLAYER_CONTROLLER
                 is RenderComponent -> RENDER

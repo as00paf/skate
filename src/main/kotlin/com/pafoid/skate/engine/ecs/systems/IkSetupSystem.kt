@@ -33,10 +33,8 @@ class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
             val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton ?: return@forEach
             seen += setup
             val binder = binders.getOrPut(setup) { IkSetupBinder() to animator }.first
-            // The state machine advances after this system, so the state weight is last frame's: one frame behind, like goals.
-            val machine = animator.stateMachine
-            val stateWeight: (String) -> Float = if (machine == null) { _ -> 1f } else machine::ikWeight
-            binder.update(setup, skeleton, animator.ik, dt, stateWeight) { name -> worldMatrixOf(go, name) }
+            // Animation advances after this system, so the state and clip-curve weight is last frame's: one frame behind, like goals.
+            binder.update(setup, skeleton, animator.ik, dt, animator::ikWeight) { name -> worldMatrixOf(go, name) }
         }
         // A removed setup (or character) takes its constraints with it.
         binders.entries.removeIf { (setup, entry) ->

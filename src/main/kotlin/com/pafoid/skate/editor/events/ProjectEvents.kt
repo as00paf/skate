@@ -12,6 +12,8 @@ import com.pafoid.skate.editor.settings.ShadowQuality
 import com.pafoid.skate.editor.settings.TextureQuality
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.platform.SteamSettings
 
 sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class Opened(val project: Project) : ProjectEvent("editor.project_opened")
@@ -49,6 +51,9 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     /** Project Settings (PHY-30): the collision layer names and matrix, as an undoable command. */
     data class SetCollisionLayersRequested(val table: CollisionLayerTable) :
         ProjectEvent("project.action.set_collision_layers")
+    /** Project Settings (NET-08): the networking tunables, as an undoable command. */
+    data class SetNetConfigRequested(val config: NetConfig) : ProjectEvent("project.action.set_net_config")
+    data class SetSteamSettingsRequested(val settings: SteamSettings) : ProjectEvent("project.action.set_steam_settings")
     /** Project Settings (EDT-57): the language the game starts in, as an undoable command. */
     data class SetGameLanguageRequested(val locale: String) : ProjectEvent("project.action.set_game_language")
     /** Change the open project's overall graphics quality preset (REN-30). */

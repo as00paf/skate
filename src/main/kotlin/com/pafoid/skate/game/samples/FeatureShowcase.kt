@@ -17,9 +17,12 @@ import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ReverbPreset
@@ -30,6 +33,10 @@ import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.edit.SkAnimFormat
+import com.pafoid.skate.engine.animation.edit.SkClip
+import com.pafoid.skate.engine.animation.edit.SkIkCurve
+import com.pafoid.skate.engine.animation.edit.SkWeightKey
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -80,6 +87,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
@@ -127,6 +135,8 @@ import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.game.player.SkateGameplay
@@ -233,6 +243,37 @@ object FeatureShowcase {
 
     /** An IkSetup with no chains yet: pick a preset, then "Create target here" per chain, with IK preview on. */
     const val IK_PRESET_CHARACTER = "[Animation] IK presets (select me: pick a preset)"
+
+    /**
+     * Walks a clip ([IK_CURVE_CLIP], the walk plus an IK weight curve, written to `Assets/Animations/`) whose "Left foot"
+     * weight is 0 for most of the cycle and 1 mid-step: in Play the left foot reaches [IK_CURVE_TARGET] only then.
+     */
+    const val IK_CURVE_CHARACTER = "[Animation] IK weight curve (Play: left foot reaches mid-step)"
+    const val IK_CURVE_TARGET = "[Animation] IK curve target left foot"
+
+    /** GPL-54: the stairs of the Animation area and their two foot IK characters. */
+    const val STAIRS_STEP_PREFIX = "[Animation] Stairs step "
+    const val STAIRS_STANDING = "[Animation] Stairs: standing across two steps (foot IK)"
+    const val STAIRS_WALKING = "[Animation] Stairs: walking up in place (foot IK lookahead)"
+    const val STAIRS_STEPS = 5
+    const val STAIRS_RISER = 0.15f
+    const val STAIRS_TREAD = 0.3f
+    const val STAIRS_LANDING = 0.8f
+    const val STAIRS_WIDTH = 2f
+    const val STAIRS_START_X = -2.2f
+    const val STAIRS_Z = -2.8f
+    const val IK_CURVE_CLIP = "ShowcaseIkWeights.skanim"
+    const val IK_CURVE_CHAIN = "Left foot"
+
+    /** The walk [walk] with a smooth [IK_CURVE_CHAIN] weight curve: 0, rising to 1 from 30 to 45 %, back to 0 at 70 %. */
+    fun ikCurveClip(walk: Animation): SkClip {
+        val base = SkAnimFormat.fromAnimation(walk)
+        val d = base.duration
+        val curve = SkIkCurve(IK_CURVE_CHAIN, smooth = true, keys = listOf(
+            SkWeightKey(0f, 0f), SkWeightKey(0.3f * d, 0f), SkWeightKey(0.45f * d, 1f), SkWeightKey(0.55f * d, 1f), SkWeightKey(0.7f * d, 0f),
+        ))
+        return base.copy(name = IK_CURVE_CLIP.substringBeforeLast('.'), ikCurves = listOf(curve))
+    }
     fun crateName(suffix: String) = "[Nature] Crate$suffix"
 
     /** A breakable crate whose inspector shows every DestructibleComponent field. */
@@ -453,6 +494,18 @@ object FeatureShowcase {
     const val ITEMS_WEARER = "[Items] Mannequin"
     const val ITEMS_CHEST = "[Items] Chest"
 
+    /** GPL-36: the project's copy of the bundled hat (`Assets/Items/`), which overrides it: edit it in Properties. */
+    val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
+
+    /** Writes the project's copy of the hat item under [assetsDir] (kept when it is already there: it holds the user's edits). */
+    fun writeItems(assetsDir: File) {
+        val file = File(assetsDir, ITEMS_HAT_FILE)
+        if (file.isFile) return
+        val text = CharacterConfigs.readText(EngineDefaults.Items.HAT) ?: return
+        file.parentFile.mkdirs()
+        file.writeText(text)
+    }
+
     /**
      * The scene's [PostProcessComponent] turns SSAO on and raises bloom, so the PostFX area's
      * corner darkens and its glow cubes bloom. Untick the overrides on the scene to compare with the project look.
@@ -466,6 +519,9 @@ object FeatureShowcase {
     const val NETCODE_SERVER = "[Netcode] Server"
     const val NETCODE_PREDICTED = "[Netcode] Predicted"
     const val NETCODE_INTERPOLATED = "[Netcode] Interpolated"
+    /** How a replicated object is set up (NET-08); a hosted session spawns it on clients from [NETCODE_PREFAB_ID]. */
+    const val NETCODE_REPLICATED = "[Netcode] Replicated Object"
+    const val NETCODE_PREFAB_ID = "player"
     /** One-way latency of the Netcode demo; edit it on `[Netcode] Session` (round trip is twice this). */
     const val NETCODE_LATENCY_MS = 120
     /** The views are boxes standing on the pad; the session's origin sits at their centre height. */
@@ -673,6 +729,7 @@ object FeatureShowcase {
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
+                writeItems(File(assets))
                 writeImportedModel(File(assets))
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
@@ -970,6 +1027,9 @@ object FeatureShowcase {
                 modelId = SKATER_PREDICTION_MODEL_ID, latencyMs = NETCODE_LATENCY_MS,
                 serverView = NETCODE_SERVER, predictedView = NETCODE_PREDICTED, interpolatedView = NETCODE_INTERPOLATED,
             )))
+            add(node(NETCODE_REPLICATED, at("netcode", 1.2f, VIEW_HALF_HEIGHT, 0f))
+                .addComponent(NetworkIdentity(prefabId = NETCODE_PREFAB_ID))
+                .addComponent(NetState()))
         }
 
         private fun animation() {
@@ -995,6 +1055,32 @@ object FeatureShowcase {
             })
             ikExample()
             walker()
+            stairs()
+        }
+
+        /**
+         * GPL-54 (ANI-33 §4.5): a flight of stairs with foot IK (debug lines on). One character stands across two treads,
+         * so its pelvis drop is capped by `maxHipDrop`; one walks in place up the flight, so its swinging foot looks
+         * ahead to the next tread (cyan line) and rises before it gets there.
+         */
+        private fun stairs() {
+            val start = at("animation", STAIRS_START_X, 0f, STAIRS_Z)
+            val color = Vector4f(0.6f, 0.55f, 0.5f, 1f)
+            (0 until STAIRS_STEPS).forEach { i ->
+                val h = (i + 1) * STAIRS_RISER
+                // The last tread is the landing at the top, longer than the others.
+                val depth = if (i == STAIRS_STEPS - 1) STAIRS_LANDING else STAIRS_TREAD
+                add(staticBox("$STAIRS_STEP_PREFIX${i + 1}", Vector3f(start).add(i * STAIRS_TREAD + depth / 2f, h / 2f, 0f),
+                    Vector3f(depth / 2f, h / 2f, STAIRS_WIDTH / 2f), color))
+            }
+            // Facing +Z, its legs are spread along X: the left foot on the second tread, the right one on the first.
+            add(prefabs.spawnAnimatedCharacter(STAIRS_STANDING, Vector3f(start).add(STAIRS_TREAD, 2 * STAIRS_RISER, STAIRS_WIDTH / 4f), EngineDefaults.Animations.IDLE_0).apply {
+                addComponent(FootIkComponent(debugDraw = true))
+            })
+            add(prefabs.spawnAnimatedCharacter(STAIRS_WALKING, Vector3f(start).add(STAIRS_TREAD / 2f, STAIRS_RISER, -STAIRS_WIDTH / 4f), EngineDefaults.Animations.WALKING).apply {
+                getComponent<Transform>()?.rotation?.y = 90f
+                addComponent(FootIkComponent(debugDraw = true))
+            })
         }
 
         private fun walker() {
@@ -1026,6 +1112,32 @@ object FeatureShowcase {
             add(prefabs.spawnAnimatedCharacter(IK_PRESET_CHARACTER, at("animation", 1.8f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
                 addComponent(IkSetup())
             })
+            ikCurveExample()
+        }
+
+        // ANI-32: the walk clip plays an IK weight curve, so the foot IK only holds for part of the step.
+        private fun ikCurveExample() {
+            val base = at("animation", 3.6f, 0f, 2.5f)
+            add(prefabs.spawnAnimatedCharacter(IK_CURVE_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
+                getComponent<Animator>()?.let { animator ->
+                    val walk = animator.currentAnimation ?: return@let
+                    val clip = ikCurveClip(walk)
+                    // Saved into the project so the scene reloads it and the Animation editor opens it (tests build without one).
+                    val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
+                    val path = if (dir != null && (dir.isDirectory || dir.mkdirs())) {
+                        File(dir, IK_CURVE_CLIP).apply { writeText(SkAnimFormat.encode(clip)) }
+                        assets + "Animations/" + IK_CURVE_CLIP
+                    } else IK_CURVE_CLIP
+                    val played = SkAnimFormat.toAnimation(clip, path)
+                    animator.animations.clear()
+                    animator.animations += played
+                    animator.currentAnimation = played
+                }
+                addComponent(IkSetup(mutableListOf(
+                    IkChainDef(IK_CURVE_CHAIN, IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = IK_CURVE_TARGET),
+                )))
+            })
+            add(node(IK_CURVE_TARGET, Vector3f(base).add(-0.2f, 0.35f, 0.35f)).addComponent(IkTarget(IK_CURVE_CHAIN)))
         }
 
         private fun fog() {

@@ -1,8 +1,5 @@
 package com.pafoid.skate.game
 
-import com.pafoid.skate.engine.assets.save.GameSaves
-import com.pafoid.skate.engine.assets.save.SaveGameStore
-import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.editor.data.FileType
 import com.pafoid.skate.editor.project.Project
@@ -14,6 +11,7 @@ import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.engine.core.Window
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.fileExtension
+import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
@@ -90,8 +88,12 @@ fun main(args: Array<String>) {
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
-        // Pause menu Save and Load (GUI-27): the player's save folder, outside the pack.
-        engine.pauseActions.useSaves(GameSaves(SaveGameStore(defaultSaveDirectory(project.name))))
+        // NET-13: Steam (or the no-op fallback) from the project's Steam settings, pumped each frame until exit.
+        GameStartup.startPlatform(project, PlatformRuntime(
+            addSystem = { engine.systemManager.addSystem(it) },
+            removeSystem = { engine.systemManager.removeSystem(it) },
+            onFallback = { engine.logger.logGame("Running without Steam: $it") },
+        ))
         // ECS-14: -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         installGameUi(window, settings, project)

@@ -9,6 +9,9 @@ import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.ContactImpulse
+import com.pafoid.skate.engine.physics3d.ContactSurface
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.RollingDrag
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
@@ -26,7 +29,9 @@ import kotlin.math.sqrt
 /**
  * PHY-05 spike: a dependency-free second [IPhysics3D] backend. Moving bodies are approximated by their bounding sphere.
  * It integrates gravity and damping, resolves contacts (restitution, layer masks), reports collision and trigger
- * events, and answers ray queries. Joints, friction, rotation dynamics and CCD are not supported.
+ * events, and answers ray queries. Joints, friction, rotation dynamics and CCD are not supported, with one exception:
+ * contacts on surface bodies such as terrain take Coulomb friction and rolling resistance from [contactSurfaces]
+ * (PHY-46). Elsewhere bodies stay frictionless: with no rotation, friction would make every round body slide like a box.
  *
  * PHY-25 (AST-17 box fallback): a **static** body whose only collider is a box keeps its real oriented box (position,
  * rotation, scale and collider offset) for contacts, rays and shape casts, so a city made of boxes is walkable. Static
@@ -36,6 +41,12 @@ import kotlin.math.sqrt
 class SimplePhysics3D : IPhysics3D {
     override var debugEnabled = false
     override var contactListener: PhysicsContactListener? = null
+    override var contactSurfaces: ContactSurfaces? = null
+
+    private val contactSurface = ContactSurface()
+
+    /** Highest rolling resistance each moving body touched during the step (PHY-46). */
+    private val rolling = java.util.IdentityHashMap<SimpleBody, Float>()
 
     private var gravity = Vector3f(0f, -9.81f, 0f)
     private val bodies = ArrayList<SimpleBody>()
@@ -189,6 +200,12 @@ class SimplePhysics3D : IPhysics3D {
             }
         }
         lastNarrowPhaseTests = tests
+        for ((body, r) in rolling) {
+            val k = RollingDrag.factor(r, fixedDt)
+            body.linearVelocity = body.linearVelocity.mul(k)
+            body.angularVelocity = body.angularVelocity.mul(k)
+        }
+        rolling.clear()
         for (pair in touching) {
             if (pair !in current && (pair.first.isTrigger || pair.second.isTrigger)) {
                 notifyTrigger(pair.first, pair.second, enter = false)
@@ -216,7 +233,8 @@ class SimplePhysics3D : IPhysics3D {
         val impulse = ContactImpulse.of(
             Vector3f(a.linearVelocity).sub(b.linearVelocity).dot(Vector3f(contact.normal).negate()), a.inverseMass, b.inverseMass,
         )
-        resolve(a, b, contact.normal, contact.depth)
+        val j = resolve(a, b, contact.normal, contact.depth)
+        applyFriction(a, b, contact.normal, contact.point, j)
         val ga = a.owner
         val gb = b.owner
         if (isNew && ga != null && gb != null) contactListener?.onCollisionStarted(ga, gb, contact.point, contact.normal, impulse)
@@ -235,6 +253,34 @@ class SimplePhysics3D : IPhysics3D {
         if (overlap <= 0f) return null
         if (dist > 1e-6f) normal.div(dist) else normal.set(0f, 1f, 0f)
         return BoxContact(normal, overlap, Vector3f(a.position).fma(a.radius, normal))
+    }
+
+    /** Coulomb friction (surface contacts only): a tangential impulse up to the friction times the normal impulse [j]. */
+    private fun applyFriction(a: SimpleBody, b: SimpleBody, normal: Vector3f, point: Vector3f, j: Float) {
+        if (j <= 0f) return
+        val mu = contactFriction(a, b, point)
+        if (mu <= 0f) return
+        val invSum = a.inverseMass + b.inverseMass
+        if (invSum == 0f) return
+        val tangent = Vector3f(b.linearVelocity).sub(a.linearVelocity)
+        tangent.fma(-tangent.dot(normal), normal)
+        val speed = tangent.length()
+        if (speed < 1e-6f) return
+        tangent.div(speed)
+        val jt = minOf(speed / invSum, mu * j)
+        a.addVelocity(jt * a.inverseMass, tangent)
+        b.addVelocity(-jt * b.inverseMass, tangent)
+    }
+
+    /** Against a surface body, the moving body's friction times the surface's at [point]; elsewhere none. */
+    private fun contactFriction(a: SimpleBody, b: SimpleBody, point: Vector3f): Float {
+        val surfaces = contactSurfaces ?: return 0f
+        if (a.usesContactSurfaces == b.usesContactSurfaces) return 0f
+        val other = if (a.usesContactSurfaces) b else a
+        if (other.inverseMass == 0f || !surfaces.lookup(point.x, point.y, point.z, contactSurface)) return 0f
+        val r = contactSurface.rollingResistance
+        if (r > (rolling[other] ?: 0f)) rolling[other] = r
+        return other.friction * contactSurface.friction
     }
 
     private fun notifyTrigger(a: SimpleBody, b: SimpleBody, enter: Boolean) {
@@ -378,6 +424,7 @@ internal class SimpleBody(override val mass: Float, val radius: Float, private v
         private set
     override var friction = 0.5f
     override var restitution = 0f
+    override var usesContactSurfaces = false
     override var collisionLayer = 1
     override var collisionMask = ALL_LAYERS
     override var isTrigger = false

@@ -15,10 +15,10 @@ import kotlin.math.sin
 @Serializable
 class FreeFlyCameraComponent(
     /** World units per second. */
-    var speed: Float = 8f,
-    var fastMultiplier: Float = 4f,
+    @Range(min = 0.0) var speed: Float = 8f,
+    @Range(min = 1.0) var fastMultiplier: Float = 4f,
     /** Degrees per mouse pixel (same as the editor camera's mouse look). */
-    var lookSensitivity: Float = 0.1f,
+    @Range(min = 0.0) var lookSensitivity: Float = 0.1f,
 ) : Component() {
 
     /**

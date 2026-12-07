@@ -93,8 +93,10 @@ object ComponentValues {
             return
         }
         when {
-            current is MutableList<*> && decoded is List<*> -> (current as MutableList<Any?>).apply { clear(); addAll(decoded) }
-            current is MutableMap<*, *> && decoded is Map<*, *> -> (current as MutableMap<Any?, Any?>).apply { clear(); putAll(decoded) }
+            current is MutableList<*> && decoded is List<*> ->
+                refillOrReplace(component, field, { (current as MutableList<Any?>).apply { clear(); addAll(decoded) } }) { ArrayList(decoded) }
+            current is MutableMap<*, *> && decoded is Map<*, *> ->
+                refillOrReplace(component, field, { (current as MutableMap<Any?, Any?>).apply { clear(); putAll(decoded) } }) { LinkedHashMap(decoded) }
             current != null && decoded != null && Modifier.isFinal(field.modifiers) ->
                 FieldKind.nestedFields(current.javaClass).filter { !Modifier.isFinal(it.modifiers) }.forEach { it.set(current, it.get(decoded)) }
             else -> field.set(component, decoded)
@@ -103,7 +105,7 @@ object ComponentValues {
 
     /**
      * Writes [value] into [component]. JOML vectors are set in place, so code holding the vector sees the change.
-     * A mutable list is refilled in place for the same reason.
+     * A mutable list is refilled in place for the same reason; a read-only one is replaced by a mutable copy.
      */
     @Suppress("UNCHECKED_CAST")
     fun write(component: Component, field: Field, value: Any?) {
@@ -114,9 +116,24 @@ object ComponentValues {
             current is Vector3f && value is Vector3f -> current.set(value)
             current is Vector4f && value is Vector4f -> current.set(value)
             current is Quaternionf && value is Quaternionf -> current.set(value)
-            current is MutableList<*> && value is List<*> && Modifier.isFinal(field.modifiers) ->
-                (current as MutableList<Any?>).apply { clear(); addAll(value.map { copy(it) }) }
+            current is MutableList<*> && value is List<*> && Modifier.isFinal(field.modifiers) -> {
+                val items = value.map { copy(it) }
+                refillOrReplace(component, field, { (current as MutableList<Any?>).apply { clear(); addAll(items) } }) { ArrayList(items) }
+            }
             else -> field.set(component, copy(value))
+        }
+    }
+
+    /**
+     * Refills a list or map in place, so code holding it sees the change. On the JVM every `List` passes `is MutableList`,
+     * so a read-only one (`listOf`, `emptyList`, `Arrays.asList`, `Collections.unmodifiableList`) throws here (EDT-144,
+     * from PHY-33: undo failed): then the field gets a mutable [replacement] instead.
+     */
+    private fun refillOrReplace(component: Component, field: Field, refill: () -> Unit, replacement: () -> Any?) {
+        try {
+            refill()
+        } catch (e: UnsupportedOperationException) {
+            field.set(component, replacement())
         }
     }
 

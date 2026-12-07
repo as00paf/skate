@@ -55,6 +55,10 @@ internal class JoltRigidBodyHandle(
         get() = bodies.getFriction(id)
         set(value) = bodies.setFriction(id, value)
 
+    /** Read by the contact listener on Jolt's worker threads (PHY-46). */
+    @Volatile
+    override var usesContactSurfaces: Boolean = false
+
     override var restitution: Float
         get() = bodies.getRestitution(id)
         set(value) = bodies.setRestitution(id, value)

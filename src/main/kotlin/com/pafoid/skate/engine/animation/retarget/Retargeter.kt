@@ -36,7 +36,7 @@ object Retargeter {
             val scaled = FloatArray(s.values.size) { s.values[it] * translationScale }
             ch.copy(sampler = AnimationSampler(s.times, scaled, s.interpolation, s.componentsPerValue), targetNodeName = name)
         }
-        return Animation(animation.name, channels, animation.duration, animation.path)
+        return Animation(animation.name, channels, animation.duration, animation.path, animation.ikWeights)
     }
 
     /**

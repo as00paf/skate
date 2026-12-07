@@ -68,6 +68,17 @@ class GenerationWithoutAssetLoadsTest {
     }
 
     @Test
+    fun `MainScene surfaces sound like what they are made of (GPL-52)`() {
+        val spawned = generator.spawnDefaultsSync()
+        fun surface(name: String) = spawned.single { it.name == name }.getComponent<RenderComponent>()!!.material!!.surface
+
+        assertEquals("asphalt", surface("Floor"))
+        assertEquals("plywood", surface("QuarterPipe"))
+        assertEquals("metal", surface("Street_Rail"))
+        assertEquals("park_concrete", surface("Street_Stairs5"))
+    }
+
+    @Test
     fun `FeatureShowcase populate loads no asset`() {
         generator.projectAssetsDir = dir.path + File.separator
 
