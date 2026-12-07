@@ -135,6 +135,12 @@ interface RhiTexture : RhiResource {
     /** (Re)specifies [level] of [layer] from [data] in [TextureDesc.format]; null allocates without contents. */
     fun upload(level: Int, layer: Int, data: ByteBuffer?)
 
+    /**
+     * Replaces the [width] × [height] texels at ([x], [y]) of level 0 of a 2D texture from tightly packed [data] in
+     * [TextureDesc.format] (uncompressed formats; any row length). The texture must have been allocated by [upload].
+     */
+    fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer)
+
     /** Builds levels 1.. from level 0. */
     fun generateMips()
 

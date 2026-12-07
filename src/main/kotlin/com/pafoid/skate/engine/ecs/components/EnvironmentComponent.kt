@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.environment.EnvironmentClock
 import com.pafoid.skate.engine.environment.WindField
 import kotlinx.serialization.Transient
 import kotlinx.serialization.Contextual
+import com.pafoid.skate.engine.terrain.surface.TrailDecay
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
@@ -63,6 +64,8 @@ data class EnvironmentComponent(
     var animateInEditor: Boolean = true,
     /** Name of a runtime UI button that cycles the wind presets (calm, breeze, storm) when clicked in Play; empty = none. */
     @GameObjectRef var windCycleButton: String = "",
+    /** How trails and footprints fade (REN-44 §4.2): by surface (sand fills in, snow stays), never, or fast. */
+    var trailDecay: TrailDecay = TrailDecay.SURFACE,
 ) : SceneComponent() {
 
     /** Not serialized: the animation clock of wind and water ([EnvironmentClock]), stepped by `EnvironmentClockSystem`. */
@@ -99,6 +102,7 @@ data class EnvironmentComponent(
         windGustScale = DEFAULT_WIND_GUST_SCALE
         windTurbulence = DEFAULT_WIND_TURBULENCE
         animateInEditor = true
+        trailDecay = TrailDecay.SURFACE
         runtime.reset()
     }
 
