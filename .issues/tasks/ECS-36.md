@@ -1,6 +1,6 @@
 id: ECS-36
 title: Move SceneManager.openScenes reference resolution off the main thread
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
