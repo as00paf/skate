@@ -33,7 +33,7 @@ class EditorActionHandler(
     val inputSettingsActionHandler = InputSettingsActionHandler(engine.eventSystem, projectManager, undoRedoManager)
     val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, undoRedoManager, engine.logger)
     val jointActionHandler = JointActionHandler(engine.eventSystem, undoRedoManager)
-    val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, undoRedoManager, engine.logger)
+    val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, undoRedoManager, engine.logger, engine.gameObjectManager, engine.systemManager)
     val prefabActionHandler = PrefabActionHandler(engine.eventSystem, undoRedoManager, engine.serializer, engine.sceneManager)
     val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
     val transformActionHandler = TransformActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
