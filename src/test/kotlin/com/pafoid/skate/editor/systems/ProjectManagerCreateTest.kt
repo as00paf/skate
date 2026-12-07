@@ -12,6 +12,7 @@ import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.AfterEach
@@ -65,6 +66,41 @@ class ProjectManagerCreateTest {
         assertTrue(result.isSuccess, result.exceptionOrNull()?.toString())
         assertEquals("MainScene", sceneManager.currentScene?.name)
         assertEquals(listOf("Sun", "Player"), sceneManager.currentScene?.children?.map { it.name }?.take(2))
+    }
+
+    /**
+     * EDT-111: the background half of Create Project writes and decodes the new project's files with its own
+     * serializer, so the project open meanwhile (and the scenes the editor shows) stay as they are until the main
+     * thread opens the new one.
+     */
+    @Test
+    fun ProjectManager_BuildProject_LeavesTheOpenProjectAlone_UntilOpened() {
+        val serializer = Serializer()
+        val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
+        val engine = mockk<Engine>(relaxed = true)
+        every { engine.eventSystem } returns EventSystem()
+        every { engine.sceneManager } returns sceneManager
+        every { engine.serializer } returns serializer
+        val projects = ProjectManager(engine)
+        assertTrue(projects.createProject("A", dir, NewProjectSettings(template = "empty")).isSuccess)
+        val open = projects.currentProject
+        val rootBefore = serializer.assetPaths.projectRoot
+        val scenesBefore = sceneManager.openScenes.toList()
+
+        val folder = projects.prepareProjectFolder("B", dir, NewProjectSettings(template = "empty")).getOrThrow()
+        val prepared = projects.buildProject("B", dir, NewProjectSettings(template = "empty"), folder).getOrThrow()
+
+        assertSame(open, projects.currentProject)
+        assertEquals(rootBefore, serializer.assetPaths.projectRoot)
+        assertEquals(scenesBefore, sceneManager.openScenes.toList())
+        assertTrue(File(dir, "B/B.skateproject").isFile, "the project file is written in the background")
+        assertTrue(prepared.scenes.scenes.isNotEmpty() && prepared.scenes.failed.isEmpty(), prepared.scenes.failed.toString())
+        assertEquals(File(dir, "B").absoluteFile, prepared.paths.projectRoot?.absoluteFile)
+
+        assertTrue(projects.openCreatedProject(prepared).isSuccess)
+        assertEquals("B", projects.currentProject?.name)
+        assertEquals(File(dir, "B").absoluteFile, serializer.assetPaths.projectRoot?.absoluteFile)
+        assertEquals(prepared.scenes.scenes.map { it.name }, sceneManager.openScenes.map { it.name })
     }
 
     @Test

@@ -104,20 +104,36 @@ class EditorResponsivenessTimingTest {
         return value to (System.nanoTime() - start) / 1e6
     }
 
-    /** Create Project: the background folder step, then the main-thread step (scenes generated, saved, reopened). */
+    /**
+     * Create Project: the background steps (folder, then scenes generated, saved and decoded back), then the two
+     * main-thread steps of the loading screen: close the open project, open the new one. EDT-111: each main step stays
+     * under [CREATE_MAIN_BUDGET_MS] with fake assets, best of the warm runs like the other budgets here (one step took
+     * 230-250 ms warm, 1-1.3 s cold, when the scenes were built there; the open step is now about 40 ms warm and about
+     * 220 ms on the first, cold run, which is class loading and JIT).
+     */
     @Test
     @Order(1)
     fun CreateProject_SplitIntoBackgroundAndMainThreadSteps() {
-        repeat(2) { run ->
+        var warmCloseMs = Double.MAX_VALUE
+        var warmOpenMs = Double.MAX_VALUE
+        repeat(CREATE_RUNS) { run ->
             val label = if (run == 0) "cold" else "warm"
             val name = "Timing$run"
             val (folder, folderMs) = timed { projects.prepareProjectFolder(name, dir, SHOWCASE) }
             record("create project: copy assets (bg, $label)", folderMs)
-            val (created, mainMs) = timed { projects.createProject(name, dir, SHOWCASE, folder.getOrThrow()) }
+            val (built, buildMs) = timed { projects.buildProject(name, dir, SHOWCASE, folder.getOrThrow()) }
+            assertTrue(built.isSuccess, built.exceptionOrNull()?.toString())
+            record("create project: build scenes (bg, $label)", buildMs)
+            val (_, closeMs) = timed { if (projects.hasProject()) projects.closeProject() }
+            record("create project: close the open project (MAIN, $label)", closeMs)
+            val (created, openMs) = timed { projects.openCreatedProject(built.getOrThrow()) }
             assertTrue(created.isSuccess, created.exceptionOrNull()?.toString())
-            record("create project: scenes (MAIN, fake assets, $label)", mainMs)
+            record("create project: open (MAIN, fake assets, $label)", openMs)
+            if (run > 0) { warmCloseMs = minOf(warmCloseMs, closeMs); warmOpenMs = minOf(warmOpenMs, openMs) }
         }
         assertTrue(sceneManager.openScenes.any { it.name == FeatureShowcase.SCENE_NAME })
+        assertTrue(warmCloseMs < CREATE_MAIN_BUDGET_MS, "Create Project's close step took $warmCloseMs ms")
+        assertTrue(warmOpenMs < CREATE_MAIN_BUDGET_MS, "Create Project's open step took $warmOpenMs ms")
     }
 
     /** Play captures every open scene on the main thread; Stop decodes them back. Both must stay well under a second. */
@@ -224,5 +240,7 @@ class EditorResponsivenessTimingTest {
         val SHOWCASE = NewProjectSettings(template = "feature-showcase")
         const val PLAY_CAPTURE_BUDGET_MS = 500.0
         const val STOP_RESTORE_BUDGET_MS = 500.0
+        const val CREATE_MAIN_BUDGET_MS = 100.0
+        const val CREATE_RUNS = 3
     }
 }
