@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.events.TriggerExited
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -133,11 +134,26 @@ class PhysicsSystem(
      */
     val surfaceQueries = SurfaceQueries()
 
+    /**
+     * Terrain contacts take friction and rolling resistance from the surface under them (PHY-46). Jolt calls this on
+     * its worker threads, so lookups are serialised; [surfaceQueries] is refreshed before each step, never during one.
+     */
+    private val contactSurfaces = ContactSurfaces { x, _, z, out ->
+        synchronized(surfaceQueries) {
+            if (surfaceQueries.terrainCount == 0) return@ContactSurfaces false
+            val surface = surfaceQueries.surfaceAt(x, z)
+            out.friction = surface.friction
+            out.rollingResistance = surface.rollingResistance
+            true
+        }
+    }
+
     init {
         listenForContacts(world)
     }
 
     private fun listenForContacts(target: IPhysics3D) {
+        target.contactSurfaces = contactSurfaces
         target.contactListener = object : PhysicsContactListener {
             override fun onCollisionStarted(a: GameObject, b: GameObject, point: Vector3f, normal: Vector3f, impulse: Float) {
                 eventSystem?.publish(Collision(a, b, point, normal, impulse))
@@ -521,7 +537,7 @@ class PhysicsSystem(
         val waterEntities = waters.entities
         waterQueries.refresh(waterEntities, environment)
         val time = environment?.runtime?.animationTime ?: 0f
-        surfaceQueries.refresh(terrains.entities, waterQueries, time)
+        synchronized(surfaceQueries) { surfaceQueries.refresh(terrains.entities, waterQueries, time) }
         // Dry scenes skip the body walk; a body still marked wet gets its WaterExited first
         if (waterEntities.isEmpty() && buoyancy.bodiesInWater == 0) return
         buoyancy.step(bodies.entities, waterQueries, time, fixedDt, appliedGravity)
