@@ -1,6 +1,6 @@
 id: ECS-37
 title: Review REN-68 ScatterItem and TerrainScatterEntitySystem changes
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: REN-68

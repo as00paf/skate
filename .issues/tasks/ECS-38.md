@@ -1,8 +1,8 @@
 id: ECS-38
 title: PrefabService.diff without side effects so moved scatter crates keep their component state
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-ecs
 deps: REN-68
 note: 
 created: 2026-12-07
