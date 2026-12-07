@@ -1,6 +1,6 @@
 id: ECS-33
 title: Bind-pose SkeletonComponent on scene open for animated skinned objects
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 
