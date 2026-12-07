@@ -1,6 +1,6 @@
 id: NET-14
 title: Steam during editor Play: app ID without a writable working folder; keep Steam running between Plays
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: NET-13
