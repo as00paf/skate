@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -85,6 +87,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
@@ -247,6 +250,18 @@ object FeatureShowcase {
      */
     const val IK_CURVE_CHARACTER = "[Animation] IK weight curve (Play: left foot reaches mid-step)"
     const val IK_CURVE_TARGET = "[Animation] IK curve target left foot"
+
+    /** GPL-54: the stairs of the Animation area and their two foot IK characters. */
+    const val STAIRS_STEP_PREFIX = "[Animation] Stairs step "
+    const val STAIRS_STANDING = "[Animation] Stairs: standing across two steps (foot IK)"
+    const val STAIRS_WALKING = "[Animation] Stairs: walking up in place (foot IK lookahead)"
+    const val STAIRS_STEPS = 5
+    const val STAIRS_RISER = 0.15f
+    const val STAIRS_TREAD = 0.3f
+    const val STAIRS_LANDING = 0.8f
+    const val STAIRS_WIDTH = 2f
+    const val STAIRS_START_X = -2.2f
+    const val STAIRS_Z = -2.8f
     const val IK_CURVE_CLIP = "ShowcaseIkWeights.skanim"
     const val IK_CURVE_CHAIN = "Left foot"
 
@@ -479,6 +494,18 @@ object FeatureShowcase {
     const val ITEMS_WEARER = "[Items] Mannequin"
     const val ITEMS_CHEST = "[Items] Chest"
 
+    /** GPL-36: the project's copy of the bundled hat (`Assets/Items/`), which overrides it: edit it in Properties. */
+    val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
+
+    /** Writes the project's copy of the hat item under [assetsDir] (kept when it is already there: it holds the user's edits). */
+    fun writeItems(assetsDir: File) {
+        val file = File(assetsDir, ITEMS_HAT_FILE)
+        if (file.isFile) return
+        val text = CharacterConfigs.readText(EngineDefaults.Items.HAT) ?: return
+        file.parentFile.mkdirs()
+        file.writeText(text)
+    }
+
     /**
      * The scene's [PostProcessComponent] turns SSAO on and raises bloom, so the PostFX area's
      * corner darkens and its glow cubes bloom. Untick the overrides on the scene to compare with the project look.
@@ -702,6 +729,7 @@ object FeatureShowcase {
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
+                writeItems(File(assets))
                 writeImportedModel(File(assets))
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
@@ -1027,6 +1055,32 @@ object FeatureShowcase {
             })
             ikExample()
             walker()
+            stairs()
+        }
+
+        /**
+         * GPL-54 (ANI-33 §4.5): a flight of stairs with foot IK (debug lines on). One character stands across two treads,
+         * so its pelvis drop is capped by `maxHipDrop`; one walks in place up the flight, so its swinging foot looks
+         * ahead to the next tread (cyan line) and rises before it gets there.
+         */
+        private fun stairs() {
+            val start = at("animation", STAIRS_START_X, 0f, STAIRS_Z)
+            val color = Vector4f(0.6f, 0.55f, 0.5f, 1f)
+            (0 until STAIRS_STEPS).forEach { i ->
+                val h = (i + 1) * STAIRS_RISER
+                // The last tread is the landing at the top, longer than the others.
+                val depth = if (i == STAIRS_STEPS - 1) STAIRS_LANDING else STAIRS_TREAD
+                add(staticBox("$STAIRS_STEP_PREFIX${i + 1}", Vector3f(start).add(i * STAIRS_TREAD + depth / 2f, h / 2f, 0f),
+                    Vector3f(depth / 2f, h / 2f, STAIRS_WIDTH / 2f), color))
+            }
+            // Facing +Z, its legs are spread along X: the left foot on the second tread, the right one on the first.
+            add(prefabs.spawnAnimatedCharacter(STAIRS_STANDING, Vector3f(start).add(STAIRS_TREAD, 2 * STAIRS_RISER, STAIRS_WIDTH / 4f), EngineDefaults.Animations.IDLE_0).apply {
+                addComponent(FootIkComponent(debugDraw = true))
+            })
+            add(prefabs.spawnAnimatedCharacter(STAIRS_WALKING, Vector3f(start).add(STAIRS_TREAD / 2f, STAIRS_RISER, -STAIRS_WIDTH / 4f), EngineDefaults.Animations.WALKING).apply {
+                getComponent<Transform>()?.rotation?.y = 90f
+                addComponent(FootIkComponent(debugDraw = true))
+            })
         }
 
         private fun walker() {

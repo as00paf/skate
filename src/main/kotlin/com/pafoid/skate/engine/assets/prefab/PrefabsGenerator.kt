@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.procedural.PropShapes
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -106,7 +107,7 @@ class PrefabsGenerator(
     /** Asphalt floor of [size] × [size] metres, its top at y = 0. */
     fun spawnFloor(size: Int = 20): GameObject {
         val modelPath = EngineDefaults.Models.CUBE
-        val material = Material(texture(EngineDefaults.Textures.ASPHALT))
+        val material = Material(texture(EngineDefaults.Textures.ASPHALT)).apply { surface = SurfaceTypes.ASPHALT.id }
         val model = `3dModel`(path = modelPath, mesh = model(modelPath).mesh)
         return Floor("Floor", model, material, size = size / 2)
     }
@@ -170,16 +171,18 @@ class PrefabsGenerator(
     /** Textured model of a catalog prefab, loaded from the project's bundled copy. */
     private fun surfaceModel(type: PrefabType, material: MaterialType?): Pair<`3dModel`, Material?> {
         val modelPath = PrefabCatalog.entry(type).bundledModelPath
+        // GPL-52: the material's surface sets the board's roll and landing sounds on it.
+        fun surfaced(texture: Texture) = Material(texture).apply { surface = material!!.surface }
         if (!loadAssets) {
-            return `3dModel`(modelPath) to material?.let { Material(Texture(filePath = it.texturePath)) }
+            return `3dModel`(modelPath) to material?.let { surfaced(Texture(filePath = it.texturePath)) }
         }
         val baseModel = assetsManager.loadModel(modelPath)
         val texture = material?.let { assetsManager.getTexture(it.texturePath) }
         val model = `3dModel`(
             path = modelPath,
-            mesh = if (texture == null) baseModel.mesh else baseModel.mesh.map { it.copy(material = Material(texture)) },
+            mesh = if (texture == null) baseModel.mesh else baseModel.mesh.map { it.copy(material = surfaced(texture)) },
         )
-        return model to texture?.let { Material(it) }
+        return model to texture?.let(::surfaced)
     }
 
     /** Static, shadowed obstacle whose collision is the given convex [hulls], all in one compound-hull collider. */

@@ -220,21 +220,64 @@ tasks.withType<Test>().configureEach {
 /** Editor-only libraries the exported game never needs (EDT-60: JGit; AST-34: JTS for the OSM city generator). */
 fun isEditorOnlyLib(jarName: String): Boolean = jarName.startsWith("org.eclipse.jgit") || jarName.startsWith("jts-core")
 
-val gameLibsJar = tasks.register<Jar>("gameLibsJar") {
-    description = "Runtime dependencies of the standalone game, merged once (input of gameJar)."
-    archiveBaseName.set("skate-game-libs")
+/**
+ * AST-30: one game jar per platform, each with only its platform's natives. The runtime classpath carries Windows';
+ * these configurations carry the Linux and macOS ones (LWJGL, Bullet, Jolt, imgui).
+ */
+val gameNativesLinux: Configuration by configurations.creating
+val gameNativesMacos: Configuration by configurations.creating
+
+dependencies {
+    val lwjglVersion = libs.versions.lwjgl.get()
+    val lwjglModules = listOf("lwjgl", "lwjgl-assimp", "lwjgl-glfw", "lwjgl-openal", "lwjgl-opengl", "lwjgl-stb", "lwjgl-tinyfd", "lwjgl-shaderc", "lwjgl-vma")
+    for (module in lwjglModules) {
+        add(gameNativesLinux.name, "org.lwjgl:$module:$lwjglVersion:natives-linux")
+        add(gameNativesMacos.name, "org.lwjgl:$module:$lwjglVersion:natives-macos")
+        add(gameNativesMacos.name, "org.lwjgl:$module:$lwjglVersion:natives-macos-arm64")
+    }
+    // macOS has no system Vulkan loader: MoltenVK ships in lwjgl-vulkan's natives
+    add(gameNativesMacos.name, "org.lwjgl:lwjgl-vulkan:$lwjglVersion:natives-macos")
+    add(gameNativesMacos.name, "org.lwjgl:lwjgl-vulkan:$lwjglVersion:natives-macos-arm64")
+    val bullet = libs.versions.libbulletjme.get()
+    val jolt = libs.versions.joltjni.get()
+    val imgui = libs.versions.imgui.get()
+    add(gameNativesLinux.name, "com.github.stephengold:Libbulletjme-Linux64:$bullet:SpRelease")
+    add(gameNativesLinux.name, "com.github.stephengold:jolt-jni-Linux64:$jolt:ReleaseSp")
+    add(gameNativesLinux.name, "io.github.spair:imgui-java-natives-linux:$imgui")
+    add(gameNativesMacos.name, "com.github.stephengold:Libbulletjme-MacOSX64:$bullet:SpRelease")
+    add(gameNativesMacos.name, "com.github.stephengold:Libbulletjme-MacOSX_ARM64:$bullet:SpRelease")
+    add(gameNativesMacos.name, "com.github.stephengold:jolt-jni-MacOSX64:$jolt:ReleaseSp")
+    add(gameNativesMacos.name, "com.github.stephengold:jolt-jni-MacOSX_ARM64:$jolt:ReleaseSp")
+    add(gameNativesMacos.name, "io.github.spair:imgui-java-natives-macos:$imgui")
+}
+
+/** Windows native jars (LWJGL natives, Bullet and Jolt release binaries, imgui), left out of the other platforms' jars. */
+fun isWindowsNative(jarName: String): Boolean =
+    "natives-windows" in jarName || jarName.endsWith("-SpRelease.jar") || jarName.endsWith("-ReleaseSp.jar")
+
+/** The merged runtime dependencies of [platform]'s game jar ([natives] replace the Windows natives when given). */
+fun gameLibsJar(name: String, platform: String, natives: Configuration?) = tasks.register<Jar>(name) {
+    description = "Runtime dependencies of the standalone $platform game, merged once (input of gameJar)."
+    archiveBaseName.set(if (natives == null) "skate-game-libs" else "skate-game-libs-$platform")
     destinationDirectory.set(layout.buildDirectory.dir("tmp/gameLibs"))
     dependsOn(configurations.runtimeClasspath)
+    natives?.let { dependsOn(it) }
     from({
-        configurations.runtimeClasspath.get()
-            .filter { it.name.endsWith("jar") && !isEditorOnlyLib(it.name) }
-            .map { zipTree(it) }
+        val runtime = configurations.runtimeClasspath.get()
+            .filter { it.name.endsWith("jar") && !isEditorOnlyLib(it.name) && (natives == null || !isWindowsNative(it.name)) }
+        (runtime + natives?.files.orEmpty()).map { zipTree(it) }
     }) {
         // Exclude signature files from merged JARs to avoid security exceptions
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+        // Windows binaries some class jars carry (Bullet's debug native) have no use on another OS
+        if (natives != null) exclude("native/windows/**", "windows/**", "**/*.dll")
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+val gameLibsJar = gameLibsJar("gameLibsJar", "windows", null)
+val gameLibsJarLinux = gameLibsJar("gameLibsJarLinux", "linux", gameNativesLinux)
+val gameLibsJarMacos = gameLibsJar("gameLibsJarMacos", "macos", gameNativesMacos)
 
 abstract class GameJarTask : DefaultTask() {
     /** Compiled main classes and resources (directories). */
@@ -252,13 +295,25 @@ abstract class GameJarTask : DefaultTask() {
     @get:OutputFile
     abstract val archiveFile: RegularFileProperty
 
+    /** AST-30: the other platforms' merged dependencies, one jar each, paired in order with [platformArchives]. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val platformLibsJars: ConfigurableFileCollection
+
+    @get:OutputFiles
+    abstract val platformArchives: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val workDir: DirectoryProperty
+
     @TaskAction
     fun pack() {
-        val out = archiveFile.get().asFile
-        out.parentFile.mkdirs()
-        out.delete()
-        val seen = HashSet<String>()
-        ZipArchiveOutputStream(out).use { zip ->
+        // The classes are compressed once, then copied raw into every platform's jar
+        val classesJar = File(workDir.get().asFile, "skate-game-classes.jar")
+        classesJar.parentFile.mkdirs()
+        classesJar.delete()
+        ZipArchiveOutputStream(classesJar).use { zip ->
+            val seen = HashSet<String>()
             fun put(name: String, bytes: ByteArray?) {
                 if (!seen.add(name)) return
                 zip.putArchiveEntry(ZipArchiveEntry(name))
@@ -273,11 +328,25 @@ abstract class GameJarTask : DefaultTask() {
                     if (f.isDirectory) put("$rel/", null) else put(rel, f.readBytes())
                 }
             }
-            @Suppress("DEPRECATION")
-            ZipFile(libsJar.get().asFile).use { libs ->
-                libs.entriesInPhysicalOrder.asSequence()
-                    .filter { seen.add(it.name) }
-                    .forEach { zip.addRawArchiveEntry(it, libs.getRawInputStream(it)) }
+        }
+        val outputs = listOf(libsJar.get().asFile to archiveFile.get().asFile) + platformLibsJars.files.toList().zip(platformArchives.files.toList())
+        for ((libs, out) in outputs) merge(classesJar, libs, out)
+        classesJar.delete()
+    }
+
+    /** [out]: [classesJar]'s entries first (they win over duplicate dependency entries), then [libsJar]'s, all raw. */
+    private fun merge(classesJar: File, libsJar: File, out: File) {
+        out.parentFile.mkdirs()
+        out.delete()
+        val seen = HashSet<String>()
+        ZipArchiveOutputStream(out).use { zip ->
+            for (source in listOf(classesJar, libsJar)) {
+                @Suppress("DEPRECATION")
+                ZipFile(source).use { jar ->
+                    jar.entriesInPhysicalOrder.asSequence()
+                        .filter { seen.add(it.name) }
+                        .forEach { zip.addRawArchiveEntry(it, jar.getRawInputStream(it)) }
+                }
             }
         }
     }
@@ -285,11 +354,14 @@ abstract class GameJarTask : DefaultTask() {
 
 val gameJar = tasks.register<GameJarTask>("gameJar") {
     group = "skate"
-    description = "Builds build/libs/skate-game.jar, the standalone game the editor exports."
+    description = "Builds build/libs/skate-game.jar (Windows) and skate-game-linux.jar / skate-game-macos.jar, the standalone games the editor exports."
     classes.from(sourceSets.main.get().output)
     libsJar.set(gameLibsJar.flatMap { it.archiveFile })
     mainClass.set("com.pafoid.skate.game.GameMainKt")
     archiveFile.set(layout.buildDirectory.file("libs/skate-game.jar"))
+    platformLibsJars.from(gameLibsJarLinux.flatMap { it.archiveFile }, gameLibsJarMacos.flatMap { it.archiveFile })
+    platformArchives.from(layout.buildDirectory.file("libs/skate-game-linux.jar"), layout.buildDirectory.file("libs/skate-game-macos.jar"))
+    workDir.set(layout.buildDirectory.dir("tmp/gameJar"))
 }
 
 // Build the game jar whenever the editor is built or run from Gradle (IntelliJ: see .idea/runConfigurations/PAFSK8.xml).

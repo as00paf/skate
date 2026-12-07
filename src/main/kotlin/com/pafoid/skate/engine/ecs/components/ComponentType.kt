@@ -13,6 +13,7 @@ enum class ComponentType {
     BOX_COLLIDER_3D,
     CAMERA,
     CAMERA_CYCLE,
+    CAMERA_FOCUS,
     CAPSULE_COLLIDER,
     CHARACTER_ANIMATION,
     COMPOUND_HULL_COLLIDER,
@@ -25,6 +26,7 @@ enum class ComponentType {
     FIRST_PERSON_CAMERA,
     FLICK,
     FOLLOW_CAMERA,
+    FREE_FLY_CAMERA,
     FOOT_IK,
     GRID_LINES,
     GROUND_STATE,
@@ -84,6 +86,7 @@ enum class ComponentType {
             BOX_COLLIDER_3D -> BoxCollider3D()
             CAMERA -> CameraComponent()
             CAMERA_CYCLE -> CameraCycleComponent()
+            CAMERA_FOCUS -> CameraFocusComponent()
             INVENTORY -> InventoryComponent()
             BONE_ATTACHMENT -> BoneAttachment()
             HEALTH -> HealthComponent()
@@ -100,6 +103,7 @@ enum class ComponentType {
             ENVIRONMENT -> EnvironmentComponent()
             FIRST_PERSON_CAMERA -> FirstPersonCameraComponent()
             FOLLOW_CAMERA -> FollowCameraComponent()
+            FREE_FLY_CAMERA -> FreeFlyCameraComponent()
             FLICK -> FlickComponent()
             FOOT_IK -> FootIkComponent()
             GRID_LINES -> GridLines()
