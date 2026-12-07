@@ -1,6 +1,6 @@
 id: AST-42
 title: Pack item files and their models (GPL-27)
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: 
