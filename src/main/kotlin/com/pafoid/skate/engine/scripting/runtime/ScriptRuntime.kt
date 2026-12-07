@@ -360,7 +360,7 @@ class ScriptRuntime(
             override fun emit(name: String, payload: Any?) =
                 eventBus.emit(name, payload) { fail(owner, errorFrom(path, it)) }
         }
-        val input = ScriptInputScope(services.input, services.inputContexts, "script:$path").also { owner.input = it }
+        val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
         return ScriptContextImpl(
             entity = entity,
             scene = ScriptSceneImpl(sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv),
