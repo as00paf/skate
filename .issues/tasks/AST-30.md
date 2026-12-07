@@ -1,10 +1,10 @@
 id: AST-30
 title: Linux and macOS exports: per-platform natives
-status: doing
+status: blocked
 priority: P3
 assignee: skate-assets
-deps: AST-29
-note: 
+deps: REN-69, PHY-48
+note: jars, export targets and checks done (fb599af44); waits on REN-69 (macOS window) and PHY-48 (Jolt natives); then needs a run on a real Linux/macOS machine
 created: 2026-11-28
 updated: 2026-12-07
 ---
