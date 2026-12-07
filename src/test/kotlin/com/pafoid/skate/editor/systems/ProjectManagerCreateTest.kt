@@ -28,6 +28,10 @@ import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetSettings
+import com.pafoid.skate.engine.net.withMaxPlayers
+import com.pafoid.skate.engine.net.withTickRate
 import com.pafoid.skate.templates.TemplateRegistry
 
 class ProjectManagerCreateTest {
@@ -139,6 +143,33 @@ class ProjectManagerCreateTest {
             assertEquals(35, factory.solverIterations)
         } finally {
             factory.solverIterations = SolverIterations.DEFAULT
+        }
+    }
+
+    @Test
+    fun ProjectManager_SaveOpenAndClose_KeepAndApplyTheNetworkSettings() {
+        val serializer = Serializer()
+        val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
+        val engine = mockk<Engine>(relaxed = true)
+        every { engine.eventSystem } returns EventSystem()
+        every { engine.sceneManager } returns sceneManager
+        every { engine.serializer } returns serializer
+        val projects = ProjectManager(engine)
+        val network = NetConfig().withTickRate(30).withMaxPlayers(4)
+        try {
+            assertTrue(projects.createProject("Net", dir, NewProjectSettings(template = "empty")).isSuccess)
+            assertEquals(NetConfig(), NetSettings.config)
+            projects.currentProject!!.network = network
+            assertTrue(projects.saveProject())
+
+            projects.closeProject()
+            assertEquals(NetConfig(), NetSettings.config)
+
+            assertTrue(projects.openProjectFile(File(dir, "Net/Net.skateproject")))
+            assertEquals(network, projects.currentProject!!.network)
+            assertEquals(network, NetSettings.config)
+        } finally {
+            NetSettings.config = NetConfig()
         }
     }
 

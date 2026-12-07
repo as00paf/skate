@@ -136,6 +136,8 @@ import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.game.player.SkateGameplay
@@ -523,6 +525,9 @@ object FeatureShowcase {
     const val NETCODE_SERVER = "[Netcode] Server"
     const val NETCODE_PREDICTED = "[Netcode] Predicted"
     const val NETCODE_INTERPOLATED = "[Netcode] Interpolated"
+    /** How a replicated object is set up (NET-08); a hosted session spawns it on clients from [NETCODE_PREFAB_ID]. */
+    const val NETCODE_REPLICATED = "[Netcode] Replicated Object"
+    const val NETCODE_PREFAB_ID = "player"
     /** One-way latency of the Netcode demo; edit it on `[Netcode] Session` (round trip is twice this). */
     const val NETCODE_LATENCY_MS = 120
     /** The views are boxes standing on the pad; the session's origin sits at their centre height. */
@@ -1028,6 +1033,9 @@ object FeatureShowcase {
                 modelId = SKATER_PREDICTION_MODEL_ID, latencyMs = NETCODE_LATENCY_MS,
                 serverView = NETCODE_SERVER, predictedView = NETCODE_PREDICTED, interpolatedView = NETCODE_INTERPOLATED,
             )))
+            add(node(NETCODE_REPLICATED, at("netcode", 1.2f, VIEW_HALF_HEIGHT, 0f))
+                .addComponent(NetworkIdentity(prefabId = NETCODE_PREFAB_ID))
+                .addComponent(NetState()))
         }
 
         private fun animation() {
