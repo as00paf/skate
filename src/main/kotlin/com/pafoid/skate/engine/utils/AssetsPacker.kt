@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.pack.PackBuilder
@@ -18,6 +19,7 @@ import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -115,6 +117,9 @@ class AssetsPacker(
         // The project's input actions are named by the project file, not by a scene, so they are roots too (INP-11).
         project.gameplaySettings.inputMappings.actionsPath?.takeIf { it.isNotBlank() }
             ?.let { File(projectDir, it) }?.takeIf { it.isFile }?.let { roots += it }
+        // Item files are found by folder at run time, never named by a scene, so they are roots too (AST-42).
+        val itemsDir = ProjectLayout.typeDir(projectDir, AssetFolder.ITEMS).canonicalPath + File.separator
+        all.filter { it.name.endsWith(ItemDatabase.EXTENSION) && it.canonicalPath.startsWith(itemsDir) }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val collector = ReferenceCollector(projectDir, registry, engineDefaults = resolver)
