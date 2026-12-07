@@ -1,6 +1,6 @@
 # AST-18: Protocol Buffers (design note)
 
-Status: **revision 2, approved by the human (2026-11-10)**; the §8 answers are in §0.1. Implemented by **AST-32**
+Status: **revision 2, approved by the human (2026-11-10)**; the §8 answers are in §0.1. Measured and decided by **AST-32** (§6: JSON kept)
 (after AST-27). Revision 1 was rejected as not grounded in this codebase (it assumed a `skate-core` module, a
 JSON+base64 export bundle and JSON network messages, none of which exist).
 
@@ -108,7 +108,33 @@ Decision 1 says "protobuf 3.x"; answer 1 settles it as the **proto3 wire format 
 
 ## 6. Measurements
 
-(to be filled by AST-32a)
+Measured by AST-32 (2026-12-06) on new projects made from the default templates and exported with the default
+options (pack only). The harness is `PackIndexStats` (`engine/assets/pack`); the numbers below come from a one-off
+headless driver, not from a test (no timing assertions in tests).
+
+**Start-up proxy:** the CPU work `GameMain` does before the first frame, with no window, GL or audio: open
+`game.bin` with positional reads, decode the atlas, the project and the default scene, then import every model and
+animation clip of the default scene from the pack with Assimp. The real start-up also creates the window and GL
+context, uploads meshes and textures and starts audio, so it is longer than the proxy. The atlas share of the real
+start-up is therefore smaller than the share shown here.
+
+| Pack | Entries | Atlas | Pack | Atlas decode, first / warm median of 20 | Start-up proxy | Atlas share |
+|---|---|---|---|---|---|---|
+| `skate-game` template | 73 | 22.6 KB | 31.6 MB | 1.80 ms / 0.09 ms | 334 ms (21 models, 15 clips) | 0.54 % (first decode) |
+| `feature-showcase` template | 90 | 28.1 KB | 40.7 MB | 0.54 ms / 0.08 ms | 307 ms (19 models, 15 clips) | 0.18 % (first decode) |
+| synthetic, 10 000 entries | 10 000 | 3.1 MB | — | 78.6 ms / 10.7 ms | — | — |
+
+**Decision: keep the JSON atlas.** Its worst measured share is about 0.5 % of a start-up that is already an
+underestimate, a tenth of the 5 % threshold (decision 2). Protobuf (AST-32b) is not adopted, so no dependency, header
+flag or schema bump is added.
+
+**Random-access reads:** already in place since AST-40. `GameBin` opens the pack as a `FileChannelPackSource`, and
+start-up reads only the 4-byte length and the atlas, not the entries
+(`PackIndexStatsTest.Measure_OnAPackFile_ReadsOnlyTheHeader`). Entries are read on demand.
+
+**When to look again:** the atlas grows linearly, at about 310 bytes and 1 µs warm per entry, and the first decode
+reached 79 ms at 10 000 entries. Re-measure with `PackIndexStats` if a game's pack approaches a few thousand
+entries. The cheaper fix at that scale is probably a lazy or per-folder index rather than a different encoding.
 
 ## 7. Tests (unit only)
 
