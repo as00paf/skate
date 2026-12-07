@@ -108,6 +108,21 @@ class AnimationEditorIkCurvesTest {
         assertEquals(listOf("add_ik_curve", "add_ik_curve", "rename_ik_curve", "set_ik_smooth", "remove_ik_curve"), actions)
     }
 
+    /** EDT-143: the rename popup greys Rename for a name that would rename nothing (it used to do nothing on click). */
+    @Test
+    fun CanRename_OnlyToAFreeNewName() {
+        val c = opened()
+        assertFalse(c.canRenameIkCurve("Look", "Head"), "no clip curve to rename")
+        c.addIkCurve("Left foot")
+        c.addIkCurve("Look")
+
+        assertTrue(c.canRenameIkCurve("Look", " Head look "))
+        assertFalse(c.canRenameIkCurve("Look", "   "), "blank")
+        assertFalse(c.canRenameIkCurve("Look", "Look"), "unchanged")
+        assertFalse(c.canRenameIkCurve("Look", "Left foot"), "taken by another curve")
+        assertFalse(c.canRenameIkCurve("Missing", "Head"), "no such curve")
+    }
+
     @Test
     fun RetimingTheClip_StretchesItsCurves() {
         val c = opened(clip.copy(ikCurves = listOf(SkIkCurve("Left foot", keys = listOf(SkWeightKey(1f, 1f))))))
