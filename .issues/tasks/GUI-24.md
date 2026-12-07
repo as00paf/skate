@@ -1,6 +1,6 @@
 id: GUI-24
 title: Game options registry editor
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: 
