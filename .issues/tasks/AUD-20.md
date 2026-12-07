@@ -1,6 +1,6 @@
 id: AUD-20
 title: Wire AudioSystem to PhysicsSystem.surfaceQueries in Engine.kt
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: AUD-19
