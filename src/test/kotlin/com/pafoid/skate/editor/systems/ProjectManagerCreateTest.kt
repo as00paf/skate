@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.templates.TemplateRegistry
+import com.pafoid.skate.engine.assets.simplify.ModelReducer
 
 class ProjectManagerCreateTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
@@ -256,6 +257,11 @@ class ProjectManagerCreateTest {
             .filterIsInstance<AudioComponent>().single()
         assertTrue(File(music.soundFilePath).isFile, music.soundFilePath)
         assertTrue(music.soundFilePath.startsWith(File(dir, "P/Assets").absolutePath))
+        // EDT-142 (rule 12): the model the human tries Reduce mesh on is in the project, and it reduces.
+        val board = File(dir, "P/Assets/Models/skateboard.obj")
+        assertTrue(board.isFile, board.path)
+        val reduction = ModelReducer.preview(board, 0.5f)
+        assertTrue(reduction.reducedTriangles in 1 until reduction.originalTriangles, reduction.toString())
     }
 
     @Test
