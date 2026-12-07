@@ -14,21 +14,24 @@ import kotlinx.serialization.Transient
  */
 @Serializable
 class LocomotionComponent(
-    var walkSpeed: Float = 2.5f,
-    var runSpeed: Float = 7.5f,
-    var acceleration: Float = 20f,
-    var rotationSpeed: Float = 10f,
-    var moveDeadZone: Float = 0.15f,
-    var runInputThreshold: Float = 0.65f,
-    var jumpImpulse: Float = 300f,
-    var takeOffTime: Float = 0.9f,
-    var coyoteTime: Float = 0.1f,
-    var minAirTime: Float = 0.15f,
-    var airControl: Float = 0.2f,
+    @Range(min = 0.0) var walkSpeed: Float = 2.5f,
+    @Range(min = 0.0) var runSpeed: Float = 7.5f,
+    @Range(min = 0.0) var acceleration: Float = 20f,
+    @Range(min = 0.0) var rotationSpeed: Float = 10f,
+    /** Stick deflection (0..1) below which the character stands still. */
+    @Range(min = 0.0, max = 1.0) var moveDeadZone: Float = 0.15f,
+    /** Stick deflection (0..1) from which the character runs. */
+    @Range(min = 0.0, max = 1.0) var runInputThreshold: Float = 0.65f,
+    @Range(min = 0.0) var jumpImpulse: Float = 300f,
+    @Range(min = 0.0) var takeOffTime: Float = 0.9f,
+    @Range(min = 0.0) var coyoteTime: Float = 0.1f,
+    @Range(min = 0.0) var minAirTime: Float = 0.15f,
+    /** Share of ground steering kept in the air (0: none, 1: full). */
+    @Range(min = 0.0, max = 1.0) var airControl: Float = 0.2f,
     var lookStickSensitivity: Float = 2.0f,
     var lookMouseSensitivity: Float = 0.1f,
-    /** Animation clip per [LocomotionState] name. */
-    var animations: Map<String, String> = LocomotionConfig.DEFAULT_ANIMATIONS,
+    /** Animation clip per [LocomotionState] name. Each component holds its own copy (GPL-51), never a shared map. */
+    var animations: Map<String, String> = LinkedHashMap(LocomotionConfig.DEFAULT_ANIMATIONS),
 ) : Component() {
 
     @Transient
@@ -67,13 +70,13 @@ class LocomotionComponent(
         airControl = config.airControl
         lookStickSensitivity = config.look.stickSensitivity
         lookMouseSensitivity = config.look.mouseSensitivity
-        animations = config.animations
+        animations = LinkedHashMap(config.animations)
     }
 
     /** The tuning as a preset, with [ground] for its ground section. */
     fun toPreset(ground: GroundConfig = GroundConfig()): LocomotionConfig = LocomotionConfig(
         walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpImpulse, takeOffTime,
-        coyoteTime, minAirTime, airControl, ground, look, animations,
+        coyoteTime, minAirTime, airControl, ground, look, LinkedHashMap(animations),
     )
 
     /** Standing still in IDLE (respawn, Play start). */

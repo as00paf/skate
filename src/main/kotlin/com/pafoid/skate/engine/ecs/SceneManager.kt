@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -9,9 +10,20 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.ecs.prefab.PrefabLibrary
+import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
+import com.pafoid.skate.engine.ecs.prefab.PrefabService
+import com.pafoid.skate.engine.ecs.prefab.PrefabSource
+import com.pafoid.skate.engine.ecs.prefab.PrefabStage
+import com.pafoid.skate.engine.ecs.prefab.saveChanged
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import java.io.File
 
@@ -24,6 +36,13 @@ class SceneManager(
 ) {
 
     val openScenes = mutableListOf<Scene>()
+
+    private val prefabService = PrefabService(serializer)
+    private val prefabStore = PrefabStore(serializer)
+    private val prefabLibrary = PrefabLibrary(serializer) { file, e ->
+        logger.log("Could not read prefab ${file.name}: ${e.message}", LogLevel.WARN)
+    }
+    private val projectRoot: File? get() = serializer.assetPaths.projectRoot
     var activeSceneIndex: Int = -1
 
     val currentScene: Scene?
@@ -63,6 +82,7 @@ class SceneManager(
         }
         // Parent links are not serialized: top-level objects point at the scene, nested ones at their parent.
         scene.linkChildren()
+        if (scene.prefabSource == null) refreshPrefabInstances(scene)
         scene.children.forEach { obj ->
             try {
                 obj.components.forEach { it.init(obj) }
@@ -85,12 +105,144 @@ class SceneManager(
 
     private fun resolveAssets(obj: GameObject) {
         obj.getComponent<RenderComponent>()?.resolveModelFromPath(assetsManager)
+        addBindPoseSkeleton(obj)
         obj.getComponent<Animator>()?.let {
             it.resolveAnimationsFromPaths(assetsManager, logger)
             it.resolveController(logger, read = { path -> assetsManager.readText(path)?.ifEmpty { null } })
         }
         obj.getComponent<SpriteRenderer>()?.resolveTextureFromPaths(assetsManager, logger)
     }
+
+    /**
+     * Gives an animated, skinned object without a [SkeletonComponent] one at its model's bind pose (ECS-33): scene
+     * generation keeps models as path references (GPL-37), so the skeleton is built once the model is loaded. An
+     * existing [SkeletonComponent] is kept; a model without bones is not skinned and gets none.
+     */
+    private fun addBindPoseSkeleton(obj: GameObject) {
+        if (obj.getComponent<Animator>() == null || obj.getComponent<SkeletonComponent>() != null) return
+        val skeleton = obj.getComponent<RenderComponent>()?.model?.skeleton ?: return
+        if (skeleton.boneCount <= 0) return
+        obj.addComponent(SkeletonComponent(SkeletonPose(skeleton)))
+    }
+
+    /** The prefab [id] of the open project, as the `.prefab` files hold it now; null when there is none. */
+    fun findPrefab(id: String): PrefabAsset? = prefabLibrary.find(projectRoot, id)
+
+    /** The `.prefab` file [findPrefab] reads [id] from. */
+    fun prefabFileOf(id: String): File? = prefabLibrary.fileOf(projectRoot, id)
+
+    /** Every prefab instance of [id] in the open scenes, prefab stages excluded, in scene and tree order. */
+    fun prefabInstancesOf(id: String): List<GameObject> {
+        val out = mutableListOf<GameObject>()
+        fun walk(node: GameObject) {
+            node.children.forEach { child ->
+                if (child.getComponent<PrefabInstance>()?.prefabId == id) out += child
+                walk(child)
+            }
+        }
+        openScenes.filter { it.prefabSource == null }.forEach(::walk)
+        return out
+    }
+
+    /**
+     * Rebuilds [instance] from [asset] with its stored overrides (`PrefabService.update`), loads what the new
+     * components reference and marks its scene dirty. Overrides the prefab no longer has a place for are dropped and
+     * reported.
+     */
+    fun rebuildPrefabInstance(instance: GameObject, asset: PrefabAsset) {
+        val dropped = prefabService.update(instance, asset).droppedOverrides
+        warnDropped(instance, dropped)
+        resolveReferences(instance)
+        sceneOf(instance)?.isDirty = true
+    }
+
+    /**
+     * Opens [file] in a prefab stage (ECS-23 §3), or switches to the stage already editing it. Returns the stage, or
+     * null when the file cannot be read (reported).
+     */
+    fun openPrefab(file: File): Scene? {
+        openScenes.firstOrNull { it.prefabSource?.isFile(file) == true }?.let {
+            switchScene(it)
+            return it
+        }
+        val asset = try {
+            prefabStore.load(file)
+        } catch (e: Exception) {
+            logger.log("Could not open prefab ${file.name}: ${e.message}", LogLevel.ERROR)
+            return null
+        }
+        return PrefabStage.create(asset, file, prefabService).also { openScene(it) }
+    }
+
+    /**
+     * Writes the prefab [stage] edits to its file, then rebuilds every open instance of it from the new template,
+     * each keeping its own overrides (captured against the template it was built from).
+     */
+    private fun savePrefabStage(stage: Scene, source: PrefabSource): Boolean {
+        val asset = PrefabStage.toAsset(stage, prefabService) ?: run {
+            logger.log("Prefab stage ${stage.name} has no object to save", LogLevel.ERROR)
+            return false
+        }
+        val before = findPrefab(source.id)
+        try {
+            prefabStore.saveChanged(asset, source.file)
+        } catch (e: Exception) {
+            logger.log("Failed to save prefab to ${source.file.absolutePath}: ${e.message}", LogLevel.ERROR)
+            return false
+        }
+        stage.isDirty = false
+        logger.logEditor("Prefab saved to ${source.file.absolutePath}")
+        prefabInstancesOf(source.id).forEach { instance ->
+            if (before != null) prefabService.captureOverrides(instance, before)
+            rebuildPrefabInstance(instance, asset)
+        }
+        return true
+    }
+
+    /** ECS-23 Q1: each instance whose prefab changed since its overrides were captured is rebuilt from the prefab. */
+    private fun refreshPrefabInstances(scene: Scene) {
+        forEachInstance(scene) { instance, asset ->
+            val result = prefabService.refresh(instance, asset)
+            warnDropped(instance, result.droppedOverrides)
+            if (result.changed) scene.isDirty = true
+        }
+    }
+
+    /**
+     * Stores each instance's live changes as its overrides. An instance stamped with another template than the one on
+     * disk keeps its stored overrides: diffing against a prefab it was not built from would bake the old prefab in.
+     */
+    private fun captureInstanceOverrides(scene: Scene) {
+        forEachInstance(scene) { instance, asset ->
+            val hash = instance.getComponent<PrefabInstance>()?.templateHash
+            if (hash == null || hash == asset.hash) prefabService.captureOverrides(instance, asset)
+        }
+    }
+
+    /** Calls [action] for each prefab instance in [scene] whose prefab is found; nested instances after their parent. */
+    private fun forEachInstance(scene: Scene, action: (GameObject, PrefabAsset) -> Unit) {
+        if (projectRoot == null) return
+        fun walk(node: GameObject) {
+            node.children.toList().forEach { child ->
+                val id = child.getComponent<PrefabInstance>()?.prefabId
+                val asset = id?.let(::findPrefab)
+                if (asset != null) action(child, asset)
+                walk(child)
+            }
+        }
+        walk(scene)
+    }
+
+    private fun warnDropped(instance: GameObject, dropped: List<String>) {
+        if (dropped.isEmpty()) return
+        logger.log(
+            "Prefab instance ${instance.name}: overrides no longer in the prefab were dropped: " +
+                dropped.joinToString { PrefabOverrideKey.label(it) },
+            LogLevel.WARN,
+        )
+    }
+
+    private fun sceneOf(go: GameObject): Scene? = generateSequence(go) { it.parent }.filterIsInstance<Scene>().firstOrNull()
 
     private fun resolveObjectReferences(obj: GameObject) {
         resolveAssets(obj)
@@ -198,7 +350,13 @@ class SceneManager(
         return newScene
     }
 
+    /**
+     * Writes [scene] to `<dirPath>/<name>.scene`. Each prefab instance's overrides are captured first, so the file
+     * holds what to re-apply when the prefab changes (ECS-23). A prefab stage writes its `.prefab` instead.
+     */
     fun saveScene(scene: Scene, dirPath: String): Boolean {
+        scene.prefabSource?.let { return savePrefabStage(scene, it) }
+        captureInstanceOverrides(scene)
         val dir = File(dirPath)
         if (!dir.exists()) dir.mkdirs()
         val file = File(dir, "${scene.name}.scene")

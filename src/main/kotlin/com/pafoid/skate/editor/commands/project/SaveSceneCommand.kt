@@ -22,7 +22,8 @@ class SaveSceneCommand(
             return
         }
         val dir = File(project.getProjectDirectory(), "Scenes")
-        failure = if (sceneManager.saveScene(scene, dir.absolutePath)) null else File(dir, "${scene.name}.scene").absolutePath
+        val target = scene.prefabSource?.file ?: File(dir, "${scene.name}.scene")
+        failure = if (sceneManager.saveScene(scene, dir.absolutePath)) null else target.absolutePath
     }
 
     override fun wasSuccessful(): Boolean = failure == null

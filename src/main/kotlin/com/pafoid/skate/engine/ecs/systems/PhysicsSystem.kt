@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.physics3d.HeightfieldCollider3D
 import com.pafoid.skate.engine.physics3d.ScatterCollider3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.environment.WaterQueries
+import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -125,6 +126,12 @@ class PhysicsSystem(
      * while running.
      */
     val waterQueries = WaterQueries()
+
+    /**
+     * Which surface (sand, rock, ice, water, ...) is where, for gameplay, audio and particles (PHY-47): refreshed every
+     * fixed step while running, after [waterQueries], from this scene's terrains.
+     */
+    val surfaceQueries = SurfaceQueries()
 
     init {
         listenForContacts(world)
@@ -508,14 +515,16 @@ class PhysicsSystem(
         publishCollisionMeshFailures()
     }
 
-    /** Buoyancy and drag for bodies in water, on the same clock as the rendered waves. */
+    /** Water and surface lookups, then buoyancy and drag for bodies in water, on the same clock as the rendered waves. */
     private fun stepWater(fixedDt: Float) {
         val environment = scene.getComponent<EnvironmentComponent>()
         val waterEntities = waters.entities
         waterQueries.refresh(waterEntities, environment)
+        val time = environment?.runtime?.animationTime ?: 0f
+        surfaceQueries.refresh(terrains.entities, waterQueries, time)
         // Dry scenes skip the body walk; a body still marked wet gets its WaterExited first
         if (waterEntities.isEmpty() && buoyancy.bodiesInWater == 0) return
-        buoyancy.step(bodies.entities, waterQueries, environment?.runtime?.animationTime ?: 0f, fixedDt, appliedGravity)
+        buoyancy.step(bodies.entities, waterQueries, time, fixedDt, appliedGravity)
     }
 
     /**

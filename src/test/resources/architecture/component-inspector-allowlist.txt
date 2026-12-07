@@ -10,13 +10,3 @@ FreeFlyCameraComponent.fastMultiplier  # GPL-41
 FreeFlyCameraComponent.lookSensitivity  # GPL-41
 HealthComponent.resistances  # GPL-42
 InventoryComponent.slots  # GPL-42
-JointComponent.connectedBodyGuid  # PHY-39
-VehicleComponent.wheels  # PHY-39
-VehicleComponent.suspensionRestLength  # PHY-39
-VehicleComponent.springStiffness  # PHY-39
-VehicleComponent.springDamping  # PHY-39
-VehicleComponent.maxSuspensionForce  # PHY-39
-VehicleComponent.maxEngineForce  # PHY-39
-VehicleComponent.maxBrakeForce  # PHY-39
-VehicleComponent.maxSteerAngle  # PHY-39
-VehicleComponent.tyreFriction  # PHY-39
