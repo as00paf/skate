@@ -200,6 +200,14 @@ class Engine {
         schemes = inputSchemes,
     )
 
+    /**
+     * The audio system: splashes on PHY-16's `WaterEntered` from [eventSystem] (AUD-01), and surface sounds from
+     * [physicsSystem]'s `surfaceQueries`, refreshed every fixed step (AUD-19, AUD-20).
+     */
+    internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =
+        AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
+            .also { it.surfaceQueries = physicsSystem.surfaceQueries }
+
     private fun initializeSystems() {
         val debugRenderer = renderer.renderResources.renderers.debug
         val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
@@ -223,8 +231,7 @@ class Engine {
             inputSystem,
             inputSampleSystem,
             InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context),
-            // eventSystem: splashes on PHY-16's WaterEntered (AUD-01).
-            AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem),
+            createAudioSystem(physicsSystem),
             EnvironmentSystem(),
             EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
