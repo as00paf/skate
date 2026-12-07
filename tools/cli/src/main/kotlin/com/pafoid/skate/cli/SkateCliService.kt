@@ -113,7 +113,8 @@ class SkateCliService(
 
     fun pack(path: String): File {
         val project = loadProject(path)
-        val buildsDir = File(project.getProjectDirectory(), "builds").also { it.mkdirs() }
+        // The packer writes to Builds/ (ProjectLayout.BUILDS_DIR): look there, not in a differently cased folder (TLG-19)
+        val buildsDir = AssetsPacker.defaultOutputDir(project).also { it.mkdirs() }
         if (!AssetsPacker(engine.logger).pack(project)) throw CliException("Packing failed")
         val bin = File(buildsDir, AssetsPacker.BIN_FILE)
         if (!bin.exists()) throw CliException("Packing did not produce ${bin.path}")

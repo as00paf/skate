@@ -2,6 +2,7 @@ package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
@@ -49,6 +50,20 @@ class SampleExportTest {
                     assertEquals(emptyList(), absolute, "${sample.name}/${file.name} has machine paths")
                 }
             }
+        }
+    }
+
+    /** TLG-19: pack looks for game.bin where the packer writes it, `Builds/`, so it works on a case-sensitive folder. */
+    @Test
+    fun Pack_UsesTheLayoutsBuildsFolder_NotADifferentlyCasedOne() {
+        withTempDir { dir ->
+            val projectFile = SkateCliService(out = {}).createProject("Cased", dir)
+            val bin = SkateCliService(out = {}).pack(projectFile.path)
+            assertEquals(ProjectLayout.BUILDS_DIR, bin.parentFile.name)
+            assertEquals(projectFile.parentFile.canonicalFile, bin.parentFile.parentFile.canonicalFile)
+            val names = projectFile.parentFile.list()!!.toList()
+            assertTrue(ProjectLayout.BUILDS_DIR in names, names.toString())
+            assertTrue(names.none { it != ProjectLayout.BUILDS_DIR && it.equals(ProjectLayout.BUILDS_DIR, ignoreCase = true) }, names.toString())
         }
     }
 
