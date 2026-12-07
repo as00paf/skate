@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.net
 
+import com.pafoid.skate.engine.platform.LobbyVisibility
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -20,6 +21,12 @@ data class NetConfig(
     val inputRedundancy: Int = 3,
     /** Longest round trip prediction covers: the client keeps this much unacknowledged input for replays. */
     val maxPredictionMs: Int = 3000,
+    /** Which transport [LobbySession] uses: the platform's lobbies and peer networking when present, or direct UDP. */
+    val transport: NetTransportMode = NetTransportMode.AUTO,
+    /** UDP port a direct host listens on and direct clients connect to by default. */
+    val port: Int = 27_015,
+    /** Who can find and join a platform (Steam) lobby the host creates. */
+    val lobbyVisibility: LobbyVisibility = LobbyVisibility.FRIENDS_ONLY,
 ) {
     init {
         require(snapshotRate in 1..tickRate && tickRate % snapshotRate == 0) { "tickRate must be a multiple of snapshotRate" }
@@ -28,6 +35,7 @@ data class NetConfig(
         require(maxPredictionMs >= 100) { "maxPredictionMs must be >= 100" }
         require(maxPlayers >= 1) { "maxPlayers must be >= 1" }
         require(interpolationDelayMs >= 0) { "interpolationDelayMs must be >= 0" }
+        require(port in 1..65_535) { "port must be 1..65535" }
     }
 
     val snapshotIntervalTicks: Int get() = tickRate / snapshotRate

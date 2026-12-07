@@ -9,3 +9,12 @@ object NetSettings {
     @Volatile
     var config: NetConfig = NetConfig()
 }
+
+/** Transport choice for [LobbySession] (NET-10). */
+enum class NetTransportMode {
+    /** The platform's lobbies and peer networking (Steam) when available, otherwise direct UDP. */
+    AUTO,
+
+    /** Always direct UDP by address and port, even when a platform is available (LAN, dedicated servers). */
+    DIRECT,
+}

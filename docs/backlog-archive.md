@@ -214,6 +214,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-20 gap, docs/design/QA-20.md) recipe, stamps, layers, biomes, climate, biomeSource, asset (and scatter rules, noise settings) have no inspector fields or keys; every value editable with list add/remove/reorder.
   - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
   - Deps: ECS-29
+- [x] **REN-60** `P2` Surface types: SurfaceType, built-in registry (13 general + 6 skate surfaces), TerrainLayer.surface, SurfaceQueries, surface debug view
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Surface types: SurfaceType, built-in registry (13 general + 6 skate surfaces), TerrainLayer.surface, SurfaceQueries, surface debug view.
+  - Done when: §10 unit tests for the registry and queries; debug view tints terrain and meshes.
+  - Deps: AST-56
+- [x] **REN-61** `P2` TrailStore, DeformationField clipmap and shading-only trail depth (Q2, Q5)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) TrailStore, DeformationField clipmap and shading-only trail depth (Q2, Q5).
+  - Done when: §10 trail tests; trails survive chunk unload.
+  - Deps: REN-60
+- [x] **REN-66** `P2` TerrainComponent.rerollButton bound by TerrainSystem to reroll()
+  - Do: (NEEDS from TLG-18) add a rerollButton: String field to TerrainComponent, bound by TerrainSystem to reroll() the way EnvironmentSystem binds fogCycleButton.
+  - Done when: a unit test shows pressing the bound button rerolls the terrain seed; terrain tests green.
+  - Deps: REN-60
+- [x] **REN-67** `P2` Built-in terrain streaming stats overlay a scene can switch on
+  - Do: (TLG-20 missing feature A, docs/design/TLG-20.md) a runtime debug overlay showing EngineStats.terrain* / TerrainStreamingSystem.statsLines(), switchable per scene, usable by every game.
+  - Done when: a test shows the overlay lines with streaming stats when enabled and nothing when off; the Big Island sample can turn it on; render tests green.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -399,6 +414,38 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-55** `P1` CQ: asset store providers, hashing, engine.assets packages, StringTables, SchemaMigrations
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) editor/assetstore/providers: pass Json through constructors instead of companion objects, unify the repeated JSON parsing into one shared helper, extract CatalogPackProvider's classes into their own files; one hashing helper (MD5, SHA-1) used by every MessageDigest caller (AssetStoreService, StagingDownloader, BlenderImporter, TileSources, EngineAssetCopier, EngineDefaultResolver, PackBuilder, NativeExtractor, the script hosts); sub-packages for engine/assets top-level files; move engine/core/StringTables.kt into an assets package; remove SchemaMigrations if it only migrates versions that never shipped (rule 8), else state why it stays; resolve the AssetsManager multiple-animations TODO (or NEEDS ANI).
   - Done when: one hashing helper, no MessageDigest elsewhere; providers share the JSON helper; engine/assets root holds only entry points; StringTables moved; assets and assetstore tests green.
+- [x] **AST-32** `P3` Measure the pack index; protobuf only if it pays (AST-18)
+  - Do: Per `docs/design/AST-18.md` rev 2: measure the JSON atlas cost at game start-up; convert it to proto3 through `kotlinx-serialization-protobuf` only if it exceeds 5 %; otherwise keep JSON and add random-access pack reads. Editable files stay JSON; the network format is unchanged; no inspect command.
+  - Done when: The measurement is recorded in the note, and the chosen path is implemented with tests.
+  - Deps: AST-18, AST-27
+- [x] **AST-33** `P3` Keep mesh part and material names on import (GPL-24)
+  - Do: Per (`docs/design/GPL-24.md` §8): keep Assimp mesh part names and material names on `MeshPart`/`Material`, including the packed/exported model path.
+  - Done when: Imported and exported models expose part and material names; tests.
+  - Deps: GPL-24
+- [x] **AST-41** `P2` Save-game container with named sections (REN-37 task 25)
+  - Do: (NEEDS from REN-37): a save-game container with named sections, used for remembered scatter state (destroyed or taken props).
+  - Done when: Sections round-trip and unknown sections survive; tests.
+  - Deps: AST-38 (needs the REN-37 checkpoint, round 38)
+- [x] **AST-42** `P3` Pack item files and their models (GPL-27)
+  - Do: (NEEDS from GPL-27): move the bundled item paths into `Assets.Items`, list `Assets/Items/` from the export pack, and pack `engine:` models referenced by item files.
+  - Done when: An exported game equips the hat and glasses; tests.
+  - Deps: none (needs the GPL-27 checkpoint, round 38)
+- [x] **AST-44** `P2` Mesh downscaling tool
+  - Do: (human, Discord 2026-11-17): a mesh simplification (decimation) tool, if not already available (check the Blender import options first): reduce a model's triangle count to a target ratio, preview the result, and optionally generate LOD levels.
+  - Done when: A model can be reduced and saved from the editor; quality and ratio tests.
+- [x] **AST-56** `P2` MaterialAsset.surface (optional, default concrete)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) MaterialAsset.surface (optional, default concrete).
+  - Done when: a material without the field reads as concrete (plain default, no migration: rule 8); round-trip test.
+- [x] **AST-58** `P1` Engine-wide shared Json in engine/assets/serialization
+  - Do: (NEEDS from skate-input, INP-23; rule 14e) add one top-level shared Json (prettyPrint, encodeDefaults, ignoreUnknownKeys) in engine/assets/serialization so engine code can take it as a default parameter instead of holding companion Json instances. AST-55 only added the editor-only storeJson.
+  - Done when: the shared value exists with a unit test of its three settings; asset and architecture tests green.
+- [x] **AST-59** `P2` Add SurfaceSounds placeholders to EngineDefaults.Sounds.ALL
+  - Do: (NEEDS from AUD-19, agents/audio) add SurfaceSounds.ALL_PLACEHOLDERS to EngineDefaults.Sounds.ALL so new projects and exports ship the placeholder surface clips.
+  - Done when: an EngineDefaults test lists the surface placeholders; asset tests green.
+  - Deps: AUD-19
+- [x] **AST-60** `P2` In-game save and load of a running game with terrain sections (API)
+  - Do: (TLG-20 missing feature C) a runtime API that saves and loads a running game through SaveGameStore, including TerrainStateSnapshot.snapshot/restore sections, callable from the pause menu and scripts.
+  - Done when: a test saves, reloads and gets the same terrain state; asset tests green.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -506,6 +553,31 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-32** `P2` Public cross-domain ECS companions to top level (rule 14c)
   - Do: convert companions used by other domains (GameObject.LAYER_COUNT/layerBit, TerrainComponent, InventorySystem, DayNightCycleSystem, ...) to top-level declarations; update callers mechanically and list them.
   - Done when: no companion in engine/ecs remains without class-private access or an interface need; full compile and ECS + architecture tests pass.
+- [x] **ECS-23** `P2` Prefab overrides and prefab edit mode
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): list a PrefabInstance's overrides with Apply / Revert, and open a `.prefab` (double-click) in an isolated edit scene instead of the OS editor.
+  - Done when: Overrides apply and revert with undo; prefabs open in an edit scene; tests.
+  - Deps: EDT-107
+- [x] **ECS-24** `P3` Hide code-only components from Add Component
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): NativeScriptComponent (same list as INP-14), or a "set from code" note (EDT-106 Q2).
+  - Done when: Code-only components are not offered; test.
+- [x] **ECS-25** `P3` Write saved scenes in the background
+  - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): `SceneManager.saveScene` encodes on the main thread and writes the file on a worker; failures through the existing save result. Measured 28–52 ms for the showcase.
+  - Done when: Saving does no file I/O on the main thread; test.
+- [x] **ECS-31** `P2` Cache the parent Transform in TransformSystem.updateTransform
+  - Do: avoid the per-frame parent lookup in TransformSystem.updateTransform by caching the parent Transform (follow-up from ECS-30).
+  - Done when: a test proves the cache is invalidated when the parent changes or is removed; ECS tests pass; no behaviour change.
+- [x] **ECS-33** `P1` Bind-pose SkeletonComponent on scene open for animated skinned objects
+  - Do: (NEEDS from skate-gameplay, GPL-37) generated scenes now keep path-only models, so in SceneManager.resolveAssets, after the RenderComponent resolve, add SkeletonComponent(SkeletonPose(model.skeleton)) to objects with an Animator and a skinned model but no SkeletonComponent; stub loadModel on the relaxed AssetsManager mock in ProjectManagerCreateTest.EveryTemplateCreatesAndReopens. Patch in the GPL-37 report (skate-gameplay, branch agents/gameplay 9de495dba).
+  - Done when: a unit test proves an opened scene's Animator+skinned object gets a bind-pose skeleton and one with an existing SkeletonComponent is untouched; ProjectManagerCreateTest and ECS tests green.
+- [x] **ECS-34** `P2` Undo commands resolve objects by GUID so they survive prefab instance rebuilds
+  - Do: (ECS-23 design §5 Q3, human 2026-12-06) undo/redo commands hold direct component references, so after Revert/Apply/prefab Save rebuilds an instance its older entries become no-ops; make commands resolve their target object and component by GUID at execute time.
+  - Done when: a test edits an instance, reverts it, and undo of the earlier edit applies to the rebuilt instance; ECS and editor command tests green.
+- [x] **ECS-35** `P2` Undo of prefab Apply catches write errors instead of throwing
+  - Do: (EDT-140 review) undo of ApplyPrefabOverridesCommand writes the .prefab back without catching errors, so a read-only file throws inside undo; catch, log and show the same error dialog as Apply.
+  - Done when: a test with an unwritable .prefab shows undo reports the error and does not throw; ECS and editor command tests green.
+- [x] **ECS-36** `P2` Move SceneManager.openScenes reference resolution off the main thread
+  - Do: (NEEDS from EDT-111) move the main-thread cost of SceneManager.openScenes (resolveSceneReferences: component setup, prefab instance refresh, reference resolution) into a background step; main thread keeps GPU uploads and the scene swap. About 57-127 ms warm and 220 ms cold today, on Create Project and Open Project.
+  - Done when: a test shows the resolve step runs off the main thread and the opened scene is identical; ECS and ProjectManager tests green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -647,6 +719,29 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-30** `P2` Collision layers in Project Settings
   - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): named layers in Project Settings, a layer matrix, and layer / mask dropdowns on RigidBody3D instead of raw ints.
   - Done when: Layers are named and edited in a matrix; bodies pick them from dropdowns; tests.
+- [x] **PHY-32** `P2` Vehicle wheel offsets: viewport handles
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): add / remove wheels, viewport handles for wheel offsets.
+  - Done when: Wheels are edited in the inspector and viewport with undo; tests.
+  - Narrowed 2026-12-07 (skate-physics, PHY-46 report): PHY-39 already covers the wheel list inspector (add, remove, edit wheels with undo); what remains is viewport handles to drag wheel offsets, undoable.
+  - Deps: EDT-107
+- [x] **PHY-33** `P3` Hull and mesh colliders: Generate from mesh
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): "Generate from mesh" and a vertex count summary instead of hidden lists.
+  - Done when: Hulls generate from the model with undo; test.
+- [x] **PHY-35** `P2` IK world probes: ground normal, edge finder, hand-plant point (ANI-28 slice g)
+  - Do: (ANI-28 §6 slice g): ground-normal probe (raycast under a point, returns hit normal), edge-finder probe (finds the nearest ledge edge over `IPhysics3D.overlap`), and hand-plant probe (sphere cast to wall/ground); all pure over `IPhysics3D`; tests with a fake backend.
+  - Done when: All three probes have passing tests on a fake backend.
+- [x] **PHY-39** `P2` VehicleComponent and JointComponent inspector
+  - Do: (QA-20 gap, docs/design/QA-20.md) `VehicleComponent.wheels` (`WheelConfig` list) has no editor and suspension/engine/brake/steer/tyre fields have no keys; `JointComponent.connectedBodyGuid` needs a label, tooltip and GameObject picker.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Deps: ECS-29
+- [x] **PHY-46** `P2` Per-contact friction and rolling resistance from surfaceOf on Bullet, Jolt and Simple (Q6)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Per-contact friction and rolling resistance from surfaceOf on Bullet, Jolt and Simple (Q6).
+  - Done when: box slides farther on ice than sand, ball stops sooner on sand, friction follows the splat at a border; every backend.
+  - Deps: REN-60
+- [x] **PHY-47** `P2` PhysicsSystem owns SurfaceQueries and refreshes it each fixed step
+  - Do: (NEEDS from REN-60) own a SurfaceQueries in PhysicsSystem next to waterQueries and call surfaceQueries.refresh(terrains, waterQueries, time) after the water refresh each fixed step, so gameplay and audio can query it.
+  - Done when: a unit test shows a body over a terrain layer gets that layer's surface from PhysicsSystem's SurfaceQueries; physics tests green.
+  - Deps: REN-60
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -792,6 +887,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-37** `P2` Animation LOD settings in the editor
   - Do: (QA-20 gap, docs/design/QA-20.md) `animation/AnimationLod.kt` distances and rates are not editable; add them to project or Animator settings.
   - Done when: LOD distances and rates are editable and saved; tests.
+- [x] **ANI-31** `P2` IK inspector, target gizmos and edit-mode preview (ANI-28 slice e)
+  - Do: (ANI-28 §6 slice e): IK inspector with presets, target gizmos, create-target, debug toggle, edit-mode preview; render tests.
+  - Done when: A designer can create IK targets and see the rig update live in the editor without pressing Play; render tests.
+  - Deps: ANI-28b, ANI-29
+- [x] **ANI-32** `P2` IK weight curves in `.skanim` clips (ANI-28 slice h)
+  - Do: (ANI-28 §6 slice h): IK weight curves in `.skanim` clips (Animation Editor) feeding the per-state weight system (§4.2 of the design).
+  - Done when: A clip can key an IK weight; the Animation Editor shows the curve; tests.
+  - Deps: ANI-30
+- [x] **ANI-33** `P3` Parkour IK design note (ANI-28 slice i)
+  - Do: (ANI-28 §6 slice i): own design note for parkour IK (vault, stairs, ledge grab, motion warping), using ANI-28b–g results.
+  - Done when: The human approves the note and its slices are in the backlog.
+  - Deps: ANI-28b, ANI-29, ANI-30, ANI-31
+- [x] **ANI-38** `P3` Verify the retarget map editor is fully translated
+  - Do: (QA-20 gap, docs/design/QA-20.md) the 4 retarget editor files have no strings found; check and fix.
+  - Done when: Every retarget editor label and tooltip has EN+FR keys; tests.
+- [x] **ANI-44** `P2` FootIkSystem deck lock reads the board's front foot / back foot sockets
+  - Do: (NEEDS from GPL-39, docs/design/GPL-39.md option A, lead 2026-12-07) the deck lock takes its foot spots from the mount's 'front foot' / 'back foot' IkTarget sockets (their position in the board's frame) when the board has them, and falls back to deckFrontFoot / deckBackFoot / deckHeight otherwise. Push step, spin handling, ankle height and foot roll unchanged. Board sockets are on agents/gameplay 62b8e24da.
+  - Done when: a unit test moves a socket and the locked foot follows; a board without sockets uses the deck fields; animation tests green.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -861,6 +974,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-18** `P2` CQ: companion objects and fully qualified names in engine/audio
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/audio (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
   - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/audio; domain tests green.
+- [x] **AUD-19** `P2` Surface sound sets: footsteps from ANI events, wheel roll loop with border cross-fade, landing and slide sounds
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Surface sound sets: footsteps from ANI events, wheel roll loop with border cross-fade, landing and slide sounds.
+  - Done when: AUD tests of REN-44 §10; placeholder clips per built-in.
+  - Deps: REN-60
+- [x] **AUD-20** `P2` Wire AudioSystem to PhysicsSystem.surfaceQueries in Engine.kt
+  - Do: (AUD-19 follow-up; engine/core/Engine.kt has no domain owner, lead assigns it to AUD) pass physicsSystem.surfaceQueries as AudioSystem(surfaceQueries = ...) in Engine.kt.
+  - Done when: an engine test shows AudioSystem gets the physics SurfaceQueries; audio and architecture tests green.
+  - Deps: AUD-19
 
 ## Input — `INP` (`skate-input`)
 
@@ -927,6 +1048,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-22** `P1` CQ: input TODOs and companion objects
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) resolve the TODOs in engine/input/InputBinding.kt (still needed?) and listeners/MouseListener.kt (stop the Float/Double conversions); convert the clear companion-object cases in engine/input.
   - Done when: no TODO in engine/input; input tests green.
+- [x] **INP-16** `P2` InputStateComponent runtime fields
+  - Do: (QA-20 gap, docs/design/QA-20.md) the 7 serialized per-frame fields have no keys. Covered by GPL-40b (InputStateComponent rework): decide there between `@Transient` and a read-only debug section.
+  - Done when: Resolved with GPL-40b; its allowlist entries removed.
+  - Deps: GPL-40
+- [x] **INP-17** `P3` Rumble profile editor
+  - Do: (QA-20 gap, docs/design/QA-20.md) `input/Rumble.kt` has no editor surface: rumble profile editor in the input windows.
+  - Done when: Profiles editable and saved; tests.
+- [x] **INP-18** `P3` Edit action presets next to the action map
+  - Do: (QA-20 gap, docs/design/QA-20.md) `gameplay/ActionPresets.kt` has no editor surface: pick and edit presets next to the action map.
+  - Done when: Presets editable in the input windows; tests.
+- [x] **INP-23** `P2` Use the shared Json from AST-55 instead of companion Json in ProjectActionSet/BindingProfile
+  - Do: pass the shared Json configuration (rule 14e, introduced by AST-55) as a parameter and remove the Json held in the ProjectActionSet and BindingProfile companions.
+  - Done when: no Json instance is defined in engine/input; input tests and architecture tests pass.
+  - Deps: AST-58
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -1066,6 +1201,35 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-48** `P1` CQ: TrickEvent into GameplayEvent, SpotCameraSystem to engine, GameMain TODO
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rules 13-14) replace TrickEvent (engine/events/TrickEvents.kt) with GameplayEvent and delete it; move game/camera/SpotCameraSystem.kt into the engine; resolve the GameMain.testDraw TODO; convert the clear companion-object cases in game/**.
   - Done when: TrickEvent gone; SpotCameraSystem in engine; no TODO in game/**; MainScene still plays; tests green.
+- [x] **GPL-33** `P2` Camera components in the editor
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): add CameraFocusComponent and FreeFlyCameraComponent to Add Component, a targets list for CameraFocus, and an object list instead of comma text for `CameraCycleComponent.cameraNames`.
+  - Done when: Every camera component is addable and edited without raw text; tests.
+  - Deps: EDT-107
+- [x] **GPL-34** `P2` PlayerController inspector
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): behaviour dropdown from the registered behaviours, `configPath` as an asset ref, water response section.
+  - Done when: PlayerController is fully editable; tests.
+  - Deps: EDT-107, EDT-108
+- [x] **GPL-37** `P2` Prefab and showcase generation without GPU calls
+  - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): `PrefabsGenerator.createDefaultScenes`, `spawnDefaultsSync` and `FeatureShowcase.populate` use path-only references resolved when the scene opens, so generation is safe on a worker.
+  - Done when: Generation runs with an `AssetsManager` that throws on any load call (unit test).
+- [x] **GPL-39** `P2` Board sockets as IkTargets; skater preset feet, hands and look-at (ANI-28 slice f)
+  - Do: (ANI-28 §6 slice f): `IkTarget` GameObjects on the board prefab (front/back foot sockets); the Skater IK preset drives feet while riding, hands for grabs/handplants, and look-at the landing; tests.
+  - Done when: The skater's feet track the board sockets while riding; the foot IK targets follow the sockets; tests.
+  - Deps: ANI-28b, ANI-30
+- [x] **GPL-41** `P2` FreeFlyCamera and CameraFocus inspector
+  - Do: (QA-20 gap, docs/design/QA-20.md) `FreeFlyCameraComponent` and `CameraFocusComponent` (targets list with GameObject pickers) have no keys.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Deps: ECS-29
+- [x] **GPL-51** `P2` LocomotionComponent: @Range limits and per-component animations map
+  - Do: (NEEDS from EDT-121) add @Range limits to LocomotionComponent (speeds, acceleration, rotation speed, jump impulse and times >= 0; moveDeadZone, runInputThreshold, airControl 0..1); default animations and applyPreset copy the map (LinkedHashMap) so components never share one.
+  - Done when: unit test proves two components never share the animations map and ranges are declared; gameplay and architecture tests green.
+- [x] **GPL-52** `P2` Publish SurfaceContact and SurfaceLanded events for the board
+  - Do: (NEEDS from AUD-19, agents/audio) publish SurfaceContact(board, contactPoint, rollSpeed, slideSpeed, grounded, surface = surfaceOf(hit)?.id for meshes) every fixed step for the board, and SurfaceLanded(body, point, impactSpeed, surface?) on landings, using the event types AUD-19 added.
+  - Done when: unit tests show both events are published with the right surface; skating in MainScene plays surface roll and landing sounds; gameplay tests green.
+  - Deps: AUD-19
+- [x] **GPL-53** `P2` Parkour i4: traversal sensor
+  - Do: (ANI-33 §7 i4) pure TraversalSensor over the PHY-35 probes: classifies ahead as step, vault, ledge or nothing, with contact points, a short hold and debug drawing.
+  - Done when: fake-backend tests: each height band classifies, a short flicker keeps the last result, out-of-band targets are refused.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1157,6 +1321,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-26** `P2` CQ: companion objects and fully qualified names in engine/ui
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/ui (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
   - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/ui; domain tests green.
+- [x] **GUI-18** `P3` Inventory and equipment screen (GPL-24)
+  - Do: Per (`docs/design/GPL-24.md` §8): inventory and equipment screen (move, equip, durability), gamepad navigable, driven only by the inventory request/result events.
+  - Done when: Items can be moved and equipped with mouse and gamepad; tests.
+  - Deps: GPL-27
+- [x] **GUI-24** `P3` Game options registry editor
+  - Do: (QA-20 gap, docs/design/QA-20.md) `ui/GameOptions.kt` and `ui/FrameRate.kt` options registry has no editor: choose which options the pause menu shows.
+  - Done when: Editable and saved; tests.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -1206,6 +1377,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-13** `P2` CQ: companion objects and fully qualified names in engine/scripting
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/scripting (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
   - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/scripting; domain tests green.
+- [x] **SCR-14** `P2` Script raycast returns the hit entity; scripts can destroy an entity
+  - Do: (TLG-20 missing feature D) the script API raycast returns the hit entity (not just a distance), and scripts can destroy an entity.
+  - Done when: script API tests cover hit-entity raycast and destroy; scripting tests green.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -1241,6 +1415,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **NET-12** `P2` CQ: companion objects and fully qualified names in engine/net and engine/platform
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/net and engine/platform (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
   - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/net and engine/platform; domain tests green.
+- [x] **NET-08** `P3` Networking components in the editor
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): networking components and `NetConfig` in the editor, once multiplayer is user-facing (deferred).
+  - Done when: Networking setup is editable; tests.
+- [x] **NET-10** `P3` Network project settings panel
+  - Do: (QA-20 gap, docs/design/QA-20.md) lobby, replication rate, interpolation, lag compensation and transport choice (`engine/net`) have no editor surface.
+  - Done when: Editable in project settings and saved; tests.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -1652,6 +1832,36 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-139** `P1` Inspector: lock sun fields driven by the Day/Night cycle
   - Do: (human 2026-12-06, PR #104 testing) DayNightCycleSystem rewrites the scene sun's color, intensity and direction every frame while the scene's DayNightCycleComponent is enabled, so inspector edits snap back. In the DirectionalLightComponent inspector, when that light is the one SceneSun.of(scene) returns and the scene has an enabled DayNightCycleComponent, draw color/intensity/direction disabled with a translated note 'Driven by Day/Night cycle' and a 'Disable cycle' button (undoable command that sets enabled=false; fields become editable). Other fields (ortho, bias, shadows) stay editable. Translations for every shipped language.
   - Done when: in MainScene the sun's three driven fields are greyed out with the note; 'Disable cycle' unlocks them and edits stick; undo re-enables the cycle; a non-sun directional light or a scene with the cycle disabled is unaffected; unit test on the lock predicate; editor tier tests green.
+- [x] **EDT-111** `P1` Create Project builds its scenes off the main thread
+  - Do: (QA-19 audit, `docs/design/QA-19.md`, rule 10): split `ProjectManager.createProject` so generating, saving and decoding the default scenes happen in the background step; the main step only closes the old project and opens the decoded scenes. Per-file copy progress; move the dirty-scene saves in `closeProject` behind the loading screen.
+  - Done when: The main step of Create Project is under 100 ms with fake assets (`EditorResponsivenessTimingTest`).
+  - Deps: GPL-37, AST-47
+- [x] **EDT-121** `P1` Review the PlayerController and LocomotionComponent inspectors (GPL-40c)
+  - Do: (NEEDS from GPL-40c) review editor/imgui/components/PlayerControllerInspector.kt against editor conventions (widgets, ranges, strings EN+FR, undo, tooltips); fix or report.
+  - Done when: the review is in the task result and fixes are merged with tests.
+  - Deps: GPL-40
+- [x] **EDT-140** `P2` Review the ECS-23 prefab editor UI (Apply / Revert, prefab edit tab)
+  - Do: (NEEDS from ECS-23) review the prefab UI skate-ecs wrote in commit 79adb2bd6 on agents/ecs (prefab inspector Apply / Apply all / Revert all, prefab tab guards, edit scene) against editor conventions (widgets, EN+FR strings, tooltips, undo); fix or report.
+  - Done when: the review is in the task result and any fixes are committed with tests.
+  - Deps: ECS-23
+- [x] **EDT-141** `P3` Scene-tab Rename sends the new name instead of the current one
+  - Do: (EDT-140 review, pre-existing) the scene tab's Rename menu item sends the scene's current name as the new name, so the request is ignored; open the rename prompt and send the entered name.
+  - Done when: a test renames a scene from the tab menu; editor tests green.
+- [x] **EDT-142** `P2` Reduce mesh dialog in the Project window (AST-44 UI)
+  - Do: (NEEDS from AST-44, agents/assets) 'Reduce mesh...' on models in the Project window: ratio slider with live ModelReducer.preview numbers (triangles before/after, error), Save (ModelReducer.reduce(source, ModelReducer.reducedFile(source, ratio), ratio)) and Generate LODs (ModelReducer.generateLods(source)), run off the UI thread with progress (rule 10), then refresh the Project window. EN+FR, tooltips.
+  - Done when: dialog test covers preview, save and LOD generation off the UI thread; a model to try it on is in the Feature Showcase project (rule 12); editor tests green.
+  - Deps: AST-44
+- [x] **EDT-143** `P2` Review the ANI-32 Animation Editor IK Weights tab
+  - Do: (owner review of ANI-32, commit 2733c93d7 on agents/animation) review AnimationEditorWindow.kt, AnimationIkCurveEditor.kt, IkWeightGraph.kt, AnimationEditorController.kt and animation(_fr).properties against editor conventions (widgets, EN+FR strings, tooltips, undo, narrow docks); fix or report.
+  - Done when: the review is in the task result and any fixes are committed with tests.
+  - Deps: ANI-32
+- [x] **EDT-144** `P1` ComponentValues.write falls back to field.set for immutable list fields
+  - Do: (NEEDS from PHY-33) ComponentValues.write refills a final list field with clear()/addAll(), which throws UnsupportedOperationException on immutable lists (listOf, Arrays.asList, SingletonList) and breaks undo; fall back to field.set (or replace with a mutable copy).
+  - Done when: a test undoes an edit on a component whose list field holds listOf(...); editor command tests green.
+- [x] **EDT-145** `P2` Review the NET-08 editor UI (Project Settings › Network, network components)
+  - Do: (owner review of NET-08 on agents/online) review Project.kt, ProjectManager.kt, ProjectEvents.kt, ProjectSettingCommands.kt, ProjectActionHandler.kt, ProjectSettingsWindow.kt, NetworkSettingsPanel.kt and editor/imgui/components/Component.kt changes against editor conventions; fix or report.
+  - Done when: the review is in the task result and any fixes are committed with tests.
+  - Deps: NET-08
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1761,6 +1971,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-36** `P2` integrate.sh: find the main checkout with git rev-parse --git-common-dir
   - Do: (NEEDS from skate-integrator, round 48f) tools/herdr/integrate.sh resolves the main checkout with --show-toplevel, so run from a worktree it creates skate-worktrees/skate-worktrees/integration; use --git-common-dir so any worktree uses ../skate-worktrees/integration.
   - Done when: running the script from agents/integrator and from the main checkout uses the same integration worktree; a script test or dry-run check.
+- [x] **TLG-18** `P2` Showcase Terrain area (REN-28 task 11)
+  - Do: (NEEDS from REN-36): a 96 m procedural island, a stamp under a ramp, a reroll button (`seedOffset`). Best after REN-36 tasks 5–7 (biomes, scatter).
+  - Done when: The Showcase Terrain area plays in the editor and an export; tests.
+  - API (REN-36): place `TerrainComponent.showcaseIsland()` with a ramp on its pad (default local (-18, 10), height 3), and a "Reroll seed" button calling `reroll()`.
+  - Deps: REN-36, PHY-26, ECS-17, TLG-17
 
 ## Quality — `QA` (`skate-qa`)
 

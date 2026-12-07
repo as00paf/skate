@@ -11,20 +11,25 @@ import com.pafoid.skate.engine.net.NET_INTERPOLATION_DELAY_RANGE_MS
 import com.pafoid.skate.engine.net.NET_LAG_COMPENSATION_RANGE_MS
 import com.pafoid.skate.engine.net.NET_MAX_PLAYERS_RANGE
 import com.pafoid.skate.engine.net.NET_MAX_PREDICTION_RANGE_MS
+import com.pafoid.skate.engine.net.NET_PORT_RANGE
 import com.pafoid.skate.engine.net.NET_TICK_RATE_RANGE
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetTransportMode
 import com.pafoid.skate.engine.net.snapshotRateChoices
 import com.pafoid.skate.engine.net.withInputRedundancy
 import com.pafoid.skate.engine.net.withInterpolationDelayMs
 import com.pafoid.skate.engine.net.withLagCompensationMs
 import com.pafoid.skate.engine.net.withMaxPlayers
 import com.pafoid.skate.engine.net.withMaxPredictionMs
+import com.pafoid.skate.engine.net.withPort
 import com.pafoid.skate.engine.net.withSnapshotRate
 import com.pafoid.skate.engine.net.withTickRate
+import com.pafoid.skate.engine.platform.LobbyVisibility
 import imgui.ImGui
+import imgui.type.ImInt
 
 /**
- * Project Settings > Network (NET-08): the project's [NetConfig]. Each slider publishes
+ * Project Settings > Network (NET-08, NET-10): the project's [NetConfig]. Each slider and the port field publish
  * [ProjectEvent.SetNetConfigRequested] once on release (one undoable command); the snapshot rate is a list of the
  * tick rate's divisors, so every edit gives a valid config.
  */
@@ -34,6 +39,7 @@ class NetworkSettingsPanel(
     private val config: () -> NetConfig?,
 ) {
     private val drafts = NetSliderDrafts()
+    private val portValue = ImInt()
 
     fun render() {
         val current = config() ?: return
@@ -50,6 +56,10 @@ class NetworkSettingsPanel(
         renderSlider(current, NetSettingRow.LAG_COMPENSATION)
         renderSlider(current, NetSettingRow.INPUT_REDUNDANCY)
         renderSlider(current, NetSettingRow.MAX_PREDICTION)
+        MImGui.labeledSeparator(strings.getString("settings.project.network.connection"))
+        renderTransport(current)
+        renderSlider(current, NetSettingRow.PORT)
+        renderLobbyVisibility(current)
         ImGui.spacing()
         MImGui.textDisabled(strings.getString(
             "settings.project.network.summary",
@@ -71,9 +81,49 @@ class NetworkSettingsPanel(
         val key = "settings.project.network.${row.key}"
         MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc"), onReset = { publish(row.reset(current)) }) {
             val value = drafts.buffer(row, current)
-            ImGui.sliderInt("##net_${row.key}", value, row.range.first, row.range.last)
+            if (row == NetSettingRow.PORT) {
+                portValue.set(value[0])
+                ImGui.inputInt("##net_${row.key}", portValue, 0, 0)
+                value[0] = portValue.get()
+            } else {
+                ImGui.sliderInt("##net_${row.key}", value, row.range.first, row.range.last)
+            }
             drafts.track(row, ImGui.isItemActive())
             if (ImGui.isItemDeactivatedAfterEdit()) publish(row.set(current, value[0]))
+        }
+    }
+
+    private fun renderTransport(current: NetConfig) {
+        val key = "settings.project.network.transport"
+        val label = { mode: NetTransportMode -> strings.getString("$key.${mode.name.lowercase()}") }
+        MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc"), onReset = { publish(current.copy(transport = NetConfig().transport)) }) {
+            if (ImGui.beginCombo("##net_transport", label(current.transport))) {
+                NetTransportMode.entries.forEach { mode ->
+                    if (strings.tipped(ImGui.selectable(label(mode), mode == current.transport), "$key.${mode.name.lowercase()}")) {
+                        publish(current.copy(transport = mode))
+                    }
+                }
+                ImGui.endCombo()
+            }
+        }
+    }
+
+    private fun renderLobbyVisibility(current: NetConfig) {
+        val key = "settings.project.network.lobby_visibility"
+        val label = { visibility: LobbyVisibility -> strings.getString("$key.${visibility.name.lowercase()}") }
+        val direct = current.transport == NetTransportMode.DIRECT
+        val desc = strings.getString(if (direct) "$key.direct" else "$key.desc")
+        MImGui.propertyRow(strings.getString(key), desc, onReset = { publish(current.copy(lobbyVisibility = NetConfig().lobbyVisibility)) }) {
+            if (direct) ImGui.beginDisabled()
+            if (ImGui.beginCombo("##net_lobby_visibility", label(current.lobbyVisibility))) {
+                LobbyVisibility.entries.forEach { visibility ->
+                    if (ImGui.selectable(label(visibility), visibility == current.lobbyVisibility)) {
+                        publish(current.copy(lobbyVisibility = visibility))
+                    }
+                }
+                ImGui.endCombo()
+            }
+            if (direct) ImGui.endDisabled()
         }
     }
 
@@ -93,7 +143,7 @@ class NetworkSettingsPanel(
 }
 
 /**
- * The sliders' values while they are edited (EDT-145). Each row has its own buffer: with one shared buffer, the rows
+ * The numeric rows' values while they are edited (EDT-145). Each row has its own buffer: with one shared buffer, the rows
  * drawn after the dragged one overwrote it every frame, so the release published the last row's value (dragging Tick
  * rate saved Max prediction's milliseconds, clamped to the tick rate range). A row not being edited shows the config.
  */
@@ -114,7 +164,7 @@ internal class NetSliderDrafts {
     }
 }
 
-/** The panel's slider rows, free of ImGui so the edits are tested: [set] always returns a valid config. */
+/** The panel's numeric rows (sliders, and a field for [PORT]), free of ImGui so the edits are tested: [set] always returns a valid config. */
 enum class NetSettingRow(
     val key: String,
     val range: IntRange,
@@ -126,7 +176,8 @@ enum class NetSettingRow(
     MAX_PLAYERS("max_players", NET_MAX_PLAYERS_RANGE, NetConfig::maxPlayers, NetConfig::withMaxPlayers),
     LAG_COMPENSATION("lag_compensation", NET_LAG_COMPENSATION_RANGE_MS, NetConfig::lagCompensationMs, NetConfig::withLagCompensationMs),
     INPUT_REDUNDANCY("input_redundancy", NET_INPUT_REDUNDANCY_RANGE, NetConfig::inputRedundancy, NetConfig::withInputRedundancy),
-    MAX_PREDICTION("max_prediction", NET_MAX_PREDICTION_RANGE_MS, NetConfig::maxPredictionMs, NetConfig::withMaxPredictionMs);
+    MAX_PREDICTION("max_prediction", NET_MAX_PREDICTION_RANGE_MS, NetConfig::maxPredictionMs, NetConfig::withMaxPredictionMs),
+    PORT("port", NET_PORT_RANGE, NetConfig::port, NetConfig::withPort);
 
     /** [current] with this row back at its default value. */
     fun reset(current: NetConfig): NetConfig = set(current, get(NetConfig()))
