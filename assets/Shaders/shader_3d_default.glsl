@@ -120,6 +120,7 @@ uniform sampler2D u_EmissiveTexture;
 
 // --- PBR Material Factors ---
 uniform vec4 uBaseColor;
+uniform vec4 uSurfaceTint; // surface debug view (REN-60): rgb, mix amount; 0 when off
 uniform float u_BaseColorFactor;
 uniform float u_MetallicFactor;
 uniform float u_RoughnessFactor;
@@ -149,6 +150,7 @@ void main()
     if (uHasBaseColorTexture) {
         albedo *= baseColorSample;
     }
+    albedo.rgb = mix(albedo.rgb, uSurfaceTint.rgb, uSurfaceTint.a);
 
     float alpha = albedo.a;
     if (u_AlphaMode == 0) { // OPAQUE
