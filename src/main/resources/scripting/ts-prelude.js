@@ -16,6 +16,7 @@ globalThis.__skateWrap = function (c) {
             set linearVelocity(v) { b.setLinearVelocity(v); },
             get angularVelocity() { return b.getAngularVelocity(); },
             set angularVelocity(v) { b.setAngularVelocity(v); },
+            teleport: (position, rotation) => b.teleport(position, rotation === undefined ? null : rotation),
         };
     }
 
