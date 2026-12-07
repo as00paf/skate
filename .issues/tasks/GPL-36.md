@@ -1,6 +1,6 @@
 id: GPL-36
 title: `.item.json` inspector
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: GPL-27
