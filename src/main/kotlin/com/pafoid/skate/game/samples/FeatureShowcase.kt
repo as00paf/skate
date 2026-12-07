@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -490,6 +491,18 @@ object FeatureShowcase {
     const val ITEMS_WEARER = "[Items] Mannequin"
     const val ITEMS_CHEST = "[Items] Chest"
 
+    /** GPL-36: the project's copy of the bundled hat (`Assets/Items/`), which overrides it: edit it in Properties. */
+    val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + PrefabsGenerator.SKATER_HAT_ITEM.substringAfterLast('/')
+
+    /** Writes the project's copy of the hat item under [assetsDir] (kept when it is already there: it holds the user's edits). */
+    fun writeItems(assetsDir: File) {
+        val file = File(assetsDir, ITEMS_HAT_FILE)
+        if (file.isFile) return
+        val text = FeatureShowcase::class.java.getResource("/" + PrefabsGenerator.SKATER_HAT_ITEM)?.readText() ?: return
+        file.parentFile.mkdirs()
+        file.writeText(text)
+    }
+
     /**
      * The scene's [PostProcessComponent] turns SSAO on and raises bloom, so the PostFX area's
      * corner darkens and its glow cubes bloom. Untick the overrides on the scene to compare with the project look.
@@ -710,6 +723,7 @@ object FeatureShowcase {
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
+                writeItems(File(assets))
                 writeImportedModel(File(assets))
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
