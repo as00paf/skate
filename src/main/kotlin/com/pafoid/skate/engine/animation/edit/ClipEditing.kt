@@ -72,6 +72,7 @@ object ClipEditing {
             },
             events = clip.events.map { it.copy(time = it.time * f) },
             ikCurves = IkCurveEditing.retime(clip.ikCurves, f),
+            warpWindows = WarpEditing.retime(clip.warpWindows, f),
         )
     }
 
@@ -83,6 +84,7 @@ object ClipEditing {
             tracks = clip.tracks.map { t -> t.copy(keys = t.keys.filter { it.time <= duration + EPS }) },
             events = clip.events.filter { it.time <= duration + EPS },
             ikCurves = IkCurveEditing.cutAfter(clip.ikCurves, duration),
+            warpWindows = WarpEditing.cutAfter(clip.warpWindows, duration),
         )
     }
 
@@ -107,6 +109,7 @@ object ClipEditing {
             },
             events = clip.events.filter { it.time >= a - EPS && it.time <= b + EPS }.map { it.copy(time = (it.time - a).coerceIn(0f, b - a)) },
             ikCurves = IkCurveEditing.trim(clip.ikCurves, a, b),
+            warpWindows = WarpEditing.trim(clip.warpWindows, a, b),
         )
     }
 

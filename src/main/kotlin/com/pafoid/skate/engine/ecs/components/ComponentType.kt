@@ -28,6 +28,7 @@ enum class ComponentType {
     HEALTH,
     IK_SETUP,
     IK_TARGET,
+    WARP_TARGET,
     INPUT_CONTEXT,
     INPUT_STATE,
     INTERACTABLE,
@@ -100,6 +101,7 @@ enum class ComponentType {
             GROUND_STATE -> GroundStateComponent()
             IK_SETUP -> IkSetup()
             IK_TARGET -> IkTarget()
+            WARP_TARGET -> WarpTarget()
             INPUT_CONTEXT -> InputContextComponent()
             INPUT_STATE -> InputStateComponent()
             JOINT -> JointComponent()

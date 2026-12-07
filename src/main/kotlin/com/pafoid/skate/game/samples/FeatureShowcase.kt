@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ReverbPreset
@@ -32,10 +33,12 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.edit.RootMotionBake
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkWeightKey
+import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -100,6 +103,8 @@ import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
+import com.pafoid.skate.engine.ecs.components.WarpTarget
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
@@ -253,6 +258,27 @@ object FeatureShowcase {
     const val ROOT_MOTION_IN_PLACE = "[Animation] Root motion (walks on the spot)"
     /** ANI-45: root motion with "Move the object": the walk moves the object itself (Play: walks forward). */
     const val ROOT_MOTION_APPLIED = "[Animation] Root motion moves the object (Play: walks forward)"
+
+    /**
+     * ANI-47: walks [WARP_CLIP] (the walk with its root movement baked in and a [WARP_WINDOW] warp window from 20 % to
+     * 80 % of the step) with root motion moving the object; in Play its first step bends to land on [WARP_TARGET],
+     * facing the marker's direction, then it walks on.
+     */
+    const val WARP_CHARACTER = "[Animation] Motion warp (Play: first step lands on the marker)"
+    const val WARP_TARGET = "[Animation] Warp target (the step lands here)"
+    const val WARP_CLIP = "ShowcaseWarp.skanim"
+    const val WARP_WINDOW = "land"
+
+    /** Where [WARP_TARGET] stands, from where the step lands on its own: 0.2 m to the side, 0.1 m further, turned 25 degrees. */
+    val WARP_TARGET_SHIFT = Vector3f(0.2f, 0f, 0.1f)
+    const val WARP_TARGET_TURN = 25f
+
+    /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
+    fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
+        val base = RootMotionBake.bake(SkAnimFormat.fromAnimation(walk), walk, skeleton)
+        val d = base.duration
+        return base.copy(name = WARP_CLIP.substringBeforeLast('.'), warpWindows = listOf(SkWarpWindow(WARP_WINDOW, 0.2f * d, 0.8f * d)))
+    }
 
     /** The walk [walk] with a smooth [IK_CURVE_CHAIN] weight curve: 0, rising to 1 from 30 to 45 %, back to 0 at 70 %. */
     fun ikCurveClip(walk: Animation): SkClip {
@@ -1058,6 +1084,35 @@ object FeatureShowcase {
             })
             ikCurveExample()
             rootMotionExample()
+            warpExample()
+        }
+
+        // ANI-47: a warp window bends the walk's first step onto a marker.
+        private fun warpExample() {
+            val base = at("animation", 9f, 0f, 2.5f)
+            var landing = Vector3f(0f, 0f, 1.2f)
+            add(prefabs.spawnAnimatedCharacter(WARP_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
+                val animator = getComponent<Animator>() ?: return@apply
+                animator.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
+                val walk = animator.currentAnimation ?: return@apply
+                val skeleton = getComponent<SkeletonComponent>()?.pose?.skeleton ?: return@apply
+                val clip = warpClip(walk, skeleton)
+                walk.rootOffsets?.let { o -> Vector3f().also { o.sampleVector3f(0.8f * walk.duration, it) }.let { landing = it } }
+                // Saved into the project so the scene reloads it and the Animation editor opens it (tests build without one).
+                val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
+                val path = if (dir != null && (dir.isDirectory || dir.mkdirs())) {
+                    File(dir, WARP_CLIP).apply { writeText(SkAnimFormat.encode(clip)) }
+                    assets + "Animations/" + WARP_CLIP
+                } else WARP_CLIP
+                val played = SkAnimFormat.toAnimation(clip, path)
+                animator.animations.clear()
+                animator.animations += played
+                animator.currentAnimation = played
+            })
+            val marker = Vector3f(base).add(landing.x, 0f, landing.z).add(WARP_TARGET_SHIFT)
+            add(node(WARP_TARGET, marker).addComponent(WarpTarget(WARP_WINDOW, WARP_CHARACTER)).apply {
+                getComponent<Transform>()?.rotation?.y = WARP_TARGET_TURN
+            })
         }
 
         // ANI-45: root motion, kept for gameplay (on the spot) and applied to the object (walks forward).

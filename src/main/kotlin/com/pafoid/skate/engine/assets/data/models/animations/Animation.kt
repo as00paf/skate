@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.data.models.animations
 
+import com.pafoid.skate.engine.animation.WarpWindow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Matrix4f
@@ -27,6 +28,8 @@ class Animation(
      */
     @Transient val rootOffsets: AnimationSampler? = null,
     @Transient val rootOffsetsBone: String = "",
+    /** Warp windows in clip seconds (ANI-47), from a `.skanim` clip. */
+    @Transient val warpWindows: List<WarpWindow> = emptyList(),
 ) {
     /** The clip's IK weight for [chain] at [time] seconds (wrapped like [update]), or null when it has no curve for it. */
     fun ikWeight(chain: String, time: Float): Float? {
