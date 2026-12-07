@@ -1,6 +1,9 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
+import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -85,5 +88,36 @@ class IkSetupInspectorTest {
         }
         val declared = IkChainDef::class.java.declaredFields.map { it.name }.filter { it != "Companion" && !it.startsWith("$") }
         assertTrue(declared.all { it in fields }, "a chain field is missing from the inspector: ${declared - fields.toSet()}")
+    }
+
+    @Test
+    fun IkSetupInspector_PresetsPreviewAndCreateTargetAreTranslated() {
+        val keys = listOf(
+            "component.IkSetup.preset", "component.IkSetup.preset.tooltip", "component.IkSetup.preset.custom",
+            "enum.IkPreset.HUMANOID_WALKER", "enum.IkPreset.SKATER",
+            "component.IkSetup.preview", "component.IkSetup.preview.tooltip",
+            "component.IkSetup.createTarget", "component.IkSetup.createTarget.tooltip",
+            "command.CreateIkTargetCommand", "command.ToggleIkDebugCommand",
+        )
+        val en = table("animation.properties")
+        val fr = table("animation_fr.properties")
+        for (k in keys) {
+            assertTrue(en.containsKey(k), "EN $k")
+            assertTrue(fr.containsKey(k), "FR $k")
+            assertTrue(en.getProperty(k) != fr.getProperty(k), "FR $k is translated")
+        }
+    }
+
+    @Test
+    fun IkSetupInspector_APresetChoiceIsOneUndoableEdit() {
+        val setup = IkSetup(mutableListOf(IkChainDef("Mine")))
+        val tracker = InspectorEditTracker { 0L }
+        tracker.track(setup) { setup.chains.clear(); setup.chains += IkPreset.SKATER.chains }
+        val edit = tracker.settle(anyItemActive = false).single()
+        val command = EditComponentFieldsCommand(edit.component, edit.changes)
+        command.undo()
+        assertEquals(listOf(IkChainDef("Mine")), setup.chains)
+        command.execute()
+        assertEquals(IkPreset.SKATER.chains, setup.chains)
     }
 }

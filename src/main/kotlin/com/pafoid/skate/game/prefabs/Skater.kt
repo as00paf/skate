@@ -50,7 +50,8 @@ class Skater(
     val transform = Transform(position, scale, rotation)
     val renderComponent = RenderComponent(model)
     val animator = Animator()
-    val skeletonComponent = SkeletonComponent(SkeletonPose(model.skeleton!!))
+    /** Null for a path-only model (scene generation, GPL-37): the skeleton is built when the scene loads the model. */
+    val skeletonComponent: SkeletonComponent? = model.skeleton?.let { SkeletonComponent(SkeletonPose(it)) }
     val playerController = PlayerController(waterResponse = WaterResponse.BAIL)
 
     init {
@@ -61,7 +62,7 @@ class Skater(
         addComponent(transform)
         addComponent(renderComponent)
         addComponent(animator)
-        addComponent(skeletonComponent)
+        skeletonComponent?.let { addComponent(it) }
 
         addComponent(RigidBody3D(mass).apply {
             useCCD = true
@@ -94,7 +95,9 @@ class Skater(
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.
         addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
 
-        animations.forEach { animator.addAnimation(it) }
+        // Without a skeleton the compatibility check cannot run: path-only clips are kept as they are and the Animator
+        // loads and checks them when the scene opens (GPL-37).
+        if (skeletonComponent == null) animator.animations.addAll(animations) else animations.forEach { animator.addAnimation(it) }
         animator.controllerPath = CONTROLLER_PATH
     }
 

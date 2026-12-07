@@ -58,6 +58,7 @@ import com.pafoid.skate.engine.ui.UITextComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -181,7 +182,9 @@ class FeatureShowcaseTest {
         assertTrue(nested.none { o -> o.components.any { it is RigidBody3D || it is Animator } })
         val character = scene.children.single { it.name == "[Animation] Character" }
         assertTrue(character.getComponent<Animator>()!!.isPlaying)
-        assertNotNull(character.getComponent<SkeletonComponent>())
+        // GPL-37: generated as a path reference; the skeleton is built when the scene opens and loads the model.
+        assertEquals(EngineDefaults.Models.JAMES, character.getComponent<RenderComponent>()!!.model!!.path)
+        assertNull(character.getComponent<SkeletonComponent>())
     }
 
     @Test
@@ -231,7 +234,7 @@ class FeatureShowcaseTest {
         val legendButtons = (listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }).map { FeatureShowcase.focusButtonName(it) }
         assertEquals(listOf("LegendTitle") + legendButtons, group(FeatureShowcase.LEGEND_PANEL))
         assertEquals(listOf("Title", "Hint"), group(FeatureShowcase.HEADER))
-        assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL), group(FeatureShowcase.TOOLBAR))
+        assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON), group(FeatureShowcase.TOOLBAR))
         assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
         assertEquals(listOf(FeatureShowcase.MINIMAP, FeatureShowcase.MAP_BUTTON), group(FeatureShowcase.MAP_CORNER))
         val map = withComponent<UICanvasComponent>().single { it.name == FeatureShowcase.MAP_CANVAS }
@@ -258,6 +261,7 @@ class FeatureShowcaseTest {
         assertEquals(flat(1f, 0f, -20f, 96f, 320f, 64f), rect(FeatureShowcase.WIND_TOGGLE_BUTTON))
         assertEquals(flat(1f, 0f, -20f, 172f, 520f, 36f), rect(FeatureShowcase.SEED_LABEL))
         assertEquals(flat(1f, 0f, -20f, 216f, 520f, 36f), rect(FeatureShowcase.INPUT_LABEL))
+        assertEquals(flat(1f, 0f, -20f, 260f, 320f, 64f), rect(FeatureShowcase.REROLL_BUTTON))
         assertEquals(flat(1f, 1f, -40f, -240f, 440f, 44f), rect("FormattedText"))
         assertEquals(flat(1f, 1f, -110f, -144f, 300f, 76f), rect("Button"))
         assertEquals(flat(1f, 1f, -60f, -94f, 400f, 30f), rect("Progress"))

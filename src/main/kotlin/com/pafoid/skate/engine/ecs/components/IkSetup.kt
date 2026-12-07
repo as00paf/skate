@@ -68,6 +68,10 @@ data class IkSetup(
     @Transient
     var problems: List<String> = emptyList()
 
+    /** Edit mode: solve this character's IK in the scene view, so dragging a target bends it without Play. Not saved. */
+    @Transient
+    var preview: Boolean = false
+
     /** Sets (or moves) the goal [name]; chains whose `goal` is [name] reach it with [weight]. */
     fun setGoal(name: String, position: Vector3f, rotation: Quaternionf? = null, weight: Float = 1f) {
         val goal = goals.getOrPut(name) { IkGoal() }
