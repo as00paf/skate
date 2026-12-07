@@ -1,6 +1,6 @@
 id: TLG-30
 title: Tetris sample: colourful and fully playable overhaul
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: 
