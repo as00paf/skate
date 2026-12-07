@@ -1,6 +1,6 @@
 id: TLG-19
 title: CLI export uses `builds/` instead of `Builds/`
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: 
