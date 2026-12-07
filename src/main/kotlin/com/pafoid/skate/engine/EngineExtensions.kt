@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
@@ -31,6 +32,7 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -81,6 +83,8 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.FLICK -> getComponent<FlickComponent>()
         ComponentType.FOOT_IK -> getComponent<FootIkComponent>()
         ComponentType.CAMERA_CYCLE -> getComponent<CameraCycleComponent>()
+        ComponentType.CAMERA_FOCUS -> getComponent<CameraFocusComponent>()
+        ComponentType.FREE_FLY_CAMERA -> getComponent<FreeFlyCameraComponent>()
         ComponentType.INVENTORY -> getComponent<InventoryComponent>()
         ComponentType.EQUIPMENT -> getComponent<EquipmentComponent>()
         ComponentType.BONE_ATTACHMENT -> getComponent<BoneAttachment>()
