@@ -22,6 +22,7 @@ import org.lwjgl.assimp.AIString
 import org.lwjgl.assimp.AITexture
 import org.lwjgl.assimp.Assimp.AI_MATKEY_GLTF_ALPHACUTOFF
 import org.lwjgl.assimp.Assimp.AI_MATKEY_GLTF_ALPHAMODE
+import org.lwjgl.assimp.Assimp.AI_MATKEY_NAME
 import org.lwjgl.assimp.Assimp.AI_MATKEY_TWOSIDED
 import org.lwjgl.assimp.Assimp.aiGetErrorString
 import org.lwjgl.assimp.Assimp.aiGetMaterialFloatArray
@@ -339,6 +340,10 @@ class AssimpLoader(
                 materialData.baseColor.set(color.r(), color.g(), color.b(), color.a())
             }*/
 
+            AIString.calloc().use { name ->
+                if (aiGetMaterialString(material, AI_MATKEY_NAME, 0, 0, name) == aiReturn_SUCCESS) materialData.name = name.dataString()
+            }
+
             val doubleSided = IntArray(1)
             if (aiGetMaterialIntegerArray(material, AI_MATKEY_TWOSIDED, 0, 0, doubleSided, intArrayOf(1)) == aiReturn_SUCCESS) {
                 materialData.doubleSided = doubleSided[0] != 0
@@ -478,7 +483,7 @@ class AssimpLoader(
             joints,
             weights,
             materialData
-        )
+        ).also { it.name = mesh.mName().dataString() }
     }
 
     private fun loadMaterialTexture(
