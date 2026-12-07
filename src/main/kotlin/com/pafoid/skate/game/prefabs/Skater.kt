@@ -31,6 +31,9 @@ import com.pafoid.skate.game.player.SkateComboComponent
 import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.game.player.SkateTrickInputComponent
 import com.pafoid.skate.game.player.SkateGameplay
+import com.pafoid.skate.engine.animation.ik.IkPreset
+import com.pafoid.skate.engine.ecs.components.IkChainKind
+import com.pafoid.skate.engine.ecs.components.IkSetup
 import org.joml.Vector3f
 
 class Skater(
@@ -91,6 +94,10 @@ class Skater(
         addComponent(CharacterAnimationComponent(config.blendTimes))
         // GPL-40g: feet planted on uneven ground while standing or walking slowly; on the board the deck lock (ANI-41) holds them.
         addComponent(FootIkComponent())
+        // GPL-39 (decision A): the Skater IK preset with its foot chains off, since the deck lock above places the feet
+        // on the board's sockets (ANI-44). The look reaches the landing point while airborne (SkateLandingLookSystem);
+        // the hand chains wait for their grab and rail goals.
+        addComponent(skaterIkSetup())
         addComponent(InventoryComponent())
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.
         addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
@@ -102,6 +109,12 @@ class Skater(
     }
 
     companion object {
+        /** The Skater preset's chains, minus the feet (the deck lock drives them while riding, GPL-39). */
+        fun skaterIkSetup(): IkSetup = IkSetup(
+            IkPreset.SKATER.chains.map { if (it.kind == IkChainKind.LIMB && it.target.isNotEmpty()) it.copy(enabled = false) else it }
+                .toMutableList(),
+        )
+
         /** The preset the skater's components start from. */
         const val CONFIG_PATH = Assets.Configs.SKATER_CHARACTER
         /** Animation controller; the `SkateStateComponent.animations` names (from [CONFIG_PATH]) are its state requests. */
