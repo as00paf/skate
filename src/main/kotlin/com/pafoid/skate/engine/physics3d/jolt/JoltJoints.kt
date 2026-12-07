@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.FixedConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.HingeConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
+import com.pafoid.skate.engine.physics3d.constraints.JointMotors
 import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.SliderConstraint3D
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -127,6 +128,13 @@ internal object JoltJoints {
             val twist = constraint.twistSpan.coerceIn(0f, PI_F)
             setTwistMinAngle(-twist)
             setTwistMaxAngle(twist)
+            // PHY-19a: spring motors on swing and twist; they stay off until a target is set
+            constraint.motor?.let { m ->
+                for (motor in listOf(getSwingMotorSettings(), getTwistMotorSettings())) {
+                    motor.getSpringSettings().setFrequency(m.frequency).setDamping(m.damping)
+                    motor.setTorqueLimit(JointMotors.torque(m))
+                }
+            }
         }
 
         is SixDofConstraint3D -> SixDofConstraintSettings().apply {
@@ -207,6 +215,16 @@ internal object JoltJoints {
         }
 
     private const val SQRT_HALF = 0.70710677f
+
+    /** Our joint frame (X twist, Y plane, Z = X × Y) to Jolt's swing-twist constraint space (X twist, Y = plane × twist, Z plane). */
+    private val JOLT_FROM_JOINT_FRAME = Quaternionf().rotationX(-PI_F / 2f)
+
+    /**
+     * A target given in the engine's joint frames (B's frame relative to A's) in Jolt's swing-twist constraint space:
+     * Jolt's frame is ours times Rx(-90°) on both bodies, so the relative rotation is conjugated by it.
+     */
+    fun swingTwistTarget(target: Quaternionf): Quaternionf =
+        Quaternionf(JOLT_FROM_JOINT_FRAME).conjugate().mul(Quaternionf(target).normalize()).mul(JOLT_FROM_JOINT_FRAME).normalize()
 
     private fun column(m: Matrix3f, index: Int) = m.getColumn(index, Vector3f())
 

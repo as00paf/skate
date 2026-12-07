@@ -51,6 +51,9 @@ import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.ShapePart
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
+import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.github.stephengold.joltjni.enumerate.EMotorState
+import com.github.stephengold.joltjni.SwingTwistConstraint
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import org.joml.Quaternionf
@@ -337,6 +340,22 @@ class JoltPhysics3D internal constructor(
             system.removeConstraint(joint.constraint)
             joint.added = false
         }
+    }
+
+    override val supportsJointMotors: Boolean get() = true
+
+    /** PHY-19a: both swing-twist motors to position mode, toward [targetInConstraintSpace]. */
+    override fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: Quaternionf): Boolean {
+        if (constraint !is ConeTwistConstraint3D || constraint.motor == null) return false
+        val joint = constraint.rawJoint as? JoltJoint ?: return false
+        if (joint !in joints || !joint.added) return false
+        val swingTwist = joint.constraint as? SwingTwistConstraint ?: return false
+        val q = JoltJoints.swingTwistTarget(targetInConstraintSpace)
+        swingTwist.setSwingMotorState(EMotorState.Position)
+        swingTwist.setTwistMotorState(EMotorState.Position)
+        swingTwist.setTargetOrientationCs(Quat(q.x, q.y, q.z, q.w))
+        bodies.activateConstraint(joint.constraint)
+        return true
     }
 
     private fun isLive(joint: JoltJoint) = handles[joint.bodyA.id] === joint.bodyA && handles[joint.bodyB.id] === joint.bodyB

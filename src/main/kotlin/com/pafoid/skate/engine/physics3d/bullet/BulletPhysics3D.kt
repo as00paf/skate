@@ -11,7 +11,9 @@ import com.jme3.bullet.collision.shapes.ConvexShape
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.PhysicsHit
-import com.jme3.bullet.joints.ConeJoint
+import com.jme3.bullet.RotationOrder
+import com.jme3.bullet.joints.New6Dof
+import com.jme3.bullet.joints.motors.MotorParam
 import com.jme3.bullet.joints.HingeJoint
 import com.jme3.bullet.joints.PhysicsJoint
 import com.jme3.bullet.joints.SixDofJoint
@@ -50,6 +52,7 @@ import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PreparedShape
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.engine.physics3d.constraints.JointMotors
 import com.pafoid.skate.engine.physics3d.constraints.FixedConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.HingeConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
@@ -481,11 +484,7 @@ class BulletPhysics3D(
                 constraint.axisA.toJme(), constraint.axisB.toJme()
             ).also { it.setLimit(constraint.limitMin, constraint.limitMax) }
 
-            is ConeTwistConstraint3D -> ConeJoint(
-                bodyOf(constraint.bodyA), bodyOf(constraint.bodyB),
-                constraint.pivotA.toJme(), constraint.pivotB.toJme(),
-                constraint.rotA.toJme(), constraint.rotB.toJme()
-            ).also { it.setLimit(constraint.swingSpan1, constraint.swingSpan2, constraint.twistSpan) }
+            is ConeTwistConstraint3D -> coneTwistJoint(constraint)
 
             is FixedConstraint3D -> SixDofJoint(
                 bodyOf(constraint.bodyA), bodyOf(constraint.bodyB),
@@ -523,6 +522,73 @@ class BulletPhysics3D(
         }
         constraint.rawJoint = joint
         return joint
+    }
+
+    /**
+     * A cone-twist joint as a [New6Dof] (PHY-19a, decision 3 of 2026-11-10), limp or motorised alike: frames
+     * `rotA/rotB` in XYZ order, twist (X) within ±twistSpan, swing Y within ±swingSpan2 and Z within ±swingSpan1,
+     * translation locked. A motor turns on each rotation axis's servo and spring, gains from the joint's effective inertia.
+     */
+    private fun coneTwistJoint(c: ConeTwistConstraint3D): New6Dof {
+        val a = bodyOf(c.bodyA)
+        val b = bodyOf(c.bodyB)
+        val joint = New6Dof(a, b, c.pivotA.toJme(), c.pivotB.toJme(), c.rotA.toJme(), c.rotB.toJme(), RotationOrder.XYZ)
+        joint.getTranslationMotor().set(MotorParam.LowerLimit, JmeVector3f.ZERO.clone())
+        joint.getTranslationMotor().set(MotorParam.UpperLimit, JmeVector3f.ZERO.clone())
+        val spans = floatArrayOf(
+            c.twistSpan.coerceIn(0f, PI_F),
+            c.swingSpan2.coerceIn(0f, HALF_PI_F - 1e-3f),
+            c.swingSpan1.coerceIn(0f, PI_F),
+        )
+        for (axis in 0..2) {
+            val motor = joint.getRotationMotor(axis)
+            motor.set(MotorParam.LowerLimit, -spans[axis])
+            motor.set(MotorParam.UpperLimit, spans[axis])
+        }
+        c.motor?.let { m ->
+            val inertia = effectiveInertia(a, b)
+            for (axis in 0..2) {
+                val motor = joint.getRotationMotor(axis)
+                motor.setMotorEnabled(true)
+                motor.setServoEnabled(true)
+                motor.setSpringEnabled(true)
+                motor.set(MotorParam.Stiffness, JointMotors.stiffness(inertia, m))
+                motor.set(MotorParam.Damping, JointMotors.damping(inertia, m))
+                motor.set(MotorParam.MaxMotorForce, JointMotors.torque(m))
+                motor.set(MotorParam.TargetVelocity, 2f * PI_F * m.frequency)
+                motor.set(MotorParam.ServoTarget, 0f)
+                motor.set(MotorParam.Equilibrium, 0f)
+            }
+        }
+        return joint
+    }
+
+    /** The reduced rotational inertia of the joint's two bodies (largest axis each); 1 when neither can turn. */
+    private fun effectiveInertia(a: PhysicsRigidBody, b: PhysicsRigidBody): Float {
+        fun inverse(body: PhysicsRigidBody): Float =
+            if (body.isDynamic) body.getInverseInertiaLocal(null).let { maxOf(it.x, it.y, it.z) } else 0f
+        val sum = inverse(a) + inverse(b)
+        return if (sum > 0f) 1f / sum else 1f
+    }
+
+    override val supportsJointMotors: Boolean get() = true
+
+    override fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: org.joml.Quaternionf): Boolean {
+        if (constraint !is ConeTwistConstraint3D || constraint.motor == null) return false
+        val joint = constraint.rawJoint as? New6Dof ?: return false
+        // New6Dof's angles are those of frame A relative to frame B: the inverse of the target's rotation
+        val angles = JointMotors.servoAngles(org.joml.Quaternionf(targetInConstraintSpace).conjugate())
+        for (axis in 0..2) {
+            val motor = joint.getRotationMotor(axis)
+            val lower = motor.get(MotorParam.LowerLimit)
+            val upper = motor.get(MotorParam.UpperLimit)
+            val angle = angles[axis].coerceIn(lower, upper)
+            motor.set(MotorParam.ServoTarget, angle)
+            motor.set(MotorParam.Equilibrium, angle)
+        }
+        joint.bodyA?.activate(true)
+        joint.bodyB?.activate(true)
+        return true
     }
 
     /** Advances the simulation by one fixed step; the caller owns the time accumulation. */
@@ -897,3 +963,6 @@ private const val PENDING_TRIGGER_EXIT = 2
 
 /** Contact distance (m) still counted as touching in [BulletPhysics3D.overlap]; Bullet reports points slightly apart too. */
 private const val OVERLAP_TOLERANCE = 1e-3f
+
+private const val PI_F = 3.1415927f
+private const val HALF_PI_F = 1.5707964f
