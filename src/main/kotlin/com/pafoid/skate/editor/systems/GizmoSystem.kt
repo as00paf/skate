@@ -25,6 +25,11 @@ import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.terrain.TerrainTool
 import com.pafoid.skate.editor.terrain.TerrainToolState
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.terrain.TrailOverlay
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
+import org.joml.Vector3f
 
 class GizmoSystem(
     private val engine: Engine,
@@ -105,6 +110,7 @@ class GizmoSystem(
         selectionGizmo.inUse = false
         measureGizmo.inUse = false
 
+        drawTrails(scene)
         if (scene.isRunning) {
             terrainTool.endStroke()
             colliderGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation) // ends a drag
@@ -177,6 +183,25 @@ class GizmoSystem(
                 it.snapStep = scaleSnap
             }.update(selection(scene), editorCamera.camera, editorCamera.transform.translation)
             MEASURE_GIZMO -> measureGizmo.update(editorCamera.camera)
+        }
+    }
+
+    /**
+     * The deformation overlay (EDT-150), in edit mode and Play: around the editor camera, or the game's camera while
+     * the scene runs.
+     */
+    private fun drawTrails(scene: Scene) {
+        if (!TrailOverlay.enabled) return
+        val eye = if (scene.isRunning) {
+            engine.cameraManager.camera.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
+                ?: editorCamera.transform.translation
+        } else editorCamera.transform.translation
+        for (terrain in TerrainEditing.terrainsIn(scene)) {
+            val origin = terrain.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
+            val field = terrain.runtime.heightField
+            TrailOverlay.draw(terrain.runtime.trails, origin, { x, z -> field?.heightAt(x, z) ?: 0f }, eye) { a, b, c ->
+                debugRenderer.addLine3D(a, b, c)
+            }
         }
     }
 
