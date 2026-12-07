@@ -1,6 +1,6 @@
 id: NET-11
 title: Steam settings
-status: doing
+status: done
 priority: P3
 assignee: skate-online
 deps: 
