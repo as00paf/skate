@@ -66,6 +66,8 @@ data class EnvironmentComponent(
     @GameObjectRef var windCycleButton: String = "",
     /** How trails and footprints fade (REN-44 §4.2): by surface (sand fills in, snow stays), never, or fast. */
     var trailDecay: TrailDecay = TrailDecay.SURFACE,
+    /** Shows the terrain streaming stats overlay (REN-67) in the editor, in Play and in the exported game. */
+    var streamingStatsOverlay: Boolean = false,
 ) : SceneComponent() {
 
     /** Not serialized: the animation clock of wind and water ([EnvironmentClock]), stepped by `EnvironmentClockSystem`. */
@@ -103,6 +105,7 @@ data class EnvironmentComponent(
         windTurbulence = DEFAULT_WIND_TURBULENCE
         animateInEditor = true
         trailDecay = TrailDecay.SURFACE
+        streamingStatsOverlay = false
         runtime.reset()
     }
 
