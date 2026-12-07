@@ -6,7 +6,7 @@ Any project made from the **Feature Showcase** template works. Open `FeatureShow
 
 1. In the Hierarchy, select **`[Vehicle] Car`**. In the Inspector, the **Vehicle** component shows eight fields: **Suspension Rest Length**, **Spring Stiffness**, **Spring Damping**, **Max Suspension Force**, **Max Engine Force**, **Max Brake Force**, **Max Steer Angle** and **Tyre Friction**. Hover each label: a tooltip explains it and gives its unit.
 2. Drag **Max Steer Angle** far to the right: it stops at **1.5**. Drag **Suspension Rest Length** to the left: it stops at **0.01**. No field goes below 0. Press Ctrl+Z until both are back to their first values (Suspension Rest Length is 0.25 on this toy car).
-3. Under the fields, the section **Wheels (4)** lists **Wheel 1 (steers)**, **Wheel 2 (steers)**, **Wheel 3 (driven)** and **Wheel 4 (driven)**. Each one shows **Mount Offset**, **Radius**, **Steers** and **Driven**, all with tooltips.
+3. Under the fields, the section **Wheels (4)** lists **Wheel 1 (steers)**, **Wheel 2 (steers)**, **Wheel 3 (driven)** and **Wheel 4 (driven)**. Each one shows **Mount Offset**, **Radius**, **Steers** and **Driven**, all with tooltips, and a **Remove** button under them. Make the Inspector as narrow as it goes: nothing sticks out past its right edge.
 4. Drag **Radius** of Wheel 1 and release: it stays between **0.05** and **3**. One Ctrl+Z puts the whole drag back.
 5. Tick **Driven** on Wheel 1: its title becomes **Wheel 1 (steers, driven)**. Ctrl+Z unticks it.
 6. Click **Add Wheel**: **Wheels (5)** appears, and Wheel 5 sits 1 m behind Wheel 4 (Mount Offset Z is −1.55, radius 0.2) and is **driven**. Click **Remove** on Wheel 5: back to four. Ctrl+Z twice brings Wheel 5 back, then removes it again.
