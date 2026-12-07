@@ -1,6 +1,6 @@
 id: PHY-47
 title: PhysicsSystem owns SurfaceQueries and refreshes it each fixed step
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: REN-60

@@ -1,10 +1,10 @@
 id: TLG-18
 title: Showcase Terrain area (REN-28 task 11)
-status: blocked
+status: doing
 priority: P2
 assignee: skate-tooling
 deps: REN-36, PHY-26, ECS-17, TLG-17
-note: island+ramp done (0c04c8c2e); Reroll button waits on REN rerollButton field
+note: 
 created: 2026-11-28
 updated: 2026-12-06
 ---

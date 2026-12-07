@@ -1,6 +1,6 @@
 id: GPL-51
 title: LocomotionComponent: @Range limits and per-component animations map
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
