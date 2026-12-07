@@ -2,6 +2,7 @@ package com.pafoid.skate.build
 
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.utils.GameJarLocator
 import com.pafoid.skate.engine.utils.ProjectExporter
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,6 +28,12 @@ class GameJarBuildTest {
         assertTrue(Regex("""tasks\.named\("assemble"\)\s*\{\s*dependsOn\(gameJar\)""").containsMatchIn(build), "assemble must depend on gameJar")
         assertTrue(build.contains("""archiveFile.set(layout.buildDirectory.file("libs/${ProjectExporter.GAME_JAR}"))"""),
             "gameJar must write the jar the exporter looks for")
+        for (jar in listOf(GameJarLocator.LINUX_NAME, GameJarLocator.MACOS_NAME)) {
+            assertTrue(build.contains("""layout.buildDirectory.file("libs/$jar")"""), "gameJar must also write $jar (AST-30)")
+        }
+        for (natives in listOf("natives-linux", "natives-macos", "natives-macos-arm64", "Libbulletjme-Linux64", "Libbulletjme-MacOSX_ARM64", "jolt-jni-Linux64", "jolt-jni-MacOSX64")) {
+            assertTrue(natives in build, "the platform game jars need $natives (AST-30)")
+        }
     }
 
     @Test
