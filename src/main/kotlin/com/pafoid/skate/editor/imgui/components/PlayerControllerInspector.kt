@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.gameplay.LocomotionPresets
+import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
@@ -51,13 +52,22 @@ internal fun LocomotionComponent.ownAnimations() {
     ownedAnimations[this] = animations
 }
 
+/** The respawn delay only matters when water makes the player bail (GPL-34); the inspector greys it out otherwise. */
+internal fun PlayerController.respawnDelayApplies(): Boolean = waterResponse != WaterResponse.NONE
+
 /**
- * PlayerController inspector (GPL-34, GPL-40c): the generic rows (water response, respawn delay), then the time left
+ * PlayerController inspector (GPL-34, GPL-40c): a Water section with the water response (a dropdown of
+ * [WaterResponse]'s translated values), the respawn delay (greyed out when water does nothing) and the time left
  * before a pending respawn (GPL-40d). Edits go through the shared edit tracker, so each change is one undo step.
  */
 fun PlayerController.imgui(engine: Engine) {
     val strings = engine.stringManager
-    reflectedImgui(engine)
+    sectionHeader(strings.getString("$PLAYER.water"))
+    Tooltips.showIfPresent(strings, "$PLAYER.water${Tooltips.SUFFIX}")
+    reflectedImgui(engine, skip = setOf("respawnDelay"))
+    ImGui.beginDisabled(!respawnDelayApplies())
+    reflectedImgui(engine, skip = setOf("waterResponse"))
+    ImGui.endDisabled()
     if (!respawnIn.isNaN()) {
         inspectorRow(strings, "player.respawnIn", "$PLAYER.respawnIn") { ImGui.textDisabled("%.2f s".format(respawnIn)) }
     }

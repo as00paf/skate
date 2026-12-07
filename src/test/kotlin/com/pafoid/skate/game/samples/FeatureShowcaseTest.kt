@@ -195,6 +195,22 @@ class FeatureShowcaseTest {
     }
 
     @Test
+    fun `animation area has a flight of stairs with two foot IK characters on it`() {
+        val steps = (1..FeatureShowcase.STAIRS_STEPS).map { i -> scene.children.single { it.name == FeatureShowcase.STAIRS_STEP_PREFIX + i } }
+        val tops = steps.map { s -> s.getComponent<Transform>()!!.let { it.translation.y + it.scale.y } }
+        tops.forEachIndexed { i, top -> assertEquals((i + 1) * FeatureShowcase.STAIRS_RISER, top, 1e-4f, "step ${i + 1}") }
+        assertTrue(steps.all { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static })
+
+        listOf(FeatureShowcase.STAIRS_STANDING, FeatureShowcase.STAIRS_WALKING).forEach { name ->
+            val character = scene.children.single { it.name == name }
+            val ik = character.getComponent<com.pafoid.skate.engine.ecs.components.FootIkComponent>()!!
+            assertTrue(ik.debugDraw && ik.swingLookahead > 0f && ik.maxHipDrop > 0f, name)
+        }
+        val standing = scene.children.single { it.name == FeatureShowcase.STAIRS_STANDING }.getComponent<Transform>()!!.translation
+        assertEquals(2 * FeatureShowcase.STAIRS_RISER, standing.y, 1e-4f, "stands on the second step, one foot over the first")
+    }
+
+    @Test
     fun `physics area has a destructible crate for the inspector`() {
         val crate = scene.children.single { it.name == FeatureShowcase.DESTRUCTIBLE }
         val d = crate.getComponent<com.pafoid.skate.engine.ecs.components.DestructibleComponent>()!!

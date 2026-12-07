@@ -86,6 +86,8 @@ abstract class Component {
                 is FlickComponent -> ComponentType.FLICK
                 is FootIkComponent -> ComponentType.FOOT_IK
                 is CameraCycleComponent -> ComponentType.CAMERA_CYCLE
+                is CameraFocusComponent -> ComponentType.CAMERA_FOCUS
+                is FreeFlyCameraComponent -> ComponentType.FREE_FLY_CAMERA
                 is InventoryComponent -> ComponentType.INVENTORY
                 is EquipmentComponent -> ComponentType.EQUIPMENT
                 is BoneAttachment -> ComponentType.BONE_ATTACHMENT
