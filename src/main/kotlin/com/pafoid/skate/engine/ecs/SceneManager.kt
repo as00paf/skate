@@ -37,6 +37,15 @@ class SceneManager(
 
     val openScenes = mutableListOf<Scene>()
 
+    /** Writes saved scene files off the main thread (ECS-25). */
+    internal var sceneWriter = SceneWriter()
+
+    /**
+     * Runs a save's completion (log, dirty flag, [SceneAction.SaveFailed]) on the main thread. The engine sets it to its
+     * job system's main queue; unset (unit tests, tools) it runs on the writer's thread.
+     */
+    var mainThreadPoster: (() -> Unit) -> Unit = { it() }
+
     private val prefabService = PrefabService(serializer)
     private val prefabStore = PrefabStore(serializer)
     private val prefabLibrary = PrefabLibrary(serializer) { file, e ->
@@ -306,6 +315,7 @@ class SceneManager(
     }
 
     fun destroy() {
+        flushSaves()
         openScenes.forEach { it.destroyScene() }
         openScenes.clear()
         activeSceneIndex = -1
@@ -353,23 +363,42 @@ class SceneManager(
     /**
      * Writes [scene] to `<dirPath>/<name>.scene`. Each prefab instance's overrides are captured first, so the file
      * holds what to re-apply when the prefab changes (ECS-23). A prefab stage writes its `.prefab` instead.
+     *
+     * The scene is encoded here and the file is written in the background (ECS-25): false means the scene could not be
+     * encoded. A failed write logs an error, marks the scene dirty again and publishes [SceneAction.SaveFailed] on the
+     * main thread. Use [flushSaves] before reading the file back.
      */
     fun saveScene(scene: Scene, dirPath: String): Boolean {
         scene.prefabSource?.let { return savePrefabStage(scene, it) }
         captureInstanceOverrides(scene)
-        val dir = File(dirPath)
-        if (!dir.exists()) dir.mkdirs()
-        val file = File(dir, "${scene.name}.scene")
-        return try {
-            file.writeText(serializer.encodeFile(FileKind.SCENE, scene))
-            scene.isDirty = false
-            logger.logEditor("Scene saved to ${file.absolutePath}")
-            true
+        val file = File(dirPath, "${scene.name}.scene")
+        val text = try {
+            serializer.encodeFile(FileKind.SCENE, scene)
         } catch (e: Exception) {
             logger.logEditor("Failed to save scene to ${file.absolutePath}: ${e.message}", LogLevel.ERROR)
-            false
+            return false
         }
+        // ECS-25: the scene is read here, on the main thread; the file is written on the scene writer's thread.
+        scene.isDirty = false
+        sceneWriter.submit(file, text).whenComplete { _, error ->
+            mainThreadPoster { onSceneWritten(scene, file, error?.let { it.cause ?: it }) }
+        }
+        return true
     }
+
+    private fun onSceneWritten(scene: Scene, file: File, error: Throwable?) {
+        if (error == null) {
+            logger.logEditor("Scene saved to ${file.absolutePath}")
+            return
+        }
+        val reason = "${file.absolutePath}: ${error.message ?: error.javaClass.simpleName}"
+        logger.logEditor("Failed to save scene to $reason", LogLevel.ERROR)
+        scene.isDirty = true
+        eventSystem.publish(SceneAction.SaveFailed(scene, file, reason))
+    }
+
+    /** Waits until every scene file queued by [saveScene] is written (ECS-25): before a project closes or reopens. */
+    fun flushSaves() = sceneWriter.flush()
 
     fun deleteScene(projectPath: String, scene: Scene): Boolean {
         if (!openScenes.contains(scene)) return false

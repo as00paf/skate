@@ -115,7 +115,10 @@ class Engine {
     val inputProvider = InputProvider(logger)
     val cameraManager = CameraManager(eventSystem)
     val systemManager = SystemManager()
-    val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger)
+    val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
+        // ECS-25: scene files are written on a worker; the result comes back on the main thread.
+        manager.mainThreadPoster = { block -> jobSystem.runOnMain { block() } }
+    }
     val gameObjectManager = GameObjectManager()
 
     /** Item definitions shared by the inventory, appearance and health systems (ECS-20); reloaded per scene from `ItemSets`. */

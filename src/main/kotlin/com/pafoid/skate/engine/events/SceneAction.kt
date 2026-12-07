@@ -25,6 +25,8 @@ sealed class SceneAction(eventName: String) : Event(eventName) {
 
     // Save
     data class Saved(val scene: Scene) : SceneAction("scene.action.scene_saved")
+    /** The background write of a saved scene failed (ECS-25); [reason] names the file. Published on the main thread. */
+    data class SaveFailed(val scene: Scene, val file: File, val reason: String) : SceneAction("scene.action.save_failed")
     data class SaveRequested(val scene: Scene) : SceneAction("scene.action.save_requested")
     data class SaveAsRequested(val scene: Scene) : SceneAction("scene.action.save_as_requested")
 

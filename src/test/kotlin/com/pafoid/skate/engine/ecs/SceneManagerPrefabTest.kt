@@ -99,6 +99,7 @@ class SceneManagerPrefabTest {
         instance.transform().scale.set(2f) // an inspector edit, never captured
 
         assertTrue(manager.saveScene(scene, scenes.path))
+        manager.flushSaves()
 
         assertEquals(setOf(translationKey, scaleKey), instance.getComponent<PrefabInstance>()!!.overrides.keys)
         assertTrue(File(scenes, "Level.scene").isFile)

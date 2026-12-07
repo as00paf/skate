@@ -313,6 +313,8 @@ class ProjectManager(
         } catch (e: Exception) {
             logger.logEditor("Error while saving open scenes during close: ${e.message}", LogLevel.WARN)
         }
+        // ECS-25: the scenes above are written in the background; the files must be complete before a reopen reads them.
+        sceneManager.flushSaves()
 
         sceneManager.closeAllScenes()
         engine.systemManager.resetSystemCaches()
