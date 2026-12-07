@@ -1,6 +1,6 @@
 id: ECS-23
 title: Prefab overrides and prefab edit mode
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: EDT-107

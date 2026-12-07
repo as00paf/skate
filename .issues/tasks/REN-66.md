@@ -1,6 +1,6 @@
 id: REN-66
 title: TerrainComponent.rerollButton bound by TerrainSystem to reroll()
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: REN-60
