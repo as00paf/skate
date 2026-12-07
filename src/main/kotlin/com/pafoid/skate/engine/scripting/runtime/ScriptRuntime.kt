@@ -77,6 +77,8 @@ class ScriptRuntime(
     private var sinceReloadCheck = 0f
     private val compiled = ConcurrentLinkedQueue<Compiled>()
     private val precompiling = AtomicInteger()
+    /** Entities scripts asked to destroy this frame; removed once every script has run. */
+    private val pendingDestroy = LinkedHashSet<GameObject>()
 
     /** True while a precompile runs or any script of this runtime waits for its host to compile it. */
     val isCompiling: Boolean get() = precompiling.get() > 0 || instances.values.any { it.compiling }
@@ -127,6 +129,43 @@ class ScriptRuntime(
         }
 
         active.forEach { call(instances[it]) { script, ctx -> script.onUpdate(ctx, dt) } }
+        flushDestroyed()
+    }
+
+    /** Queues [go] for [flushDestroyed]; false when it is the scene root or not in the running scene. */
+    private fun requestDestroy(go: GameObject): Boolean {
+        if (!inScene(go, sceneRoot())) return false
+        pendingDestroy.add(go)
+        return true
+    }
+
+    private fun inScene(go: GameObject, root: GameObject) =
+        go !== root && generateSequence(go.parent) { it.parent }.any { it === root }
+
+    /**
+     * Detaches each queued entity and destroys it with its children. Scripts on them are dropped (with `onDestroy`)
+     * on the next update, when their components leave the scene. A component failing to destroy is reported, never thrown.
+     */
+    private fun flushDestroyed() {
+        if (pendingDestroy.isEmpty()) return
+        val root = sceneRoot()
+        val batch = pendingDestroy.toList()
+        pendingDestroy.clear()
+        batch.forEach { go ->
+            // Already gone with a parent destroyed earlier in this batch.
+            if (!inScene(go, root)) return@forEach
+            go.parent?.removeChild(go)
+            destroyTree(go)
+        }
+    }
+
+    private fun destroyTree(go: GameObject) {
+        go.children.toList().forEach(::destroyTree)
+        try {
+            go.destroy()
+        } catch (t: Throwable) {
+            logSink(LogLevel.ERROR, "Destroying '${go.name}' failed: ${t.message ?: t.javaClass.simpleName}")
+        }
     }
 
     /** Destroys every script (play stopped); reverse creation order. */
@@ -134,6 +173,7 @@ class ScriptRuntime(
         instances.values.reversed().forEach { destroy(it) }
         instances.clear()
         compiled.clear()
+        pendingDestroy.clear()
         eventBus.clear()
         accumulator = 0f
         time.elapsed = 0f
@@ -323,7 +363,7 @@ class ScriptRuntime(
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path").also { owner.input = it }
         return ScriptContextImpl(
             entity = entity,
-            scene = ScriptSceneImpl(sceneRoot, services.scenes),
+            scene = ScriptSceneImpl(sceneRoot, services.scenes, ::requestDestroy),
             input = input,
             physics = services.physics,
             events = events,

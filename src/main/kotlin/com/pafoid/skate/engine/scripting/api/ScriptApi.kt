@@ -98,6 +98,12 @@ interface ScriptScene {
 
     /** Asks the engine to switch to the open scene called [sceneName]; applied after the current update. False when unknown. */
     fun load(sceneName: String): Boolean
+
+    /**
+     * Removes [entity] and its children from the running scene once every script has run this frame; their own scripts
+     * get `onDestroy` on the next frame. False when [entity] is not in the running scene (already destroyed, or the root).
+     */
+    fun destroy(entity: ScriptEntity): Boolean = false
 }
 
 /** Facade of an entity's audio source (`entity.getComponent<ScriptAudioSource>()`, name "AudioSource"). */
@@ -159,11 +165,29 @@ interface ScriptPhysics {
     /** Distance to the closest hit along from->to, or null. */
     fun raycast(from: Vector3f, to: Vector3f): Float?
 
+    /** The closest hit along from->to with the entity it struck, or null. */
+    fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit? = null
+
     /**
      * Entities whose colliders touch a box centred at [center] with [halfExtents], turned [yawDegrees] around world Y.
      * Nearest first, each once; triggers and colliders that belong to no entity (terrain) are left out.
      */
     fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float = 0f): List<ScriptEntity> = emptyList()
+}
+
+/** What [ScriptPhysics.raycastHit] struck. Vectors are copies. */
+interface ScriptRaycastHit {
+    /** The entity owning the hit collider; null for colliders that belong to no entity (terrain). */
+    val entity: ScriptEntity?
+
+    /** World-space hit position. */
+    val point: Vector3f
+
+    /** World-space surface normal at [point]. */
+    val normal: Vector3f
+
+    /** Distance from the ray start to [point]. */
+    val distance: Float
 }
 
 interface ScriptEvents {

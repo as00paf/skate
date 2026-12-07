@@ -188,13 +188,17 @@ class ScriptEntityImpl(val gameObject: GameObject) : ScriptEntity {
     override fun component(name: String): Any? = ScriptFacades.create(name, gameObject)
 }
 
+/** [destroyer] queues an entity of the running scene for removal; false when it cannot be removed. */
 class ScriptSceneImpl(
     private val root: () -> GameObject,
     private val switcher: ScriptSceneSwitcher = NoOpScriptSceneSwitcher,
+    private val destroyer: (GameObject) -> Boolean = { false },
 ) : ScriptScene {
     override val name: String get() = switcher.currentName
 
     override fun load(sceneName: String): Boolean = switcher.request(sceneName)
+
+    override fun destroy(entity: ScriptEntity): Boolean = (entity as? ScriptEntityImpl)?.gameObject?.let(destroyer) ?: false
 
     private fun all() = root().getAllChildren()
 
