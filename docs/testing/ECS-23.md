@@ -31,6 +31,3 @@ Uses the Feature Showcase's prefab crate (`[Prefabs] Instance`, an orange crate 
 10. Save the Showcase scene (Ctrl+S) and close its tab. In the prefab tab set the scale to 3, Ctrl+S, close the prefab
     tab. Reopen the Showcase scene from `Scenes/` in the Project window: the crate is 3× big and still orange (a scene
     follows its prefabs when it opens).
-
-Known limit (ECS-34): after Apply, Revert or a prefab save rebuilds an instance, older undo steps about that instance
-(e.g. a transform drag made before) do nothing.
