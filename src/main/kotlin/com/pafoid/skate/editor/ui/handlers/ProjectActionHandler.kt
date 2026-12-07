@@ -17,6 +17,7 @@ import com.pafoid.skate.editor.commands.project.CloseProjectCommand
 import com.pafoid.skate.editor.commands.project.PhysicsRates
 import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
 import com.pafoid.skate.editor.commands.project.SetCollisionLayersCommand
+import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
 import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
 import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
@@ -166,6 +167,10 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetCollisionLayersRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
             SetCollisionLayersCommand(project, event.table).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
+        }
+        eventSystem.subscribe<ProjectEvent.SetNetConfigRequested> { event ->
+            val project = projectManager.currentProject ?: return@subscribe
+            SetNetConfigCommand(project, event.config).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
         }
         eventSystem.subscribe<ProjectEvent.SetGameLanguageRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe

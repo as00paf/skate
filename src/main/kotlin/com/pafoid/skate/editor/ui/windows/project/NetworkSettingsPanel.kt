@@ -1,0 +1,111 @@
+package com.pafoid.skate.editor.ui.windows.project
+
+import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.net.NET_INPUT_REDUNDANCY_RANGE
+import com.pafoid.skate.engine.net.NET_INTERPOLATION_DELAY_RANGE_MS
+import com.pafoid.skate.engine.net.NET_LAG_COMPENSATION_RANGE_MS
+import com.pafoid.skate.engine.net.NET_MAX_PLAYERS_RANGE
+import com.pafoid.skate.engine.net.NET_MAX_PREDICTION_RANGE_MS
+import com.pafoid.skate.engine.net.NET_TICK_RATE_RANGE
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.snapshotRateChoices
+import com.pafoid.skate.engine.net.withInputRedundancy
+import com.pafoid.skate.engine.net.withInterpolationDelayMs
+import com.pafoid.skate.engine.net.withLagCompensationMs
+import com.pafoid.skate.engine.net.withMaxPlayers
+import com.pafoid.skate.engine.net.withMaxPredictionMs
+import com.pafoid.skate.engine.net.withSnapshotRate
+import com.pafoid.skate.engine.net.withTickRate
+import imgui.ImGui
+
+/**
+ * Project Settings > Network (NET-08): the project's [NetConfig]. Each slider publishes
+ * [ProjectEvent.SetNetConfigRequested] once on release (one undoable command); the snapshot rate is a list of the
+ * tick rate's divisors, so every edit gives a valid config.
+ */
+class NetworkSettingsPanel(
+    private val strings: StringManager,
+    private val eventSystem: EventSystem,
+    private val config: () -> NetConfig?,
+) {
+    private val values = IntArray(1)
+    private var editing: NetSettingRow? = null
+
+    fun render() {
+        val current = config() ?: return
+        ImGui.pushTextWrapPos(0f)
+        MImGui.textDisabled(strings.getString("settings.project.network.description"))
+        ImGui.popTextWrapPos()
+        ImGui.spacing()
+        MImGui.labeledSeparator(strings.getString("settings.project.network.timing"))
+        renderSlider(current, NetSettingRow.TICK_RATE)
+        renderSnapshotRate(current)
+        renderSlider(current, NetSettingRow.INTERPOLATION_DELAY)
+        MImGui.labeledSeparator(strings.getString("settings.project.network.session"))
+        renderSlider(current, NetSettingRow.MAX_PLAYERS)
+        renderSlider(current, NetSettingRow.LAG_COMPENSATION)
+        renderSlider(current, NetSettingRow.INPUT_REDUNDANCY)
+        renderSlider(current, NetSettingRow.MAX_PREDICTION)
+        ImGui.spacing()
+        MImGui.textDisabled(strings.getString(
+            "settings.project.network.summary",
+            current.snapshotIntervalTicks, current.interpolationDelayTicks, current.maxPendingInputs,
+        ))
+        ImGui.spacing()
+        if (strings.tipped(ImGui.button(strings.getString("settings.project.network.reset")), "settings.project.network.reset")) {
+            publish(NetConfig())
+        }
+        MImGui.propertyRowReadOnly(
+            strings.getString("settings.project.network.protocol"), current.protocolVersion.toString(),
+            strings.getString("settings.project.network.protocol.desc"),
+        )
+    }
+
+    private fun publish(next: NetConfig) = eventSystem.publish(ProjectEvent.SetNetConfigRequested(next))
+
+    private fun renderSlider(current: NetConfig, row: NetSettingRow) {
+        val key = "settings.project.network.${row.key}"
+        MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc"), onReset = { publish(row.reset(current)) }) {
+            if (editing != row) values[0] = row.get(current)
+            ImGui.sliderInt("##net_${row.key}", values, row.range.first, row.range.last)
+            if (ImGui.isItemActive()) editing = row else if (editing == row) editing = null
+            if (ImGui.isItemDeactivatedAfterEdit()) publish(row.set(current, values[0]))
+        }
+    }
+
+    private fun renderSnapshotRate(current: NetConfig) {
+        val key = "settings.project.network.snapshot_rate"
+        val choices = snapshotRateChoices(current.tickRate)
+        val label = { rate: Int -> strings.getString("settings.project.network.rate_value", rate) }
+        MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc"), onReset = { publish(current.withSnapshotRate(NetConfig().snapshotRate)) }) {
+            if (ImGui.beginCombo("##net_snapshot_rate", label(current.snapshotRate))) {
+                choices.forEach { rate ->
+                    if (ImGui.selectable(label(rate), rate == current.snapshotRate)) publish(current.withSnapshotRate(rate))
+                }
+                ImGui.endCombo()
+            }
+        }
+    }
+}
+
+/** The panel's slider rows, free of ImGui so the edits are tested: [set] always returns a valid config. */
+enum class NetSettingRow(
+    val key: String,
+    val range: IntRange,
+    val get: (NetConfig) -> Int,
+    val set: (NetConfig, Int) -> NetConfig,
+) {
+    TICK_RATE("tick_rate", NET_TICK_RATE_RANGE, NetConfig::tickRate, NetConfig::withTickRate),
+    INTERPOLATION_DELAY("interpolation_delay", NET_INTERPOLATION_DELAY_RANGE_MS, NetConfig::interpolationDelayMs, NetConfig::withInterpolationDelayMs),
+    MAX_PLAYERS("max_players", NET_MAX_PLAYERS_RANGE, NetConfig::maxPlayers, NetConfig::withMaxPlayers),
+    LAG_COMPENSATION("lag_compensation", NET_LAG_COMPENSATION_RANGE_MS, NetConfig::lagCompensationMs, NetConfig::withLagCompensationMs),
+    INPUT_REDUNDANCY("input_redundancy", NET_INPUT_REDUNDANCY_RANGE, NetConfig::inputRedundancy, NetConfig::withInputRedundancy),
+    MAX_PREDICTION("max_prediction", NET_MAX_PREDICTION_RANGE_MS, NetConfig::maxPredictionMs, NetConfig::withMaxPredictionMs);
+
+    /** [current] with this row back at its default value. */
+    fun reset(current: NetConfig): NetConfig = set(current, get(NetConfig()))
+}

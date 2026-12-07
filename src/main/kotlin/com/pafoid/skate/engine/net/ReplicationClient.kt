@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 class ReplicationClient(
     private val transport: Transport,
     val schema: ReplicationSchema = ReplicationSchema(),
-    val config: NetConfig = NetConfig(),
+    val config: NetConfig = NetSettings.config,
     /** Creates the object for a spawn message (prefab lookup is game-defined); null to ignore it. */
     private val spawner: (netId: Int, ownerClientId: Int, prefabId: String) -> GameObject?,
     private val despawner: (GameObject) -> Unit = {},

@@ -1,12 +1,19 @@
 package com.pafoid.skate.engine.net
 
-/** Tunables approved in NET-01. */
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
+/**
+ * Tunables approved in NET-01, saved in the project (NET-08) and edited in Project Settings > Network.
+ * [protocolVersion] is the engine's wire format, not a project setting, so project files do not save it.
+ */
+@Serializable
 data class NetConfig(
     val tickRate: Int = 60,
     val snapshotRate: Int = 20,
     val interpolationDelayMs: Int = 100,
     val maxPlayers: Int = 16,
-    val protocolVersion: Int = 2,
+    @Transient val protocolVersion: Int = 2,
     /** Server keeps this much per-tick history for lag compensation (0 disables it). */
     val lagCompensationMs: Int = 250,
     /** Each INPUT message repeats this many of the newest unacknowledged inputs (loss tolerance). */
@@ -19,6 +26,8 @@ data class NetConfig(
         require(inputRedundancy in 1..32) { "inputRedundancy must be 1..32" }
         require(lagCompensationMs >= 0) { "lagCompensationMs must be >= 0" }
         require(maxPredictionMs >= 100) { "maxPredictionMs must be >= 100" }
+        require(maxPlayers >= 1) { "maxPlayers must be >= 1" }
+        require(interpolationDelayMs >= 0) { "interpolationDelayMs must be >= 0" }
     }
 
     val snapshotIntervalTicks: Int get() = tickRate / snapshotRate
