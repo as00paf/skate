@@ -3,6 +3,10 @@ import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.jme3.bullet.PhysicsSpace
 import com.jme3.bullet.collision.PhysicsCollisionListener
 import com.jme3.bullet.collision.PhysicsCollisionObject
+import com.jme3.bullet.collision.ManifoldPoints
+import com.pafoid.skate.engine.physics3d.ContactSurface
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.RollingDrag
 import com.jme3.bullet.collision.shapes.ConvexShape
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
@@ -61,10 +65,49 @@ class BulletPhysics3D(
     private val debugRenderer: DebugRenderer
 ) : IPhysics3D {
     // Bullet's default filter collides when either body's mask accepts the other; layers need both to agree
-    private class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {
+    private inner class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {
         override fun needsCollision(a: PhysicsCollisionObject, b: PhysicsCollisionObject): Boolean =
             super.needsCollision(a, b) &&
                 (a.collisionGroup and b.collideWithGroups) != 0 && (b.collisionGroup and a.collideWithGroups) != 0
+
+        override fun onContactProcessed(a: PhysicsCollisionObject, b: PhysicsCollisionObject, manifoldPointId: Long) {
+            super.onContactProcessed(a, b, manifoldPointId)
+            surfaceContact(a, b, manifoldPointId)
+        }
+    }
+
+    override var contactSurfaces: ContactSurfaces? = null
+
+    private val contactSurface = ContactSurface()
+    private val surfacePoint = JmeVector3f()
+
+    /** Highest rolling resistance each dynamic body touched during the step (PHY-46). */
+    private val rolling = java.util.IdentityHashMap<PhysicsRigidBody, Float>()
+
+    /** A contact with a surface body takes its friction from [contactSurfaces] at the contact point. */
+    private fun surfaceContact(a: PhysicsCollisionObject, b: PhysicsCollisionObject, pointId: Long) {
+        val surfaces = contactSurfaces ?: return
+        val aIsSurface = a.userObject === BulletSurfaceBody
+        if (aIsSurface == (b.userObject === BulletSurfaceBody)) return
+        val other = (if (aIsSurface) b else a) as? PhysicsRigidBody ?: return
+        if (!other.isDynamic) return
+        if (aIsSurface) ManifoldPoints.getPositionWorldOnA(pointId, surfacePoint) else ManifoldPoints.getPositionWorldOnB(pointId, surfacePoint)
+        if (!surfaces.lookup(surfacePoint.x, surfacePoint.y, surfacePoint.z, contactSurface)) return
+        ManifoldPoints.setCombinedFriction(pointId, other.friction * contactSurface.friction)
+        val r = contactSurface.rollingResistance
+        if (r > (rolling[other] ?: 0f)) rolling[other] = r
+    }
+
+    /** Rolling resistance as a speed drag on the bodies that touched a surface during the step ([RollingDrag]). */
+    private fun applyRollingDrag(fixedDt: Float) {
+        if (rolling.isEmpty()) return
+        for ((body, r) in rolling) {
+            val k = RollingDrag.factor(r, fixedDt)
+            if (k >= 1f || !body.isInWorld) continue
+            body.setLinearVelocity(body.getLinearVelocity(surfacePoint).multLocal(k))
+            body.setAngularVelocity(body.getAngularVelocity(surfacePoint).multLocal(k))
+        }
+        rolling.clear()
     }
 
     private val physicsSpace: PhysicsSpace = LayeredPhysicsSpace()
@@ -488,7 +531,9 @@ class BulletPhysics3D(
 
         recordPreStepVelocities(fixedDt)
         val startTime = System.nanoTime()
-        physicsSpace.update(fixedDt, 0)
+        // The contact-processed callback (per-contact surfaces) costs a JNI call per point: only when a lookup is set
+        physicsSpace.update(fixedDt, 0, false, contactSurfaces != null, false)
+        applyRollingDrag(fixedDt)
         EngineStats.physicsStepTime.set(System.nanoTime() - startTime)
         dispatchContacts()
     }
