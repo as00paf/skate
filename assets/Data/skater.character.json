@@ -213,5 +213,18 @@
             "fullTurnDeg": 270.0,
             "directionThreshold": 0.5
         }
+    },
+    "surfaceResponse": {
+        "enabled": true,
+        "rollingResistanceScale": 1.0,
+        "fullGrip": 0.8,
+        "slideRecovery": 20.0,
+        "stepOffSpeed": 1.2,
+        "stepOffResistance": 0.3,
+        "impactAbsorbPerMetre": 5.0,
+        "maxImpactAbsorb": 0.5,
+        "walkSlowPerMetre": 3.0,
+        "minWalkScale": 0.4,
+        "sinkScale": 1.0
     }
 }
