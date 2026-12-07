@@ -1,6 +1,6 @@
 id: TLG-20
 title: Big Island sample and stateful props check (REN-37 tasks 22, 27)
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: REN-67, REN-68, AST-60, SCR-14
