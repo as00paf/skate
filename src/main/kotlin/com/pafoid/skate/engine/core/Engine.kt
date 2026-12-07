@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
@@ -64,6 +65,8 @@ import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.engine.ui.InventoryScreen
+import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
@@ -335,6 +338,7 @@ class Engine {
         val geometry = renderer.renderResources.renderPasses.geometry
         (inputSystem.reader as? ActionInputReader)?.let {
             UiActions.bindDefaults(it.actions)
+            InventoryScreen.bindDefaults(it.actions)
             CameraCycle.bindDefaults(it.actions)
         }
         var font: UiFont? = null
@@ -344,6 +348,15 @@ class Engine {
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
         return listOf(
             pauseMenu,
+            // GUI-18: the player's inventory and equipment screen, driven by inventory request/result events.
+            InventoryScreenSystem(
+                eventSystem, items,
+                slotsOf = { owner -> systemManager.getSystem<InventorySystem>()?.slotsOf?.invoke(owner) },
+                openPressed = { inputSystem.reader.wasActionPressed(InventoryScreen.ACTION) },
+                setFrozen = ::setPaused,
+                inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
+                nameOf = { gameStrings.getString(it) },
+            ),
             // GUI-19: the first playing frame waits for the spawn area's terrain behind a loading screen.
             SpawnLoadingSystem(
                 playing = { runtimePlaying },
