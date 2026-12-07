@@ -66,11 +66,8 @@ fun VehicleComponent.imgui(engine: Engine) {
     var commit: List<WheelConfig>? = null
     shown.forEachIndexed { i, wheel ->
         ImGui.pushID(i)
-        val open = ImGui.treeNodeEx("##wheel", ImGuiTreeNodeFlags.DefaultOpen, strings.getString(key("wheel.title"), i + 1, wheelRole(strings, wheel)))
-        ImGui.sameLine()
-        if (strings.tippedWith(ImGui.smallButton(strings.label(key("wheel.remove"))), key("wheel.remove.tooltip"))) {
-            commit = VehicleWheels.removed(shown, i)
-        }
+        // Title and Remove are not on one line: together they made the narrowest right dock wider than itself
+        val open = MImGui.treeHeader(strings.getString(key("wheel.title"), i + 1, wheelRole(strings, wheel)), "wheel", ImGuiTreeNodeFlags.DefaultOpen)
         if (open) {
             val offset = floatArrayOf(wheel.offset.x, wheel.offset.y, wheel.offset.z)
             inspectorRow(strings, "offset", key("wheel.offset")) {
@@ -92,11 +89,14 @@ fun VehicleComponent.imgui(engine: Engine) {
             inspectorRow(strings, "driven", key("wheel.driven")) {
                 if (ImGui.checkbox("##driven", wheel.driven)) commit = VehicleWheels.replaced(shown, i, wheel.copy(driven = !wheel.driven))
             }
+            if (strings.tippedWith(MImGui.fitButton(strings.label(key("wheel.remove"))), key("wheel.remove.tooltip"))) {
+                commit = VehicleWheels.removed(shown, i)
+            }
             ImGui.treePop()
         }
         ImGui.popID()
     }
-    if (strings.tipped(ImGui.button(strings.label(key("wheel.add"))), key("wheel.add"))) commit = VehicleWheels.added(shown)
+    if (strings.tipped(MImGui.fitButton(strings.label(key("wheel.add"))), key("wheel.add"))) commit = VehicleWheels.added(shown)
 
     dragged?.let { working[this] = it }
     val done = commit
