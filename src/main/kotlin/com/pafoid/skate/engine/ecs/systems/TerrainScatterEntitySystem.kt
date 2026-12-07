@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
+import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
@@ -20,10 +21,23 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.io.File
 import java.util.IdentityHashMap
+import kotlinx.serialization.json.Json
 
 /** Makes a fresh entity tree for a scatter rule's `prefab` reference; null when it cannot be resolved. */
 fun interface ScatterPrefabResolver {
     fun instantiate(prefab: String): GameObject?
+
+    /**
+     * [prefab]'s entity with recorded [overrides] (prefab override key → JSON text, ECS-38) applied. Resolvers that
+     * know no prefab assets ignore them.
+     */
+    fun instantiate(prefab: String, overrides: Map<String, String>): GameObject? = instantiate(prefab)
+
+    /**
+     * What [entity] (made by [instantiate]) now changes from its prefab, as override key → JSON text, leaving out the
+     * root's Transform (scatter records hold it separately). Reads only; empty when the resolver cannot tell.
+     */
+    fun overridesOf(prefab: String, entity: GameObject): Map<String, String> = emptyMap()
 }
 
 /**
@@ -39,11 +53,28 @@ class PrefabFileResolver(
     private val service = PrefabService(serializer)
     private val assets = HashMap<String, PrefabAsset?>()
 
-    override fun instantiate(prefab: String): GameObject? {
-        val asset = assets.getOrPut(prefab) {
-            runCatching { store.load(File(localPath(prefab))) }.onFailure { onError(prefab, it) }.getOrNull()
-        }
-        return asset?.let(service::instantiate)
+    private fun asset(prefab: String): PrefabAsset? = assets.getOrPut(prefab) {
+        runCatching { store.load(File(localPath(prefab))) }.onFailure { onError(prefab, it) }.getOrNull()
+    }
+
+    override fun instantiate(prefab: String): GameObject? = instantiate(prefab, emptyMap())
+
+    override fun instantiate(prefab: String, overrides: Map<String, String>): GameObject? {
+        val asset = asset(prefab) ?: return null
+        val parsed = overrides.mapNotNull { (k, v) -> runCatching { k to Json.parseToJsonElement(v) }.getOrNull() }.toMap()
+        return service.instantiate(asset, parsed)
+    }
+
+    override fun overridesOf(prefab: String, entity: GameObject): Map<String, String> {
+        val asset = assets[prefab] ?: return emptyMap()
+        return service.liveOverrides(entity, asset)
+            .filterKeys { !isRootTransform(it) }
+            .mapValues { it.value.toString() }
+    }
+
+    private fun isRootTransform(key: String): Boolean {
+        val (path, component, _) = PrefabOverrideKey.parse(key)
+        return path.isEmpty() && component.substringBefore('#') == "Transform"
     }
 }
 
@@ -61,8 +92,8 @@ class PrefabFileResolver(
  * it, [ScatterItem.detach] or taking it out of the terrain records `DESTROYED` / `TAKEN` in the terrain's
  * [ScatterStateStore], and an entity moved by gameplay is captured when it despawns (`CHANGED`, or `MOVED_OUT` plus a
  * foreign item in the chunk it rests in). Spawning reads the store: recorded items are not spawned from placement,
- * changed and foreign ones spawn at their recorded transform. Component state is not captured yet (it needs
- * `PrefabService.diff`); records carry the transform only.
+ * changed and foreign ones spawn at their recorded transform. Records also carry what the entity changes from its
+ * prefab (`PrefabService.liveOverrides` through [ScatterPrefabResolver.overridesOf], ECS-38), re-applied on spawn.
  *
  * Terrains ignore their Transform's rotation and scale, and items are placed in terrain-local metres, so a scattered
  * terrain's object should keep rotation 0 and scale 1.
@@ -83,10 +114,19 @@ class TerrainScatterEntitySystem(
      * What to spawn for an item: from placement ([item]), or from a record ([transform], 10 floats) for changed and
      * foreign items. [foreignChunk] is the packed chunk a foreign item rests in.
      */
-    private class Spawn(val item: ScatterInstance?, val originX: Float, val originZ: Float, val transform: FloatArray?, val foreignChunk: Long?)
+    private class Spawn(
+        val item: ScatterInstance?, val originX: Float, val originZ: Float, val transform: FloatArray?, val foreignChunk: Long?,
+        val overrides: Map<String, String> = emptyMap(),
+    )
 
-    /** A spawned item, the prefab root's own scale (which the item's scale multiplies) and the transform it got. */
-    private class Spawned(val go: GameObject, val baseScale: Vector3f) {
+    /**
+     * A spawned item, the prefab root's own scale (which the item's scale multiplies) and the transform it got.
+     * [fromRecord]: it spawned at a recorded transform; [overrides]: the recorded component state it spawned with.
+     */
+    private class Spawned(
+        val go: GameObject, val baseScale: Vector3f,
+        val fromRecord: Boolean = false, val overrides: Map<String, String> = emptyMap(),
+    ) {
         val placedAt = Vector3f()
         val placedRotation = Vector3f()
         val placedScale = Vector3f()
@@ -196,7 +236,7 @@ class TerrainScatterEntitySystem(
             val record = if (store.chunkCount == 0) null else store.record(ScatterItemKey(entries[key.entry].rule.id, key.cx, key.cz, key.key))
             when (record?.kind) {
                 null -> out[key] = Spawn(item, item.x, item.z, null, null)
-                ScatterRecordKind.CHANGED -> out[key] = Spawn(item, item.x, item.z, record.transform, null)
+                ScatterRecordKind.CHANGED -> out[key] = Spawn(item, item.x, item.z, record.transform, null, record.overrides)
                 else -> {}
             }
         }
@@ -207,7 +247,7 @@ class TerrainScatterEntitySystem(
             for (f in delta.foreign) {
                 val entry = entries.indexOfFirst { it.rule.id == f.key.ruleId }
                 if (entry < 0) continue
-                out[ItemKey(entry, f.prefab, f.key.cx, f.key.cz, f.key.ordinal)] = Spawn(null, f.originX, f.originZ, f.transform, packed)
+                out[ItemKey(entry, f.prefab, f.key.cx, f.key.cz, f.key.ordinal)] = Spawn(null, f.originX, f.originZ, f.transform, packed, f.overrides)
             }
         }
         return out
@@ -232,14 +272,23 @@ class TerrainScatterEntitySystem(
     }
 
     /**
-     * An entity leaving with its chunk (evict, REN-28 §15.10.3): if gameplay moved it, records where it rests now.
-     * Untouched items record nothing; items already recorded keep their record.
+     * An entity leaving with its chunk (evict, REN-28 §15.10.3): if gameplay moved it or changed its components,
+     * records where it rests now and what it changes from its prefab (ECS-38). Items untouched since they spawned
+     * record nothing, so items already recorded keep their record.
      */
     private fun capture(go: GameObject, terrain: TerrainComponent, key: ItemKey, spawned: Spawned) {
         val item = spawned.go.getComponent<ScatterItem>() ?: return
         val store = item.store ?: return
         val itemKey = item.key ?: return
-        if (!item.isRecording || spawned.go.isDead || spawned.go.parent !== go || !spawned.moved()) return
+        if (!item.isRecording || spawned.go.isDead || spawned.go.parent !== go) return
+        val overrides = resolver.overridesOf(key.prefab, spawned.go)
+        val moved = spawned.moved()
+        if (!moved && overrides == spawned.overrides) return
+        if (!moved && !spawned.fromRecord && item.foreignChunk == null) {
+            // Changed in place, never moved: placement still puts it there, so only the component state is recorded
+            store.change(itemKey, item.originX, item.originZ, null, overrides, terrain.runtime.stateTime)
+            return
+        }
         val layout = terrain.runtime.layout ?: return
         val t = spawned.go.getComponent<Transform>() ?: return
         val q = Quaternionf().rotationXYZ(
@@ -250,7 +299,7 @@ class TerrainScatterEntitySystem(
         val transform = floatArrayOf(t.translation.x, t.translation.y, t.translation.z, q.x, q.y, q.z, q.w, t.scale.x, t.scale.y, t.scale.z)
         store.move(
             itemKey, key.prefab, item.originX, item.originZ,
-            layout.chunkX(t.translation.x), layout.chunkZ(t.translation.z), transform, emptyMap(), terrain.runtime.stateTime,
+            layout.chunkX(t.translation.x), layout.chunkZ(t.translation.z), transform, overrides, terrain.runtime.stateTime,
         )
     }
 
@@ -260,7 +309,8 @@ class TerrainScatterEntitySystem(
         while (left > 0 && state.pending.isNotEmpty()) {
             val (key, spawn) = state.pending.removeFirst()
             if (key.prefab in state.unresolved) continue
-            val entity = resolver.instantiate(key.prefab)
+            val entity = if (spawn.overrides.isEmpty()) resolver.instantiate(key.prefab)
+            else resolver.instantiate(key.prefab, spawn.overrides)
             if (entity == null) {
                 state.unresolved += key.prefab
                 continue
@@ -268,7 +318,7 @@ class TerrainScatterEntitySystem(
             entity.isRuntimeOnly = true
             val transform = entity.getComponent<Transform>()
                 ?: Transform().also { entity.components.add(0, it); it.init(entity) }
-            val spawned = Spawned(entity, Vector3f(transform.scale))
+            val spawned = Spawned(entity, Vector3f(transform.scale), spawn.transform != null, spawn.overrides)
             val rule = entries?.getOrNull(key.entry)?.rule
             if (spawn.transform != null) applyRecordedTransform(transform, spawn.transform)
             else if (spawn.item != null) placeScatterEntity(entity, spawn.item, rule?.alignToNormal ?: 0f, spawned.baseScale)
