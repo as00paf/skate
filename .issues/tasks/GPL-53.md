@@ -1,6 +1,6 @@
 id: GPL-53
 title: Parkour i4: traversal sensor
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
