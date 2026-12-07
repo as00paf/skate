@@ -49,6 +49,8 @@ data class TerrainComponent(
     var seedName: String = "",
     /** Rerolls this terrain alone (0 keeps the plain seed). */
     var seedOffset: Int = 0,
+    /** Name of a runtime UI button that rerolls this terrain ([reroll]) when clicked in Play (REN-66); empty = none. */
+    @GameObjectRef var rerollButton: String = "",
     var castShadows: Boolean = true,
     var collider: Boolean = true,
     /**
@@ -143,6 +145,7 @@ data class TerrainComponent(
         climate = BiomeClimate()
         streaming = TerrainStreaming.AUTO
         seedOffset = 0
+        rerollButton = ""
         castShadows = true; collider = true
         asset = ""
         runtime.clear()
