@@ -1,0 +1,16 @@
+barcelona_macba.osm.json
+========================
+
+Map data © OpenStreetMap contributors, ODbL 1.0.
+
+This file is an extract of the OpenStreetMap database, made available under the Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+Copyright and attribution: https://www.openstreetmap.org/copyright
+
+Area: south 41.3818, west 2.1648, north 41.3842, east 2.1682 (around the MACBA, Barcelona; about 270 m x 280 m).
+Data as of 2026-12-07T20:45:54Z (Overpass timestamp_osm_base), fetched with the Skate city generator's Overpass
+query (buildings, roads and paths, squares, parks, grass, water), stored as the Overpass JSON response, unmodified
+except for whitespace.
+
+Anything generated from it (the Skate city generator's models and prefabs) is a Produced Work under the ODbL and must
+credit "© OpenStreetMap contributors". The Skate exporter writes that line into the game's CREDITS.txt.
