@@ -30,6 +30,8 @@ data class Material(
     var shader: String? = null,
     /** Surface type id from the material's `.skmat` (REN-44 §3.2). */
     var surface: String = DEFAULT_MATERIAL_SURFACE,
+    /** The material name in the source model file, for per-material overrides; empty when unnamed. */
+    var name: String = "",
 ) {
     /** Runtime id used for draw sorting; not persisted. */
     @Transient

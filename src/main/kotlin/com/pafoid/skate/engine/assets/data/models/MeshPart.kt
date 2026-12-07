@@ -20,6 +20,8 @@ data class MeshPart(
     val enabledAttributes: MutableList<Int> = mutableListOf(0, 1, 2),
     /** The uploaded vertex and index buffers ([vaoId] identifies them in `VAOLoader`); null until uploaded. */
     val input: RhiVertexInput? = null,
+    /** The mesh name in the source file (Assimp), for hiding or overriding parts by name; empty when unnamed. */
+    var name: String = "",
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -37,6 +39,7 @@ data class MeshPart(
         if (!weights.contentEquals(other.weights)) return false
         if (!indices.contentEquals(other.indices)) return false
         if (material != other.material) return false
+        if (name != other.name) return false
         if (vaoId != other.vaoId) return false
         if (vertexCount != other.vertexCount) return false
         if (inverseBindMatrices != other.inverseBindMatrices) return false
@@ -60,6 +63,7 @@ data class MeshPart(
         result = 31 * result + indices.contentHashCode()
         result = 31 * result + material.hashCode()
         result = 31 * result + inverseBindMatrices.hashCode()
+        result = 31 * result + name.hashCode()
         return result
     }
 }
