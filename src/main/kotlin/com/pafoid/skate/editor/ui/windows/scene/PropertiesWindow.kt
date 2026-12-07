@@ -25,6 +25,10 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.editor.systems.ComponentClipboard
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiPopupFlags
@@ -57,6 +61,17 @@ class PropertiesWindow(
     /** Last drawn Add Component rows by component class, and the add button, for tests. */
     internal val lastAddMenu = LinkedHashMap<String, MenuRow>()
     internal var lastAddButton: FloatArray? = null
+
+    /** Copy / paste of component values (EDT-110); a paste loads the copy's assets as opening a scene does. */
+    internal val clipboard = ComponentClipboard({ engine.serializer.json }) { holder ->
+        if (holder is Scene) {
+            holder.getComponent<EnvironmentComponent>()?.let { env ->
+                env.skyTexture?.filePath?.let { env.skyTexture = engine.assetsManager.getTexture(it) }
+            }
+        } else {
+            engine.sceneManager.resolveReferences(holder)
+        }
+    }
     /** The Add Component menu's group items last drawn (EDT-109), by translated group name, for the UI test. */
     internal val lastAddGroups = LinkedHashMap<String, MenuRow>()
 
@@ -125,7 +140,7 @@ class PropertiesWindow(
                 renderComponentWithContextMenu(go, component)
             }
 
-            emptySpaceMenu()
+            emptySpaceMenu(go)
             contextualMenu(go)
         }
         removeComponentModal(go)
@@ -175,12 +190,18 @@ class PropertiesWindow(
         }
 
         // Component menu (EDT-51 §2.3): main actions, then the destructive Remove last, behind the same confirmation
-        // as the trash button. Copy is not implemented yet, so it is grayed out instead of doing nothing.
+        // as the trash button. Copy / Paste Component Values (EDT-110): one undo step, through the inspector's edits.
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
                 eventSystem.publish(ComponentFieldAction.Reset(component))
             }
-            stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.properties.copy_component")}", null, false, false), "context.properties.copy_component")
+            if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.properties.copy_component")}"), "context.properties.copy_component")) {
+                if (!clipboard.copy(component)) engine.logger.logEditor("Could not copy ${component.javaClass.simpleName}: it cannot be saved", LogLevel.WARN)
+            }
+            val pasteValues = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_values")}", null, false, clipboard.canPasteValues(component))
+            if (stringManager.tipped(pasteValues, "context.properties.paste_component_values")) {
+                clipboard.valueChanges(component)?.takeIf { it.isNotEmpty() }?.let { eventSystem.publish(ComponentFieldAction.Edited(component, it)) }
+            }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.properties.remove_component")}"), "context.properties.remove_component")) {
                 removal.request(component)
@@ -232,10 +253,15 @@ class PropertiesWindow(
     }
 
     /** Right-click on empty space (EDT-51 §2.3): add a component. */
-    private fun emptySpaceMenu() {
+    private fun emptySpaceMenu(go: GameObject) {
         if (ImGui.beginPopupContextWindow("##properties_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.properties.add_component")}"), "context.properties.add_component")) {
                 openAddComponent = true
+            }
+            // EDT-110: the copied component as a new one (when the object has none of that class), undoable.
+            val pasteNew = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_new")}", null, false, clipboard.canPasteAsNew(go))
+            if (stringManager.tipped(pasteNew, "context.properties.paste_component_new")) {
+                clipboard.instance()?.let { pasted -> eventSystem.publish(AddComponent(go, { pasted })) }
             }
             ImGui.endPopup()
         }
