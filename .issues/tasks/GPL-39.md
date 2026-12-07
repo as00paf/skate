@@ -1,6 +1,6 @@
 id: GPL-39
 title: Board sockets as IkTargets; skater preset feet, hands and look-at (ANI-28 slice f)
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: ANI-28b, ANI-30
