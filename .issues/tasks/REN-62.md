@@ -1,6 +1,6 @@
 id: REN-62
 title: SKTR save section and TrailStateService snapshot/restore before spawn prefetch (Q2)
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: REN-61, AST-41
