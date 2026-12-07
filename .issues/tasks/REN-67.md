@@ -1,6 +1,6 @@
 id: REN-67
 title: Built-in terrain streaming stats overlay a scene can switch on
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: 

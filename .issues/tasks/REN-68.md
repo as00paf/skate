@@ -1,8 +1,8 @@
 id: REN-68
 title: Prefab scatter entities record destroy/take/move in ScatterStateStore (REN-28 §15.10.3 task 24)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-07
