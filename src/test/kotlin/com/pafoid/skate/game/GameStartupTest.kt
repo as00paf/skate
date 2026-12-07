@@ -76,7 +76,7 @@ class GameStartupTest {
             assertEquals(services, (systems.single() as PlatformSystem).services)
             assertEquals(services, Platform.services)
         } finally {
-            runtime.stop()
+            runtime.shutdown()
             Platform.services = NoOpPlatformServices()
         }
     }

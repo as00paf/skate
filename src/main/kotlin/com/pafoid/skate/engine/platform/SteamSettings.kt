@@ -88,7 +88,16 @@ object SteamAppIdFile {
         if (!isValidSteamAppId(appId)) return false
         val file = java.io.File(dir, NAME)
         val text = appId.toString()
-        if (file.isFile && file.readText().trim() == text) return true
+        if (file.isFile && runCatching { file.readText().trim() }.getOrNull() == text) return true
         return runCatching { file.writeText(text) }.isSuccess
     }
+
+    /**
+     * [ensure], or the warning to log when [dir] cannot hold the file (NET-14: a read-only working folder). Steam
+     * still gets a chance to start then: a game launched by the Steam client does not need the file.
+     */
+    fun ensureOrWarning(dir: java.io.File, appId: Long): String? =
+        if (ensure(dir, appId)) null
+        else "Steam: could not write $NAME with app ID $appId to ${dir.absolutePath} (read-only?). Outside the Steam " +
+            "client Steam then cannot start; run from a writable folder, or create that file with the app ID in it."
 }

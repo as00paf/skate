@@ -15,8 +15,9 @@ enum class PlayMode { EDIT, PLAYING, PAUSED }
  *
  * The mode is read from the [Host] (the engine), so a pause made elsewhere (the in-game pause menu) shows as Paused.
  *
- * [platform] (NET-13): Play from Edit starts the platform services (Steam) from the project's settings, Stop shuts
- * them down. Pause, resume and Reset keep the running services.
+ * [platform] (NET-13, NET-14): Play from Edit starts a platform run (Steam from the project's settings, reused when
+ * already running), Stop ends the run and leaves Steam running for the next Play. Pause, resume and Reset keep the
+ * run. The owner shuts the platform down at editor exit.
  */
 class PlayModeController(private val host: Host, private val platform: PlatformRuntime? = null) {
 

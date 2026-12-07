@@ -71,4 +71,13 @@ class SteamSettingsTest {
         assertTrue(SteamAppIdFile.ensure(dir, 12345))
         assertEquals("12345", file.readText())
     }
+
+    /** NET-14: a working folder that cannot take the file gives a warning naming the folder and the app ID. */
+    @Test
+    fun AppIdFile_UnwritableFolder_GivesAWarning() {
+        val notAFolder = File(dir, "plain-file").apply { writeText("x") }
+        val warning = SteamAppIdFile.ensureOrWarning(notAFolder, 480)
+        assertTrue(warning != null && "480" in warning && notAFolder.absolutePath in warning, warning)
+        assertEquals(null, SteamAppIdFile.ensureOrWarning(dir, 480))
+    }
 }
