@@ -1,8 +1,8 @@
 id: GPL-55
 title: Parkour i5: vault
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameplay
 deps: ANI-45, ANI-47, GPL-53
 note: 
 created: 2026-12-07

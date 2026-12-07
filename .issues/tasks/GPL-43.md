@@ -1,6 +1,6 @@
 id: GPL-43
 title: Camera shake and spring arm settings
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: GPL-40
