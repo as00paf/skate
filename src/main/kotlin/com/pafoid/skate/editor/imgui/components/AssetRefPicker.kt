@@ -28,7 +28,11 @@ object AssetRefPicker {
     }
 
     /** Draws the combo on the current line; [id] must be unique in the window. */
-    fun combo(engine: Engine, id: String, current: String?, kind: AssetFolder, onPick: (String?) -> Unit) {
+    fun combo(engine: Engine, id: String, current: String?, kind: AssetFolder, onPick: (String?) -> Unit) =
+        combo(engine, id, current, kind, { true }, onPick)
+
+    /** [combo] offering only the [kind] files [accept] takes. */
+    fun combo(engine: Engine, id: String, current: String?, kind: AssetFolder, accept: (String) -> Boolean, onPick: (String?) -> Unit) {
         val strings = engine.stringManager
         ImGui.setNextItemWidth(-1f)
         if (!ImGui.beginCombo("##pick.$id", strings.getString("inspector.asset_ref.pick"))) return
@@ -36,7 +40,7 @@ object AssetRefPicker {
         ImGui.setNextItemWidth(-1f)
         ImGui.inputTextWithHint("##filter.$id", strings.getString("inspector.asset_ref.filter"), filter)
         if (ImGui.selectable("${strings.getString("inspector.asset_ref.none")}##none.$id", current.isNullOrEmpty())) onPick(null)
-        val all = candidates(engine, kind)
+        val all = candidates(engine, kind).filter(accept)
         if (all.isEmpty()) ImGui.textDisabled(strings.getString("inspector.asset_ref.empty", kind.dirName))
         AssetRefs.filter(all, filter.get()).forEach { path ->
             if (ImGui.selectable("$path##$id.$path", path == current)) onPick(path)
@@ -45,11 +49,14 @@ object AssetRefPicker {
     }
 
     /** Makes the last item a drop target for [kind] files; true and [onPick] when one is dropped. */
-    fun dropTarget(kind: AssetFolder, onPick: (String) -> Unit) {
+    fun dropTarget(kind: AssetFolder, onPick: (String) -> Unit) = dropTarget(kind, { true }, onPick)
+
+    /** [dropTarget] taking only the [kind] files [accept] takes. */
+    fun dropTarget(kind: AssetFolder, accept: (String) -> Boolean, onPick: (String) -> Unit) {
         if (!ImGui.beginDragDropTarget()) return
         for (payload in AssetRefs.DROP_PAYLOADS) {
             val path = ImGui.acceptDragDropPayload<String>(payload) ?: continue
-            AssetRefs.dropValue(kind, path)?.let(onPick)
+            AssetRefs.dropValue(kind, path)?.takeIf(accept)?.let(onPick)
         }
         ImGui.endDragDropTarget()
     }
