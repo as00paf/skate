@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.imgui.HelpButtonLayout
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_HEIGHT
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_SPACING
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.systems.GizmoSystem
@@ -163,6 +164,14 @@ class ViewportToolbar(
                 logger.logEditor("Simulation paused")
             }
             ImGui.popStyleColor()
+            return
+        }
+        // A prefab stage cannot play (ECS-23): the button is greyed and says why.
+        if (engine.sceneManager.currentScene?.prefabSource != null) {
+            ImGui.beginDisabled()
+            ImGui.button(Icons.PLAY, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT)
+            ImGui.endDisabled()
+            Tooltips.show(stringManager, "inspector.prefab.stage.play_disabled")
             return
         }
         val tooltipKey = if (mode == PlayMode.PAUSED) "tooltip.viewport_toolbar.resume_simulation" else "tooltip.viewport_toolbar.play_simulation"

@@ -136,11 +136,17 @@ class SceneHierarchyWindow(
             }
             ImGui.endDragDropTarget()
         }
-        ImGui.sameLine(ImGui.getContentRegionAvailX() - 30f)
-        if (ImGui.button("${Icons.EDIT}##RenameScene")) {
-            startSceneRename(scene)
+        // A prefab stage (ECS-23) saves to its .prefab: no scene rename, and a line saying what Save does.
+        val prefab = scene.prefabSource
+        if (prefab == null) {
+            ImGui.sameLine(ImGui.getContentRegionAvailX() - 30f)
+            if (ImGui.button("${Icons.EDIT}##RenameScene")) {
+                startSceneRename(scene)
+            }
+            Tooltips.text(stringManager.getString("tooltip.hierarchy.rename_scene"))
+        } else {
+            ImGui.textWrapped(stringManager.getString("inspector.prefab.stage", prefab.file.name))
         }
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.rename_scene"))
 
         // Inline scene rename input
         if (editingObjUid == SPECIAL_UID_SCENE_RENAME) {

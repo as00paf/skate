@@ -1,6 +1,6 @@
 # ECS-23 — Prefab overrides (Apply) and prefab edit mode
 
-Status: **proposed, awaiting approval** (skate-ecs, 2026-12-06). Source: EDT-106 audit (`docs/design/EDT-106.md`,
+Status: **approved** by the human 2026-12-06 with the recommended answers (§6) (skate-ecs, 2026-12-06). Source: EDT-106 audit (`docs/design/EDT-106.md`,
 PrefabInstance row and `.prefab` row). The audit names the gap but not the edit-scene behaviour; this note fills it.
 
 ## 1. What exists (master 6d5ee6d9e)
@@ -87,3 +87,19 @@ plain copy, as today); adding/removing children or components as overrides (only
    - (b) Clear the undo history whenever a prefab Save or Apply rebuilds instances (safe but loses history).
    - (c) Rebuild without replacing components (copy template values into the existing components); larger change in
      `PrefabService.update`, its own task.
+
+## 6. Decisions (human, 2026-12-06)
+
+1. Q1 (a): when a scene opens, each prefab instance is rebuilt from its current `.prefab`, overrides kept, dropped
+   overrides warned; the scene is marked dirty only if an instance changed.
+2. Q2 (a): the prefab stage gets a runtime-only neutral sky and sun, never saved into the prefab.
+3. Q3 (a): undo entries that point at components replaced by a rebuild stay as no-ops for now; undo by GUID is ECS-34.
+
+### Implementation notes
+
+- To rebuild on open without losing inspector edits, the stored overrides must be current when the scene is saved:
+  `SceneManager.saveScene` captures every instance's overrides against its prefab before writing, and each marker
+  records the hash of the template it was captured against (`PrefabInstance.templateHash`). On open, an instance
+  whose prefab still has that hash is left as it is (nothing to follow). One with no hash (saved before ECS-23) is
+  captured against the current template and stamped without a rebuild, so its look never changes on open. Only an
+  instance whose prefab changed since its last capture is rebuilt.

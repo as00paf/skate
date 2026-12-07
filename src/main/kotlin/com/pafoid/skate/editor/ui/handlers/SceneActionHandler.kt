@@ -198,6 +198,10 @@ class SceneActionHandler(
             logger.logEditor("Scene save-as skipped: stop Play first", LogLevel.WARN)
             return
         }
+        if (scene.prefabSource != null) {
+            logger.logEditor("Save As is not available for a prefab: Save writes its .prefab", LogLevel.WARN)
+            return
+        }
         val command = SaveSceneAsCommand(
             scene, serializer, logger,
             dialogTitle = engine.stringManager.getString("dialog.scene.save_as_title"),

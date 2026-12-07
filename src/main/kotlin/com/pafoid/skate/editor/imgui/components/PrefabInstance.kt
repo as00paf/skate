@@ -17,11 +17,12 @@ import imgui.ImGui
 import java.io.File
 
 /**
- * The prefab instance inspector (ECS-28): the prefab id, then the properties this object changes from its prefab
- * (`overrides`), each with a Revert button that sets it back to the prefab's value through an undoable command.
+ * The prefab instance inspector (ECS-28, ECS-23): the prefab id, then the properties this object changes from its
+ * prefab (`overrides`), each with Apply (write it into the prefab) and Revert (back to the prefab's value), and Apply
+ * all / Revert all above the list. Every button runs an undoable command.
  */
 fun PrefabInstance.imgui(engine: Engine) {
-    reflectedImgui(engine, skip = setOf("overrides"))
+    reflectedImgui(engine, skip = setOf("overrides", "templateHash"))
     val owner = gameObject ?: return
     val strings = engine.stringManager
     val state = overridesView.state(engine.serializer, owner, this)
@@ -33,15 +34,33 @@ fun PrefabInstance.imgui(engine: Engine) {
         MImGui.textDisabled(strings.getString("inspector.prefab.overrides.none"))
         return
     }
+    val asset = state.asset
+    ImGui.beginDisabled(asset == null)
+    val applyAll = ImGui.button(strings.getString("inspector.prefab.apply_all") + "##apply_all")
+    Tooltips.show(strings, "inspector.prefab.apply_all.tooltip")
+    ImGui.sameLine()
+    val revertAll = ImGui.button(strings.getString("inspector.prefab.revert_all") + "##revert_all")
+    Tooltips.show(strings, "inspector.prefab.revert_all.tooltip")
+    ImGui.endDisabled()
+    if (asset != null && applyAll) engine.eventSystem.publish(PrefabAction.ApplyOverrides(owner, state.rows.map { it.key }, asset))
+    if (asset != null && revertAll) engine.eventSystem.publish(PrefabAction.RevertAll(owner, asset))
+
+    val apply = strings.getString("inspector.prefab.apply")
     val revert = strings.getString("inspector.prefab.revert")
     state.rows.forEach { row ->
         MImGui.row(row.label, row.key) {
-            ImGui.beginDisabled(state.asset == null)
+            ImGui.beginDisabled(asset == null)
+            val applied = MImGui.fitButton("$apply##apply")
+            Tooltips.show(strings, "inspector.prefab.apply.tooltip")
+            ImGui.sameLine()
             val clicked = MImGui.fitButton("$revert##revert")
             ImGui.endDisabled()
             Tooltips.show(strings, "inspector.prefab.revert.tooltip")
-            if (clicked && state.asset != null) {
-                engine.eventSystem.publish(PrefabAction.RevertOverride(owner, row.key, state.asset))
+            if (applied && asset != null) {
+                engine.eventSystem.publish(PrefabAction.ApplyOverrides(owner, listOf(row.key), asset))
+            }
+            if (clicked && asset != null) {
+                engine.eventSystem.publish(PrefabAction.RevertOverride(owner, row.key, asset))
             }
             ImGui.sameLine()
             ImGui.textDisabled(row.value)
