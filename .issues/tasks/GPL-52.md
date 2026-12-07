@@ -1,6 +1,6 @@
 id: GPL-52
 title: Publish SurfaceContact and SurfaceLanded events for the board
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: AUD-19
