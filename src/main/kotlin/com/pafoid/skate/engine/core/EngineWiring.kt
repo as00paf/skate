@@ -42,7 +42,8 @@ object EngineWiring {
 
     /**
      * Items, equipment, appearance, bone attachments, health and interaction for every game (ECS-20, GPL-27), all
-     * sharing [items]. The database reloads from [ItemSets] and the project's item folder on each scene init.
+     * sharing [items]. The database reloads from [ItemSets], the project's item folder and, in an exported game, the
+     * [packedItems] on each scene init.
      * `Equip:*` children are runtime-only, so they are never saved (AppearanceSystem, design Q3).
      */
     fun itemSystems(
@@ -51,8 +52,9 @@ object EngineWiring {
         loadModel: (String) -> `3dModel`?,
         projectRoot: () -> File?,
         interactPressed: (GameObject) -> Boolean,
+        packedItems: () -> List<String> = { emptyList() },
     ): List<System> = listOf(
-        InventorySystem(eventSystem, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, projectRoot()) }),
+        InventorySystem(eventSystem, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, projectRoot(), packed = packedItems()) }),
         AppearanceSystem(eventSystem, items, loadModel),
         BoneAttachmentSystem(),
         HealthSystem(eventSystem, items),

@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import java.nio.charset.StandardCharsets
@@ -93,6 +95,17 @@ object EngineDefaults {
     }
 
     /** Data files (GPL-26): character configs, edited in the editor's Properties window. */
+    /**
+     * The skate demo's bundled items (GPL-24e): a hat and glasses on engine placeholder meshes. Engine files, so a
+     * pack holds them and the models they name whenever a scene equips or carries items (AST-42).
+     */
+    object Items {
+        const val HAT = "engine:Items/skate/hat.item.json"
+        const val GLASSES = "engine:Items/skate/glasses.item.json"
+
+        val ALL = listOf(HAT, GLASSES)
+    }
+
     object Data {
         /** The skater's controller tuning (`SkateControllerConfig`); also in the jar as `/configs/skater.character.json`. */
         const val SKATER_CHARACTER = "engine:Data/skater.character.json"
@@ -163,6 +176,8 @@ object EngineDefaults {
      */
     val IMPLIED_BY_COMPONENT: Map<String, List<String>> = mapOf(
         WaterComponent::class.qualifiedName!! to Sounds.WATER,
+        EquipmentComponent::class.qualifiedName!! to Items.ALL,
+        InventoryComponent::class.qualifiedName!! to Items.ALL,
     )
 
     /**
