@@ -93,6 +93,7 @@ fun main(args: Array<String>) {
             addSystem = { engine.systemManager.addSystem(it) },
             removeSystem = { engine.systemManager.removeSystem(it) },
             onFallback = { engine.logger.logGame("Running without Steam: $it") },
+            onWarning = { engine.logger.logGame(it, LoggerService.LogLevel.WARN) },
         ))
         // ECS-14: -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
