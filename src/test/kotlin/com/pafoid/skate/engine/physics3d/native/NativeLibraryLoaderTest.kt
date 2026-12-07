@@ -162,6 +162,29 @@ class NativeLibraryLoaderTest {
         Assertions.assertTrue(NativeLibrarySpec.JOLT.platforms.any { it.first == "windows/x86-64/com/github/stephengold" })
     }
 
+    /**
+     * PHY-48: the Jolt natives per OS, as packed in the jolt-jni 6.2.0 `ReleaseSp` jars (`jolt-jni-Linux64`,
+     * `-Linux_ARM64`, `-MacOSX64`, `-MacOSX_ARM64`, `-Windows64`): Linux and macOS exports (AST-30) ship Jolt too.
+     */
+    @Test
+    fun NativeLoader_JoltSpec_ListsTheNativesOfEachOs_AndEachMachineLoadsItsOwn() {
+        val expected = mapOf(
+            PlatformPredicate.LINUX_X86_64 to "linux/x86-64/com/github/stephengold",
+            PlatformPredicate.LINUX_ARM_64 to "linux/aarch64/com/github/stephengold",
+            PlatformPredicate.MACOS_X86_64 to "osx/x86-64/com/github/stephengold",
+            PlatformPredicate.MACOS_ARM_64 to "osx/aarch64/com/github/stephengold",
+            PlatformPredicate.WIN_X86_64 to "windows/x86-64/com/github/stephengold",
+        )
+        Assertions.assertEquals(expected, NativeLibrarySpec.JOLT.platforms.associate { (folder, platform) -> platform to folder })
+
+        for ((platform, folder) in expected) {
+            NativeLibraryLoader.resetForTests()
+            val loader = NativeLibraryLoader(service, NativeLibrarySpec.JOLT, { it === platform }, { root }, emptyList()) {}
+            Assertions.assertTrue(loader.loadNativeLibrary(), "$platform")
+            verify { service.openResource("$folder/${System.mapLibraryName("joltjni")}") }
+        }
+    }
+
     @Test
     fun NativeLoader_DirIsUserHomeBasedNotCwd() {
         // PHY-18: natives must extract to a per-user data folder, not the app's working directory (which can be
