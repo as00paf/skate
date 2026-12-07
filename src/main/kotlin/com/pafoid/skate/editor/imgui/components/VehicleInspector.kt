@@ -66,14 +66,17 @@ fun VehicleComponent.imgui(engine: Engine) {
     var commit: List<WheelConfig>? = null
     shown.forEachIndexed { i, wheel ->
         ImGui.pushID(i)
-        val open = ImGui.treeNodeEx("##wheel", ImGuiTreeNodeFlags.DefaultOpen, strings.getString(key("wheel.title"), i + 1, wheelRole(strings, wheel)))
-        ImGui.sameLine()
-        if (strings.tippedWith(ImGui.smallButton(strings.label(key("wheel.remove"))), key("wheel.remove.tooltip"))) {
+        // EDT-141 (narrow-dock guard): the shared header never widens the dock, and Remove wraps when it does not fit.
+        val open = MImGui.treeHeader(strings.getString(key("wheel.title"), i + 1, wheelRole(strings, wheel)), "wheel", ImGuiTreeNodeFlags.DefaultOpen)
+        val remove = strings.label(key("wheel.remove"))
+        MImGui.sameLineIfFits(MImGui.buttonWidth(remove))
+        if (strings.tippedWith(ImGui.smallButton(remove), key("wheel.remove.tooltip"))) {
             commit = VehicleWheels.removed(shown, i)
         }
         if (open) {
             val offset = floatArrayOf(wheel.offset.x, wheel.offset.y, wheel.offset.z)
             inspectorRow(strings, "offset", key("wheel.offset")) {
+                ImGui.setNextItemWidth(-1f)
                 if (ImGui.dragFloat3("##offset", offset, 0.01f)) {
                     dragged = VehicleWheels.replaced(shown, i, VehicleWheels.copyOf(wheel).apply { this.offset.set(offset[0], offset[1], offset[2]) })
                 }
