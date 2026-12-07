@@ -239,6 +239,11 @@ object ShaderConst {
         const val TERRAIN_MACRO_AREA = "uMacroArea"
         /** Separate uniforms, not an array, so every backend maps them the same. */
         val TERRAIN_BIOME_COLORS = Array(8) { "uBiomeColor$it" }
+        /** Surface debug view (REN-60): 1 tints the terrain by the surface of each layer's colour. */
+        const val TERRAIN_SURFACE_DEBUG = "uSurfaceDebug"
+        val TERRAIN_SURFACE_COLORS = Array(8) { "uSurfaceColor$it" }
+        /** Mesh surface tint (REN-60): rgb and mix amount, (0, 0, 0, 0) when the surface debug view is off. */
+        const val SURFACE_TINT = "uSurfaceTint"
 
         /** Texture units of the water pass (after the IBL units). */
         const val WATER_SCENE_COLOR_UNIT = 10

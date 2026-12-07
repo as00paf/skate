@@ -29,6 +29,8 @@ import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.terrain.TerrainStep
+import com.pafoid.skate.engine.terrain.surface.SurfaceType
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImInt
@@ -74,7 +76,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         var biomes = terrain.biomes.toList()
         var op: Pair<Int, ListOp>? = null
         layers.forEachIndexed { i, layer ->
-            item(i, layers.size, layerTitle(i, layer), canRemove = true) { out = TerrainInspectorEdits.set(out, i, layer(layer)) }?.let { op = i to it }
+            item(i, layers.size, layerTitle(i, layer), canRemove = true) { out = TerrainInspectorEdits.set(out, i, layer(i, layer)) }?.let { op = i to it }
         }
         op?.let { (i, o) ->
             val (l, b) = when (o) {
@@ -207,10 +209,22 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return "${i + 1}. $name"
     }
 
-    private fun layer(layer: TerrainLayer): TerrainLayer {
+    private fun layer(index: Int, layer: TerrainLayer): TerrainLayer {
         var l = layer.copy(material = asset("layer.material", layer.material, AssetFolder.MATERIALS))
         l = l.copy(tilingMetres = float("layer.tilingMetres", l.tilingMetres, TerrainRanges.TILING))
-        return l.copy(triplanar = bool("layer.triplanar", l.triplanar))
+        l = l.copy(triplanar = bool("layer.triplanar", l.triplanar))
+        return l.copy(surface = surface("layer.surface", l.surface, index))
+    }
+
+    /** A combo over the built-in surfaces (REN-60); the first entry follows the layer's role in the default set. */
+    private fun surface(key: String, value: String, index: Int): String {
+        fun name(s: SurfaceType) = strings.getString("component.TerrainComponent.surface.${s.id}")
+        val labels = arrayOf(strings.getString("component.TerrainComponent.layer.surface.byRole", name(SurfaceTypes.forLayerRole(index)))) +
+            SurfaceTypes.ALL.map(::name)
+        val picked = ImInt(if (value.isEmpty()) 0 else SurfaceTypes.ALL.indexOf(SurfaceTypes[value]) + 1)
+        var out = value
+        row(key) { if (ImGui.combo("##value", picked, labels, labels.size)) out = if (picked.get() == 0) "" else SurfaceTypes.ALL[picked.get() - 1].id }
+        return out
     }
 
     private fun biome(biome: Biome, layers: List<TerrainLayer>): Biome {
