@@ -15,15 +15,18 @@ import com.pafoid.skate.engine.animation.edit.CurveTangent
 import com.pafoid.skate.engine.animation.edit.Filters
 import com.pafoid.skate.engine.animation.edit.FootLock
 import com.pafoid.skate.engine.animation.edit.HandleSide
+import com.pafoid.skate.engine.animation.edit.IkCurveEditing
 import com.pafoid.skate.engine.animation.edit.KeyEditing
 import com.pafoid.skate.engine.animation.edit.KeyRef
 import com.pafoid.skate.engine.animation.edit.LegChain
 import com.pafoid.skate.engine.animation.edit.LoopSeam
 import com.pafoid.skate.engine.animation.edit.Reduction
 import com.pafoid.skate.engine.animation.edit.ReductionTolerance
+import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkEvent
+import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkTrack
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
@@ -271,7 +274,7 @@ class AnimationEditorController(
     fun beginKeyDrag() {
         val c = clip ?: return
         if (selection.isEmpty()) return
-        dragBase = c; dragSelection = selection; dragEvent = -1; dragCurve = null
+        dragBase = c; dragSelection = selection; dragEvent = -1; dragCurve = null; dragIk = null
     }
 
     /** Moves the dragged keys [dt] seconds from where the drag started. */
@@ -287,7 +290,7 @@ class AnimationEditorController(
     fun beginEventDrag(index: Int) {
         val c = clip ?: return
         if (index !in c.events.indices) return
-        dragBase = c; dragEvent = index; selectedEvent = index; selection = emptySet(); dragCurve = null
+        dragBase = c; dragEvent = index; selectedEvent = index; selection = emptySet(); dragCurve = null; dragIk = null
     }
 
     fun dragEventTo(t: Float) {
@@ -307,12 +310,14 @@ class AnimationEditorController(
         val doc = document ?: return
         dragBase = null
         val action = when {
+            dragIk != null -> "move_ik_key"
             dragEvent >= 0 -> "move_event"
             dragCurve?.handle != null -> "set_tangent"
             dragCurve != null -> "curve_keys"
             else -> "move_keys"
         }
         dragCurve = null
+        dragIk = null
         val result = doc.clip
         if (result == base) return
         doc.replace(base)
@@ -323,6 +328,8 @@ class AnimationEditorController(
         val base = dragBase ?: return
         dragBase = null
         dragCurve = null
+        dragIk?.let { ikKeyTime = it.second }
+        dragIk = null
         document?.replace(base)
         selection = dragSelection
     }
@@ -466,6 +473,109 @@ class AnimationEditorController(
         val side = drag.handle ?: return
         val track = base.track(drag.bone, drag.path) ?: return
         doc.replace(base.withTrack(CurveEditing.setHandle(track, drag.keyIndex, drag.component, side, slope)))
+    }
+
+    // ---- IK weight curves (ANI-32) ---------------------------------------------------------------------------
+
+    /** The chain whose IK weight curve the IK weights tab shows; null picks the clip's first curve. */
+    var ikCurveChain: String? = null
+
+    /** Time of the selected key on the shown IK curve, or null. */
+    var ikKeyTime: Float? = null; private set
+
+    /** The IK curve shown in the IK weights tab, or null when the clip has none. */
+    fun shownIkCurve(): SkIkCurve? {
+        val c = clip ?: return null
+        return ikCurveChain?.let(c::ikCurve) ?: c.ikCurves.firstOrNull()
+    }
+
+    /** The selected key's index on [shownIkCurve], or null (also when it no longer exists). */
+    val selectedIkKey: Int? get() {
+        val t = ikKeyTime ?: return null
+        return shownIkCurve()?.keys?.indexOfFirst { abs(it.time - t) <= KeyEditing.TIME_EPSILON }?.takeIf { it >= 0 }
+    }
+
+    /** Chain names to offer for a new curve: the IK presets' chains the clip has no curve for yet. */
+    fun ikChainSuggestions(): List<String> {
+        val c = clip ?: return emptyList()
+        return IkPreset.entries.flatMap { p -> p.chains.map { it.name } }.distinct().filter { c.ikCurve(it) == null }
+    }
+
+    /** Adds a curve for [chain] (one key of weight 1 at the playhead) and shows it. */
+    fun addIkCurve(chain: String) {
+        val c = clip ?: return
+        val next = IkCurveEditing.addCurve(c, chain, snapped(time))
+        if (next == c) return
+        commit(c, next, "add_ik_curve")
+        ikCurveChain = chain.trim()
+        ikKeyTime = next.ikCurve(chain.trim())?.keys?.firstOrNull()?.time
+    }
+
+    fun removeIkCurve(chain: String) {
+        val c = clip ?: return
+        commit(c, IkCurveEditing.removeCurve(c, chain), "remove_ik_curve")
+        if (ikCurveChain == chain) ikCurveChain = null
+        ikKeyTime = null
+    }
+
+    fun renameIkCurve(from: String, to: String) {
+        val c = clip ?: return
+        val next = IkCurveEditing.renameCurve(c, from, to)
+        if (next == c) return
+        commit(c, next, "rename_ik_curve")
+        ikCurveChain = to.trim()
+    }
+
+    fun setIkCurveSmooth(chain: String, smooth: Boolean) {
+        val c = clip ?: return
+        commit(c, IkCurveEditing.setSmooth(c, chain, smooth), "set_ik_smooth")
+    }
+
+    /** Keys [chain] at the playhead with [weight] (default: what the curve plays there) and selects the key. */
+    fun keyIkWeight(chain: String, weight: Float? = null) {
+        val c = clip ?: return
+        val curve = c.ikCurve(chain) ?: return
+        val t = snapped(time).coerceIn(0f, c.duration)
+        commit(c, IkCurveEditing.setKey(c, chain, t, weight ?: curve.sample(t)), "key_ik_weight")
+        ikKeyTime = t
+    }
+
+    fun selectIkKey(time: Float?) { ikKeyTime = time }
+
+    /** Sets the key at [from] on [chain] to [time] (snapped) and [weight]. */
+    fun setIkKey(chain: String, from: Float, time: Float, weight: Float) {
+        val c = clip ?: return
+        val t = snapped(time).coerceIn(0f, c.duration)
+        commit(c, IkCurveEditing.moveKey(c, chain, from, t, weight), "set_ik_key")
+        if (c.ikCurve(chain)?.keys?.any { abs(it.time - from) <= KeyEditing.TIME_EPSILON } == true) ikKeyTime = t
+    }
+
+    fun deleteIkKey(chain: String, time: Float) {
+        val c = clip ?: return
+        commit(c, IkCurveEditing.removeKey(c, chain, time), "delete_ik_key")
+        ikKeyTime = null
+    }
+
+    // Chain and start time of the IK key being dragged.
+    private var dragIk: Pair<String, Float>? = null
+
+    /** Starts dragging the key at [time] on [chain]: [dragIkKeyTo] moves it, [endDrag] makes it one undo step. */
+    fun beginIkKeyDrag(chain: String, time: Float) {
+        val c = clip ?: return
+        if (c.ikCurve(chain)?.keys?.none { abs(it.time - time) <= KeyEditing.TIME_EPSILON } != false) return
+        dragBase = c; dragSelection = selection; dragEvent = -1; dragCurve = null
+        dragIk = chain to time
+        ikKeyTime = time
+    }
+
+    /** Moves the dragged IK key to [time] (snapped, clamped to the clip) and [weight] (clamped to 0..1). */
+    fun dragIkKeyTo(time: Float, weight: Float) {
+        val base = dragBase ?: return
+        val doc = document ?: return
+        val (chain, from) = dragIk ?: return
+        val t = snapped(time).coerceIn(0f, base.duration)
+        doc.replace(IkCurveEditing.moveKey(base, chain, from, t, weight))
+        ikKeyTime = t
     }
 
     // ---- cleanup tools (ANI-15) ------------------------------------------------------------------------------
@@ -655,6 +765,8 @@ class AnimationEditorController(
             selection = selection.mapNotNull { r -> valid.firstOrNull { it.bone == r.bone && it.path == r.path && abs(it.time - r.time) <= 1e-4f } }.toSet()
         }
         if (selectedEvent != null && selectedEvent !in c.events.indices) selectedEvent = null
+        if (ikCurveChain != null && c.ikCurve(ikCurveChain!!) == null) ikCurveChain = null
+        if (!dragging && selectedIkKey == null) ikKeyTime = null
         time = time.coerceIn(0f, c.duration)
         range?.let { if (it.endInclusive > c.duration) range = null }
     }
