@@ -173,4 +173,28 @@ class SceneManagerPrefabTest {
         assertEquals(listOf(instance), manager.prefabInstancesOf("crate"))
         assertEquals(file, manager.prefabFileOf("crate"))
     }
+
+    /** ECS-37: a runtime-only instance (a terrain scatter entity) belongs to its system, not to prefab saves. */
+    @Test
+    fun SaveStage_LeavesRuntimeOnlyInstancesAlone(@TempDir scenes: File) {
+        val (scene, instance) = sceneWithInstance(saved())
+        val scattered = service.instantiate(store.load(file)).apply { isRuntimeOnly = true }
+        scattered.transform().translation.set(7f, 1f, 2f)
+        instance.addChild(scattered)
+        val children = scattered.children.toList()
+        manager.openScene(scene)
+        val stage = manager.openPrefab(file)!!
+        stage.prefabRoot!!.lid().transform().scale.set(0.25f)
+        stage.isDirty = true
+
+        assertTrue(manager.saveScene(stage, scenes.path))
+
+        assertEquals(listOf(instance), manager.prefabInstancesOf("crate"))
+        assertEquals(Vector3f(0.25f), instance.lid().transform().scale)
+        assertEquals(Vector3f(7f, 1f, 2f), scattered.transform().translation)
+        assertEquals(children, scattered.children)
+        assertSame(instance, scattered.parent, "rebuilding the instance keeps its runtime-only children")
+        assertFalse(scattered.isDead)
+        assertTrue(scattered.getComponent<PrefabInstance>()!!.overrides.isEmpty())
+    }
 }

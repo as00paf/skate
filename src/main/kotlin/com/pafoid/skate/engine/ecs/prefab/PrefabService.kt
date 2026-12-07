@@ -152,7 +152,8 @@ class PrefabService(private val serializer: Serializer) {
 
     /**
      * Rebuilds [instance] in place from the (possibly edited) [asset] with its overrides re-applied.
-     * The instance keeps its identity, uId, parent and sibling position.
+     * The instance keeps its identity, uId, parent and sibling position. Runtime-only children (terrain scatter
+     * entities) are kept, after the rebuilt ones: they belong to the system that spawned them (ECS-37).
      */
     fun update(instance: GameObject, asset: PrefabAsset): PrefabUpdateResult {
         val marker = instance.marker()
@@ -164,7 +165,9 @@ class PrefabService(private val serializer: Serializer) {
         val fresh = decode(json)
         initTree(fresh, rootGuid = instance.guid)
 
-        instance.children.toList().forEach { it.destroy(); instance.removeChild(it) }
+        val runtimeOnly = instance.children.filter { it.isRuntimeOnly }
+        instance.children.filterNot { it.isRuntimeOnly }.forEach { it.destroy(); instance.removeChild(it) }
+        runtimeOnly.forEach(instance::removeChild)
         instance.components.filter { it !== marker }.forEach { it.destroy() }
         instance.components.removeAll { it !== marker }
 
@@ -174,6 +177,7 @@ class PrefabService(private val serializer: Serializer) {
         instance.isLocked = fresh.isLocked
         fresh.components.toList().forEach { instance.components.add(it); it.init(instance) }
         fresh.children.toList().forEach { instance.addChild(it) }
+        runtimeOnly.forEach { instance.addChild(it) }
         EcsChanges.touch()
         return PrefabUpdateResult(dropped)
     }
