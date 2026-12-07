@@ -78,8 +78,10 @@ class ExportedGltfModelTest {
         val previous = RhiContext.device
         RhiContext.device = FakeRhiDevice()
         try {
-            val texture = AssimpLoader(TextureLoader(), VAOLoader()).loadModel(local.absolutePath).mesh.single().material.baseColorTexture
-            assertEquals(GltfFixture.TEXTURE_SIZE, texture?.width)
+            val part = AssimpLoader(TextureLoader(), VAOLoader()).loadModel(local.absolutePath).mesh.single()
+            assertEquals(GltfFixture.TEXTURE_SIZE, part.material.baseColorTexture?.width)
+            assertEquals("table_part", part.name, "part name survives export (AST-33)")
+            assertEquals("table_material", part.material.name, "material name survives export (AST-33)")
         } finally {
             RhiContext.device = previous
         }

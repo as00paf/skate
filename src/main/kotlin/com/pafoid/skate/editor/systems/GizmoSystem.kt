@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.gizmos.ColliderGizmo
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.gizmos.EditorVisuals
 import com.pafoid.skate.editor.gizmos.GizmoMath
+import com.pafoid.skate.editor.gizmos.IkTargetGizmo
 import com.pafoid.skate.editor.gizmos.MeasureTool
 import com.pafoid.skate.editor.gizmos.SceneVisualsGizmo
 import com.pafoid.skate.editor.gizmos.RotationGizmo
@@ -70,6 +71,9 @@ class GizmoSystem(
     private val selectionGizmo by lazy { SelectionGizmo(undoRedoManager, engine) }
     val sceneVisuals by lazy { SceneVisualsGizmo(debugRenderer) }
 
+    /** IK target spheres and tripods, pickable; a selected target highlights the chains it drives (ANI-31). */
+    val ikTargetGizmo by lazy { IkTargetGizmo(debugRenderer) }
+
     /** Wireframes and size/offset handles of the selection's colliders (PHY-31); a handle drag wins over the tools. */
     val colliderGizmo by lazy { ColliderGizmo(engine.inputProvider, undoRedoManager, debugRenderer) }
 
@@ -106,8 +110,10 @@ class GizmoSystem(
         val scene0 = scene
         viewBasis = EditorVisuals.viewBasis(editorCamera.transform.rotation)
         sceneVisuals.draw(scene0, editorCamera.camera, editorCamera.transform.translation, ::iconSizeAt, viewBasis)
+        ikTargetGizmo.draw(scene0, ::iconSizeAt)
         selectionGizmo.fallbackPick = {
-            sceneVisuals.pick(scene0, engine.inputProvider.screenToRay(editorCamera.camera), ::iconSizeAt)
+            val ray = engine.inputProvider.screenToRay(editorCamera.camera)
+            sceneVisuals.pick(scene0, ray, ::iconSizeAt) ?: ikTargetGizmo.pick(scene0, ray, ::iconSizeAt)
         }
 
         if (uiGizmo?.claimsMouse == true) return

@@ -97,6 +97,13 @@ class AssetPaths {
 
     fun readText(path: String): String? = readBytes(path)?.toString(Charsets.UTF_8)
 
+    /** Pack paths of the files under the project folder [dir] (`Assets/Items`), sorted; empty without a pack. */
+    fun packedFiles(dir: String): List<String> {
+        val resolver = pack?.takeIf { it.initialized } ?: return emptyList()
+        val prefix = dir.replace('\\', '/').trimEnd('/') + "/"
+        return resolver.assetsAtlas.values.flatten().map { it.path }.filter { it.replace('\\', '/').startsWith(prefix) }.sorted()
+    }
+
     /**
      * A file on disk for [path], for loaders that need one (sounds, streams). Packed assets are extracted once to a
      * temporary folder; anything else maps to [absolute]. The result may not exist.

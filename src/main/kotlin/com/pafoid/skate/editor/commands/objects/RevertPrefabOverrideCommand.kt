@@ -7,7 +7,8 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import kotlinx.serialization.json.JsonElement
 
 /**
- * Sets one overridden property of a prefab instance back to the prefab's value (ECS-28).
+ * Sets overridden properties of a prefab instance back to the prefab's values (ECS-28: one row's Revert; ECS-23:
+ * Revert all, as one undo step).
  *
  * The instance's live changes are captured as its overrides first, so the rebuild ([PrefabService.update]) keeps
  * every other change, including ones made in the inspector since the instance was placed. Undo restores those captured
@@ -16,19 +17,22 @@ import kotlinx.serialization.json.JsonElement
  */
 class RevertPrefabOverrideCommand(
     private val instance: GameObject,
-    private val key: String,
+    private val keys: Collection<String>,
     private val asset: PrefabAsset,
     private val service: PrefabService,
     private val resolve: (GameObject) -> Unit,
 ) : Command {
+    constructor(instance: GameObject, key: String, asset: PrefabAsset, service: PrefabService, resolve: (GameObject) -> Unit) :
+        this(instance, listOf(key), asset, service, resolve)
+
     private var before: Map<String, JsonElement> = emptyMap()
 
-    /** True when [key] is not overridden any more (already reverted, or the prefab changed). */
-    val isNoOp: Boolean get() = key !in service.liveOverrides(instance, asset)
+    /** True when none of [keys] is overridden any more (already reverted, or the prefab changed). */
+    val isNoOp: Boolean get() = service.liveOverrides(instance, asset).keys.none { it in keys }
 
     override fun execute() {
         before = service.captureOverrides(instance, asset).toMap()
-        service.revertOverride(instance, key)
+        keys.forEach { service.revertOverride(instance, it) }
         rebuild()
     }
 
@@ -42,6 +46,6 @@ class RevertPrefabOverrideCommand(
         resolve(instance)
     }
 
-    override fun getDisplayName(): String = "Revert Prefab Override"
+    override fun getDisplayName(): String = if (keys.size == 1) "Revert Prefab Override" else "Revert Prefab Overrides"
     override fun getTargetName(): String? = instance.name
 }

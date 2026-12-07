@@ -2,13 +2,12 @@ package com.pafoid.skate.engine.assets.terrain
 
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.serialization.writeAtomically
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainSource
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlin.math.abs
 
 /** What [TerrainAssetStore.save] wrote. */
@@ -34,7 +33,7 @@ class TerrainAssetStore(val folder: File) {
 
     fun loadDocument(): TerrainDocument = TerrainDocument.decode(documentFile.readText())
 
-    fun saveDocument(document: TerrainDocument) = atomicWrite(documentFile, document.encode().toByteArray(Charsets.UTF_8))
+    fun saveDocument(document: TerrainDocument) = writeAtomically(documentFile, document.encode().toByteArray(Charsets.UTF_8))
 
     /** Chunk ([cx], [cz]) from its region record, or null (no region, no record, other grid settings). */
     fun readChunk(cx: Int, cz: Int, chunkQuads: Int, sampleSpacing: Float): TerrainRegionFile.ChunkRecord? {
@@ -87,7 +86,7 @@ class TerrainAssetStore(val folder: File) {
                 records.isEmpty() -> if (file.delete()) regionsDeleted++
                 existing != null && records == before -> Unit
                 else -> {
-                    atomicWrite(file, TerrainRegionFile.encodeRecords(chunkQuads, sampleSpacing, records))
+                    writeAtomically(file, TerrainRegionFile.encodeRecords(chunkQuads, sampleSpacing, records))
                     regionsWritten++
                 }
             }
@@ -143,16 +142,5 @@ class TerrainAssetStore(val folder: File) {
 
         private fun differs(a: FloatArray, b: FloatArray): Boolean =
             a.size != b.size || a.indices.any { abs(a[it] - b[it]) > EDIT_EPSILON }
-
-        fun atomicWrite(target: File, bytes: ByteArray) {
-            target.parentFile?.mkdirs()
-            val tmp = File(target.parentFile, target.name + ".tmp")
-            tmp.writeBytes(bytes)
-            try {
-                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
-        }
     }
 }
