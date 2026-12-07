@@ -70,6 +70,9 @@ class PureLogicIsolationGuardTest {
             "engine/terrain/scatter/ScatterStateStore.kt",
             "engine/terrain/scatter/TerrainStateSnapshot.kt",
             "engine/terrain/scatter/TerrainScatter.kt",
+            // REN-60: surface types and queries feed physics, the skater and audio, also on a headless server
+            "engine/terrain/surface/SurfaceType.kt",
+            "engine/terrain/surface/SurfaceQueries.kt",
         )
         val forbidden = listOf("import org.lwjgl.", "import com.pafoid.skate.editor.", "import imgui.")
         val violations = pureFiles.flatMap { f ->

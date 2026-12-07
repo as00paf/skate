@@ -81,7 +81,7 @@ class TerrainInspectorUndoTest {
         val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/TerrainSettingsInspector.kt").readText()
         val keys = EditorStringKeysTest.referencedKeys(source).map { it.second }.filter { it.startsWith("component.TerrainComponent.") }.toSet()
         // Hints and list titles are plain text, not fields
-        val plain = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted", "layer.noMaterial").map { "component.TerrainComponent.$it" }
+        val plain = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted", "layer.noMaterial", "layer.surface.byRole").map { "component.TerrainComponent.$it" }
         val labels = keys.filterNot { it.endsWith(".tooltip") || it in plain } +
             listOf("asset", "stamps", "stamp.priority", "stamp.prefabGuid").map { "component.TerrainComponent.$it" }
         assertTrue(labels.size > 80, "keys found by the scan: ${labels.size}")

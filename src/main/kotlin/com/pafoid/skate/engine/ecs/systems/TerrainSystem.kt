@@ -1,11 +1,13 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.TerrainKey
+import com.pafoid.skate.engine.ui.UIButtonComponent
 
 /**
  * Keeps every [TerrainComponent]'s chunks built (REN-28 task 3): early in the frame, before physics and rendering read
@@ -21,6 +23,7 @@ class TerrainSystem(
     override val runsWhilePaused: Boolean get() = true
 
     private val terrains = query(TerrainComponent::class)
+    private val buttons = query(UIButtonComponent::class)
 
     /** Terrains rebuilt by the last [update] (tests, stats). */
     var rebuilt = 0
@@ -51,6 +54,21 @@ class TerrainSystem(
             val built = if (key == terrain.runtime.key || key == failed[terrain]) false else if (ready(terrain, key, dt)) build(terrain, key) else false
             if (built) rebuilt++
             TerrainAssets.afterBuild(terrain, built)
+            bindRerollButton(go, terrain)
+        }
+    }
+
+    /**
+     * Binds the button named by [TerrainComponent.rerollButton] (if unbound) to [TerrainComponent.reroll] (REN-66), the
+     * way EnvironmentSystem binds its fog cycle button. The click looks the terrain up on its entity again, so it acts
+     * on the component in place then (it may be replaced after binding, e.g. re-added in the inspector).
+     */
+    private fun bindRerollButton(owner: GameObject, terrain: TerrainComponent) {
+        val name = terrain.rerollButton.takeIf { it.isNotEmpty() } ?: return
+        buttons.forEach { go ->
+            if (go.name != name) return@forEach
+            val button = go.getComponent<UIButtonComponent>() ?: return@forEach
+            if (button.onClick == null) button.onClick = { owner.getComponent<TerrainComponent>()?.reroll() }
         }
     }
 
