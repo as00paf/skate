@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.editor.assets.ProjectShaders
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.EnumLabels
@@ -241,6 +242,12 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
     row("doubleSided", s("doubleSided"), "material.doubleSided.tooltip") {
         if (ImGui.checkbox("##value", d.doubleSided)) preview(d.copy(doubleSided = !d.doubleSided))
     }
+    row("surface", engine.stringManager.getString("material.surface"), "material.surface.tooltip") {
+        // EDT-138 (REN-44): the built-in surfaces, by translated name.
+        val names = SurfaceTypes.ALL.map { engine.stringManager.getString(surfaceNameKey(it.id)) }.toTypedArray()
+        val index = ImInt(SurfaceTypes.ALL.indexOf(SurfaceTypes[d.surface]).coerceAtLeast(0))
+        if (ImGui.combo("##value", index, names, names.size)) preview(d.copy(surface = SurfaceTypes.ALL[index.get()].id))
+    }
     row("shader", s("shader"), "material.shader.tooltip") {
         // EDT-80: null is the schema's shader
         val engineTag = s("shader.engine")
@@ -260,6 +267,9 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
         }
     }
 }
+
+/** Translated name of the surface [id] (the terrain layer picker's names). */
+internal fun surfaceNameKey(id: String) = "component.TerrainComponent.surface.$id"
 
 /** Label | control row with an ID that does not depend on the (translated) label. */
 private fun row(id: String, label: String, tooltipKey: String, control: () -> Unit) {
