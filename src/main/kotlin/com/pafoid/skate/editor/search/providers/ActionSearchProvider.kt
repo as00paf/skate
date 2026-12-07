@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.search.providers
 
 import com.pafoid.skate.game.prefabs.PrefabType
 import com.pafoid.skate.editor.vcs.VcsWindows
+import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
@@ -307,8 +308,8 @@ class ActionSearchProvider(
     // Scene-related actions
     private fun renameScene() {
         val scene = sceneManager.currentScene ?: return
-        // Publish event to trigger SceneActionHandler which will show rename UI
-        eventSystem.publish(SceneAction.RenameRequested(scene, scene.name))
+        // EDT-141: the scene tab bar asks for the new name.
+        eventSystem.publish(EditorEvent.RenameScenePrompt(scene))
         logger.logEditor("Scene rename requested")
     }
 
