@@ -1,6 +1,6 @@
 id: AUD-19
 title: Surface sound sets: footsteps from ANI events, wheel roll loop with border cross-fade, landing and slide sounds
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: REN-60

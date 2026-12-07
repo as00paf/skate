@@ -3,6 +3,8 @@ package com.pafoid.skate.game.samples
 import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.engine.getAllChildren
+import com.pafoid.skate.editor.assetimport.osm.CityGenerator
+import com.pafoid.skate.editor.assetimport.osm.OsmSamples
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -72,6 +74,7 @@ import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
+import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
@@ -83,6 +86,8 @@ import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
+import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
@@ -170,6 +175,8 @@ class FeatureShowcaseSmokeTest {
     private val particleCounts = mutableMapOf<String, Int>()
     private val netcodeErrors = mutableListOf<Float>()
     private val netcodeLags = mutableListOf<Float>()
+    /** (water, body) names of every `WaterEntered`: the event `AudioSystem` splashes on (TLG-25). */
+    private val watersEntered = mutableListOf<Pair<String, String>>()
 
     private fun obj(name: String): GameObject = scene.children.singleOrNull { it.name == name }
         ?: error("'$name' missing from the showcase: ${scene.children.map { it.name }}")
@@ -218,6 +225,7 @@ class FeatureShowcaseSmokeTest {
         sceneManager.switchScene(scene)
 
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
+        events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
     }
 
@@ -330,6 +338,16 @@ class FeatureShowcaseSmokeTest {
         }
         val (light, medium, heavy) = crates.map { heights.getValue(it).takeLast(60).average() }
         assertTrue(light > medium && medium > heavy, "crates should ride higher the lighter they are: $light, $medium, $heavy")
+    }
+
+    /** Each floating prop that drops into the pool fires `WaterEntered`, so in Play it splashes with the pool's own clips. */
+    @Test
+    @Order(2)
+    fun Showcase_Nature_EveryPropLandingInThePoolFiresWaterEntered() {
+        val props = FeatureShowcase.CRATE_DENSITIES.map { (suffix, _) -> FeatureShowcase.crateName(suffix) } + FeatureShowcase.BALL + FeatureShowcase.LOG
+        props.forEach { name ->
+            assertTrue(FeatureShowcase.POOL to name in watersEntered, "$name never entered the pool: $watersEntered")
+        }
     }
 
     @Test
@@ -511,6 +529,37 @@ class FeatureShowcaseSmokeTest {
         }
         assertEquals(WindCycle.Step.entries.toSet(), seen.toSet(), "steps seen: $seen")
         assertEquals(seen.first(), seen.last(), "a full cycle comes back to the start")
+    }
+
+    /**
+     * TLG-42: the City area holds an instance of the city prefab generated from the bundled MACBA tile into the
+     * project, on its plinth; the overlay shows the ODbL notice.
+     */
+    @Test
+    @Order(2)
+    fun Showcase_City_HoldsTheGeneratedCityPrefabAndShowsItsAttribution() {
+        val city = obj(FeatureShowcase.CITY)
+        val instance = city.getComponent<PrefabInstance>()
+        assertNotNull(instance, "the city is not a prefab instance")
+        val prefabs = File(dir, "Smoke/Assets/Prefabs").listFiles().orEmpty().filter { it.extension == "prefab" }.map { it.name }
+        assertTrue(prefabs.any { it != File(FeatureShowcase.PREFAB_FILE).name }, "no generated city prefab in the project: $prefabs")
+        assertTrue(instance!!.prefabId.isNotBlank())
+        val parts = city.getAllChildren()
+        assertTrue(parts.count { it.getComponent<RenderComponent>() != null } >= 2, "the city has no render parts")
+        // The city defines static colliders on its chunks. They are not in the physics world: PhysicsSystem only
+        // builds bodies for top-level objects (reported to the lead, TLG-42), so nothing more is asserted here.
+        val bodies = parts.mapNotNull { it.getComponent<RigidBody3D>() }
+        assertTrue(bodies.isNotEmpty() && bodies.all { it.bodyType == BodyType.Static }, "the city defines no static colliders")
+        val t = city.getComponent<Transform>()!!
+        assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
+        assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, t.translation.y, 1e-4f)
+        assertNotNull(obj(FeatureShowcase.CITY_PLINTH).getComponent<RigidBody3D>())
+
+        val label = overlay().getAllChildren().single { it.name == FeatureShowcase.CITY_ATTRIBUTION }
+        val text = label.getComponent<UITextComponent>()!!
+        assertEquals("showcase.city.attribution", text.key)
+        assertEquals(listOf(OsmSamples.BARCELONA_MACBA.name, CityGenerator.ATTRIBUTION), text.args)
+        assertTrue(label.getComponent<UIElementComponent>()!!.visible)
     }
 
     private fun overlay() = scene.children.single {

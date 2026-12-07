@@ -1,6 +1,6 @@
 id: INP-16
 title: InputStateComponent runtime fields
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: GPL-40

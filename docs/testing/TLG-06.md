@@ -20,7 +20,7 @@ Branch: `agents/tooling`.
    - `Tetris.skateproject`
    - `Scenes\Game.scene` and `Scenes\GameOver.scene`
    - `Assets\Scripts\tetris.kts` and `Assets\Scripts\gameover.kts`
-   - `Assets\strings.properties` (contains `tetris.hud=Score %s   Lines %s   Level %s`)
+   - `Assets\strings.properties` (contains `tetris.score=Score  %s`; TLG-30 replaced `tetris.hud`)
    - `Assets\SfxLock.wav`, `Assets\SfxClear.wav`, `Assets\SfxOver.wav`
 6. `.\gradlew.bat :tools:cli:run --args="validate C:\temp\skate-tests\Tetris" --console=plain`
    Expected: validation succeeds, no errors.
