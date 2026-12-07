@@ -1,6 +1,6 @@
 id: ANI-49
 title: Exported games can read .skanim clips (ANI-32 regression)
-status: doing
+status: done
 priority: P1
 assignee: skate-assets
 deps: 
