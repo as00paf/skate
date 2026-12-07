@@ -518,6 +518,12 @@ class AnimationEditorController(
         ikKeyTime = null
     }
 
+    /** Whether [renameIkCurve] would rename [from] to [to]: not blank, not unchanged, not another curve's name. */
+    fun canRenameIkCurve(from: String, to: String): Boolean {
+        val c = clip ?: return false
+        return IkCurveEditing.renameCurve(c, from, to) != c
+    }
+
     fun renameIkCurve(from: String, to: String) {
         val c = clip ?: return
         val next = IkCurveEditing.renameCurve(c, from, to)

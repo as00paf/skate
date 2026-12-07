@@ -1,6 +1,8 @@
 package com.pafoid.skate.game
 
 import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.platform.PlatformRuntime
+import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
@@ -31,4 +33,10 @@ object GameStartup {
         option.apply(FrameRateOption.saved(settings.settings))
         options.register(option)
     }
+
+    /**
+     * Starts the platform services (Steam, else the no-op fallback) from the project's Steam settings for the whole
+     * run (NET-13). The engine shuts them down when the window closes.
+     */
+    fun startPlatform(project: Project, runtime: PlatformRuntime): PlatformServices = runtime.start(project.steam)
 }
