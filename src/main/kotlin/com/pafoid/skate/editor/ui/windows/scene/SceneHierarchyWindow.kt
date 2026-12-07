@@ -136,11 +136,17 @@ class SceneHierarchyWindow(
             }
             ImGui.endDragDropTarget()
         }
-        ImGui.sameLine(ImGui.getContentRegionAvailX() - 30f)
-        if (ImGui.button("${Icons.EDIT}##RenameScene")) {
-            startSceneRename(scene)
+        // A prefab stage (ECS-23) saves to its .prefab: no scene rename, and a line saying what Save does.
+        val prefab = scene.prefabSource
+        if (prefab == null) {
+            ImGui.sameLine(ImGui.getContentRegionAvailX() - 30f)
+            if (ImGui.button("${Icons.EDIT}##RenameScene")) {
+                startSceneRename(scene)
+            }
+            Tooltips.text(stringManager.getString("tooltip.hierarchy.rename_scene"))
+        } else {
+            ImGui.textWrapped(stringManager.getString("inspector.prefab.stage", prefab.file.name))
         }
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.rename_scene"))
 
         // Inline scene rename input
         if (editingObjUid == SPECIAL_UID_SCENE_RENAME) {
@@ -241,7 +247,9 @@ class SceneHierarchyWindow(
             collapseAll(scene)
         }
         ImGui.separator()
-        if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.hierarchy.rename_scene")}"), "context.hierarchy.rename_scene")) {
+        // A prefab stage cannot be renamed (EDT-140): the item stays, greyed, so the menu does not jump.
+        val renamable = scene.prefabSource == null
+        if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.hierarchy.rename_scene")}", null, false, renamable), "context.hierarchy.rename_scene")) {
             startSceneRename(scene)
         }
         ImGui.endPopup()

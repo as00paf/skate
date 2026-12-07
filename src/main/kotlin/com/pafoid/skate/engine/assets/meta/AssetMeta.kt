@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.assets.meta
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import java.io.File
 
 /** Contents of the `<file>.meta` sidecar. Bump [CURRENT_SCHEMA] and add a migration when the format changes. */
@@ -16,15 +16,13 @@ data class AssetMeta(
         const val CURRENT_SCHEMA = 1
         const val EXTENSION = "meta"
 
-        private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
-
         fun sidecarOf(file: File): File = File(file.parentFile, "${file.name}.$EXTENSION")
 
         fun isSidecar(file: File): Boolean = file.name.endsWith(".$EXTENSION")
 
-        fun encode(meta: AssetMeta): String = json.encodeToString(serializer(), meta)
+        fun encode(meta: AssetMeta): String = engineJson.encodeToString(serializer(), meta)
 
-        fun decode(text: String): AssetMeta = json.decodeFromString(serializer(), text)
+        fun decode(text: String): AssetMeta = engineJson.decodeFromString(serializer(), text)
 
         fun read(file: File): AssetMeta? =
             runCatching { decode(sidecarOf(file).readText()) }.getOrNull()
