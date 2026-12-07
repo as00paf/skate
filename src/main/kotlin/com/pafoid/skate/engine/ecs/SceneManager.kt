@@ -179,11 +179,15 @@ class SceneManager(
     /** The `.prefab` file [findPrefab] reads [id] from. */
     fun prefabFileOf(id: String): File? = prefabLibrary.fileOf(projectRoot, id)
 
-    /** Every prefab instance of [id] in the open scenes, prefab stages excluded, in scene and tree order. */
+    /**
+     * Every prefab instance of [id] in the open scenes, prefab stages excluded, in scene and tree order. Runtime-only
+     * objects are skipped: the system that spawned them owns them (ECS-37: terrain scatter entities are not rebuilt).
+     */
     fun prefabInstancesOf(id: String): List<GameObject> {
         val out = mutableListOf<GameObject>()
         fun walk(node: GameObject) {
             node.children.forEach { child ->
+                if (child.isRuntimeOnly) return@forEach
                 if (child.getComponent<PrefabInstance>()?.prefabId == id) out += child
                 walk(child)
             }
@@ -272,7 +276,10 @@ class SceneManager(
         }
     }
 
-    /** Calls [action] for each prefab instance in [scene] whose prefab is found; nested instances after their parent. */
+    /**
+     * Calls [action] for each prefab instance in [scene] whose prefab is found; nested instances after their parent.
+     * Runtime-only objects are skipped (never saved, owned by the system that spawned them; ECS-37).
+     */
     private fun forEachInstance(
         scene: Scene,
         find: (String) -> PrefabAsset? = ::findPrefab,
@@ -280,6 +287,7 @@ class SceneManager(
     ) {
         fun walk(node: GameObject) {
             node.children.toList().forEach { child ->
+                if (child.isRuntimeOnly) return@forEach
                 val id = child.getComponent<PrefabInstance>()?.prefabId
                 val asset = id?.let(find)
                 if (asset != null) action(child, asset)
