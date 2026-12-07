@@ -44,6 +44,9 @@ class FakePlatform(private val hub: FakePeerHub, val peer: FakePeer) : PlatformS
     private var lobbyId: Long? = null
     var leaves = 0
 
+    /** Max members and visibility of the last [Lobbies.create] call. */
+    var lastCreate: Pair<Int, LobbyVisibility>? = null
+
     override val name = "Fake"
     override val isPlatformAvailable = true
     override val peerNetwork: PeerNetwork = peer
@@ -54,6 +57,7 @@ class FakePlatform(private val hub: FakePeerHub, val peer: FakePeer) : PlatformS
         override val current: LobbyInfo? get() = lobbyId?.let { info(it) }
 
         override fun create(maxMembers: Int, visibility: LobbyVisibility, onResult: (LobbyInfo?) -> Unit) {
+            lastCreate = maxMembers to visibility
             deferred += {
                 if (hub.failCreate) onResult(null) else {
                     val id = hub.nextLobbyId++

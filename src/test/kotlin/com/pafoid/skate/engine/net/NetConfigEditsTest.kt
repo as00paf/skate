@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.platform.LobbyVisibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,6 +54,22 @@ class NetConfigEditsTest {
         assertFalse("protocolVersion" in json, json)
         assertEquals(config, serializer.decode<NetConfig>(json))
         assertEquals(NetConfig().protocolVersion, serializer.decode<NetConfig>("""{"protocolVersion": 1}""").protocolVersion)
+    }
+
+    @Test
+    fun Port_IsClampedToUnprivilegedPorts() {
+        assertEquals(NET_PORT_RANGE.first, NetConfig().withPort(80).port)
+        assertEquals(NET_PORT_RANGE.last, NetConfig().withPort(70_000).port)
+        assertEquals(40_000, NetConfig().withPort(40_000).port)
+    }
+
+    @Test
+    fun ConnectionSettings_RoundTrip_AndOldFilesGetTheDefaults() {
+        val config = NetConfig(transport = NetTransportMode.DIRECT, port = 40_000, lobbyVisibility = LobbyVisibility.PUBLIC)
+        assertEquals(config, serializer.decode<NetConfig>(serializer.encode(config)))
+        val old = serializer.decode<NetConfig>("""{"tickRate": 30, "snapshotRate": 10}""")
+        assertEquals(NetConfig(tickRate = 30, snapshotRate = 10), old)
+        assertEquals(NetTransportMode.AUTO, old.transport)
     }
 
     @Test

@@ -6,6 +6,8 @@ val NET_MAX_PLAYERS_RANGE = 1..64
 val NET_LAG_COMPENSATION_RANGE_MS = 0..1000
 val NET_INPUT_REDUNDANCY_RANGE = 1..32
 val NET_MAX_PREDICTION_RANGE_MS = 100..10_000
+/** Unprivileged ports only, so a host never needs administrator rights. */
+val NET_PORT_RANGE = 1024..65_535
 
 /** Snapshot rates that [tickRate] accepts: its divisors, so snapshots fall on whole ticks. */
 fun snapshotRateChoices(tickRate: Int): List<Int> = (1..tickRate).filter { tickRate % it == 0 }
@@ -30,6 +32,8 @@ fun NetConfig.withLagCompensationMs(ms: Int): NetConfig = copy(lagCompensationMs
 fun NetConfig.withInputRedundancy(count: Int): NetConfig = copy(inputRedundancy = count.coerceIn(NET_INPUT_REDUNDANCY_RANGE))
 
 fun NetConfig.withMaxPredictionMs(ms: Int): NetConfig = copy(maxPredictionMs = ms.coerceIn(NET_MAX_PREDICTION_RANGE_MS))
+
+fun NetConfig.withPort(port: Int): NetConfig = copy(port = port.coerceIn(NET_PORT_RANGE))
 
 private fun snapshotRateAtMost(tickRate: Int, rate: Int): Int =
     snapshotRateChoices(tickRate).lastOrNull { it <= rate } ?: 1
