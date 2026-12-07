@@ -30,7 +30,7 @@ open class GameObject(
      * (`GameObjectManager.getGameObject`) stay consistent.
      */
     @Transient
-    var uId = ID_COUNTER++
+    var uId = ID_COUNTER.getAndIncrement()
         set(value) {
             field = value
             EcsChanges.touch()
@@ -98,6 +98,7 @@ open class GameObject(
         var node: GameObject? = this
         while (node != null) {
             if (node is Scene) {
+                if (node.isPreparing) return
                 MainThread.assertOnMainThread("Scene mutation ($what on '$name')")
                 return
             }
@@ -136,7 +137,7 @@ open class GameObject(
 
     /** Gives this object a new identity: a new session [uId] and a new persistent [guid] (copies, prefab instances). */
     fun generateUid() {
-        uId = ID_COUNTER++
+        uId = ID_COUNTER.getAndIncrement()
         guid = newGuid()
     }
 
@@ -185,9 +186,10 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
     override fun deserialize(decoder: Decoder): MutableList<GameObject> = delegate.deserialize(decoder).toMutableList()
 }
 
-private var ID_COUNTER: Int = 0
+/** Atomic: scenes are decoded and prepared on loader threads while the main thread creates objects (ECS-36). */
+private val ID_COUNTER = java.util.concurrent.atomic.AtomicInteger(0)
 
-fun gameObjectIdCounter(): Int = ID_COUNTER
+fun gameObjectIdCounter(): Int = ID_COUNTER.get()
 
 const val LAYER_COUNT = 32
 const val ALL_LAYERS_MASK = -1

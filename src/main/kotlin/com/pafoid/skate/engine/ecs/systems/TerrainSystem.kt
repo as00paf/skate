@@ -2,11 +2,15 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.TerrainKey
+import com.pafoid.skate.engine.terrain.surface.TrailDecay
 import com.pafoid.skate.engine.ui.UIButtonComponent
 
 /**
@@ -24,6 +28,8 @@ class TerrainSystem(
 
     private val terrains = query(TerrainComponent::class)
     private val buttons = query(UIButtonComponent::class)
+    private val focusEntities = query(StreamingFocus::class)
+    private var foci = FloatArray(8)
 
     /** Terrains rebuilt by the last [update] (tests, stats). */
     var rebuilt = 0
@@ -41,7 +47,7 @@ class TerrainSystem(
         val running = scene.isRunning
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach
-            if (running) terrain.runtime.stateTime += dt // scatter respawn timers run in game time
+            if (running) terrain.runtime.stateTime += dt // scatter respawn timers and trail decay run in game time
             if (!terrain.enabled) {
                 // A disabled terrain frees its chunks (and with them the GPU slots and colliders); enabling rebuilds
                 if (terrain.runtime.key != null) terrain.runtime.clear()
@@ -54,8 +60,31 @@ class TerrainSystem(
             val built = if (key == terrain.runtime.key || key == failed[terrain]) false else if (ready(terrain, key, dt)) build(terrain, key) else false
             if (built) rebuilt++
             TerrainAssets.afterBuild(terrain, built)
+            if (running) updateTrails(go, terrain)
             bindRerollButton(go, terrain)
         }
+    }
+
+    /**
+     * Fades a few trail tiles of [terrain] in game time (REN-44 §4.2, under the scene's [EnvironmentComponent.trailDecay])
+     * and keeps its trails within their memory budget, farthest from the streaming focuses first.
+     */
+    private fun updateTrails(go: GameObject, terrain: TerrainComponent) {
+        val trails = terrain.runtime.trails
+        if (trails.tileCount == 0) return
+        val mode = scene.getComponent<EnvironmentComponent>()?.trailDecay ?: TrailDecay.SURFACE
+        trails.decay(terrain.runtime.stateTime, mode, TRAIL_DECAY_TILES_PER_UPDATE)
+        if (trails.bytes <= trails.budgetBytes) return
+        val origin = go.getComponent<Transform>()?.worldMatrix
+        var n = 0
+        focusEntities.forEach { f ->
+            val m = f.getComponent<Transform>()?.worldMatrix ?: return@forEach
+            if (2 * n + 2 > foci.size) foci = foci.copyOf(foci.size * 2)
+            foci[2 * n] = m.m30() - (origin?.m30() ?: 0f)
+            foci[2 * n + 1] = m.m32() - (origin?.m32() ?: 0f)
+            n++
+        }
+        trails.enforceBudget(foci, n)
     }
 
     /**
@@ -104,3 +133,6 @@ class TerrainSystem(
 }
 
 const val TERRAIN_DEBOUNCE_SECONDS = 0.25f
+
+/** Trail tiles faded per terrain per update (round-robin; each tile at most every `TrailStore.DECAY_INTERVAL`). */
+const val TRAIL_DECAY_TILES_PER_UPDATE = 16

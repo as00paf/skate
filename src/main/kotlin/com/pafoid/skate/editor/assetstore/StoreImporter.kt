@@ -1,6 +1,9 @@
 package com.pafoid.skate.editor.assetstore
 
+import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.render.material.MaterialAsset
@@ -27,6 +30,8 @@ data class StoreImportRequest(
 class StagedImport internal constructor(
     val request: StoreImportRequest,
     val targetDir: File,
+    /** Item folders and single files this import owns (see [ImportLayout.roots]). */
+    val roots: List<File>,
     val files: List<File>,
     val created: List<File>,
     val backups: Map<File, File>,
@@ -38,7 +43,10 @@ class StagedImport internal constructor(
 
 /** What an import changed, so [StoreImporter.revert] can undo it exactly. */
 class ImportOutcome(
+    /** The main folder of the import (the model's or texture set's folder; a single file's type folder). */
     val targetDir: File,
+    /** Item folders and single files this import owns; the ledger's `folders`. */
+    val roots: List<File>,
     /** Every file of the imported version (registered, with `store.*` sidecar settings). */
     val files: List<File>,
     val created: List<File>,
@@ -50,7 +58,19 @@ class ImportOutcome(
 )
 
 /**
- * Copies staged files into `Assets/Store/<provider>/<slug>/` (AST-16 §7) in two phases:
+ * Where one import lands in the project's type folders (AST-26 §6, AST-28), for the item slug [slug]:
+ * - a model (any `.gltf`/`.glb`/`.obj`; a Kenney/Quaternius pack too): every file under `Assets/Models/<slug>/`, its
+ *   internal layout kept, so the model finds its `.bin` and textures;
+ * - a texture set (several files, or a material): the files in `Assets/Textures/<slug>/` (or the files' type folder);
+ * - a single file (an HDRI, one texture, a sound): `Assets/<Type>/<slug>.<ext>`;
+ * - a generated material: `Assets/Materials/<slug>.skmat`.
+ *
+ * [destinations] are parallel to the plan's entries. [roots] are what the import owns: item folders and single files.
+ */
+internal class ImportLayout(val primary: File, val roots: List<File>, val destinations: List<File>, val material: File?)
+
+/**
+ * Copies staged files into the project's type folders ([ImportLayout]; AST-16 §7, AST-28) in two phases:
  * - [stage] (IO worker): checks, target folder, backups (files and sidecars), copies, `.skmat`. No registry or ledger.
  * - [commit] (main thread): removes dropped files via `AssetRegistry.delete`, one `registry.register(file)` per file,
  *   `store.*` sidecar settings, ledger entry.
@@ -79,8 +99,7 @@ class StoreImporter(
         requireStagingInProject(request.stagingDir)
 
         val previous = AttributionLedger.load(projectDir).find(ref.providerId, ref.sourceId)
-        val previousDir = previous?.folder?.let(::ledgerFolder)
-        val targetDir = previousDir ?: freshTargetDir(ref)
+        val owned = previous?.folders.orEmpty().mapNotNull(::ledgerFolder).toSet()
         val backupDir = File(request.stagingDir.parentFile, "$BACKUP_PREFIX${clock().toEpochMilli()}")
 
         val sources = request.plan.entries.map { entry ->
@@ -90,21 +109,27 @@ class StoreImporter(
                 ?: throw IOException("Missing staged file: ${entry.stagedPath}")
             staged to target
         }
+        val layout = chooseLayout(request.plan, sources.map { it.second }, ref, owned)
+        val targetDir = layout.primary
 
-        val oldFiles = if (previousDir != null && targetDir.isDirectory) projectFilesIn(targetDir) else emptyList()
+        val oldFiles = owned.flatMap { root -> if (root.isDirectory) projectFilesIn(root) else listOfNotNull(root.takeIf { it.isFile }) }
         val created = ArrayList<File>()
         val backups = LinkedHashMap<File, File>()
         val files = ArrayList<File>()
         val toRemove = ArrayList<File>()
         try {
-            for ((staged, target) in sources) {
-                val dst = StorePaths.resolveInside(targetDir, target) ?: throw IOException("Path escapes import folder: $target")
+            sources.forEachIndexed { index, (staged, _) ->
+                val dst = layout.destinations[index]
                 write(dst, created, backups, backupDir) { staged.copyTo(dst, overwrite = true) }
                 files += dst
             }
+            val byTarget = sources.map { it.second }.zip(layout.destinations).toMap()
             request.plan.material?.let { spec ->
-                val dst = File(targetDir, StorePaths.slug(spec.name) + "." + MaterialAsset.EXTENSION)
-                val textures = spec.textures.mapValues { (_, path) -> AssetPaths.relativize(File(targetDir, path).absolutePath, projectDir) }
+                val dst = layout.material ?: throw IOException("No material target")
+                val textures = spec.textures.mapValues { (_, path) ->
+                    val texture = StorePaths.safeRelative(path)?.let { byTarget[it] } ?: throw IOException("Material texture is not imported: $path")
+                    AssetPaths.relativize(texture.absolutePath, projectDir)
+                }
                 write(dst, created, backups, backupDir) { MaterialAsset(name = spec.name, textures = textures).save(dst) }
                 files += dst
             }
@@ -118,7 +143,7 @@ class StoreImporter(
             backupDir.deleteRecursively()
             throw e
         }
-        return StagedImport(request, targetDir, files, created, backups, toRemove, previous, backupDir)
+        return StagedImport(request, targetDir, layout.roots, files, created, backups, toRemove, previous, backupDir)
     }
 
     fun commit(staged: StagedImport): ImportOutcome {
@@ -126,7 +151,7 @@ class StoreImporter(
         val ref = request.ref
         val details = request.details
         val removed = ArrayList<File>()
-        val outcome = ImportOutcome(staged.targetDir, staged.files, staged.created, staged.backups, removed, staged.previousEntry)
+        val outcome = ImportOutcome(staged.targetDir, staged.roots, staged.files, staged.created, staged.backups, removed, staged.previousEntry)
         try {
             for (old in staged.toRemove) {
                 registry.delete(old)
@@ -145,7 +170,7 @@ class StoreImporter(
                 license = LedgerLicense(details.license.spdx, details.license.url),
                 modifications = request.modifications + ndWarning(details.license, request.modifications),
                 retrievedAt = clock().toString(),
-                folder = StorePaths.relativeInside(projectDir, staged.targetDir) ?: throw IOException("Import folder is outside the project: ${staged.targetDir.path}"),
+                folders = staged.roots.map { StorePaths.relativeInside(projectDir, it) ?: throw IOException("Import target is outside the project: ${it.path}") },
             )
             AttributionLedger.save(projectDir, AttributionLedger.load(projectDir).upsert(entry))
         } catch (e: Exception) {
@@ -159,7 +184,7 @@ class StoreImporter(
     /** Undoes a staged-but-not-committed import (IO failure or a rejected request): raw file operations only. */
     fun discard(staged: StagedImport) {
         rollbackStage(staged.created, staged.backups)
-        deleteEmptyDirs(staged.targetDir)
+        staged.roots.forEach(::deleteEmptyDirs)
     }
 
     /** Undoes [outcome]: created files via `AssetRegistry.delete`, overwritten/removed files restored from backups. */
@@ -170,32 +195,72 @@ class StoreImporter(
             restore(file, backup)
             registry.register(file)
         }
-        deleteEmptyDirs(outcome.targetDir)
+        outcome.roots.forEach(::deleteEmptyDirs)
         val ledger = AttributionLedger.load(projectDir)
         val reverted = outcome.previousEntry?.let { ledger.upsert(it) } ?: ledger.remove(ref.providerId, ref.sourceId)
         AttributionLedger.save(projectDir, reverted)
     }
 
-    /** The ledger's `folder` if it resolves inside `Assets/Store/` of this project; a shared ledger is not trusted. */
+    /**
+     * A ledger `folders` path if it resolves strictly inside one of this project's type folders (never a type folder
+     * itself, never elsewhere); a shared or edited ledger is not trusted.
+     */
     internal fun ledgerFolder(folder: String): File? {
         if (folder.isBlank()) return null
         val dir = StorePaths.resolveInside(projectDir, folder) ?: return null
-        val store = StorePaths.storeDir(projectDir).canonicalFile
-        return dir.takeIf { it.path.startsWith(store.path + File.separator) }
+        return dir.takeIf { candidate ->
+            AssetFolder.entries.any { candidate.path.startsWith(ProjectLayout.typeDir(projectDir, it).canonicalFile.path + File.separator) }
+        }
     }
+
+    /**
+     * The first [ImportLayout] for `<slug>`, `<slug>_2`, ... whose every root is free or already this item's ([owned]),
+     * so a re-import overwrites in place and another item never shares a folder or file.
+     */
+    private fun chooseLayout(plan: ImportPlan, targets: List<String>, ref: StoreAssetRef, owned: Set<File>): ImportLayout {
+        val base = StorePaths.slug(ref.sourceId)
+        for (n in 1..MAX_SLUG_TRIES) {
+            val layout = layout(plan, targets, if (n == 1) base else "${base}_$n")
+            if (layout.roots.all { it.canonicalFile in owned || isFree(it) }) return layout
+        }
+        throw IOException("No free folder for ${ref.sourceId}")
+    }
+
+    internal fun layout(plan: ImportPlan, targets: List<String>, slug: String): ImportLayout {
+        fun typeDir(folder: AssetFolder) = ProjectLayout.typeDir(projectDir, folder)
+        fun inside(dir: File, target: String) = StorePaths.resolveInside(dir, target) ?: throw IOException("Path escapes import folder: $target")
+        val material = plan.material?.let { File(typeDir(AssetFolder.MATERIALS), "$slug.${MaterialAsset.EXTENSION}") }
+        val isModel = targets.any { StoreFormats.extension(it) in StoreFormats.MODELS_GLTF + StoreFormats.MODELS_OBJ }
+        val (primary, roots, destinations) = when {
+            isModel -> {
+                val dir = File(typeDir(AssetFolder.MODELS), slug)
+                Triple(dir, listOf(dir), targets.map { inside(dir, it) })
+            }
+            targets.size == 1 && material == null -> {
+                val target = targets.single()
+                val folderDir = typeDir(folderFor(target))
+                val file = File(folderDir, "$slug.${target.substringAfterLast('.')}")
+                Triple(folderDir, listOf(file), listOf(file))
+            }
+            else -> {
+                val folder = targets.groupingBy(::folderFor).eachCount().maxByOrNull { it.value }?.key ?: AssetFolder.TEXTURES
+                val dir = File(typeDir(folder), slug)
+                Triple(dir, listOf(dir), targets.map { inside(dir, it) })
+            }
+        }
+        return ImportLayout(primary, roots + listOfNotNull(material), destinations, material)
+    }
+
+    /** A store file's type folder; images the editor does not class as textures (`.webp`) still go to `Textures/`. */
+    private fun folderFor(target: String): AssetFolder =
+        AssetFolders.folderFor(File(target)) ?: AssetFolder.TEXTURES
+
+    private fun isFree(root: File): Boolean = !root.exists() || (root.isDirectory && root.listFiles().isNullOrEmpty())
 
     private fun requireStagingInProject(stagingDir: File) {
         if (!StorePaths.isProjectStaging(projectDir, stagingDir)) {
             throw IOException("Staging folder is not in the open project: ${stagingDir.path}")
         }
-    }
-
-    private fun freshTargetDir(ref: StoreAssetRef): File {
-        val slug = StorePaths.slug(ref.sourceId)
-        var dir = StorePaths.importDir(projectDir, ref.providerId, slug)
-        var n = 2
-        while (dir.exists() && (dir.listFiles()?.isNotEmpty() == true)) dir = StorePaths.importDir(projectDir, ref.providerId, "${slug}_${n++}")
-        return dir
     }
 
     private inline fun write(dst: File, created: MutableList<File>, backups: MutableMap<File, File>, backupDir: File, copy: () -> Unit) {
@@ -255,6 +320,7 @@ class StoreImporter(
     private fun projectFilesIn(dir: File): List<File> =
         dir.walkTopDown().filter { it.isFile && !AssetMeta.isSidecar(it) }.toList()
 
+    /** Removes empty folders under an item folder (and the folder itself); a single-file root is left alone. */
     private fun deleteEmptyDirs(dir: File) {
         if (!dir.isDirectory) return
         dir.walkBottomUp().filter { it.isDirectory && it.listFiles()?.isEmpty() == true }.forEach { it.delete() }
@@ -267,6 +333,7 @@ class StoreImporter(
         const val ND_NOTE = "no-derivatives license: format conversion recorded"
         const val BACKUP_PREFIX = "backup-"
         const val KEEP_BACKUPS = 5
+        private const val MAX_SLUG_TRIES = 1000
 
         /** Deletes every re-import backup of the project (on project close, when the undo history goes away). */
         fun pruneAllBackups(projectDir: File) {

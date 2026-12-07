@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.events.KeyBindingsAction
 import com.pafoid.skate.editor.input.BindingProfileStore
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionConflict
 import com.pafoid.skate.engine.input.ActionMap
@@ -35,6 +36,8 @@ class ActionBindingsPanel(
     private val profileStore: () -> BindingProfileStore?,
     /** The project's own actions (INP-11); null hides the project action tools. */
     private val projectActions: () -> ProjectActions? = { null },
+    /** Preset id to the action ids it defines (INP-18); `ActionPresets.actions()` in the editor. */
+    presets: () -> Map<String, Set<String>> = ActionPresets::actions,
 ) {
     private class CaptureTarget(val actionId: String, val index: Int?, val capture: BindingCapture)
     private class PendingConflict(val operation: BindingOperation.Rebind, val conflicts: List<ActionConflict>)
@@ -49,6 +52,7 @@ class ActionBindingsPanel(
     private var profilesStale = true
     private var status: String? = null
     private val dialog = ProjectActionDialog(strings, events)
+    internal val presetFilter = ActionPresetFilter(presets)
     private var pendingDelete: String? = null
     private var openDelete = false
 
@@ -149,6 +153,37 @@ class ActionBindingsPanel(
         if (ImGui.button(s("btn.keybindings.profile_import") + "##kb_prof_import")) importClipboard()
         tip("tip.keybindings.profile_import")
         status?.let { ImGui.textDisabled(it) }
+        renderPresetPicker(map)
+    }
+
+    /** INP-18: shows one preset's actions (or the project's) and resets that preset's bindings to its defaults. */
+    private fun renderPresetPicker(map: ActionMap) {
+        presetFilter.sync()
+        if (projectActions() == null && presetFilter.selected == PRESET_FILTER_PROJECT) presetFilter.select(PRESET_FILTER_ALL)
+        val choices = buildList {
+            add(PRESET_FILTER_ALL to s("lbl.keybindings.preset.all"))
+            if (projectActions() != null) add(PRESET_FILTER_PROJECT to s("lbl.keybindings.preset.project"))
+            presetFilter.presetIds().forEach { add(it to presetLabel(it, ::translated)) }
+        }
+        ImGui.text(s("lbl.keybindings.preset"))
+        ImGui.sameLine()
+        ImGui.setNextItemWidth(200f)
+        val current = choices.firstOrNull { it.first == presetFilter.selected }?.second ?: choices.first().second
+        if (ImGui.beginCombo("##kb_preset", current)) {
+            for ((id, label) in choices) {
+                if (ImGui.selectable("$label##kb_preset_$id", id == presetFilter.selected)) presetFilter.select(id)
+            }
+            ImGui.endCombo()
+        }
+        tip("tip.keybindings.preset")
+        val preset = presetFilter.preset ?: return
+        ImGui.sameLine()
+        val ids = presetFilter.resetIds(map)
+        if (ids.isEmpty()) ImGui.beginDisabled()
+        if (strings.tipped(ImGui.button(s("btn.keybindings.reset_preset") + "##kb_reset_preset"), "btn.keybindings.reset_preset")) {
+            send(BindingOperation.Reset(ids, "command.bindings.reset_preset", listOf(presetLabel(preset, ::translated))))
+        }
+        if (ids.isEmpty()) ImGui.endDisabled()
     }
 
     private fun loadProfile(name: String) {
@@ -176,6 +211,7 @@ class ActionBindingsPanel(
             nameOf = { ActionBindingsModel.actionName(it, ::translated) },
             categoryOf = { categoryLabel(it.category) },
             bindingLabel = { ActionBindingsModel.label(it, strings) },
+            include = presetFilter::includes,
         )
         if (groups.isEmpty()) ImGui.textDisabled(s("lbl.keybindings.no_match"))
         for (group in groups) {
@@ -232,8 +268,14 @@ class ActionBindingsPanel(
     private fun renderOrigin(row: ActionRow) {
         val id = row.definition.id
         if (row.definition.origin != ActionOrigin.PROJECT) {
-            ImGui.textDisabled(s("lbl.keybindings.origin.code"))
-            Tooltips.text(s("tip.keybindings.origin.code"))
+            val preset = presetFilter.presetOf(id)
+            if (preset == null) {
+                ImGui.textDisabled(s("lbl.keybindings.origin.code"))
+                Tooltips.text(s("tip.keybindings.origin.code"))
+            } else {
+                ImGui.textDisabled(s("lbl.keybindings.origin.preset").format(presetLabel(preset, ::translated)))
+                Tooltips.text(s("tip.keybindings.origin.preset"))
+            }
             return
         }
         if (ImGui.smallButton(s("lbl.keybindings.origin.project") + "##kb_${id}_menu")) ImGui.openPopup("##kb_menu_$id")

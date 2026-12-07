@@ -1,6 +1,12 @@
 package com.pafoid.skate.engine.animation.graph
 
+import com.pafoid.skate.engine.animation.RootBone
+import com.pafoid.skate.engine.animation.RootDelta
+import com.pafoid.skate.engine.animation.RootMotion
+import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.RootTrack
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 
 /** Produces a pose for a normalized time in [0,1]. Implementations must not touch GL. */
@@ -8,6 +14,54 @@ interface Motion {
     /** Duration in seconds at speed 1 (blend trees blend their children's durations). */
     fun duration(params: AnimParameters): Float
     fun evaluate(params: AnimParameters, normalizedTime: Float, out: Pose)
+
+    /**
+     * The clip's IK weight curve for [chain] at [normalizedTime] (ANI-32), in [0, 1]; null when this motion has no
+     * curve for it (the chain's weight is then unchanged).
+     */
+    fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float): Float? = null
+
+    /** Chains this motion has IK weight curves for. */
+    val ikCurveChains: Set<String> get() = emptySet()
+
+    /**
+     * The [root]'s movement from [from] to [to] (normalized times, unrolled when [loop]: 1.5 is half way through the
+     * second cycle) into [out] (ANI-45). Zero for motions without clips.
+     */
+    fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta =
+        out.clear()
+}
+
+/** Blends children's root movement over the same span by [weights] (normalized by their sum). */
+internal fun blendRootMotion(
+    params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings,
+    children: List<Motion>, weights: FloatArray, out: RootDelta,
+): RootDelta {
+    out.clear()
+    val total = weights.sum()
+    if (total <= 0f) return out
+    val part = RootDelta()
+    for ((i, m) in children.withIndex()) {
+        if (weights[i] <= 0f) continue
+        out.addScaled(m.rootMotion(params, from, to, loop, root, settings, part), weights[i] / total)
+    }
+    return out
+}
+
+/** Blends children's IK curve weights by [weights]; a child without a curve counts as 1. Null when no child has one. */
+internal fun blendIkWeights(chain: String, params: AnimParameters, normalizedTime: Float, children: List<Motion>, weights: FloatArray): Float? {
+    var any = false
+    var sum = 0f
+    var total = 0f
+    for ((i, m) in children.withIndex()) {
+        val w = weights[i]
+        if (w <= 0f) continue
+        val v = m.ikWeight(chain, params, normalizedTime)
+        if (v != null) any = true
+        sum += w * (v ?: 1f)
+        total += w
+    }
+    return if (any && total > 0f) sum / total else null
 }
 
 /** Source of raw clip samples at an absolute time in seconds. */
@@ -18,16 +72,36 @@ fun interface ClipSource {
 class ClipMotion(
     val name: String,
     private val clipDuration: Float,
+    /** IK weight curves by chain name, sampled at clip time in seconds (one value per key). */
+    private val ikWeights: Map<String, AnimationSampler> = emptyMap(),
+    /** The clip's channels for a root bone by name, for root motion; null when the clip has none. */
+    private val rootTracks: ((String) -> RootTrack?)? = null,
     private val source: ClipSource,
 ) : Motion {
+    private val tracks = HashMap<String, RootTrack?>()
+
+    override fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta {
+        val track = rootTracks?.let { f -> tracks.getOrPut(root.name) { f(root.name) } } ?: return out.clear()
+        return RootMotion.extract(track, root, settings, from * clipDuration, to * clipDuration, loop, out)
+    }
+
     override fun duration(params: AnimParameters) = clipDuration
     override fun evaluate(params: AnimParameters, normalizedTime: Float, out: Pose) {
         source.sample(normalizedTime.coerceIn(0f, 1f) * clipDuration, out)
     }
 
+    override val ikCurveChains: Set<String> get() = ikWeights.keys
+
+    override fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float): Float? {
+        val sampler = ikWeights[chain] ?: return null
+        val out = FloatArray(1)
+        sampler.sample(normalizedTime.coerceIn(0f, 1f) * clipDuration, out)
+        return out[0].coerceIn(0f, 1f)
+    }
+
     companion object {
         /** Adapts an [Animation] by evaluating it on [skeleton] and snapshotting the local transforms. */
-        fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(animation.name, animation.duration) { time, out ->
+        fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) }) { time, out ->
             animation.update(time, skeleton)
             for (bone in skeleton.getAllBones()) if (bone.index < out.boneCount) out.setBone(bone.index, bone.localTransform)
         }
@@ -61,6 +135,20 @@ class BlendTree1D(
         val tmp = Pose(out.boneCount)
         children[hi].second.evaluate(params, normalizedTime, tmp)
         blendPoses(out, tmp, w, out)
+    }
+
+    override val ikCurveChains: Set<String> by lazy { this.children.flatMapTo(HashSet()) { it.second.ikCurveChains } }
+
+    override fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float): Float? {
+        val (lo, hi, w) = select(params.getFloat(parameter))
+        if (lo == hi || w <= 0f) return children[lo].second.ikWeight(chain, params, normalizedTime)
+        return blendIkWeights(chain, params, normalizedTime, listOf(children[lo].second, children[hi].second), floatArrayOf(1f - w, w))
+    }
+
+    override fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta {
+        val (lo, hi, w) = select(params.getFloat(parameter))
+        if (lo == hi || w <= 0f) return children[lo].second.rootMotion(params, from, to, loop, root, settings, out)
+        return blendRootMotion(params, from, to, loop, root, settings, listOf(children[lo].second, children[hi].second), floatArrayOf(1f - w, w), out)
     }
 }
 
@@ -100,6 +188,16 @@ class BlendTree2D(
             }
         }
     }
+
+    private val motions = children.map { it.third }
+
+    override val ikCurveChains: Set<String> by lazy { motions.flatMapTo(HashSet()) { it.ikCurveChains } }
+
+    override fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float): Float? =
+        blendIkWeights(chain, params, normalizedTime, motions, weights(params.getFloat(parameterX), params.getFloat(parameterY)))
+
+    override fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta =
+        blendRootMotion(params, from, to, loop, root, settings, motions, weights(params.getFloat(parameterX), params.getFloat(parameterY)), out)
 }
 
 /**

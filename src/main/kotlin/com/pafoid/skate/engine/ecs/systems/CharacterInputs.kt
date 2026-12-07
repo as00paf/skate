@@ -39,7 +39,7 @@ internal object CharacterInputs {
             mountPressed = input.mountPressed,
             mountDistance = rider?.mountDistance ?: Float.NaN,
             crouch = input.crouchPressed,
-            grounded = MountMath.grounded(ground.ground, rider?.mounted == true, rider?.rideHeight ?: 0f, ground.groundedDistance),
+            grounded = MountMath.grounded(ground.ground, rider?.mounted == true, rider?.hoverHeight ?: 0f, ground.groundedDistance),
             horizontalSpeed = speed,
             verticalSpeed = velocity.y,
             groundTag = ground.groundTag,

@@ -229,7 +229,7 @@ class VideoToAnimationWindow(
                 engine.eventSystem.publish(FileSystemEvent.RevealInProject(file.absolutePath))
             }
         }
-        controller.error?.let { MImGui.errorText(strings.getString("lbl.mocap.failed", it)) }
+        controller.error?.let { MImGui.errorText(strings.getString("lbl.mocap.failed", if (strings.hasString(it)) strings.getString(it) else it)) }
     }
 
     private fun setupSection() {

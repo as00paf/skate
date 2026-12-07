@@ -57,6 +57,16 @@ class MountRiderComponent(
     @Transient
     val mountFlickRotation: Quaternionf = Quaternionf()
 
+    /**
+     * How far the rider and mount sit into a soft ground (sand, snow) now, in meters (GPL-49): the feet hover this much
+     * lower, never under [MIN_HOVER] (the collider is not changed). Set by the rider's controller each frame.
+     */
+    @Transient
+    var sinkDepth: Float = 0f
+
+    /** The height the feet are held above the ground now: [rideHeight] less [sinkDepth]. */
+    val hoverHeight: Float get() = (rideHeight - sinkDepth.coerceAtLeast(0f)).coerceAtLeast(minOf(rideHeight, MIN_HOVER))
+
     /** Camera framing for the current mode, or null to leave the camera alone. */
     val cameraPreset: CameraPreset?
         get() = when {
@@ -72,5 +82,11 @@ class MountRiderComponent(
         mountSpin = null
         mountFlickOffset.zero()
         mountFlickRotation.identity()
+        sinkDepth = 0f
+    }
+
+    companion object {
+        /** The lowest the feet hover above a soft ground however deep it is (m): the body never rests in it. */
+        const val MIN_HOVER = 0.02f
     }
 }

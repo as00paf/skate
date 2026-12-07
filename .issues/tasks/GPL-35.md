@@ -1,6 +1,6 @@
 id: GPL-35
 title: Control scheme tuning per project
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 

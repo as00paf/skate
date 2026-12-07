@@ -56,8 +56,8 @@ class IkSetupBinder {
 
     /**
      * Updates [rig] from [setup] on [skeleton]. [targets] gives the world matrix of an object by name (null when there
-     * is none). [stateWeight] gives the animation state's IK weight of a chain by name (already ramped over the
-     * controller's transitions, so it multiplies after this chain's own ramp). Returns the chains' problems (also
+     * is none). [stateWeight] gives the animation's IK weight of a chain by name: state weight times clip curve (ANI-32), ramped over the
+     * controller's transitions, so it multiplies after this chain's own ramp. Returns the chains' problems (also
      * stored in [IkSetup.problems]).
      */
     fun update(

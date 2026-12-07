@@ -1,6 +1,6 @@
 id: SCR-15
 title: Expose GameSaves to scripts
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: AST-60

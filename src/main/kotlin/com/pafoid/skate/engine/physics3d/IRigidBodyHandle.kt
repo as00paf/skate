@@ -20,6 +20,14 @@ interface IRigidBodyHandle {
     /** Triggers detect overlaps but never produce a collision response. */
     var isTrigger: Boolean
 
+    /**
+     * True for bodies whose friction varies over their surface (terrain chunks, PHY-46): contacts with them take
+     * friction and rolling resistance from [IPhysics3D.contactSurfaces]. Backends without support ignore it.
+     */
+    var usesContactSurfaces: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     /** Enables swept (continuous) collision detection so fast bodies do not tunnel through thin geometry. */
     fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float)
     var isKinematic: Boolean

@@ -1,8 +1,8 @@
 id: PHY-48
 title: Jolt natives: Linux and macOS rows in NativeLibrarySpec.JOLT
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-07

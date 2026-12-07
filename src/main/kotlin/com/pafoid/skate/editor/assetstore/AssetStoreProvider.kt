@@ -8,7 +8,7 @@ import java.io.File
  * worker; every network call goes through the [StoreHttp] they were built with.
  */
 interface AssetStoreProvider {
-    /** Stable, lowercase; used in paths (`Assets/Store/<id>/…`) and the ledger. */
+    /** Stable, lowercase; used in staging paths (`.skate/cache/store/<id>/…`), `.meta` store keys and the ledger. */
     val id: String
     val displayNameKey: String
     val kinds: Set<StoreAssetKind>

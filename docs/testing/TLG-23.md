@@ -18,5 +18,5 @@
 6. New Project, template **Skate Game** (MainScene), Play. Expected: the skater wears the hat and glasses (GPL-27).
 
 ## Not covered here
-- Water audio fields on the pool (item 1): set by AUD-15 itself in `FeatureShowcase.nature()`.
+- Water audio fields on the pool (item 1): checked by TLG-25, see `docs/testing/TLG-25.md`.
 - Clothing remap (item 6): ANI-19 is a pure function; skinned items are not shown until GPL-24f.

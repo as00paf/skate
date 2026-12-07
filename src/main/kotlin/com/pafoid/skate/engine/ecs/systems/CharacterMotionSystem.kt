@@ -60,7 +60,7 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
     private fun applyGround(intent: MotionIntent, body: IPhysicsBody3D, ground: GroundStateComponent, rider: MountRiderComponent?, dt: Float) {
         val velocity = body.linearVelocity
         if (rider != null && rider.mounted && intent.impulse == null) {
-            MountMath.hoverVelocity(ground.ground.found, ground.ground.distance, rider.rideHeight)?.let {
+            MountMath.hoverVelocity(ground.ground.found, ground.ground.distance, rider.hoverHeight)?.let {
                 velocity.y = it
                 body.linearVelocity = velocity
                 return

@@ -70,6 +70,33 @@ class LoopbackPredictionSystemTest {
     }
 
     @Test
+    fun LoopbackDemo_ProjectNetSettingsChangeRestartsTheSessionWithThem() {
+        try {
+            scene.isRunning = true
+            system.fixedUpdate(dt)
+            val first = assertNotNull(demo.session)
+            assertEquals(NetConfig(), first.config)
+
+            NetSettings.config = NetConfig().withInterpolationDelayMs(300)
+            system.fixedUpdate(dt)
+            assertNotSame(first, demo.session)
+            assertEquals(300, demo.session!!.config.interpolationDelayMs)
+        } finally {
+            NetSettings.config = NetConfig()
+        }
+    }
+
+    @Test
+    fun LoopbackSession_AdvanceKeepsRealTimeAtAnyTickRate() {
+        listOf(60 to 60, 30 to 30, 120 to 120).forEach { (tickRate, expected) ->
+            val session = LoopbackPredictionSession(walker, 0, 0, NetConfig().withTickRate(tickRate))
+            val ticks = (1..60).sumOf { session.advance(dt) }
+            session.close()
+            assertEquals(expected, ticks, "one second at $tickRate Hz")
+        }
+    }
+
+    @Test
     fun LoopbackDemo_FindsViewObjectsAtAnyDepth() {
         // NET-09: views are object pickers listing every scene object, so a nested view must be mirrored too.
         val group = GameObject("Views")

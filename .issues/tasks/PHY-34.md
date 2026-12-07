@@ -1,6 +1,6 @@
 id: PHY-34
 title: Ragdoll profile as data
-status: doing
+status: done
 priority: P3
 assignee: skate-physics
 deps: 

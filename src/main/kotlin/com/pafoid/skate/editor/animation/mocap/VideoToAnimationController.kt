@@ -13,6 +13,9 @@ import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 /** Which rig the clip is made for. */
 enum class TargetRig { SKATER, SELECTED }
 
+/** Failure key: there is no rig to retarget onto (no skater, or the selection has no skeleton). */
+const val NO_RIG = "lbl.mocap.no_rig"
+
 /** [DOWNLOADING_MODEL]: the pose model is fetched once before the first detection (ANI-18). */
 enum class MocapPhase { IDLE, PROBING, READY, DOWNLOADING_MODEL, EXTRACTING, SOLVING, DONE, FAILED }
 
@@ -46,7 +49,10 @@ class VideoToAnimationController(
     @Volatile var video: File? = null; private set
     @Volatile var info: VideoInfo? = null; private set
     @Volatile var landmarks: LandmarkSequence? = null; private set
-    /** Last failure, for the UI (the tool's own message when it gave one). */
+    /**
+     * Last failure, for the UI: the tool's own message when it gave one, or an editor string key (such as [NO_RIG])
+     * that the window translates.
+     */
     @Volatile var error: String? = null; private set
     @Volatile var result: File? = null; private set
     @Volatile var coverage = 0f; private set
@@ -139,7 +145,7 @@ class VideoToAnimationController(
         val opts = options
         error = null; result = null; progress = 0f
         // Rig lookups may load a model (GL), so they run here on the main thread.
-        val target = targetSkeleton(opts.target) ?: return fail(MocapException("No rig: select an object with a skeleton"), null)
+        val target = targetSkeleton(opts.target) ?: return fail(MocapException(NO_RIG), null)
         val token = AtomicBoolean(false).also { cancel = it }
         // Only the marked range becomes the clip (ANI-20); the whole video when nothing is marked.
         val range = player?.takeIf { it.trimmed }?.let { it.inFrame..it.outFrame }
@@ -174,7 +180,7 @@ class VideoToAnimationController(
         if (busy) return
         error = null; result = null; progress = 0f
         // Model loads may touch GL: rig and source file are read here on the main thread, the solve runs in background.
-        val rig = targetSkeleton(options.target) ?: return fail(MocapException("No rig: select an object with a skeleton"), null)
+        val rig = targetSkeleton(options.target) ?: return fail(MocapException(NO_RIG), null)
         val isBvh = file.extension.equals("bvh", ignoreCase = true)
         val loaded = if (isBvh) null else runCatching { loadAnimationFile(file) }.getOrElse { return fail(it, null) }
         phase = MocapPhase.SOLVING

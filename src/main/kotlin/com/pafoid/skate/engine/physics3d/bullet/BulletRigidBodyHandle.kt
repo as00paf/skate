@@ -24,6 +24,12 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody) : IRigidBodyHandle {
     override var collisionMask: Int
         get() = body.collideWithGroups
         set(value) { body.collideWithGroups = value }
+    /** Marked through the body's user object, which the world's contact callback can read (PHY-46). */
+    override var usesContactSurfaces: Boolean
+        get() = body.userObject === BulletSurfaceBody
+        set(value) {
+            if (value) body.userObject = BulletSurfaceBody else if (body.userObject === BulletSurfaceBody) body.userObject = null
+        }
     private var kinematicBeforeTrigger = false
     override var isTrigger: Boolean
         get() = !body.isContactResponse

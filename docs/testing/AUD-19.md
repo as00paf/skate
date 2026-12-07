@@ -2,9 +2,7 @@
 
 AUD-19 adds the audio half of REN-44 §6: footsteps, landings, a wheel roll loop and a slide loop that play the sound set of the surface underneath. The sets are named `surface.<id>.footstep|roll|land|slide`. Every built-in surface has synthetic placeholder clips in `assets/Sounds/Surfaces/<id>/`. Water reuses the water splashes and has no roll or slide sound.
 
-**Nothing in the editor makes these sounds yet.** Two pieces still have to be wired up:
-- `Engine.kt` has to pass the physics system's `surfaceQueries` to the `AudioSystem`. Until then every surface sounds like concrete.
-- Gameplay has to publish `SurfaceContact` every fixed step for the board, and `SurfaceLanded` on landings.
+**Nothing in the editor makes these sounds yet.** `Engine.kt` already gives the `AudioSystem` the physics system's `surfaceQueries` (AUD-20). Gameplay still has to publish `SurfaceContact` every fixed step for the board, and `SurfaceLanded` on landings (GPL-52).
 
 Footsteps also need `footstep` markers on the walk and run states of an animation controller, and an `AnimationSystem` that publishes events. Steps 1 and 2 below work today. Steps 3 to 7 apply once those pieces land (TLG-34 adds the Showcase "Surfaces" area).
 

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
@@ -72,11 +73,14 @@ import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.engine.ui.InventoryScreen
+import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiMapSystem
+import com.pafoid.skate.engine.render.terrain.TerrainStatsOverlaySystem
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
@@ -122,7 +126,10 @@ class Engine {
     val inputProvider = InputProvider(logger)
     val cameraManager = CameraManager(eventSystem)
     val systemManager = SystemManager()
-    val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger)
+    val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
+        // ECS-25: scene files are written on a worker; the result comes back on the main thread.
+        manager.mainThreadPoster = { block -> jobSystem.runOnMain { block() } }
+    }
     val gameObjectManager = GameObjectManager()
 
     /** Item definitions shared by the inventory, appearance and health systems (ECS-20); reloaded per scene from `ItemSets`. */
@@ -209,6 +216,14 @@ class Engine {
     )
 
     /**
+     * The audio system: splashes on PHY-16's `WaterEntered` from [eventSystem] (AUD-01), and surface sounds from
+     * [physicsSystem]'s `surfaceQueries`, refreshed every fixed step (AUD-19, AUD-20).
+     */
+    internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =
+        AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
+            .also { it.surfaceQueries = physicsSystem.surfaceQueries }
+
+    /**
      * Save slots of the open project, in `defaultSaveDirectory(<project name>)`: one instance shared by scripts
      * (`ctx.saves`) and the pause menu (GUI-27). Set by [openGameSaves] when a project opens, null while none is open.
      */
@@ -280,8 +295,7 @@ class Engine {
             inputSystem,
             inputSampleSystem,
             InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context),
-            // eventSystem: splashes on PHY-16's WaterEntered (AUD-01).
-            AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem),
+            createAudioSystem(physicsSystem),
             EnvironmentSystem(),
             EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
@@ -389,6 +403,7 @@ class Engine {
         val geometry = renderer.renderResources.renderPasses.geometry
         (inputSystem.reader as? ActionInputReader)?.let {
             UiActions.bindDefaults(it.actions)
+            InventoryScreen.bindDefaults(it.actions)
             CameraCycle.bindDefaults(it.actions)
         }
         var font: UiFont? = null
@@ -398,6 +413,15 @@ class Engine {
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
         return listOf(
             pauseMenu,
+            // GUI-18: the player's inventory and equipment screen, driven by inventory request/result events.
+            InventoryScreenSystem(
+                eventSystem, items,
+                slotsOf = { owner -> systemManager.getSystem<InventorySystem>()?.slotsOf?.invoke(owner) },
+                openPressed = { inputSystem.reader.wasActionPressed(InventoryScreen.ACTION) },
+                setFrozen = ::setPaused,
+                inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
+                nameOf = { gameStrings.getString(it) },
+            ),
             // GUI-19: the first playing frame waits for the spawn area's terrain behind a loading screen.
             SpawnLoadingSystem(
                 playing = { runtimePlaying },
@@ -422,6 +446,12 @@ class Engine {
                 font = { font ?: SdfFont.create().also { font = it } },
                 fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
                 textures = { assetsManager.getTexture(it) },
+            ),
+            // REN-67: the terrain streaming stats a scene switches on (EnvironmentComponent.streamingStatsOverlay).
+            TerrainStatsOverlaySystem(
+                drawList = { geometry.renderer2D.ui },
+                font = { font ?: SdfFont.create().also { font = it } },
+                terrainLines = { systemManager.getSystem<TerrainStreamingSystem>()?.statsLines().orEmpty() },
             ),
         )
     }

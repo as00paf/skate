@@ -14,8 +14,28 @@ class Animation(
     var name: String,
     @Transient val channels: List<AnimationChannel> = emptyList(),
     var duration: Float,
-    var path: String
+    var path: String,
+    /**
+     * IK weight curves by `IkSetup` chain name (one value per key, 0..1), from a `.skanim` clip (ANI-32). The animation
+     * system multiplies them into the chain's weight while the clip plays.
+     */
+    @Transient val ikWeights: Map<String, AnimationSampler> = emptyMap(),
+    /**
+     * The movement of the bone [rootOffsetsBone] as authored, in metres in model space and relative to the first key
+     * (ANI-45). Clips whose loader plays them in place (FBX: the hips translation is stripped from [channels]) keep it
+     * here for root motion. Null when the clip has none.
+     */
+    @Transient val rootOffsets: AnimationSampler? = null,
+    @Transient val rootOffsetsBone: String = "",
 ) {
+    /** The clip's IK weight for [chain] at [time] seconds (wrapped like [update]), or null when it has no curve for it. */
+    fun ikWeight(chain: String, time: Float): Float? {
+        val sampler = ikWeights[chain] ?: return null
+        val out = FloatArray(1)
+        sampler.sample(if (duration > 0f) time % duration else time, out)
+        return out[0].coerceIn(0f, 1f)
+    }
+
     /**
      * Updates the [skeleton] based on the specified [time].
      */

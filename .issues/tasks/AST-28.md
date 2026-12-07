@@ -1,6 +1,6 @@
 id: AST-28
 title: Asset store imports go to their type folder (owner: skate-online)
-status: doing
+status: done
 priority: P1
 assignee: skate-online
 deps: AST-27

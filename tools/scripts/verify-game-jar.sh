@@ -37,6 +37,23 @@ if jar_entry "$jar" native/windows/x86_64/bulletjme.dll | grep -a -q 'Debug_'; t
   echo "FAIL: $jar ships the debug Bullet native (use the SpRelease classifier)"; exit 1
 fi
 echo "3/4 game jar ships the Bullet (release) and Jolt physics natives"
+# AST-30: one game jar per platform, each with its own natives (LWJGL, Bullet, Jolt) and no Windows binaries
+check_platform() {
+  local pjar=$1; shift
+  [ -f "$pjar" ] || { echo "FAIL: $pjar was not built"; exit 1; }
+  local pentries; pentries=$(list_jar "$pjar")
+  for native in "$@"; do grep -qx "$native" <<<"$pentries" || { echo "FAIL: $pjar is missing $native"; exit 1; }; done
+  if grep -q '\.dll$' <<<"$pentries"; then echo "FAIL: $pjar ships Windows .dll files"; exit 1; fi
+  grep -q '^com/pafoid/skate/game/GameMainKt.class$' <<<"$pentries" || { echo "FAIL: $pjar has no game classes"; exit 1; }
+}
+check_platform build/libs/skate-game-linux.jar \
+  native/linux/x86_64/libbulletjme.so linux/x86-64/com/github/stephengold/libjoltjni.so \
+  linux/x64/org/lwjgl/glfw/libglfw.so linux/x64/org/lwjgl/opengl/liblwjgl_opengl.so linux/x64/org/lwjgl/liblwjgl.so
+check_platform build/libs/skate-game-macos.jar \
+  native/osx/x86_64/libbulletjme.dylib native/osx/arm64/libbulletjme.dylib \
+  osx/x86-64/com/github/stephengold/libjoltjni.dylib osx/aarch64/com/github/stephengold/libjoltjni.dylib \
+  macos/x64/org/lwjgl/glfw/libglfw.dylib macos/arm64/org/lwjgl/glfw/libglfw.dylib macos/arm64/org/lwjgl/liblwjgl.dylib
+echo "   Linux and macOS game jars ship their own Bullet, Jolt and LWJGL natives (no .dll)"
 # AST-34: JTS (OSM city generator) is editor-only and must not reach the game jar
 if grep -q '^org/locationtech/jts/' <<<"$entries"; then echo "FAIL: $jar contains org/locationtech/jts/ (editor-only)"; exit 1; fi
 echo "   game jar has no editor-only JTS classes"
