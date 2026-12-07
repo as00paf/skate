@@ -305,9 +305,13 @@ class ViewportActionHandler(
     }
 
     private fun handleDelete(gameObjects: List<GameObject>, scene: Scene) {
-        executeAll("command.CompositeCommand.delete", "Delete", gameObjects, scene) { DeleteGameObjectCommand(it, scene, gameObjectManager) }
+        // A prefab stage keeps its root (ECS-23): delete what is under it, never the prefab itself.
+        val targets = gameObjects.filter { it !== scene.prefabRoot }
+        if (targets.size < gameObjects.size) logger.logEditor("The prefab's root object cannot be deleted", LogLevel.WARN)
+        if (targets.isEmpty()) return
+        executeAll("command.CompositeCommand.delete", "Delete", targets, scene) { DeleteGameObjectCommand(it, scene, gameObjectManager) }
         eventSystem.publish(SelectionCleared)
-        logger.logEditor("Deleted ${gameObjects.joinToString { it.name }}")
+        logger.logEditor("Deleted ${targets.joinToString { it.name }}")
     }
 
     /** Moves [children] under [newParent] as one step; moves that would do nothing or make a cycle are skipped. */

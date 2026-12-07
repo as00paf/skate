@@ -106,7 +106,7 @@ open class GameObject(
     }
 
     /** Moves [child] under this object, at [index] among [children] (appended when out of range). */
-    fun addChild(child: GameObject, index: Int = -1) {
+    open fun addChild(child: GameObject, index: Int = -1) {
         assertSceneMutationOnMainThread("addChild")
         child.parent?.removeChild(child)
         child.parent = this
