@@ -1,6 +1,6 @@
 id: ANI-31
 title: IK inspector, target gizmos and edit-mode preview (ANI-28 slice e)
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-28b, ANI-29

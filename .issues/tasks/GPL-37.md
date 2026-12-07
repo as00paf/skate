@@ -1,6 +1,6 @@
 id: GPL-37
 title: Prefab and showcase generation without GPU calls
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 

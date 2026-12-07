@@ -1,6 +1,6 @@
 id: PHY-39
 title: VehicleComponent and JointComponent inspector
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: ECS-29
