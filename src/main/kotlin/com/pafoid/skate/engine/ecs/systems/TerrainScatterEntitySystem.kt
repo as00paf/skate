@@ -110,6 +110,7 @@ class TerrainScatterEntitySystem(
     private class TerrainState {
         var version = Long.MIN_VALUE
         var stateVersion = Long.MIN_VALUE
+        var generation = Long.MIN_VALUE
         var running = false
         val items = LinkedHashMap<ItemKey, Spawned>()
         /** Wanted but not spawned yet (spawn budget), in spawn order. */
@@ -138,10 +139,20 @@ class TerrainScatterEntitySystem(
             val running = scene.isRunning
             if (running != state.running) {
                 state.running = running
-                state.items.values.forEach { it.go.getComponent<ScatterItem>()?.store = storeOf(terrain, running) }
+                state.items.values.forEach { s ->
+                    s.go.getComponent<ScatterItem>()?.let { it.store = storeOf(terrain, running); it.generation = terrain.runtime.scatterState.generation }
+                }
             }
             dropDetached(go, state)
             val store = terrain.runtime.scatterState
+            if (state.generation != store.generation) {
+                // A loaded save or a new world replaced the state: live entities describe the old one. They are
+                // respawned from the new state, never captured into it (a moved crate must not overwrite a loaded
+                // DESTROYED record).
+                state.generation = store.generation
+                clear(go, state)
+                state.version = Long.MIN_VALUE
+            }
             if (state.version != terrain.runtime.version || state.stateVersion != store.version) {
                 state.version = terrain.runtime.version
                 state.stateVersion = store.version
@@ -239,7 +250,7 @@ class TerrainScatterEntitySystem(
         val item = spawned.go.getComponent<ScatterItem>() ?: return
         val store = item.store ?: return
         val itemKey = item.key ?: return
-        if (!item.isRecording || spawned.go.isDead || spawned.go.parent !== go || !spawned.moved()) return
+        if (!item.isRecording || store.generation != item.generation || spawned.go.isDead || spawned.go.parent !== go || !spawned.moved()) return
         val layout = terrain.runtime.layout ?: return
         val t = spawned.go.getComponent<Transform>() ?: return
         val q = Quaternionf().rotationXYZ(

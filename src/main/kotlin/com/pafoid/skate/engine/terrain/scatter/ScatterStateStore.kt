@@ -22,6 +22,13 @@ class ScatterStateStore(
 
     val chunkCount: Int get() = chunks.size
 
+    /**
+     * Bumped when the whole state is replaced ([restore] a save, [clear] for a new world): live scatter entities from
+     * an older generation no longer match it and must be respawned from the new state, never captured into it.
+     */
+    var generation = 0L
+        private set
+
     fun bytes(): Long = chunks.values.sumOf { it.bytes() }
 
     fun chunkVersion(cx: Int, cz: Int): Int = chunkVersions[pack(cx, cz)] ?: 0
@@ -133,6 +140,7 @@ class ScatterStateStore(
     /** A different world (runtime reseed, recipe or rule edit in Play): every record is meaningless. */
     fun clear() {
         if (chunks.isEmpty()) return
+        generation++
         // Versions only grow: a reset one could match a batch built before and skip its rebuild
         for (k in chunks.keys) chunkVersions.merge(k, 1, Int::plus)
         chunks.clear(); version++
@@ -146,6 +154,7 @@ class ScatterStateStore(
      * [chunkVersion] (never reset), so resident chunks rebuild their batches and spawns (AST-60).
      */
     fun restore(deltas: Map<Long, ChunkStateDelta>) {
+        generation++
         val changed = HashSet(chunks.keys).apply { addAll(deltas.keys) }
         chunks.clear()
         for ((k, d) in deltas) chunks[k] = d.copy()

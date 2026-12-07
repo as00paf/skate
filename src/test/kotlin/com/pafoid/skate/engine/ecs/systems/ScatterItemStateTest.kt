@@ -14,7 +14,12 @@ import com.pafoid.skate.engine.terrain.scatter.ChunkStateDelta
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
+import com.pafoid.skate.engine.assets.save.GameSaves
+import com.pafoid.skate.engine.assets.save.SaveGameStore
+import org.joml.Matrix4f
 import org.joml.Vector3f
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -27,6 +32,9 @@ import org.junit.jupiter.api.Test
  * [ScatterStateStore], so a destroyed, taken or moved crate stays that way when its chunk unloads and reloads.
  */
 class ScatterItemStateTest {
+    @TempDir
+    lateinit var dir: File
+
     private inner class Rig(running: Boolean = true) {
         val scene = Scene("scatter").also { it.isRunning = running }
         val terrain = TerrainComponent(sizeMetres = 64f, sampleSpacing = 1f, chunkQuads = 16).apply {
@@ -191,5 +199,63 @@ class ScatterItemStateTest {
         assertTrue(rig.inChunk(1, 1).none { rig.keyOf(it) == key }, "the loaded state applies to live chunks")
         assertNotNull(rig.store.record(key))
         assertFalse(crate.parent === rig.ground)
+    }
+
+    @Test
+    fun LoadingASaveThatDestroysAMovedItem_KeepsItDestroyed() {
+        // The save: crate destroyed
+        val before = Rig()
+        val key = before.keyOf(before.inChunk(1, 1).first())
+        before.spawned.first { before.keyOf(it) == key }.destroy()
+        before.system.update(0f)
+        val saves = GameSaves(SaveGameStore(dir))
+        val save = saves.capture(before.scene)
+
+        // This run: the same crate was pushed (still live, its chunk loaded), and another one too
+        val rig = Rig()
+        val moved = rig.spawned.first { rig.keyOf(it) == key }
+        moved.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
+        val other = rig.inChunk(1, 1).first { rig.keyOf(it) != key }
+        val otherKey = rig.keyOf(other)
+        val otherPlaced = Vector3f(other.getComponent<Transform>()!!.translation)
+        other.getComponent<Transform>()!!.translation.set(-4f, 0.5f, -4f)
+
+        saves.apply(save, rig.scene)
+        rig.settle()
+        assertEquals(ScatterRecordKind.DESTROYED, rig.store.record(key)?.kind, "the loaded record is not overwritten by the live push")
+        assertTrue(rig.spawned.none { rig.keyOf(it) == key }, "and the crate stays destroyed")
+        assertNull(rig.store.record(otherKey), "the save knows nothing of the other push")
+        assertEquals(otherPlaced, rig.spawned.single { rig.keyOf(it) == otherKey }.getComponent<Transform>()!!.translation, "it is back where the save had it")
+
+        rig.reload(1, 1)
+        assertTrue(rig.spawned.none { rig.keyOf(it) == key })
+        assertEquals(ScatterRecordKind.DESTROYED, rig.store.record(key)?.kind)
+    }
+
+    @Test
+    fun Detach_KeepsTheWorldTransform_UnderARotatedAndScaledTerrain() {
+        val rig = Rig()
+        val parentWorld = Matrix4f().translation(100f, 2f, -50f).rotateY(Math.toRadians(90.0).toFloat()).scale(2f)
+        rig.ground.getComponent<Transform>()!!.worldMatrix.set(parentWorld)
+        val crate = rig.inChunk(1, 1).first()
+        val t = crate.getComponent<Transform>()!!
+        t.rotation.set(0f, 30f, 0f)
+        val expectedPosition = parentWorld.transformPosition(Vector3f(t.translation))
+        val ownScale = t.scale.x
+
+        assertTrue(crate.getComponent<ScatterItem>()!!.detach())
+        assertTrue(t.translation.distance(expectedPosition) < 1e-3f, "${t.translation} vs $expectedPosition")
+        val r = t.rotation
+        val rotation = Matrix4f().rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
+        assertTrue(rotation.equals(Matrix4f().rotationY(Math.toRadians(120.0).toFloat()), 1e-4f), "terrain 90° + crate 30° about Y: $r")
+        assertEquals(2f * ownScale, t.scale.x, 1e-4f)
+    }
+
+    @Test
+    fun TheScatterItem_IsAddedThroughAddComponent() {
+        val rig = Rig()
+        val item = rig.spawned.first().getComponent<ScatterItem>()!!
+        assertTrue(item.uId >= 0, "an id, as every added component gets")
+        assertTrue(item.gameObject === rig.spawned.first())
     }
 }
