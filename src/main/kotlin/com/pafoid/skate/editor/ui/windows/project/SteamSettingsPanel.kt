@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.core.EventSystem
@@ -70,7 +72,7 @@ class SteamSettingsPanel(
             if (!editingAppId && appIdBuffer.get() != shown) appIdBuffer.set(shown)
             ImGui.inputTextWithHint("##steam_app_id", strings.getString("$appKey.hint"), appIdBuffer, ImGuiInputTextFlags.CharsDecimal)
             editingAppId = ImGui.isItemActive()
-            if (ImGui.isItemDeactivatedAfterEdit()) publish(current.withAppId(appIdBuffer.get()))
+            if (ImGui.isItemDeactivatedAfterEdit()) appIdEdit(current, appIdBuffer.get())?.let(::publish)
         }
     }
 
@@ -108,7 +110,7 @@ class SteamSettingsPanel(
                         publish(current.withAchievement(index, achievement.id, it))
                     }
                     ImGui.tableSetColumnIndex(2)
-                    if (strings.tippedWith(ImGui.button("x##remove_achievement$index"), "settings.project.steam.achievement.remove.tooltip")) {
+                    if (strings.tippedWith(ImGui.button("${Icons.TRASH}##remove_achievement$index"), "settings.project.steam.achievement.remove.tooltip")) {
                         editingField = null
                         publish(current.withoutAchievement(index))
                     }
@@ -116,7 +118,7 @@ class SteamSettingsPanel(
                 ImGui.endTable()
             }
         }
-        if (strings.tipped(ImGui.button(strings.getString("settings.project.steam.achievement.add")), "settings.project.steam.achievement.add")) {
+        if (strings.tipped(ImGui.button(strings.label("settings.project.steam.achievement.add")), "settings.project.steam.achievement.add")) {
             publish(current.withAchievementAdded())
         }
     }
@@ -138,6 +140,17 @@ class SteamSettingsPanel(
         issues.forEach { MImGui.warningText(strings.getString(steamIssueKey(it))) }
         ImGui.popTextWrapPos()
     }
+}
+
+/**
+ * What the App ID field publishes for [text] (EDT-146): blank clears the ID, a whole number sets it; anything else
+ * publishes nothing and the field shows the saved ID again. ImGui's decimal filter lets `.`, `+`, `-`, `*` and `/`
+ * through, and such a typo ("1.5") used to set the ID to 0 without a word. Null too when nothing changes.
+ */
+internal fun appIdEdit(current: SteamSettings, text: String): SteamSettings? {
+    val t = text.trim()
+    if (t.isNotEmpty() && (t.any { !it.isDigit() } || t.toLongOrNull() == null)) return null
+    return current.withAppId(t).takeIf { it != current }
 }
 
 /** String key of each [SteamSettingsIssue], shown under the panel. */
