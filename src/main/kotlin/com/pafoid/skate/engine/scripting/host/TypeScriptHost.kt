@@ -12,6 +12,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
+import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
@@ -172,12 +174,18 @@ private fun buildHostAccess(): HostAccess {
         .allowAccessInheritance(true)
     listOf(
         ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class,
-        ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
+        ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }
     Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
+    // A plain `{ x, y, z }` object is accepted wherever the API takes a Vector3f (teleport targets, raycasts).
+    builder.targetTypeMapping(
+        Value::class.java, Vector3f::class.java,
+        { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
+        { v -> Vector3f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat()) },
+    )
     builder.allowAccess(Map::class.java.getMethod("get", Any::class.java))
     builder.allowAccess(Map::class.java.getMethod("put", Any::class.java, Any::class.java))
     return builder.build()
