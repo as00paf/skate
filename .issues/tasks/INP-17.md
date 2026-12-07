@@ -1,6 +1,6 @@
 id: INP-17
 title: Rumble profile editor
-status: doing
+status: done
 priority: P3
 assignee: skate-input
 deps: 
