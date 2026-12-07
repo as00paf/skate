@@ -19,7 +19,7 @@ Setup: open (or create) a project with the Feature Showcase and open the `Featur
 
 5. Press **Play** and click **Terrain** in the legend (top left).
    - Expected: the camera flies to the Terrain pad. The near side of the island (beach and grass) fills the background behind it; the kicker is further back, out of this view.
-6. Export the project (**File > Export Project**, defaults) and run the exported game, then click **Terrain** in the legend.
-   - Expected: the same view as in step 5, with the island behind the pad.
-
-Known gap: the showcase has no in-game "Reroll seed" button yet. Use the editor's **Reroll Seed** (step 3).
+6. Click **Reroll island** (top right, under the "Project action showcase.ping" line) two or three times, waiting a second between clicks.
+   - Expected: each click gives the island a new shape behind the pad. Nothing else in the scene changes.
+7. Export the project (**File > Export Project**, defaults) and run the exported game, then repeat steps 5 and 6.
+   - Expected: the same island behind the Terrain pad, and **Reroll island** changes its shape the same way.

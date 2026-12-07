@@ -634,8 +634,8 @@ class FeatureShowcaseSmokeTest {
     }
 
     /**
-     * TLG-18: the 96 m island behind the floor has its three biomes, the stamp flattens the pad under the ramp, and a
-     * reroll ([TerrainComponent.reroll]) gives new ground with the pad kept; the same offset gives the same island back.
+     * TLG-18: the 96 m island behind the floor has its three biomes, the stamp flattens the pad under the ramp, and the
+     * overlay's Reroll button gives new ground with the pad kept; the same offset gives the same island back.
      */
     @Test
     @Order(17)
@@ -660,7 +660,10 @@ class FeatureShowcaseSmokeTest {
         val probes = listOf(0f to 0f, 12f to -14f, -6f to -20f, 20f to 6f)
         val before = probes.map { (x, z) -> heightAt(x, z) }
         fun rebuild() = repeat(30) { frame() } // past the 0.25 s rebuild debounce
-        island.reroll()
+        assertEquals(FeatureShowcase.REROLL_BUTTON, island.rerollButton)
+        val offset = island.seedOffset
+        click(overlay(), FeatureShowcase.REROLL_BUTTON)
+        assertEquals(offset + 1, island.seedOffset, "the Reroll button did not reroll the island")
         rebuild()
         val rerolled = probes.map { (x, z) -> heightAt(x, z) }
         assertTrue(rerolled.zip(before).any { (a, b) -> kotlin.math.abs(a - b) > 0.05f }, "reroll kept the ground: $before")

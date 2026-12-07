@@ -307,7 +307,7 @@ object FeatureShowcase {
     /** 2 m behind the floor's back edge (z = -34) plus half the island. */
     val ISLAND_CENTER = Vector3f(0f, 0f, -84f)
 
-    fun island(): TerrainComponent = showcaseIslandTerrain(ISLAND_PAD_X, ISLAND_PAD_Z, ISLAND_PAD_HEIGHT)
+    fun island(): TerrainComponent = showcaseIslandTerrain(ISLAND_PAD_X, ISLAND_PAD_Z, ISLAND_PAD_HEIGHT).apply { rerollButton = REROLL_BUTTON }
 
     /** The Terrain area's terrain; [TERRAIN]'s component (tests build and query it headless). */
     fun terrain(): TerrainComponent {
@@ -565,6 +565,8 @@ object FeatureShowcase {
     const val FOG_TOGGLE_BUTTON = "FogToggle"
     /** Overlay button that cycles the wind (calm, breeze, storm) in Play; see `WindCycle`. */
     const val WIND_TOGGLE_BUTTON = "WindToggle"
+    /** Overlay button that rerolls [ISLAND] in Play (`TerrainComponent.rerollButton`, REN-66). */
+    const val REROLL_BUTTON = "RerollIsland"
 
     /**
      * Groups of the overlay canvas, so the Hierarchy reads by screen region. [LEGEND_PANEL] and
@@ -585,7 +587,7 @@ object FeatureShowcase {
     )
 
     /** String keys the overlay uses; they live in the bundled game and editor string tables. */
-    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.seed", "showcase.input", "showcase.font") +
+    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.font") +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
@@ -1168,6 +1170,8 @@ object FeatureShowcase {
                 // Counts presses of the project action PING_ACTION (input script).
                 addChild(uiNode(INPUT_LABEL, 1f, 0f, -20f, 216f, 520f, 36f)
                     .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
+                addChild(uiNode(REROLL_BUTTON, 1f, 0f, -20f, 260f, 320f, 64f)
+                    .addComponent(UIButtonComponent("showcase.reroll", fontSize = 26f)))
             })
 
             // Widget samples, placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows
