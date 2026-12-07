@@ -1,8 +1,8 @@
 id: NET-13
 title: Call PlatformServicesFactory.create() at game and Play start
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-online
 deps: NET-11
 note: 
 created: 2026-12-07
