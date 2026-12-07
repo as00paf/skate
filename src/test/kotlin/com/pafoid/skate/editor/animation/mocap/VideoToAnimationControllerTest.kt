@@ -167,7 +167,7 @@ class VideoToAnimationControllerTest {
         noRig.selectVideo(video())
         noRig.create()
         assertEquals(MocapPhase.FAILED, noRig.phase)
-        assertTrue(noRig.error!!.contains("skeleton"))
+        assertEquals(NO_RIG, noRig.error, "a translated key, not English text (ANI-38)")
     }
 
     @Test

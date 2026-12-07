@@ -41,4 +41,7 @@ class GameOptions {
     }
 
     val all: List<GameOption> get() = options.values.toList()
+
+    /** The options the pause menu shows: [all] but those whose id is in [hidden], in registration order. */
+    fun shown(hidden: Set<String>): List<GameOption> = options.values.filter { it.id !in hidden }
 }

@@ -106,6 +106,14 @@ object EngineDefaults {
         val ALL = listOf(HAT, GLASSES)
     }
 
+    /**
+     * Bundled OpenStreetMap snapshots for the city generator (AST-53), under ODbL (`assets/Data/Osm/LICENSE.txt`).
+     * Not in [CATALOG]: they are read from the engine, never copied into projects or packed.
+     */
+    object Osm {
+        const val BARCELONA_MACBA = "engine:Data/Osm/barcelona_macba.osm.json"
+    }
+
     object Data {
         /** The skater's controller tuning (`SkateControllerConfig`); also in the jar as `/configs/skater.character.json`. */
         const val SKATER_CHARACTER = "engine:Data/skater.character.json"

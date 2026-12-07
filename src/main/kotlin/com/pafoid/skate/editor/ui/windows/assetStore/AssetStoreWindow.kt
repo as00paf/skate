@@ -38,7 +38,7 @@ import kotlin.math.max
 
 /**
  * Window > Asset Store (AST-16): search free asset libraries, preview, read the license, import into
- * `Assets/Store/<provider>/<slug>/`. Imports are published as events and run as undoable commands.
+ * the project's type folders (`Assets/Models/<item>/`, `Assets/Textures/<item>/`, `Assets/Materials/`; AST-28). Imports are published as events and run as undoable commands.
  */
 class AssetStoreWindow(
     private val engine: Engine,

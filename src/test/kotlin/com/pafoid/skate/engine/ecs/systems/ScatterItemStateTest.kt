@@ -1,6 +1,10 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScatterItem
@@ -18,14 +22,14 @@ import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
 import org.joml.Matrix4f
 import org.joml.Vector3f
-import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 /**
  * REN-68 (REN-28 §15.10.3, task 24): prefab scatter entities record what gameplay did to them in the terrain's
@@ -33,9 +37,12 @@ import org.junit.jupiter.api.Test
  */
 class ScatterItemStateTest {
     @TempDir
-    lateinit var dir: File
+    lateinit var project: File
 
-    private inner class Rig(running: Boolean = true) {
+    private inner class Rig(
+        running: Boolean = true,
+        resolver: ScatterPrefabResolver = ScatterPrefabResolver { GameObject("Crate").addComponent(Transform()) },
+    ) {
         val scene = Scene("scatter").also { it.isRunning = running }
         val terrain = TerrainComponent(sizeMetres = 64f, sampleSpacing = 1f, chunkQuads = 16).apply {
             applyPreset(TerrainPreset.FLAT)
@@ -45,7 +52,7 @@ class ScatterItemStateTest {
             ))))
         }
         val ground = GameObject("Ground").addComponent(Transform()).addComponent(terrain)
-        val system = TerrainScatterEntitySystem({ GameObject("Crate").addComponent(Transform()) })
+        val system = TerrainScatterEntitySystem(resolver)
         val store get() = terrain.runtime.scatterState
 
         init {
@@ -208,7 +215,7 @@ class ScatterItemStateTest {
         val key = before.keyOf(before.inChunk(1, 1).first())
         before.spawned.first { before.keyOf(it) == key }.destroy()
         before.system.update(0f)
-        val saves = GameSaves(SaveGameStore(dir))
+        val saves = GameSaves(SaveGameStore(project))
         val save = saves.capture(before.scene)
 
         // This run: the same crate was pushed (still live, its chunk loaded), and another one too
@@ -257,5 +264,62 @@ class ScatterItemStateTest {
         val item = rig.spawned.first().getComponent<ScatterItem>()!!
         assertTrue(item.uId >= 0, "an id, as every added component gets")
         assertTrue(item.gameObject === rig.spawned.first())
+    }
+
+    /** A real `Prefabs/crate.prefab` (Transform + a 1-count pickup) resolved from the temp project, as in the game. */
+    private fun crateResolver(): PrefabFileResolver {
+        val serializer = Serializer()
+        val crate = GameObject("Crate").addComponent(Transform()).addComponent(PickupComponent(itemId = "crate", count = 1))
+        PrefabStore(serializer).save(PrefabService(serializer).createAsset("crate", crate), File(project, "Prefabs/crate.prefab"))
+        return PrefabFileResolver(serializer, { File(project, it).path })
+    }
+
+    @Test
+    fun AMovedCrate_KeepsItsChangedComponent_AfterItsChunkReloads() {
+        val rig = Rig(resolver = crateResolver())
+        val crate = rig.inChunk(1, 1).first()
+        val key = rig.keyOf(crate)
+        crate.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
+        crate.getComponent<PickupComponent>()!!.count = 5
+
+        rig.reload(1, 1)
+
+        val record = rig.store.record(key)!!
+        assertEquals(ScatterRecordKind.CHANGED, record.kind)
+        assertNotNull(record.transform)
+        assertTrue(record.overrides.keys.none { it.startsWith("|Transform") }, "the root transform is the record's own")
+        val back = rig.inChunk(1, 1).single { rig.keyOf(it) == key }
+        assertEquals(5, back.getComponent<PickupComponent>()!!.count)
+        assertEquals(Vector3f(-8f, 0.5f, -8f), back.getComponent<Transform>()!!.translation)
+    }
+
+    @Test
+    fun ACrateChangedInPlace_RecordsOnlyItsComponentState_AndKeepsItOnLaterReloads() {
+        val rig = Rig(resolver = crateResolver())
+        val crate = rig.inChunk(1, 1).first()
+        val key = rig.keyOf(crate)
+        val placedAt = Vector3f(crate.getComponent<Transform>()!!.translation)
+        crate.getComponent<PickupComponent>()!!.count = 3
+
+        rig.reload(1, 1)
+        val record = rig.store.record(key)!!
+        assertEquals(ScatterRecordKind.CHANGED, record.kind)
+        assertNull(record.transform, "never moved: placement still puts it there")
+
+        rig.reload(1, 1) // untouched since it respawned: the record stays
+        assertEquals(record, rig.store.record(key))
+        val back = rig.inChunk(1, 1).single { rig.keyOf(it) == key }
+        assertEquals(3, back.getComponent<PickupComponent>()!!.count)
+        assertEquals(placedAt, back.getComponent<Transform>()!!.translation)
+    }
+
+    @Test
+    fun AnUntouchedPrefabCrate_RecordsNothing() {
+        val rig = Rig(resolver = crateResolver())
+        val key = rig.keyOf(rig.inChunk(1, 1).first())
+
+        rig.reload(1, 1)
+
+        assertNull(rig.store.record(key))
     }
 }

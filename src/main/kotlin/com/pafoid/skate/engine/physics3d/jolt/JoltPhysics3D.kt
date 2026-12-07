@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.RollingDrag
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.github.stephengold.joltjni.AllHitCastRayCollector
 import com.github.stephengold.joltjni.AllHitCastShapeCollector
@@ -49,6 +51,9 @@ import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.ShapePart
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
+import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.github.stephengold.joltjni.enumerate.EMotorState
+import com.github.stephengold.joltjni.SwingTwistConstraint
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import org.joml.Quaternionf
@@ -76,6 +81,10 @@ class JoltPhysics3D internal constructor(
     private val bodies: BodyInterface = system.bodyInterfaceNoLock
     private val handles = HashMap<Int, JoltRigidBodyHandle>()
     private val contacts = JoltContacts { handles[it] }
+
+    override var contactSurfaces: ContactSurfaces?
+        get() = contacts.surfaces
+        set(value) { contacts.surfaces = value }
     private val joints = LinkedHashSet<JoltJoint>()
 
     // Bullet combines friction and restitution as a product; match it so material values mean the same
@@ -333,6 +342,22 @@ class JoltPhysics3D internal constructor(
         }
     }
 
+    override val supportsJointMotors: Boolean get() = true
+
+    /** PHY-19a: both swing-twist motors to position mode, toward [targetInConstraintSpace]. */
+    override fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: Quaternionf): Boolean {
+        if (constraint !is ConeTwistConstraint3D || constraint.motor == null) return false
+        val joint = constraint.rawJoint as? JoltJoint ?: return false
+        if (joint !in joints || !joint.added) return false
+        val swingTwist = joint.constraint as? SwingTwistConstraint ?: return false
+        val q = JoltJoints.swingTwistTarget(targetInConstraintSpace)
+        swingTwist.setSwingMotorState(EMotorState.Position)
+        swingTwist.setTwistMotorState(EMotorState.Position)
+        swingTwist.setTargetOrientationCs(Quat(q.x, q.y, q.z, q.w))
+        bodies.activateConstraint(joint.constraint)
+        return true
+    }
+
     private fun isLive(joint: JoltJoint) = handles[joint.bodyA.id] === joint.bodyA && handles[joint.bodyB.id] === joint.bodyB
 
     /** Removes the joint from the system and frees it. */
@@ -353,6 +378,14 @@ class JoltPhysics3D internal constructor(
         if (destroyed || !fixedDt.isFinite() || fixedDt <= 0f) return
         val start = System.nanoTime()
         system.update(fixedDt, 1, tempAllocator, jobSystem)
+        contacts.drainRolling { id, r ->
+            val handle = handles[id] ?: return@drainRolling
+            val k = RollingDrag.factor(r, fixedDt)
+            if (k < 1f) {
+                handle.linearVelocity = handle.linearVelocity.mul(k)
+                handle.angularVelocity = handle.angularVelocity.mul(k)
+            }
+        }
         EngineStats.physicsStepTime.set(System.nanoTime() - start)
         contacts.afterStep(contactListener)
     }

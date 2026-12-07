@@ -72,6 +72,7 @@ import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
+import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
@@ -170,6 +171,8 @@ class FeatureShowcaseSmokeTest {
     private val particleCounts = mutableMapOf<String, Int>()
     private val netcodeErrors = mutableListOf<Float>()
     private val netcodeLags = mutableListOf<Float>()
+    /** (water, body) names of every `WaterEntered`: the event `AudioSystem` splashes on (TLG-25). */
+    private val watersEntered = mutableListOf<Pair<String, String>>()
 
     private fun obj(name: String): GameObject = scene.children.singleOrNull { it.name == name }
         ?: error("'$name' missing from the showcase: ${scene.children.map { it.name }}")
@@ -218,6 +221,7 @@ class FeatureShowcaseSmokeTest {
         sceneManager.switchScene(scene)
 
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
+        events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
     }
 
@@ -330,6 +334,16 @@ class FeatureShowcaseSmokeTest {
         }
         val (light, medium, heavy) = crates.map { heights.getValue(it).takeLast(60).average() }
         assertTrue(light > medium && medium > heavy, "crates should ride higher the lighter they are: $light, $medium, $heavy")
+    }
+
+    /** Each floating prop that drops into the pool fires `WaterEntered`, so in Play it splashes with the pool's own clips. */
+    @Test
+    @Order(2)
+    fun Showcase_Nature_EveryPropLandingInThePoolFiresWaterEntered() {
+        val props = FeatureShowcase.CRATE_DENSITIES.map { (suffix, _) -> FeatureShowcase.crateName(suffix) } + FeatureShowcase.BALL + FeatureShowcase.LOG
+        props.forEach { name ->
+            assertTrue(FeatureShowcase.POOL to name in watersEntered, "$name never entered the pool: $watersEntered")
+        }
     }
 
     @Test
@@ -581,6 +595,29 @@ class FeatureShowcaseSmokeTest {
         val tree = asset.motions.getValue(asset.states.single { it.name == asset.defaultState }.motion) as Blend1DDef
         assertEquals(FeatureShowcase.BLEND_PARAMETER, tree.parameter)
         assertEquals(listOf("walking", "running"), tree.children.map { it.motion.clipNames().single() })
+    }
+
+    /** ANI-32: the IK weight curve clip is written under Assets, and its character's left-foot chain reaches its own target. */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_IkWeightCurveClipIsInTheProject() {
+        val character = obj(FeatureShowcase.IK_CURVE_CHARACTER)
+        val file = File(dir, "Smoke/Assets/Animations/${FeatureShowcase.IK_CURVE_CLIP}")
+        assertEquals(file.canonicalFile, File(character.getComponent<Animator>()!!.animations.single().path).canonicalFile)
+        val curve = com.pafoid.skate.engine.animation.edit.SkAnimFormat.decode(file.readText()).ikCurves.single()
+        assertEquals(FeatureShowcase.IK_CURVE_CHAIN, curve.chain)
+        assertTrue(curve.keys.any { it.weight == 0f } && curve.keys.any { it.weight == 1f }, "the weight goes on and off: ${curve.keys}")
+        val chain = character.getComponent<IkSetup>()!!.chains.single()
+        assertEquals(FeatureShowcase.IK_CURVE_CHAIN to FeatureShowcase.IK_CURVE_TARGET, chain.name to chain.target)
+        assertNotNull(obj(FeatureShowcase.IK_CURVE_TARGET).getComponent<IkTarget>())
+    }
+
+    /** ANI-45: both root motion characters keep their settings through the saved scene (the walk itself: RootMotionRealAssetsTest). */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_RootMotionCharactersLoadTheirSettings() {
+        assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true), obj(FeatureShowcase.ROOT_MOTION_IN_PLACE).getComponent<Animator>()!!.rootMotion)
+        assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.ROOT_MOTION_APPLIED).getComponent<Animator>()!!.rootMotion)
     }
 
     /** The LOD demo character keeps its short-range LOD settings through the saved scene. */

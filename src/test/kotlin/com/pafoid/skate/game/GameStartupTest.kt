@@ -2,6 +2,13 @@ package com.pafoid.skate.game
 
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.platform.NoOpPlatformServices
+import com.pafoid.skate.engine.platform.Platform
+import com.pafoid.skate.engine.platform.PlatformRuntime
+import com.pafoid.skate.engine.platform.PlatformSystem
+import com.pafoid.skate.engine.platform.SteamAchievement
+import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
@@ -54,5 +61,23 @@ class GameStartupTest {
         assertEquals(30, limiter.targetFps)
         options.all.first().apply(FrameRateOption.PROJECT)
         assertEquals(90, limiter.targetFps, "Game default is the project's cap")
+    }
+
+    /** NET-13: the exported game starts the platform services from its project's Steam settings. */
+    @Test
+    fun startPlatform_CreatesTheServicesFromTheProjectsSteamSettings() {
+        project.steam = SteamSettings(enabled = true, appId = 480, achievements = listOf(SteamAchievement("FIRST_KICKFLIP")))
+        val created = mutableListOf<SteamSettings>()
+        val systems = mutableListOf<System>()
+        val runtime = PlatformRuntime({ systems += it }, { systems -= it }) { created += it; NoOpPlatformServices("fake") }
+        try {
+            val services = GameStartup.startPlatform(project, runtime)
+            assertEquals(listOf(project.steam), created)
+            assertEquals(services, (systems.single() as PlatformSystem).services)
+            assertEquals(services, Platform.services)
+        } finally {
+            runtime.shutdown()
+            Platform.services = NoOpPlatformServices()
+        }
     }
 }

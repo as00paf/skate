@@ -16,11 +16,11 @@ Free does not always mean "no conditions". Each item has a **license** that says
 
 1. Open the **Browse** tab. Choose a **Source** and a **Type**, then type a word in the search box and press **Enter**.
 2. Click an item to see its preview, author and license.
-3. Click **Import**. The files are copied into `Assets/Store/<source>/<item>/` and appear in the [Asset Browser](asset_browser.md). **Ctrl+Z** removes the import.
+3. Click **Import**. The files go to their type folders: a model to `Assets/Models/<item>/`, a texture set's maps to `Assets/Textures/<item>/` with its material in `Assets/Materials/<item>.skmat`, a single texture or HDRI to `Assets/Textures/<item>.<ext>`. They appear in the [Asset Browser](asset_browser.md). **Ctrl+Z** removes the import.
 4. For Kenney and Quaternius, open the pack's web page, download the zip, then use **Import downloaded pack...** and choose the zip.
 5. Open the **Attribution** tab to see what your game must credit. Copy it into your game's credits before you publish.
 
 ## Related windows
 
 - [Asset Browser](asset_browser.md): use what you imported.
-- [Project](project.md): the files in `Assets/Store`.
+- [Project](project.md): the imported files in `Assets/Models`, `Assets/Textures` and `Assets/Materials`.

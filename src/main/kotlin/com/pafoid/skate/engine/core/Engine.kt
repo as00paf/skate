@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
@@ -61,10 +62,19 @@ import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
+import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.assets.save.GameSaves
+import com.pafoid.skate.engine.assets.save.SaveGameStore
+import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.engine.ui.InventoryScreen
+import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
@@ -205,6 +215,50 @@ class Engine {
         schemes = inputSchemes,
     )
 
+    /**
+     * The audio system: splashes on PHY-16's `WaterEntered` from [eventSystem] (AUD-01), and surface sounds from
+     * [physicsSystem]'s `surfaceQueries`, refreshed every fixed step (AUD-19, AUD-20).
+     */
+    internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =
+        AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
+            .also { it.surfaceQueries = physicsSystem.surfaceQueries }
+
+    /**
+     * Save slots of the open project, in `defaultSaveDirectory(<project name>)`: one instance shared by scripts
+     * (`ctx.saves`) and the pause menu (GUI-27). Set by [openGameSaves] when a project opens, null while none is open.
+     */
+    @Volatile
+    var gameSaves: GameSaves? = null
+        private set
+
+    /**
+     * Points [gameSaves] at [gameName]'s save folder; the host calls it when a project opens or is created. Reopening
+     * the same game keeps the instance, so its registered participants stay.
+     */
+    fun openGameSaves(gameName: String): GameSaves {
+        val directory = defaultSaveDirectory(gameName)
+        gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
+        return GameSaves(SaveGameStore(directory)).also { gameSaves = it }
+    }
+
+    /** No project open: scripts' saves fail with a warning until [openGameSaves]. */
+    fun closeGameSaves() {
+        gameSaves = null
+    }
+
+    /**
+     * What the scripting system gets from the engine: queries and teleports go to [physicsSystem], and `ctx.saves`
+     * follows [gameSaves] as projects open and close.
+     */
+    internal fun scriptServices(input: ScriptInput, physicsSystem: PhysicsSystem): ScriptServices {
+        val teleport: (GameObject) -> Unit = physicsSystem::teleport
+        val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
+        return scriptServices(input, physics, teleport)
+    }
+
+    internal fun scriptServices(input: ScriptInput, physics: ScriptPhysics, teleport: (GameObject) -> Unit = {}): ScriptServices =
+        ScriptServices(input = input, physics = physics, random = random, saves = { gameSaves }, teleport = teleport)
+
     private fun initializeSystems() {
         val debugRenderer = renderer.renderResources.renderers.debug
         val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
@@ -228,8 +282,7 @@ class Engine {
             inputSystem,
             inputSampleSystem,
             InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context),
-            // eventSystem: splashes on PHY-16's WaterEntered (AUD-01).
-            AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem),
+            createAudioSystem(physicsSystem),
             EnvironmentSystem(),
             EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
@@ -295,11 +348,7 @@ class Engine {
             },
             ScriptingSystem(
                 logger, eventSystem,
-                ScriptServices(
-                    input = ReaderScriptInput(inputSystem.reader),
-                    physics = SceneScriptPhysics(physicsSystem.queries) { physicsSystem.gravity },
-                    random = random,
-                ),
+                scriptServices(ReaderScriptInput(inputSystem.reader), physicsSystem),
                 sceneManager = sceneManager,
                 projectRoot = { serializer.assetPaths.projectRoot },
             ),
@@ -341,6 +390,7 @@ class Engine {
         val geometry = renderer.renderResources.renderPasses.geometry
         (inputSystem.reader as? ActionInputReader)?.let {
             UiActions.bindDefaults(it.actions)
+            InventoryScreen.bindDefaults(it.actions)
             CameraCycle.bindDefaults(it.actions)
         }
         var font: UiFont? = null
@@ -350,6 +400,15 @@ class Engine {
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
         return listOf(
             pauseMenu,
+            // GUI-18: the player's inventory and equipment screen, driven by inventory request/result events.
+            InventoryScreenSystem(
+                eventSystem, items,
+                slotsOf = { owner -> systemManager.getSystem<InventorySystem>()?.slotsOf?.invoke(owner) },
+                openPressed = { inputSystem.reader.wasActionPressed(InventoryScreen.ACTION) },
+                setFrozen = ::setPaused,
+                inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
+                nameOf = { gameStrings.getString(it) },
+            ),
             // GUI-19: the first playing frame waits for the spawn area's terrain behind a loading screen.
             SpawnLoadingSystem(
                 playing = { runtimePlaying },

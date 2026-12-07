@@ -74,6 +74,12 @@ class RumbleManager(var backend: RumbleBackend = NoOpRumbleBackend, private val 
         flush(pad)
     }
 
+    /** Plays [profile] (clamped) on [pad]. */
+    fun play(pad: Int, profile: RumbleProfile) {
+        val p = profile.clamped()
+        play(pad, p.strong, p.weak, p.duration, p.pattern)
+    }
+
     fun stop(pad: Int) {
         if (pad in effects.indices) effects[pad] = null
         flush(pad)

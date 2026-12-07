@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.engine.platform.PlatformRuntime
+
 /** Where the editor's simulation is (EDT-45). */
 enum class PlayMode { EDIT, PLAYING, PAUSED }
 
@@ -12,8 +14,12 @@ enum class PlayMode { EDIT, PLAYING, PAUSED }
  * - **Reset** (Playing or Paused): restores the pre-play state and stays in the same mode.
  *
  * The mode is read from the [Host] (the engine), so a pause made elsewhere (the in-game pause menu) shows as Paused.
+ *
+ * [platform] (NET-13, NET-14): Play from Edit starts a platform run (Steam from the project's settings, reused when
+ * already running), Stop ends the run and leaves Steam running for the next Play. Pause, resume and Reset keep the
+ * run. The owner shuts the platform down at editor exit.
  */
-class PlayModeController(private val host: Host) {
+class PlayModeController(private val host: Host, private val platform: PlatformRuntime? = null) {
 
     /** A captured pre-play scene. */
     fun interface Snapshot {
@@ -47,6 +53,7 @@ class PlayModeController(private val host: Host) {
             PlayMode.EDIT -> {
                 snapshot = host.capture() ?: return
                 host.setRuntimePlaying(true)
+                platform?.start()
             }
             PlayMode.PAUSED -> host.setRuntimePaused(false)
             PlayMode.PLAYING -> Unit
@@ -73,6 +80,7 @@ class PlayModeController(private val host: Host) {
     fun stop(restore: Boolean = true) {
         val saved = snapshot
         snapshot = null
+        platform?.stop()
         if (mode == PlayMode.EDIT && saved == null) return
         host.setRuntimePaused(false)
         host.setRuntimePlaying(false)
