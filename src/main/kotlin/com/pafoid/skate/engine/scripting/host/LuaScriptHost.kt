@@ -154,7 +154,10 @@ internal object LuaContextWrapper {
             fn("isActionDown") { a -> bool(c.input.isActionDown(a.checkjstring(1))) }
             fn("wasActionPressed") { a -> bool(c.input.wasActionPressed(a.checkjstring(1))) }
             fn("pushContext") { a ->
-                LuaValue.valueOf(c.input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume")))
+                // Only an id: the project's priority and blocking for it (SCR-10).
+                val handle = if (a.isnil(2) && a.isnil(3)) c.input.pushContext(a.checkjstring(1))
+                else c.input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume"))
+                LuaValue.valueOf(handle)
             }
             fn("popContext") { a -> bool(c.input.popContext(a.checkint(1))) }
         })

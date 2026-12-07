@@ -235,14 +235,27 @@ class Engine {
      * What the scripting system gets from the engine: queries and teleports go to [physicsSystem], and `ctx.saves`
      * follows [gameSaves] as projects open and close.
      */
-    internal fun scriptServices(input: ScriptInput, physicsSystem: PhysicsSystem): ScriptServices {
+    internal fun scriptServices(inputSystem: InputSystem, physicsSystem: PhysicsSystem): ScriptServices {
         val teleport: (GameObject) -> Unit = physicsSystem::teleport
         val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
-        return scriptServices(input, physics, teleport)
+        return scriptServices(ReaderScriptInput(inputSystem.reader), physics, teleport, inputSystem)
     }
 
-    internal fun scriptServices(input: ScriptInput, physics: ScriptPhysics, teleport: (GameObject) -> Unit = {}): ScriptServices =
-        ScriptServices(input = input, physics = physics, random = random, saves = { gameSaves }, teleport = teleport)
+    /** Scripts push their input contexts on [inputSystem]'s stack; `pushContext(id)` reads the project's defaults. */
+    internal fun scriptServices(
+        input: ScriptInput,
+        physics: ScriptPhysics,
+        teleport: (GameObject) -> Unit = {},
+        inputSystem: InputSystem? = null,
+    ): ScriptServices = ScriptServices(
+        input = input,
+        physics = physics,
+        random = random,
+        inputContexts = inputSystem?.contexts,
+        saves = { gameSaves },
+        teleport = teleport,
+        projectContext = { id -> inputSystem?.projectActions?.context(id) },
+    )
 
     private fun initializeSystems() {
         val debugRenderer = renderer.renderResources.renderers.debug
@@ -334,7 +347,7 @@ class Engine {
             },
             ScriptingSystem(
                 logger, eventSystem,
-                scriptServices(ReaderScriptInput(inputSystem.reader), physicsSystem),
+                scriptServices(inputSystem, physicsSystem),
                 sceneManager = sceneManager,
                 projectRoot = { serializer.assetPaths.projectRoot },
             ),
