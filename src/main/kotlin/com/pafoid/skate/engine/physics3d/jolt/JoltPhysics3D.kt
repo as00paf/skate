@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.RollingDrag
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.github.stephengold.joltjni.AllHitCastRayCollector
 import com.github.stephengold.joltjni.AllHitCastShapeCollector
@@ -76,6 +78,10 @@ class JoltPhysics3D internal constructor(
     private val bodies: BodyInterface = system.bodyInterfaceNoLock
     private val handles = HashMap<Int, JoltRigidBodyHandle>()
     private val contacts = JoltContacts { handles[it] }
+
+    override var contactSurfaces: ContactSurfaces?
+        get() = contacts.surfaces
+        set(value) { contacts.surfaces = value }
     private val joints = LinkedHashSet<JoltJoint>()
 
     // Bullet combines friction and restitution as a product; match it so material values mean the same
@@ -353,6 +359,14 @@ class JoltPhysics3D internal constructor(
         if (destroyed || !fixedDt.isFinite() || fixedDt <= 0f) return
         val start = System.nanoTime()
         system.update(fixedDt, 1, tempAllocator, jobSystem)
+        contacts.drainRolling { id, r ->
+            val handle = handles[id] ?: return@drainRolling
+            val k = RollingDrag.factor(r, fixedDt)
+            if (k < 1f) {
+                handle.linearVelocity = handle.linearVelocity.mul(k)
+                handle.angularVelocity = handle.angularVelocity.mul(k)
+            }
+        }
         EngineStats.physicsStepTime.set(System.nanoTime() - start)
         contacts.afterStep(contactListener)
     }

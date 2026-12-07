@@ -156,6 +156,8 @@ class HeightfieldCollider3D(
             bodies.remove(index)?.let { physics.removeRigidBody(it.handle) }
             val handle = physics.createRigidBody(prepared, 0f).apply {
                 friction = TERRAIN_FRICTION
+                // Per-contact friction and rolling resistance from the splat under the contact (PHY-46)
+                usesContactSurfaces = true
                 setLocation(corner(p.chunk, origin))
                 // Terrain is on the Default layer and accepts every layer: the body's own mask (narrowed by the
                 // project's layer matrix, PHY-30) decides. Bullet's default would accept the Default layer only.
@@ -228,5 +230,5 @@ class HeightfieldCollider3D(
     }
 }
 
-/** Terrain surface friction, the same on every backend. */
+/** Terrain friction when no surface lookup is set (`IPhysics3D.contactSurfaces`), the same on every backend. */
 const val TERRAIN_FRICTION = 0.6f

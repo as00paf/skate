@@ -11,7 +11,8 @@ import org.joml.Vector3f
  */
 @Serializable
 data class CompoundHullCollider3D(
-    val hulls: List<List<@Contextual Vector3f>> = listOf(DEFAULT_COMPOUND_HULL),
+    // A mutable list of its own: undo and redo refill it in place (ComponentValues.write)
+    val hulls: List<List<@Contextual Vector3f>> = arrayListOf(DEFAULT_COMPOUND_HULL),
     @Contextual override val offset: Vector3f = Vector3f()
 ) : Component(), Collider3D {
 
