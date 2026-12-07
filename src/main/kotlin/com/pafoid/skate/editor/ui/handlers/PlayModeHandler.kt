@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.systems.PlayModeController
 import com.pafoid.skate.editor.systems.ScenePlaySnapshot
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.platform.PlatformRuntime
@@ -87,6 +88,11 @@ class PlayModeHandler(
 
         override fun capture(): PlayModeController.Snapshot? {
             val active = sceneManager.currentScene ?: return null
+            // A prefab stage is not a level (ECS-23): Play does nothing until a scene is active.
+            if (active.prefabSource != null) {
+                engine.logger.logEditor("Play is not available while editing a prefab", LogLevel.WARN)
+                return null
+            }
             val saved = sceneManager.openScenes.map { SavedScene(it, ScenePlaySnapshot.capture(it, engine.serializer)) }
             return PlayModeController.Snapshot { restore(saved, active) }
         }

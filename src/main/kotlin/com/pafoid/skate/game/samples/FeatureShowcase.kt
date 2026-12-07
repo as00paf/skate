@@ -78,6 +78,7 @@ import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -231,6 +232,9 @@ object FeatureShowcase {
     const val IK_TARGET_LEFT = "[Animation] IK target left foot"
     const val IK_TARGET_RIGHT = "[Animation] IK target right foot"
     const val IK_TARGET_LOOK = "[Animation] IK target look"
+
+    /** An IkSetup with no chains yet: pick a preset, then "Create target here" per chain, with IK preview on. */
+    const val IK_PRESET_CHARACTER = "[Animation] IK presets (select me: pick a preset)"
     fun crateName(suffix: String) = "[Nature] Crate$suffix"
 
     /** A breakable crate whose inspector shows every DestructibleComponent field. */
@@ -294,6 +298,21 @@ object FeatureShowcase {
     const val TERRAIN_ROCK_RULE = "rocks"
     /** Above the area pad, so the pad does not show through the low ground. */
     private const val TERRAIN_LIFT = 0.03f
+
+    /**
+     * The 96 m showcase island (REN-28 §11, TLG-18): `showcaseIslandTerrain()` with its three default biomes, centred
+     * behind the floor's back edge so it never overlaps the areas. Its stamp flattens a pad at local
+     * ([ISLAND_PAD_X], [ISLAND_PAD_Z]), [ISLAND_PAD_HEIGHT] m up, and [ISLAND_RAMP] (a kicker) stands on it.
+     */
+    const val ISLAND = "[Terrain] Island"
+    const val ISLAND_RAMP = "[Terrain] Island Ramp"
+    const val ISLAND_PAD_X = -18f
+    const val ISLAND_PAD_Z = 10f
+    const val ISLAND_PAD_HEIGHT = 3f
+    /** 2 m behind the floor's back edge (z = -34) plus half the island. */
+    val ISLAND_CENTER = Vector3f(0f, 0f, -84f)
+
+    fun island(): TerrainComponent = showcaseIslandTerrain(ISLAND_PAD_X, ISLAND_PAD_Z, ISLAND_PAD_HEIGHT).apply { rerollButton = REROLL_BUTTON }
 
     /** The Terrain area's terrain; [TERRAIN]'s component (tests build and query it headless). */
     fun terrain(): TerrainComponent {
@@ -554,6 +573,8 @@ object FeatureShowcase {
     const val FOG_TOGGLE_BUTTON = "FogToggle"
     /** Overlay button that cycles the wind (calm, breeze, storm) in Play; see `WindCycle`. */
     const val WIND_TOGGLE_BUTTON = "WindToggle"
+    /** Overlay button that rerolls [ISLAND] in Play (`TerrainComponent.rerollButton`, REN-66). */
+    const val REROLL_BUTTON = "RerollIsland"
 
     /**
      * Groups of the overlay canvas, so the Hierarchy reads by screen region. [LEGEND_PANEL] and
@@ -574,7 +595,7 @@ object FeatureShowcase {
     )
 
     /** String keys the overlay uses; they live in the bundled game and editor string tables. */
-    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.seed", "showcase.input", "showcase.font") +
+    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.font") +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
@@ -611,8 +632,10 @@ object FeatureShowcase {
      *
      * @param prefabs spawns the prefab library pieces and the animated character; its `projectAssetsDir` is the
      *   project's `Assets` folder (with the trailing separator), where the showcase writes its scripts and material.
+     *   The showcase spawns path references only ([PrefabsGenerator.referencesOnly], GPL-37): it loads no asset, so it
+     *   can run on a worker; the scene loads its models, textures and clips when it opens.
      */
-    fun populate(target: Scene, prefabs: PrefabsGenerator): Scene = Builder(prefabs).populate(target)
+    fun populate(target: Scene, prefabs: PrefabsGenerator): Scene = Builder(prefabs.referencesOnly()).populate(target)
 
     private class Builder(private val prefabs: PrefabsGenerator) {
         private val assets get() = prefabs.projectAssetsDir
@@ -1008,6 +1031,9 @@ object FeatureShowcase {
             add(node(IK_TARGET_LEFT, Vector3f(base).add(-0.2f, 0.15f, 0.3f)).addComponent(IkTarget("Left foot")))
             add(node(IK_TARGET_RIGHT, Vector3f(base).add(0.2f, 0.05f, 0.1f)).addComponent(IkTarget("Right foot")))
             add(node(IK_TARGET_LOOK, Vector3f(base).add(1f, 1.6f, 1f)).addComponent(IkTarget("Look")))
+            add(prefabs.spawnAnimatedCharacter(IK_PRESET_CHARACTER, at("animation", 1.8f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
+                addComponent(IkSetup())
+            })
         }
 
         private fun fog() {
@@ -1085,6 +1111,9 @@ object FeatureShowcase {
                 .addComponent(RigidBody3D(1f).apply { linearDamping = TERRAIN_BALL_DAMPING; angularDamping = TERRAIN_BALL_DAMPING })
                 .addComponent(CapsuleCollider3D(0.7f, 0.01f))
                 .addComponent(StreamingFocus()))
+            add(node(ISLAND, Vector3f(ISLAND_CENTER)).addComponent(island()))
+            add(prefabs.spawn(PrefabType.KICKER, Vector3f(ISLAND_CENTER).add(ISLAND_PAD_X, ISLAND_PAD_HEIGHT, ISLAND_PAD_Z), MaterialType.WOOD_LIGHT)
+                .apply { name = ISLAND_RAMP })
         }
 
         private fun items() {
@@ -1157,6 +1186,8 @@ object FeatureShowcase {
                 // Counts presses of the project action PING_ACTION (input script).
                 addChild(uiNode(INPUT_LABEL, 1f, 0f, -20f, 216f, 520f, 36f)
                     .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
+                addChild(uiNode(REROLL_BUTTON, 1f, 0f, -20f, 260f, 320f, 64f)
+                    .addComponent(UIButtonComponent("showcase.reroll", fontSize = 26f)))
             })
 
             // Widget samples, placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows

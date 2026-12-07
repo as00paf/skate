@@ -177,6 +177,11 @@ class SceneActionHandler(
     private fun handleRenameRequested(scene: Scene, newName: String) {
         val oldName = scene.name
         if (newName.isBlank() || newName == oldName) return
+        // A prefab stage (ECS-23) is named after its .prefab; renaming would also save the stage to it (EDT-140).
+        if (scene.prefabSource != null) {
+            logger.logEditor("Rename is not available for a prefab: rename its .prefab in the Project window", LogLevel.WARN)
+            return
+        }
 
         val command = RenameSceneCommand(scene, newName, oldName, projectManager, sceneManager, eventSystem)
         undoRedoManager.executeCommand(command)
@@ -196,6 +201,10 @@ class SceneActionHandler(
     private fun handleSaveAsRequested(scene: Scene) {
         if (!PlayModeGuards.canSaveScene(engine.runtimePlaying)) {
             logger.logEditor("Scene save-as skipped: stop Play first", LogLevel.WARN)
+            return
+        }
+        if (scene.prefabSource != null) {
+            logger.logEditor("Save As is not available for a prefab: Save writes its .prefab", LogLevel.WARN)
             return
         }
         val command = SaveSceneAsCommand(

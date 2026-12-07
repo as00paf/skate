@@ -48,7 +48,8 @@ object SkateGameTemplate : ProjectTemplate {
         SceneSun.addDefaults(scene) // the "Sun" entity, driven by the day/night cycle (REN-26)
         val park = prefabs.spawnDefaultsSync()
         park.forEach { scene.addChild(it) }
-        if (park.isNotEmpty()) extras(prefabs).forEach { scene.addChild(it) }
+        // Path references only, like the park (GPL-37): generation never loads an asset, so it can run on a worker.
+        if (park.isNotEmpty()) extras(prefabs.referencesOnly()).forEach { scene.addChild(it) }
         return listOf(scene)
     }
 
