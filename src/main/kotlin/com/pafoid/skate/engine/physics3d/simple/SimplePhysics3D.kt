@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -74,7 +75,8 @@ class SimplePhysics3D : IPhysics3D {
 
         val colliders = go.components.filterIsInstance<Collider3D>()
         val transform = go.getComponent<Transform>()
-        val scale = transform?.scale ?: Vector3f(1f)
+        val pose = WorldPose.of(go)
+        val scale = pose.scale
         // Like BodyDescription: unavailable colliders add nothing, and with none available there is no body
         val available = colliders.mapNotNull { c -> c.toShapeOrNull()?.let { it to c } }
         if (colliders.isNotEmpty() && available.isEmpty()) return
@@ -97,9 +99,9 @@ class SimplePhysics3D : IPhysics3D {
         body.isTrigger = rb.isTrigger
         body.setDamping(rb.linearDamping, rb.angularDamping)
         body.owner = go
-        transform?.let { t ->
-            body.setLocation(t.translation)
-            body.setRotation(rotationOf(t))
+        if (transform != null) {
+            body.setLocation(pose.position)
+            body.setRotation(pose.rotation)
         }
         rb.rawBody = body
         register(body)
@@ -118,9 +120,10 @@ class SimplePhysics3D : IPhysics3D {
     override fun teleport(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return
         val body = rb.rawBody as? SimpleBody ?: return add(go)
-        go.getComponent<Transform>()?.let { t ->
-            body.setLocation(t.translation)
-            body.setRotation(rotationOf(t))
+        if (go.getComponent<Transform>() != null) {
+            val pose = WorldPose.of(go)
+            body.setLocation(pose.position)
+            body.setRotation(pose.rotation)
         }
         body.linearVelocity = Vector3f()
         body.angularVelocity = Vector3f()

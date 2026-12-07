@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.ContactSurfaces
 import com.pafoid.skate.engine.physics3d.RollingDrag
 import com.pafoid.skate.engine.physics3d.SolverIterations
@@ -241,8 +242,9 @@ class JoltPhysics3D internal constructor(
     override fun teleport(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return
         val handle = rb.rawBody as? JoltRigidBodyHandle ?: return add(go)
-        val transform = go.getComponent<Transform>() ?: return
-        handle.setPose(transform.translation, tempQ.set(BodyDescription.rotationOf(transform)), clearMotion = true)
+        if (go.getComponent<Transform>() == null) return
+        val pose = WorldPose.of(go)
+        handle.setPose(pose.position, tempQ.set(pose.rotation), clearMotion = true)
         syncMaterial(handle, rb)
     }
 

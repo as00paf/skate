@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.physics3d.bullet
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.jme3.bullet.PhysicsSpace
 import com.jme3.bullet.collision.PhysicsCollisionListener
@@ -333,21 +334,18 @@ class BulletPhysics3D(
      * @param go The game object providing the transform (position, rotation, scale).
      */
     private fun syncBodyProperties(body: PhysicsRigidBody, rb: RigidBody3D, go: GameObject) {
-        val transform = go.getComponent<Transform>() ?: return
-        val trans = transform.translation
-        val rot = transform.rotation
-        val scale = transform.scale
+        if (go.getComponent<Transform>() == null) return
+        // World pose (PHY-49): a child object's body sits where its parents put it
+        val pose = WorldPose.of(go)
+        val trans = pose.position
+        val scale = pose.scale
 
         body.setPhysicsLocation(JmeVector3f(trans.x, trans.y, trans.z))
         body.friction = rb.friction
         body.restitution = rb.restitution
         body.setDamping(rb.linearDamping, rb.angularDamping)
 
-        val q = Quaternionf().rotationXYZ(
-            rot.x.toRadiansF(),
-            rot.y.toRadiansF(),
-            rot.z.toRadiansF()
-        )
+        val q = pose.rotation
         body.setPhysicsRotation(Quaternion(q.x, q.y, q.z, q.w))
 
         go.getComponent<BoxCollider3D>()?.let { body.collisionShape.margin = it.margin }
