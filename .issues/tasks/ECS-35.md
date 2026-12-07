@@ -1,6 +1,6 @@
 id: ECS-35
 title: Undo of prefab Apply catches write errors instead of throwing
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
