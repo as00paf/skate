@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
+import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -16,6 +18,7 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -28,7 +31,8 @@ class ApplyPrefabOverridesCommandTest {
     private val serializer by lazy { Serializer().apply { assetPaths.projectRoot = project } }
     private val service by lazy { PrefabService(serializer) }
     private val store by lazy { PrefabStore(serializer) }
-    private val manager by lazy { SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true)) }
+    private val events = EventSystem()
+    private val manager by lazy { SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true)) }
     private val file by lazy { File(project, "Assets/Prefabs/Crate.prefab") }
     private val scaleKey = PrefabOverrideKey.of("", "Transform#0", "scale")
     private val translationKey = PrefabOverrideKey.of("", "Transform#0", "translation")
@@ -116,5 +120,33 @@ class ApplyPrefabOverridesCommandTest {
         assertFalse(command.wasSuccessful())
         assertEquals(Vector3f(1f), s.follower.transform().scale)
         assertFalse(file.exists())
+    }
+
+    @Test
+    fun Undo_UnwritablePrefab_ReportsTheErrorAndChangesNothing() {
+        val s = setup()
+        val errors = mutableListOf<EditorError>()
+        events.subscribe<EditorError> { errors += it }
+        val undoRedo = UndoRedoManager(events, mockk(relaxed = true))
+        val command = command(s.applying, listOf(scaleKey))
+        undoRedo.executeCommand(command)
+        val applied = file.readText()
+        assertTrue(file.setReadOnly(), "could not make the prefab read-only")
+        try {
+            val undone = assertDoesNotThrow<Boolean> { undoRedo.undo() }
+
+            assertFalse(undone)
+            assertTrue(command.undoFailure()!!.contains(file.name), command.undoFailure())
+            assertEquals(listOf("error.prefab_apply.title"), errors.map { it.titleKey })
+            assertEquals(applied, file.readText())
+            assertEquals(Vector3f(2f), s.follower.transform().scale, "instances keep the applied prefab")
+            assertEquals(1, undoRedo.getUndoCount(), "a failed undo stays undoable")
+            assertEquals(0, undoRedo.getRedoCount())
+        } finally {
+            file.setWritable(true)
+        }
+
+        assertTrue(undoRedo.undo(), "undo works once the file is writable again")
+        assertEquals(Vector3f(1f), s.follower.transform().scale)
     }
 }
