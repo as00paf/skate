@@ -4,6 +4,9 @@ import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.events.AnimatorAction
+import com.pafoid.skate.engine.animation.ik.IkPreset
+import com.pafoid.skate.engine.animation.ik.matchingIkPreset
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.IkChainDef
@@ -19,6 +22,9 @@ import com.pafoid.skate.engine.core.StringManager
 
 private const val IK_SETUP = "component.IkSetup"
 private const val IK_CHAIN = "component.IkChainDef"
+
+/** Opens every tree node, so a headless render test reaches each row. */
+internal var ikSetupInspectorExpandAll = false
 
 /**
  * Pure edits of an [IkSetup]'s chains (ANI-36). [IkChainDef] is immutable, so every edit returns a copy that the
@@ -91,6 +97,11 @@ fun IkSetup.imgui(engine: Engine) {
     val skeleton = gameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton
     val boneNames = skeleton?.getAllBones()?.map { it.name }?.sorted().orEmpty()
 
+    presetRow(strings, this)
+    if (MImGui.checkbox(strings.getString("$IK_SETUP.preview"), preview, "$IK_SETUP.preview")) preview = !preview
+    Tooltips.showIfPresent(strings, "$IK_SETUP.preview${Tooltips.SUFFIX}")
+
+    if (ikSetupInspectorExpandAll) ImGui.setNextItemOpen(true)
     val open = ImGui.treeNode("${strings.getString("$IK_SETUP.chains")} (${chains.size})###ikSetup.chains")
     Tooltips.showIfPresent(strings, "$IK_SETUP.chains${Tooltips.SUFFIX}")
     if (open) {
@@ -99,6 +110,7 @@ fun IkSetup.imgui(engine: Engine) {
         var swap = -1
         chains.indices.forEach { i ->
             ImGui.pushID(i)
+            if (ikSetupInspectorExpandAll) ImGui.setNextItemOpen(true)
             val chainOpen = ImGui.treeNode("${chains[i].name}###chain")
             if (chainOpen) {
                 if (ImGui.arrowButton("##up", ImGuiDir.Up) && i > 0) swap = i - 1
@@ -108,6 +120,10 @@ fun IkSetup.imgui(engine: Engine) {
                 Tooltips.showIfPresent(strings, "inspector.list.down.tooltip")
                 MImGui.sameLineIfFits(MImGui.buttonWidth("-"))
                 if (strings.tippedWith(ImGui.button("-##remove"), "inspector.list.remove.tooltip")) remove = i
+                MImGui.sameLineIfFits(MImGui.buttonWidth(strings.getString("$IK_SETUP.createTarget")))
+                if (strings.tippedWith(ImGui.button("${strings.getString("$IK_SETUP.createTarget")}##createTarget"), "$IK_SETUP.createTarget${Tooltips.SUFFIX}")) {
+                    engine.eventSystem.publish(AnimatorAction.CreateIkTarget(this, chains[i].name))
+                }
                 chains[i] = chainFields(engine, chains, i, boneNames)
                 ImGui.treePop()
             }
@@ -127,6 +143,19 @@ fun IkSetup.imgui(engine: Engine) {
         problems.forEach { wrappedHint(it) }
     }
     ImGui.popID()
+}
+
+/** Preset picker: choosing one replaces the chains (one undoable edit); "Custom" shows when the chains match none. */
+private fun presetRow(strings: StringManager, setup: IkSetup) {
+    val presets = IkPreset.entries
+    val labels = (listOf(strings.getString("$IK_SETUP.preset.custom")) + EnumLabels.all(strings, presets)).toTypedArray()
+    val current = ImInt(matchingIkPreset(setup.chains)?.let { it.ordinal + 1 } ?: 0)
+    inspectorRow(strings, "ikSetup.preset", "$IK_SETUP.preset") {
+        if (ImGui.combo("##value", current, labels, labels.size) && current.get() > 0) {
+            setup.chains.clear()
+            setup.chains += presets[current.get() - 1].chains
+        }
+    }
 }
 
 /** One chain's rows; returns the (possibly edited) chain. */

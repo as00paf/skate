@@ -5,10 +5,12 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
+
+const val DEFAULT_MATERIAL_SURFACE = "concrete"
 
 /** Standalone, serializable material (`.skmat`). Only parameters differing from schema defaults are stored. */
 @Serializable
@@ -22,9 +24,11 @@ data class MaterialAsset(
     val alphaCutoff: Float = 0.5f,
     /**
      * Custom colour-pass shader (AST-26 §5.6): a project shader path or `engine:Shaders/...`; null uses the schema's
-     * shader. Shadows and picking keep the engine shaders (v1). Added in version 2; older files read as null.
+     * shader. Shadows and picking keep the engine shaders (v1).
      */
     val shader: String? = null,
+    /** Surface type id (REN-44 §3.2): grip, sounds and effects of meshes using this material. */
+    val surface: String = DEFAULT_MATERIAL_SURFACE,
     val version: Int = CURRENT_VERSION,
 ) {
     /** Builds a runtime material; unknown/invalid params are rejected, missing ones use defaults. */
@@ -53,10 +57,11 @@ data class MaterialAsset(
             alphaMode = alphaMode,
             alphaCutoff = alphaCutoff,
             shader = shader,
+            surface = surface,
         )
     }
 
-    fun toJson(): String = json.encodeToString(serializer(), this)
+    fun toJson(): String = engineJson.encodeToString(serializer(), this)
 
     fun save(file: File) = file.writeText(toJson())
 
@@ -64,10 +69,8 @@ data class MaterialAsset(
         const val CURRENT_VERSION = 2
         const val EXTENSION = "skmat"
 
-        private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
-
         fun fromJson(text: String): MaterialAsset {
-            val asset = json.decodeFromString(serializer(), text)
+            val asset = engineJson.decodeFromString(serializer(), text)
             require(asset.version <= CURRENT_VERSION) { "Material version ${asset.version} is newer than supported $CURRENT_VERSION" }
             return asset
         }
@@ -89,7 +92,7 @@ data class MaterialAsset(
             }
             val tex = HashMap<String, String>()
             for (t in s.textures) material.textureFor(t.name)?.filePath?.let { tex[t.name] = AssetPaths.relativize(it, projectRoot) }
-            return MaterialAsset(name, s.id, out, tex, material.doubleSided, material.alphaMode, material.alphaCutoff, material.shader)
+            return MaterialAsset(name, s.id, out, tex, material.doubleSided, material.alphaMode, material.alphaCutoff, material.shader, material.surface)
         }
     }
 }

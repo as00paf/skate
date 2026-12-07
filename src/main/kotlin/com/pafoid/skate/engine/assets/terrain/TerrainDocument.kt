@@ -12,7 +12,7 @@ import com.pafoid.skate.engine.terrain.BiomeSource
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import com.pafoid.skate.engine.assets.serialization.engineJson
 
 /**
  * `terrain.json` of a `.skterrain` asset (REN-28 §10): everything a terrain's heights and look depend on, i.e. the
@@ -58,12 +58,10 @@ data class TerrainDocument(
         terrain.seedOffset = seedOffset
     }
 
-    fun encode(): String = json.encodeToString(serializer(), this)
+    fun encode(): String = engineJson.encodeToString(serializer(), this)
 
     companion object {
         const val CURRENT_SCHEMA = 1
-
-        private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
 
         fun of(terrain: TerrainComponent): TerrainDocument = TerrainDocument(
             sizeMetres = terrain.sizeMetres,
@@ -83,7 +81,7 @@ data class TerrainDocument(
         )
 
         fun decode(text: String): TerrainDocument {
-            val doc = json.decodeFromString(serializer(), text)
+            val doc = engineJson.decodeFromString(serializer(), text)
             require(doc.schema == CURRENT_SCHEMA) {
                 "This terrain was saved with format ${doc.schema} (current $CURRENT_SCHEMA) and can't be opened; recreate it."
             }

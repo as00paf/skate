@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainMacro
 import com.pafoid.skate.engine.terrain.TerrainWeights
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import org.joml.Vector4f
@@ -261,6 +262,13 @@ class TerrainRenderer(
         for (b in 0 until TerrainWeights.LAYERS) {
             val c = draw.terrain.biomes.getOrNull(b)?.debugColor
             shader.uploadVec3f(Uniforms.TERRAIN_BIOME_COLORS[b], if (c != null && c.size >= 3) vec3.set(c[0], c[1], c[2]) else vec3.set(1f, 0f, 1f))
+        }
+        // Surface debug view (REN-60): each layer's surface colour; the shader tints by the dominant layer
+        val surfaces = SurfaceDebugView.enabled
+        shader.uploadInt(Uniforms.TERRAIN_SURFACE_DEBUG, if (surfaces) 1 else 0)
+        if (surfaces) for (i in 0 until TerrainWeights.LAYERS) {
+            val s = l.getOrNull(i)?.surfaceType(i) ?: SurfaceTypes.forLayerRole(i)
+            shader.uploadVec3f(Uniforms.TERRAIN_SURFACE_COLORS[i], vec3.set(s.debugRed, s.debugGreen, s.debugBlue))
         }
     }
 
