@@ -1,0 +1,195 @@
+package com.pafoid.skate.engine.ecs.systems
+
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.ScatterItem
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.terrain.Biome
+import com.pafoid.skate.engine.terrain.ScatterRule
+import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.engine.terrain.scatter.ChunkStateDelta
+import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
+import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
+import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
+import org.joml.Vector3f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * REN-68 (REN-28 §15.10.3, task 24): prefab scatter entities record what gameplay did to them in the terrain's
+ * [ScatterStateStore], so a destroyed, taken or moved crate stays that way when its chunk unloads and reloads.
+ */
+class ScatterItemStateTest {
+    private inner class Rig(running: Boolean = true) {
+        val scene = Scene("scatter").also { it.isRunning = running }
+        val terrain = TerrainComponent(sizeMetres = 64f, sampleSpacing = 1f, chunkQuads = 16).apply {
+            applyPreset(TerrainPreset.FLAT)
+            biomes.clear()
+            biomes.add(Biome(name = "Yard", scatter = listOf(ScatterRule(
+                id = "crates", prefab = "Prefabs/crate.prefab", densityPer100m2 = 50f, minSpacing = 2f, maxEntities = 10_000, avoidStamps = false,
+            ))))
+        }
+        val ground = GameObject("Ground").addComponent(Transform()).addComponent(terrain)
+        val system = TerrainScatterEntitySystem({ GameObject("Crate").addComponent(Transform()) })
+        val store get() = terrain.runtime.scatterState
+
+        init {
+            scene.addChild(ground)
+            terrain.runtime.ensureBuilt(terrain.key(7L), parallel = false)
+            system.init(scene)
+            settle()
+        }
+
+        /** Enough frames for the spawn budget (32 a frame) to spawn everything wanted. */
+        fun settle() = repeat(40) { system.update(0f) }
+
+        val spawned get() = system.spawned(terrain)
+
+        fun keyOf(go: GameObject) = go.getComponent<ScatterItem>()!!.key!!
+
+        /** Items placed in chunk ([cx], [cz]) and spawned there (foreign items resting elsewhere are left out). */
+        fun inChunk(cx: Int, cz: Int) = spawned.filter { go ->
+            go.getComponent<ScatterItem>()!!.foreignChunk == null && keyOf(go).let { k -> k.cx == cx && k.cz == cz }
+        }
+
+        /** Streams chunk ([cx], [cz]) out and back in, letting the system despawn and respawn its items. */
+        fun reload(cx: Int, cz: Int) {
+            val chunk = terrain.runtime.removeChunk(cx, cz)!!
+            settle()
+            assertTrue(inChunk(cx, cz).isEmpty(), "unloaded: its entities are gone")
+            terrain.runtime.putChunk(chunk)
+            settle()
+        }
+    }
+
+    @Test
+    fun ADestroyedScatterEntity_StaysGone_AfterItsChunkUnloadsAndReloads() {
+        val rig = Rig()
+        val crate = rig.inChunk(1, 1).first()
+        val key = rig.keyOf(crate)
+        val count = rig.inChunk(1, 1).size
+
+        crate.destroy()
+        rig.system.update(0f)
+        assertEquals(ScatterRecordKind.DESTROYED, rig.store.record(key)?.kind)
+
+        rig.reload(1, 1)
+        assertEquals(count - 1, rig.inChunk(1, 1).size, "every other crate is back")
+        assertTrue(rig.inChunk(1, 1).none { rig.keyOf(it) == key }, "the destroyed one stays gone")
+    }
+
+    @Test
+    fun Detach_RecordsTaken_AndMakesTheEntityASavedSceneObjectAtTheSameWorldPosition() {
+        val rig = Rig()
+        rig.ground.getComponent<Transform>()!!.worldMatrix.translation(100f, 0f, 0f)
+        val crate = rig.inChunk(1, 1).first()
+        val key = rig.keyOf(crate)
+        val local = Vector3f(crate.getComponent<Transform>()!!.translation)
+
+        assertTrue(crate.getComponent<ScatterItem>()!!.detach())
+        assertEquals(ScatterRecordKind.TAKEN, rig.store.record(key)?.kind)
+        assertTrue(crate.parent === rig.scene && !crate.isRuntimeOnly && crate in rig.scene.persistentChildren)
+        assertNull(crate.getComponent<ScatterItem>())
+        assertEquals(local.x + 100f, crate.getComponent<Transform>()!!.translation.x, 1e-4f)
+
+        rig.reload(1, 1)
+        assertTrue(rig.inChunk(1, 1).none { rig.keyOf(it) == key })
+        crate.destroy()
+        assertEquals(ScatterRecordKind.TAKEN, rig.store.record(key)?.kind, "once taken, the terrain no longer tracks it")
+    }
+
+    @Test
+    fun AMovedCrate_IsCapturedWhenItsChunkUnloads_AndComesBackWhereItWasLeft() {
+        val rig = Rig()
+        val crate = rig.inChunk(1, 1).first()
+        val key = rig.keyOf(crate)
+        // Pushed within its chunk (chunk 1 spans -16..0 m on 16 m chunks of a 64 m terrain)
+        val t = crate.getComponent<Transform>()!!
+        t.translation.set(-8f, 0.5f, -8f)
+        t.rotation.set(0f, 45f, 0f)
+
+        rig.reload(1, 1)
+        assertEquals(ScatterRecordKind.CHANGED, rig.store.record(key)?.kind)
+        val back = rig.inChunk(1, 1).single { rig.keyOf(it) == key }.getComponent<Transform>()!!
+        assertEquals(Vector3f(-8f, 0.5f, -8f), back.translation)
+        assertEquals(45f, back.rotation.y, 1e-3f)
+    }
+
+    @Test
+    fun ACrateThrownIntoAnotherChunk_RestsThereAsAForeignItem() {
+        val rig = Rig()
+        val crate = rig.inChunk(1, 1).first()
+        val key = rig.keyOf(crate)
+        crate.getComponent<Transform>()!!.translation.set(20f, 0f, 20f) // chunk (3, 3)
+
+        rig.reload(1, 1)
+        assertEquals(ScatterRecordKind.MOVED_OUT, rig.store.record(key)?.kind)
+        assertTrue(rig.inChunk(1, 1).none { rig.keyOf(it) == key }, "not back home")
+        val foreign = rig.spawned.single { rig.keyOf(it) == key }
+        assertEquals(Vector3f(20f, 0f, 20f), foreign.getComponent<Transform>()!!.translation, "it rests where it landed")
+
+        // Destroyed where it rests: gone from there too, and from home
+        foreign.destroy()
+        rig.system.update(0f)
+        assertTrue(rig.store.delta(3, 3)?.foreign.orEmpty().isEmpty())
+        assertEquals(ScatterRecordKind.DESTROYED, rig.store.record(key)?.kind)
+        rig.reload(3, 3)
+        assertTrue(rig.spawned.none { rig.keyOf(it) == key })
+    }
+
+    @Test
+    fun InEditMode_NothingIsRecorded_AndStreamingItsOwnDespawnsIsNoDestroy() {
+        val edit = Rig(running = false)
+        edit.inChunk(1, 1).first().destroy()
+        edit.inChunk(2, 2).first().also { edit.ground.removeChild(it) }
+        edit.system.update(0f)
+        assertEquals(0, edit.store.chunkCount, "edit mode: previews, no state")
+
+        val play = Rig()
+        play.reload(1, 1)
+        play.terrain.enabled = false
+        play.system.update(0f)
+        assertEquals(0, play.store.chunkCount, "unloads and disabling the terrain record nothing")
+    }
+
+    @Test
+    fun ARestoredSave_BumpsChunkVersions_SoResidentChunksRebuild() {
+        val store = ScatterStateStore()
+        val key = ScatterItemKey("crates", 1, 1, 4)
+        store.destroy(key, 0f, 0f)
+        val before = store.chunkVersion(1, 1)
+        val saved = store.snapshot()
+
+        store.restore(saved)
+        assertTrue(store.chunkVersion(1, 1) > before, "never reset to 1: a batch built at 1 would not rebuild")
+        val other = mapOf(ScatterStateStore.pack(2, 2) to ChunkStateDelta().also { it.records["crates"] = linkedMapOf() })
+        val v11 = store.chunkVersion(1, 1)
+        store.restore(other)
+        assertTrue(store.chunkVersion(1, 1) > v11, "a chunk whose delta went away rebuilds too")
+        assertTrue(store.chunkVersion(2, 2) > 0)
+        val v22 = store.chunkVersion(2, 2)
+        store.clear()
+        assertTrue(store.chunkVersion(2, 2) >= v22)
+    }
+
+    @Test
+    fun RestoringASaveInPlay_RemovesTheDestroyedCrate_FromAResidentChunk() {
+        val rig = Rig()
+        val crate = rig.inChunk(1, 1).first()
+        val key = rig.keyOf(crate)
+        val save = ScatterStateStore().apply { destroy(key, 0f, 0f) }.snapshot()
+
+        rig.store.restore(save)
+        rig.settle()
+        assertTrue(rig.inChunk(1, 1).none { rig.keyOf(it) == key }, "the loaded state applies to live chunks")
+        assertNotNull(rig.store.record(key))
+        assertFalse(crate.parent === rig.ground)
+    }
+}
