@@ -1,6 +1,6 @@
 id: SCR-14
 title: Script raycast returns the hit entity; scripts can destroy an entity
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
