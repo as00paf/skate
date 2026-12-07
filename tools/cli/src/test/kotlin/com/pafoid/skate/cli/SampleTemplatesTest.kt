@@ -7,6 +7,10 @@ import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.templates.BigIslandTemplate
 import com.pafoid.skate.templates.MarbleRunTemplate
 import java.nio.file.Files
 import kotlin.test.assertFailsWith
@@ -62,6 +66,29 @@ class SampleTemplatesTest {
     fun CliArguments_SampleDefaultsToCurrentDirectory() {
         assertEquals(CliCommand.Sample("."), CliArguments.parse(listOf("sample")))
         assertEquals(CliCommand.Sample("x"), CliArguments.parse(listOf("sample", "--dir", "x")))
+    }
+
+    /** TLG-20: the saved Big Island scene keeps its streamed terrain, plateau park and fast free-fly camera, and runs headless. */
+    @Test
+    fun BigIsland_GeneratesValidProjectWithAStreamedIslandAndAFreeFlyCamera() {
+        val dir = Files.createTempDirectory("skate-big-island").toFile()
+        try {
+            val project = SkateCliService(out = {}).createSample(BigIslandTemplate.ID, dir)
+            val service = SkateCliService(out = {})
+            assertTrue(service.validate(project.path).isValid)
+            val scene = service.loadScenes(service.loadProject(project.path)).single()
+            assertEquals(BigIslandTemplate.SCENE_NAME, scene.name)
+            val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.components.filterIsInstance<TerrainComponent>().single()
+            assertEquals(TerrainStreaming.ON, terrain.streaming)
+            assertEquals(4096f, terrain.sizeMetres)
+            assertEquals(BigIslandTemplate.PLATEAU_HEIGHT, terrain.stamps.single().y)
+            val fly = scene.children.single { it.name == BigIslandTemplate.CAMERA }.components.filterIsInstance<FreeFlyCameraComponent>().single()
+            assertEquals(BigIslandTemplate.FLY_SPEED_FAST, fly.speed * fly.fastMultiplier)
+            assertEquals(BigIslandTemplate.PARK.size, scene.children.count { it.name.startsWith("Park_") })
+            service.run(project.path, null, 2, 0.016f)
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test
