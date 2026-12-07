@@ -2,7 +2,7 @@
 
 **Project Settings › Steam** turns Steam on, sets the app ID and lists the achievement API names the game unlocks. Steam networking is not set here: it follows **Project Settings › Network › Transport** (NET-10), and the Steam page shows what it is.
 
-Nothing in Play starts Steam yet: no game or editor code creates the platform services (`PlatformServicesFactory`) today. These steps cover the settings; `PlatformServicesTest` covers what the factory does with them.
+Since NET-13, editor Play and the exported game start Steam from these settings; `docs/testing/NET-13.md` checks that. These steps cover the settings page.
 
 Start the editor the way you usually do (IntelliJ `PAFSK8`, or `.\gradlew.bat run` on Windows) and open any project.
 
