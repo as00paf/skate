@@ -203,6 +203,9 @@ class TetrisTemplateTest {
         assertEquals(4, named("Ghost_").size)
         assertEquals(4, named("Next_").size)
         assertTrue(File(component.path).isFile)
+        // The generated script is the one the template ships (a stale classpath copy once shadowed it)
+        assertEquals(TetrisTemplate::class.java.getResource(TetrisTemplate.SCRIPT_RESOURCE)!!.readText(), File(component.path).readText())
+        assertTrue("Ghost_" in File(component.path).readText(), "the generated tetris.kts is not the TLG-30 script")
         val sfx = scene.children.filter { it.name.startsWith("Sfx") }.map { it.name to it.getComponent<AudioComponent>()!! }
         assertEquals(TetrisTemplate.SOUND_NAMES.sorted(), sfx.map { it.first }.sorted())
         sfx.forEach { (name, audio) ->
