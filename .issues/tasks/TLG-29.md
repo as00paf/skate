@@ -1,10 +1,10 @@
 id: TLG-29
 title: Marble Run template: rework as a platformer with levels
-status: doing
+status: blocked
 priority: P2
 assignee: skate-tooling
-deps: 
-note: 
+deps: SCR-16
+note: plan in docs/design/TLG-29.md (41358888e); waits on SCR-16 (script body teleport)
 created: 2026-11-29
 updated: 2026-12-07
 ---
