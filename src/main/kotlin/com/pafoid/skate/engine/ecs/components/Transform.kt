@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.utils.toDegreesF
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
@@ -31,6 +32,21 @@ data class Transform(
 
     @Transient
     val worldMatrix: Matrix4f = Matrix4f()
+
+    /** The parent object [cachedParentTransform] was looked up on; see `TransformSystem.parentTransformOf`. */
+    @Transient
+    internal var cachedParentObject: GameObject? = null
+
+    /** The parent's [Transform] from the last lookup, at [cachedParentIndex] in the parent's components. */
+    @Transient
+    internal var cachedParentTransform: Transform? = null
+
+    @Transient
+    internal var cachedParentIndex: Int = -1
+
+    /** `EcsChanges.version` when the cache was filled. */
+    @Transient
+    internal var cachedParentVersion: Long = -1L
 
     override fun reset() {
         super.reset()

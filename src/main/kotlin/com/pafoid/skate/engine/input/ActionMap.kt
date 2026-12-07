@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.input
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -159,13 +160,12 @@ data class BindingProfile(
     val version: Int = CURRENT_VERSION,
     val overrides: Map<String, List<ActionBinding>> = emptyMap()
 ) {
-    fun toJson(): String = json.encodeToString(this)
+    /** Serializes with [json], the engine's shared [engineJson] by default. */
+    fun toJson(json: Json = engineJson): String = json.encodeToString(this)
 
     companion object {
         const val CURRENT_VERSION = 1
-        private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
-
-        fun fromJson(text: String): BindingProfile = json.decodeFromString(text)
+        fun fromJson(text: String, json: Json = engineJson): BindingProfile = json.decodeFromString(text)
     }
 }
 

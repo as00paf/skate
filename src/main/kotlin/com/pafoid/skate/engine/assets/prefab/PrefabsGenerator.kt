@@ -55,11 +55,13 @@ import java.io.File
 /**
  * Spawns prefabs and writes the default project scenes.
  *
- * @param loadAssets false keeps models and textures as path references only (no GL/assimp; for headless tools such
- *   as the CLI). Scenes saved that way are complete: the editor reloads every model and texture by path on open.
+ * @param loadAssets false keeps models, textures and clips as path references only (no GL, assimp or file reads), so
+ *   it can run on a worker thread. Scenes saved that way are complete: opening one reloads every model, texture and
+ *   clip by path. Scene generation ([spawnDefaultsSync], `FeatureShowcase.populate`) always runs that way
+ *   ([referencesOnly], GPL-37); only live spawns into an open scene (the editor's prefab menu) load.
  */
 class PrefabsGenerator(
-    engine: Engine,
+    private val engine: Engine,
     private val loadAssets: Boolean = true,
 ) {
     private val logger = engine.logger
@@ -72,31 +74,40 @@ class PrefabsGenerator(
      */
     var projectAssetsDir: String = ""
 
-    fun spawnSkateboard(): GameObject {
-        val path = EngineDefaults.Models.SKATEBOARD
-        return Skateboard(assetsManager.loadModel(path))
-    }
+    /**
+     * This generator when it already keeps path references only, otherwise one that does, with the same
+     * [projectAssetsDir] (GPL-37): what scene generation spawns with, so it never loads an asset.
+     */
+    fun referencesOnly(): PrefabsGenerator =
+        if (!loadAssets) this else PrefabsGenerator(engine, loadAssets = false).also { it.projectAssetsDir = projectAssetsDir }
+
+    /** The model at [path]: loaded, or a path reference (no mesh or skeleton) the scene loads when it opens. */
+    private fun model(path: String): `3dModel` = if (loadAssets) assetsManager.loadModel(path) else `3dModel`(path)
+
+    /** The texture at [path]: loaded, or a path reference the scene loads when it opens. */
+    private fun texture(path: String): Texture = if (loadAssets) assetsManager.getTexture(path) else Texture(filePath = path)
+
+    /** The clip at [path]: loaded, or a key-less path reference (named after the file) the Animator loads on open. */
+    private fun animation(path: String): Animation = if (loadAssets) assetsManager.loadAnimationSync(path)
+        else Animation(path.substringAfterLast('/').substringBeforeLast('.'), emptyList(), 0f, path)
+
+    fun spawnSkateboard(): GameObject = Skateboard(model(EngineDefaults.Models.SKATEBOARD))
 
     fun spawnSkater(skate: GameObject? = null): Skater {
-        val path = EngineDefaults.Models.JAMES
-        val model = assetsManager.loadModel(path)
-        val animations = Skater.DEFAULT_ANIMATIONS.map { path ->
-            assetsManager.loadAnimationSync(path)
-        }
+        val model = model(EngineDefaults.Models.JAMES)
+        val animations = Skater.DEFAULT_ANIMATIONS.map(::animation)
         val skater = Skater("Skater", model, skate, animations = animations)
-        // GPL-26: the project's copy of the controller (Assets/Animations) overrides the engine's.
-        skater.animator.resolveController(logger, read = { assetsManager.readText(it)?.ifEmpty { null } })
+        // GPL-26: the project's copy of the controller (Assets/Animations) overrides the engine's. A path-only skater
+        // gets it when its scene opens (SceneManager resolves every Animator's controller).
+        if (loadAssets) skater.animator.resolveController(logger, read = { assetsManager.readText(it)?.ifEmpty { null } })
         return skater
     }
 
     /** Asphalt floor of [size] × [size] metres, its top at y = 0. */
     fun spawnFloor(size: Int = 20): GameObject {
-        val texturePath = EngineDefaults.Textures.ASPHALT
         val modelPath = EngineDefaults.Models.CUBE
-        val texture = assetsManager.getTexture(texturePath)
-        val material = Material(texture)
-        val baseModel = assetsManager.loadModel(modelPath)
-        val model = `3dModel`(path = modelPath, mesh = baseModel.mesh)
+        val material = Material(texture(EngineDefaults.Textures.ASPHALT))
+        val model = `3dModel`(path = modelPath, mesh = model(modelPath).mesh)
         return Floor("Floor", model, material, size = size / 2)
     }
 
@@ -111,12 +122,9 @@ class PrefabsGenerator(
         /** More bundled clips for the Animator (e.g. the clips a controller needs); [clipPath] stays the one playing. */
         extraClips: List<String> = emptyList(),
     ): GameObject {
-        val modelPath = EngineDefaults.Models.JAMES
-        val model = if (loadAssets) assetsManager.loadModel(modelPath) else `3dModel`(modelPath)
-        fun load(path: String) = if (loadAssets) assetsManager.loadAnimationSync(path)
-            else Animation(path.substringAfterLast('/').substringBeforeLast('.'), emptyList(), 0f, path)
-        val clip = load(clipPath)
-        val clips = (listOf(clip) + (extraClips - clipPath).map(::load)).toMutableList()
+        val model = model(EngineDefaults.Models.JAMES)
+        val clip = animation(clipPath)
+        val clips = (listOf(clip) + (extraClips - clipPath).map(::animation)).toMutableList()
         val go = GameObject(name)
             .addComponent(Transform(position))
             .addComponent(RenderComponent(model))
@@ -260,9 +268,10 @@ class PrefabsGenerator(
      * The default skate scene: a follow camera (GPL-05) on the skater, the board, the floor and a few obstacles. The
      * quarter pipe behind the spawn and the funbox give the camera's spring arm something to collide with. The
      * [CameraCycle.ACTION] input cycles third-person, first-person and spot cameras (GPL-22, GPL-23); there is no HUD button
-     * for it (GPL-30).
+     * for it (GPL-30). Path references only (GPL-37): safe on a worker, the scene loads its assets when it opens.
      */
     fun spawnDefaultsSync(): List<GameObject> {
+        if (loadAssets) return referencesOnly().spawnDefaultsSync()
         val camera = GameObject(CAMERA_THIRD_PERSON)
             .addComponent(CameraComponent(isDefault = true))
             .addComponent(Transform(Vector3f(0f, 2.2f, -3.9f)))
@@ -399,9 +408,5 @@ class PrefabsGenerator(
 
         /** [GameObject.tag] of spawn points; their transform gives the spawn position and +Z heading. */
         const val SPAWN_POINT_TAG = "SpawnPoint"
-
-        /** Bundled `*.item.json` (classpath) the skater prefab wears: a hat and glasses on placeholder meshes (GPL-24e). */
-        const val SKATER_HAT_ITEM = "items/skate/hat.item.json"
-        const val SKATER_GLASSES_ITEM = "items/skate/glasses.item.json"
     }
 }

@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.render.terrain.SurfaceDebugView
 import com.pafoid.skate.engine.render.terrain.TerrainDebug
 import com.pafoid.skate.engine.terrain.StampFootprint
 import com.pafoid.skate.engine.terrain.StampMode
@@ -144,6 +145,10 @@ private fun TerrainComponent.toolsSection(strings: StringManager, state: Terrain
         TerrainDebug.showBiomes = !TerrainDebug.showBiomes
     }
     Tooltips.show(strings, "component.TerrainComponent.showBiomes.tooltip")
+    if (MImGui.checkbox(strings.getString("component.TerrainComponent.showSurfaces"), SurfaceDebugView.enabled, "component.TerrainComponent.showSurfaces")) {
+        SurfaceDebugView.enabled = !SurfaceDebugView.enabled
+    }
+    Tooltips.show(strings, "component.TerrainComponent.showSurfaces.tooltip")
 }
 
 /**
