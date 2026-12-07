@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.terrain
 
 import com.pafoid.skate.engine.terrain.scatter.ScatterFingerprint
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
+import com.pafoid.skate.engine.terrain.surface.TrailStore
 
 /**
  * Non-serialized state of one terrain (REN-28 §3.2): its generator, resident chunks and [HeightField]. [ensureBuilt]
@@ -57,6 +58,12 @@ class TerrainRuntime {
      * and saved with the game. Cleared when the world changes (a different key).
      */
     val scatterState = ScatterStateStore()
+
+    /**
+     * Trails and footprints pressed into this terrain (REN-44 §4.2): kept across chunk unloads like [scatterState],
+     * cleared with it when the world changes.
+     */
+    val trails = TrailStore()
 
     /** Game time for scatter records (respawn timers), advanced by `TerrainSystem` while the scene runs. */
     var stateTime = 0f
@@ -145,7 +152,7 @@ class TerrainRuntime {
         edited.clear(); pinned.clear()
         // A different world: remembered items no longer exist (runtime reseed, recipe or rule edit in Play)
         val previous = this.key
-        if (previous != null && worldOf(previous) != worldOf(key)) scatterState.clear()
+        if (previous != null && worldOf(previous) != worldOf(key)) { scatterState.clear(); trails.clear() }
         layout = l
         generator = g
         this.key = key

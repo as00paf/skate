@@ -35,7 +35,7 @@ class TerrainSamplerUnitsTest {
     /** The sampler uniforms of terrain.glsl (and lighting.glsl) by GLSL type. */
     private val arrays = listOf(Uniforms.TERRAIN_SPLAT_0, Uniforms.TERRAIN_SPLAT_1, Uniforms.TERRAIN_ALBEDO, Uniforms.TERRAIN_NORMAL, Uniforms.TERRAIN_ORM)
     private val shadows = listOf(Uniforms.CASCADE_SHADOW_MAP, Uniforms.LOCAL_SHADOW_MAP)
-    private val planar = listOf(Uniforms.TERRAIN_MACRO, Uniforms.ENV_PREFILTERED, Uniforms.ENV_SKY, Uniforms.ENV_BRDF_LUT)
+    private val planar = listOf(Uniforms.TERRAIN_MACRO, Uniforms.TERRAIN_TRAIL_FIELD, Uniforms.ENV_PREFILTERED, Uniforms.ENV_SKY, Uniforms.ENV_BRDF_LUT)
 
     private fun recordingShader(into: MutableMap<String, Int>): Shader = mockk<Shader>(relaxed = true).also { s ->
         every { s.uploadInt(any(), any()) } answers { into[firstArg()] = secondArg() }
@@ -95,6 +95,23 @@ class TerrainSamplerUnitsTest {
         assertTrue(TerrainRenderer.UNIT_MACRO !in others)
         // GL 3.3 guarantees 16 fragment texture units
         assertTrue(TerrainRenderer.UNIT_MACRO in 0..15)
+    }
+
+    @Test
+    fun TrailUnit_HasAUnitOfItsOwn_AndIsBoundEvenWithoutTrails() {
+        val all = listOf(TerrainRenderer.UNIT_SPLAT_0, TerrainRenderer.UNIT_SPLAT_1, TerrainRenderer.UNIT_ALBEDO, TerrainRenderer.UNIT_NORMAL,
+            TerrainRenderer.UNIT_ORM, TerrainRenderer.UNIT_MACRO, Uniforms.SHADOW_TEXTURE_UNIT, Uniforms.LOCAL_SHADOW_TEXTURE_UNIT) + shadowAndIblUnits().values
+        assertTrue(TerrainRenderer.UNIT_TRAIL !in all && TerrainRenderer.UNIT_TRAIL in 0..15)
+
+        val (scene, _) = terrain(TerrainStreaming.OFF)
+        val renderer = TerrainRenderer(device = { device })
+        val d = draw(renderer, scene)
+        renderer.sync(d)
+        val units = HashMap<String, Int>()
+        renderer.bindMaterials(recordingShader(units), d)
+        assertEquals(TerrainRenderer.UNIT_TRAIL, units[Uniforms.TERRAIN_TRAIL_FIELD])
+        assertTrue(device.events.any { it.startsWith("texture ${TerrainRenderer.UNIT_TRAIL} ") && !it.endsWith("null") }, "a texture is bound on the trail unit")
+        renderer.destroy()
     }
 
     /** What LightingUniformsLoader and EnvironmentProbe give every lit program, IBL on or off. */

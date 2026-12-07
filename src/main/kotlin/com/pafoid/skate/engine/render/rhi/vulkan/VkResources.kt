@@ -442,6 +442,13 @@ internal class VkRhiTexture(
         copyToImage(level, layer, w, h, bytes)
     }
 
+    override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
+        require(desc.type == TextureType.TEXTURE_2D && !isBlockCompressed) { "Region uploads need an uncompressed 2D texture: $desc" }
+        require(x >= 0 && y >= 0 && x + width <= desc.width && y + height <= desc.height) { "Region $x,$y ${width}x$height outside $desc" }
+        if (width <= 0 || height <= 0) return
+        copyToImage(0, 0, width, height, imageBytes(data), x, y)
+    }
+
     /** RGBA8 [data] of [level] encoded to BC3; level 0 is kept for [generateMips]. */
     private fun compressedBytes(level: Int, w: Int, h: Int, data: ByteBuffer): ByteBuffer {
         val rgba = ByteArray(w * h * 4).also { data.duplicate().get(it) }
@@ -450,7 +457,7 @@ internal class VkRhiTexture(
         return ByteBuffer.allocateDirect(blocks.size).put(blocks).flip()
     }
 
-    private fun copyToImage(level: Int, layer: Int, w: Int, h: Int, bytes: ByteBuffer) {
+    private fun copyToImage(level: Int, layer: Int, w: Int, h: Int, bytes: ByteBuffer, x: Int = 0, y: Int = 0) {
         val staging = factory.staging(bytes)
         try {
             core.oneShot { cmd ->
@@ -459,6 +466,7 @@ internal class VkRhiTexture(
                     val region = VkBufferImageCopy.calloc(1, s)
                     region[0].bufferOffset(0)
                         .imageSubresource { it.aspectMask(aspect).mipLevel(level).baseArrayLayer(layer).layerCount(1) }
+                        .imageOffset { it.x(x).y(y).z(0) }
                         .imageExtent { it.width(w).height(h).depth(1) }
                     vkCmdCopyBufferToImage(cmd, staging.buffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, region)
                 }

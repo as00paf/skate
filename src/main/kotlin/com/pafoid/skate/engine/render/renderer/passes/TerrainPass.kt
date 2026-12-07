@@ -68,6 +68,8 @@ class TerrainPass(
         val program = shader() ?: return
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
+        // Trail uploads (REN-61) happen outside the render pass
+        renderer.updateTrails(draws, cameraPosition)
         val cmd = device().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
         program.start()

@@ -19,7 +19,10 @@ import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T
 import org.lwjgl.opengl.GL11.glBindTexture
 import org.lwjgl.opengl.GL11.glDeleteTextures
 import org.lwjgl.opengl.GL11.glGenTextures
+import org.lwjgl.opengl.GL11.GL_UNPACK_ALIGNMENT
+import org.lwjgl.opengl.GL11.glPixelStorei
 import org.lwjgl.opengl.GL11.glTexImage2D
+import org.lwjgl.opengl.GL11.glTexSubImage2D
 import org.lwjgl.opengl.GL11.glTexParameterf
 import org.lwjgl.opengl.GL11.glTexParameteri
 import org.lwjgl.opengl.GL12.GL_TEXTURE_MAX_LEVEL
@@ -97,6 +100,19 @@ internal class GlTexture(
                     if (data != null) glTexSubImage3D(GL_TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, format, type, data)
                 }
             }
+        }
+    }
+
+    override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
+        require(desc.type == TextureType.TEXTURE_2D && !isBlockCompressed) { "Region uploads need an uncompressed 2D texture: $desc" }
+        require(x >= 0 && y >= 0 && x + width <= desc.width && y + height <= desc.height) { "Region $x,$y ${width}x$height outside $desc" }
+        if (width <= 0 || height <= 0) return
+        val (_, format, type) = GlFormats.texture(desc.format)
+        withBound {
+            // Rows of R8 regions are not 4-byte aligned
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
+            glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, format, type, data)
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 4)
         }
     }
 
