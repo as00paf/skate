@@ -39,6 +39,8 @@ object SkateGameplay {
             systems.addSystem(states)
             systems.getSystem<RespawnSystem>()?.addParticipant(states)
         }
+        // GPL-39: the head looks at the landing point while the skater is in the air.
+        if (systems.getSystem<SkateLandingLookSystem>() == null) systems.addSystem(SkateLandingLookSystem())
         // Once per engine: a second HUD would report every trick twice (GPL-25).
         if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(
             SpotCameraSystem(SkateStateComponent::class) { it.getComponent<SkateStateComponent>()?.spotCamera },

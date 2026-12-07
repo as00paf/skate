@@ -1,6 +1,22 @@
 # GPL-39: board sockets and the Skater IK preset (ANI-28 slice f)
 
-## Done so far
+## Decisions (lead, 2026-12-07)
+
+1. **Q1: option A.** The deck lock drives the feet while riding, reading the board's `front foot` / `back foot`
+   sockets. The `FootIkSystem` change is **ANI-44** (skate-animation); GPL does not touch `FootIkSystem`. The skater gets
+   an `IkSetup` with the Skater preset's foot chains disabled and the look goal `landing` set while airborne.
+2. **Q2:** the hands wait for the grab trick task: no hand goals now.
+
+## Done
+
+- The skater prefab carries `Skater.skaterIkSetup()`: the Skater preset's chains with the two foot chains off
+  (`enabled = false`), so the inspector shows it as Custom. The hand chains stay; with no `grab` / `rail` goal set they
+  have no target and keep weight 0.
+- `SkateLandingLookSystem` (`game/player/SkateLandingLook.kt`) runs after `SkateStateSystem` and before
+  `IkSetupSystem`. While the skater rides the board in the AIR state, it sets the `landing` goal to the point where the
+  body's arc, under the scene's physics gravity, comes back down to the height it took off from (`LandingPoint`, pure).
+  On the ground or on foot it clears the goal, and the look chain blends out over its ramp. Tests:
+  `SkateLandingLookTest`.
 
 - The board prefab (`Skateboard`) has four `IkTarget` children on the deck top: `front foot`, `back foot` (0.2 m either
   side of the centre, the deck lock's default spots), `nose grab` and `tail grab` (0.36 m, on the kicks). They are
