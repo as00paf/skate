@@ -20,11 +20,13 @@ import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.state.PipelineCache
 import com.pafoid.skate.engine.render.state.PipelineStates
+import com.pafoid.skate.engine.render.terrain.SurfaceTintUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import com.pafoid.skate.engine.utils.TextureSlots
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector4f
 
 class ModelRenderer(
     private val debugRenderer: DebugRenderer,
@@ -47,6 +49,14 @@ class ModelRenderer(
     private val maskPipeline = PipelineCache(PipelineStates.SELECTION_MASK, device)
 
     private fun sinkFor(shader: Shader) = sinks.getOrPut(shader) { ShaderUniformSink(shader) }
+
+    private val surfaceTints = SurfaceTintUploads()
+    private val tint = Vector4f()
+
+    /** The surface debug view's tint of [material] (REN-60); uploads nothing while the view stays off. */
+    private fun bindSurfaceTint(shader: Shader, material: Material) {
+        if (surfaceTints.tint(shader, material, tint)) shader.uploadVec4f(Uniforms.SURFACE_TINT, tint)
+    }
 
     private val boneColor = Vector3f(0f, 1f, 1f) // Cyan for bones
 
@@ -108,6 +118,7 @@ class ModelRenderer(
         val input = part.input ?: return
         val material = overrideMaterial ?: part.material
         materialBinder.bind(material, sinkFor(shader))
+        bindSurfaceTint(shader, material)
         draw(part, input, shader, blended = material.alphaMode == AlphaMode.BLEND, doubleSided = material.doubleSided)
     }
 
@@ -166,7 +177,10 @@ class ModelRenderer(
         val input = loader.instancedInput(batch.part, instances) ?: return false
         val material = batch.material
         shader.uploadBoolean(Uniforms.HAS_SKIN, false)
-        if (!simple && !shadow) materialBinder.bind(material, sinkFor(shader))
+        if (!simple && !shadow) {
+            materialBinder.bind(material, sinkFor(shader))
+            bindSurfaceTint(shader, material)
+        }
         val blended = !simple && material.alphaMode == AlphaMode.BLEND
         val index = (if (blended) 2 else 0) + (if (material.doubleSided) 1 else 0)
         // Shadow casters use the shadow state (slope offset, depth clamp, both faces), like ShadowRenderer

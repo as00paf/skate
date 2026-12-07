@@ -621,6 +621,7 @@ class FeatureShowcaseSmokeTest {
     fun Showcase_Coverage_NewDemosLoadFromTheSavedScene() {
         val chains = obj(FeatureShowcase.IK_CHARACTER).getComponent<IkSetup>()!!.chains
         assertEquals(listOf(FeatureShowcase.IK_TARGET_LEFT, FeatureShowcase.IK_TARGET_RIGHT, FeatureShowcase.IK_TARGET_LOOK), chains.map { it.target })
+        assertEquals(emptyList<Any>(), obj(FeatureShowcase.IK_PRESET_CHARACTER).getComponent<IkSetup>()!!.chains, "ANI-31: chains come from a preset")
         chains.forEach { assertNotNull(obj(it.target).getComponent<IkTarget>(), "no IkTarget for ${it.name}") }
         assertEquals("HEAD", obj("[Animation] Character").children.single().getComponent<BoneAttachment>()!!.socket)
         assertEquals(ReverbPreset.CAVE, obj(FeatureShowcase.REVERB_ZONE).getComponent<ReverbZone>()!!.preset)
@@ -631,5 +632,45 @@ class FeatureShowcaseSmokeTest {
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .firstNotNullOf { it.getComponent<UIListComponent>() }
         assertEquals(3, list.items.size)
+    }
+
+    /**
+     * TLG-18: the 96 m island behind the floor has its three biomes, the stamp flattens the pad under the ramp, and the
+     * overlay's Reroll button gives new ground with the pad kept; the same offset gives the same island back.
+     */
+    @Test
+    @Order(17)
+    fun Showcase_Terrain_IslandKeepsItsRampPadAndRerollsDeterministically() {
+        val island = obj(FeatureShowcase.ISLAND).getComponent<TerrainComponent>()!!
+        assertEquals(96f, island.effectiveSize())
+        assertEquals(3, island.biomes.size, "biomes: ${island.biomes.map { it.name }}")
+        assertFalse(island.runtime.streamed, "the island keeps every chunk resident")
+        val origin = start.getValue(FeatureShowcase.ISLAND)
+        assertTrue(origin.z + 48f < FeatureShowcase.FLOOR_CENTER.z - FeatureShowcase.FLOOR_HALF.z, "the island overlaps the floor: $origin")
+
+        fun heightAt(x: Float, z: Float) = island.runtime.heightField!!.heightAt(x, z)
+        val padX = FeatureShowcase.ISLAND_PAD_X
+        val padZ = FeatureShowcase.ISLAND_PAD_Z
+        assertEquals(FeatureShowcase.ISLAND_PAD_HEIGHT, heightAt(padX, padZ), 0.05f, "pad height")
+
+        val ramp = obj(FeatureShowcase.ISLAND_RAMP).getComponent<Transform>()!!.pos().sub(origin)
+        assertTrue(kotlin.math.abs(ramp.x - padX) < 4f && kotlin.math.abs(ramp.z - padZ) < 6f, "the ramp is off its pad: $ramp")
+        assertEquals(FeatureShowcase.ISLAND_PAD_HEIGHT, heightAt(ramp.x, ramp.z), 0.05f, "ground under the ramp")
+        assertTrue(ramp.y >= FeatureShowcase.ISLAND_PAD_HEIGHT - 0.01f, "the ramp sinks into its pad: $ramp")
+
+        val probes = listOf(0f to 0f, 12f to -14f, -6f to -20f, 20f to 6f)
+        val before = probes.map { (x, z) -> heightAt(x, z) }
+        fun rebuild() = repeat(30) { frame() } // past the 0.25 s rebuild debounce
+        assertEquals(FeatureShowcase.REROLL_BUTTON, island.rerollButton)
+        val offset = island.seedOffset
+        click(overlay(), FeatureShowcase.REROLL_BUTTON)
+        assertEquals(offset + 1, island.seedOffset, "the Reroll button did not reroll the island")
+        rebuild()
+        val rerolled = probes.map { (x, z) -> heightAt(x, z) }
+        assertTrue(rerolled.zip(before).any { (a, b) -> kotlin.math.abs(a - b) > 0.05f }, "reroll kept the ground: $before")
+        assertEquals(FeatureShowcase.ISLAND_PAD_HEIGHT, heightAt(padX, padZ), 0.05f, "pad height after reroll")
+        island.seedOffset--
+        rebuild()
+        assertEquals(before, probes.map { (x, z) -> heightAt(x, z) }, "the same seed must give the same island")
     }
 }

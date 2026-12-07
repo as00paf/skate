@@ -96,6 +96,16 @@ uniform vec3 uBiomeColor4;
 uniform vec3 uBiomeColor5;
 uniform vec3 uBiomeColor6;
 uniform vec3 uBiomeColor7;
+// Surface debug view (REN-60): tint by the surface of the dominant layer, one colour per layer
+uniform int uSurfaceDebug;
+uniform vec3 uSurfaceColor0;
+uniform vec3 uSurfaceColor1;
+uniform vec3 uSurfaceColor2;
+uniform vec3 uSurfaceColor3;
+uniform vec3 uSurfaceColor4;
+uniform vec3 uSurfaceColor5;
+uniform vec3 uSurfaceColor6;
+uniform vec3 uSurfaceColor7;
 
 const float TRIPLANAR_SLOPE = 0.35;   // 1 - N.y above which triplanar layers project on X and Z
 const float HEIGHT_BLEND_DEPTH = 0.2;
@@ -109,6 +119,13 @@ vec3 biomeColor(int b)
     if (b == 0) return uBiomeColor0; if (b == 1) return uBiomeColor1; if (b == 2) return uBiomeColor2;
     if (b == 3) return uBiomeColor3; if (b == 4) return uBiomeColor4; if (b == 5) return uBiomeColor5;
     if (b == 6) return uBiomeColor6; return uBiomeColor7;
+}
+
+vec3 surfaceColor(int l)
+{
+    if (l == 0) return uSurfaceColor0; if (l == 1) return uSurfaceColor1; if (l == 2) return uSurfaceColor2;
+    if (l == 3) return uSurfaceColor3; if (l == 4) return uSurfaceColor4; if (l == 5) return uSurfaceColor5;
+    if (l == 6) return uSurfaceColor6; return uSurfaceColor7;
 }
 
 // One map of one layer at this fragment: planar (XZ) or triplanar, blended with an 8x coarser tiling far away
@@ -143,6 +160,7 @@ void main()
     float roughness = 0.9;
     float metallic = 0.0;
     float ao = 1.0;
+    int dominant = -1;
 
     if (uFarTile == 1) {
         albedo = texture(uMacro, (fWorldPos.xz - uMacroArea.xy) / uMacroArea.z).rgb;
@@ -159,6 +177,7 @@ void main()
             for (int i = 1; i < 8; ++i) if (all8[i] > all8[best]) best = i;
             ids[k] = best; ws[k] = all8[best]; all8[best] = -1.0;
         }
+        dominant = ids[0];
         float farMix = smoothstep(FAR_TILING_START, FAR_TILING_END, fViewDepth);
         vec4 alb[4];
         float heights[4];
@@ -191,8 +210,10 @@ void main()
         metallic = orm.b;
     } else {
         albedo = fallbackAlbedo(geomN, fWorldPos.y);
+        dominant = 0;
     }
     if (uBiomeDebug == 1) albedo = mix(albedo, biomeColor(int(fBiome + 0.5)), 0.75);
+    if (uSurfaceDebug == 1 && dominant >= 0) albedo = mix(albedo, surfaceColor(dominant), 0.75);
 
     vec3 F0 = mix(vec3(0.04), albedo, metallic);
     vec3 lit = sunLighting(fWorldPos, fViewDepth, N, V, geomN, F0, albedo, roughness, metallic)

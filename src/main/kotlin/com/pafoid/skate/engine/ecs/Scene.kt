@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs
 
+import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -95,6 +96,22 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
     /** Unsaved changes. Editor state, never saved: a file must not differ by whether it was dirty when saved. */
     @Transient
     var isDirty: Boolean = false
+
+    /**
+     * Set when this scene is a prefab stage (ECS-23): the `.prefab` it edits. Saving writes that file instead of a
+     * scene file. Editor state, never saved.
+     */
+    @Transient
+    var prefabSource: PrefabSource? = null
+
+    /** The prefab being edited: a prefab stage's one saved top-level object; null in a normal scene. */
+    val prefabRoot: GameObject? get() = if (prefabSource == null) null else children.firstOrNull { !it.isRuntimeOnly }
+
+    /** A prefab stage keeps one top-level object: anything else added at top level goes under [prefabRoot]. */
+    override fun addChild(child: GameObject, index: Int) {
+        val root = prefabRoot
+        if (root != null && child !== root && !child.isRuntimeOnly) root.addChild(child) else super.addChild(child, index)
+    }
 
     override fun start() {
         isRunning = true

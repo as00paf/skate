@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets.data.models
 
 import com.pafoid.skate.engine.assets.data.Texture
 import kotlinx.serialization.Contextual
+import com.pafoid.skate.engine.render.material.DEFAULT_MATERIAL_SURFACE
 import com.pafoid.skate.engine.render.material.MaterialSchema.Companion.Param
 import com.pafoid.skate.engine.render.material.MaterialSchema.Companion.Tex
 import kotlinx.serialization.Serializable
@@ -27,6 +28,8 @@ data class Material(
     var alphaCutoff: Float = 0.5f,
     /** Custom colour-pass shader reference from the material's `.skmat` (REN-31); null: the schema's shader. */
     var shader: String? = null,
+    /** Surface type id from the material's `.skmat` (REN-44 §3.2). */
+    var surface: String = DEFAULT_MATERIAL_SURFACE,
 ) {
     /** Runtime id used for draw sorting; not persisted. */
     @Transient

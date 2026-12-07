@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.animation.graph.blendPosesMasked
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -78,14 +79,27 @@ class AnimationSystem(
         EngineStats.animationsSkipped.set(skipped)
     }
 
-    /** Edit mode: only Animators whose inspector Play is on move; no events reach gameplay. */
+    /**
+     * Edit mode: only Animators whose inspector Play is on move; no events reach gameplay. A character with IK preview
+     * on ([IkSetup.preview]) holds its current pose and solves its IK on top every frame.
+     */
     private fun previewInEditMode(dt: Float) {
         animated.forEach { go ->
             val animator = go.getComponent<Animator>() ?: return@forEach
-            if (!animator.editPreview) return@forEach
+            val ikPreview = go.getComponent<IkSetup>()?.preview == true
+            if (!animator.editPreview && !ikPreview) return@forEach
             val skeleton = go.getComponent<SkeletonComponent>() ?: return@forEach
-            updateAnimation(AnimatedGameObject(animator, skeleton), dt, editMode = true)
+            val ago = AnimatedGameObject(animator, skeleton)
+            if (animator.editPreview) updateAnimation(ago, dt, editMode = true) else solveIkOnHeldPose(ago)
+            if (drawIkDebug && ikPreview) drawIkDebug(ago)
         }
+    }
+
+    private fun solveIkOnHeldPose(ago: AnimatedGameObject) {
+        ago.animator.applyPose(ago.skeleton)
+        applyIk(ago, sourceFresh = true)
+        SkeletonMath.buildSkinMatrices(ago.skeleton.pose, ago.skeleton.matrixPalette)
+        ago.skeleton.markPaletteDirty()
     }
 
     private fun lodInterval(ago: AnimatedGameObject): Float {

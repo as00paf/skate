@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.events.PrefabAction
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.scripting.ScriptTemplates
@@ -310,6 +311,11 @@ class ProjectWindow(
             FileType.SCENE -> {
                 logger.logEditor("Opening scene: ${item.file.name}")
                 eventSystem.publish(SceneAction.OpenSceneFile(item.file))
+            }
+            // ECS-23: a prefab opens in its own prefab stage, not in the system's text editor.
+            FileType.PREFAB -> {
+                logger.logEditor("Opening prefab: ${item.file.name}")
+                eventSystem.publish(PrefabAction.OpenEditScene(item.file))
             }
             FileType.SCRIPT_KOTLIN -> {
                 if (item.file.extension.equals(ScriptTemplates.EXTENSION, ignoreCase = true)) {
