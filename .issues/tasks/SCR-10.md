@@ -1,6 +1,6 @@
 id: SCR-10
 title: `pushContext(id)` with project defaults
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: INP-11
