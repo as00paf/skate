@@ -55,7 +55,7 @@ abstract class Component {
     open fun init(gameObject: GameObject) {
         this.gameObject = gameObject
         if (uId == -1) {
-            uId = COMPONENT_ID_COUNTER++
+            uId = COMPONENT_ID_COUNTER.getAndIncrement()
         }
     }
 
@@ -64,7 +64,7 @@ abstract class Component {
     open fun update(dt: Float) {}
 
     fun generateId() {
-        if (uId == -1) uId = COMPONENT_ID_COUNTER++
+        if (uId == -1) uId = COMPONENT_ID_COUNTER.getAndIncrement()
     }
 
     open fun destroy() {}
@@ -145,13 +145,14 @@ abstract class Component {
 @Polymorphic
 abstract class SceneComponent : Component()
 
-private var COMPONENT_ID_COUNTER: Int = 0
+/** Atomic: components are initialised on loader threads while the main thread creates others (ECS-36). */
+private val COMPONENT_ID_COUNTER = java.util.concurrent.atomic.AtomicInteger(0)
 
 fun initComponentIdCounter(maxId: Int) {
-    COMPONENT_ID_COUNTER = maxId
+    COMPONENT_ID_COUNTER.set(maxId)
 }
 
-fun componentIdCounter(): Int = COMPONENT_ID_COUNTER
+fun componentIdCounter(): Int = COMPONENT_ID_COUNTER.get()
 
 /** Cache for reflection results — avoids expensive Class.getDeclaredFields() per frame */
 private val fieldCache = mutableMapOf<Class<*>, Array<java.lang.reflect.Field>>()

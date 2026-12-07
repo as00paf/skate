@@ -1,6 +1,6 @@
 # NET-13: Manual test steps (Steam starts at Play and game start)
 
-Editor **Play** and the exported game now start the platform services from **Project Settings › Steam** (NET-11). If Steam is turned on, has an app ID and is running, the game gets Steam (achievements, stats, leaderboards, lobbies). Otherwise it gets the no-op fallback, and the Console says why. **Stop** shuts Steam down; the game shuts it down when its window closes.
+Editor **Play** and the exported game now start the platform services from **Project Settings › Steam** (NET-11). If Steam is turned on, has an app ID and is running, the game gets Steam (achievements, stats, leaderboards, lobbies). Otherwise it gets the no-op fallback, and the Console says why. Since NET-14, **Stop** leaves Steam running for the next Play; the editor shuts it down when it closes (`docs/testing/NET-14.md`). The game shuts it down when its window closes.
 
 Start the editor the way you usually do (IntelliJ `PAFSK8`, or `.\gradlew.bat run` on Windows) and open any project with a scene.
 
@@ -20,8 +20,7 @@ Start the editor the way you usually do (IntelliJ `PAFSK8`, or `.\gradlew.bat ru
 
 1. Start the Steam client and log in. Press **Play** with the settings from step 2.
    - No "without Steam" line appears. Your Steam friends list shows you as playing **Spacewar**.
-2. Press **Stop**: within a few seconds Steam no longer shows you in game.
-3. Clear **App ID** (or untick Use Steam) and press Play: the Console shows the reason again.
+2. Press **Stop**: Steam still shows you in game (NET-14 keeps Steam running between Plays). Close the editor: within a few seconds Steam no longer shows you in game.
 
 ## 4. Exported game
 

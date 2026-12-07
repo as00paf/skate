@@ -1,8 +1,8 @@
 id: SCR-16
 title: ScriptRigidBody.teleport(position, rotation?)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-07

@@ -1,6 +1,6 @@
 id: AST-53
 title: Bundle a small OSM tile with licence attribution for the AST-34 city demo
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: 

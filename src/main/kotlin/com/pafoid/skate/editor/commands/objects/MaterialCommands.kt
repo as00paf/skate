@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.engine.render.material.DEFAULT_MATERIAL_SURFACE
+import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
@@ -102,11 +103,14 @@ class EditMaterialCommand(
  * override, loading an asset, linking a freshly saved asset and unlinking.
  */
 class AssignMaterialCommand(
-    private val component: RenderComponent,
+    component: RenderComponent,
     private val material: Material?,
     private val materialPath: String?,
     private val kind: Kind = Kind.ASSIGN,
 ) : Command, KeyedCommand {
+    private val componentRef = ComponentRef(component)
+    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    private val component: RenderComponent get() = componentRef.get()
     /** Which inspector action this is; shown translated in Command History (`command.AssignMaterialCommand.<kind>`). */
     enum class Kind(val englishName: String) {
         ASSIGN("Assign Material"),

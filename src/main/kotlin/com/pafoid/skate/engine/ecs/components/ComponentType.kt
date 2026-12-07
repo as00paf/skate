@@ -152,4 +152,8 @@ enum class ComponentType {
     }
 }
 
-val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(ComponentType.INPUT_STATE)
+/**
+ * Components only code sets up, so Add Component does not offer them (EDT-106 Q2): the input state is written by the
+ * input system every frame (INP-14), and a native script's callbacks are code, never saved (ECS-24).
+ */
+val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(ComponentType.INPUT_STATE, ComponentType.NATIVE_SCRIPT)

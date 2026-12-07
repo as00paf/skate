@@ -1,6 +1,6 @@
 id: GUI-27
 title: Pause menu Save and Load entries (GameSaves)
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: AST-60

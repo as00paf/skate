@@ -82,8 +82,10 @@ object PlatformServicesFactory {
         settings: SteamSettings = PlatformSettings.steam,
         steamEnabled: Boolean = System.getProperty("skate.steam") != "false",
         steam: () -> PlatformServices? = { SteamPlatformServices.tryCreate() },
-        writeAppIdFile: (appId: Long) -> Unit = { SteamAppIdFile.ensure(java.io.File(".").absoluteFile, it) },
+        /** Writes `steam_appid.txt`; returns a warning when it could not (NET-14). */
+        writeAppIdFile: (appId: Long) -> String? = { SteamAppIdFile.ensureOrWarning(java.io.File(".").absoluteFile, it) },
         onFallback: (reason: String) -> Unit = {},
+        onWarning: (message: String) -> Unit = {},
     ): PlatformServices {
         val off = when {
             !steamEnabled -> "Steam disabled"
@@ -96,7 +98,7 @@ object PlatformServicesFactory {
             return NoOpPlatformServices()
         }
         return try {
-            writeAppIdFile(settings.appId)
+            writeAppIdFile(settings.appId)?.let(onWarning)
             steam() ?: NoOpPlatformServices().also { onFallback("Steam not available") }
         } catch (t: Throwable) { // includes NoClassDefFoundError / UnsatisfiedLinkError when natives are missing
             onFallback("Steam failed: ${t.javaClass.simpleName}: ${t.message}")

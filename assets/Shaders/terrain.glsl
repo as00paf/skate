@@ -106,6 +106,14 @@ uniform vec3 uSurfaceColor4;
 uniform vec3 uSurfaceColor5;
 uniform vec3 uSurfaceColor6;
 uniform vec3 uSurfaceColor7;
+// Trails (REN-61, REN-44 §4.3): depth around the camera, repeating (toroidal); shading only (normal, parallax, darkening)
+uniform sampler2D uTrailField;
+uniform vec4 uTrailWindow;  // min x, min z, side in metres (0: no field), max depth in metres
+const float TRAIL_TEXEL = 0.05;
+const float TRAIL_EDGE_FADE = 2.0; // metres: trails fade out at the field's edge instead of ending in a seam
+
+// World position the layer maps are sampled at: the fragment, shifted by trail parallax
+vec3 gUvPos;
 
 const float TRIPLANAR_SLOPE = 0.35;   // 1 - N.y above which triplanar layers project on X and Z
 const float HEIGHT_BLEND_DEPTH = 0.2;
@@ -133,7 +141,7 @@ vec4 layerSample(sampler2DArray tex, int layer, vec3 n, float farMix)
 {
     float tiling = layerParam(uLayerTilingA, uLayerTilingB, layer);
     bool tri = layerParam(uLayerTriplanarA, uLayerTriplanarB, layer) > 0.5 && (1.0 - n.y) > TRIPLANAR_SLOPE;
-    vec3 p = fWorldPos / tiling;
+    vec3 p = gUvPos / tiling;
     if (!tri) {
         vec4 near = texture(tex, vec3(p.xz, float(layer)));
         vec4 far = texture(tex, vec3(p.xz * 0.125, float(layer)));
@@ -142,6 +150,25 @@ vec4 layerSample(sampler2DArray tex, int layer, vec3 n, float farMix)
     vec3 w = pow(abs(n), vec3(4.0));
     w /= (w.x + w.y + w.z);
     return texture(tex, vec3(p.zy, float(layer))) * w.x + texture(tex, vec3(p.xz, float(layer))) * w.y + texture(tex, vec3(p.xy, float(layer))) * w.z;
+}
+
+float trailDepthAt(vec2 xz) { return texture(uTrailField, xz / uTrailWindow.z).r * uTrailWindow.w; }
+
+// Trail depth at xz (m) and its gradient (d depth / dx, d depth / dz), faded towards the window's edge
+float trailSample(vec2 xz, out vec2 grad)
+{
+    grad = vec2(0.0);
+    if (uTrailWindow.z <= 0.0) return 0.0;
+    vec2 local = xz - uTrailWindow.xy;
+    float edge = min(min(local.x, local.y), min(uTrailWindow.z - local.x, uTrailWindow.z - local.y));
+    if (edge <= 2.0 * TRAIL_TEXEL) return 0.0;
+    float fade = smoothstep(2.0 * TRAIL_TEXEL, TRAIL_EDGE_FADE, edge);
+    float l = trailDepthAt(xz - vec2(TRAIL_TEXEL, 0.0));
+    float r = trailDepthAt(xz + vec2(TRAIL_TEXEL, 0.0));
+    float b = trailDepthAt(xz - vec2(0.0, TRAIL_TEXEL));
+    float f = trailDepthAt(xz + vec2(0.0, TRAIL_TEXEL));
+    grad = vec2(r - l, f - b) / (2.0 * TRAIL_TEXEL) * fade;
+    return trailDepthAt(xz) * fade;
 }
 
 // Placeholder by height and slope when the chunk has no splat weights
@@ -161,6 +188,12 @@ void main()
     float metallic = 0.0;
     float ao = 1.0;
     int dominant = -1;
+
+    // Trails: the visible floor of a track lies deeper along the view ray (parallax of the layer maps)
+    vec2 trailGrad = vec2(0.0);
+    float trail = uFarTile == 0 ? trailSample(fWorldPos.xz, trailGrad) : 0.0;
+    gUvPos = fWorldPos;
+    if (trail > 0.0) gUvPos.xz -= V.xz / max(V.y, 0.25) * trail;
 
     if (uFarTile == 1) {
         albedo = texture(uMacro, (fWorldPos.xz - uMacroArea.xy) / uMacroArea.z).rgb;
@@ -211,6 +244,15 @@ void main()
     } else {
         albedo = fallbackAlbedo(geomN, fWorldPos.y);
         dominant = 0;
+    }
+    if (trail > 0.0 || dot(trailGrad, trailGrad) > 0.0) {
+        // Height is -depth: the walls of a track face into it; compacted, damp ground darkens inside
+        vec2 g = clamp(trailGrad, vec2(-3.0), vec2(3.0));
+        N = normalize(N + vec3(g.x, 0.0, g.y));
+        float t = smoothstep(0.0, 0.03, trail);
+        albedo *= mix(1.0, 0.72, t);
+        roughness = clamp(roughness * mix(1.0, 0.8, t), 0.04, 1.0);
+        ao *= 1.0 - 0.35 * smoothstep(0.0, 0.08, trail);
     }
     if (uBiomeDebug == 1) albedo = mix(albedo, biomeColor(int(fBiome + 0.5)), 0.75);
     if (uSurfaceDebug == 1 && dominant >= 0) albedo = mix(albedo, surfaceColor(dominant), 0.75);

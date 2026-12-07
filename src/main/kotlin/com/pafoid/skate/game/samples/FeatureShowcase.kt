@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
@@ -264,6 +265,11 @@ object FeatureShowcase {
     const val STAIRS_Z = -2.8f
     const val IK_CURVE_CLIP = "ShowcaseIkWeights.skanim"
     const val IK_CURVE_CHAIN = "Left foot"
+
+    /** ANI-45: the walk with root motion on: it plays on the spot, its movement goes to gameplay. */
+    const val ROOT_MOTION_IN_PLACE = "[Animation] Root motion (walks on the spot)"
+    /** ANI-45: root motion with "Move the object": the walk moves the object itself (Play: walks forward). */
+    const val ROOT_MOTION_APPLIED = "[Animation] Root motion moves the object (Play: walks forward)"
 
     /** The walk [walk] with a smooth [IK_CURVE_CHAIN] weight curve: 0, rising to 1 from 30 to 45 %, back to 0 at 70 %. */
     fun ikCurveClip(walk: Animation): SkClip {
@@ -1113,6 +1119,17 @@ object FeatureShowcase {
                 addComponent(IkSetup())
             })
             ikCurveExample()
+            rootMotionExample()
+        }
+
+        // ANI-45: root motion, kept for gameplay (on the spot) and applied to the object (walks forward).
+        private fun rootMotionExample() {
+            add(prefabs.spawnAnimatedCharacter(ROOT_MOTION_IN_PLACE, at("animation", 5.4f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true)
+            })
+            add(prefabs.spawnAnimatedCharacter(ROOT_MOTION_APPLIED, at("animation", 7.2f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
+            })
         }
 
         // ANI-32: the walk clip plays an IK weight curve, so the foot IK only holds for part of the step.

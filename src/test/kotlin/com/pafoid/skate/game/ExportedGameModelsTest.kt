@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.loaders.ANIMATION_IMPORT_FLAGS
+import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.clipName
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
+import com.pafoid.skate.game.samples.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.lwjgl.assimp.Assimp
 import org.lwjgl.system.MemoryUtil
 import java.io.File
+import java.nio.ByteBuffer
 
 /**
  * AST-39 regression (P0, human round 35): a NEW default-template project exported with the default options must
@@ -99,16 +101,29 @@ class ExportedGameModelsTest {
         val models = scene!!.children.mapNotNull { it.getComponent<RenderComponent>()?.model?.path }.distinct()
         val clips = scene.children.flatMap { go -> go.getComponent<Animator>()?.animations.orEmpty().map { it.path } }.distinct()
         assertTrue(EngineDefaults.Models.RAIL in models, "the default scene has the rail that crashed: $models")
-        val failures = (models.map { it to AssimpLoader.IMPORT_FLAGS } + clips.map { it to ANIMATION_IMPORT_FLAGS }).mapNotNull { (path, flags) ->
-            val bytes = resolver.resolveBytes(path) ?: return@mapNotNull "$path: not in the pack"
+        assertTrue(clips.any { it.endsWith(FeatureShowcase.IK_CURVE_CLIP) }, "the showcase's .skanim clip (ANI-32): $clips")
+        fun packed(path: String, load: (ByteBuffer) -> String?): String? {
+            val bytes = resolver.resolveBytes(path) ?: return "$path: not in the pack"
             val buffer = MemoryUtil.memAlloc(bytes.size).put(bytes).flip()
-            try {
-                val imported = AssimpLoader.importFromMemory(buffer, path, flags)
-                if (imported == null) "$path: ${Assimp.aiGetErrorString()}" else null.also { Assimp.aiReleaseImport(imported) }
+            return try {
+                load(buffer)
+            } catch (e: Exception) {
+                "$path: ${e.message}"
             } finally {
                 MemoryUtil.memFree(buffer)
             }
         }
+        val modelFailures = models.mapNotNull { path ->
+            packed(path) { buffer ->
+                val imported = AssimpLoader.importFromMemory(buffer, path, AssimpLoader.IMPORT_FLAGS)
+                if (imported == null) "$path: ${Assimp.aiGetErrorString()}" else null.also { Assimp.aiReleaseImport(imported) }
+            }
+        }
+        // Clips load as the game loads them (AssetsManager.resolveAnimation): Assimp files and .skanim JSON (ANI-49)
+        val clipFailures = clips.mapNotNull { path ->
+            packed(path) { buffer -> null.also { AnimationLoader().loadAnimations(buffer, path).single() } }
+        }
+        val failures = modelFailures + clipFailures
         assertEquals(emptyList<String>(), failures, "models and clips the exported game cannot load")
         assertTrue(models.size >= 5, "default scene models: $models")
     }

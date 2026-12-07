@@ -108,16 +108,20 @@ object ActionBindingsModel {
         }
     }
 
-    /** Groups the actions by context then category, keeping only rows that match [query] (name, id, category or binding). */
+    /**
+     * Groups the actions by context then category, keeping only rows that match [query] (name, id, category or binding)
+     * and that [include] keeps (the preset filter, INP-18).
+     */
     fun groups(
         map: ActionMap,
         query: String,
         nameOf: (ActionDefinition) -> String,
         categoryOf: (ActionDefinition) -> String,
         bindingLabel: (ActionBinding) -> String = ::label,
+        include: (ActionDefinition) -> Boolean = { true },
     ): List<ActionGroup> {
         val q = query.trim().lowercase()
-        val rows = map.definitions().map { d ->
+        val rows = map.definitions().filter(include).map { d ->
             ActionRow(d, nameOf(d), map.bindings(d.id), map.isCustomized(d.id))
         }.filter { row ->
             q.isEmpty() || row.name.lowercase().contains(q) || row.definition.id.lowercase().contains(q) ||

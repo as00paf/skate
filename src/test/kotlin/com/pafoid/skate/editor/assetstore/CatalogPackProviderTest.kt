@@ -107,7 +107,7 @@ class CatalogPackProviderTest {
         assertTrue(File(request.stagingDir, "Models/GLB format/ramp.glb").isFile)
         assertTrue(!File(request.stagingDir, "Models/FBX format/ramp.fbx").exists(), "only importable entries are extracted")
         StoreImporter(project, AssetRegistry(project)).import(request)
-        val dir = File(project, "Assets/Store/kenney/mini-skate")
+        val dir = File(project, "Assets/Models/mini-skate")
         assertTrue(File(dir, "ramp.glb").isFile)
         assertTrue(File(dir, "Textures/colormap.png").isFile)
         val entry = AttributionLedger.load(project).find("kenney", "mini-skate")!!

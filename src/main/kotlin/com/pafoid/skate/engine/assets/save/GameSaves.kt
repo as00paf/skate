@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.scatter.ScatterFingerprint
 import com.pafoid.skate.engine.terrain.scatter.TerrainStateService
+import com.pafoid.skate.engine.terrain.surface.TrailStateService
 import java.nio.ByteBuffer
 
 /** Writes and reads its own sections of a save game (use [SaveSections.game] names). */
@@ -15,7 +16,7 @@ interface SaveParticipant {
 }
 
 /**
- * In-game save and load of a running game (TLG-20 feature C): every terrain's scatter state and game clock, plus the
+ * In-game save and load of a running game (TLG-20 feature C): every terrain's scatter state, trails and game clock, plus the
  * sections of registered [SaveParticipant]s. Saving over a slot keeps the sections this run does not write (other
  * scenes' terrains, newer systems). Callable from the pause menu and scripts.
  */
@@ -47,6 +48,8 @@ class GameSaves(val store: SaveGameStore) {
             val section = TerrainStateService.snapshot(listOf(TerrainStateService.Terrain(id, key.projectSeed, ScatterFingerprint.ofWorld(key), runtime.scatterState)))
             into.put(SaveSections.terrain(id), section.getValue(id))
             into.put(SaveSections.terrainTime(id), ByteBuffer.allocate(Float.SIZE_BYTES).putFloat(runtime.stateTime).array())
+            // Trails (REN-62, `SKTR`), next to the scatter section
+            into.put(SaveSections.terrainTrails(id), TrailStateService.snapshot(id, ScatterFingerprint.ofWorld(key), runtime.trails))
         }
         participants.forEach { it.write(into) }
         return into
@@ -62,6 +65,10 @@ class GameSaves(val store: SaveGameStore) {
             val key = runtime.key
             val terrains = listOf(TerrainStateService.Terrain(id, key?.projectSeed ?: 0L, key?.let(ScatterFingerprint::ofWorld) ?: 0L, runtime.scatterState))
             restored += TerrainStateService.restore(save[SaveSections.terrain(id)]?.let { mapOf(id to it) }.orEmpty(), terrains)
+            // Trails: replaced by the save's, or cleared when the save has none (or the ground changed since)
+            val trails = save[SaveSections.terrainTrails(id)]
+            if (trails == null) runtime.trails.clear()
+            else TrailStateService.restore(trails, runtime.trails, key?.let(ScatterFingerprint::ofWorld))
             // Resident chunks: drop records a patch invalidated and let expired items respawn, as when streamed in
             runtime.chunks.forEach(runtime::applyScatterState)
         }

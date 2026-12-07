@@ -33,10 +33,12 @@ class AttributionLedgerTest {
 
     @Test
     fun Ledger_Decode_IgnoresUnknownKeysAndRejectsNewerSchema() {
-        val text = """{"schema":1,"future":true,"entries":[{"assetIds":["1"],"provider":"p","sourceId":"s","title":"t",
+        val text = """{"schema":2,"future":true,"entries":[{"assetIds":["1"],"provider":"p","sourceId":"s","title":"t",
             "sourceUrl":"u","license":{"spdx":"CC0-1.0","extra":1},"retrievedAt":"r","unknown":"x"}]}"""
         assertEquals("s", AttributionLedger.decode(text).entries.single().sourceId)
         assertThrows<IllegalArgumentException> { AttributionLedger.decode("""{"schema":99,"entries":[]}""") }
+        // AST-28: schema 1 (imports under Assets/Store) is reported, not converted (AST-26 decision 7).
+        assertEquals(1, assertThrows<UnsupportedLedgerException> { AttributionLedger.decode("""{"schema":1,"entries":[]}""") }.schema)
     }
 
     @Test

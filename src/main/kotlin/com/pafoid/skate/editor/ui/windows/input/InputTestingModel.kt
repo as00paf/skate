@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.RumbleManager
 import com.pafoid.skate.engine.input.RumblePattern
+import com.pafoid.skate.engine.input.RumbleProfile
 import com.pafoid.skate.engine.input.StickDeadZone
 import com.pafoid.skate.engine.input.TriggerDeadZone
 import org.joml.Vector2f
@@ -142,9 +143,18 @@ data class RumbleTestSettings(
 ) {
     fun play(manager: RumbleManager, pad: Int) = manager.play(pad, strong, weak, duration, pattern)
 
-    companion object {
-        const val MAX_DURATION = 5f
+    /** These values as the rumble profile [id] (INP-17). */
+    fun toProfile(id: String): RumbleProfile = RumbleProfile(id, strong, weak, duration, pattern)
 
+    /** Loads [profile]'s values into the tester. */
+    fun load(profile: RumbleProfile) {
+        strong = profile.strong
+        weak = profile.weak
+        duration = profile.duration
+        pattern = profile.pattern
+    }
+
+    companion object {
         /** [selected] if it is still connected, else the first connected pad, else -1. */
         fun targetPad(selected: Int, pads: List<Int>): Int = if (selected in pads) selected else pads.firstOrNull() ?: -1
     }

@@ -32,6 +32,7 @@ class PlayModeHandler(
         addSystem = { engine.systemManager.addSystem(it) },
         removeSystem = { engine.systemManager.removeSystem(it) },
         onFallback = { engine.logger.logGame("Play runs without Steam: $it", LoggerService.LogLevel.INFO) },
+        onWarning = { engine.logger.logGame(it, LoggerService.LogLevel.WARN) },
     )
 
     val controller = PlayModeController(EngineHost(), platform)
@@ -72,6 +73,8 @@ class PlayModeHandler(
     fun shutdown() {
         pending.clear()
         controller.stop(restore = false)
+        // NET-14: Steam stays up between Plays; it is shut down once, here.
+        platform.shutdown()
     }
 
     private inner class EngineHost : PlayModeController.Host {

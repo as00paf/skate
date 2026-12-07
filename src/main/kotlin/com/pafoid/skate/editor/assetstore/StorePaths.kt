@@ -1,13 +1,13 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.systems.EditorPaths
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
-/** Folder names and path sanitising for the asset store (AST-16 §7). */
+/**
+ * Folder names and path sanitising for the asset store (AST-16 §7). Imports land in the project's type folders
+ * (`Assets/Models/<slug>/`, `Assets/Textures/<slug>/`, ...; AST-26 §6, AST-28); see `StoreImporter`.
+ */
 object StorePaths {
-    /** Under the assets folder: `Assets/Store/<provider>/<slug>/`. */
-    const val STORE_DIR = "Store"
     /** Project-local, hidden from `AssetRegistry.scan` (dot folder) and from exports. */
     const val PROJECT_HIDDEN_DIR = ".skate"
     const val STAGING_DIR = "cache/store"
@@ -15,11 +15,6 @@ object StorePaths {
 
     private val SEGMENT = Regex("""[A-Za-z0-9_][A-Za-z0-9_.-]*""")
     private const val RESERVED = "<>:\"/\\|?*"
-
-    fun storeDir(projectDir: File): File = File(ProjectLayout.assetsDir(projectDir), STORE_DIR)
-
-    fun importDir(projectDir: File, providerId: String, slug: String): File =
-        File(File(storeDir(projectDir), requireSegment(providerId)), requireSegment(slug))
 
     fun stagingDir(projectDir: File, providerId: String, sourceId: String, variantId: String): File =
         File(projectDir, "$PROJECT_HIDDEN_DIR/$STAGING_DIR/${requireSegment(providerId)}/${slug(sourceId)}/${slug(variantId)}")

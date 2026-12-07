@@ -242,6 +242,9 @@ object ShaderConst {
         /** Surface debug view (REN-60): 1 tints the terrain by the surface of each layer's colour. */
         const val TERRAIN_SURFACE_DEBUG = "uSurfaceDebug"
         val TERRAIN_SURFACE_COLORS = Array(8) { "uSurfaceColor$it" }
+        /** REN-61: trail depth field (R8, repeating) and its window (min x, min z, side m, max depth m; side 0 = none). */
+        const val TERRAIN_TRAIL_FIELD = "uTrailField"
+        const val TERRAIN_TRAIL_WINDOW = "uTrailWindow"
         /** Mesh surface tint (REN-60): rgb and mix amount, (0, 0, 0, 0) when the surface debug view is off. */
         const val SURFACE_TINT = "uSurfaceTint"
 

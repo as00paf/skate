@@ -64,6 +64,9 @@ class ProjectSettingsWindow(
     /** Collision layer names and matrix (PHY-30). */
     private val collisionLayersPanel = CollisionLayersPanel(stringManager, eventSystem) { projectManager.currentProject?.collisionLayers }
 
+    /** Which game options the pause menu shows (GUI-24), saved in the project's game.settings.json. */
+    private val pauseMenuOptionsPanel = PauseMenuOptionsPanel(stringManager, gameLocale.strings, engine.gameOptions) { gameLocale.store }
+
     private val networkPanel = NetworkSettingsPanel(stringManager, eventSystem) { projectManager.currentProject?.network }
 
     private val steamPanel = SteamSettingsPanel(stringManager, eventSystem) { projectManager.currentProject?.let { it.steam to it.network } }
@@ -77,7 +80,7 @@ class ProjectSettingsWindow(
     private val categories: List<SettingsCategory> by lazy {
         listOf(
             SettingsCategory("general", "settings.project.metadata", listOf("general", "metadata", "project", "name", "version", "engine", "path", "description", "recent")) { renderGeneral() },
-            SettingsCategory("game", "settings.project.game", listOf("game", "language", "locale", "english", "french", "fps", "frame", "splash", "cap")) { renderGame() },
+            SettingsCategory("game", "settings.project.game", listOf("game", "language", "locale", "english", "french", "fps", "frame", "splash", "cap", "pause", "menu", "options")) { renderGame() },
             SettingsCategory("physics", "settings.project.physics", listOf("physics", "rate", "fps", "step", "hz", "simulation", "backend", "bullet", "jolt")) { renderPhysics() },
             SettingsCategory("layers", "settings.project.layers", listOf("collision", "layer", "layers", "mask", "matrix", "physics", "couche", "couches")) { collisionLayersPanel.render() },
             SettingsCategory("graphics", "settings.project.graphics", listOf("graphics", "backend", "vulkan", "opengl", "render", "export")) { renderGraphics() },
@@ -152,6 +155,8 @@ class ProjectSettingsWindow(
         val project = projectManager.currentProject ?: return
         renderTargetFps(project)
         renderSplash(project)
+        ImGui.spacing()
+        pauseMenuOptionsPanel.render()
     }
 
     private fun fpsLabel(fps: Int): String =
