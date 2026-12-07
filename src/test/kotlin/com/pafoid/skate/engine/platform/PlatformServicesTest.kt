@@ -65,7 +65,7 @@ class PlatformServicesTest {
     fun PlatformFactory_UsesSteamWhenItInitializes() {
         val steam = NoOpPlatformServices("steam-like")
         val written = ArrayList<Long>()
-        assertSame(steam, PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, steam = { steam }, writeAppIdFile = { written += it }))
+        assertSame(steam, PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, steam = { steam }, writeAppIdFile = { written += it; null }))
         assertEquals(listOf(480L), written)
     }
 
@@ -79,19 +79,32 @@ class PlatformServicesTest {
         try {
             PlatformSettings.steam = STEAM_ON
             val steam = NoOpPlatformServices("steam-like")
-            assertSame(steam, PlatformServicesFactory.create(steamEnabled = true, steam = { steam }, writeAppIdFile = {}))
+            assertSame(steam, PlatformServicesFactory.create(steamEnabled = true, steam = { steam }, writeAppIdFile = { null }))
         } finally {
             PlatformSettings.steam = SteamSettings()
         }
+    }
+
+    /** NET-14: a working folder that cannot hold steam_appid.txt is a logged warning, and Steam is still tried. */
+    @Test
+    fun PlatformFactory_AppIdFileNotWritten_WarnsAndStillTriesSteam() {
+        val warnings = ArrayList<String>()
+        val steam = NoOpPlatformServices("steam-like")
+        val created = PlatformServicesFactory.create(
+            STEAM_ON, steamEnabled = true, steam = { steam },
+            writeAppIdFile = { "read-only" }, onWarning = { warnings += it },
+        )
+        assertSame(steam, created)
+        assertEquals(listOf("read-only"), warnings)
     }
 
     @Test
     fun PlatformFactory_FallsBackWhenDisabledMissingOrBroken() {
         val reasons = ArrayList<String>()
         val off = PlatformServicesFactory.create(steamEnabled = false, steam = { error("must not be called") }, onFallback = { reasons += it })
-        val none = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = {}, steam = { null }, onFallback = { reasons += it })
-        val noClass = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = {}, steam = { throw NoClassDefFoundError("com/codedisaster/steamworks/SteamAPI") }, onFallback = { reasons += it })
-        val noLink = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = {}, steam = { throw UnsatisfiedLinkError("steamworks4j") }, onFallback = { reasons += it })
+        val none = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = { null }, steam = { null }, onFallback = { reasons += it })
+        val noClass = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = { null }, steam = { throw NoClassDefFoundError("com/codedisaster/steamworks/SteamAPI") }, onFallback = { reasons += it })
+        val noLink = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = { null }, steam = { throw UnsatisfiedLinkError("steamworks4j") }, onFallback = { reasons += it })
         listOf(off, none, noClass, noLink).forEach { assertFalse(it.isPlatformAvailable); assertEquals("None", it.name) }
         assertEquals(4, reasons.size)
         assertTrue(reasons[2].contains("NoClassDefFoundError"))

@@ -15,7 +15,7 @@ fun interface ImportRunner {
 }
 
 /**
- * Copies a staged store download into `Assets/Store/<provider>/<slug>/` (AST-16 §7). File copies and backups run on
+ * Copies a staged store download into the project's type folders (AST-16 §7, AST-28). File copies and backups run on
  * an IO worker ([StoreImporter.stage]); registration, sidecars and the ledger run on the main thread
  * ([StoreImporter.commit]). Undo removes the imported files through `AssetRegistry.delete` (or restores the previous
  * version of a re-import) and the ledger entry; redo imports again from the staging folder, which is kept.

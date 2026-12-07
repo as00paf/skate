@@ -234,16 +234,22 @@ class PlayModeControllerTest {
         assertEquals(PlayMode.PAUSED, controller.mode)
     }
 
-    /** NET-13: Play from Edit starts the platform services from the project's Steam settings; Stop shuts them down. */
+    /**
+     * NET-13, NET-14: Play from Edit starts the platform services from the project's Steam settings; Stop ends the run
+     * but keeps Steam, and a second Play reuses it; the platform is shut down once, at editor exit.
+     */
     @Test
-    fun Play_StartsPlatformServicesFromTheProjectSettings_StopShutsThemDown() {
+    fun Play_StartsPlatformServicesFromTheProjectSettings_ASecondPlayReusesThem() {
         val steam = SteamSettings(enabled = true, appId = 480)
         val created = mutableListOf<SteamSettings>()
         val shutdowns = mutableListOf<PlatformServices>()
         val systems = mutableListOf<System>()
         val runtime = PlatformRuntime({ systems += it }, { systems -= it }) { settings ->
             created += settings
-            object : PlatformServices by NoOpPlatformServices("fake") { override fun shutdown() { shutdowns += this } }
+            object : PlatformServices by NoOpPlatformServices("fake") {
+                override val isPlatformAvailable = true
+                override fun shutdown() { shutdowns += this }
+            }
         }
         val host = FakeHost()
         val controller = PlayModeController(host, runtime)
@@ -259,13 +265,24 @@ class PlayModeControllerTest {
             assertEquals(1, created.size)
 
             controller.stop()
-            assertEquals(listOf(services), shutdowns)
+            assertTrue(shutdowns.isEmpty(), "Stop keeps Steam running")
             assertTrue(systems.isEmpty())
             assertFalse(runtime.isRunning)
 
-            // No scene: Play does not start, so neither do the services.
-            PlayModeController(FakeHost(hasScene = false), runtime).play()
+            // A second Play reuses the running services: Steam is not initialized again.
+            controller.play()
             assertEquals(1, created.size)
+            assertEquals(services, Platform.services)
+            assertEquals(1, systems.size)
+            controller.stop()
+
+            // No scene: Play does not start, so neither does a run.
+            PlayModeController(FakeHost(hasScene = false), runtime).play()
+            assertFalse(runtime.isRunning)
+
+            // Editor exit.
+            runtime.shutdown()
+            assertEquals(listOf(services), shutdowns)
         } finally {
             PlatformSettings.steam = SteamSettings()
             Platform.services = NoOpPlatformServices()
