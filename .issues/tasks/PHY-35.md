@@ -1,6 +1,6 @@
 id: PHY-35
 title: IK world probes: ground normal, edge finder, hand-plant point (ANI-28 slice g)
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 

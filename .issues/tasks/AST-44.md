@@ -1,6 +1,6 @@
 id: AST-44
 title: Mesh downscaling tool
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 
