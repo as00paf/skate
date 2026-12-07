@@ -29,6 +29,9 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.platform.PlatformSettings
+import com.pafoid.skate.engine.platform.SteamAchievement
+import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.withMaxPlayers
 import com.pafoid.skate.engine.net.withTickRate
@@ -147,7 +150,7 @@ class ProjectManagerCreateTest {
     }
 
     @Test
-    fun ProjectManager_SaveOpenAndClose_KeepAndApplyTheNetworkSettings() {
+    fun ProjectManager_SaveOpenAndClose_KeepAndApplyTheNetworkAndSteamSettings() {
         val serializer = Serializer()
         val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
         val engine = mockk<Engine>(relaxed = true)
@@ -156,20 +159,26 @@ class ProjectManagerCreateTest {
         every { engine.serializer } returns serializer
         val projects = ProjectManager(engine)
         val network = NetConfig().withTickRate(30).withMaxPlayers(4)
+        val steam = SteamSettings(enabled = true, appId = 480, achievements = listOf(SteamAchievement("FIRST_KICKFLIP")))
         try {
             assertTrue(projects.createProject("Net", dir, NewProjectSettings(template = "empty")).isSuccess)
             assertEquals(NetConfig(), NetSettings.config)
             projects.currentProject!!.network = network
+            projects.currentProject!!.steam = steam
             assertTrue(projects.saveProject())
 
             projects.closeProject()
             assertEquals(NetConfig(), NetSettings.config)
+            assertEquals(SteamSettings(), PlatformSettings.steam)
 
             assertTrue(projects.openProjectFile(File(dir, "Net/Net.skateproject")))
             assertEquals(network, projects.currentProject!!.network)
             assertEquals(network, NetSettings.config)
+            assertEquals(steam, projects.currentProject!!.steam)
+            assertEquals(steam, PlatformSettings.steam)
         } finally {
             NetSettings.config = NetConfig()
+            PlatformSettings.steam = SteamSettings()
         }
     }
 
