@@ -1,6 +1,6 @@
 id: ANI-45
 title: Parkour i1: runtime root motion
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: 
