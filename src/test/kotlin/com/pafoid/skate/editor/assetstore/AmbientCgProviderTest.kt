@@ -139,11 +139,15 @@ class AmbientCgProviderTest {
         assertNull(svc.downloadError)
         val request = (events.single() as AssetStoreEvent.ImportRequested).request
         StoreImporter(project, AssetRegistry(project)).import(request)
-        val dir = File(project, "Assets/Store/ambientcg/bricks059")
-        assertEquals(setOf("Bricks059_1K-JPG_Color.png", "Bricks059_1K-JPG_NormalGL.png", "Bricks059_1K-JPG_ORM.png", "bricks059.skmat"),
+        // AST-28: the maps go to Textures/<item>/, the material to Materials/<item>.skmat, and it still finds its maps.
+        val dir = File(project, "Assets/Textures/bricks059")
+        assertEquals(setOf("Bricks059_1K-JPG_Color.png", "Bricks059_1K-JPG_NormalGL.png", "Bricks059_1K-JPG_ORM.png"),
             dir.listFiles()!!.filter { !it.name.endsWith(".meta") }.map { it.name }.toSet())
-        val material = MaterialAsset.load(File(dir, "bricks059.skmat"))
-        assertEquals("Assets/Store/ambientcg/bricks059/Bricks059_1K-JPG_ORM.png", material.textures[MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS])
+        val material = MaterialAsset.load(File(project, "Assets/Materials/bricks059.skmat"))
+        assertEquals("Assets/Textures/bricks059/Bricks059_1K-JPG_ORM.png", material.textures[MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS])
+        assertEquals(3, material.textures.values.toSet().size)
+        material.textures.values.forEach { assertTrue(File(project, it).isFile, it) }
+        assertEquals(listOf("Assets/Textures/bricks059", "Assets/Materials/bricks059.skmat"), AttributionLedger.load(project).find("ambientcg", "Bricks059")!!.folders)
         assertEquals("CC0-1.0", AttributionLedger.load(project).find("ambientcg", "Bricks059")!!.license.spdx)
     }
 

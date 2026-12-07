@@ -218,7 +218,7 @@ class CityGenerator(
             license = LedgerLicense(ODBL_SPDX, ODBL_URL),
             modifications = listOf("Generated 3D city (buildings, roads, areas) by the Skate city generator"),
             retrievedAt = retrieved,
-            folder = ProjectLayout.assetPath("${AssetFolder.MODELS.dirName}/$slug"),
+            folders = listOf(ProjectLayout.assetPath("${AssetFolder.MODELS.dirName}/$slug")),
         )
     }
 
