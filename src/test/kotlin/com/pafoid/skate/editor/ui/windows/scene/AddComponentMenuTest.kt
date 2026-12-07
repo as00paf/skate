@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.loadFonts
@@ -85,6 +88,19 @@ class AddComponentMenuTest {
         assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(skater, "skate st", strings::getString).map { it.first.type }, "filter by shown name")
         assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(skater, "SkateStateComp", strings::getString).map { it.first.type }, "or by class")
         assertTrue(GameComponents.isRegistered(SkateStateComponent::class))
+    }
+
+    @Test
+    fun Menu_DoesNotOfferCodeOnlyComponents() {
+        // ECS-24 (EDT-106 Q2): a native script's callbacks are code and the input state is written by the input system.
+        val obj = GameObject("Box").addComponent(Transform())
+        val offered = AddableComponents.menu(obj, "", strings::getString).map { it.first.type } +
+            AddableComponents.menu(Scene("s"), "", strings::getString).map { it.first.type }
+        assertFalse(NativeScriptComponent::class in offered)
+        assertFalse(InputStateComponent::class in offered)
+        assertTrue(AddableComponents.menu(obj, "NativeScript", strings::getString).isEmpty())
+        assertTrue(AddableComponents.all().none { it.type == NativeScriptComponent::class || it.type == InputStateComponent::class })
+        assertFalse(ComponentType.NATIVE_SCRIPT.addable)
     }
 
     @Test
