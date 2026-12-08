@@ -655,6 +655,25 @@ class FeatureShowcaseSmokeTest {
         assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.ROOT_MOTION_APPLIED).getComponent<Animator>()!!.rootMotion)
     }
 
+    /** ANI-47: the warp character applies root motion and its marker names the window (the bake itself: RootMotionRealAssetsTest). */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_WarpCharacterAndMarker() {
+        assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.WARP_CHARACTER).getComponent<Animator>()!!.rootMotion)
+        val marker = obj(FeatureShowcase.WARP_TARGET).getComponent<com.pafoid.skate.engine.ecs.components.WarpTarget>()!!
+        assertEquals(com.pafoid.skate.engine.ecs.components.WarpTarget(FeatureShowcase.WARP_WINDOW, FeatureShowcase.WARP_CHARACTER), marker)
+    }
+
+    /** ANI-46: the hips and spine IK character keeps its HIPS and CHAIN chains, with a target object for each. */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_HipsAndChainCharacterLoadsItsChains() {
+        val chains = obj(FeatureShowcase.HIPS_CHAIN_CHARACTER).getComponent<com.pafoid.skate.engine.ecs.components.IkSetup>()!!.chains
+        assertEquals(listOf(com.pafoid.skate.engine.ecs.components.IkChainKind.HIPS, com.pafoid.skate.engine.ecs.components.IkChainKind.CHAIN), chains.map { it.kind })
+        assertEquals(listOf(FeatureShowcase.HIPS_TARGET, FeatureShowcase.LEAN_TARGET), chains.map { it.target })
+        chains.forEach { obj(it.target).getComponent<com.pafoid.skate.engine.ecs.components.IkTarget>()!! }
+    }
+
     /** The LOD demo character keeps its short-range LOD settings through the saved scene. */
     @Test
     @Order(13)

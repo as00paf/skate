@@ -172,6 +172,8 @@ class ProjectManager(
             Physics3DFactory.collisionLayers = project.collisionLayers
             NetSettings.config = project.network
             PlatformSettings.steam = project.steam
+            // EDT-148: scripts' ctx.saves and the pause menu share the project's save slots.
+            engine.openGameSaves(project.name)
             engine.random.reseed(resolveSeed(project.randomSeed))
             applyInputMappings(project)
             // ProjectCreator.finish wrote the project file: nothing to save.
@@ -280,6 +282,8 @@ class ProjectManager(
         Physics3DFactory.collisionLayers = project.collisionLayers
         NetSettings.config = project.network
         PlatformSettings.steam = project.steam
+        // EDT-148: scripts' ctx.saves and the pause menu share the project's save slots (editor and exported game).
+        engine.openGameSaves(project.name)
         // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
         engine.random.reseed(resolveSeed(project.randomSeed))
         // Editor: references resolve in the project folder. Exported game: they stay relative and come from the pack.
@@ -366,6 +370,7 @@ class ProjectManager(
         Physics3DFactory.collisionLayers = CollisionLayerTable()
         NetSettings.config = NetConfig()
         PlatformSettings.steam = SteamSettings()
+        engine.closeGameSaves()
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE
         TerrainAssets.source = TerrainAssetSource.NONE

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.LocomotionStep
@@ -37,6 +38,8 @@ class LocomotionSystem(
             if (!controller.enabled) return@forEach
             // A game system already decided this character's motion this frame (the skater, GPL-40e).
             if (go.getComponent<MotionIntent>()?.pending == true) return@forEach
+            // A parkour move (GPL-55) places the body itself until it ends.
+            if (go.getComponent<TraversalComponent>()?.active == true) return@forEach
             val locomotion = go.getComponent<LocomotionComponent>()?.takeIf { it.enabled } ?: return@forEach
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
             val input = go.getComponent<InputStateComponent>() ?: return@forEach

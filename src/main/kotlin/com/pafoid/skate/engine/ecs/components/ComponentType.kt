@@ -33,6 +33,7 @@ enum class ComponentType {
     HEALTH,
     IK_SETUP,
     IK_TARGET,
+    WARP_TARGET,
     INPUT_CONTEXT,
     INPUT_STATE,
     INTERACTABLE,
@@ -40,6 +41,7 @@ enum class ComponentType {
     JOINT,
     LOCOMOTION,
     LOOPBACK_PREDICTION,
+    TRAVERSAL,
     MESH_COLLIDER,
     MOTION_INTENT,
     MOUNT_RIDER,
@@ -110,11 +112,13 @@ enum class ComponentType {
             GROUND_STATE -> GroundStateComponent()
             IK_SETUP -> IkSetup()
             IK_TARGET -> IkTarget()
+            WARP_TARGET -> WarpTarget()
             INPUT_CONTEXT -> InputContextComponent()
             INPUT_STATE -> InputStateComponent()
             JOINT -> JointComponent()
             LOCOMOTION -> LocomotionComponent()
             LOOPBACK_PREDICTION -> LoopbackPredictionComponent()
+            TRAVERSAL -> TraversalComponent()
             MESH_COLLIDER -> MeshCollider3D()
             MOTION_INTENT -> MotionIntent()
             MOUNT_RIDER -> MountRiderComponent()

@@ -70,6 +70,41 @@ class RootMotionRealAssetsTest {
         assertTrue(abs(transform.translation.z) in 0.5f..3f, "one second of walking moves the object a walking distance: ${transform.translation}")
     }
 
+    /** ANI-47: the showcase's warp clip, a `.skanim` copy of the walk with its root movement baked back into the hips. */
+    @Test
+    fun BakedSkanimCopy_MovesItsHipsLikeTheWalk_AndWarpsOntoATarget() {
+        val clip = com.pafoid.skate.game.samples.FeatureShowcase.warpClip(walk, skeleton)
+        val baked = com.pafoid.skate.engine.animation.edit.SkAnimFormat.toAnimation(clip, "w.skanim")
+        val r = root!!
+        val settings = RootMotionSettings(enabled = true)
+        val original = RootMotion.extract(RootTrack.of(walk, r.name)!!, r, settings, 0f, walk.duration, false, RootDelta())
+        val copy = RootMotion.extract(RootTrack.of(baked, r.name)!!, r, settings, 0f, baked.duration, false, RootDelta())
+        assertEquals(original.translation.x, copy.translation.x, 0.02f, "$original vs $copy")
+        assertEquals(original.translation.z, copy.translation.z, 0.02f, "$original vs $copy")
+        assertEquals(listOf(com.pafoid.skate.game.samples.FeatureShowcase.WARP_WINDOW), baked.warpWindows.map { it.name })
+
+        val pose = SkeletonComponent(SkeletonPose(skeleton))
+        val animator = Animator(mutableListOf(baked), isPlaying = true).apply {
+            currentAnimation = baked
+            rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
+        }
+        val window = baked.warpWindows[0]
+        val authoredEnd = Vector3f().also { walk.rootOffsets!!.sampleVector3f(window.end, it) }
+        val target = Vector3f(authoredEnd.x, 0f, authoredEnd.z).add(0.15f, 0f, 0.1f)
+        animator.setWarpTarget(window.name, target)
+        val transform = Transform()
+        val scene = Scene("S").apply { isRunning = true }
+        SystemManager().apply {
+            addSystem(AnimationSystem())
+            scene.addChild(GameObject("James").addComponent(transform).addComponent(pose).addComponent(animator))
+            loadScene(scene)
+            var t = 0f
+            while (t < window.end - 1e-4f) { val dt = minOf(1f / 30f, window.end - t); update(dt); t += dt }
+        }
+        assertEquals(target.x, transform.translation.x, 0.03f, "lands on the target: ${transform.translation} vs $target")
+        assertEquals(target.z, transform.translation.z, 0.03f, "lands on the target: ${transform.translation} vs $target")
+    }
+
     companion object {
         const val JAMES = "assets/Models/james.glb"
         const val WALKING = "assets/Animations/walking.fbx"

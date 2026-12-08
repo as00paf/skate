@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.IkTarget
+import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
@@ -41,6 +42,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -137,12 +139,14 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(IkSetup::class)
             subclass(GroundStateComponent::class)
             subclass(LocomotionComponent::class)
+            subclass(TraversalComponent::class)
             subclass(CharacterAnimationComponent::class)
             subclass(FlickComponent::class)
             subclass(FootIkComponent::class)
             subclass(MotionIntent::class)
             subclass(MountRiderComponent::class)
             subclass(IkTarget::class)
+            subclass(WarpTarget::class)
             subclass(SkeletonComponent::class)
             subclass(Animator::class)
             subclass(SpriteRenderer::class)

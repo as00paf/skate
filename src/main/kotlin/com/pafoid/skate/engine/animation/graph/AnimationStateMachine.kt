@@ -6,6 +6,9 @@ import com.pafoid.skate.engine.animation.RootMotionSettings
 import kotlin.math.ceil
 import kotlin.math.floor
 
+/** A state's normalized span over one update: [from] to [to], unrolled when [loop]. */
+data class LeadSpan(val state: String, val motion: Motion, val from: Float, val to: Float, val loop: Boolean)
+
 /** An [AnimEventDef] that was crossed; [state] is the state that owns it. */
 data class FiredEvent(val state: String, val name: String)
 
@@ -89,6 +92,14 @@ class AnimationStateMachine(
 
     /** The root's movement during the last [update]; zero without [rootMotion]. */
     val rootDelta = RootDelta()
+
+    /**
+     * The state that leads the last [update] (the next state during a fade, else the current one) and the normalized
+     * span it played, unrolled when it loops (ANI-47: its clip's warp windows bend the root motion). Null before any
+     * update or without [rootMotion].
+     */
+    var leadSpan: LeadSpan? = null
+        private set
     private val rootPart = RootDelta()
 
     // Unrolled time the last advance() reached (loops not wrapped, one-shots clamped).
@@ -122,6 +133,7 @@ class AnimationStateMachine(
     fun update(dt: Float) {
         firedEvents.clear()
         rootDelta.clear()
+        leadSpan = null
         val root = rootMotion
         val fromState = currentState
         val fromTime = normalizedTime
@@ -134,12 +146,16 @@ class AnimationStateMachine(
             nextTime = advance(states.getValue(ns), nextTime, dt)
             fadeElapsed += dt
             if (root != null) {
+                leadSpan = LeadSpan(ns, motionOf(ns), nextFrom, advancedTo, states.getValue(ns).loop)
                 val w = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
                 if (!frozenSource) rootDelta.addScaled(stateRoot(fromState, fromTime, fromReached, root), 1f - w)
                 rootDelta.addScaled(stateRoot(ns, nextFrom, advancedTo, root), w)
             }
             if (fadeElapsed >= fadeDuration) completeTransition()
-        } ?: root?.let { rootDelta.set(stateRoot(fromState, fromTime, fromReached, it)) }
+        } ?: root?.let {
+            rootDelta.set(stateRoot(fromState, fromTime, fromReached, it))
+            leadSpan = LeadSpan(fromState, motionOf(fromState), fromTime, fromReached, states.getValue(fromState).loop)
+        }
 
         findTransition()?.let { startTransition(it) }
         evaluate()

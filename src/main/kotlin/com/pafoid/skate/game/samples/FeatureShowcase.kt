@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ReverbPreset
@@ -34,10 +35,12 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.edit.RootMotionBake
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkWeightKey
+import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -85,6 +88,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
@@ -103,6 +107,8 @@ import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
+import com.pafoid.skate.engine.ecs.components.WarpTarget
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
@@ -290,6 +296,38 @@ object FeatureShowcase {
     /** ANI-45: root motion with "Move the object": the walk moves the object itself (Play: walks forward). */
     const val ROOT_MOTION_APPLIED = "[Animation] Root motion moves the object (Play: walks forward)"
 
+    /**
+     * ANI-47: walks [WARP_CLIP] (the walk with its root movement baked in and a [WARP_WINDOW] warp window from 20 % to
+     * 80 % of the step) with root motion moving the object; in Play its first step bends to land on [WARP_TARGET],
+     * facing the marker's direction, then it walks on.
+     */
+    const val WARP_CHARACTER = "[Animation] Motion warp (Play: first step lands on the marker)"
+    const val WARP_TARGET = "[Animation] Warp target (the step lands here)"
+    const val WARP_CLIP = "ShowcaseWarp.skanim"
+    const val WARP_WINDOW = "land"
+
+    /** Where [WARP_TARGET] stands, from where the step lands on its own: 0.2 m to the side, 0.1 m further, turned 25 degrees. */
+    val WARP_TARGET_SHIFT = Vector3f(0.2f, 0f, 0.1f)
+    const val WARP_TARGET_TURN = 25f
+
+    /**
+     * ANI-46: an idle character with a HIPS chain (its hips pulled to [HIPS_TARGET], 0.25 m back and 0.15 m down, as
+     * against a wall) and a CHAIN chain (its spine, SPINE to NECK, leaning to [LEAN_TARGET], forward and down, as over
+     * a vault). Visible in Play or with IK preview on.
+     */
+    const val HIPS_CHAIN_CHARACTER = "[Animation] Hips and spine IK (Play: hips back, spine leans forward)"
+    const val HIPS_TARGET = "[Animation] Hips target"
+    const val LEAN_TARGET = "[Animation] Spine lean target"
+    const val HIPS_CHAIN = "Hips"
+    const val LEAN_CHAIN = "Spine"
+
+    /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
+    fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
+        val base = RootMotionBake.bake(SkAnimFormat.fromAnimation(walk), walk, skeleton)
+        val d = base.duration
+        return base.copy(name = WARP_CLIP.substringBeforeLast('.'), warpWindows = listOf(SkWarpWindow(WARP_WINDOW, 0.2f * d, 0.8f * d)))
+    }
+
     /** The walk [walk] with a smooth [IK_CURVE_CHAIN] weight curve: 0, rising to 1 from 30 to 45 %, back to 0 at 70 %. */
     fun ikCurveClip(walk: Animation): SkClip {
         val base = SkAnimFormat.fromAnimation(walk)
@@ -433,6 +471,21 @@ object FeatureShowcase {
      * input source is None so it stands still while the free-fly camera uses WASD; set it to Local in Play to walk it.
      */
     const val WALKER = "[Gameplay] Walker (engine components only)"
+    /** GPL-55: the box the Walker vaults (Traversal component). */
+    const val VAULT_BOX = "[Animation] Vault box (run into it, or jump near it)"
+    /** The Walker's spot in the Animation area, and the vault box's near face this far from it toward -Z (m). */
+    const val WALKER_X = -1.8f
+    const val WALKER_Z = 2.5f
+    const val VAULT_BOX_DISTANCE = 2.6f
+    /** Half extents of the vault box: 1.2 m wide, 1 m high, 0.4 m deep. */
+    val VAULT_BOX_HALF: Vector3f get() = Vector3f(0.6f, 0.5f, 0.2f)
+    /** GPL-56: the wall whose top edge the Walker grabs, hangs from, shimmies along, climbs onto or drops from. */
+    const val LEDGE_WALL = "[Animation] Ledge wall (jump near it: hang, shimmy, climb up, drop)"
+    /** The ledge wall's face, this far toward -X from the Walker (it faces +X), and its centre along Z. */
+    const val LEDGE_WALL_DISTANCE = 0.9f
+    const val LEDGE_WALL_Z = 2.5f
+    /** Half extents of the ledge wall: 0.8 m deep, 2 m high, 3 m long. */
+    val LEDGE_WALL_HALF: Vector3f get() = Vector3f(0.4f, 1f, 1.5f)
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -1111,7 +1164,7 @@ object FeatureShowcase {
 
         private fun walker() {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
-            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", -1.8f, 0.05f, 2.5f), EngineDefaults.Animations.WALKING, clips).apply {
+            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
                 addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
                 addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
                 addComponent(InputStateComponent(source = InputSource.NONE))
@@ -1119,7 +1172,28 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
+                addComponent(TraversalComponent())
             })
+            vaultBox()
+            ledgeWall()
+        }
+
+        /**
+         * GPL-55 (ANI-33 §7 i5): a waist-high box on the Walker's line, [VAULT_BOX_DISTANCE] m ahead of it toward -Z, to
+         * vault by jumping near it or running into it (Auto Vault).
+         */
+        private fun vaultBox() {
+            val center = at("animation", WALKER_X, VAULT_BOX_HALF.y, WALKER_Z - VAULT_BOX_DISTANCE - VAULT_BOX_HALF.z)
+            add(staticBox(VAULT_BOX, center, Vector3f(VAULT_BOX_HALF), Vector4f(0.75f, 0.45f, 0.2f, 1f)))
+        }
+
+        /**
+         * GPL-56 (ANI-33 §7 i6): a 2 m wall [LEDGE_WALL_DISTANCE] m to the Walker's left (toward -X), 3 m long and 0.8 m
+         * deep: jump near its face to grab the top edge, shimmy along it to either end, climb onto it or drop.
+         */
+        private fun ledgeWall() {
+            val center = at("animation", WALKER_X - LEDGE_WALL_DISTANCE - LEDGE_WALL_HALF.x, LEDGE_WALL_HALF.y, LEDGE_WALL_Z)
+            add(staticBox(LEDGE_WALL, center, Vector3f(LEDGE_WALL_HALF), Vector4f(0.35f, 0.55f, 0.7f, 1f)))
         }
 
         // An IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.
@@ -1140,6 +1214,49 @@ object FeatureShowcase {
             })
             ikCurveExample()
             rootMotionExample()
+            warpExample()
+            hipsChainExample()
+        }
+
+        // ANI-47: a warp window bends the walk's first step onto a marker.
+        private fun warpExample() {
+            val base = at("animation", 9f, 0f, 2.5f)
+            var landing = Vector3f(0f, 0f, 1.2f)
+            add(prefabs.spawnAnimatedCharacter(WARP_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
+                val animator = getComponent<Animator>() ?: return@apply
+                animator.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
+                val walk = animator.currentAnimation ?: return@apply
+                val skeleton = getComponent<SkeletonComponent>()?.pose?.skeleton ?: return@apply
+                val clip = warpClip(walk, skeleton)
+                walk.rootOffsets?.let { o -> Vector3f().also { o.sampleVector3f(0.8f * walk.duration, it) }.let { landing = it } }
+                // Saved into the project so the scene reloads it and the Animation editor opens it (tests build without one).
+                val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
+                val path = if (dir != null && (dir.isDirectory || dir.mkdirs())) {
+                    File(dir, WARP_CLIP).apply { writeText(SkAnimFormat.encode(clip)) }
+                    assets + "Animations/" + WARP_CLIP
+                } else WARP_CLIP
+                val played = SkAnimFormat.toAnimation(clip, path)
+                animator.animations.clear()
+                animator.animations += played
+                animator.currentAnimation = played
+            })
+            val marker = Vector3f(base).add(landing.x, 0f, landing.z).add(WARP_TARGET_SHIFT)
+            add(node(WARP_TARGET, marker).addComponent(WarpTarget(WARP_WINDOW, WARP_CHARACTER)).apply {
+                getComponent<Transform>()?.rotation?.y = WARP_TARGET_TURN
+            })
+        }
+
+        // ANI-46: the HIPS and CHAIN IK kinds.
+        private fun hipsChainExample() {
+            val base = at("animation", 10.8f, 0f, 2.5f)
+            add(prefabs.spawnAnimatedCharacter(HIPS_CHAIN_CHARACTER, base, EngineDefaults.Animations.IDLE_0).apply {
+                addComponent(IkSetup(mutableListOf(
+                    IkChainDef(HIPS_CHAIN, IkChainKind.HIPS, listOf(HumanoidBone.HIPS), target = HIPS_TARGET, maxReach = 0.4f),
+                    IkChainDef(LEAN_CHAIN, IkChainKind.CHAIN, listOf(HumanoidBone.SPINE, HumanoidBone.NECK), target = LEAN_TARGET),
+                )))
+            })
+            add(node(HIPS_TARGET, Vector3f(base).add(0f, 0.85f, -0.25f)).addComponent(IkTarget(HIPS_CHAIN)))
+            add(node(LEAN_TARGET, Vector3f(base).add(0f, 1.2f, 0.5f)).addComponent(IkTarget(LEAN_CHAIN)))
         }
 
         // ANI-45: root motion, kept for gameplay (on the spot) and applied to the object (walks forward).

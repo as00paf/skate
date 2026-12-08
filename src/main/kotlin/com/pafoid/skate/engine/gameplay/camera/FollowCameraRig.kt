@@ -54,7 +54,7 @@ object FollowCameraRig {
         if (!s.initialized) {
             s.initialized = true
             s.yaw = yawBehind(target.yaw)
-            s.pitch = camera.pitch.coerceIn(camera.minPitch, camera.maxPitch)
+            s.pitch = camera.clampPitch(camera.pitch)
             s.distance = wantDistance
             s.pivotHeight = wantHeight
             s.pivot.set(desiredPivot)
@@ -91,7 +91,7 @@ object FollowCameraRig {
         val s = camera.state
         if (target.look.x != 0f || target.look.y != 0f) {
             s.yaw += target.look.x * camera.orbitSensitivity
-            s.pitch = (s.pitch + target.look.y * camera.orbitSensitivity).coerceIn(camera.minPitch, camera.maxPitch)
+            s.pitch = camera.clampPitch(s.pitch + target.look.y * camera.orbitSensitivity)
             s.idle = 0f
             return
         }
@@ -99,7 +99,7 @@ object FollowCameraRig {
         if (camera.autoAlign && s.idle >= camera.autoAlignDelay && target.speed >= camera.autoAlignMinSpeed) {
             val k = CameraMotion.smoothing(camera.autoAlignSharpness, dt)
             s.yaw += deltaDegrees(s.yaw, yawBehind(target.yaw)) * k
-            s.pitch += (camera.pitch.coerceIn(camera.minPitch, camera.maxPitch) - s.pitch) * k
+            s.pitch += (camera.clampPitch(camera.pitch) - s.pitch) * k
         }
     }
 }

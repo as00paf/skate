@@ -60,6 +60,13 @@ object SkAnimFormat {
                 if (i > 0) require(k.time > c.keys[i - 1].time) { "IK curve '${c.chain}' keys must be strictly increasing in time" }
             }
         }
+        val warps = HashSet<String>()
+        for (w in clip.warpWindows) {
+            require(w.name.isNotBlank()) { "Warp windows need a name" }
+            require(warps.add(w.name)) { "Two warp windows named '${w.name}'" }
+            require(w.start >= 0f && w.end <= clip.duration + 1e-4f) { "Warp window '${w.name}' is outside the clip" }
+            require(w.end > w.start) { "Warp window '${w.name}' must end after it starts" }
+        }
     }
 
     /** Builds the runtime sampler for [track]; cubic tracks get tangents from each key's [TangentMode]. */
@@ -85,7 +92,7 @@ object SkAnimFormat {
     fun toAnimation(clip: SkClip, path: String): Animation {
         val channels = clip.tracks.filter { it.keys.isNotEmpty() }.map { AnimationChannel(toSampler(it), it.bone, it.path) }
         val ikWeights = clip.ikCurves.mapNotNull { c -> c.toSampler()?.let { c.chain to it } }.toMap()
-        return Animation(clip.name, channels, clip.duration, path, ikWeights)
+        return Animation(clip.name, channels, clip.duration, path, ikWeights, warpWindows = clip.warpWindows.map { it.toRuntime() })
     }
 
     /** Editable copy of a runtime clip. Cubic channels keep their exact tangents ([TangentMode.FREE]). */
