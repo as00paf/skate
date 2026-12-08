@@ -60,6 +60,21 @@ class UnderwaterProbeTest {
     }
 
     @Test
+    fun ABoundedWaterThatDoesNotCutTheOcean_LeavesTheSeaUnderIt() {
+        ocean()
+        pool(cutsOcean = false)
+        assertTrue(under(1f, 1f, 1f), "in the pool, above the sea")
+        assertTrue(under(1f, -2f, 1f), "under the pool's floor: the sea, which has no floor for the listener")
+        assertFalse(under(1f, 2.5f, 1f), "above both")
+    }
+
+    @Test
+    fun TheOcean_HasNoFloor_ForTheListener() {
+        ocean()
+        assertTrue(under(0f, -500f, 0f))
+    }
+
+    @Test
     fun NoWater_IsDry() {
         assertFalse(under(0f, -100f, 0f))
     }
