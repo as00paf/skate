@@ -582,6 +582,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from AUD-23) add SwimSounds.ALL (engine:Sounds/Swim/* and Water/stroke_01..03) to EngineDefaults.Sounds so exported games pack them. Merge agents/audio.
   - Done when: an export test finds the swim sounds in the pack; asset tests green.
   - Deps: AUD-23
+- [x] **AST-16** `P2` Asset store window — design approved 2026-11-06 (`docs/design/AST-16.md`, revised after the skate-assets review) — slices a, b, d (Kenney/Quaternius) and AST-25 merged in round 30; e (SimReady/USD) pending
+  - Do: Human decisions: **no login, no credential management.** Slices in order: a) SPI, registry, HTTP seam, pipeline, window skeleton + Poly Haven, b) ambientCG + texture sets, c) Kenney/Quaternius catalogs + "Import downloaded pack" (manual download is fine), d) Poly Haven as the primary provider, e) SimReady via Hugging Face + USD→glTF through Blender (needs AST-19). **No Sketchfab** (requires login). **No license tracking** for now — skip attribution-ledger/credits work. If an asset is in an unsupported format, warn the user on import rather than blocking.
+  - Done when: Each slice imports a real asset; tests on fixtures, no sockets.
+  - Slice e tests done (ba6316232). Deferred human check (human testing paused 2026-12-08): docs/testing/AST-16.md steps 31-39, SimReady bar soap import with Blender 4.2+.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -748,6 +752,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-65) review EnvironmentComponent.snowCover (0..1, @Range), freshSnowResetsTrails and the fresh-snowfall check added to TerrainSystem.update; fix or report issues. Merge agents/render.
   - Done when: review findings fixed or filed; ECS tests green.
   - Deps: REN-65
+- [x] **ECS-47** `P0` SceneWriter.writeAtomically retries the replace on Windows sharing errors
+  - Do: (NEEDS from EDT-165, master CI 48137008230) in engine/ecs/SceneWriter.writeAtomically, retry Files.move(temp, file, REPLACE_EXISTING, ATOMIC_MOVE) on AccessDeniedException/FileSystemException, about 5 attempts with 20 to 320 ms backoff, deleting the temp file only after the last attempt.
+  - Done when: a SceneWriterTest holds the target open briefly and the save still lands; ECS tests green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -983,6 +990,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-60** `P3` GPL-29 p1: Per-body gravity scale
   - Do: (GPL-29 slice p1, docs/design/GPL-29.md, approved 2026-12-08) Add `gravityScale` (1 = normal, 0 = none) to `RigidBody3D` and `CharacterBody3D`, applied live on Bullet (per-body gravity), Jolt (`GravityFactor`) and Simple; saved, with an EN/FR inspector row (GPL-29 §4.4).
   - Done when: Tests on each backend: a body at 0 holds its height while a body at 1 falls as before, and changing it at runtime takes effect; physics tests green.
+- [x] **PHY-17** `P2` REWRITE Jolt physics backend — slices a–e done; slice f (per-project selection) waits for EDT-59
+  - Do: Implement the approved slices in order: a) preparation (`BodyDescription`, per-spec native loader, `ShapeWireframe` move, test helper), b) Jolt core (bodies, shapes, layers, queries, factory + fallback), c) contacts and triggers, d) joints/ragdoll/vehicle parity, e) debug draw, stats, leak/determinism tests, benchmark, f) per-project selection plumbing with EDT/AST/TLG. Decisions: physical centre of mass, ship both natives now (AST-15 strips the unused one), Bullet stays the default.
+  - Done when: The physics test suite passes on Jolt as well as Bullet; the showcase runs on Jolt.
+  - Audit 2026-12-08: only slice f's 'showcase on Jolt' remains; EDT-59/EDT-115 are in master.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1192,6 +1203,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from GPL-69) 'Run To Dive' includes the run-up; SwimSystem follows the root movement from the apex. Add a clip start offset (controller state or spec) or rebuild swim_dive_in as a dive-only clip, so the animation matches the motion. Merge agents/gameplay.
   - Done when: a test plays DIVE_IN and the first pose matches the apex frame of the source; animation tests green.
   - Deps: GPL-69
+- [x] **ANI-56** `P3` Skater controller: climb_up state for the swim climb-out
+  - Do: (NEEDS from GPL-72) add a climb_up state in skater.controller.json playing parkour_climb_up (now in the skater's animator), so climbing out of the swim basin is animated. Merge agents/gameplay.
+  - Done when: a test requests climb_up on the skater and the parkour_climb_up clip plays; animation tests green.
+  - Deps: GPL-72
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1625,6 +1640,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (GPL-29 slice g5, docs/design/GPL-29.md, approved 2026-12-08) Engine `mount.recall` action (R, gamepad Y; rebindable, in `ControlHints`); `MountRiderComponent.carried`: the mount goes kinematic on a hand socket (`carrySocket`, offset and rotation editable); recall brings it to the hand at once, in or out of water, with a puff at both ends and `MountRecalled`; the mount toggle from the hand drops it under the feet and mounts; riding into deep water drops the skater off and leaves the board floating (buoyancy AUTO) where it fell; a bail drops a carried board; a respawn leaves a distant board where it is (§6B).
   - Done when: Tests: a board left in water floats and stays until recall; recall puts it in the hand on land and while swimming; mount from the hand works on the ground; a bail drops it; respawn leaves a distant board; R and Y are free and bound by default; gameplay tests green.
   - Deps: GPL-67
+- [x] **GPL-23** `P2` Fuller skate demo — design approved with changes 2026-11-06 (`docs/design/GPL-23.md`)
+  - Do: Human decisions: 40 × 40 m park with the four zones and the new prefabs (Euro-gap deck); combo chaining (link window, manual linking, lose on bail) but **no points/score yet**; **Free skate only** (no Session mode, no timer, no goals yet); control hints on screen with a pause-menu switch; the third camera mode becomes spot cameras that **follow the skater** (no static fixed camera); one HUD for editor Play and the exported game.
+  - Done when: MainScene is the new park, skateable end to end in both hosts; combos chain and break correctly; tests.
+- [x] **GPL-29** `P3` Swimming, including underwater (direction, later)
+  - Do: From REN-29 Q4 (human, 2026-11-10): the skater bails in water for now; later the skater swims, including underwater: GPL swim states and controls, ANI swim animations, underwater follow camera, AUD underwater filter (`docs/design/REN-29.md` §8.3).
+  - Done when: Design note approved, then the skater swims on and under water.
+  - Design approved 2026-12-08 (human Q1-Q3,Q5; lead Q4,Q6). Slices: PHY-60 ANI-52 AUD-22 GPL-67..72 ANI-53 ANI-54 AUD-23 TLG-54; close GPL-29 when GPL-72 is done.
+  - Deps: REN-39
+- [x] **GPL-72** `P3` GPL-29 g6: Skater integration
+  - Do: (GPL-29 slice g6, docs/design/GPL-29.md, approved 2026-12-08) The Skater prefab's `waterResponse` defaults to `SWIM` (Bail stays a choice); swim, breath and recall hints on the skater HUD; the skater's `SwimComponent` tuning; `docs/testing/GPL-29.md`.
+  - Done when: A headless test on the real MainScene or Feature Showcase scene with real physics: the skater rides into deep water, falls off, treads, dives, surfaces, the breath meter drains and refills, recall puts the board in his hand, and he climbs out; gameplay tests green.
+  - Deps: ANI-53, GPL-67, GPL-68, GPL-69, GPL-70, GPL-71
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2433,6 +2460,23 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from AUD-22) add underwater fields (enabled, low-pass, fade, reverb send) to editor/settings/AudioSettings.kt and pass them in toConfig() to AudioConfig.underwater*; EN/FR labels. Merge agents/audio.
   - Done when: a test edits the fields and toConfig() carries them; editor tests green.
   - Deps: AUD-22
+- [x] **EDT-59** `P1` REWRITE New Project wizard and templates — design approved by the human 2026-11-10 (`docs/design/EDT-59.md` rev 2); implementation after AST-27
+  - Do: Design note first. Templates (Empty, Skate game, Feature Showcase, Tetris, Marble Run, later demos), which separates the skate game from the showcase. Settings: target FPS/uncapped, physics backend (Bullet, Simple, Jolt once PHY-17 lands), graphics backend (exists), include AI agent/skill files, splash screen image. Templates come from skate-tooling.
+  - Done when: The human approves the design; each template creates a project that opens and runs; tests for the template registry and settings.
+  - Deps: EDT-56, AST-14, AST-27
+- [x] **EDT-60** `P2` Git version control (phases 0 and 1 done; later phases: GitHub sign-in, LFS) — approved 2026-11-06 (`docs/design/EDT-60.md`)
+  - Do: Phase 0 (ECS/AST): persistent GameObject ids so an unchanged scene saves byte-identical; load→save→load→save test on MainScene and the Feature Showcase. Phase 1 (EDT): local repository panel with JGit (init, status, diff, commit, history, branches, discard, conflict-safe loading; no Git install needed). Conflicts: whole-file "Keep mine / Take theirs" for now (human). Human decisions for later phases: GitHub sign-in supports **both** browser sign-in (a registered "Skate" OAuth app, set up with the human when phase 2 starts) and pasting a personal access token; **Git LFS on by default** for new projects (models, textures, audio).
+  - Done when: Phase 1 commits and diffs a project locally; tests.
+- [x] **EDT-92** `P2` Terrain inspector and tools (REN-28 task 10)
+  - Do: (NEEDS from REN-36): terrain inspector (presets via `TerrainComponent.applyPreset`), sculpt and paint brushes writing `TerrainChunkData.setHeight` then `runtime.markEdited()`, a stamp gizmo, "Flatten terrain under", all undoable.
+  - Done when: A terrain can be sculpted, painted and stamped from the editor with undo; tests.
+  - Also (REN-36 tasks 5–7): inspectors for biomes, layer rules, scatter rules, layers and climate; a toggle for `TerrainDebug.showBiomes`; biome paint writing `paintedBiomeIds` with `biomeSource = PAINTED`, then `runtime.markEdited()` (sculpting calls it too and now recomputes splat and scatter). (AST-36): create a terrain asset from the inspector with `TerrainAssetStore.create(<project>/Assets/Data, name, terrain)` and call `TerrainAssets.save(terrain)` on scene save and after sculpt strokes.
+  - Also (REN-42): when the editor creates a TerrainComponent, write `seedName = "terrain/<entity name>"` (Add Component path or this inspector) so renaming the entity keeps its ground (`key()` no longer does it); show a note when `spacingCapped()` is true.
+  - Design (`docs/design/EDT-92.md`, approved 2026-11-17): tools picked in the inspector only; the first stroke auto-creates the terrain asset; brushes Raise, Lower, Smooth, Flatten and Paint biome (Noise and Ramp in EDT-97); stamps edited with viewport handles plus fields; "Flatten terrain under" in the object context menu; the biome, layer-rule, scatter-rule and climate inspectors are split out to EDT-96.
+  - Deps: ECS-17, AST-36
+- [x] **EDT-165** `P0` Master red: scene save fails in ProjectLifecycleEndToEndTest (rename .tmp and doubled absolute path)
+  - Do: master CI run 48137008230 (7e25f46e5, after round 55) fails ProjectLifecycleEndToEndTest: 'Failed to save scene to ...\Scenes\MainScene.scene: MainScene.scene.tmp -> MainScene.scene' (rename fails, likely a handle held open on Windows) and a second save to '...\Scenes\C:\...\Scenes\MainScene.scene\MainScene.scene' (an absolute scene path joined onto the Scenes dir as if it were a name; suspects: EDT-160 FoliageSceneSync, REN-38 scene sidecars/density masks, Project scene path handling). Reproduce on master, fix the root cause through the owner if it is not editor code, and keep saves atomic.
+  - Done when: ProjectLifecycleEndToEndTest passes on master's code 3 runs in a row; editor tests green.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
