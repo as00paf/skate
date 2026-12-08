@@ -1,6 +1,6 @@
 id: REN-72
 title: PHY-29 29n: upload an in-memory mesh as a MeshPart
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: 
