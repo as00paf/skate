@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.input
 
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -10,6 +11,7 @@ import com.pafoid.skate.editor.input.BindingProfileStore
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionConflict
 import com.pafoid.skate.engine.input.ActionMap
@@ -68,6 +70,16 @@ class ActionBindingsPanel(
         Tooltips.text(s(key))
     }
 
+    /**
+     * EDT-112 (INP-11 review): entries of the project's actions file that did not load (bad or duplicate id, an id
+     * code already uses, an unknown context). They have no row of their own, so without this they vanish silently.
+     */
+    private fun renderIssues(issues: List<ProjectActionIssue>) {
+        MImGui.warningText(strings.getString("lbl.keybindings.skipped", issues.size))
+        tip("lbl.keybindings.skipped.tooltip")
+        for (line in ActionBindingsModel.issueLines(issues, ::s)) ImGui.bulletText(line)
+    }
+
     private fun send(operation: BindingOperation) = events.publish(KeyBindingsAction.Apply(operation))
 
     fun render() {
@@ -78,6 +90,7 @@ class ActionBindingsPanel(
         }
         pollCapture(map)
         renderToolbar(map)
+        projectActions()?.issues?.takeIf { it.isNotEmpty() }?.let { renderIssues(it) }
         ImGui.separator()
         renderGroups(map)
         projectActions()?.let { actions ->

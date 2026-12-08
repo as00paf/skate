@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ProjectActionProblem
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.RawInput
@@ -71,6 +72,22 @@ object ActionBindingsModel {
             ProjectActionProblem.DUPLICATE_ID -> "msg.keybindings.id_taken"
             ProjectActionProblem.UNKNOWN_CONTEXT -> "msg.keybindings.id_invalid"
         }
+
+    /**
+     * EDT-112: one line per entry of the project's actions file that did not load: "Action 'x': <reason>". [s] gives
+     * the text of a string key.
+     */
+    fun issueLines(issues: List<ProjectActionIssue>, s: (String) -> String): List<String> = issues.map { issue ->
+        val reason = s(
+            when (issue.problem) {
+                ProjectActionProblem.INVALID_ID -> "msg.keybindings.id_invalid"
+                ProjectActionProblem.CODE_ID -> "msg.keybindings.id_code"
+                ProjectActionProblem.DUPLICATE_ID -> "msg.keybindings.id_taken"
+                ProjectActionProblem.UNKNOWN_CONTEXT -> "msg.keybindings.context_unknown"
+            },
+        )
+        s(if (issue.isContext) "lbl.keybindings.skipped.context" else "lbl.keybindings.skipped.action").format(issue.id, reason)
+    }
 
     /** Contexts an action can use: built in, then those of code actions, then the project's own. */
     fun contextChoices(map: ActionMap, set: ProjectActionSet): List<String> =
