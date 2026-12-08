@@ -36,6 +36,7 @@ data class AssetMeta(
             "obj", "fbx", "gltf", "glb", "dae" -> "model"
             "skanim" -> "animation"
             "skfracture" -> "fracture"
+            "sksurface" -> "surface"
             "wav", "ogg", "mp3" -> "sound"
             "glsl", "vert", "frag", "vs", "fs" -> "shader"
             "scene", "prefab", "json" -> "data"

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
+import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
@@ -135,6 +136,7 @@ class AssetsManager(
         lastPollNanos = nowNanos
         syncWatches()
         FractureAssets.poll()
+        if (ProjectSurfaces.sync(paths)) ProjectSurfaces.failures.forEach { logger.log("Surface ${it.path}: ${it.reason}", LogLevel.WARN) }
         return reloader.poll()
     }
 
