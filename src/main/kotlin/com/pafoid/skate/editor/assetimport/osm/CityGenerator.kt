@@ -141,10 +141,7 @@ class CityGenerator(
      * colliders on Bullet/Jolt): after a physics backend change the dialog offers to [regenerate] them (Q-N4).
      */
     fun outdatedCities(backend: PhysicsBackend): List<File> =
-        dataDir.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(SNAPSHOT_SUFFIX) }.filter { snapshot ->
-            val built = AssetMeta.read(snapshot)?.settings?.get(META_BACKEND)?.let { runCatching { PhysicsBackend.valueOf(it) }.getOrNull() }
-            built != null && (built == PhysicsBackend.SIMPLE) != (backend == PhysicsBackend.SIMPLE)
-        }.sortedBy { it.name }
+        dataDir.listFiles().orEmpty().filter { isSnapshot(it) && isOutdated(it, backend) }.sortedBy { it.name }
 
     /** The options [snapshotFile]'s city was last generated with, or null. */
     fun lastOptions(snapshotFile: File): CityOptions? =
@@ -292,6 +289,26 @@ class CityGenerator(
             CityMaterial.PLAZA to EngineDefaults.Textures.CONCRETE_SIMPLE,
             CityMaterial.WALL to EngineDefaults.Textures.CONCRETE_SIMPLE,
         )
+
+        /** A city's saved OSM data, `Assets/Data/<city>.osm.json` (EDT-153: the Asset Browser's city entries). */
+        fun isSnapshot(file: File): Boolean = file.isFile && file.name.endsWith(SNAPSHOT_SUFFIX)
+
+        /** The physics backend [snapshot]'s city was last built for, or null (never built, or no `.meta`). */
+        fun builtFor(snapshot: File): PhysicsBackend? =
+            AssetMeta.read(snapshot)?.settings?.get(META_BACKEND)?.let { runCatching { PhysicsBackend.valueOf(it) }.getOrNull() }
+
+        /** True when [snapshot]'s city has the other kind of colliders than [backend] needs (boxes on Simple, meshes else). */
+        fun isOutdated(snapshot: File, backend: PhysicsBackend): Boolean {
+            val built = builtFor(snapshot) ?: return false
+            return (built == PhysicsBackend.SIMPLE) != (backend == PhysicsBackend.SIMPLE)
+        }
+
+        /** The area and place name saved with [snapshot], or null when its `.meta` has no area. */
+        fun savedArea(snapshot: File): Pair<GeoBox, String?>? {
+            val settings = AssetMeta.read(snapshot)?.settings ?: return null
+            val box = parseBox(settings[META_BOX]) ?: return null
+            return box to settings[META_NAME]?.ifBlank { null }
+        }
 
         fun boxText(box: GeoBox): String = String.format(Locale.ROOT, "%.6f,%.6f,%.6f,%.6f", box.south, box.west, box.north, box.east)
 

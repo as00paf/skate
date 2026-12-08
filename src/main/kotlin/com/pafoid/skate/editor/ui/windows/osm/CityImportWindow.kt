@@ -82,6 +82,13 @@ class CityImportWindow(
     /** Cities to regenerate are listed once per opening (a backend change happens while the dialog is closed). */
     private var outdatedChecked = false
 
+    /** A city's snapshot to open, from the Asset Browser (EDT-153); opened on the next frame, when the map has its size. */
+    private var pendingOpen: File? = null
+
+    init {
+        engine.eventSystem.subscribe<CityImportAction.Open> { pendingOpen = it.snapshot }
+    }
+
     override fun onClosed() {
         model.cancel()
         tiles.clear()
@@ -102,6 +109,10 @@ class CityImportWindow(
         if (attribution != sourceSeen) { tiles.clear(); sourceSeen = attribution }
 
         if (!outdatedChecked) { model.refreshOutdated(); outdatedChecked = true }
+        pendingOpen?.let { file ->
+            pendingOpen = null
+            if (model.openSnapshot(file, mapW, mapH)) cityName.set(model.name)
+        }
         if (!projectManager.hasProject()) MImGui.warningText(strings.getString("city.msg.no_project"))
         whereRow()
         searchRow()
@@ -195,6 +206,10 @@ class CityImportWindow(
         ImGui.setNextItemWidth(260f)
         if (ImGui.inputText(strings.label("lbl.city.name"), cityName)) model.name = cityName.get()
         Tooltips.show(strings, "lbl.city.name.tooltip")
+        model.opened?.let { file ->
+            val city = file.name.removeSuffix(CityGenerator.SNAPSHOT_SUFFIX)
+            MImGui.wrappedText(strings.getString(if (model.rebuildsOpened) "lbl.city.rebuilds" else "lbl.city.new_city", city))
+        }
 
         var o = model.options
         ImGui.text(strings.getString("lbl.city.include"))
