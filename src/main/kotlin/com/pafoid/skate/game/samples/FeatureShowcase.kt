@@ -80,6 +80,7 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
@@ -726,6 +727,13 @@ object FeatureShowcase {
     val PREFAB_OVERRIDE_COLOR: Vector4f get() = Vector4f(0.95f, 0.5f, 0.1f, 1f)
 
     const val ITEMS_WEARER = "[Items] Mannequin"
+
+    /**
+     * GPL-28 (GPL-24f): the Mannequin and [SURFACES_SKATER] wear the bundled skinned jacket (orange through its
+     * material override); the Mannequin's [SKIN_MATERIAL] is tinted by its Appearance.
+     */
+    const val SKIN_MATERIAL = "Ch06_body"
+    val WEARER_SKIN_TINT: Vector4f get() = Vector4f(0.8f, 0.68f, 0.6f, 1f)
     const val ITEMS_CHEST = "[Items] Chest"
 
     /**
@@ -1717,6 +1725,8 @@ object FeatureShowcase {
                 getComponent<Transform>()!!.rotation.y = 180f
                 getComponent<InputStateComponent>()!!.source = InputSource.NONE
                 getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
+                // GPL-28: the skinned jacket over the hoodie, beside the bundled hat and glasses.
+                getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
             })
             add(GameObject(SURFACES_CAMERA)
                 .addComponent(CameraComponent())
@@ -1728,7 +1738,9 @@ object FeatureShowcase {
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
-                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
+                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1),
+                    "TORSO" to ItemStack(SkateItems.JACKET, 1))))
+                .addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(WEARER_SKIN_TINT)))
                 .addComponent(InventoryComponent(capacity = 4).apply { inventory.put(ItemStack(SkateItems.GLASSES, 1)) })
                 .addComponent(HealthComponent(max = 100f, current = 65f)))
             add(mesh(ITEMS_CHEST, EngineDefaults.Models.CUBE, at("items", 1.5f, 0.35f, 0f), Vector3f(0.6f, 0.35f, 0.4f),

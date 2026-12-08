@@ -54,10 +54,13 @@ object EngineDefaults {
         const val SPAWN_MARKER = "engine:Models/spawn_marker.obj"
         const val SKATEBOARD = "engine:Models/skateboard.obj"
         const val JAMES = "engine:Models/james.glb"
+        /** A skinned jacket on the james rig (GPL-28, `tools/scripts/skate_jacket.py`). */
+        const val SKATE_JACKET = "engine:Models/skate_jacket.glb"
 
         val ALL = listOf(
             CUBE, SPHERE, CYLINDER, RAIL, LEDGE, KICKER, MANUAL_PAD, BANK, QUARTER_PIPE, HUBBA, GRIND_BOX, FUNBOX,
             HANDRAIL, KINKED_RAIL, STAIRS_3, STAIRS_5, EURO_GAP, HALF_PIPE, BOWL, BENCH, SPAWN_MARKER, SKATEBOARD, JAMES,
+            SKATE_JACKET,
         )
     }
 
@@ -96,14 +99,16 @@ object EngineDefaults {
 
     /** Data files (GPL-26): character configs, edited in the editor's Properties window. */
     /**
-     * The skate demo's bundled items (GPL-24e): a hat and glasses on engine placeholder meshes. Engine files, so a
+     * The skate demo's bundled items (GPL-24e, GPL-28): a hat and glasses on engine placeholder meshes, and a jacket. Engine files, so a
      * pack holds them and the models they name whenever a scene equips or carries items (AST-42).
      */
     object Items {
         const val HAT = "engine:Items/skate/hat.item.json"
         const val GLASSES = "engine:Items/skate/glasses.item.json"
+        /** A skinned jacket (GPL-28), its colour set by a material override. */
+        const val JACKET = "engine:Items/skate/jacket.item.json"
 
-        val ALL = listOf(HAT, GLASSES)
+        val ALL = listOf(HAT, GLASSES, JACKET)
     }
 
     /**

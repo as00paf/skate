@@ -109,6 +109,7 @@ abstract class Component {
                 is ClimbableComponent -> ComponentType.CLIMBABLE
                 is TakeControlComponent -> ComponentType.TAKE_CONTROL
                 is AttackComponent -> ComponentType.ATTACK
+                is AppearanceComponent -> ComponentType.APPEARANCE
                 is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
                 is MotionIntent -> ComponentType.MOTION_INTENT
                 is MountRiderComponent -> ComponentType.MOUNT_RIDER

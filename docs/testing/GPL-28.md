@@ -49,3 +49,50 @@ Bindings › Game Actions under Combat. Scripts and game code can also publish a
 - No hit reactions or attack animations: attacks are instant. A game can play its own on `AttackResolved` /
   `DamagedEvent`.
 - Multiplayer: attacks and health are not replicated yet.
+
+## Clothes (slice f)
+
+An item can now be **Skinned** clothes: a model exported on the same rig as the body (same bone names). When it is
+equipped, `AppearanceSystem` remaps its joints onto the wearer's skeleton by bone name and the wearer's skeleton skins
+it, so it follows every animation. An item whose bones the wearer lacks is refused: a warning names the missing bones
+and nothing is drawn. While the item is worn, the wearer's mesh parts listed in **Hidden Parts** are hidden. They show
+again when it is taken off.
+
+Items can also change their own materials by name. In the item inspector, the new **Material Overrides** section
+offers a colour, a roughness, a metallic value (each applied only when ticked) and a texture per material name. A new
+**Appearance** component (Gameplay category) tints the character's skin material (**Skin Material**, **Skin Tint**).
+
+The engine bundles **skate.jacket** (`Assets/Items/skate/jacket.item.json`, slot TORSO). Its model
+`Models/skate_jacket.glb` is cut from the James body by `tools/scripts/skate_jacket.py`. The model's own colour is
+blue; the item's override makes it **orange**.
+
+### Steps
+
+1. Open **FeatureShowcase**, go to the **Items** area and press **Play**.
+   - Expected: **[Items] Mannequin** wears an orange jacket over its hoodie (torso and arms), plus the hat and glasses.
+     The jacket bends with the idle animation; the arms do not poke through it.
+   - Expected: the Mannequin's body is a warmer, darker tone than the other characters (its Appearance tint).
+2. Still in Play, expand **[Items] Mannequin** in the Hierarchy.
+   - Expected: an `Equip:TORSO` child with a Render component and no Bone Attachment (the hat and glasses children
+     have one). Stop.
+3. Go to the **Surfaces** area and press **Play**. Take control of **[Surfaces] Skater** (T), walk, then mount and ride
+   the board.
+   - Expected: the orange jacket follows every move, walking and riding.
+4. Stop, then select **[Items] Mannequin** and open its **Appearance** component.
+   - Expected: Skin Material `Ch06_body`, Skin Tint a light brown, both with tooltips.
+   - Press Play, change **Skin Tint** to pure white: the tone goes back to the model's own colour at once (the whole body material changes: on James, skin and
+     clothes share it).
+5. In the Asset Browser, open **Items › skate › jacket.item.json** (or a project copy).
+   - Expected: **Material Overrides (1)** lists `jacket` with Colour ticked (orange) and Roughness ticked (0.7).
+   - **Add Override** adds `material`. Untick Colour on `jacket`, **Apply** (in a project copy), Play: the jacket is
+     the model's own blue.
+6. In a project item, set **Skinned** on and **Model** to a model whose bones are not the James bones (e.g. a static
+   `.obj` with no skeleton). Equip it in Play.
+   - Expected: nothing is drawn and the log says why (no skeleton, or the missing bone names).
+
+### Known limit
+
+- The James model is one mesh: its torso and arms are not separate parts. The jacket's **Hidden Parts**
+  (`torso`, `arms`) therefore hide nothing on James. The jacket sits 12 mm above the body, so the hoodie does not
+  show through in normal poses. Hiding works on any model whose parts carry those names. Splitting James into parts
+  is an asset task.

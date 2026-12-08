@@ -2,6 +2,10 @@ package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
+import com.pafoid.skate.engine.ecs.systems.ClothingMeshes
+import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
 import com.pafoid.skate.engine.ecs.systems.CombatSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionSystem
@@ -60,6 +64,19 @@ object EngineWiring {
         return CombatSystem(eventSystem) { physicsSystem.queries }
     }
 
+    /**
+     * Skinned clothes whose joints were remapped onto a wearer (GPL-28, GPL-24f) are uploaded again with [vao], the
+     * same arrays with the new joints, and deleted when taken off.
+     */
+    fun clothingMeshes(vao: VAOLoader): ClothingMeshes = object : ClothingMeshes {
+        override fun upload(part: MeshPart): MeshPart = vao.loadToVAO(
+            part.vertices, part.texCoords, part.normals, part.indices, part.vertices, part.tangents, part.colors,
+            part.texCoords1, part.joints, part.weights, part.material, part.inverseBindMatrices,
+        ).also { it.name = part.name }
+
+        override fun delete(part: MeshPart) = vao.deleteVAO(part.vaoId)
+    }
+
     /** The interact action preset (F, D-pad up) for every game, applied with the other presets (GPL-27, ECS-20). */
     fun registerInteraction() {
         ActionPresets.register(Interaction.PRESET, Interaction::bindDefaults)
@@ -78,9 +95,11 @@ object EngineWiring {
         projectRoot: () -> File?,
         interactPressed: (GameObject) -> Boolean,
         packedItems: () -> List<String> = { emptyList() },
+        loadTexture: (String) -> Texture? = { null },
+        clothing: ClothingMeshes = ClothingMeshes.CPU_ONLY,
     ): List<System> = listOf(
         InventorySystem(eventSystem, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, projectRoot(), packed = packedItems()) }),
-        AppearanceSystem(eventSystem, items, loadModel),
+        AppearanceSystem(eventSystem, items, loadTexture, clothing, loadModel),
         BoneAttachmentSystem(),
         HealthSystem(eventSystem, items),
         InteractionSystem(eventSystem, pressed = interactPressed),

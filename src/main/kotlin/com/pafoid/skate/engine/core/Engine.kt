@@ -371,6 +371,8 @@ class Engine {
                 projectRoot = { assetsManager.paths.projectRoot },
                 interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) },
                 packedItems = { ItemSets.packedItems(assetsManager.paths) },
+                loadTexture = assetsManager::getTexture,
+                clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
             ).toTypedArray(),
             LoopbackPredictionSystem(),
             // Look while a right-button press that started in the game view is held (INP-09 button rule).

@@ -67,6 +67,7 @@ object Assets {
     object Items {
         const val HAT = EngineDefaults.Items.HAT
         const val GLASSES = EngineDefaults.Items.GLASSES
+        const val JACKET = EngineDefaults.Items.JACKET
     }
     object Fonts {
         const val FONTS_FILE = "/fonts/Font Awesome 7 Free-Solid-900.otf"
