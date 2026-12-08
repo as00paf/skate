@@ -14,10 +14,8 @@ The area also keeps what was already there:
 - `[Items] Mannequin`, wearing a hat, glasses and the jacket, with Health at 65 / 100.
 - The GPL-28 combat demo: the turret shoots fire bolts at the Mannequin every 2 s, and the hammer and the mine break
   their target crates.
-- `[Items] Chest`, an `InventoryComponent` holding two hats and a pair of glasses.
-
-**Not in this task: opening the chest.** The engine has no "open" action for a container yet; it is reported to the
-lead.
+- `[Items] Chest`, an `InventoryComponent` holding two hats and a pair of glasses. It is now also **Interactable**
+  (action `open`, prompt "Open", reach 2 m; GPL-64, GUI-29): F beside it opens the container screen.
 
 The showcase car's **Brake** moved from B to **N**, because B opens the equip screen.
 
@@ -28,7 +26,7 @@ Only **new** showcase projects get these changes. An existing project keeps its 
 1. `.\gradlew.bat run`, then **File > New Project** with the **Feature Showcase** template. Open the
    `FeatureShowcase` scene.
 2. Check the overlay legend (top left).
-   - Expected: the Items button reads **Items: far row (pickups, equip screen, combat)**.
+   - Expected: the Items button reads **Items: far row (pickups, chest, equip screen, combat)**.
    - Expected: the Vehicle button ends with **N brake**.
 3. Press **Play**, then click the **Items** legend button.
    - Expected: the camera flies to the Items pad. The player stands at the left. The red hat and the black glasses lie on
@@ -56,32 +54,38 @@ Only **new** showcase projects get these changes. An existing project keeps its 
     - Expected: the screen closes and the game resumes. The player wears the orange jacket, the hat and the glasses.
 11. Press **B** again, click the hat in **HEAD**, then click an empty grid slot. Close the screen.
     - Expected: the hat comes off the player's head and is back in the inventory.
-12. Select `[Items] Mannequin` and watch **Health** in Properties.
+12. Walk the player to the brown chest, right of the Mannequin. Go round the Mannequin on the camera's side.
+    - Expected: within about 2 m of the chest, **Open** appears at the bottom centre of the screen.
+13. Press **F**.
+    - Expected: the container screen opens. The player's items are on the left and the chest's on the right (a stack of
+      two hats and the glasses). The game keeps running: the turret still fires.
+14. Click the glasses on the chest's side.
+    - Expected: they move to the player's side.
+15. Click the hat on the player's side.
+    - Expected: it moves into the chest.
+16. Walk the player away from the chest with **WASD**.
+    - Expected: past about 2 m the screen closes by itself. Walk back, press **F** again, then close it with **Esc**.
+17. Press **T** to give control back, then press **B**, and press **F** near the chest.
+    - Expected: neither the equip screen nor the container screen opens. B and F act only on the character you control.
+18. Select `[Items] Mannequin` and watch **Health** in Properties.
     - Expected: it drops by a few points about every 2 s while the turret's bolts hit it.
-13. The target crates:
+19. The target crates:
     - Expected: the crate in front of the hammer and the crate on the mine break into pieces after a few hits.
-14. Press **T** to give control back, then press **Stop**.
+20. Press **Stop**.
     - Expected: the player, the hat and the glasses are back where they started. The player wears nothing and carries
-      only the jacket.
+      only the jacket, and the chest holds two hats and the glasses again.
 
 ## Steps (export)
 
-15. **File > Export Project** (defaults), run the exported game and repeat steps 3 to 13.
+21. **File > Export Project** (defaults), run the exported game and repeat steps 3 to 19.
     - Expected: the same as in Play.
-
-## Known limits
-
-- B opens the screen on the first player that has an inventory: the Items player. With the Surfaces skater under
-  control, B still shows the Items player's items. Opening it on the controlled character is engine work, reported to
-  the lead.
-- `[Items] Chest` cannot be opened yet (see above).
 
 ## Automated
 
 `.\gradlew.bat :test --tests "com.pafoid.skate.game.samples.*"`:
 
-- `FeatureShowcaseItemsTest` (no window; the engine's own `InventorySystem`, `InteractionSystem` and
-  `InventoryScreenSystem`):
+- `FeatureShowcaseItemsTest` (no window; the engine's own `InventorySystem`, `InteractionSystem`,
+  `InventoryScreenSystem` and `ContainerScreenSystem`):
   - The player has its components: Player Controller, Character Body, Take Control with its camera, and the jacket in
     its inventory. The pickups are set up as described above.
   - The lane from the player to the glasses is on the pad and clear of every collider, and the hat starts out of reach.
@@ -91,7 +95,14 @@ Only **new** showcase projects get these changes. An existing project keeps its 
     - The equip screen opens on the Items player (not the Surfaces skater). Its clicks put the jacket, hat and glasses
       on TORSO, HEAD and EYES.
   - The overlay has `PromptText`, empty at the start.
+  - The chest is an `open` interactable with a 2 m reach, the walk to it is clear, and picking the hat up never offers
+    it.
+  - At the chest:
+    - F shows "Open" and opens the container screen with the player and the chest.
+    - A click moves the chest's glasses to the player.
+    - Walking out of reach closes the screen.
 - `FeatureShowcaseSmokeTest.Showcase_Coverage_NewDemosLoadFromTheSavedScene`: after a created project's scene is saved
-  and loaded, it still has the player, the pickups and the prompt, which are what an export ships.
+  and loaded, it still has the player, the pickups, the prompt and the chest's `open` interactable, which are what an
+  export ships.
 - `FeatureShowcaseCombatTest`: the turret hurts the Mannequin, and the hammer and the mine break their crates (GPL-28).
 - `FeatureShowcaseDrivingTest`: the car brakes on N.

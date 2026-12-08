@@ -855,7 +855,8 @@ object FeatureShowcase {
      * (it is the character nearest the view after the Items legend button) and WASD walks it up its lane to the
      * pickups: [ITEMS_HAT_PICKUP] waits for F (the HUD shows "Pick up" while it is in reach), [ITEMS_GLASSES_PICKUP] is
      * taken on contact. B opens the equip screen on it (the character under control, GPL-65): it carries the jacket,
-     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses.
+     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses. Within [ITEMS_CHEST_REACH] of
+     * [ITEMS_CHEST], F ("Open") shows the chest's items beside the player's: one click moves a stack across.
      */
     const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"
     const val ITEMS_PLAYER_CAMERA = "[Items] Player camera"
@@ -871,6 +872,9 @@ object FeatureShowcase {
     const val ITEMS_AUTO_REACH = 0.8f
     /** The HUD prompt's string key (game strings), shown in [com.pafoid.skate.game.ui.GameUi.PROMPT_NAME]. */
     const val PICKUP_PROMPT = "prompt.pickup"
+    /** The chest's prompt ("Open") and reach (m from its centre): F opens the container screen (GPL-64, GUI-29). */
+    const val OPEN_PROMPT = "prompt.open"
+    const val ITEMS_CHEST_REACH = 2f
 
     /**
      * GPL-28 (GPL-24c): combat in the Items area, with no input: the turret shoots a fire bolt at the Mannequin every
@@ -1927,7 +1931,9 @@ object FeatureShowcase {
                 .addComponent(InventoryComponent(capacity = 8).apply {
                     inventory.put(ItemStack(SkateItems.HAT, 2))
                     inventory.put(ItemStack(SkateItems.GLASSES, 1))
-                }))
+                })
+                // TLG-15 (GPL-64, GUI-29): F within reach opens the container screen beside the player's inventory.
+                .addComponent(InteractableComponent(actionId = Interaction.OPEN, promptKey = OPEN_PROMPT, radius = ITEMS_CHEST_REACH)))
             itemsPlayer()
         }
 
