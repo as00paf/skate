@@ -145,11 +145,20 @@ class TerrainInspectorRenderTest {
 
         val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/TerrainSettingsInspector.kt").readText()
         // Hints that only show for a Data source, painted biomes or empty lists
-        val conditional = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted").map { "component.TerrainComponent.$it" }
+        val conditional = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted", "scatter.id.duplicate").map { "component.TerrainComponent.$it" }
         val keys = com.pafoid.skate.architecture.EditorStringKeysTest.referencedKeys(source).map { it.second }
             .filter { it.startsWith("component.TerrainComponent.") && !it.endsWith(".tooltip") && it !in conditional }
         assertTrue(keys.size > 80, "keys found: ${keys.size}")
         assertEquals(emptyList<String>(), keys.filter { it !in requested }, "settings fields the expanded inspector did not draw")
+
+        // EDT-96: two scatter rules sharing an id are flagged under the id field
+        val duplicate = "component.TerrainComponent.scatter.id.duplicate"
+        assertTrue(duplicate !in requested, "no duplicate ids in the fixture")
+        t.biomes[0] = t.biomes[0].copy(scatter = listOf(com.pafoid.skate.engine.terrain.ScatterRule(id = "same"), com.pafoid.skate.engine.terrain.ScatterRule(id = "same")))
+        requested.clear()
+        draw(t)
+        assertTrue(duplicate in requested, "duplicate id warning drawn")
+        assertTrue(asserts.isEmpty(), "$asserts")
     }
 
     @Test

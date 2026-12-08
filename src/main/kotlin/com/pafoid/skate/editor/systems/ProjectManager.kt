@@ -31,6 +31,7 @@ import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.editor.terrain.TerrainSettingsSave
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -76,6 +77,8 @@ class ProjectManager(
 
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
+    /** EDT-96: saves inspector edits of linked terrains into their assets when a dirty scene is saved on close. */
+    internal var terrainSettingsSave = TerrainSettingsSave()
     private val sceneManager = engine.sceneManager
 
     var currentProject: Project? = null
@@ -360,6 +363,10 @@ class ProjectManager(
             val openScenesCopy = sceneManager.openScenes.toList()
             openScenesCopy.forEach { scene ->
                 if (scene.isDirty) {
+                    // EDT-96: inspector edits of a linked terrain live in its asset, applied over the scene on reopen
+                    runCatching { terrainSettingsSave.saveChanged(scene) }.onFailure {
+                        logger.logEditor("Warning: Failed to save terrain assets of ${scene.name}: ${it.message}", LogLevel.WARN)
+                    }
                     val saved = sceneManager.saveScene(scene, scenesDir.path)
                     if (!saved) logger.logEditor(
                         "Warning: Failed to save dirty scene ${scene.name} before closing project",
