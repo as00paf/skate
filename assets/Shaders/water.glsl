@@ -269,6 +269,24 @@ void main()
 
     // Scene behind the water
     vec2 uv = gl_FragCoord.xy / uScreenSize;
+
+    // Seen from below (REN-29 §6.6, REN-39): Snell's window. Inside the cone of the 48.6° critical angle the world above
+    // shows through, refracted; outside it the surface totally reflects the water body. The reflected body gets the
+    // underwater fog (fog.glsl mode 4) of the water between the camera and the surface; the world above was already
+    // fogged over that same stretch when it was drawn, so it is not fogged again.
+    if (dot(uCameraPos - fWorldPos, geomN) < 0.0) {
+        vec3 Nb = -N;
+        float window = smoothstep(0.60, 0.72, max(dot(Nb, V), 0.0)); // cos(48.6°) = 0.66
+        vec2 aboveUv = clamp(uv - Nb.xz * uRefractionStrength * 0.5, vec2(0.001), vec2(0.999));
+        vec3 above = iblDecode(texture(uSceneColor, aboveUv).rgb);
+        vec3 Lb = normalize(-uSunDirection);
+        vec3 bodyBelow = uDeepColor * (uAmbientLight + uSunColor * max(Lb.y, 0.0));
+        vec3 throughWindow = above * uShallowColor;
+        vec3 mappedBody = pow(bodyBelow / (bodyBelow + vec3(1.0)), vec3(1.0 / 2.2));
+        vec3 mappedAbove = pow(throughWindow / (throughWindow + vec3(1.0)), vec3(1.0 / 2.2));
+        color = vec4(mix(applyFog(mappedBody, uCameraPos, fWorldPos), mappedAbove, window), 1.0);
+        return;
+    }
     float waterZ = fViewDepth;
     float rawDepth = texture(uSceneDepth, uv).r;
     float thickness = rawDepth >= 1.0 ? uWaterDepth : max(linearDepth(rawDepth) - waterZ, 0.0);

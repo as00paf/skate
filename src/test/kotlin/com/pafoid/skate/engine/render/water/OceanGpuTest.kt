@@ -76,11 +76,14 @@ class OceanGpuTest {
             ParityView("island-dry", MAIN, passes) { it.addIsland(); it.look(eye, at) },
             ParityView("island-sea", MAIN, passes) { it.addOcean(); it.look(eye, at) },
             ParityView("probe", MAIN, passes) { draws = it.renderer.renderResources.renderPasses.water.ocean.drawsIssued },
+            // Task 12: 3 m under the open sea, beyond the island
+            ParityView("under-ahead", MAIN, passes) { it.look(Vector3f(1150f, -3f, 0f), Vector3f(1250f, -3f, 0f)) },
+            ParityView("under-up", MAIN, passes) { it.look(Vector3f(1150f, -3f, 0f), Vector3f(1150f, 10f, 0.01f)) },
         )
         val frames = BackendParityHarness(dir).renderAll({ OpenGlDevice.create() }, gl = true, views)
         val without = frames.getValue("island-dry")
         val with = frames.getValue("island-sea")
-        for (name in listOf("island-dry", "island-sea")) write(frames.getValue(name), File(dir, "$name.png"))
+        for (name in listOf("island-dry", "island-sea", "under-ahead", "under-up")) write(frames.getValue(name), File(dir, "$name.png"))
 
         val edge = changed(without, with, 40, 360, 20)
         val basin = changed(without, with, 640, 360, 12)
@@ -90,6 +93,28 @@ class OceanGpuTest {
         assertTrue(shelf > 0.5, "the sea covers the shallow shelf inside the terrain bounds (the mask texture samples sea there)")
         assertTrue(basin < 0.05, "the basin below sea level is not connected to the sea: it stays dry")
         assertTrue(draws in 1..33, "at most 8 rings × 4 quadrants + the skirt: $draws")
+
+        // Under water: the whole view is the water's (blue) fog; looking up, Snell's window is brighter than the
+        // totally reflecting surface around it
+        val ahead = frames.getValue("under-ahead")
+        val blue = (0 until 1280 * 720).count { p -> (ahead[p * 4 + 2].toInt() and 255) > (ahead[p * 4].toInt() and 255) }
+        val up = frames.getValue("under-up")
+        val window = luma(up, 640, 360, 20)
+        val outside = luma(up, 60, 60, 20)
+        println("REN-39 underwater: %.2f of the view is blue; looking up, window %.1f vs outside %.1f".format(blue / (1280.0 * 720), window, outside))
+        assertTrue(blue > 1280 * 720 * 0.9, "under water the view is the water's colour")
+        assertTrue(window > outside + 15, "Snell's window shows the bright world above")
+    }
+
+    /** Mean luma of a (2r+1)² box around (x, y) (GL rows, bottom first). */
+    private fun luma(f: ByteArray, x: Int, y: Int, r: Int): Double {
+        var sum = 0.0; var n = 0
+        for (py in y - r..y + r) for (px in x - r..x + r) {
+            val i = (py * 1280 + px) * 4
+            sum += 0.2126 * (f[i].toInt() and 255) + 0.7152 * (f[i + 1].toInt() and 255) + 0.0722 * (f[i + 2].toInt() and 255)
+            n++
+        }
+        return sum / n
     }
 
     private fun write(f: ByteArray, file: File) {

@@ -197,13 +197,16 @@ class RenderResourcesFactory(
         )
         // Water (REN-29 §6): shaders resolved on use, so project overrides and hot reloads apply
         val postProcessConfig = PostProcessConfig.shared
+        val waterRenderer = WaterRenderer(
+            readText = { path -> assetsManager.readText(path)?.ifEmpty { null } },
+            resolveTexture = assetsManager::getTexture,
+        )
+        // REN-39: the camera under bounded water or the ocean fogs the whole frame with the water's colour
+        sceneFrame.underwaterView = com.pafoid.skate.engine.render.water.UnderwaterView(waterRenderer)
         val waterPass = WaterPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.WATER) },
             pickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.PICKING)) },
-            renderer = WaterRenderer(
-                readText = { path -> assetsManager.readText(path)?.ifEmpty { null } },
-                resolveTexture = assetsManager::getTexture,
-            ),
+            renderer = waterRenderer,
             frameBuffer = frameBuffer,
             sceneFrame = sceneFrame,
             cameraManager = cameraManager,

@@ -33,7 +33,12 @@ class Renderer(
         device().beginFrame()
 
         // Execute the render graph - this handles all preparation, execution, and cleanup of passes
-        renderResources.renderGraph.execute(scene)
+        try {
+            renderResources.renderGraph.execute(scene)
+        } finally {
+            // The underwater fog is per frame (SceneFrame.begin): previews and thumbnails drawn later never inherit it
+            com.pafoid.skate.engine.render.fog.FogUniforms.underwater = null
+        }
     }
 
     fun readPixel(nx: Float, ny: Float): Int {

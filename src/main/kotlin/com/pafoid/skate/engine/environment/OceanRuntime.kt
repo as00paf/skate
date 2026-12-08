@@ -66,11 +66,12 @@ class OceanRuntime {
         val runtime = component?.runtime?.takeIf { it.layout != null }
         val position = terrain?.getComponent<Transform>()?.worldMatrix
         if (runtime == null || position == null) {
-            if (!hasKey && keyTerrain == null && build == null && mask == null) return
+            // Only a mask built from a terrain goes with it (a mask given by useMask stays)
+            if (!hasKey) return
             hasKey = false; keyTerrain = null; keyOverview = null
             build?.cancel(false); build = null
             generation++
-            if (mask != null) publish(null)
+            publish(null)
             return
         }
         val overview = runtime.overview
