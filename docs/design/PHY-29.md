@@ -109,6 +109,35 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
   - Subscription order between `HealthSystem` and `DestructionSystem` is not guaranteed: when `HealthSystem` hears a
     weapon's hit first, the break happens at the prop's position instead of the hit point (both orders are tested).
 
+- **29c, PHY-51 (done, 2026-12-08):** `SHATTER` in `DestructionSystem` (new constructor arguments `debris`, `fractures`,
+  `models`) and `ecs/systems/DebrisSystem` (implements `physics3d/destruction/DebrisSpawner`); constants, `ShatterRequest` and
+  `DebrisMath` in `physics3d/destruction/Debris.kt`; `CharacterDescription` drops `DEBRIS_LAYER` from character masks.
+  Tests: `DebrisSystemTest`, `DestructionShatterTest` (Bullet and Jolt where it matters), `DebrisMathTest`, `DebrisLayerTest`.
+  Choices made while building it:
+  - REN-32 isn't on master, so each piece shows one mesh part through its own `3dModel(path, listOf(part))` sharing the
+    loaded `MeshPart` (no copy, no new files). The fractured model is `models(fracture.model)`, else the prop's own model.
+    A piece's part is found by `meshPart` name, by `partIndex` when unnamed. The piece copies the prop's material,
+    `materialPath`, texture scale and shadow flags.
+  - A piece is a runtime-only top-level object at the piece centre (prop rotation and scale), with a dynamic body and its
+    hull as a one-hull `CompoundHullCollider3D`; its look is a child placed at −centre, so shrinking scales the child about
+    the centre. Pieces carry the prop's angular velocity and a velocity of linear + ω × r + `breakImpulse` away from the
+    break point (straight up for a piece at the point). Mass: the prop's mass by volume share; a static prop's pieces use
+    500 kg/m³ of their scaled volume. Minimum 0.05 kg.
+  - Anchored pieces are static, go under the prop's parent as "<name> (remains)" on the default layer, and never expire.
+  - Budget (`maxActiveDebris`, default High 256): spawning past it evicts settled pieces oldest first, then moving
+    pieces smallest first. Settled means under 0.15 m/s and 0.3 rad/s for 1 s; the body then turns kinematic until it
+    expires. Lifetime 10 s, shrink 0.4 s, then back to the pool (one per `.skfracture` piece; a pooled object is reused
+    only once `PhysicsSystem` has dropped its old body). Pools unused for 30 s are dropped.
+  - Spawn caps count per fixed step: breaks before `DebrisSystem` runs in a step, and between frames, count toward it.
+  - Layers (§7.3): loose debris is on `DEBRIS_LAYER` (bit 30) with a mask without it; characters' masks drop it. With
+    `debrisCollidesWithCharacters` the pieces use the default layer instead (they still skip loose debris, not each other).
+  - Falls back to `REMOVE`, warned once: no debris system, runtime fracture (`RUNTIME`, or `AUTO` without a `.skfracture`;
+    slice 29o), fracture data missing or empty, or a piece whose mesh part the model lacks.
+  - Out of scope: §7.2 persistent pieces (`FracturePiece` has no flag for it); the `DESTROYED`/remains save record (§9).
+  - Open (ECS, with ECS-40): register `DebrisSystem` with `cameraPosition` from the camera and `maxActiveDebris` from the
+    graphics quality (Low 96, Medium 192, High 256), and pass `debris` (and an asset-manager `models` lookup) to
+    `DestructionSystem`. Until then nothing in the editor or game shatters.
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |
