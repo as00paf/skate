@@ -201,6 +201,7 @@ class AnimationSystem(
         val machine = animator.stateMachine
         if (machine != null) {
             machine.rootMotion = root?.let { it to animator.rootMotion }
+            if (machine.pinRoot == null && machine.controller.states.any { it.pinRoot }) machine.pinRoot = animator.rootBone(skeleton)
             // Paused from the inspector while playing: the controller holds its pose.
             val advancing = editMode || !animator.controllerPaused
             if (advancing) machine.update(dt)

@@ -83,6 +83,11 @@ data class StateDef(
      * over the transition's duration and multiplies the chain's own weight and its gameplay goal weight.
      */
     val ik: Map<String, Float> = emptyMap(),
+    /**
+     * Holds the root (hips) in place in this state's pose, also when the Animator's root motion is off (ANI-56): for
+     * clips with baked movement (a climb, a dive) whose movement gameplay already gives the body. Pitch and roll stay.
+     */
+    val pinRoot: Boolean = false,
 ) {
     /** This state's IK weight for [chain], 0..1 (1 when the state does not list it). */
     fun ikWeight(chain: String): Float = ik[chain]?.coerceIn(0f, 1f) ?: 1f

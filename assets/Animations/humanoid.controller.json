@@ -91,7 +91,14 @@
       "ik": {
         "Left foot": 0.0,
         "Right foot": 0.0
-      }
+      },
+      "pinRoot": true
+    },
+    {
+      "name": "climb_up",
+      "motion": "parkour_climb_up",
+      "loop": false,
+      "pinRoot": true
     }
   ],
   "transitions": [
@@ -204,6 +211,17 @@
         }
       ],
       "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "climb_up",
+      "conditions": [
+        {
+          "parameter": "climb_up",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
     }
   ],
   "motions": {
@@ -253,7 +271,8 @@
     "engine:Animations/Swim/Mixamo/swim_surface.skanim",
     "engine:Animations/Swim/Mixamo/swim_under_idle.skanim",
     "engine:Animations/Swim/Mixamo/swim_under.skanim",
-    "engine:Animations/Swim/Mixamo/swim_dive_in.skanim"
+    "engine:Animations/Swim/Mixamo/swim_dive_in.skanim",
+    "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim"
   ],
   "tilts": [
     {
