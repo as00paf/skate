@@ -10,6 +10,8 @@ object Icons {
     const val TRASH = "\uf1f8"
     const val GEAR = "\uf013"
     const val CUBE = "\uf1b2"
+    const val CUBES = "\uf1b3"
+    const val CITY = "\uf64f"
     const val PALETTE = "\uf53f"
     const val EYE = "\uf06e"
     const val EYE_SLASH = "\uf070"

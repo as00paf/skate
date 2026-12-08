@@ -34,6 +34,8 @@ enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Gro
     NEW_FILE("context.project.new_file", Icons.PLUS, Group.CREATE),
     /** A `.glsl` from [ShaderTemplates.PBR_MATERIAL] in `Assets/Shaders/` (EDT-80). */
     NEW_SHADER("context.browser.new_shader", Icons.PLUS, Group.CREATE),
+    /** The City from OpenStreetMap dialog, in the Models tab (AST-17 §8, EDT-153). */
+    CITY_FROM_OSM("menu.file.import_city", Icons.CITY, Group.CREATE),
     REFRESH("context.browser.refresh", Icons.ARROW_ROTATE, Group.MAIN),
     SHOW_FOLDER("context.browser.show_folder", Icons.EXTERNAL_LINK, Group.MAIN),
     COPY_FOLDER_PATH("context.browser.copy_folder_path", Icons.COPY, Group.COPY);
@@ -47,10 +49,11 @@ enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Gro
         /**
          * An Asset Browser tab. [hasFolder] is false for the prefab catalog: a fixed list, not a folder on disk, so it
          * has nothing to act on and gets no menu (EDT-51 §2.3). [hasProject] adds New Shader, which writes into the
-         * project (never into the engine's assets).
+         * project (never into the engine's assets), and, with [cityImport] (the Models tab), City from OpenStreetMap.
          */
-        fun assetTab(hasFolder: Boolean, hasProject: Boolean = false): List<EmptySpaceItem> = when {
+        fun assetTab(hasFolder: Boolean, hasProject: Boolean = false, cityImport: Boolean = false): List<EmptySpaceItem> = when {
             !hasFolder -> emptyList()
+            hasProject && cityImport -> listOf(NEW_SHADER, CITY_FROM_OSM, REFRESH, SHOW_FOLDER, COPY_FOLDER_PATH)
             hasProject -> listOf(NEW_SHADER, REFRESH, SHOW_FOLDER, COPY_FOLDER_PATH)
             else -> listOf(REFRESH, SHOW_FOLDER, COPY_FOLDER_PATH)
         }

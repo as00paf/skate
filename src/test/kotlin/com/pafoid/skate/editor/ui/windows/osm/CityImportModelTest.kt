@@ -218,4 +218,54 @@ class CityImportModelTest {
         assertEquals("city.msg.regenerated", m.message!!.key)
         assertTrue(m.outdated.isEmpty())
     }
+
+    @Test
+    fun openingAGeneratedCity_FillsTheDialogOffline_AndGenerateRebuildsIt() {
+        val m = model()
+        m.useSample(OsmSamples.BARCELONA_MACBA, w, h)
+        m.setOptions(m.options.copy(roads = false))
+        m.generate()
+        val first = generated.single()
+        val snapshotFile = first.snapshotFile
+
+        // Asset Browser › Open in City Dialog (EDT-153): a fresh dialog, no fetch
+        val opened = model()
+        assertTrue(opened.openSnapshot(snapshotFile, w, h))
+        assertTrue(fetched.isEmpty(), "offline")
+        assertEquals(OsmSamples.BARCELONA_MACBA.name, opened.name)
+        assertEquals(CityGenerator.boxText(OsmSamples.BARCELONA_MACBA.box), CityGenerator.boxText(opened.selection.box!!))
+        assertFalse(opened.options.roads, "the options it was last built with")
+        assertEquals(CityImportModel.State.FETCHED, opened.state)
+        assertEquals("city.msg.opened", opened.message!!.key)
+        assertTrue(opened.rebuildsOpened)
+
+        // Generate rebuilds the same city for the current backend: no second city, nothing added to the scene
+        backend = PhysicsBackend.SIMPLE
+        opened.setOptions(opened.options.copy(roads = true))
+        opened.generate()
+        assertEquals("city.msg.regenerated", opened.message!!.key)
+        assertEquals(1, generated.size, "rebuilt, not added again")
+        assertEquals(PhysicsBackend.SIMPLE, CityGenerator.builtFor(snapshotFile))
+        assertTrue(CityGenerator(projectDir, serializer).lastOptions(snapshotFile)!!.roads)
+        assertEquals(1, projectDir.resolve("Assets/Data").listFiles()!!.count { CityGenerator.isSnapshot(it) })
+
+        // A new name makes a new city
+        opened.name = "Another Square"
+        assertFalse(opened.rebuildsOpened)
+        opened.generate()
+        assertEquals(2, generated.size)
+        assertEquals("city.msg.generated", opened.message!!.key)
+        assertEquals(2, projectDir.resolve("Assets/Data").listFiles()!!.count { CityGenerator.isSnapshot(it) })
+    }
+
+    @Test
+    fun openingASnapshotWithoutItsArea_IsReported() {
+        val m = model()
+        val bare = File(projectDir, "Assets/Data/lost.osm.json").apply { parentFile.mkdirs(); writeText(OsmDataTest.fixture()) }
+        assertFalse(m.openSnapshot(bare, w, h))
+        assertEquals("city.msg.open_failed", m.message!!.key)
+        assertTrue(m.message!!.error)
+        assertNull(m.opened)
+        assertEquals(CityImportModel.State.IDLE, m.state)
+    }
 }

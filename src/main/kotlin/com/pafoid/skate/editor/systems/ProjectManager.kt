@@ -9,6 +9,8 @@ import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
+import com.pafoid.skate.engine.assets.fracture.FractureAssetSource
+import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
@@ -176,6 +178,8 @@ class ProjectManager(
             engine.openGameSaves(project.name)
             engine.random.reseed(resolveSeed(project.randomSeed))
             applyInputMappings(project)
+            // EDT-154: a new project reads its meshRef, terrain and fracture GUIDs from its folder at once, as an opened one does
+            useProjectAssetSources()
             // ProjectCreator.finish wrote the project file: nothing to save.
             isProjectDirty = false
             // Open the new project's scenes so the editor (hierarchy, viewport) shows them immediately.
@@ -291,16 +295,14 @@ class ProjectManager(
         applyInputMappings(project)
 
         if (pack == null || assetAtlas == null || headerSize <= 0) {
-            // PHY-24 / AST-35: meshRef GUIDs resolve through the project's registry (scanned once on the first miss).
-            CollisionMeshes.source = assetRegistry()?.let { editorCollisionMeshSource(it, assetPaths) } ?: CollisionMeshSource.NONE
-            // AST-36: `.skterrain` GUIDs resolve to folders in the project (hot reloaded).
-            TerrainAssets.source = assetRegistry()?.let { TerrainAssetSource.forRegistry(it) } ?: TerrainAssetSource.NONE
+            useProjectAssetSources()
             loadDefaultScenes(project, scenes)
         } else {
             engine.assetsManager.initAssetsResolver(assetAtlas, pack, headerSize)
             // AST-35: an exported game resolves meshRef GUIDs through the pack's GUID table.
             CollisionMeshes.source = PackedGuids.collisionMeshSource(assetPaths)
             TerrainAssets.source = TerrainAssetSource.forPack(assetPaths)
+            FractureAssets.source = FractureAssetSource.forPack(assetPaths)
 
             engine.assetsManager.resolve<Scene>(project.defaultScene)?.let { scene ->
                 scene.getComponent<EnvironmentComponent>()?.skyTexture?.filePath?.let { path ->
@@ -374,8 +376,20 @@ class ProjectManager(
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE
         TerrainAssets.source = TerrainAssetSource.NONE
+        FractureAssets.source = FractureAssetSource.NONE
 
         eventSystem.publish(ProjectEvent.Closed(project))
+    }
+
+    /** Engine asset caches that resolve GUIDs through the open project's registry (editor, not an exported game). */
+    private fun useProjectAssetSources() {
+        val registry = assetRegistry()
+        // PHY-24 / AST-35: meshRef GUIDs resolve through the project's registry (scanned once on the first miss).
+        CollisionMeshes.source = registry?.let { editorCollisionMeshSource(it, assetPaths) } ?: CollisionMeshSource.NONE
+        // AST-36: `.skterrain` GUIDs resolve to folders in the project (hot reloaded).
+        TerrainAssets.source = registry?.let { TerrainAssetSource.forRegistry(it) } ?: TerrainAssetSource.NONE
+        // AST-61: `.skfracture` GUIDs resolve to files in the project (hot reloaded).
+        FractureAssets.source = registry?.let { FractureAssetSource.forRegistry(it) } ?: FractureAssetSource.NONE
     }
 
     private fun loadDefaultScenes(project: Project, decoded: DecodedScenes? = null) {

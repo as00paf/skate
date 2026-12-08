@@ -17,7 +17,7 @@ Build a 3D city from OpenStreetMap for an area you pick on a map. You can run pa
 2. Type `Sample City` in **Name**. Leave the defaults, then click **Generate**.
    - The message reads that the city was generated.
    - A `City Sample City` object appears in the Hierarchy and is selected. The viewport shows buildings and roads around the origin.
-   - The Asset Browser shows `Assets/Prefabs/Sample City.prefab`, `Assets/Models/Sample City/` (the chunk models) and `Assets/Data/Sample City.osm.json`.
+   - The Asset Browser shows `sample_city.prefab` (Prefabs tab), the chunk models in `Assets/Models/sample_city/` (Models tab) and `sample_city.osm.json` (Data tab). Files are named from the city name in lower case.
 3. Press **Edit › Undo** (Ctrl+Z). The city object leaves the scene. **Redo** (Ctrl+Y) brings it back. The generated files stay in place.
 4. Open **Project Settings** and switch the physics backend to **Simple**, then reopen the dialog.
    - The yellow Simple-backend note shows: colliders are boxes.

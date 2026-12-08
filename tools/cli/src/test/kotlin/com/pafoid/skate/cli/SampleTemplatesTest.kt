@@ -4,14 +4,16 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
-import com.pafoid.skate.engine.ecs.components.JointComponent
-import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.game.samples.FeatureShowcase
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.templates.BigIslandTemplate
 import com.pafoid.skate.templates.MarbleRunTemplate
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.getComponent
+import java.io.File
 import java.nio.file.Files
 import kotlin.test.assertFailsWith
 import kotlin.test.Test
@@ -92,16 +94,27 @@ class SampleTemplatesTest {
     }
 
     @Test
-    fun MarbleRun_GeneratesValidProjectWithMarblesAndJoints() {
+    fun MarbleRun_GeneratesValidProjectWithThreeLevelsAMarbleAndItsScript() {
         val dir = Files.createTempDirectory("skate-marble").toFile()
         try {
             val project = SkateCliService(out = {}).createSample("marble-run", dir)
             val service = SkateCliService(out = {})
             assertTrue(service.validate(project.path).isValid)
             val scene = service.loadScenes(service.loadProject(project.path)).single()
-            assertEquals(MarbleRunTemplate.MARBLE_COUNT, scene.children.count { it.name.startsWith("Marble_") })
-            val joints = scene.children.flatMap { it.components }.filterIsInstance<JointComponent>().map { it.jointType }
-            assertEquals(setOf(JointType.HINGE, JointType.SLIDER), joints.toSet())
+            assertEquals(MarbleRunTemplate.SCENE_NAME, scene.name)
+            val names = scene.children.map { it.name }.toSet()
+            for (n in 1..MarbleRunTemplate.LEVEL_NAMES.size) {
+                assertTrue("Start_$n" in names && "Goal_$n" in names, "level $n has a start and a goal")
+                assertTrue(names.count { it.startsWith("Gem_${n}_") } == 3, "level $n has three gems")
+            }
+            assertTrue(listOf("Spikes_2_1", "Crusher_2_1", "Pusher_3_1").all { it in names }, "the hazards are there")
+            assertTrue(MarbleRunTemplate.SOUND_NAMES.all { it in names })
+            val marble = scene.children.single { it.name == MarbleRunTemplate.MARBLE }
+            assertTrue(marble.getComponent<RigidBody3D>()!!.useCCD)
+            val script = scene.children.single { it.name == MarbleRunTemplate.CONTROLLER }.getComponent<ScriptComponent>()!!
+            val file = File(project.parentFile, "Assets/Scripts/${MarbleRunTemplate.SCRIPT_FILE}")
+            assertTrue(script.path.endsWith(MarbleRunTemplate.SCRIPT_FILE))
+            assertEquals(MarbleRunTemplate::class.java.getResource(MarbleRunTemplate.SCRIPT_RESOURCE)!!.readText(), file.readText())
             service.run(project.path, null, 2, 0.016f)
         } finally {
             dir.deleteRecursively()
