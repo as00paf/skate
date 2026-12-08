@@ -19,9 +19,15 @@ fun interface CpuMeshSource {
         fun of(resolve: (String) -> String?, localPath: (String) -> String = { it }, read: (String) -> CpuMesh = CpuMeshReader::read) =
             CpuMeshSource { reference -> read(localPath(resolve(reference) ?: error("unknown asset reference"))) }
 
-        /** The editor: references resolve through the project's [registry]; files are read from the project folder. */
+        /**
+         * The editor: references (GUIDs, project-relative paths, or absolute paths inside the project, as loaded scenes
+         * hold them) resolve through the project's [registry]; files are read from the project folder.
+         */
         fun forRegistry(registry: AssetRegistry): CpuMeshSource = of(
-            resolve = { registry.resolve(it) ?: registry.scan().let { _ -> registry.resolve(it) } },
+            resolve = { reference ->
+                val key = AssetPaths.relativize(reference, registry.root)
+                registry.resolve(key) ?: registry.scan().let { registry.resolve(key) }
+            },
             localPath = { File(registry.root, it).path },
         )
 

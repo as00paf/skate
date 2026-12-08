@@ -106,6 +106,8 @@ abstract class Component {
                 is LoopbackPredictionComponent -> ComponentType.LOOPBACK_PREDICTION
                 is TraversalComponent -> ComponentType.TRAVERSAL
                 is TrailWriterComponent -> ComponentType.TRAIL_WRITER
+                is ClimbableComponent -> ComponentType.CLIMBABLE
+                is TakeControlComponent -> ComponentType.TAKE_CONTROL
                 is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
                 is MotionIntent -> ComponentType.MOTION_INTENT
                 is MountRiderComponent -> ComponentType.MOUNT_RIDER

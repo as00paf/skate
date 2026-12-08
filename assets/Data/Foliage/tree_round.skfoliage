@@ -1,0 +1,12 @@
+{
+    "version": 1,
+    "kind": "MESH",
+    "lods": [
+        { "model": "engine:Models/Foliage/tree_round_lod0.glb", "minScreenSize": 0.12 },
+        { "model": "engine:Models/Foliage/tree_round_lod1.glb", "minScreenSize": 0.03 }
+    ],
+    "cullScreenSize": 0.006,
+    "wind": { "profile": "TREE", "stiffness": 0.6, "flutter": 0.5 },
+    "collider": { "kind": "CAPSULE", "radius": 0.17, "height": 2.4 },
+    "tintVariation": 0.15
+}

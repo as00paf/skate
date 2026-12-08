@@ -6,7 +6,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.gameplay.CharacterBodies
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.WaterEntered
@@ -29,7 +30,7 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     override val runsBefore: List<KClass<out System>> get() = listOf(LocomotionSystem::class)
 
-    private val players = query(PlayerController::class, RigidBody3D::class, topLevelOnly = true)
+    private val players = query(PlayerController::class, IPhysicsBody3D::class, topLevelOnly = true)
 
     /** Where each player was when Play started: the respawn point when the scene has no spawn point. */
     private val startPoses = java.util.WeakHashMap<PlayerController, Pose>()
@@ -73,22 +74,19 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
         if (!scene.isRunning) return
         players.forEach { go ->
             val controller = go.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return@forEach
-            val body = go.getComponent<RigidBody3D>() ?: return@forEach
-            if (body.rawBody != null) startPoses.getOrPut(controller) { Pose(body.getWorldPosition(), body.getRotation()) }
+            val body = CharacterBodies.of(go) ?: return@forEach
+            if (CharacterBodies.inWorld(body)) startPoses.getOrPut(controller) { Pose(body.getWorldPosition(), body.getRotation()) }
             if (WaterRespawns.tick(controller, dt)) respawn(go, controller, go.getComponent<LocomotionComponent>(), body)
         }
     }
 
-    private fun respawn(go: GameObject, controller: PlayerController, locomotion: LocomotionComponent?, body: RigidBody3D) {
+    private fun respawn(go: GameObject, controller: PlayerController, locomotion: LocomotionComponent?, body: IPhysicsBody3D) {
         val spawn = scene.findFirstByTag(PrefabsGenerator.SPAWN_POINT_TAG)?.getComponent<Transform>()
         val start = startPoses[controller]
         val position = spawn?.worldMatrix?.getTranslation(Vector3f()) ?: start?.position ?: return
         val rotation = spawn?.let { Quaternionf().rotateY(MotionMath.yawOfRotation(it.worldMatrix.getNormalizedRotation(Quaternionf()))) }
             ?: start?.rotation ?: Quaternionf()
-        body.rawBody?.setLocation(position)
-        body.setRotation(rotation)
-        body.linearVelocity = Vector3f()
-        body.angularVelocity = Vector3f()
+        CharacterBodies.place(body, position, rotation, Vector3f(), stop = true)
         locomotion?.reset()
         participants.forEach { it.respawned(go) }
     }

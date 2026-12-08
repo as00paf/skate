@@ -8,7 +8,8 @@ import imgui.ImGui
 private const val TRAVERSAL = "component.TraversalComponent"
 
 /** Runtime fields of [TraversalComponent], shown read-only instead of as editable rows. */
-internal val TRAVERSAL_RUNTIME = setOf("state", "time", "plan", "lastRefusal", "lastReading", "sensor", "hold", "path", "lastLedgeRefusal")
+internal val TRAVERSAL_RUNTIME = setOf("state", "time", "plan", "lastRefusal", "lastReading", "sensor", "hold", "path", "lastLedgeRefusal",
+    "climbHold", "move", "pose", "lastClimbRefusal", "clipSource", "clipCache", "poseName", "active")
 
 /**
  * TraversalComponent inspector (GPL-55): the generic rows (move toggles, auto-vault speed, the sensor's bands, the
@@ -21,10 +22,11 @@ fun TraversalComponent.imgui(engine: Engine) {
 
     sectionHeader(strings.getString("$TRAVERSAL.runtime"))
     Tooltips.showIfPresent(strings, "$TRAVERSAL.runtime${Tooltips.SUFFIX}")
-    readOnly(engine, "state", state.name)
+    readOnly(engine, "state", poseName)
     readOnly(engine, "ahead", lastReading.move.name + (lastReading.refusal?.let { " ($it)" } ?: ""))
     readOnly(engine, "lastRefusal", lastRefusal?.name ?: "-")
     readOnly(engine, "lastLedgeRefusal", lastLedgeRefusal?.name ?: "-")
+    readOnly(engine, "lastClimbRefusal", lastClimbRefusal?.name ?: "-")
 }
 
 private fun TraversalComponent.readOnly(engine: Engine, field: String, value: String) {

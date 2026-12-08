@@ -194,6 +194,7 @@ object ShaderConst {
         /** Vegetation (REN-29 §4.2, INSTANCED variants): grass density falloff (start, end m) and tint variation. */
         const val FOLIAGE_FADE = "uFoliageFade"
         const val FOLIAGE_TINT = "uFoliageTint"
+        const val IMPOSTOR_FRAME = "uImpostorFrame"
 
         /**
          * Water (REN-29 §6, `water.glsl`/`water_waves.glsl`): up to 4 Gerstner waves as separate uniforms (no arrays,
