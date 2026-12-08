@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
@@ -122,14 +122,14 @@ class PickingPass(
             val renderComponent = go.getComponent<RenderComponent>()?.takeIf { it.enabled }
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled }
             if (renderComponent != null && transform != null) {
-                val skeletonComponent = go.getComponent<SkeletonComponent>()
+                val skeletonComponent = SkinSource.skeletonOf(go, renderComponent.model)
 
                 pickingShader3D.uploadFloat(Uniforms.ENTITY_ID, EntityIdEncoder.encode(go.uId))
                 pickingShader3D.uploadBoolean(Uniforms.USE_BATCH, false)
 
                 // Use ModelRenderer's simple render (no textures/PBR)
                 modelRenderer.render(
-                    transform = transform,
+                    transform = SkinSource.transformOf(go, renderComponent.model, transform),
                     renderComponent = renderComponent,
                     shader = pickingShader3D,
                     skeletonComponent = skeletonComponent,

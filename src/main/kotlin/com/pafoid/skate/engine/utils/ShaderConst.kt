@@ -245,6 +245,9 @@ object ShaderConst {
         /** REN-61: trail depth field (R8, repeating) and its window (min x, min z, side m, max depth m; side 0 = none). */
         const val TERRAIN_TRAIL_FIELD = "uTrailField"
         const val TERRAIN_TRAIL_WINDOW = "uTrailWindow"
+        const val TERRAIN_TRAIL_DISPLACE = "uTrailDisplace"
+        const val TERRAIN_TRAIL_PATCH_MODE = "uTrailPatchMode"
+        const val TERRAIN_TRAIL_PATCH = "uTrailPatch"
         /** Mesh surface tint (REN-60): rgb and mix amount, (0, 0, 0, 0) when the surface debug view is off. */
         const val SURFACE_TINT = "uSurfaceTint"
 
