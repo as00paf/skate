@@ -341,6 +341,26 @@ object FeatureShowcase {
     /** Linear and angular damping of [TERRAIN_BALL]: it stops within a few metres of the mound. */
     const val TERRAIN_BALL_DAMPING = 0.6f
     const val TERRAIN_ROCK_RULE = "rocks"
+
+    /**
+     * SCR-18: [TERRAIN] also scatters [TERRAIN_CRATE] prefab entities ([TERRAIN_CRATE_PREFAB_FILE] under `Assets/`,
+     * rule [TERRAIN_CRATE_RULE]). [CRATE_PICKER] runs [PICKER_SCRIPT]: in Play, T detaches every crate still on the
+     * mound through the script API (recorded as taken) and lifts it 2 m.
+     */
+    const val TERRAIN_CRATE_RULE = "crates"
+    const val TERRAIN_CRATE = "ScatterCrate"
+    const val TERRAIN_CRATE_PREFAB_ID = "showcase.scatterCrate"
+    const val TERRAIN_CRATE_PREFAB_FILE = "Prefabs/ShowcaseScatterCrate.prefab"
+    const val TERRAIN_CRATE_HALF = 0.2f
+    const val CRATE_PICKER = "[Terrain] Crate Picker (T: take crates)"
+    const val PICKER_SCRIPT = "ShowcasePicker.lua"
+
+    /** The crate prefab's root: its origin is the ground point, a 0.4 m brown box sits on it. */
+    fun terrainCrate(): GameObject = GameObject(TERRAIN_CRATE).addComponent(Transform()).also { root ->
+        root.addChild(GameObject("Box")
+            .addComponent(Transform(Vector3f(0f, TERRAIN_CRATE_HALF, 0f), Vector3f(TERRAIN_CRATE_HALF)))
+            .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), Material(baseColor = Vector4f(0.6f, 0.4f, 0.2f, 1f)))))
+    }
     /** Above the area pad, so the pad does not show through the low ground. */
     private const val TERRAIN_LIFT = 0.03f
 
@@ -365,12 +385,16 @@ object FeatureShowcase {
             id = TERRAIN_ROCK_RULE, model = BiomePresets.ROCK_MODEL, material = BiomePresets.ROCK_MATERIAL,
             densityPer100m2 = 30f, minSpacing = 1.2f, minHeight = 0.1f, scaleMin = 0.25f, scaleMax = 0.45f,
         )
+        val crates = ScatterRule(
+            id = TERRAIN_CRATE_RULE, prefab = "Assets/$TERRAIN_CRATE_PREFAB_FILE", densityPer100m2 = 20f, minSpacing = 1.5f,
+            minHeight = 0.1f, maxSlope = 45f, scaleMin = 1f, scaleMax = 1f, maxEntities = 8,
+        )
         val hills = Biome(
             name = "Showcase hills",
             debugColor = listOf(0.4f, 0.6f, 0.3f),
             // Default layers: 0 sand, 1 grass, 2 rock, 3 snow.
             layerRules = listOf(LayerRule(1, maxSlope = 30f, blendSlope = 8f), LayerRule(2, minSlope = 30f, blendSlope = 8f)),
-            scatter = listOf(rocks),
+            scatter = listOf(rocks, crates),
         )
         return TerrainComponent(
             sizeMetres = TERRAIN_SIZE, sampleSpacing = 0.5f, heightScaleMetres = TERRAIN_HEIGHT, chunkQuads = 8,
@@ -602,7 +626,7 @@ object FeatureShowcase {
     /** Writes the showcase's scripts into [assetsDir]`/Scripts`. */
     fun writeScripts(assetsDir: File) {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT).forEach { name ->
+        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT).forEach { name ->
             val resource = "/samples/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
@@ -1232,6 +1256,13 @@ object FeatureShowcase {
                 .addComponent(RigidBody3D(1f).apply { linearDamping = TERRAIN_BALL_DAMPING; angularDamping = TERRAIN_BALL_DAMPING })
                 .addComponent(CapsuleCollider3D(0.7f, 0.01f))
                 .addComponent(StreamingFocus()))
+            // Without a project folder (tests) the prefab file is not written; the rule then spawns nothing.
+            if (assets.isNotBlank() && File(assets).isDirectory) {
+                val serializer = Serializer()
+                PrefabStore(serializer).save(PrefabService(serializer).createAsset(TERRAIN_CRATE_PREFAB_ID, terrainCrate()),
+                    File(assets, TERRAIN_CRATE_PREFAB_FILE).also { it.parentFile.mkdirs() })
+            }
+            add(node(CRATE_PICKER, at("terrain", -2.5f, 0f, 2.5f)).addComponent(ScriptComponent(assets + "Scripts/" + PICKER_SCRIPT)))
             add(node(ISLAND, Vector3f(ISLAND_CENTER)).addComponent(island()))
             add(prefabs.spawn(PrefabType.KICKER, Vector3f(ISLAND_CENTER).add(ISLAND_PAD_X, ISLAND_PAD_HEIGHT, ISLAND_PAD_Z), MaterialType.WOOD_LIGHT)
                 .apply { name = ISLAND_RAMP })

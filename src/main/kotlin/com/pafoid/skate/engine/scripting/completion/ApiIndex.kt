@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import kotlin.reflect.KClass
@@ -54,7 +55,7 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
 }
 
 private val API: List<KClass<*>> = listOf(
-    ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class,
+    ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptScatterItem::class,
     ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
 )
@@ -166,6 +167,9 @@ internal object Docs {
         "ScriptRaycastHit.normal" to "World-space surface normal at the hit.",
         "ScriptRaycastHit.distance" to "Distance from the ray start to the hit.",
         "ScriptPhysics.overlapBox" to "Entities touching a box (center, halfExtents, yaw degrees), nearest first.",
+        "ScriptScatterItem.ruleId" to "Id of the scatter rule that placed the item.",
+        "ScriptScatterItem.isRecording" to "True while the terrain remembers what happens to the item (Play, exported game).",
+        "ScriptScatterItem.detach" to "Takes the item out of the terrain before moving or keeping it; recorded as taken.",
         "ScriptVehicle.throttle" to "-1 (reverse) to 1 (forward); set every frame.",
         "ScriptVehicle.steering" to "-1 (left) to 1 (right).",
         "ScriptVehicle.brake" to "0 (off) to 1 (full brake).",
