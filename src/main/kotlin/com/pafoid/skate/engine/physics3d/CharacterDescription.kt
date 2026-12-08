@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
+import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_LAYER
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.getComponent
@@ -49,7 +50,8 @@ class CharacterDescription(
                 stepHeight = max(0f, c.stepHeight),
                 maxStrength = max(0f, c.maxStrength),
                 collisionLayer = c.collisionLayer,
-                collisionMask = c.effectiveCollisionMask(),
+                // Loose debris never trips a character (PHY-29 §7.3); remains and opted-in debris use the default layer
+                collisionMask = c.effectiveCollisionMask() and DEBRIS_LAYER.inv(),
                 position = Vector3f(pose.position),
                 // Characters stand upright: only the yaw of the object is kept
                 rotation = yawOnly(pose.rotation),

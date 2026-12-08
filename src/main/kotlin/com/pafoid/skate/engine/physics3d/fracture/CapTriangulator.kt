@@ -103,56 +103,71 @@ internal object CapTriangulator {
      * polygon's corners.
      */
     private fun earClip(polygon: IntArray, px: DoubleArray, py: DoubleArray, out: IntList) {
-        var v = polygon.copyOf()
-        var n = v.size
+        // A ring over the polygon's slots; head is the first slot left, so walks start where an array would
+        val size = polygon.size
+        val prev = IntArray(size) { (it + size - 1) % size }
+        val next = IntArray(size) { (it + 1) % size }
+        var head = 0
+        var n = size
+        fun unlink(slot: Int) {
+            next[prev[slot]] = next[slot]
+            prev[next[slot]] = prev[slot]
+            if (slot == head) head = next[slot]
+            n--
+        }
         // Straight points: one pass around the ring, re-checking a neighbour after each removal
-        var i = 0
+        var cur = head
         var sinceRemoval = 0
         while (n > 3 && sinceRemoval < n) {
-            val prev = v[(i + n - 1) % n]; val cur = v[i]; val next = v[(i + 1) % n]
-            if (straight(prev, cur, next, px, py)) {
-                emit(prev, cur, next, out)
-                v = remove(v, n, i)
-                n--
+            val p = prev[cur]; val q = next[cur]
+            if (straight(polygon[p], polygon[cur], polygon[q], px, py)) {
+                emit(polygon[p], polygon[cur], polygon[q], out)
+                unlink(cur)
                 // The previous point has a new neighbour: check it again
-                i = (i - 1 + n) % n
+                cur = p
                 sinceRemoval = 0
             } else {
-                i = (i + 1) % n
+                cur = q
                 sinceRemoval++
             }
         }
         while (n > 3) {
             var clipped = -1
             // A proper ear: convex, with no other point inside
-            for (k in 0 until n) {
-                val a = v[(k + n - 1) % n]; val b = v[k]; val c = v[(k + 1) % n]
-                if (cross(px[a], py[a], px[b], py[b], px[c], py[c]) <= 0.0) continue
-                var empty = true
-                for (j in 0 until n) {
-                    val p = v[j]
-                    if (same(p, a, px, py) || same(p, b, px, py) || same(p, c, px, py)) continue
-                    if (inTriangle(px[p], py[p], a, b, c, px, py)) { empty = false; break }
+            var k = head
+            for (step in 0 until n) {
+                val a = polygon[prev[k]]; val b = polygon[k]; val c = polygon[next[k]]
+                if (cross(px[a], py[a], px[b], py[b], px[c], py[c]) > 0.0) {
+                    var empty = true
+                    var j = head
+                    for (other in 0 until n) {
+                        val p = polygon[j]
+                        j = next[j]
+                        if (same(p, a, px, py) || same(p, b, px, py) || same(p, c, px, py)) continue
+                        if (inTriangle(px[p], py[p], a, b, c, px, py)) { empty = false; break }
+                    }
+                    if (empty) { clipped = k; break }
                 }
-                if (empty) { clipped = k; break }
+                k = next[k]
             }
             // None (rounding, or a ring touching itself): take a straight point if any, else the first point
             if (clipped < 0) {
-                for (k in 0 until n) if (straight(v[(k + n - 1) % n], v[k], v[(k + 1) % n], px, py)) { clipped = k; break }
+                k = head
+                for (step in 0 until n) {
+                    if (straight(polygon[prev[k]], polygon[k], polygon[next[k]], px, py)) { clipped = k; break }
+                    k = next[k]
+                }
             }
-            if (clipped < 0) clipped = 0
-            emit(v[(clipped + n - 1) % n], v[clipped], v[(clipped + 1) % n], out)
-            v = remove(v, n, clipped)
-            n--
+            if (clipped < 0) clipped = head
+            emit(polygon[prev[clipped]], polygon[clipped], polygon[next[clipped]], out)
+            unlink(clipped)
         }
-        if (n == 3) emit(v[0], v[1], v[2], out)
+        if (n == 3) emit(polygon[head], polygon[next[head]], polygon[next[next[head]]], out)
     }
 
     private fun emit(a: Int, b: Int, c: Int, out: IntList) {
         if (a != b && b != c && a != c) { out.add(a); out.add(b); out.add(c) }
     }
-
-    private fun remove(v: IntArray, n: Int, at: Int): IntArray = IntArray(n - 1) { k -> v[if (k < at) k else k + 1] }
 
     /** True when b lies on the line through a and c (within rounding of the plane projection). */
     private fun straight(a: Int, b: Int, c: Int, px: DoubleArray, py: DoubleArray): Boolean {
