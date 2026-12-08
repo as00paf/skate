@@ -34,6 +34,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.texture.TextureQualityLevel
 import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
+import com.pafoid.skate.engine.core.DebrisSettings
 import java.nio.ByteBuffer
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
@@ -232,6 +233,8 @@ private fun applyGameGraphicsSettings(gameSettings: GameSettings, project: Proje
     TerrainStreamingSettings.applyQuality(
         gameSettings.graphicsQuality ?: project?.graphicsQuality?.name
     )
+    // ECS-41: the live debris budget follows the same quality.
+    DebrisSettings.applyQuality(gameSettings.graphicsQuality ?: project?.graphicsQuality?.name)
     if (gameSettings.graphicsQuality == null && project != null) {
         val quality = GraphicsQuality.valueOf(project.graphicsQuality.name)
         ShadowSettings.quality = quality.shadowQualityLevel

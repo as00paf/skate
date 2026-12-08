@@ -48,6 +48,7 @@ import org.lwjgl.opengl.GL32.GL_TEXTURE_CUBE_MAP_SEAMLESS
 import org.lwjgl.opengl.GLCapabilities
 import org.lwjgl.opengl.GLUtil
 import java.io.PrintStream
+import java.lang.ref.Reference
 import java.nio.ByteBuffer
 
 /**
@@ -109,6 +110,8 @@ class OpenGlDevice private constructor(
         val (_, glFormat, glType) = GlFormats.texture(format)
         glReadPixels(rect.x, rect.y, rect.width, rect.height, glFormat, glType, out)
         glBindFramebuffer(GL_READ_FRAMEBUFFER, 0)
+        // QA-28: GL writes through the address only
+        Reference.reachabilityFence(out)
     }
 
     override fun commandList(): RhiCommandList = GlCommandList
