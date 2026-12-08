@@ -64,6 +64,25 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
   - 29c (SHATTER, `DebrisSystem`) waits on REN-32 per-part visibility (or a one-model-per-piece fallback in
     `FractureData`) and on AST-61 for loading `.skfracture` files.
 
+- **29l (done, 2026-12-07):** `physics3d/fracture/RuntimeFracture` (pure, deterministic): welds and validates the input
+  (closed, ≤ 4096 triangles), places sites (anchor first, half near the 1 mm-quantized impact, half uniform, minimum spacing),
+  clips each Voronoi cell nearest plane first with capped cuts (`MeshClipper`, `CapTriangulator` with hole bridging),
+  welds and splits islands, drops dust under 0.5 %, and gives each piece its mesh, centroid, volume and ≤ 32 hull
+  points; `RuntimeFractureTest`. Choices made while building it:
+  - Determinism: its own SplitMix64 generator, cube root by Newton's method, double math limited to `+ − × ÷ sqrt`, hashed
+    collections used only for lookups. The test pins identical output for the same input and a different cut for another seed.
+  - Hull: not quickhull, but the extreme points along the 26 axis and diagonal directions, then farthest-point samples, up
+    to 32. All are on or near the hull, which is enough for a debris collider.
+  - Each cell is welded at 1e-5 m (on float-rounded positions) before validation, so a piece passes the same watertight
+    check when it is fractured again (§6.4.6); plane distances snap at twice that.
+  - `Request.anchor` is the §6.4.5 extra site (counted in `pieces`); its largest island is the base piece. Choosing the
+    anchor point (support side, raycast) stays with 29o.
+  - **Cost: over budget.** The benchmark (2028 triangles, 12 sites) measured 7 ms best and 11 to 16 ms median on the shared
+    build host, against the 4 ms budget. About 124 clips per fracture touch about 107k triangles: every cell starts from the
+    whole mesh, and caps need the whole surface near each cut. Still well inside the 100 ms fallback (§6.4.3) on a worker.
+    Options for a later pass: share each bisecting plane's clip between its two cells, or build caps per cell from the cell's
+    polytope faces so triangles outside the cell can be culled first.
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |
