@@ -512,6 +512,10 @@ object FeatureShowcase {
     const val DESTRUCTION_BARREL = "[Destruction] Explosive barrel"
     const val DESTRUCTION_STATUE = "[Destruction] Statue (runtime fracture)"
     const val DESTRUCTION_PLINTH = "[Destruction] Plinth"
+    /** The barrel's explosion (PHY-56): radius (m), damage and push (N·s) at its centre, both falling off to 0 at the radius. */
+    const val BARREL_EXPLOSION_RADIUS = 3f
+    const val BARREL_EXPLOSION_DAMAGE = 300f
+    const val BARREL_EXPLOSION_IMPULSE = 400f
     /** Height (m) the crates' bottoms start above the floor. */
     const val CRATE_DROP_HEIGHT = 4f
     const val DESTRUCTION_CRATE_HALF = 0.4f
@@ -1702,7 +1706,9 @@ object FeatureShowcase {
             add(prefabs.spawn(PrefabType.BARREL, at("destruction", 1.8f, CYLINDER_MODEL_HEIGHT * 0.3f / 2f, 3f)).apply {
                 name = DESTRUCTION_BARREL
                 getComponent<RenderComponent>()?.material?.baseColor?.set(0.8f, 0.15f, 0.1f, 1f)
-                addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 40f, impactThreshold = 100f, surface = "metal"))
+                // PHY-56: it goes off when it breaks; the strong crate, 2.4 m away, is pushed and dented, not broken.
+                addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 40f, impactThreshold = 100f, surface = "metal",
+                    explosionRadius = BARREL_EXPLOSION_RADIUS, explosionDamage = BARREL_EXPLOSION_DAMAGE, explosionImpulse = BARREL_EXPLOSION_IMPULSE))
             })
             add(mesh(DESTRUCTION_GLASS, block, at("destruction", -2.2f, 0.7f, -0.5f), Vector3f(0.8f, 0.7f, 0.03f),
                 Material(name = "glass", baseColor = Vector4f(0.65f, 0.85f, 1f, 0.35f), roughnessFactor = 0.05f, alphaMode = AlphaMode.BLEND), castShadow = false)
