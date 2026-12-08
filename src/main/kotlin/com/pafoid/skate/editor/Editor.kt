@@ -132,7 +132,7 @@ class Editor(
     val blenderSync = BlenderSync(engine, projectManager, { settingsManager.editorSettings })
 
     val imGuiLayer = ImGuiLayer(engine, this, projectManager)
-    val editorEventHandler = EditorEventHandler(engine.eventSystem, imGuiLayer, undoRedoManager)
+    val editorEventHandler = EditorEventHandler(engine.eventSystem, imGuiLayer.fullScreen)
 
     fun init(window: Window) {
         // Menus, tooltips and the Key Bindings window show the live bindings (EDT-10).
