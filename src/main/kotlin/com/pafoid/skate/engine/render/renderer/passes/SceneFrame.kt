@@ -26,6 +26,8 @@ import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.state.DrawQueue
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector3f
+import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.water.UnderwaterView
 
 /**
  * Lit-scene state shared by every pass that shades meshes in the scene colour: `GeometryPass` (opaque), `TransparentPass`
@@ -57,6 +59,9 @@ class SceneFrame(
     var began = false
         private set
 
+    /** Finds the water the camera is in each frame and sets the underwater fog (REN-39); null: never under water. */
+    var underwaterView: UnderwaterView? = null
+
     /** Blended draws collected by the geometry pass, drawn in submission (scene) order by the transparent pass. */
     val transparent = DrawQueue<DrawItem>()
 
@@ -80,6 +85,10 @@ class SceneFrame(
         this.sun = SceneSun.of(scene)
         this.environment = environment
         this.shadows = GeometryPass.shadowsThisFrame(shadowFrame) // consumed once per frame
+        // Under water: every shader of this frame gets the water's fog (FogUniforms), cleared by the renderer after it
+        FogUniforms.underwater = underwaterView?.update(
+            scene, cameraPosition.x, cameraPosition.y, cameraPosition.z, environment?.runtime?.renderTime() ?: 0f, environment, sun,
+        )
         SceneLights.collect(scene, sceneLights)
         lightBuffer.upload(sceneLights)
         programs.beginFrame()

@@ -1,8 +1,10 @@
 package com.pafoid.skate.game
 
 import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.editor.settings.GraphicsSettings
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformServices
+import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
@@ -39,4 +41,14 @@ object GameStartup {
      * run (NET-13). The engine shuts them down when the window closes.
      */
     fun startPlatform(project: Project, runtime: PlatformRuntime): PlatformServices = runtime.start(project.steam)
+
+    /**
+     * Terrain and water LOD (GPL-63, REN-53): the project's error scale and level bias, clamped as the editor clamps
+     * them. A value the project leaves empty (or no project) clears the override, so the graphics quality's tier value
+     * applies ([LodSettings.current]).
+     */
+    fun applyLod(project: Project?) {
+        LodSettings.pixelErrorScale = project?.lodErrorScale?.let(GraphicsSettings::sanitizeLodScale)
+        LodSettings.bias = project?.lodBias?.let(GraphicsSettings::sanitizeLodBias)
+    }
 }

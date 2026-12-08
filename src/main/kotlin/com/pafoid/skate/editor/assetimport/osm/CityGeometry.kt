@@ -11,6 +11,8 @@ import org.locationtech.jts.geom.LinearRing
 import org.locationtech.jts.geom.Polygon
 import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.operation.buffer.BufferParameters
+import org.locationtech.jts.operation.overlayng.OverlayNG
+import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 import org.locationtech.jts.operation.union.UnaryUnionOp
 import org.locationtech.jts.simplify.TopologyPreservingSimplifier
 import org.locationtech.jts.triangulate.polygon.ConstrainedDelaunayTriangulator
@@ -57,14 +59,22 @@ class MeshBuilder(private val name: String) {
 object CityGeometry {
     val factory = GeometryFactory()
 
-    /** Vertical offsets that keep layered flat surfaces from z-fighting (road above area above ground). */
-    fun layerOffset(material: CityMaterial): Double = when (material) {
-        CityMaterial.GROUND -> 0.0
-        CityMaterial.GRASS, CityMaterial.WATER, CityMaterial.PLAZA -> 0.02
-        CityMaterial.PATH -> 0.04
-        CityMaterial.ROAD -> 0.06
-        else -> 0.0
+    /** EDT-161: the default height between stacked flat layers, 2 cm. */
+    const val DEFAULT_LAYER_STEP = 0.02
+
+    /** Which stacked flat layer [material] lies on: ground 0, grass/water/plaza 1, path 2, road 3 (others 0). */
+    fun layerLevel(material: CityMaterial): Int = when (material) {
+        CityMaterial.GRASS, CityMaterial.WATER, CityMaterial.PLAZA -> 1
+        CityMaterial.PATH -> 2
+        CityMaterial.ROAD -> 3
+        else -> 0
     }
+
+    /**
+     * Vertical offsets that keep layered flat surfaces from z-fighting (road above area above ground): [layerLevel]
+     * times [step] metres (`CityOptions.layerStep`, EDT-161).
+     */
+    fun layerOffset(material: CityMaterial, step: Double = DEFAULT_LAYER_STEP): Double = layerLevel(material) * step
 
     fun ring(points: List<GeoPoint>, projection: LocalProjection): LinearRing? {
         val coords = points.map { Coordinate(projection.x(it.lon), projection.z(it.lat)) }.toMutableList()
@@ -109,6 +119,39 @@ object CityGeometry {
         }
         return org.locationtech.jts.operation.buffer.BufferOp.bufferOp(line, halfWidth, params)
     }
+
+    /**
+     * EDT-162: which flat layer wins where two overlap, top first: roads, then paths, then the surfaces of the first
+     * level (water, then plazas, then grass: water and pavement over vegetation). Matches [layerLevel] across levels.
+     */
+    val FLAT_ORDER = listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS)
+
+    /** Flat layers that don't overlap: [layers] per material, and [covered], their union (the ground is the rest). */
+    class Stack(val layers: Map<CityMaterial, Geometry>, val covered: Geometry)
+
+    /**
+     * EDT-162: cuts each flat layer out of every layer below it ([FLAT_ORDER]), so no two flat city surfaces overlap.
+     * Layers not in [FLAT_ORDER] are kept as they are, after the ordered ones.
+     */
+    fun stack(flat: Map<CityMaterial, Geometry>): Stack {
+        var covered: Geometry = factory.createGeometryCollection()
+        val out = LinkedHashMap<CityMaterial, Geometry>()
+        val ordered = FLAT_ORDER.filter { it in flat } + flat.keys.filter { it !in FLAT_ORDER }
+        for (m in ordered) {
+            val g = flat.getValue(m)
+            val own = if (covered.isEmpty) g else difference(g, covered)
+            if (!own.isEmpty) out[m] = own
+            covered = if (covered.isEmpty) g else overlay(covered, g, OverlayNG.UNION)
+        }
+        return Stack(out, covered)
+    }
+
+    /** Robust overlays (OverlayNG with snapping fallbacks): no TopologyException on nearly coincident OSM edges. */
+    fun difference(a: Geometry, b: Geometry): Geometry = if (b.isEmpty) a else overlay(a, b, OverlayNG.DIFFERENCE)
+
+    fun intersection(a: Geometry, b: Geometry): Geometry = overlay(a, b, OverlayNG.INTERSECTION)
+
+    private fun overlay(a: Geometry, b: Geometry, op: Int): Geometry = OverlayNGRobust.overlay(a, b, op)
 
     fun union(geometries: List<Geometry>): Geometry =
         if (geometries.isEmpty()) factory.createGeometryCollection() else UnaryUnionOp.union(geometries)

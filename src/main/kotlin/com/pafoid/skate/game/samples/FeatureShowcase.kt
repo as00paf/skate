@@ -1,6 +1,11 @@
 package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.procedural.MeshBuilder
 import com.pafoid.skate.engine.assets.meta.TextureCompression
@@ -77,9 +82,14 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.FractureSource
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.InteractableComponent
+import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.engine.gameplay.interaction.Interaction
+import com.pafoid.skate.game.ui.GameUi
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -248,6 +258,20 @@ object FeatureShowcase {
     const val CITY_PLINTH_HEIGHT = 0.2f
     /** The bundled MACBA tile is about 270 x 280 m: at 1:40 it fits the 7 x 8 m pad. */
     const val CITY_SCALE = 1f / 40f
+    /**
+     * TLG-50 (EDT-161): the world-space height between the city's stacked flat layers (ground, then grass, water and
+     * plazas, then paths, then roads), against z-fighting. The generator's default step (2 cm) shrinks to 0.5 mm at
+     * [CITY_SCALE], below depth precision from the overview camera, so the template generates with [CITY_LAYER_STEP].
+     */
+    const val CITY_LAYER_GAP = 0.02f
+    /** The city's layer step in its own metres (`CityOptions.layerStep`): [CITY_LAYER_GAP] in the world at [CITY_SCALE], 0.8 m. */
+    const val CITY_LAYER_STEP = CITY_LAYER_GAP / CITY_SCALE
+    /**
+     * TLG-51: the city's ground (its local y = 0) stands one [CITY_LAYER_GAP] above the plinth's top, not on it: two
+     * coplanar faces z-fight. [CITY_Y] is where the city is placed.
+     */
+    const val CITY_GROUND_LIFT = CITY_LAYER_GAP
+    const val CITY_Y = CITY_PLINTH_HEIGHT + CITY_GROUND_LIFT
 
     /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 36 (in front of the Surfaces row). */
     val FLOOR_CENTER = Vector3f(0f, -0.5f, 1f)
@@ -822,12 +846,79 @@ object FeatureShowcase {
     val PREFAB_OVERRIDE_COLOR: Vector4f get() = Vector4f(0.95f, 0.5f, 0.1f, 1f)
 
     const val ITEMS_WEARER = "[Items] Mannequin"
+
+    /**
+     * GPL-28 (GPL-24f): the Mannequin and [SURFACES_SKATER] wear the bundled skinned jacket (orange through its
+     * material override); the Mannequin's [SKIN_MATERIAL] is tinted by its Appearance. GPL-24g: both have the bundled
+     * star tattoo on the left cheek.
+     */
+    const val SKIN_MATERIAL = "Ch06_body"
+    val WEARER_SKIN_TINT: Vector4f get() = Vector4f(0.8f, 0.68f, 0.6f, 1f)
     const val ITEMS_CHEST = "[Items] Chest"
+
+    /**
+     * TLG-15 (GPL-24 §8): the Items area's player, built from engine components only. In Play, T takes control of it
+     * (it is the character nearest the view after the Items legend button) and WASD walks it up its lane to the
+     * pickups: [ITEMS_HAT_PICKUP] waits for F (the HUD shows "Pick up" while it is in reach), [ITEMS_GLASSES_PICKUP] is
+     * taken on contact. B opens the equip screen on it (the character under control, GPL-65): it carries the jacket,
+     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses. Within [ITEMS_CHEST_REACH] of
+     * [ITEMS_CHEST], F ("Open") shows the chest's items beside the player's: one click moves a stack across.
+     */
+    const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"
+    const val ITEMS_PLAYER_CAMERA = "[Items] Player camera"
+    const val ITEMS_HAT_PICKUP = "[Items] Pickup: hat (F)"
+    const val ITEMS_GLASSES_PICKUP = "[Items] Pickup: glasses (walk into them)"
+    const val ITEMS_PLAYER_CAPACITY = 6
+    /** The player's lane, Items-local (m): it starts at [ITEMS_PLAYER_Z] and walks +Z to the pickups, clear of the combat demo. */
+    const val ITEMS_LANE_X = -2.6f
+    const val ITEMS_PLAYER_Z = -2.5f
+    const val ITEMS_HAT_Z = 0.6f
+    const val ITEMS_GLASSES_Z = 2.0f
+    /** The glasses are taken this close (m); the hat is offered within the Interactable's default reach. */
+    const val ITEMS_AUTO_REACH = 0.8f
+    /** The HUD prompt's string key (game strings), shown in [com.pafoid.skate.game.ui.GameUi.PROMPT_NAME]. */
+    const val PICKUP_PROMPT = "prompt.pickup"
+    /** The chest's prompt ("Open") and reach (m from its centre): F opens the container screen (GPL-64, GUI-29). */
+    const val OPEN_PROMPT = "prompt.open"
+    const val ITEMS_CHEST_REACH = 2f
+
+    /**
+     * GPL-28 (GPL-24c): combat in the Items area, with no input: the turret shoots a fire bolt at the Mannequin every
+     * [TURRET_INTERVAL] s (its Health drops), the hammer swings at the melee crate and the mine blasts the area crate
+     * until they break. The Walker attacks with G (melee), H (ranged) and V (area) while you control it (Take Control);
+     * [SPARRING_CRATE] stands beside it to hit.
+     */
+    const val COMBAT_TURRET = "[Combat] Turret (fire bolt at the Mannequin)"
+    const val COMBAT_HAMMER = "[Combat] Hammer (melee)"
+    const val COMBAT_MINE = "[Combat] Mine (area)"
+    const val MELEE_CRATE = "[Combat] Target crate (melee)"
+    const val AREA_CRATE = "[Combat] Target crate (area)"
+    const val SPARRING_CRATE = "[Combat] Sparring crate (G, H, V as the Walker)"
+    /** The Walker's attacks, one per child: G, H and V while you control it. */
+    const val WALKER_MELEE = "[Combat] Walker melee (G)"
+    const val WALKER_RANGED = "[Combat] Walker shot (H)"
+    const val WALKER_AREA = "[Combat] Walker blast (V)"
+    const val TURRET_INTERVAL = 2f
+    const val TARGET_CRATE_HEALTH = 30f
 
     /** GPL-36: the project's copy of the bundled hat (`Assets/Items/`), which overrides it: edit it in Properties. */
     val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
 
     /** Writes the project's copy of the hat item under [assetsDir] (kept when it is already there: it holds the user's edits). */
+    /**
+     * GPL-44: the built-in humanoid skeleton config (sockets and equip slots), as a file to open in the Properties
+     * window. Characters use the built-in one unless their config names a file; this copy is there to edit and name.
+     */
+    val SKELETON_CONFIG_FILE: String get() = AssetFolder.DATA.dirName + "/" + "humanoid.skeleton.json"
+
+    /** Writes [SKELETON_CONFIG_FILE] under [assetsDir], unless the project already has one. */
+    fun writeSkeletonConfig(assetsDir: File) {
+        val file = File(assetsDir, SKELETON_CONFIG_FILE)
+        if (file.isFile) return
+        file.parentFile.mkdirs()
+        file.writeText(engineJson.encodeToString(SkeletonConfig.serializer(), SkeletonConfig.HUMANOID))
+    }
+
     fun writeItems(assetsDir: File) {
         val file = File(assetsDir, ITEMS_HAT_FILE)
         if (file.isFile) return
@@ -896,7 +987,8 @@ object FeatureShowcase {
     const val DRIVE_ACTION = "showcase.drive"
     const val STEER_ACTION = "showcase.steer"
     const val BRAKE_ACTION = "showcase.brake"
-    private const val KEY_B = 66
+    /** N, not B: B opens the equip screen (GUI-18) on a player with an inventory. */
+    private const val KEY_N = 78
     private const val KEY_I = 73
     private const val KEY_J = 74
     private const val KEY_K = 75
@@ -920,7 +1012,7 @@ object FeatureShowcase {
                 id = STEER_ACTION, name = "Steer", category = "Showcase", kind = ActionKind.AXIS,
                 defaults = listOf(ActionBinding.Key(KEY_L), ActionBinding.Key(KEY_J, -1f)),
             ),
-            ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_B))),
+            ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_N))),
         ),
     )
 
@@ -1058,11 +1150,13 @@ object FeatureShowcase {
                 .addComponent(Transform(at("animation", 0f, 0f, 0f)))
                 .addComponent(CameraCycleComponent(cameraNames = CAMERA_CYCLE_CAMERAS.joinToString(", "), actionId = CameraCycle.ACTION)))
             takeControl()
+            combat()
             // Tests build the scene without a project folder; the script reference is still there.
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
                 writeItems(File(assets))
+                writeSkeletonConfig(File(assets))
                 writeImportedModel(File(assets))
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
@@ -1071,6 +1165,41 @@ object FeatureShowcase {
         }
 
         private fun add(go: GameObject): GameObject = go.also { scene.addChild(it) }
+
+        /** GPL-28: the combat demo (see [COMBAT_TURRET]) and the Walker's attacks. */
+        private fun combat() {
+            scene.findFirstByName(ITEMS_WEARER)
+                ?.addComponent(RigidBody3D(0f, BodyType.Static))
+                ?.addComponent(CapsuleCollider3D(0.3f, 1.1f, offset = Vector3f(0f, 0.85f, 0f)))
+            val dark = Material(baseColor = Vector4f(0.25f, 0.25f, 0.3f, 1f))
+            add(mesh(COMBAT_TURRET, EngineDefaults.Models.CYLINDER, at("items", -1f, 0.6f, 3f), Vector3f(0.12f, 0.6f, 0.12f), dark, rotation = Vector3f(0f, 180f, 0f))
+                .addComponent(AttackComponent(AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire", range = 6f, height = 0.6f)))
+            add(targetCrate(MELEE_CRATE, at("items", 0.8f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
+            add(targetCrate(AREA_CRATE, at("items", 2.4f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
+            add(mesh(COMBAT_HAMMER, EngineDefaults.Models.CUBE, at("items", 0.8f, 0.3f, -1.2f), Vector3f(0.08f, 0.3f, 0.08f), dark, rotation = Vector3f(0f, 180f, 0f))
+                .addComponent(AttackComponent(AttackKind.MELEE, interval = 1.5f, cooldown = 0f, damage = 12f, range = 1.2f, radius = 0.3f, height = 0f)))
+            add(mesh(COMBAT_MINE, EngineDefaults.Models.CYLINDER, at("items", 2.4f, 0.03f, -1.6f), Vector3f(0.25f, 0.03f, 0.25f),
+                Material(baseColor = Vector4f(0.7f, 0.15f, 0.1f, 1f)))
+                .addComponent(AttackComponent(AttackKind.AREA, interval = 3f, cooldown = 0f, damage = 20f, radius = 1.5f, height = 0.3f)))
+
+            add(targetCrate(SPARRING_CRATE, at("animation", WALKER_X + 0.9f, 0.7f, WALKER_Z), 60f, Vector3f(0.3f, 0.7f, 0.3f)))
+            // One attack per child: the Walker's input fires them, and they never hurt it.
+            scene.findFirstByName(WALKER)?.apply {
+                listOf(
+                    WALKER_MELEE to AttackComponent(AttackKind.MELEE, Combat.MELEE, damage = 20f, range = 1.2f, radius = 0.35f, height = 1f),
+                    WALKER_RANGED to AttackComponent(AttackKind.RANGED, Combat.RANGED, damage = 10f, range = 15f, height = 1.1f),
+                    WALKER_AREA to AttackComponent(AttackKind.AREA, Combat.AREA, cooldown = 1f, damage = 25f, radius = 2.5f, height = 0.5f),
+                ).forEach { (name, attack) -> addChild(GameObject(name).addComponent(Transform()).addComponent(attack)) }
+            }
+        }
+
+        /** A breakable crate with [health] hit points: it shatters when its Health reaches 0. */
+        private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =
+            mesh(name, EngineDefaults.Models.CUBE, pos, half, Material(baseColor = Vector4f(0.75f, 0.55f, 0.3f, 1f)))
+                .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
+                .addComponent(HealthComponent(max = health))
+                .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = health, impactThreshold = 100f,
+                    maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood"))
 
         /** GPL-62: Take Control on the Walker and the Surfaces skater, and the Walker's follow camera (see [WALKER_CAMERA]). */
         private fun takeControl() {
@@ -1274,7 +1403,7 @@ object FeatureShowcase {
         private fun vehicle() {
             // Raycast vehicle tuned as a toy car: 0.9 x 1.6 m, 120 kg, short wheelbase so it turns tightly at low
             // speed. It starts 5 m behind the front barrier and 2 m in front of the back one, so the overlap box of
-            // ShowcaseVehicle.kts (I/K drive, J/L steer, B brake) touches neither at rest.
+            // ShowcaseVehicle.kts (I/K drive, J/L steer, N brake) touches neither at rest.
             val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 0.8f, VEHICLE_START_Z),
                 Vector3f(0.45f, 0.15f, VEHICLE_HALF_LENGTH), Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
                 .addComponent(RigidBody3D(120f)).addComponent(BoxCollider3D(Vector3f(1f)))
@@ -1677,7 +1806,7 @@ object FeatureShowcase {
             val generated = city ?: return
             generated.root.name = CITY
             val transform = generated.root.getComponent<Transform>() ?: Transform().also { generated.root.addComponent(it) }
-            transform.translation.set(at("city", 0f, CITY_PLINTH_HEIGHT, 0f))
+            transform.translation.set(at("city", 0f, CITY_Y, 0f))
             transform.scale.set(CITY_SCALE)
             add(generated.root)
         }
@@ -1784,6 +1913,9 @@ object FeatureShowcase {
                 getComponent<Transform>()!!.rotation.y = 180f
                 getComponent<InputStateComponent>()!!.source = InputSource.NONE
                 getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
+                // GPL-28: the skinned jacket over the hoodie, beside the bundled hat and glasses.
+                getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
+                addComponent(AppearanceComponent(SKIN_MATERIAL, tattoos = mutableListOf(EngineDefaults.Tattoos.STAR)))
             })
             add(GameObject(SURFACES_CAMERA)
                 .addComponent(CameraComponent())
@@ -1795,7 +1927,9 @@ object FeatureShowcase {
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
-                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
+                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1),
+                    "TORSO" to ItemStack(SkateItems.JACKET, 1))))
+                .addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(WEARER_SKIN_TINT), mutableListOf(EngineDefaults.Tattoos.STAR)))
                 .addComponent(InventoryComponent(capacity = 4).apply { inventory.put(ItemStack(SkateItems.GLASSES, 1)) })
                 .addComponent(HealthComponent(max = 100f, current = 65f)))
             add(mesh(ITEMS_CHEST, EngineDefaults.Models.CUBE, at("items", 1.5f, 0.35f, 0f), Vector3f(0.6f, 0.35f, 0.4f),
@@ -1803,7 +1937,39 @@ object FeatureShowcase {
                 .addComponent(InventoryComponent(capacity = 8).apply {
                     inventory.put(ItemStack(SkateItems.HAT, 2))
                     inventory.put(ItemStack(SkateItems.GLASSES, 1))
-                }))
+                })
+                // TLG-15 (GPL-64, GUI-29): F within reach opens the container screen beside the player's inventory.
+                .addComponent(InteractableComponent(actionId = Interaction.OPEN, promptKey = OPEN_PROMPT, radius = ITEMS_CHEST_REACH)))
+            itemsPlayer()
+        }
+
+        /** TLG-15: the player that picks items up and opens the equip screen (see [ITEMS_PLAYER]), its camera and the pickups. */
+        private fun itemsPlayer() {
+            val clips = listOf(EngineDefaults.Animations.WALKING, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
+            add(prefabs.spawnAnimatedCharacter(ITEMS_PLAYER, at("items", ITEMS_LANE_X, 0.05f, ITEMS_PLAYER_Z), EngineDefaults.Animations.IDLE_0, clips).apply {
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
+                addComponent(InputStateComponent(source = InputSource.NONE))
+                addComponent(PlayerController())
+                addComponent(GroundStateComponent())
+                addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
+                addComponent(CharacterAnimationComponent())
+                addComponent(InventoryComponent(capacity = ITEMS_PLAYER_CAPACITY).apply { inventory.put(ItemStack(SkateItems.JACKET, 1)) })
+                addComponent(EquipmentComponent())
+                addComponent(TakeControlComponent(cameraName = ITEMS_PLAYER_CAMERA))
+            })
+            add(GameObject(ITEMS_PLAYER_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("items", ITEMS_LANE_X, 2.2f, ITEMS_PLAYER_Z + 3.9f)))
+                .addComponent(FollowCameraComponent(targetName = ITEMS_PLAYER)))
+            add(mesh(ITEMS_HAT_PICKUP, EngineDefaults.Models.CYLINDER, at("items", ITEMS_LANE_X, 0.06f, ITEMS_HAT_Z), Vector3f(0.16f, 0.06f, 0.17f),
+                Material(baseColor = Vector4f(0.75f, 0.12f, 0.1f, 1f)))
+                .addComponent(PickupComponent(itemId = SkateItems.HAT))
+                .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = PICKUP_PROMPT)))
+            add(mesh(ITEMS_GLASSES_PICKUP, EngineDefaults.Models.CUBE, at("items", ITEMS_LANE_X, 0.04f, ITEMS_GLASSES_Z), Vector3f(0.12f, 0.04f, 0.03f),
+                Material(baseColor = Vector4f(0.05f, 0.05f, 0.06f, 1f), roughnessFactor = 0.3f))
+                .addComponent(PickupComponent(itemId = SkateItems.GLASSES, autoPickup = true))
+                .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = PICKUP_PROMPT, radius = ITEMS_AUTO_REACH)))
         }
 
         /** A corner for SSAO, glowing cubes for bloom and thin bars for FXAA; the scene's overrides drive them. */
@@ -1838,6 +2004,10 @@ object FeatureShowcase {
                 addChild(uiNode("Hint", 0.5f, 0f, 0f, 84f, 1500f, 36f)
                     .addComponent(UITextComponent("showcase.hint", fontSize = 28f, alignX = 0.5f)))
             })
+            // TLG-15: the interaction prompt ("Pick up"), written by the HUD while the controlled player faces a pickup.
+            // Bottom centre, 560 wide: it clears the minimap corner and the widget panel down to 5:4 screens.
+            canvas.addChild(uiNode(GameUi.PROMPT_NAME, 0.5f, 1f, 0f, -160f, 560f, 50f)
+                .addComponent(UITextComponent("", color = Vector4f(1f, 0.95f, 0.6f, 1f), fontSize = 38f, alignX = 0.5f)))
 
             // Legend: one button per area (flies the camera there in Play) plus Overview (back to the start view).
             // Its title and buttons are children of the panel, placed from the panel's top-left corner.

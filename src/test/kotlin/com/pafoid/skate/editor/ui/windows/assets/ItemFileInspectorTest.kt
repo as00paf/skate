@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
@@ -19,6 +20,7 @@ import imgui.assertion.ImAssertCallback
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
+import org.joml.Vector4f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -158,6 +160,31 @@ class ItemFileInspectorTest {
     }
 
     @Test
+    fun `material override edits, and their texture saved relative to the project`() {
+        var equip = EquipDef("TORSO")
+        equip = ItemEdits.addMaterialOverride(ItemEdits.addMaterialOverride(equip))
+        assertEquals(listOf("material", "material2"), equip.materialOverrides.keys.toList())
+        assertEquals(MaterialOverride(), equip.materialOverrides["material"], "a new override changes nothing")
+        equip = ItemEdits.renameMaterialOverride(equip, "material", "cloth")
+        assertEquals(listOf("cloth", "material2"), equip.materialOverrides.keys.toList(), "a rename keeps the order")
+        assertEquals(equip, ItemEdits.renameMaterialOverride(equip, "cloth", "material2"), "a taken name is refused")
+        assertEquals(equip, ItemEdits.renameMaterialOverride(equip, "cloth", " "), "a blank name is refused")
+        equip = ItemEdits.setMaterialOverride(equip, "cloth", MaterialOverride(roughness = 0.8f))
+        assertEquals(0.8f, equip.materialOverrides.getValue("cloth").roughness)
+        assertEquals(listOf("cloth"), ItemEdits.removeMaterialOverride(equip, "material2").materialOverrides.keys.toList())
+
+        val file = hatFile()
+        inspector.refresh(file)
+        val print = File(project, "Assets/Textures/print.png").absolutePath
+        inspector.draft.edit(inspector.draft.item.copy(equip = ItemEdits.setMaterialOverride(inspector.draft.item.equip!!, "felt",
+            MaterialOverride(baseColor = Vector4f(0f, 1f, 0f, 1f), baseColorTexture = print))))
+        assertTrue(inspector.apply(file))
+        val saved = reload(file).equip!!.materialOverrides.getValue("felt")
+        assertEquals("Assets/Textures/print.png", saved.baseColorTexture!!.replace('\\', '/'))
+        assertEquals(Vector4f(0f, 1f, 0f, 1f), saved.baseColor)
+    }
+
+    @Test
     fun `every label and tooltip exists in English and French`() {
         fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
         val en = table("assets.properties")
@@ -166,7 +193,9 @@ class ItemFileInspectorTest {
         assertTrue(keys.size > 40)
         assertEquals(emptyList<String>(), keys.filterNot { fr.containsKey(it) })
         val fields = listOf("id", "nameKey", "iconPath", "maxStack", "wearsOut", "maxDurability", "tags", "stats", "equip",
-            "equippable", "slot", "model", "skinned", "hidesParts", "offset", "rotationDeg", "scale")
+            "equippable", "slot", "model", "skinned", "hidesParts", "offset", "rotationDeg", "scale", "materialOverrides",
+            "materialOverrides.add", "materialOverrides.baseColor", "materialOverrides.roughness", "materialOverrides.metallic",
+            "materialOverrides.baseColorTexture")
         assertEquals(emptyList<String>(), fields.flatMap { listOf("item.file.$it", "item.file.$it.tooltip") }.filterNot { en.containsKey(it) })
     }
 
@@ -175,6 +204,9 @@ class ItemFileInspectorTest {
         val file = hatFile()
         inspector.refresh(file)
         inspector.draft.edit(ItemEdits.setStat(ItemEdits.wearsOut(inspector.draft.item, true), "grip", 1f))
+        val equip = inspector.draft.item.equip!!
+        inspector.draft.edit(inspector.draft.item.copy(equip = ItemEdits.setMaterialOverride(ItemEdits.addMaterialOverride(equip), "felt",
+            MaterialOverride(baseColor = Vector4f(1f, 0f, 0f, 1f), roughness = 0.3f, metallic = 0f, baseColorTexture = "Assets/Textures/felt.png"))))
         val asserts = mutableListOf<String>()
         MImGui.strings = strings
         ImGui.createContext()

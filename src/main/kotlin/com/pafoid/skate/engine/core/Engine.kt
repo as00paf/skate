@@ -82,6 +82,7 @@ import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
+import com.pafoid.skate.engine.ui.ContainerScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
@@ -348,6 +349,8 @@ class Engine {
             // physics step; shattered props become debris pieces within the graphics quality's budget.
             destructionSystem,
             debrisSystem,
+            // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
+            EngineWiring.combat(eventSystem, physicsSystem),
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
@@ -394,6 +397,8 @@ class Engine {
                 projectRoot = { assetsManager.paths.projectRoot },
                 interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) },
                 packedItems = { ItemSets.packedItems(assetsManager.paths) },
+                loadTexture = assetsManager::getTexture,
+                clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
             ).toTypedArray(),
             LoopbackPredictionSystem(),
             // Look while a right-button press that started in the game view is held (INP-09 button rule).
@@ -467,6 +472,12 @@ class Engine {
                 slotsOf = { owner -> systemManager.getSystem<InventorySystem>()?.slotsOf?.invoke(owner) },
                 openPressed = { inputSystem.reader.wasActionPressed(InventoryScreen.ACTION) },
                 setFrozen = ::setPaused,
+                inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
+                nameOf = { gameStrings.getString(it) },
+            ),
+            // GUI-29: a container's inventory next to the player's, opened by ContainerOpened (GPL-64).
+            ContainerScreenSystem(
+                eventSystem, items,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
                 nameOf = { gameStrings.getString(it) },
             ),

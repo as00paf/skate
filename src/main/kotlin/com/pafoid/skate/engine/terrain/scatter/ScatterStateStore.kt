@@ -120,8 +120,9 @@ class ScatterStateStore(
     }
 
     /**
-     * Respawn (REN-28 §17): drops `DESTROYED` and `TAKEN` records of chunk ([cx], [cz]) older than their rule's
-     * respawn time ([respawnAfter] by rule id, 0 = never) at game time [now]. Returns how many came back.
+     * Respawn (REN-28 §17): drops `DESTROYED` records of chunk ([cx], [cz]) older than their rule's respawn time
+     * ([respawnAfter] by rule id, 0 = never) at game time [now]. Returns how many came back. A `TAKEN` item never
+     * comes back (lead decision, GPL-57): the player has it.
      */
     fun expire(cx: Int, cz: Int, now: Float, respawnAfter: (ruleId: String) -> Float): Int {
         val packed = pack(cx, cz)
@@ -130,8 +131,8 @@ class ScatterStateStore(
         for ((ruleId, records) in d.records) {
             val after = respawnAfter(ruleId)
             if (after <= 0f) continue
-            back += records.entries.count { (_, r) -> (r.kind == ScatterRecordKind.DESTROYED || r.kind == ScatterRecordKind.TAKEN) && now - r.time >= after }
-            records.entries.removeAll { (_, r) -> (r.kind == ScatterRecordKind.DESTROYED || r.kind == ScatterRecordKind.TAKEN) && now - r.time >= after }
+            back += records.entries.count { (_, r) -> r.kind == ScatterRecordKind.DESTROYED && now - r.time >= after }
+            records.entries.removeAll { (_, r) -> r.kind == ScatterRecordKind.DESTROYED && now - r.time >= after }
         }
         if (back > 0) touch(packed)
         return back

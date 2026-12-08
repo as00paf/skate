@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 
 /** REN-29 §6.2: the water pass copies the scene, then draws the surfaces; without water it costs nothing. */
 class WaterPassTest {
@@ -84,6 +85,73 @@ class WaterPassTest {
         verify { shader.uploadInt(Uniforms.WATER_SSR_STEPS, 16) }
         verify { shader.uploadInt(Uniforms.WATER_SCENE_DEPTH, Uniforms.WATER_SCENE_DEPTH_UNIT) }
         assertEquals("end", device.events.last())
+    }
+
+    @Test
+    fun Water_WithoutFbo_DrawsIntoTheBackBuffer_OverAClearedFallbackCopy() {
+        // REN-41: the scene is in the back buffer; the frame buffer is never used (here not even initialized)
+        val unused = FrameBuffer(800, 450, msaaSamples = 0) { device }
+        val pass = WaterPass({ shader }, { shader }, WaterRenderer(), unused, frame, cameraManager, ssrSteps = { 16 }, useFbo = false)
+        val scene = sceneWithWater()
+        val screens = ArrayList<org.joml.Vector2f>()
+        // The pass reuses one vector: copy it at call time
+        every { shader.uploadVec2f(Uniforms.WATER_SCREEN, any()) } answers { screens += org.joml.Vector2f(secondArg<org.joml.Vector2f>()) }
+        frame.begin(scene, camera, Vector3f(0f, 5f, 15f), null)
+        device.events.clear()
+
+        pass.execute(scene)
+
+        assertNull(pass.sceneCopy, "no copy of a target the scene isn't in")
+        val fallback = checkNotNull(pass.fallbackCopy)
+        assertEquals(1, fallback.width)
+        assertTrue(device.events.none { it.startsWith("blit") }, device.events.toString())
+        val passes = device.events.filter { it.startsWith("begin") }
+        assertEquals(2, passes.size, "$passes")
+        assertTrue(passes[0].contains("clear=true"), "the fallback is cleared to nothing behind: ${passes[0]}")
+        assertEquals("begin backbuffer layer=0 clear=false viewport=IntRect(x=0, y=0, width=800, height=450)", passes[1])
+        assertTrue(device.events.count { it.startsWith("drawIndexed") } >= 1)
+        verify { shader.uploadInt(Uniforms.WATER_SSR_STEPS, 0) }
+        assertEquals(listOf(org.joml.Vector2f(800f, 450f)), screens, "screen size of the presented target")
+        assertEquals("end", device.events.last())
+
+        // Next frame: the same fallback, not cleared again
+        device.events.clear()
+        pass.execute(scene)
+        assertSame(fallback, pass.fallbackCopy)
+        assertEquals(listOf("begin backbuffer layer=0 clear=false viewport=IntRect(x=0, y=0, width=800, height=450)"), device.events.filter { it.startsWith("begin") })
+        pass.destroy()
+        assertNull(pass.fallbackCopy)
+    }
+
+    @Test
+    fun Ocean_Alone_RunsThePass_WithTheOceanShader() {
+        // REN-39: no bounded water, only an ocean
+        val oceanShader = mockk<Shader>(relaxed = true)
+        val pass = WaterPass({ shader }, { shader }, WaterRenderer(), frameBuffer, frame, cameraManager, oceanShader = { oceanShader })
+        val scene = Scene("Sea")
+        scene.addChild(GameObject("Ocean").addComponent(OceanComponent(seaLevel = 1f)))
+        frame.begin(scene, camera, Vector3f(0f, 5f, 15f), null)
+        device.events.clear()
+        pass.execute(scene)
+        assertNotNull(pass.sceneCopy)
+        assertTrue(device.events.count { it.startsWith("drawIndexed") } >= 2, device.events.toString())
+        verify { oceanShader.uploadFloat(Uniforms.OCEAN_SEA_LEVEL, 1f) }
+        verify { oceanShader.uploadInt(Uniforms.WATER_SCENE_DEPTH, Uniforms.WATER_SCENE_DEPTH_UNIT) }
+        verify(exactly = 0) { shader.start() }
+        assertTrue(pass.ocean.drawsIssued >= 2)
+        assertEquals("end", device.events.last())
+    }
+
+    @Test
+    fun Water_WithFbo_DrawsIntoTheFrameBuffer() {
+        val pass = pass()
+        val scene = sceneWithWater()
+        frame.begin(scene, camera, Vector3f(0f, 5f, 15f), null)
+        device.events.clear()
+        pass.execute(scene)
+        assertNull(pass.fallbackCopy)
+        val begin = device.events.single { it.startsWith("begin") }
+        assertTrue(!begin.startsWith("begin backbuffer") && begin.endsWith("viewport=null"), begin)
     }
 
     @Test

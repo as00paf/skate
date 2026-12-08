@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.terrain
 
+import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -367,14 +368,15 @@ class TerrainRenderer(
         val geometry = colour && TerrainDebug.trailGeometry
         val patch = if (geometry) updatePatch(resident, draw, camera) else null
         if (colour) shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 0)
+        val lodSettings = LodSettings.current() // REN-76: project-wide error scale and bias
         for (c in chunks) {
             if (!frustum.testAab(c.min.x, c.min.y - SKIRT_MARGIN, c.min.z, c.max.x, c.max.y, c.max.z)) { chunksCulled++; continue }
             val lod = when {
                 fixedLod >= 0 -> fixedLod
                 else -> {
-                    val selected = TerrainLod.select(c.errors, distanceTo(c, camera), projectionScale, c.lod)
+                    val selected = TerrainLod.select(c.errors, distanceTo(c, camera), projectionScale, c.lod, lodSettings.pixelErrorScale)
                     if (!shadow) c.lod = selected
-                    selected + lodBias
+                    selected + lodBias + lodSettings.bias
                 }
             }.coerceIn(0, pool.mesh.lodCount - 1)
             shader.uploadVec3f(Uniforms.TERRAIN_CORNER, corner.set(c.min.x, draw.position.y, c.min.z))

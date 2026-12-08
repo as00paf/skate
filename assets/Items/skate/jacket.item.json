@@ -1,0 +1,14 @@
+{
+  "id": "skate.jacket",
+  "nameKey": "item.skate.jacket",
+  "tags": ["torso", "cosmetic"],
+  "equip": {
+    "slot": "TORSO",
+    "model": "engine:Models/skate_jacket.glb",
+    "skinned": true,
+    "hidesParts": ["torso", "arms"],
+    "materialOverrides": {
+      "jacket": { "baseColor": { "x": 0.8, "y": 0.32, "z": 0.08, "w": 1.0 }, "roughness": 0.7 }
+    }
+  }
+}
