@@ -21,6 +21,8 @@ import kotlin.reflect.KClass
  * On a native `CharacterBody3D` (Jolt, GPL-60) the ground following is the character's own (it walks steps, holds
  * slopes and sticks to the floor), so only the horizontal velocity, heading and jump are applied; its jump impulse is
  * a velocity change of impulse / mass.
+ *
+ * An intent with a vertical velocity (swimming, GPL-29) sets it in place of the ground following, on any body.
  */
 class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
 
@@ -50,7 +52,14 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
             velocity.z = intent.velocity.z
             body.linearVelocity = velocity
         }
-        if (!CharacterBodies.isNative(body)) applyGround(intent, body, ground, rider, dt)
+        if (!intent.verticalVelocity.isNaN()) {
+            // Swimming (GPL-29): the swim sets the whole velocity, no ground following.
+            val velocity = body.linearVelocity
+            velocity.y = intent.verticalVelocity
+            body.linearVelocity = velocity
+        } else if (!CharacterBodies.isNative(body)) {
+            applyGround(intent, body, ground, rider, dt)
+        }
 
         if (!intent.targetYaw.isNaN()) {
             val current = MotionMath.yawOfRotation(body.getRotation())

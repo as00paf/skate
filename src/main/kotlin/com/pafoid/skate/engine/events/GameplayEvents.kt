@@ -108,3 +108,22 @@ data class InteractEvent(val interactor: GameObject, val target: GameObject, val
 
 /** A trick landed: [trickName] is its game string key. */
 data class TrickCompleted(val trickName: String, val score: Int, val style: Float) : GameplayEvent("trick.completed")
+
+/**
+ * [rider]'s [mount] was recalled into its hand (GPL-29 §6B): it was at [from] and is now at [to] (world positions).
+ * Published by `MountSystem`.
+ */
+data class MountRecalled(val rider: GameObject, val mount: GameObject, val from: Vector3f, val to: Vector3f) :
+    GameplayEvent("mount.recalled")
+
+/**
+ * [body]'s breath underwater changed (GPL-29 §6A): [fraction] left (0..1), [warning] below its swim component's
+ * warning share. Published by `SwimSystem` on 1 % steps, across the warning, and on reaching empty or full.
+ */
+data class BreathChanged(val body: GameObject, val fraction: Float, val warning: Boolean) : GameplayEvent("swim.breath")
+
+/** [body] came up to the surface from under water (GPL-69): it surfaces, or a dive-in ends with the head out. */
+data class SwimSurfaced(val body: GameObject) : GameplayEvent("swim.surfaced")
+
+/** [body] went under (GPL-69): a dive from the surface, or a running jump that dives into deep water ([diveIn]). */
+data class SwimDived(val body: GameObject, val diveIn: Boolean = false) : GameplayEvent("swim.dived")

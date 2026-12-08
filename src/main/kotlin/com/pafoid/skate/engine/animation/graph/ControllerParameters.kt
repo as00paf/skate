@@ -22,6 +22,7 @@ object ControllerParameters {
         val names = LinkedHashSet<String>()
         asset.transitions.forEach { t -> t.conditions.forEach { names += it.parameter } }
         asset.motions.values.forEach { names += blendParameters(it) }
+        asset.tilts.forEach { names += it.parameter }
         return names.toList()
     }
 
@@ -36,6 +37,7 @@ object ControllerParameters {
             if (c.parameter !in declared) inferred.putIfAbsent(c.parameter, typeOf(c.op))
         }
         asset.motions.values.forEach { m -> blendParameters(m).filter { it !in declared }.forEach { inferred.putIfAbsent(it, ParameterType.FLOAT) } }
+        asset.tilts.filter { it.parameter !in declared }.forEach { inferred.putIfAbsent(it.parameter, ParameterType.FLOAT) }
         return asset.parameters + inferred.map { (name, type) -> ParameterDef(name, type) }
     }
 
@@ -45,6 +47,7 @@ object ControllerParameters {
         asset.transitions.filter { t -> t.conditions.any { it.parameter == name } }
             .forEach { out += "${it.from ?: "Any State"} -> ${it.to}" }
         asset.motions.filter { (_, m) -> name in blendParameters(m) }.forEach { out += it.key }
+        asset.tilts.filter { it.parameter == name }.forEach { out += "Tilt ${it.bone}" }
         return out
     }
 

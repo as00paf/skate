@@ -23,7 +23,14 @@ object CharacterActions {
     /** Interact / mount or dismount what the character can ride (default: E, gamepad Y). */
     const val TOGGLE_MOUNT = "toggle_mount"
 
-    val ids: List<String> = listOf(MOVE_X, MOVE_Y, LOOK_X, LOOK_Y, JUMP, SPRINT, CROUCH, TOGGLE_MOUNT)
+    /**
+     * Brings the mount, wherever it is, into the character's hand (GPL-29 §6B; default: R, gamepad Y). Gamepad Y is
+     * shared with [TOGGLE_MOUNT] on purpose: the toggle acts only when riding, carrying or in range of the mount, and
+     * the recall only otherwise, so one press does one thing.
+     */
+    const val RECALL_MOUNT = "mount.recall"
+
+    val ids: List<String> = listOf(MOVE_X, MOVE_Y, LOOK_X, LOOK_Y, JUMP, SPRINT, CROUCH, TOGGLE_MOUNT, RECALL_MOUNT)
 
     /** Defines the actions that [map] does not have yet; existing definitions (and their bindings) are kept. */
     fun register(map: ActionMap): ActionMap {
@@ -39,6 +46,7 @@ object CharacterActions {
         def(SPRINT, "Actions", ActionBinding.Key(Keys.LEFT_SHIFT), ActionBinding.GamepadAxis(4))
         def(CROUCH, "Actions", ActionBinding.Key(Keys.LEFT_CONTROL), ActionBinding.GamepadButton(4))
         def(TOGGLE_MOUNT, "Actions", ActionBinding.Key(Keys.E), ActionBinding.GamepadButton(3))
+        def(RECALL_MOUNT, "Actions", ActionBinding.Key(Keys.R), ActionBinding.GamepadButton(3))
         return map
     }
 }

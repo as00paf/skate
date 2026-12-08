@@ -33,7 +33,20 @@ class MountRiderComponent(
     var walkCameraHeight: Float = 1.4f,
     @Range(min = 0.0) var rideCameraDistance: Float = 6f,
     var rideCameraHeight: Float = 1.0f,
+    /** Skeleton socket the mount is held at while carried (GPL-29 §6B; the humanoid config's `rightHand`). */
+    var carrySocket: String = "rightHand",
+    /** Offset of the carried mount from [carrySocket], in meters in the socket's frame. */
+    @Contextual var carryOffset: Vector3f = Vector3f(),
+    /** Rotation of the carried mount on [carrySocket], Euler XYZ in degrees. */
+    @Contextual var carryRotation: Vector3f = Vector3f(),
 ) : Component() {
+
+    /**
+     * Held in the hand (GPL-29 §6B): recalled, not ridden. The mount is kinematic, collides with nothing and follows
+     * [carrySocket]; getting on drops it under the feet, a bail drops it where the rider is.
+     */
+    @Transient
+    var carried: Boolean = false
 
     /** On the mount now. */
     @Transient
@@ -78,6 +91,7 @@ class MountRiderComponent(
     /** Back to the start of Play: on the mount when [startMounted], no spin. */
     override fun reset() {
         mounted = startMounted
+        carried = false
         mountDistance = Float.NaN
         mountSpin = null
         mountFlickOffset.zero()

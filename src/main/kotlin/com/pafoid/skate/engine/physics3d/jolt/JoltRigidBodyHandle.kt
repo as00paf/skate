@@ -69,6 +69,15 @@ internal class JoltRigidBodyHandle(
         get() = bodies.getFriction(id)
         set(value) = bodies.setFriction(id, value)
 
+    /** Jolt's per-body `GravityFactor`; static bodies have no motion properties and keep 1. */
+    override var gravityScale: Float
+        get() = if (motionType == BodyType.Static) 1f else bodies.getGravityFactor(id)
+        set(value) {
+            if (motionType == BodyType.Static) return
+            bodies.setGravityFactor(id, value)
+            if (motionType == BodyType.Dynamic) bodies.activateBody(id)
+        }
+
     /** Read by the contact listener on Jolt's worker threads (PHY-46). */
     @Volatile
     override var usesContactSurfaces: Boolean = false

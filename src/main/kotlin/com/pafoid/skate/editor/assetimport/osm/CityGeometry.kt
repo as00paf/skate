@@ -11,6 +11,8 @@ import org.locationtech.jts.geom.LinearRing
 import org.locationtech.jts.geom.Polygon
 import org.locationtech.jts.geom.util.GeometryFixer
 import org.locationtech.jts.operation.buffer.BufferParameters
+import org.locationtech.jts.operation.overlayng.OverlayNG
+import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 import org.locationtech.jts.operation.union.UnaryUnionOp
 import org.locationtech.jts.simplify.TopologyPreservingSimplifier
 import org.locationtech.jts.triangulate.polygon.ConstrainedDelaunayTriangulator
@@ -117,6 +119,39 @@ object CityGeometry {
         }
         return org.locationtech.jts.operation.buffer.BufferOp.bufferOp(line, halfWidth, params)
     }
+
+    /**
+     * EDT-162: which flat layer wins where two overlap, top first: roads, then paths, then the surfaces of the first
+     * level (water, then plazas, then grass: water and pavement over vegetation). Matches [layerLevel] across levels.
+     */
+    val FLAT_ORDER = listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS)
+
+    /** Flat layers that don't overlap: [layers] per material, and [covered], their union (the ground is the rest). */
+    class Stack(val layers: Map<CityMaterial, Geometry>, val covered: Geometry)
+
+    /**
+     * EDT-162: cuts each flat layer out of every layer below it ([FLAT_ORDER]), so no two flat city surfaces overlap.
+     * Layers not in [FLAT_ORDER] are kept as they are, after the ordered ones.
+     */
+    fun stack(flat: Map<CityMaterial, Geometry>): Stack {
+        var covered: Geometry = factory.createGeometryCollection()
+        val out = LinkedHashMap<CityMaterial, Geometry>()
+        val ordered = FLAT_ORDER.filter { it in flat } + flat.keys.filter { it !in FLAT_ORDER }
+        for (m in ordered) {
+            val g = flat.getValue(m)
+            val own = if (covered.isEmpty) g else difference(g, covered)
+            if (!own.isEmpty) out[m] = own
+            covered = if (covered.isEmpty) g else overlay(covered, g, OverlayNG.UNION)
+        }
+        return Stack(out, covered)
+    }
+
+    /** Robust overlays (OverlayNG with snapping fallbacks): no TopologyException on nearly coincident OSM edges. */
+    fun difference(a: Geometry, b: Geometry): Geometry = if (b.isEmpty) a else overlay(a, b, OverlayNG.DIFFERENCE)
+
+    fun intersection(a: Geometry, b: Geometry): Geometry = overlay(a, b, OverlayNG.INTERSECTION)
+
+    private fun overlay(a: Geometry, b: Geometry, op: Int): Geometry = OverlayNGRobust.overlay(a, b, op)
 
     fun union(geometries: List<Geometry>): Geometry =
         if (geometries.isEmpty()) factory.createGeometryCollection() else UnaryUnionOp.union(geometries)

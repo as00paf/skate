@@ -404,12 +404,18 @@ data class Animator(
         return try {
             val asset = animationControllerFromJson(text)
             controllerClips = loadControllerClips(asset, path, logger, loadClip)
-            val problems = asset.issues((animations + controllerClips).map { it.name }.toSet())
+            val have = (animations + controllerClips).map { it.name }.toSet()
+            // No clip loader yet (an object built before its scene opens): the listed clips, named after their files,
+            // play the rest pose until the scene's resolve loads them (ANI-53). A clip the loader cannot find still fails.
+            val unloaded = if (loadClip != null) emptyList() else asset.clips.map { File(it).nameWithoutExtension }.filter { it !in have && it !in asset.poses }
+            val problems = asset.issues(have + unloaded)
             if (problems.isNotEmpty()) {
                 problems.forEach { logger.log("Controller '$path': $it", LogLevel.ERROR) }
                 false
             } else {
-                useController(asset, skeleton)
+                if (unloaded.isNotEmpty()) logger.log("Controller '$path': clips not loaded, their states play the rest pose: ${unloaded.joinToString()}", LogLevel.WARN)
+                val rest = RestMotion.of(skeleton)
+                useController(asset, skeleton, unloaded.associateWith { rest })
                 true
             }
         } catch (e: Exception) {

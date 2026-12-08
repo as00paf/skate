@@ -116,7 +116,9 @@ class FoliageAssetsTest {
         assertEquals(1, baked.size, "baked on first use")
 
         val type = FoliageType.fromJson(file.readText())
+        val stamp = file.lastModified()
         file.writeText(type.copy(lods = type.lods + type.lods, tintVariation = 0.4f).toJson())
+        file.setLastModified(stamp - 2000)
         now += 1000
         assertEquals(emptyList<String>(), FoliageAssets.poll(editor), "not stable yet")
         now += 1000

@@ -159,7 +159,10 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         )
     }
 
-    private class Layers(val buildings: List<Building>, val roads: Map<CityMaterial, Geometry>, val surfaces: Map<CityMaterial, Geometry>)
+    private class Layers(val buildings: List<Building>, val roads: Map<CityMaterial, Geometry>, val surfaces: Map<CityMaterial, Geometry>) {
+        /** EDT-162: the flat layers cut so that none overlaps another (see [CityGeometry.stack]), and what they cover. */
+        val stacked: CityGeometry.Stack by lazy { CityGeometry.stack(surfaces + roads) }
+    }
 
     private fun meshes(layers: Layers, cx: Int, cz: Int, clip: Polygon, offsets: Boolean): Map<CityMaterial, GlbMesh> {
         val builders = LinkedHashMap<CityMaterial, MeshBuilder>()
@@ -169,10 +172,15 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
             CityGeometry.walls(it.polygon, it.base, it.top, b(CityMaterial.WALL))
             CityGeometry.cap(it.polygon, it.top, b(CityMaterial.ROOF))
         }
-        (layers.surfaces + layers.roads).forEach { (m, g) ->
-            CityGeometry.polygonsOf(g.intersection(clip)).forEach { CityGeometry.cap(it, y(m), b(m)) }
+        // EDT-162: each flat layer is cut out of the ones below it, and the ground is what none of them covers, so no
+        // two flat surfaces overlap (the layer step still separates their edges).
+        val stack = layers.stacked
+        stack.layers.forEach { (m, g) ->
+            CityGeometry.polygonsOf(CityGeometry.intersection(g, clip)).forEach { CityGeometry.cap(it, y(m), b(m)) }
         }
-        if (options.ground) CityGeometry.cap(clip, y(CityMaterial.GROUND), b(CityMaterial.GROUND))
+        if (options.ground) {
+            CityGeometry.polygonsOf(CityGeometry.difference(clip, stack.covered)).forEach { CityGeometry.cap(it, y(CityMaterial.GROUND), b(CityMaterial.GROUND)) }
+        }
         return builders.mapValues { (m, builder) -> builder.build(BASE_COLORS.getValue(m)) }.filterValues { !it.isEmpty }
     }
 

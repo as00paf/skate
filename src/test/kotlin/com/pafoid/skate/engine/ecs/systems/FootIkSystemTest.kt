@@ -159,6 +159,21 @@ class FootIkSystemTest {
         assertEquals(0f, footUp("LeftFoot").angle(flat), 0.02f, "no roll leaves the foot as animated")
     }
 
+    /** GPL-29 (ANI-53): while swimming gameplay suspends foot IK: the feet do not plant on the floor under the water. */
+    @Test
+    fun Suspended_Swimming_FeetFollowTheClip() {
+        leftGround = 0.1f
+        frames()
+        assertTrue(footIk.appliedWeight > 0.99f)
+        footIk.suspended = true
+        frames()
+        assertEquals(0f, footIk.appliedWeight)
+        assertNear(animated.getValue("LeftFoot"), positions().getValue("LeftFoot"), 1e-4f, "suspended: the clip as authored")
+        footIk.suspended = false
+        frames()
+        assertTrue(footIk.appliedWeight > 0.99f, "back on land: the feet plant again")
+    }
+
     @Test
     fun Inspector_TogglesAndRetunesLive() {
         leftGround = 0.1f

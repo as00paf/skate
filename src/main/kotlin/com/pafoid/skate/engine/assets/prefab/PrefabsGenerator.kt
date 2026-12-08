@@ -388,7 +388,7 @@ class PrefabsGenerator(
     /**
      * In-game (non-ImGui) HUD, the one HUD of editor Play and the exported game (GPL-23 §6): the combo chain top
      * centre, the trick name bottom centre with the control hint under it, the manual balance meter and the
-     * interaction prompt (GPL-24d) above it. [com.pafoid.skate.game.ui.SkateHudSystem] fills them while riding; no
+     * interaction prompt (GPL-24d) above it, and the breath meter under the combo line (GPL-68). [com.pafoid.skate.game.ui.SkateHudSystem] fills them while riding; no
      * score yet. Restart is in the Esc menu; cameras cycle with the [CameraCycle.ACTION] input (GPL-30).
      */
     fun spawnHud(): GameObject {
@@ -407,6 +407,13 @@ class PrefabsGenerator(
                 .addComponent(UIProgressBarComponent(value = 0.5f, fillColor = Vector4f(0.95f, 0.75f, 0.2f, 1f)))
         )
         text(PROMPT_TEXT, 40f, 1f, -280f, 800f)
+        // GPL-68: the breath meter, top centre under the combo line, with its label above it; hidden while full.
+        text(BREATH_LABEL, 26f, 0f, 100f, 400f)
+        canvas.addChild(
+            GameObject(BREATH_METER)
+                .addComponent(UIElementComponent(visible = false).placed(0.5f, 0f, 0f, 140f, 300f, 14f))
+                .addComponent(UIProgressBarComponent(value = 1f, fillColor = Vector4f(0.35f, 0.75f, 1f, 1f)))
+        )
         return canvas
     }
 
@@ -438,6 +445,10 @@ class PrefabsGenerator(
         const val BALANCE_METER = GameUi.BALANCE_NAME
         /** HUD text showing the interaction prompt (GPL-24d; empty key: hidden). */
         const val PROMPT_TEXT = GameUi.PROMPT_NAME
+        /** HUD progress bar showing the breath underwater (GPL-68; hidden while full). */
+        const val BREATH_METER = GameUi.BREATH_NAME
+        /** HUD text over the breath meter (GPL-68; empty key: hidden). */
+        const val BREATH_LABEL = GameUi.BREATH_LABEL_NAME
 
         /** [GameObject.tag] of rails, ledges and boxes that trucks can lock onto (docs/obstacles.md). */
         const val GRINDABLE_TAG = "GRINDABLE"

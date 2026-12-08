@@ -167,6 +167,54 @@ class CityGeometryTest {
         assertEquals(0.8, json.decodeFromString(CityOptions.serializer(), json.encodeToString(CityOptions.serializer(), CityOptions(layerStep = 0.8))).layerStep)
     }
 
+    private val flatMaterials = listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS, CityMaterial.GROUND)
+
+    /** Area on the ground plane (X/Z) of [mesh]'s triangles. */
+    private fun xzArea(mesh: GlbMesh): Double {
+        var area = 0.0
+        val p = mesh.positions
+        for (t in 0 until mesh.indices.size / 3) {
+            val a = mesh.indices[t * 3] * 3; val b = mesh.indices[t * 3 + 1] * 3; val c = mesh.indices[t * 3 + 2] * 3
+            val ux = (p[b] - p[a]).toDouble(); val uz = (p[b + 2] - p[a + 2]).toDouble()
+            val vx = (p[c] - p[a]).toDouble(); val vz = (p[c + 2] - p[a + 2]).toDouble()
+            area += abs(ux * vz - uz * vx) / 2
+        }
+        return area
+    }
+
+    @Test
+    fun Stack_CutsEachFlatLayerOutOfTheOnesBelow() {
+        fun rect(x0: Double, z0: Double, x1: Double, z1: Double) = CityGeometry.square(org.locationtech.jts.geom.Envelope(x0, x1, z0, z1))
+        val grass = rect(0.0, 0.0, 100.0, 100.0)
+        val pond = rect(20.0, 20.0, 40.0, 40.0)
+        val road = rect(-10.0, 45.0, 110.0, 55.0)
+        val stack = CityGeometry.stack(mapOf(CityMaterial.GRASS to grass, CityMaterial.WATER to pond, CityMaterial.ROAD to road))
+        val layers = stack.layers
+        assertEquals(120.0 * 10.0, layers.getValue(CityMaterial.ROAD).area, 1e-6, "the road is whole")
+        assertEquals(400.0, layers.getValue(CityMaterial.WATER).area, 1e-6, "the pond is under no road")
+        assertEquals(100.0 * 100.0 - 100.0 * 10.0 - 400.0, layers.getValue(CityMaterial.GRASS).area, 1e-6, "grass loses the road and the pond")
+        for ((a, ga) in layers) for ((b, gb) in layers) if (a != b) {
+            assertEquals(0.0, ga.intersection(gb).area, 1e-6, "$a overlaps $b")
+        }
+        assertEquals(100.0 * 100.0 + 20.0 * 10.0, stack.covered.area, 1e-6, "together they cover the same ground as before")
+    }
+
+    @Test
+    fun Builder_NoTwoFlatSurfacesOverlap_TheyTileEachChunk() {
+        // EDT-162: flat layers and the ground tile each chunk exactly: overlapping layers would add up to more.
+        for (options in listOf(CityOptions(), CityOptions(simplify = SimplifyLevel.NONE), CityOptions(layerStep = 0.8))) {
+            val chunks = build(options)
+            assertTrue(chunks.any { c -> listOf(CityMaterial.ROAD, CityMaterial.GRASS, CityMaterial.WATER).count { it in c.parts } >= 2 }, "the tile stacks layers")
+            for (chunk in chunks) {
+                val flat = flatMaterials.sumOf { m -> chunk.parts[m]?.let(::xzArea) ?: 0.0 }
+                val area = chunk.bounds.area
+                assertEquals(area, flat, area * 1e-4, "${chunk.name} (${options.simplify}, step ${options.layerStep}): flat area ${flat} vs chunk ${area}")
+            }
+        }
+        // The layer step from EDT-161 still lifts each layer.
+        assertEquals(setOf(0.06f), heights(build(), CityMaterial.ROAD))
+    }
+
     @Test
     fun Builder_SimplifyLevelsDropSmallFeatures() {
         val none = build(CityOptions(simplify = SimplifyLevel.NONE))

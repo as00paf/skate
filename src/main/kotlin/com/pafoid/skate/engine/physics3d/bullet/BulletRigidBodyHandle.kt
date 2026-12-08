@@ -6,7 +6,11 @@ import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-class BulletRigidBodyHandle(val body: PhysicsRigidBody) : IRigidBodyHandle {
+/**
+ * [IRigidBodyHandle] over one Bullet body. [world] tracks bodies with a [gravityScale] other than 1 so they follow later
+ * world gravity changes; without it (standalone use) the scale is applied against the body's space when it has one.
+ */
+class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: BulletPhysics3D? = null) : IRigidBodyHandle {
     private val tempVec = JmeVector3f()
     private val tempQuat = com.jme3.math.Quaternion()
 
@@ -41,6 +45,26 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody) : IRigidBodyHandle {
             if (value) kinematicBeforeTrigger = body.isKinematic
             body.isKinematic = value || kinematicBeforeTrigger
         }
+    /**
+     * Bullet gives each body its own gravity, which the space overwrites on add unless protected: a scaled body is
+     * protected and gets the world gravity × scale; scale 1 hands the body back to the space's gravity.
+     */
+    override var gravityScale: Float = 1f
+        set(value) {
+            if (field == value) return
+            field = value
+            world?.trackGravityScale(this, value != 1f)
+            applyGravity(world?.getGravityJme() ?: (body.collisionSpace as? com.jme3.bullet.PhysicsSpace)?.getGravity(null))
+        }
+
+    /** Sets the body's gravity from the world's [gravity] and [gravityScale] (null: not in a space yet). */
+    internal fun applyGravity(gravity: JmeVector3f?) {
+        if (gravity == null) return
+        body.setProtectGravity(gravityScale != 1f)
+        body.setGravity(JmeVector3f(gravity).multLocal(gravityScale))
+        if (body.mass > 0f) body.activate()
+    }
+
     override var isKinematic: Boolean
         get() = body.isKinematic
         set(value) { body.isKinematic = value }

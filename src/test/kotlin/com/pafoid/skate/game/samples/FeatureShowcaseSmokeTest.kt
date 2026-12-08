@@ -905,6 +905,18 @@ class FeatureShowcaseSmokeTest {
         assertTrue(walker.getComponent<Animator>()!!.rootMotion.let { it.enabled && it.vertical && !it.applyToObject }, "the move places the body, the clip stays pinned")
     }
 
+    /** ANI-52: one character per Mixamo swim clip plays it, pinned in place. */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_EachSwimClipPlaysOnItsOwnCharacter() {
+        for (spec in MixamoSwimClips.SPECS) {
+            val animator = obj(FeatureShowcase.SWIM_CLIP_PREFIX + MixamoParkourClips.clipName(spec)).getComponent<Animator>()!!
+            val path = animator.currentAnimation!!.path.replace('\\', '/')
+            assertTrue(path.endsWith("Swim/Mixamo/${spec.file}"), "${spec.file}: $path")
+            assertTrue(animator.rootMotion.let { it.enabled && it.vertical && !it.applyToObject }, "pinned: ${spec.file}")
+        }
+    }
+
     /** The LOD demo character keeps its short-range LOD settings through the saved scene. */
     @Test
     @Order(13)
