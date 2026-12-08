@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.ReverbZone
@@ -162,6 +163,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(ParticleEmitter::class)
             subclass(WaterComponent::class)
             subclass(TerrainComponent::class)
+            subclass(FoliageComponent::class)
             subclass(StreamingFocus::class)
             subclass(ScatterItem::class)
             subclass(VehicleComponent::class)

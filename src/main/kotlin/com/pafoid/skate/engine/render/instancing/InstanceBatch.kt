@@ -53,6 +53,17 @@ class InstanceBatch(
         dirty = true
     }
 
+    /** Copies one already packed record of [src] at [offset], with its LOD fade replaced by [lodFade] (vegetation LODs). */
+    fun addRecord(src: FloatArray, offset: Int, lodFade: Float = src[offset + InstancePacking.FLOATS - 1]) {
+        val needed = (count + 1) * InstancePacking.FLOATS
+        if (needed > data.size) data = data.copyOf(maxOf(needed, data.size * 2))
+        val o = count * InstancePacking.FLOATS
+        System.arraycopy(src, offset, data, o, InstancePacking.FLOATS)
+        data[o + InstancePacking.FLOATS - 1] = lodFade
+        count++
+        dirty = true
+    }
+
     /** Uploads the records if they changed since the last upload; returns the buffer (null when empty). */
     fun upload(): RhiBuffer? {
         if (count == 0) return buffer
