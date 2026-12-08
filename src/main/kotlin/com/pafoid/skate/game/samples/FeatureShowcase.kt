@@ -82,6 +82,7 @@ import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
@@ -770,9 +771,10 @@ object FeatureShowcase {
     const val NETCODE_LATENCY_MS = 120
     /** The views are boxes standing on the pad; the session's origin sits at their centre height. */
     private const val VIEW_HALF_HEIGHT = 0.7f
-    private const val WALKER_MASS = 80f
-    /** Half extents of the walker's box; the james model is 1.82 m tall with its origin at the feet. */
-    private val WALKER_HALF_EXTENTS = Vector3f(0.2f, 0.91f, 0.2f)
+    const val WALKER_MASS = 80f
+    /** The walker's capsule: as tall as the james model (1.82 m, origin at the feet), 0.5 m across. */
+    const val WALKER_HEIGHT = 1.82f
+    const val WALKER_RADIUS = 0.25f
 
     /**
      * The overlay label showing the random seed, and the script that fills it (copied to
@@ -1354,8 +1356,9 @@ object FeatureShowcase {
             add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
                 // The move places the body (kinematic): the clips' own hips movement is pinned so it does not add to it.
                 getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
-                addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
-                addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
+                // TLG-44 (PHY-19 §5.5): a character body, not a rigid body: steps, slopes and crouching come from the
+                // physics backend (Jolt's CharacterVirtual, a capsule that does not tip over on Bullet and Simple).
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.NONE))
                 addComponent(PlayerController())
                 addComponent(GroundStateComponent())

@@ -13,7 +13,7 @@ There are two targets:
 
 ## How to use it
 
-1. Save your work and choose **File > Export Project**.
+1. Save your work and choose **File > Export Project**, or click the **Export** button at the top right of the editor, left of the Settings gear.
 2. Choose the **Target**.
 3. Tick the **Scenes** to include. The startup scene is always included.
 4. Set the options:

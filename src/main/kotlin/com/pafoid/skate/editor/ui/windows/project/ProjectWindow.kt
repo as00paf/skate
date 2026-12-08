@@ -57,6 +57,7 @@ import imgui.type.ImString
 import org.lwjgl.glfw.GLFW
 import java.awt.Desktop
 import java.awt.Toolkit
+import imgui.flag.ImGuiWindowFlags
 import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.io.IOException
@@ -125,6 +126,10 @@ class ProjectWindow(
 
     override val relatedWindows: List<String> = listOf("window.asset_browser", "window.hierarchy")
 
+    /** The tree's horizontal scroll and its maximum after the last frame (EDT-129, tests). */
+    internal var treeScrollXLastFrame = 0f to 0f
+        private set
+
     /** Set when an item is right-clicked; the item menu opens after the tree, outside the items' ID scopes. */
     private var openItemMenu = false
 
@@ -156,8 +161,10 @@ class ProjectWindow(
                 EmptyState.noProject(stringManager, eventSystem)
             } else {
                 // The tree fills the window above the status bar; its empty space has the create menu (EDT-51 §2.3).
-                if (ImGui.beginChild("##project_tree", 0f, -ImGui.getFrameHeightWithSpacing())) {
+                // EDT-129: it scrolls sideways too, so names deep in the folder tree are never cut off at a narrow dock.
+                if (ImGui.beginChild("##project_tree", 0f, -ImGui.getFrameHeightWithSpacing(), false, ImGuiWindowFlags.HorizontalScrollbar)) {
                     renderTree()
+                    treeScrollXLastFrame = ImGui.getScrollX() to ImGui.getScrollMaxX()
                     if (openItemMenu) {
                         openItemMenu = false
                         ImGui.openPopup(ITEM_MENU)
@@ -277,11 +284,19 @@ class ProjectWindow(
         val isSelected = reveal.isSelected(item.path)
         val selectableFlags = ImGuiSelectableFlags.SpanAllColumns
 
+        val labelStart = ImGui.getCursorScreenPosX() // the item rect spans the row; the name starts here
         if (selectable(label, isSelected, selectableFlags)) {
             reveal.select(item.path)
             eventSystem.publish(FileSystemEvent.FileSelected(item.path))
         }
-        if (reveal.isTarget(item.path)) ImGui.setScrollHereY(0.5f)
+        if (reveal.isTarget(item.path)) {
+            ImGui.setScrollHereY(0.5f)
+            // EDT-129: a deep file's name may start or end out of view: bring its start to the left edge
+            val start = labelStart
+            val end = start + ImGui.calcTextSize(label).x
+            val left = ImGui.getWindowPosX()
+            if (start < left || end > left + ImGui.getWindowWidth()) ImGui.setScrollX(ImGui.getScrollX() + start - left - ImGui.getStyle().windowPaddingX)
+        }
 
         if (isItemClicked(1)) {
             contextTargetItem = item

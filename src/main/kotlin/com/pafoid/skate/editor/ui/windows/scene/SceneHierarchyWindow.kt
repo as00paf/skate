@@ -24,6 +24,7 @@ import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
 import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.engine.core.Engine
@@ -201,9 +202,9 @@ class SceneHierarchyWindow(
         ImGui.end()
     }
 
-    /** Search, add and link-selection: the header strip's tools (EDT-51 §2.2). */
+    /** Search, add, show-selected and link-selection: the header strip's tools (EDT-51 §2.2, EDT-128). */
     private fun toolbar(scene: Scene) {
-        ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(Icons.PLUS, Icons.LINK))
+        ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(Icons.PLUS, Icons.CROSSHAIRS, Icons.LINK))
         ImGui.inputTextWithHint("##Search", "${Icons.SEARCH} ${stringManager.getString("lbl.hierarchy.search")}", searchQuery)
         ImGui.popItemWidth()
 
@@ -212,6 +213,17 @@ class SceneHierarchyWindow(
             eventSystem.publish(CreateEmpty(scene))
         }
         Tooltips.text(stringManager.getString("tooltip.hierarchy.add_gameobject"))
+
+        // EDT-128: scroll to the selected object's row, opening its parents
+        ImGui.sameLine()
+        val canReveal = HierarchyReveal.ancestorsToOpen(scene, scene.selectedGameObject) != null
+        if (!canReveal) ImGui.beginDisabled()
+        val reveal = stringManager.tippedWith(
+            ImGui.button(Icons.CROSSHAIRS),
+            if (canReveal) "tooltip.hierarchy.reveal_selected" else "tooltip.hierarchy.reveal_selected.none",
+        )
+        if (!canReveal) ImGui.endDisabled()
+        if (reveal) revealSelected(scene)
 
         ImGui.sameLine()
         if (isLinked) {
@@ -585,6 +597,24 @@ class SceneHierarchyWindow(
             if (hasMatchingChild(child, filter)) return true
         }
         return false
+    }
+
+    /**
+     * EDT-128: opens every parent of the scene's selected object and scrolls its row into view on the next frame. A
+     * search that hides the row is cleared. False (nothing changes) when there is no row to show.
+     */
+    internal fun revealSelected(scene: Scene): Boolean {
+        val target = scene.selectedGameObject
+        val ancestors = HierarchyReveal.ancestorsToOpen(scene, target) ?: return false
+        target!!
+        if (HierarchyReveal.hiddenByFilter(target, searchQuery.get())) searchQuery.set("")
+        ancestors.forEach {
+            forcedOpen[it.uId] = true
+            expandedNodes.add(it.uId)
+        }
+        rebuildFlatList(scene)
+        scrollToUid = target.uId
+        return true
     }
 
     private fun expandAll(scene: Scene) {

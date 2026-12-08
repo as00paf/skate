@@ -25,8 +25,10 @@ On the right, the selected commit's message and files. Click a file to see what 
 3. Pick a branch in **Branch** to see only its commits, or type in the filter to find a commit by message, author or id. The graph hides while a text filter is on.
 4. Everyday work happens from the **branch button** in the status bar, which shows the current branch and how many files changed:
    - **Commit...** (Ctrl+K) and **Changes...** open the [Commit](vcs_commit.md) dialog.
-   - **New Branch...** creates a branch. Each branch in the list has **Checkout**, **New Branch from here...** and **Delete...**.
+   - **New Branch...** creates a branch. Each other branch in the list has **Checkout**, **Merge into** the current branch, **New Branch from here...** and **Delete...**.
+   - **Merge into main...** first shows what the merge brings in: the commits, the files, and which files will conflict. Nothing changes until you click **Merge**. Without conflicts, the merge commit is made at once (or the branch just moves forward when it has no commits of its own). With conflicts, the [Conflicts](vcs_conflicts.md) dialog opens. Commit your changes before merging.
    - **Resolve Conflicts...** opens the [Conflicts](vcs_conflicts.md) dialog.
+   - **Abort Merge...** shows while a merge (or an Update Project with conflicts) is not committed yet. It puts the branch and its files back to how they were before the merge. The button reads `main · merging` until the merge is committed or aborted.
    - **Update Project** needs a remote repository, which comes later.
 
 Git actions cannot be undone with **Ctrl+Z**: a commit stays in the history. For anything the editor does not do, run `git` in the [Shell](shell.md).

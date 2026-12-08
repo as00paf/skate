@@ -99,10 +99,10 @@ class SurfaceQueries {
     /** The surface at world ([x], [z]): water above the ground, else the terrain's dominant layer, else [SurfaceTypes.DEFAULT]. */
     fun surfaceAt(x: Float, z: Float): SurfaceType {
         val src = terrainAt(x, z)
-        if (src == null) return if (waterAbove(x, z, -Float.MAX_VALUE)) SurfaceTypes.WATER else SurfaceTypes.DEFAULT
+        if (src == null) return if (waterAbove(x, z, -Float.MAX_VALUE)) SurfaceTypes[SurfaceTypes.WATER.id] else SurfaceTypes.DEFAULT
         val lx = x - src.x
         val lz = z - src.z
-        if (waterAbove(x, z, groundY(src, lx, lz))) return SurfaceTypes.WATER
+        if (waterAbove(x, z, groundY(src, lx, lz))) return SurfaceTypes[SurfaceTypes.WATER.id]
         return src.surfaces[dominantLayer(src, lx, lz)]
     }
 
@@ -113,7 +113,7 @@ class SurfaceQueries {
     fun surfaceOf(hit: PhysicsHit): SurfaceType {
         val go = hit.gameObject
         if (go == null || go.getComponent<TerrainComponent>() != null) return surfaceAt(hit.point.x, hit.point.z)
-        if (waterAbove(hit.point.x, hit.point.z, hit.point.y)) return SurfaceTypes.WATER
+        if (waterAbove(hit.point.x, hit.point.z, hit.point.y)) return SurfaceTypes[SurfaceTypes.WATER.id]
         return surfaceOfMesh(go)
     }
 
@@ -122,7 +122,7 @@ class SurfaceQueries {
         val src = terrainAt(x, z)
         val ground = if (src == null) -Float.MAX_VALUE else groundY(src, x - src.x, z - src.z)
         val single = when {
-            waterAbove(x, z, ground) -> SurfaceTypes.WATER
+            waterAbove(x, z, ground) -> SurfaceTypes[SurfaceTypes.WATER.id]
             src == null -> SurfaceTypes.DEFAULT
             else -> null
         }

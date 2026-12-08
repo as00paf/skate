@@ -28,11 +28,58 @@ out float fViewDepth;
 out vec2 fGrid;
 out float fBiome;
 
+#if !defined(DEPTH_ONLY) && !defined(PICKING)
+// Trail depth as real geometry (REN-44 §4.3, REN-63): LOD 0 chunks sink their 1 m vertices, the trail patch (0.25 m
+// grid under the camera, deep surfaces) sinks its own. Physics keeps the undeformed heightfield.
+uniform sampler2D uTrailField;
+uniform vec4 uTrailWindow;   // min x, min z, side in metres (0: no field), max depth in metres
+uniform int uTrailDisplace;  // 1: this draw's vertices sink by the trail depth
+uniform int uTrailPatchMode; // 1: drawing the trail patch
+uniform vec4 uTrailPatch;    // patch rect in world metres: min x, min z, max x, max z
+const float PATCH_BORDER_BLEND = 1.0; // TrailPatchMesh.BORDER_BLEND
+
+// Same depth and window-edge fade as the fragment's trailSample, without the gradient
+float trailDepthVertex(vec2 xz)
+{
+    if (uTrailWindow.z <= 0.0) return 0.0;
+    vec2 local = xz - uTrailWindow.xy;
+    float edge = min(min(local.x, local.y), min(uTrailWindow.z - local.x, uTrailWindow.z - local.y));
+    if (edge <= 0.1) return 0.0;
+    return textureLod(uTrailField, xz / uTrailWindow.z, 0.0).r * uTrailWindow.w * smoothstep(0.1, 2.0, edge);
+}
+
+float trailSink(vec3 world)
+{
+    if (uTrailDisplace != 1 || aGrid.z > 0.5) return 0.0;
+    float fine = trailDepthVertex(world.xz);
+    if (uTrailPatchMode != 1) return fine;
+    // Near its border the patch follows the 1 m chunk's displaced triangle, so it meets the chunks around it
+    vec2 c = floor(aGrid.xy);
+    vec2 f = aGrid.xy - c;
+    vec2 p = uTerrainCorner.xz + c * uTerrainSpacing;
+    float d00 = trailDepthVertex(p);
+    float d11 = trailDepthVertex(p + vec2(uTerrainSpacing));
+    float coarse;
+    if (f.x >= f.y) {
+        float d10 = trailDepthVertex(p + vec2(uTerrainSpacing, 0.0));
+        coarse = d00 + (d10 - d00) * f.x + (d11 - d10) * f.y;
+    } else {
+        float d01 = trailDepthVertex(p + vec2(0.0, uTerrainSpacing));
+        coarse = d00 + (d01 - d00) * f.y + (d11 - d01) * f.x;
+    }
+    float edge = min(min(world.x - uTrailPatch.x, world.z - uTrailPatch.y), min(uTrailPatch.z - world.x, uTrailPatch.w - world.z));
+    return mix(coarse, fine, smoothstep(0.0, PATCH_BORDER_BLEND, edge));
+}
+#endif
+
 void main()
 {
     fGrid = aGrid.xy;
     fBiome = aStream.w;
     vec3 world = uTerrainCorner + vec3(aGrid.x * uTerrainSpacing, aStream.x - aGrid.z * uSkirtDrop, aGrid.y * uTerrainSpacing);
+#if !defined(DEPTH_ONLY) && !defined(PICKING)
+    world.y -= trailSink(world);
+#endif
     fWorldPos = world;
     fNormal = vec3(aStream.y, sqrt(max(1.0 - aStream.y * aStream.y - aStream.z * aStream.z, 0.0)), aStream.z);
 #ifdef DEPTH_ONLY
@@ -109,6 +156,8 @@ uniform vec3 uSurfaceColor7;
 // Trails (REN-61, REN-44 §4.3): depth around the camera, repeating (toroidal); shading only (normal, parallax, darkening)
 uniform sampler2D uTrailField;
 uniform vec4 uTrailWindow;  // min x, min z, side in metres (0: no field), max depth in metres
+uniform int uTrailPatchMode; // 1: drawing the trail patch (real depth: no parallax)
+uniform vec4 uTrailPatch;    // patch rect (world min x, min z, max x, max z): chunk fragments under it are the patch's
 const float TRAIL_TEXEL = 0.05;
 const float TRAIL_EDGE_FADE = 2.0; // metres: trails fade out at the field's edge instead of ending in a seam
 
@@ -180,6 +229,9 @@ vec3 fallbackAlbedo(vec3 n, float y)
 
 void main()
 {
+    // Under the trail patch the patch draws the ground (REN-63)
+    if (uTrailPatchMode == 0 && uFarTile == 0 && fWorldPos.x > uTrailPatch.x && fWorldPos.x < uTrailPatch.z
+        && fWorldPos.z > uTrailPatch.y && fWorldPos.z < uTrailPatch.w) discard;
     vec3 geomN = normalize(fNormal);
     vec3 V = normalize(uCameraPos - fWorldPos);
     vec3 albedo;
@@ -193,7 +245,7 @@ void main()
     vec2 trailGrad = vec2(0.0);
     float trail = uFarTile == 0 ? trailSample(fWorldPos.xz, trailGrad) : 0.0;
     gUvPos = fWorldPos;
-    if (trail > 0.0) gUvPos.xz -= V.xz / max(V.y, 0.25) * trail;
+    if (trail > 0.0 && uTrailPatchMode == 0) gUvPos.xz -= V.xz / max(V.y, 0.25) * trail;
 
     if (uFarTile == 1) {
         albedo = texture(uMacro, (fWorldPos.xz - uMacroArea.xy) / uMacroArea.z).rgb;

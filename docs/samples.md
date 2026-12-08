@@ -86,13 +86,13 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | GPL-49 | Skater response to surfaces (grip, no push, step off on sand, soft landings, sinking, trails) | **Showcase** `Surfaces`: `[Surfaces] Skater` and its board (`Showcase_Surfaces_TheSkatersProbeReadsEachGround_OnFootAndOnTheBoard`) |
 | AUD-19, GPL-52 | Surface sound sets: the board's roll, slide and landing | **Showcase** `Surfaces`: ride across each ground (footsteps need footstep markers on the walk clips: not yet) |
 | REN-61 | Trails in sand and snow | **missing** until GPL-50 (stamp writers) presses them; then **Showcase** `Surfaces`, the sand pit and the snow slope |
-| PHY-23 (19e) | `CharacterBody3D` | **missing**: no showcase demo yet (listed in `ShowcaseCoverageTest`); a TLG follow-up |
+| PHY-23 (19e), GPL-60, TLG-44 | `CharacterBody3D`, and on-foot gameplay on it | **Showcase** `Animation` `[Gameplay] Walker (engine components only)`: its body is a Character Body (no Rigid Body 3D, no Box Collider 3D). It stands, walks and jumps on every backend (`FeatureShowcaseWalkerTest`, `Showcase_Gameplay_WalkerStandsOnItsCharacterBody`). The "Take control" toggle of PHY-19 §5.5 waits for an engine feature: until then set its source to Local by hand |
 
 ### Round 48 (GPL-40h: characters as ECS components)
 
 | Task | Feature | Coverage |
 |------|---------|----------|
-| GPL-40h | A player from engine components only (no game code) | **Showcase** `Animation` `[Gameplay] Walker (engine components only)`: Input State source None; set it to Local in Play to walk it (`FeatureShowcaseWalkerTest`) |
+| GPL-40h | A player from engine components only (no game code) | **Showcase** `Animation` `[Gameplay] Walker (engine components only)`: Input State source None; set it to Local in Play to walk it. Its body is a Character Body since TLG-44 (`FeatureShowcaseWalkerTest`) |
 | GPL-40h | Skater as plain components, scene format 3 | **MainScene** Skater (`MainScenePlayTest`: loads from disk and walks, mounts and pushes on Play) |
 | GPL-47 | Control schemes per device, hints per device, keyboard walk | **MainScene** Skater: every action of every scheme on both devices (`MainSceneControlSchemesTest`); mapping in `docs/controls.md` |
 

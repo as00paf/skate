@@ -34,6 +34,10 @@ object BranchButtonModel {
                 "vcs.button.conflicts", listOf(name, conflicts), Tone.DANGER, "vcs.button.conflicts.tooltip", listOf(conflicts),
                 click = Click.CONFLICTS,
             )
+            // EDT-83: conflicts resolved, merge commit still to make (or abort)
+            state.merging != null -> Label(
+                "vcs.button.merging", listOf(name), Tone.WARNING, "vcs.button.merging.tooltip", listOf(state.merging.theirs, name),
+            )
             state.error != null -> Label(
                 "vcs.button.error", listOf(name), Tone.WARNING, state.error.messageKey, state.error.args.toList(),
             )

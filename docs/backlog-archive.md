@@ -244,6 +244,26 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (ECS-37 review of REN-68, points 1, 2, 4) (4, bug) loading a save after moving an item on a loaded chunk: the unload's move record must not overwrite a loaded DESTROYED record; (2) ScatterItem.of uses addComponent; (1) detach() keeps the terrain's full transform or documents the rotation-0 rule where detach is called.
   - Done when: a test loads a save that destroys a moved item and it stays destroyed; render and ECS tests green.
   - Deps: REN-68
+- [x] **REN-32** `P3` Skinned child meshes, per-part visibility, skin texture compositing (GPL-24)
+  - Do: Per (`docs/design/GPL-24.md` §8): (1) skin a child mesh with the nearest ancestor's `SkeletonComponent` in the Geometry, Shadow and Picking passes; (2) per-part visibility and per-material overrides; (3) composite tattoo layers into a per-character texture on request. Vulkan parity with skate-vulkan.
+  - Done when: A skinned jacket follows the skater, hidden parts don't render, a composited tattoo shows; tests.
+  - Deps: GPL-24, AST-33
+- [x] **REN-63** `P2` Trail patch mesh for deep surfaces and LOD 0 vertex displacement (Q5)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Trail patch mesh for deep surfaces and LOD 0 vertex displacement (Q5).
+  - Done when: real depth in deep snow within the REN-44 §9 budget.
+  - Deps: REN-61
+- [x] **REN-71** `P3` SurfaceTypes reads project .sksurface assets (AST-57)
+  - Do: (NEEDS from AST-57) in engine/terrain/surface/SurfaceType.kt make SurfaceTypes.find(id)/get(id) check ProjectSurfaces.find(id) (engine.assets.surface) before the built-ins, and ALL = built-ins with project overrides swapped in plus the project's new ids (ProjectSurfaces.current); caches watch ProjectSurfaces.version. Merge agents/assets.
+  - Done when: a test shows a project .sksurface overriding a built-in and adding a new id; render tests green.
+- [x] **REN-72** `P2` PHY-29 29n: upload an in-memory mesh as a MeshPart
+  - Do: (PHY-29.md 29n) upload an in-memory mesh as a MeshPart for a RenderComponent and release it, with pooled buffers (GL; Vulkan parity parked with VK).
+  - Done when: a test uploads, draws and releases a runtime mesh without leaks; render tests green.
+- [x] **REN-73** `P3` PHY-29 29e: dust bursts per surface on break
+  - Do: (PHY-29.md 29e) a dust particle burst per surface on Fractured events.
+  - Done when: a test spawns the burst for a break; render tests green.
+- [x] **REN-74** `P2` Review QA-28 reachability fences in the GL RHI
+  - Do: (NEEDS from QA-28, BUG-028) review QA-28's Reference.reachabilityFence additions in GlTexture/GlBuffer/OpenGlDevice (agents/qa) and decide whether VkResources uploads that memCopy from caller buffers need the same; fix or note.
+  - Done when: the review is in the result; render tests green.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -479,6 +499,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-62** `P3` AssetsPacker comment: .skfracture now has an editor FileType
   - Do: (NEEDS from EDT-154) fix the comment at AssetsPacker.kt:219 that says .skfracture has no editor FileType; packing stays as engine data.
   - Done when: the comment matches the code.
+- [x] **AST-63** `P2` PHY-29 29m: ModelCpuMeshes
+  - Do: (PHY-29.md 29m) ModelCpuMeshes.get(ref): CPU positions, normals, UVs and material slots of a model, cached, with a watertight flag.
+  - Done when: tests read a model's CPU mesh and its watertight flag; asset tests green.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -625,6 +648,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-40** `P2` Register DestructionSystem in Engine.kt (PHY-29)
   - Do: (NEEDS from PHY-29 29a/29d) register DestructionSystem in Engine.kt with the prefab resolver and queries = { physicsSystem.queries }; merge agents/physics.
   - Done when: a test plays a scene where an impact breaks a destructible and an explosion damages one; ECS tests green.
+- [x] **ECS-41** `P2` Register DebrisSystem and pass it to DestructionSystem (PHY-51)
+  - Do: (NEEDS from PHY-51) in Engine.kt register DebrisSystem (cameraPosition from cameraManager.camera, maxActiveDebris from graphics quality: Low 96 / Medium 192 / High 256) and pass debris = debrisSystem plus an asset-manager models lookup to DestructionSystem; merge agents/physics.
+  - Done when: a test plays a scene where a SHATTER prop breaks into debris within the budget; ECS tests green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -798,6 +824,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-49** `P2` PhysicsSystem builds bodies for child objects, not only top-level ones
   - Do: (NEEDS from TLG-42) PhysicsSystem queries RigidBody3D with topLevelOnly = true, so static colliders on child objects (generated city Chunk_* children, AST-34 city prefabs) never enter the world. Build bodies for children too, using world transforms; keep parented dynamic bodies sensible (document the rule).
   - Done when: a test with a static collider on a child object collides in Play; the Feature Showcase City area is solid; physics tests green.
+- [x] **PHY-50** `P3` RuntimeFracture speed pass (PHY-29 29l)
+  - Do: (PHY-29 29l measured 6.5 ms best / 14 ms median against the 4 ms target; lead accepted it for now since it runs on a worker within the 100 ms fallback) reduce the work: share each cutting plane between neighbouring pieces, or build cut faces per piece and drop triangles outside it early (options recorded in docs/design/PHY-29.md).
+  - Done when: the benchmark median is under 4 ms on the build host, output still byte-identical; physics tests green.
+- [x] **PHY-51** `P2` PHY-29 29c: SHATTER and DebrisSystem
+  - Do: (docs/design/PHY-29.md §slices 29c) SHATTER mode and DebrisSystem: pool, budget (256 High / 96 Low), lifetime 10 s, freeze, distance cull, Debris layer, shrink-out; uses the 29b .skfracture pieces (REN-32 per-part visibility or one model per piece).
+  - Done when: a shattered prop spawns its pieces within budget, they expire and shrink out; physics tests green.
+- [x] **PHY-52** `P3` PHY-29 29f: Destructible and .skfracture inspectors, Break now preview
+  - Do: (PHY-29.md 29f) Destructible and .skfracture inspectors with a Break now preview; EDT reviews.
+  - Done when: the inspectors edit undoably and Break now previews in the editor; tests.
+  - Deps: PHY-51
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1069,6 +1105,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (AUD-19 follow-up; engine/core/Engine.kt has no domain owner, lead assigns it to AUD) pass physicsSystem.surfaceQueries as AudioSystem(surfaceQueries = ...) in Engine.kt.
   - Done when: an engine test shows AudioSystem gets the physics SurfaceQueries; audio and architecture tests green.
   - Deps: AUD-19
+- [x] **AUD-21** `P3` PHY-29 29e: break and crack sounds per surface
+  - Do: (PHY-29.md 29e) play break and crack sounds per surface on DestructibleDamaged and Fractured events.
+  - Done when: tests show the right sound per surface on crack and break; audio tests green.
 
 ## Input — `INP` (`skate-input`)
 
@@ -1343,6 +1382,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (ANI-33 §7 i6) extend TraversalSystem with those states; feet on the wall; hips against the wall with the HIPS kind.
   - Done when: tests per transition: shimmy stops at the edge end, climb up stands on top, drop returns to a falling dynamic body; showcase wall and ledge.
   - Deps: ANI-46, GPL-55
+- [x] **GPL-44** `P2` Config-file inspector for skeleton configs and action presets
+  - Do: (QA-20 gap, docs/design/QA-20.md) `ConfigFileInspector` only handles `*.character.json` and `*.controller.json`; extend it to skeleton configs and action presets.
+  - Done when: Both file kinds open in the config-file inspector; tests.
+- [x] **GPL-50** `P2` Trail stamp writers: wheel contacts, ANI foot plants, bail craters
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Trail stamp writers: wheel contacts, ANI foot plants, bail craters.
+  - Done when: stamps queued per fixed step; tests.
+  - Deps: REN-61
+- [x] **GPL-60** `P2` PHY-23 19f: gameplay on CharacterBody3D
+  - Do: (PHY-19.md rev 3, NEEDS from PHY-23 19e) wire GroundProbeSystem and PlayerMotionSystem to CharacterBody3D: set linearVelocity/crouching, read groundState/groundNormal/isCrouched, exclude the character in probes via excludeBody; merge agents/physics.
+  - Done when: the walker and skater move on CharacterBody3D in MainScene on every backend; gameplay tests green.
+- [x] **GPL-61** `P2` Traversal states for the new Mixamo clips (ANI-51)
+  - Do: (NEEDS from ANI-51) add traversal states that play the shipped clips: STEP_UP (request step_up, clip parkour_step_up), WALL_CLIMB (parkour_wall_up / parkour_wall_down), LADDER (parkour_ladder), a running wall climb (parkour_wall_run_climb), DROP (parkour_ledge_drop); play parkour_shimmy_left when shimmying left; drive moves from the clip's root movement so the authored warp windows apply. Merge agents/animation.
+  - Done when: each state has a transition test and plays its clip; the showcase parkour row (or the TLG-41 course) has a step, a climbable wall and a ladder; gameplay tests green.
+- [x] **GPL-62** `P3` Take control: switch a character between no input and local input with its follow camera (PHY-19 §5.5)
+  - Do: (NEEDS from TLG-44, PHY-19 §5.5) a component or script call that switches a character's Input State source between None and Local, gives it WASD and its follow camera, and gives the free camera back when released.
+  - Done when: a test takes and releases control of a character; gameplay tests green.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1572,6 +1627,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from EDT-146) (1) Play writes steam_appid.txt to the editor's working folder; when it is read-only Steam silently never starts. Choose how dev runs get the app ID and report a clear warning when Steam can't start. (2) Keep Steam running between Play sessions instead of shutting it down and starting it on every Play (SteamAPI init/shutdown more than once per process is unreliable); shut it down at editor exit.
   - Done when: tests show a second Play reuses the running platform services and a read-only working folder gives a logged warning instead of silence; platform tests green.
   - Deps: NET-13
+- [x] **NET-15** `P3` PHY-29 29j: replicated destruction
+  - Do: (PHY-29.md 29j) NetReplicated destructible state, FracturedMessage, each client simulates its own cosmetic debris.
+  - Done when: a two-peer test breaks a prop on both; net tests green.
+  - Deps: PHY-51
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -2075,6 +2134,45 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the action writes a .skfracture beside a model in a test; editor tests green.
   - Also (NEEDS from AST-61): in editor/systems/ProjectManager.kt set FractureAssets.source = assetRegistry()?.let { FractureAssetSource.forRegistry(it) } ?: FractureAssetSource.NONE in the editor branch, FractureAssetSource.forPack(assetPaths) in the exported-game branch, NONE on project close (next to the TerrainAssets lines); a FileType/icon for .skfracture in the Asset Browser. Merge agents/assets.
   - Deps: AST-61
+- [x] **EDT-89** `P3` F12 viewport full screen becomes view state, not an undoable Command
+  - Do: (EDT-88 design answer, 2026-11-17): `ToggleFullScreenCommand` changes no project data but adds Undo entries. Make viewport full screen plain view state (like EDT-88's maximize) and remove it from the undo stack.
+  - Done when: F12 toggles full screen without adding Undo entries; tests.
+  - Deps: EDT-88
+- [x] **EDT-104** `P2` Export button in the top menu
+  - Do: (human, Discord 2026-11-17): add an Export button to the left of the Settings button in the editor's top menu; it opens the export dialog (EDT-91).
+  - Done when: The button opens the export dialog; tooltip and EN/FR strings; test.
+  - Deps: EDT-91
+- [x] **EDT-105** `P2` Version Control category in Editor Settings
+  - Do: (human, Discord 2026-11-17): a Version Control category in Editor Settings for the Git settings (EDT-60/EDT-79: identity, default branch, fetch interval, line endings, …).
+  - Done when: The Git settings are editable there and persist; test.
+- [x] **EDT-123** `P2` Review round-44 editor UI from other domains: Input Testing Rumble section, Script inspector parameters
+  - Do: (NEEDS from skate-input and skate-scripting, round 44; GameEngine.md rule 1) review InputTestPanel.kt's Rumble section (INP-13) and the Script inspector changes (SCR-08: editor/imgui/components/ScriptComponent.kt, events/ScriptEditorAction.kt, ui/handlers/ScriptEditorActionHandler.kt, commands/objects/EditScriptPropertiesCommand.kt, scripting*.properties) for editor conventions: layout at narrow docks, tooltips, translations, undo.
+  - Done when: findings fixed or filed as tasks for the owners; editor tests green.
+  - Deps: INP-13, SCR-08
+- [x] **EDT-125** `P2` Fix tests broken by dropped createDefaultScenes
+  - Do: update the two test files that still call the removed createDefaultScenes (found by AST-46) to the current scene-creation API.
+  - Done when: those tests compile and pass; full :test is green.
+- [x] **EDT-128** `P2` Scene hierarchy: focus-selected button (target icon)
+  - Do: (human 2026-11-29): add a target-icon button to the Scene hierarchy that scrolls to and reveals the item matching the object selected in the viewport (expands parents).
+  - Done when: Selecting in the viewport then pressing the button shows the item in the hierarchy; tooltip EN+FR; test.
+- [x] **EDT-129** `P2` Project window horizontal scroll for deep hierarchies
+  - Do: (human 2026-11-29): the Project window needs horizontal scrolling; items in deep folder hierarchies are cut off.
+  - Done when: Deeply nested items can be reached by horizontal scroll at the narrow dock width; test.
+- [x] **EDT-131** `P3` Pre-populated names for project templates in the wizard
+  - Do: (human 2026-11-29): choosing a template in the project wizard pre-fills a sensible project name (unique if it exists).
+  - Done when: Each template pre-fills its own name, editable; test.
+- [x] **EDT-132** `P2` Replace the Switch Project window with a recent-projects context menu
+  - Do: (human 2026-11-29): replace the Switch Project window with a context menu listing recent projects (name, optionally path); selecting one switches.
+  - Done when: Menu lists recent projects and switches; old window removed; strings EN+FR; test.
+- [x] **EDT-149** `P3` Nested String fields honour @GameObjectRef (object picker and hierarchy drop)
+  - Do: (NEEDS from GPL-43) StructuredFields.nestedFields honours @GameObjectRef on nested String fields, so SkateStateComponent.spotCamera.cameraName gets the object picker and hierarchy drop.
+  - Done when: a test shows the nested field draws the picker; editor tests green.
+- [x] **EDT-155** `P3` Check Add Component categories for TRAVERSAL, WARP_TARGET, TRAIL_WRITER
+  - Do: (NEEDS from GPL-50) the GPL-50 merge added TRAVERSAL (Gameplay), WARP_TARGET (Animation) and TRAIL_WRITER to ComponentCategory.of; check they sit in the right Add Component categories and fix if not; merge agents/gameplay.
+  - Done when: a test pins each category; editor tests green.
+- [x] **EDT-156** `P2` Wire ModelCpuMeshes.source in ProjectManager (AST-63)
+  - Do: (NEEDS from AST-63) in editor/systems/ProjectManager.kt set ModelCpuMeshes.source next to CollisionMeshes.source: assetRegistry()?.let { CpuMeshSource.forRegistry(it) } ?: CpuMeshSource.NONE in the editor branch, CpuMeshSource.forPack(assetPaths) in the exported-game branch, NONE on close; merge agents/assets.
+  - Done when: a test opens a project and reads a model's CPU mesh; editor tests green.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -2232,6 +2330,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from PHY-49) update the FeatureShowcaseSmokeTest comment that says the city's colliders are not in the physics world, and assert that a raycast hits the city once the scene plays.
   - Done when: the smoke test asserts the city is solid; sample tests green.
   - Deps: PHY-49
+- [x] **TLG-44** `P3` PHY-23 19g: showcase walker on CharacterBody3D with Take control
+  - Do: (PHY-19.md rev 3 slice 19g) a Feature Showcase walker driven by CharacterBody3D, controllable only through Take control.
+  - Done when: the showcase walker walks on CharacterBody3D on every backend; smoke test passes; docs/testing exists.
+  - Deps: GPL-60
+- [x] **TLG-45** `P3` Showcase Walker: Take control toggle button
+  - Do: (TLG-44 follow-up) add a Take control toggle to the Feature Showcase Walker using the GPL-62 feature.
+  - Done when: the toggle takes and releases control in a smoke test; docs/testing updated.
+  - Done inside GPL-62 (0e3d2fb4a): the showcase Walker and the Surfaces skater got Take Control.
+  - Deps: GPL-62
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -2319,6 +2426,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (code-quality round 49, human Discord 2026-12-05) after the domain CQ tasks merge: architecture guard tests that fail on any .java under src/main, on fully qualified com.pafoid names outside import/package lines in src/main, and on TODO comments in src/main; fix whatever fully qualified names remain outside the domains already cleaned.
   - Done when: the three guards pass on the integrated branch and fail on a planted example; full suite green.
   - Deps: REN-59, EDT-136, EDT-137, AST-55, ECS-30, GPL-48, INP-22, PHY-45
+- [x] **QA-28** `P2` docs/bugs.md: ShowcaseTerrainGpuTest Intel driver crash in glTexImage2D
+  - Do: (NEEDS from REN-32) ShowcaseTerrainGpuTest intermittently crashes in the Intel driver in glTexImage2D (SdfFont upload) when the whole render GPU lane runs, on master too. Record it in docs/bugs.md with how to reproduce, and find whether a test-isolation change (fresh context, upload order) avoids it.
+  - Done when: the bug is recorded; either a fix with the full render GPU lane passing 3 times in a row, or a documented reason it is driver-only.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 

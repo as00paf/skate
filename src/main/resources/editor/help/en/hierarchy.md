@@ -12,7 +12,7 @@ Each row has three parts:
 - an **eye** icon to show or hide the object in the viewport;
 - a **padlock** icon to lock the object so you do not move it by accident.
 
-At the top you also see the scene name with a small pencil button to rename the scene, a search field, a **+** button to create an empty object and a **link** button that keeps the hierarchy selection and the viewport selection in sync.
+At the top you also see the scene name with a small pencil button to rename the scene, a search field, a **+** button to create an empty object, a **target** button that scrolls to the selected object (opening its parents, and clearing a search that hides it), and a **link** button that keeps the hierarchy selection and the viewport selection in sync.
 
 ## How to use it
 

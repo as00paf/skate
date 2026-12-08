@@ -43,6 +43,7 @@ import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -112,6 +113,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.MethodOrderer
@@ -404,6 +406,25 @@ class FeatureShowcaseSmokeTest {
         assertEquals(PLAY_FRAMES, animationTimes.size)
         assertTrue(animationTimes.zipWithNext().all { (a, b) -> b > a }, "animation time stalled")
         assertEquals(PLAY_FRAMES * DT, animationTimes.last(), 0.05f)
+    }
+
+    /**
+     * TLG-44 (PHY-19 §5.5): the saved Walker comes back with its character body, which the physics world holds in
+     * Play: after 5 s it stands where it was placed, on the floor, upright, waiting for input (source None).
+     */
+    @Test
+    @Order(5)
+    fun Showcase_Gameplay_WalkerStandsOnItsCharacterBody() {
+        val walker = obj(FeatureShowcase.WALKER)
+        val body = walker.getComponent<CharacterBody3D>() ?: error("the Walker lost its character body on save/load")
+        assertNull(walker.getComponent<RigidBody3D>(), "no rigid body beside the character body")
+        assertNotNull(body.rawCharacter, "the physics world holds the Walker's character")
+        val feet = body.getWorldPosition()
+        val spawn = start.getValue(FeatureShowcase.WALKER)
+        assertEquals(0f, feet.y, 0.06f, "on the floor, not through it: $feet")
+        assertEquals(spawn.x, feet.x, 0.05f, "stood still")
+        assertEquals(spawn.z, feet.z, 0.05f, "stood still")
+        assertEquals(InputSource.NONE, walker.getComponent<InputStateComponent>()!!.source)
     }
 
     /**

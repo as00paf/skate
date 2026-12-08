@@ -10,6 +10,8 @@ The Commit dialog lists what changed in the project since the last commit and re
 
 If a scene has unsaved edits, the dialog names it: click **Save all** first, so the commit has your latest work. While files have conflicts, resolve them in the [Conflicts](vcs_conflicts.md) dialog first.
 
+During a merge, a banner says that this commit completes it, and the message is filled in for you. Every merged file goes into the merge commit, so the ticks are locked and **Discard** is off: click **Abort Merge...** in the banner to give up the merge instead.
+
 ## How to use it
 
 1. Click the branch button at the right of the status bar, then **Commit...**, or press **Ctrl+K**.

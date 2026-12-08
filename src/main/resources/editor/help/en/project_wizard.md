@@ -15,7 +15,7 @@ Below the fields, the wizard tells you whether the name and location are valid, 
 
 ## How to use it
 
-1. Choose **File > New Project**, or click **New Project** in [Switch Project](project_switcher.md).
+1. Choose **File > New Project**, or click the project name in the menu bar, then **New Project...**.
 2. Type a **Project Name**.
 3. Click **Browse...** to choose the **Location**. A green message means the folder can be used.
 4. Click **Create Project**, or press **Enter**. The editor creates the folder and opens the new project.
@@ -26,6 +26,6 @@ After creating the project, read [Getting started](getting_started.md) for your 
 
 ## Related windows
 
-- [Switch Project](project_switcher.md): open a project you already have.
+- The project name in the menu bar lists your recent projects: pick one to open it, or choose **Open Project...**.
 - [Project](project.md): the files of the new project.
 - [Project Settings](project_settings.md): name, version and game settings.

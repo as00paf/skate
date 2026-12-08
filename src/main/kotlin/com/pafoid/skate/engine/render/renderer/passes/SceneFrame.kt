@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.render.lighting.LightData
 import com.pafoid.skate.engine.render.lighting.ModelBounds
 import com.pafoid.skate.engine.render.lighting.SceneLights
 import com.pafoid.skate.engine.render.material.FramePrograms
+import com.pafoid.skate.engine.render.material.TextureCompositor
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.state.DrawQueue
@@ -35,6 +36,8 @@ class SceneFrame(
     private val lightingUniformsLoader: LightingUniformsLoader,
     private val shadowFrame: ShadowFrame? = null,
     val environmentProbe: EnvironmentProbe? = null,
+    /** Runs queued texture composites (tattoos, REN-32) before any pass of the frame begins. */
+    val textureCompositor: TextureCompositor? = null,
 ) {
     /** One mesh draw of the colour passes. */
     data class DrawItem(val go: GameObject, val renderComponent: RenderComponent, val transform: Transform, val program: Shader)
@@ -68,6 +71,7 @@ class SceneFrame(
      * camera, sun, lights and this frame's shadows.
      */
     fun begin(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f, environment: EnvironmentComponent?) {
+        textureCompositor?.process()
         environmentProbe?.update(environment, scene.getComponent<DayNightCycleComponent>())
         this.camera = camera
         this.cameraPosition.set(cameraPosition)
@@ -122,5 +126,6 @@ class SceneFrame(
         transparent.clear()
         lightBuffer.destroy()
         environmentProbe?.destroy()
+        textureCompositor?.destroy()
     }
 }
