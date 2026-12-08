@@ -15,10 +15,16 @@ Stdlib only. Environment:
   SKATE_BUILDER_TIMEOUT_<LANE>  wall-clock limit per lane in seconds (UNIT 1800, GPU 1800, FULL 7200)
   SKATE_BUILDER_RETRY_DELAY     seconds before retrying an unreachable daemon (default 30)
   SKATE_BUILDER_REQUESTER override the requester derived from the worktree (tests)
+  SKATE_BUILDER_VK_LAYER  1/0: whether the Khronos validation layer is installed on the build host (default: asks the
+                          Windows registry on each Vulkan job; tests and manual overrides set it)
 
 Per-request test environment (client options, part of the request key): --rhi vulkan|gl sets SKATE_RHI, --ci sets
 CI=true, --profile sets JAVA_TOOL_OPTIONS to a JFR recording. They reach Windows Gradle through WSLENV and the test JVMs
 through the daemon's per-build environment.
+
+A Vulkan job (SKATE_RHI=vulkan) on a host without the Khronos validation layer also gets SKATE_VK_VALIDATION=0 (TLG-49):
+the Vulkan GPU tests ask for validation by default and fail without the layer. With the layer installed nothing is set,
+so validation stays on. The result's "test environment" line shows the variable when it was added.
 """
 from __future__ import annotations
 
@@ -43,6 +49,9 @@ LANES = ("unit", "gpu", "full")
 MODULES = {"": "", "tools:cli": ":tools:cli", "tools:mcp": ":tools:mcp"}
 RHI_VALUES = {"vulkan": "vulkan", "gl": "opengl", "opengl": "opengl"}
 PROFILE_DIR = "build/jfr"
+# Where the Vulkan loader finds explicit layers on Windows (LunarG SDK and driver installs register their manifests here).
+VK_LAYER_KEYS = (r"HKLM\SOFTWARE\Khronos\Vulkan\ExplicitLayers", r"HKCU\SOFTWARE\Khronos\Vulkan\ExplicitLayers")
+VK_VALIDATION_MANIFEST = "vklayer_khronos_validation.json"
 HEARTBEAT_STALE_S = 15     # older than this: the builder may be busy; the client checks its pid
 HEARTBEAT_DEAD_S = 300     # older than this, or no live pid: the builder is down
 HEARTBEAT_PERIOD_S = 2     # the heartbeat thread rewrites state.json this often, whatever tick() is doing
@@ -191,6 +200,37 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
 def profile_dir(req: dict) -> str:
     """Where a --profile run's JFR files go: the worktree's build/jfr/<job id>/ (Windows writes there directly)."""
     return str(Path(req["worktree"]) / PROFILE_DIR / req["id"])
+
+
+def registry_query(key: str) -> str:
+    """`reg.exe query` output for [key] on the Windows host; empty when the key or reg.exe is missing."""
+    try:
+        return subprocess.run(["reg.exe", "query", key], capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def vk_validation_layer_installed(env: dict | None = None, query=registry_query) -> bool:
+    """Whether the Vulkan loader on the build host can find VK_LAYER_KHRONOS_validation (TLG-49).
+
+    SKATE_BUILDER_VK_LAYER=1/0 decides; else a layer path variable (VK_ADD_LAYER_PATH, VK_LAYER_PATH) counts as
+    installed; else the layer's manifest must be registered under one of [VK_LAYER_KEYS]."""
+    env = os.environ if env is None else env
+    forced = env.get("SKATE_BUILDER_VK_LAYER", "").strip()
+    if forced in ("0", "1"):
+        return forced == "1"
+    if env.get("VK_ADD_LAYER_PATH") or env.get("VK_LAYER_PATH"):
+        return True
+    return any(VK_VALIDATION_MANIFEST in query(key).lower() for key in VK_LAYER_KEYS)
+
+
+def vk_validation_env(req: dict, installed=vk_validation_layer_installed) -> dict:
+    """SKATE_VK_VALIDATION=0 for a Vulkan job when the validation layer is missing (else nothing): the Vulkan GPU
+    tests then run without validation instead of failing. A job that already sets the variable keeps its value."""
+    env = req.get("env", {})
+    if env.get("SKATE_RHI") != "vulkan" or "SKATE_VK_VALIDATION" in env or installed():
+        return {}
+    return {"SKATE_VK_VALIDATION": "0"}
 
 
 def job_env(req: dict, base: dict | None = None) -> dict:
@@ -443,6 +483,12 @@ class Server:
     def launch(self, r: Running, now: float) -> None:
         job = r.job
         job["attempts"] += 1
+        if job["attempts"] == 1:
+            # Checked once per job on the host that runs it; kept in the job env, so a retry and the result show it.
+            vk = vk_validation_env(job)
+            if vk:
+                job["env"] = {**job.get("env", {}), **vk}
+                self.log(f"vulkan {job['id']}: no Khronos validation layer on this host, SKATE_VK_VALIDATION=0")
         write_json(self.root / "running" / f"{job['id']}.json", {**job, "flags": r.flags})
         if not Path(job["worktree"]).is_dir():
             self.complete(r, "refused", note=f"worktree {job['worktree']} does not exist")
