@@ -53,6 +53,7 @@ import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
+import com.pafoid.skate.engine.ecs.systems.TraversalSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
@@ -327,6 +328,8 @@ class Engine {
             DirectionalLightSystem(cameraManager),
             // GPL-40d: water bails and respawns, before the players move.
             EngineWiring.connectWater(RespawnSystem(), eventSystem),
+            // GPL-55: parkour moves (the vault) start before on-foot movement and place the body while they play.
+            TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
