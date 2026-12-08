@@ -97,9 +97,25 @@ object ComponentValues {
                 refillOrReplace(component, field, { (current as MutableList<Any?>).apply { clear(); addAll(decoded) } }) { ArrayList(decoded) }
             current is MutableMap<*, *> && decoded is Map<*, *> ->
                 refillOrReplace(component, field, { (current as MutableMap<Any?, Any?>).apply { clear(); putAll(decoded) } }) { LinkedHashMap(decoded) }
-            current != null && decoded != null && Modifier.isFinal(field.modifiers) ->
-                FieldKind.nestedFields(current.javaClass).filter { !Modifier.isFinal(it.modifiers) }.forEach { it.set(current, it.get(decoded)) }
+            current != null && decoded != null && Modifier.isFinal(field.modifiers) -> copyInto(current, decoded)
             else -> field.set(component, decoded)
+        }
+    }
+
+    /**
+     * Copies [source]'s fields into [target], of the same class: `var`s are set; a `val` list or map (a vehicle engine's
+     * torque curve, a gearbox's ratios; EDT-152) is refilled in place, so its edits undo too.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun copyInto(target: Any, source: Any) {
+        for (f in FieldKind.nestedFields(target.javaClass)) {
+            val value = f.get(source)
+            if (!Modifier.isFinal(f.modifiers)) { f.set(target, value); continue }
+            val current = f.get(target)
+            when {
+                current is MutableList<*> && value is List<*> -> runCatching { (current as MutableList<Any?>).apply { clear(); addAll(value) } }
+                current is MutableMap<*, *> && value is Map<*, *> -> runCatching { (current as MutableMap<Any?, Any?>).apply { clear(); putAll(value) } }
+            }
         }
     }
 
