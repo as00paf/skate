@@ -15,6 +15,7 @@ fun MountRiderComponent.imgui(engine: Engine) {
     sectionHeader(strings.getString("$MOUNT_RIDER.runtime"))
     Tooltips.showIfPresent(strings, "$MOUNT_RIDER.runtime${Tooltips.SUFFIX}")
     readOnly(engine, "mounted", strings.getString(if (mounted) "$MOUNT_RIDER.mounted.yes" else "$MOUNT_RIDER.mounted.no"))
+    readOnly(engine, "carried", strings.getString(if (carried) "$MOUNT_RIDER.mounted.yes" else "$MOUNT_RIDER.mounted.no"))
     readOnly(engine, "mountDistance", if (mountDistance.isNaN()) "-" else "%.2f m".format(mountDistance))
 }
 

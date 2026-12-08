@@ -40,7 +40,8 @@ import kotlin.reflect.KClass
  * - the animation is asked for the state's clip, with the `swimSpeed` (0..1) and `swimPitch` (degrees) parameters;
  * - foot IK is suspended.
  *
- * A rider on its mount and a character in a parkour move do not swim.
+ * A character in a parkour move does not swim. A rider that rides into water deep enough to swim is dropped off its
+ * mount (`MountRiderComponent.mounted` cleared), which floats where it fell until recalled (GPL-71).
  */
 class SwimSystem(
     private val cameraManager: CameraManager?,
@@ -74,8 +75,14 @@ class SwimSystem(
             val input = go.getComponent<InputStateComponent>() ?: return@forEach
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }
-            val allowed = c.enabled && controller?.enabled == true && controller.waterResponse == WaterResponse.SWIM &&
-                rider?.mounted != true && go.getComponent<TraversalComponent>()?.active != true
+            val swims = c.enabled && controller?.enabled == true && controller.waterResponse == WaterResponse.SWIM &&
+                go.getComponent<TraversalComponent>()?.active != true
+            if (swims && rider?.mounted == true) {
+                // GPL-71 (GPL-29 §6B): riding into deep water drops the rider off; the mount floats where it fell.
+                measure(queries, body, ground.footOffset, c, t)
+                if (water.present && water.fraction >= c.enterFraction) rider.mounted = false
+            }
+            val allowed = swims && rider?.mounted != true
             if (!allowed && !c.active) return@forEach
 
             measure(queries, body, ground.footOffset, c, t)

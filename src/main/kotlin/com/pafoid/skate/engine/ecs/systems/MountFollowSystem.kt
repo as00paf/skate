@@ -14,6 +14,7 @@ import org.joml.Vector3f
 /**
  * Places a ridden mount's transform under its rider after physics has written the rider's interpolated pose for
  * this frame, so the drawn board never trails the rider by a physics step. Runs before world matrices are built.
+ * A carried mount (GPL-29 §6B) is placed in the rider's hand ([MountCarry.handPose]) from this frame's pose.
  */
 class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
 
@@ -28,9 +29,16 @@ class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
     override fun update(dt: Float) {
         if (!scene.isRunning) return
         riders.forEach { go ->
-            val mountRider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted } ?: return@forEach
+            val mountRider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && (it.mounted || it.carried) } ?: return@forEach
             val rider = go.getComponent<Transform>() ?: return@forEach
             val mount = findMountObject(scene, mountRider.mountTargetName, go)?.getComponent<Transform>() ?: return@forEach
+            if (!mountRider.mounted) {
+                MountCarry.handPose(go, mountRider, position, rotation)
+                mount.translation.set(position)
+                MotionMath.eulerXYZ(rotation, euler)
+                mount.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+                return@forEach
+            }
             follow(rider, mount, mountRider.mountOffset, mountRider.mountSpin, mountRider.mountFlickOffset, mountRider.mountFlickRotation)
         }
     }

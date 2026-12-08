@@ -108,3 +108,10 @@ data class InteractEvent(val interactor: GameObject, val target: GameObject, val
 
 /** A trick landed: [trickName] is its game string key. */
 data class TrickCompleted(val trickName: String, val score: Int, val style: Float) : GameplayEvent("trick.completed")
+
+/**
+ * [rider]'s [mount] was recalled into its hand (GPL-29 §6B): it was at [from] and is now at [to] (world positions).
+ * Published by `MountSystem`.
+ */
+data class MountRecalled(val rider: GameObject, val mount: GameObject, val from: Vector3f, val to: Vector3f) :
+    GameplayEvent("mount.recalled")
