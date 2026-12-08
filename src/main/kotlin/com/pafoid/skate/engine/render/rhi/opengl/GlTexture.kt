@@ -10,6 +10,7 @@ import org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EX
 import org.lwjgl.opengl.EXTTextureSRGB.GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
 import org.lwjgl.opengl.GL13.glCompressedTexImage2D
 import org.lwjgl.system.MemoryUtil
+import java.lang.ref.Reference
 import org.lwjgl.opengl.GL11.GL_NONE
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
 import org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER
@@ -101,6 +102,9 @@ internal class GlTexture(
                 }
             }
         }
+        // QA-28: LWJGL passes only the address, so a caller that drops its last reference (SdfFont's atlas) let a GC
+        // free the pixels while the driver was still about to copy them (access violation in glTexImage2D)
+        Reference.reachabilityFence(data)
     }
 
     override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
@@ -114,6 +118,7 @@ internal class GlTexture(
             glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, format, type, data)
             glPixelStorei(GL_UNPACK_ALIGNMENT, 4)
         }
+        Reference.reachabilityFence(data)
     }
 
     private fun uploadCompressed(level: Int, w: Int, h: Int, data: ByteBuffer?) {

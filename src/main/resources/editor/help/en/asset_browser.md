@@ -13,6 +13,8 @@ The engine's default assets are listed too, with a badge:
 - **Engine**: not copied into the project; the game uses the engine's file.
 - **Engine copy**: a copy in your project; the game uses your copy. **Modified** means you changed it, **Update available** means the engine's file changed since it was copied.
 
+Right-click an **Engine** entry and choose **Copy into Project** to get your own copy to edit. Right-click a copy that is **Modified** or has an **Update available** and choose **Replace with Engine Version** to go back to the engine's file. Both can be undone with **Ctrl+Z**, edits included. When copies you never edited have newer engine versions, a line at the top of the Asset Browser offers **Update** for all of them at once; edited copies are never updated without asking.
+
 A **prefab** is a saved object, with all its components, that you can place again and again.
 
 ## How to use it

@@ -25,8 +25,10 @@ La fenêtre montre un tableau des validations :
 3. Choisissez une branche dans **Branche** pour ne voir que ses validations, ou tapez dans le filtre pour trouver une validation par message, auteur ou identifiant. Le graphe est masqué tant qu'un filtre de texte est actif.
 4. Le travail courant se fait depuis le **bouton de branche** de la barre d'état, qui montre la branche actuelle et le nombre de fichiers modifiés :
    - **Valider...** (Ctrl+K) et **Modifications...** ouvrent la fenêtre [Valider](vcs_commit.md).
-   - **Nouvelle branche...** crée une branche. Chaque branche de la liste a **Extraire**, **Nouvelle branche depuis...** et **Supprimer...**.
+   - **Nouvelle branche...** crée une branche. Chaque autre branche de la liste a **Extraire**, **Fusionner dans** la branche courante, **Nouvelle branche depuis...** et **Supprimer...**.
+   - **Fusionner dans main...** montre d'abord ce que la fusion apporte : les validations, les fichiers, et quels fichiers seront en conflit. Rien ne change avant de cliquer sur **Fusionner**. Sans conflit, la validation de fusion est faite aussitôt (ou la branche avance simplement si elle n'a aucune validation propre). Avec des conflits, la fenêtre des [conflits](vcs_conflicts.md) s'ouvre. Validez vos modifications avant de fusionner.
    - **Résoudre les conflits...** ouvre la fenêtre des [conflits](vcs_conflicts.md).
+   - **Annuler la fusion...** apparaît tant qu'une fusion (ou une mise à jour du projet avec conflits) n'est pas validée. Elle remet la branche et ses fichiers dans leur état d'avant la fusion. Le bouton affiche `main · fusion` jusqu'à ce que la fusion soit validée ou annulée.
    - **Mettre à jour le projet** nécessite un dépôt distant, qui viendra plus tard.
 
 Les actions Git ne s'annulent pas avec **Ctrl+Z** : une validation reste dans l'historique. Pour tout ce que l'éditeur ne fait pas, lancez `git` dans le [Terminal](shell.md).

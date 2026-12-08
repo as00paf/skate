@@ -95,6 +95,7 @@ class SoundsTab(
             if (stringManager.tipped(ImGui.menuItem("${Icons.INFO} ${stringManager.getString("context.asset_browser.properties")}"), "context.asset_browser.properties")) {
                 engine.logger.logEditor("Sound: ${file.name}, Duration: $durationText, Path: ${file.absolutePath}")
             }
+            EngineCopyMenu.items(stringManager, engine.eventSystem, entry)
             ImGui.endPopup()
         }
         

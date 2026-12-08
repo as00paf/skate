@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
+import com.pafoid.skate.engine.assets.cpumesh.CpuMeshSource
+import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -41,6 +43,8 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.editor.vcs.ConflictMarkers
+import com.pafoid.skate.editor.vcs.JGitVcsService
+import com.pafoid.skate.editor.vcs.VcsSettings
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
@@ -66,6 +70,9 @@ class ProjectManager(
 ) {
     private val engineAssetCopier = EngineAssetCopier()
     private val projectCreator = ProjectCreator(engine.serializer, engineAssetCopier)
+
+    /** Editor Settings › Version Control (EDT-105): the branch, line endings and author of a new project's repository. */
+    var vcsSettings: () -> VcsSettings = { VcsSettings() }
 
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
@@ -150,7 +157,9 @@ class ProjectManager(
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
         // The editor's generator loads assets: its references-only twin (GPL-37) is a separate object, safe here.
         val prefabs = engine.prefabsGenerator.referencesOnly()
-        val project = ProjectCreator(serializer, engineAssetCopier).finish(projectDir, name, settings, prefabs).getOrThrow()
+        val vcs = vcsSettings
+        val creator = ProjectCreator(serializer, engineAssetCopier, vcsFor = { JGitVcsService(it, vcs) }, author = { vcs().author(configured = null) })
+        val project = creator.finish(projectDir, name, settings, prefabs).getOrThrow()
         PreparedProject(project, decodeScenes(project, serializer), serializer.assetPaths)
     }.onFailure { logger.logEditor("Could not create project: ${it.message}", LogLevel.ERROR) }
 
@@ -303,6 +312,8 @@ class ProjectManager(
             CollisionMeshes.source = PackedGuids.collisionMeshSource(assetPaths)
             TerrainAssets.source = TerrainAssetSource.forPack(assetPaths)
             FractureAssets.source = FractureAssetSource.forPack(assetPaths)
+            // AST-63 / EDT-156: runtime fracture reads models' CPU meshes from the pack.
+            ModelCpuMeshes.source = CpuMeshSource.forPack(assetPaths)
 
             engine.assetsManager.resolve<Scene>(project.defaultScene)?.let { scene ->
                 scene.getComponent<EnvironmentComponent>()?.skyTexture?.filePath?.let { path ->
@@ -377,6 +388,7 @@ class ProjectManager(
         CollisionMeshes.source = CollisionMeshSource.NONE
         TerrainAssets.source = TerrainAssetSource.NONE
         FractureAssets.source = FractureAssetSource.NONE
+        ModelCpuMeshes.source = CpuMeshSource.NONE
 
         eventSystem.publish(ProjectEvent.Closed(project))
     }
@@ -390,6 +402,8 @@ class ProjectManager(
         TerrainAssets.source = registry?.let { TerrainAssetSource.forRegistry(it) } ?: TerrainAssetSource.NONE
         // AST-61: `.skfracture` GUIDs resolve to files in the project (hot reloaded).
         FractureAssets.source = registry?.let { FractureAssetSource.forRegistry(it) } ?: FractureAssetSource.NONE
+        // AST-63 / EDT-156: models' CPU meshes (runtime fracture) are read from the project's files.
+        ModelCpuMeshes.source = registry?.let { CpuMeshSource.forRegistry(it) } ?: CpuMeshSource.NONE
     }
 
     private fun loadDefaultScenes(project: Project, decoded: DecodedScenes? = null) {

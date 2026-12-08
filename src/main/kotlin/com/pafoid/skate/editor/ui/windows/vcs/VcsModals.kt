@@ -6,7 +6,10 @@ import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
+import com.pafoid.skate.editor.vcs.BranchButtonModel
 import com.pafoid.skate.editor.vcs.BranchNames
+import com.pafoid.skate.editor.vcs.MergeConfirmModel
+import com.pafoid.skate.editor.vcs.MergePreviewSlot
 import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -20,7 +23,7 @@ import imgui.type.ImString
  * EDT-79 §4.5: the confirmations of the Git workflow, shared by the branch button, the Commit dialog and the Git log
  * window. They are real modals (Q4); each only publishes a [VcsAction]. [render] runs once per frame (status bar).
  */
-class VcsModals(strings: StringManager, eventSystem: EventSystem, session: VcsSession) {
+class VcsModals(strings: StringManager, eventSystem: EventSystem, private val session: VcsSession) {
 
     val initialize = object : EditorModal(strings, Icons.CODE_BRANCH) {
         override val titleKey = "vcs.init.title"
@@ -77,6 +80,84 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, session: VcsSe
         )
     }
 
+    /**
+     * EDT-83 §2.2: Merge into current. Says what the merge will do before anything changes: the incoming commits and
+     * files, a fast-forward, and the files that will conflict (an in-memory merge, read in the background).
+     */
+    private val merge = object : EditorModal(strings, Icons.CODE_MERGE, minWidth = 460f) {
+        var branch: String = ""
+        var refusal: () -> String? = { null }
+        val slot = MergePreviewSlot()
+        override val titleKey = "vcs.merge.title"
+
+        private fun summary(): MergeConfirmModel.Summary? =
+            slot.preview?.takeIf { slot.branch == branch }?.let { MergeConfirmModel.summary(it, BranchButtonModel.branchName(session.state)) }
+
+        override fun content() {
+            ImGui.pushTextWrapPos(ImGui.getFontSize() * 34f)
+            ImGui.textWrapped(strings.getString("vcs.merge.heading", branch, BranchButtonModel.branchName(session.state)))
+            ImGui.separator()
+            val refused = refusal()
+            val error = slot.error
+            val summary = summary()
+            when {
+                refused != null -> textColored(ThemeColors.danger, strings.getString(refused))
+                error != null -> textColored(ThemeColors.danger, strings.getString(error.messageKey, *error.args))
+                summary == null -> ImGui.textDisabled(strings.getString("vcs.merge.checking"))
+                else -> {
+                    summary.lines.forEachIndexed { i, line ->
+                        val text = strings.getString(line.key, *line.args.toTypedArray())
+                        if (line.key == "vcs.merge.conflicts") textColored(ThemeColors.warning, "${Icons.WARNING} $text") else ImGui.textWrapped(text)
+                        if (i == 0) ImGui.spacing()
+                    }
+                    summary.conflicts.forEach { ImGui.bulletText(it) }
+                    if (summary.moreConflicts > 0) ImGui.textDisabled(strings.getString("vcs.merge.more", summary.moreConflicts))
+                    if (summary.canMerge) {
+                        ImGui.spacing()
+                        ImGui.textDisabled(strings.getString("vcs.merge.abort_hint"))
+                    }
+                }
+            }
+            ImGui.popTextWrapPos()
+        }
+
+        override fun buttons(): List<FooterButton> {
+            val canMerge = refusal() == null && summary()?.canMerge == true && !session.state.busy
+            if (refusal() == null && summary()?.canMerge == false) return listOf(FooterButton("btn.close", FooterButton.Role.CANCEL))
+            return listOf(
+                FooterButton("btn.cancel", FooterButton.Role.CANCEL),
+                FooterButton("vcs.merge.confirm", FooterButton.Role.PRIMARY, enabled = canMerge) { eventSystem.publish(VcsAction.Merge(branch)) },
+            )
+        }
+    }
+
+    /** Opens the Merge confirmation for [branch]; [refusal] says why it cannot run now (re-checked every frame). */
+    fun confirmMerge(branch: String, refusal: () -> String?) {
+        merge.branch = branch
+        merge.refusal = refusal
+        session.previewMerge(merge.slot, branch)
+        merge.open()
+    }
+
+    /** EDT-83: Abort Merge, from the popup, the Conflicts dialog or the Commit dialog. */
+    private val abortMerge = object : EditorModal(strings, Icons.UNDO) {
+        override val titleKey = "vcs.abort_merge.title"
+        override fun content() {
+            val state = session.state
+            ImGui.pushTextWrapPos(ImGui.getFontSize() * 32f)
+            ImGui.textWrapped(strings.getString("vcs.abort_merge.message", state.branches?.current ?: "?", state.merging?.theirs ?: "?"))
+            ImGui.popTextWrapPos()
+        }
+        override fun buttons() = listOf(
+            FooterButton("btn.cancel", FooterButton.Role.CANCEL),
+            FooterButton("vcs.abort_merge.confirm", FooterButton.Role.DANGER, enabled = session.state.merging != null && !session.state.busy) {
+                eventSystem.publish(VcsAction.AbortMerge)
+            },
+        )
+    }
+
+    fun confirmAbortMerge() = abortMerge.open()
+
     fun confirmDelete(branch: String) {
         deleteBranch.branch = branch
         deleteBranch.open()
@@ -94,6 +175,8 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, session: VcsSe
         signIn.render()
         deleteBranch.render()
         discard.render()
+        abortMerge.render()
+        merge.render()
     }
 }
 

@@ -47,7 +47,7 @@ class TrailTile internal constructor(val tx: Int, val tz: Int) {
     /** The surface texel ([i], [j]) was pressed into; null when untouched. */
     fun surfaceAt(i: Int, j: Int): SurfaceType? {
         val s = surface[j * TrailStore.TILE_TEXELS + i].toInt() and 255
-        return if (s == 0) null else SurfaceTypes.ALL[s - 1]
+        return SurfaceTypes.byCode(s)
     }
 }
 
@@ -151,7 +151,7 @@ class TrailStore(
             val p = Math.floorMod(gz, TILE_TEXELS) * TILE_TEXELS + Math.floorMod(gx, TILE_TEXELS)
             if (tile.depth[p].code >= units) continue
             tile.depth[p] = units.toChar()
-            tile.surface[p] = (SurfaceTypes.ALL.indexOf(surface) + 1).toByte()
+            tile.surface[p] = SurfaceTypes.code(surface).toByte()
             touch(tile)
             tile.lastStamp = time
             changed = true
@@ -194,7 +194,7 @@ class TrailStore(
             for (p in tile.depth.indices) {
                 val d = tile.depth[p].code
                 if (d == 0) continue
-                val surface = SurfaceTypes.ALL[(tile.surface[p].toInt() and 255) - 1]
+                val surface = SurfaceTypes.byCode(tile.surface[p].toInt() and 255) ?: SurfaceTypes.DEFAULT
                 val recovery = if (mode == TrailDecay.FAST) FAST_RECOVERY_SECONDS else surface.trailRecoverySeconds
                 if (!recovery.isFinite() || recovery <= 0f) { any = true; continue }
                 // Rounded, not floored, so frequent small steps do not stall the fade

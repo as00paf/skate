@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.systems.IkSetupSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
+import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentClockSystem
@@ -54,6 +55,7 @@ import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
+import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
@@ -323,6 +325,8 @@ class Engine {
                 warn = { logger.log(it, LogLevel.WARN) },
             ),
             GroundProbeSystem(physicsSystem.groundQueries),
+            // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
+            TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
             PhysicsFrameSystem(physicsSystem),
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
@@ -356,6 +360,8 @@ class Engine {
                 it.debugSink = IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) }
             },
             RagdollSystem(),
+            // REN-73 (PHY-29 §8): a dust burst per surface where a destructible prop breaks
+            DestructionDustSystem(eventSystem),
             ParticleSystem(),
             // ECS-20 (GPL-27): inventory, appearance, attachments, health and interaction share one item database.
             *EngineWiring.itemSystems(

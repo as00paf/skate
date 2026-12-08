@@ -44,8 +44,26 @@ data class VcsRemote(val name: String, val url: String)
 /** The current branch's remote branch (e.g. `origin/main`) and how many commits each side has that the other lacks. */
 data class VcsTracking(val remoteBranch: String, val ahead: Int, val behind: Int)
 
-/** What a pull did. [CONFLICTS] leaves a merge in progress for the Conflicts dialog. */
-enum class PullOutcome { UP_TO_DATE, FAST_FORWARD, MERGED, CONFLICTS }
+/** What a pull or a merge did. [CONFLICTS] leaves a merge in progress for the Conflicts dialog. */
+enum class MergeOutcome { UP_TO_DATE, FAST_FORWARD, MERGED, CONFLICTS }
+
+/**
+ * EDT-83: what merging [branch] into the current branch would do, worked out without touching the index or the files.
+ * [incoming] commits of [branch] the current branch lacks; [files] they change since the common base; [conflicts] the
+ * files that would conflict (in-memory merge); [fastForward] when the current branch has nothing of its own.
+ */
+data class MergePreview(
+    val branch: String,
+    val incoming: Int,
+    val files: List<String>,
+    val conflicts: List<String>,
+    val fastForward: Boolean,
+) {
+    val upToDate: Boolean get() = incoming == 0
+}
+
+/** EDT-83: a merge in progress (conflicts to resolve, or resolved and not committed): [theirs] is what is merged in. */
+data class VcsMerge(val theirs: String, val message: String)
 
 data class DiffLine(val kind: Kind, val text: String) {
     enum class Kind { HUNK, CONTEXT, ADDED, REMOVED }
@@ -131,7 +149,23 @@ interface VcsService {
      * changes. A merge commit uses [author]. On conflicts, scenes, prefabs, `.meta` and project files are put back to
      * our version on disk (still conflicted in Git) so nothing loads conflict markers (EDT-60 §7.2).
      */
-    fun pull(credential: GitCredential?, author: VcsAuthor): PullOutcome
+    fun pull(credential: GitCredential?, author: VcsAuthor): MergeOutcome
+
+    /** EDT-83: what merging [branch] into the current branch would do; read-only. */
+    fun mergePreview(branch: String): MergePreview
+
+    /**
+     * EDT-83: merges [branch] into the current branch (fast-forward when possible; a clean merge commits with
+     * [author]). Refused while tracked files have uncommitted changes, while a merge is in progress, on a detached
+     * HEAD, and when the merge would overwrite an untracked file. Conflicts are handled as in [pull].
+     */
+    fun merge(branch: String, author: VcsAuthor): MergeOutcome
+
+    /** EDT-83: puts the branch, the index and the files back to before the merge in progress; refused when none is. */
+    fun abortMerge()
+
+    /** EDT-83: the merge in progress, or null. */
+    fun mergeInProgress(): VcsMerge?
 
     /** Pushes the current branch and sets its upstream on the first push. A non-fast-forward is refused: "Pull first". */
     fun push(credential: GitCredential?)

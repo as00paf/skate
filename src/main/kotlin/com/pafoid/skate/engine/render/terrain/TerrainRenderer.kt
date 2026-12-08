@@ -21,6 +21,12 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.terrain.deform.TrailFieldTexture
+import com.pafoid.skate.engine.render.terrain.deform.TrailPatchMesh
+import com.pafoid.skate.engine.render.rhi.BufferUpdate
+import com.pafoid.skate.engine.render.rhi.BufferUsage
+import com.pafoid.skate.engine.render.rhi.RhiBuffer
+import com.pafoid.skate.engine.render.rhi.RhiVertexInput
+import org.lwjgl.system.MemoryUtil
 import org.joml.Vector4f
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.FrustumIntersection
@@ -64,6 +70,39 @@ class TerrainRenderer(
         var version = -1L
         var layers: TerrainLayerArrays? = null
         var layersKey: List<TerrainLayer>? = null
+        /** Bumped by every chunk upload: the trail patch rebuilds over the new data. */
+        var uploadCount = 0L
+        var patch: TrailPatch? = null
+    }
+
+    /**
+     * The trail patch of one terrain (REN-63) and its GPU buffers: one grid, stream and index buffer for all pieces,
+     * grown when a build needs more. [active] while deep trails lie under it this frame.
+     */
+    private class TrailPatch {
+        val mesh = TrailPatchMesh()
+        val deepCache = HashMap<Long, Pair<Long, Boolean>>()
+        var grid: RhiBuffer? = null
+        var stream: RhiBuffer? = null
+        var indices: RhiBuffer? = null
+        var input: RhiVertexInput? = null
+        var indexStaging: java.nio.ByteBuffer? = null
+        var capacityVertices = 0
+        var capacityIndices = 0
+        var builtX = Float.NaN
+        var builtZ = Float.NaN
+        var builtVersion = Long.MIN_VALUE
+        var builtUploads = Long.MIN_VALUE
+        var active = false
+        /** World rect: min x, min z, max x, max z. */
+        val rect = Vector4f()
+
+        fun close() {
+            input?.close(); grid?.close(); stream?.close(); indices?.close()
+            input = null; grid = null; stream = null; indices = null
+            indexStaging?.let(MemoryUtil::memFree); indexStaging = null
+            capacityVertices = 0; capacityIndices = 0
+        }
     }
 
     /** Biome colours, layer tilings and flags uploaded per terrain (reused). */
@@ -88,7 +127,7 @@ class TerrainRenderer(
     var chunksCulled = 0
         private set
 
-    fun resetCounters() { chunksDrawn = 0; chunksCulled = 0 }
+    fun resetCounters() { chunksDrawn = 0; chunksCulled = 0; patchPiecesDrawn = 0 }
 
     /** Enabled, rendered terrains whose chunks are built, in scene order. */
     fun collect(root: GameObject, out: MutableList<Draw>) {
@@ -196,6 +235,7 @@ class TerrainRenderer(
         val gpu = GpuChunk(data, slot, resident.pool.mesh.lodErrors(data), layer)
         resident.chunks[data] = gpu
         resident.byIndex[data.cz * chunksPerSide + data.cx] = gpu
+        resident.uploadCount++
         data.dirty = false
     }
 
@@ -317,10 +357,16 @@ class TerrainRenderer(
     ) {
         val vertexLayout = layout ?: return
         val pipeline = (if (shadow) shadowPipelines else colourPipelines).get(shader, vertexLayout) ?: return
-        val pool = terrains[draw.terrain]?.pool ?: return
+        val resident = terrains[draw.terrain] ?: return
+        val pool = resident.pool
         val cmd = device().commandList()
         cmd.setPipeline(pipeline)
         shader.uploadFloat(Uniforms.TERRAIN_SPACING, draw.terrain.runtime.layout?.spacing ?: 1f)
+        // Real trail depth (REN-63) in the colour pass only: LOD 0 sinks, the patch replaces deep-trail ground
+        val colour = !shadow && fixedLod < 0
+        val geometry = colour && TerrainDebug.trailGeometry
+        val patch = if (geometry) updatePatch(resident, draw, camera) else null
+        if (colour) shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 0)
         for (c in chunks) {
             if (!frustum.testAab(c.min.x, c.min.y - SKIRT_MARGIN, c.min.z, c.max.x, c.max.y, c.max.z)) { chunksCulled++; continue }
             val lod = when {
@@ -332,13 +378,98 @@ class TerrainRenderer(
                 }
             }.coerceIn(0, pool.mesh.lodCount - 1)
             shader.uploadVec3f(Uniforms.TERRAIN_CORNER, corner.set(c.min.x, draw.position.y, c.min.z))
-            if (!shadow && fixedLod < 0) shader.uploadInt(Uniforms.TERRAIN_SPLAT_LAYER, c.splatLayer)
+            if (colour) {
+                shader.uploadInt(Uniforms.TERRAIN_SPLAT_LAYER, c.splatLayer)
+                shader.uploadInt(Uniforms.TERRAIN_TRAIL_DISPLACE, if (geometry && lod == 0) 1 else 0)
+                val covered = patch != null && patch.mesh.pieces.any { it.cx == c.data.cx && it.cz == c.data.cz }
+                shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_PATCH, if (covered) patch!!.rect else NO_PATCH)
+            }
             shader.uploadFloat(Uniforms.TERRAIN_SKIRT_DROP, TerrainLod.skirtDrop(c.errors, lod))
             cmd.setVertexInput(c.slot.inputs[lod])
             cmd.drawIndexed(pool.lodIndexCounts[lod])
             chunksDrawn++
             EngineStats.terrainTriangles.addAndGet(pool.lodIndexCounts[lod] / 3)
         }
+        if (patch != null) drawPatch(shader, resident, draw, patch)
+        if (colour) {
+            // The far field draws next with this program: nothing sinks or is clipped there
+            shader.uploadInt(Uniforms.TERRAIN_TRAIL_DISPLACE, 0)
+            shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_PATCH, NO_PATCH)
+        }
+    }
+
+    /** Trail patch pieces drawn by the last [drawChunks] calls (stats, tests). */
+    var patchPiecesDrawn = 0
+        private set
+
+    /**
+     * The trail patch of [draw]'s terrain around [camera] (REN-63): active when deep trails (snow, mud) lie in the
+     * 32 m square under the camera; rebuilt when the camera crosses a [TrailPatchMesh.SNAP] step or chunks changed.
+     * Null when there is nothing to draw.
+     */
+    private fun updatePatch(resident: Resident, draw: Draw, camera: Vector3f): TrailPatch? {
+        val runtime = draw.terrain.runtime
+        val chunkLayout = runtime.layout ?: return null
+        if (runtime.trails.tileCount == 0) { resident.patch?.active = false; return null }
+        val p = resident.patch ?: TrailPatch().also { resident.patch = it }
+        TrailPatchMesh.origin(camera.x - draw.position.x, camera.z - draw.position.z, origin)
+        p.active = TrailPatchMesh.deepTrailsIn(runtime.trails, origin[0], origin[1], p.deepCache)
+        if (!p.active) return null
+        if (origin[0] != p.builtX || origin[1] != p.builtZ || runtime.version != p.builtVersion || resident.uploadCount != p.builtUploads) {
+            p.builtX = origin[0]; p.builtZ = origin[1]; p.builtVersion = runtime.version; p.builtUploads = resident.uploadCount
+            p.mesh.build(origin[0], origin[1], chunkLayout) { cx, cz -> resident.byIndex[cz * chunkLayout.chunksPerSide + cx]?.data }
+            uploadPatch(p)
+        }
+        if (p.mesh.pieces.isEmpty()) return null
+        p.rect.set(draw.position.x + origin[0], draw.position.z + origin[1], draw.position.x + origin[0] + TrailPatchMesh.SIDE, draw.position.z + origin[1] + TrailPatchMesh.SIDE)
+        return p
+    }
+
+    private val origin = FloatArray(2)
+
+    private fun uploadPatch(p: TrailPatch) {
+        val m = p.mesh
+        if (m.vertexCount == 0) return
+        val d = device()
+        val vertexLayout = layout ?: return
+        if (m.vertexCount > p.capacityVertices || m.indexCount > p.capacityIndices) {
+            p.close()
+            p.capacityVertices = m.grid.size / 3
+            p.capacityIndices = m.indices.size
+            p.grid = d.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, FloatArray(p.capacityVertices * 3))
+            p.stream = d.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, FloatArray(p.capacityVertices * TrailPatchMesh.STREAM_FLOATS))
+            p.indices = d.createBuffer(BufferUsage.INDEX, BufferUpdate.DYNAMIC, IntArray(p.capacityIndices))
+            p.input = d.createVertexInput(vertexLayout, listOf(p.grid!!, p.stream!!), p.indices)
+            p.indexStaging = MemoryUtil.memAlloc(p.capacityIndices * Int.SIZE_BYTES)
+        }
+        p.grid!!.update(0L, m.grid)
+        p.stream!!.update(0L, m.stream)
+        val staging = p.indexStaging!!
+        staging.clear()
+        staging.asIntBuffer().put(m.indices, 0, m.indexCount)
+        staging.limit(m.indexCount * Int.SIZE_BYTES)
+        p.indices!!.update(0L, staging)
+    }
+
+    private fun drawPatch(shader: Shader, resident: Resident, draw: Draw, p: TrailPatch) {
+        val input = p.input ?: return
+        val chunkLayout = draw.terrain.runtime.layout ?: return
+        val cmd = device().commandList()
+        shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 1)
+        shader.uploadInt(Uniforms.TERRAIN_TRAIL_DISPLACE, 1)
+        shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_PATCH, p.rect)
+        shader.uploadFloat(Uniforms.TERRAIN_SKIRT_DROP, 0f)
+        cmd.setVertexInput(input)
+        for (piece in p.mesh.pieces) {
+            val c = resident.byIndex[piece.cz * chunkLayout.chunksPerSide + piece.cx] ?: continue
+            shader.uploadVec3f(Uniforms.TERRAIN_CORNER, corner.set(c.min.x, draw.position.y, c.min.z))
+            shader.uploadFloat(Uniforms.TERRAIN_SPACING, c.data.spacing)
+            shader.uploadInt(Uniforms.TERRAIN_SPLAT_LAYER, c.splatLayer)
+            cmd.drawIndexed(piece.indexCount, piece.firstIndex)
+            patchPiecesDrawn++
+            EngineStats.terrainTriangles.addAndGet(piece.indexCount / 3)
+        }
+        shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 0)
     }
 
     /** Distance from [camera] to the nearest point of [c]'s box. */
@@ -356,6 +487,7 @@ class TerrainRenderer(
         resident.macroJob?.cancel(true)
         resident.far?.close()
         resident.pool.close(); resident.atlas.close(); resident.layers?.close(); resident.chunks.clear(); resident.byIndex.clear()
+        resident.patch?.close(); resident.patch = null
     }
 
     fun destroy() {
@@ -384,6 +516,9 @@ class TerrainRenderer(
         /** The trail depth field (sampler2D, REN-61), on its own unit after the macro map. */
         const val UNIT_TRAIL = 11
 
+        /** An empty patch rect: no chunk fragment is under the trail patch. */
+        private val NO_PATCH = Vector4f()
+
         /** Skirts hang below the chunk's lowest sample; the culling box extends down by this much. */
         const val SKIRT_MARGIN = 8f
     }
@@ -393,4 +528,8 @@ class TerrainRenderer(
 object TerrainDebug {
     @Volatile
     var showBiomes = false
+
+    /** Real trail depth (REN-63): the trail patch and LOD 0 displacement; off leaves shading-only depth (comparisons). */
+    @Volatile
+    var trailGeometry = true
 }
