@@ -39,7 +39,7 @@ import kotlinx.coroutines.runBlocking
 class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHost {
 
     override val language = ScriptLanguage.KOTLIN
-    override val fileExtensions = setOf("kts")
+    override val fileExtensions = ScriptLanguage.KOTLIN.extensions
 
     private val compilationConfiguration = ScriptCompilationConfiguration {
         baseClass(SkateScript::class)
