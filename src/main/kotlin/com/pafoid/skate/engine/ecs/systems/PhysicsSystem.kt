@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.CollisionMeshUnavailable
 import com.pafoid.skate.engine.events.PhysicsBackendFellBack
+import com.pafoid.skate.engine.events.PoweredRagdollFellBack
 import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.events.TriggerExited
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
@@ -563,11 +564,38 @@ class PhysicsSystem(
             if (after >= 0f && ragdoll.state == RagdollState.ANIMATED && ragdoll.playTime >= after && ragdoll.playTime - fixedDt < after) {
                 ragdoll.state = RagdollState.RAGDOLL
             }
-            if (ragdoll.state == RagdollState.RAGDOLL) {
+            if (ragdoll.state == RagdollState.RAGDOLL || ragdoll.state == RagdollState.POWERED) {
                 ragdoll.boneBodies.values.forEach { if (it.isKinematic) it.isKinematic = false }
             }
+            driveRagdollMotors(ragdoll)
         }
         if (live != activeRagdolls.size) removeStaleRagdolls()
+    }
+
+    /**
+     * POWERED (PHY-19b): each joint's motor goes to the target the ragdoll system computed from the animation pose.
+     * Any other state releases motors still driving. A backend without joint motors stays limp, with one warning.
+     */
+    private fun driveRagdollMotors(ragdoll: RagdollComponent) {
+        if (ragdoll.state != RagdollState.POWERED) {
+            if (ragdoll.motorsActive) {
+                ragdoll.joints.forEach { world.releaseJointMotor(it) }
+                ragdoll.motorsActive = false
+            }
+            return
+        }
+        if (!world.supportsJointMotors) {
+            if (!ragdoll.poweredFellBack) {
+                ragdoll.poweredFellBack = true
+                ragdoll.gameObject?.let { eventSystem?.publish(PoweredRagdollFellBack(it)) }
+            }
+            return
+        }
+        val targets = ragdoll.motorTargets
+        ragdoll.joints.forEachIndexed { i, joint ->
+            val target = targets.getOrNull(i) ?: return@forEachIndexed
+            if (world.setJointMotorTarget(joint, target)) ragdoll.motorsActive = true
+        }
     }
 
     /** Marks code-built bones as built, or builds them from the object's skeleton; false while there is no skeleton yet. */
