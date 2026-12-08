@@ -1,255 +1,269 @@
-# TLG-12: Android export, feasibility spike
+# TLG-12: Android export (rev 2)
 
-Status: **proposal, awaiting the human's approval** (spike; no product code). Author: skate-tooling, 2026-12-07.
+Status: **rev 2, after the human's answers of 2026-12-07 (§9). Proposal for skate-lead.** Spike; no product code.
+Author: skate-tooling. Rev 1 (2026-12-07) was the feasibility study. It proposed a prototype gate, which the human
+declined (Q1).
 
-## 1. Answer first
+## 1. Goal and answer
 
-**Go for a time-boxed prototype gate, but not for a full port yet. Use an OpenGL ES 3.0 backend, not Vulkan.**
+**Goal (human, Q1):** the editor's export produces an **APK that runs a showcase scene** on Android. The GL ES
+backend, the Android window and lifecycle, input and audio are all in scope. There is no prototype gate and no
+phone preview. Play Store integration is a nice-to-have and goes last.
 
-An exported Skate game can run on Android, but not by shipping the desktop game jar. Nothing that uses LWJGL can
-run on Android: LWJGL has no Android natives (3.3.6 ships Windows, Linux, macOS and FreeBSD builds only). The engine
-must therefore run on Android without LWJGL, and that needs four things:
+**Answer:** feasible, as a GL ES 3.2 port of the runtime. The exported game can't ship as the desktop jar, because
+LWJGL 3.3.6 has no Android natives (it ships Windows, Linux, macOS and FreeBSD builds only). The runtime therefore
+runs on Android without LWJGL:
 
-1. A GL ES backend behind the existing RHI. GL is already isolated there (REN-12).
-2. Android versions of the window, input, audio and decoders. Today these call GLFW, OpenAL, STB and Assimp
-   directly.
-3. An export step that cooks what Android can't load at runtime: models, fonts, compressed textures and Kotlin
-   scripts.
-4. An Android host app and APK packaging.
+- an RHI backend over the Android SDK's `android.opengl.GLES32`;
+- Android implementations of the window, loop, input and audio seams;
+- an export that cooks what Android can't decode at runtime: models, textures, fonts and Kotlin scripts;
+- an APK assembled from a prebuilt player template.
 
-Physics is the easy part: Bullet and Jolt both ship Android AARs at the versions we pin (§3).
+Physics needs no work beyond packaging: Bullet and Jolt ship Android AARs at our pinned versions (§2).
 
-Estimated cost: **15 slices, 6 of them large (about 21 agent tasks), over about 6 to 10 rounds** (§6). The work has a cheap,
-useful first half: a module split, a memory facade and a GL ES backend tested on desktop. The prototype gate (§7)
-stops after Slice 0 to 4: a phone renders and runs a showcase scene, with no audio and no Kotlin scripts. The human
-then decides on the rest with real device numbers.
+Vulkan stays desktop-only. LWJGL Vulkan needs LWJGL's native core, which has no official Android build (rev 1 §4).
 
-**Vulkan on Android: no-go for now.** LWJGL's Vulkan bindings need LWJGL's own native core library, and it has no
-official Android build. The only way would be an unofficial fork (the PojavLauncher LWJGL fork) or our own Vulkan
-JNI. Either one costs more and risks more than the GL ES backend (§4).
+A new agent, **skate-android (`AND`)**, owns the Android-specific work (§5). The existing domain agents own the
+platform seams and their desktop implementations.
 
-## 2. What was checked
+**Size:** 19 slices (§6), about 28 agent tasks, in 4 phases. With domains working in parallel, allow about 8 to 10
+rounds.
 
-These come from the source tree on `agents/tooling` after the round 51 merge, from `build.gradle.kts`, and from Maven
-Central on 2026-12-07.
+## 2. Findings (rev 1, still true)
 
-| Area | Finding | Where |
+- **OpenGL** is confined to the 11 files of `engine/render/rhi/opengl/` (`RhiGlIsolationGuardTest`). The calls are a
+  GL 3.3 subset (VAOs, UBOs, instancing, texture arrays, MRT, blit, queries), all core in GL ES 3.2. 44 shaders, all
+  `#version 330 core`.
+- **GL features absent from GL ES 3.2:**
+  - `GL_DEPTH_CLAMP`: use `EXT_depth_clamp` when present, else clamp shadow casters in the vertex shader;
+  - `glClearDepth` (use `glClearDepthf`) and `glDrawBuffer` (use `glDrawBuffers`);
+  - timer queries: only with `EXT_disjoint_timer_query`, else the GPU timings read n/a;
+  - S3TC/DXT and generic compressed formats.
+
+  GL ES 3.2 gives us RGBA16F render targets (`EXT_color_buffer_float` is core) and ASTC LDR, both core.
+- **Desktop-only APIs at game runtime:** about 70 of the 784 engine and game files.
+  - GLFW: 13 files (window, loop, time, input listeners, `GameMain`).
+  - `org.lwjgl.system` memory: 20 files outside the RHI backends.
+  - OpenAL with EFX: 7 files, behind `ListenerApi` and `BufferApi`.
+  - STB image, vorbis and truetype: 7 files. Assimp: 5 files. Both run at runtime: the pack carries source models
+    and images.
+  - `java.awt`: `SdfFont` builds its atlas at runtime. `javax.imageio`: `WebpDecoder`.
+- **Scripting:** `KotlinScriptHost` compiles `.kts` at runtime with the embeddable compiler. That can't run on ART,
+  so scripts must be compiled at export. LuaJ is pure Java. TypeScript (GraalJS) has no Android build. The showcase
+  uses only Kotlin scripts (`ShowcaseSeed`, `ShowcaseInput`, `ShowcaseVehicle`).
+- **Physics, checked on Maven Central:**
+
+  | AAR | ABIs inside |
+  |---|---|
+  | `Libbulletjme-Android:22.0.3-SpRelease.aar` | arm64-v8a, armeabi-v7a, x86, x86_64 |
+  | `jolt-jni-Android:6.2.0-SpRelease.aar` | arm64-v8a, armeabi-v7a, riscv64, x86, x86_64 |
+
+  x86_64 means the emulator runs them.
+- **Packs:** `PackSource` reads a window (`baseOffset`, `windowLength`) of a file in place. An uncompressed
+  `game.bin` asset in the APK can be read the same way through its `AssetFileDescriptor` offset.
+- **Code layout:** editor, engine and game share one module. `game/GameMain.kt` and `game/GameStartup.kt` import 5
+  editor types (`Project`, `ProjectManager`, `ScenePlaySnapshot`, `FileType`, `GraphicsQuality`), as do the engine's
+  `AssetsPacker` and `ProjectExporter`.
+
+## 3. Build host: the Android SDK on this machine (Q4)
+
+Found by Android Studio's install at `C:\Users\as00p\AppData\Local\Android\Sdk`, checked 2026-12-07. Nothing was
+installed.
+
+| Component | State |
+|---|---|
+| build-tools | **36.0.0**: `aapt2`, `d8`, `zipalign`, `apksigner`. Enough to assemble and sign an APK |
+| platforms | **android-37.0** only |
+| platform-tools | 37.0.1 (`adb`) |
+| emulator | 37.2.12, system image `android-37.0/google_apis_playstore/x86_64`, AVD **`Medium_Phone_API_37.0`** |
+| JDK | Android Studio's JBR at `C:\Program Files\Android\Android Studio\jbr`; the builder's JDK 17 (`C:\Program Files\Microsoft\jdk-17…`) also works with AGP 8 |
+| **NDK** | **missing** (no `ndk/` or `ndk-bundle/`). Needed for the OpenAL Soft build (AND-5) |
+| **CMake** | **missing**. Needed with the NDK |
+| **cmdline-tools** | **missing** (`sdkmanager`, `avdmanager`). Not needed to build, but needed to script AVD creation and installs on CI |
+| `ANDROID_HOME` / `ANDROID_SDK_ROOT` | **not set** in Windows. The Android lane sets it, or the build writes `local.properties` (`sdk.dir`) |
+| debug keystore | none yet (`%USERPROFILE%\.android\debug.keystore` is created by the first debug build or by `keytool`) |
+
+Toolchain points to settle in AND-1:
+
+- The project's Gradle is 8.14, so the newest AGP it supports is 8.13.
+- The only installed platform is android-37. AGP 8.x may reject `compileSdk 37` without
+  `android.suppressUnsupportedCompileSdk`.
+- The cleaner fix is to also install **platform android-36**.
+
+**To install, for the human, in Android Studio › SDK Manager:**
+- *SDK Tools*: **NDK (Side by side)**, **CMake** and **Android SDK Command-line Tools**;
+- *SDK Platforms*: **Android 16 (API 36)**.
+
+The NDK and CMake can wait until AND-5 (audio). The others are needed before AND-1.
+
+**Risk to check first (AND-0):** GL ES 3.2 on the emulator. The emulator's host-GPU renderer may advertise only
+GL ES 3.1 (AVD setting *OpenGL ES API level*). If it does:
+- a physical arm64 GL ES 3.2 device becomes the test target for rendering;
+- the emulator still runs the non-GPU instrumented tests;
+- or the human allows 3.1 plus the AEP extensions on the emulator only.
+
+## 4. Architecture
+
+```
+:engine-runtime   engine + game runtime (pure JVM). No LWJGL, AWT, ImageIO, ImGui, Graal or Steam imports (guard).
+                  Seams: PlatformHost, InputBackend, AudioDevice, NativeMemory, ImageDecoder/FontSource/AudioDecoder,
+                  ScriptLoader. GlesApi + the GL ES RHI backend (pure Kotlin over GlesApi).
+:engine-desktop   GLFW host, LWJGL input/OpenAL/STB/Assimp, GL 3.3 and Vulkan backends, LwjglGlesApi (desktop tests).
+:editor           editor (ImGui), export UI, cooking (Assimp import, texture/font/script cooking).
+:android          player app (AGP): Activity + EGL thread, AndroidGlesApi (android.opengl.GLES32), Android input,
+                  OpenAL Soft JNI, pack from APK assets, dex script loader. Builds the template APK.
+:tools:cli        `skate export --target android` (headless cook + APK assembly).
+```
+
+The export runs on the desktop:
+
+1. Cook the project: models to the runtime mesh format, textures to ASTC in KTX2, fonts to baked SDF atlases, Ogg
+   to a pure-Java decoder (or keep it), `.kts` to class files.
+2. Convert the scripts to dex with `d8`.
+3. Copy the template APK and add `assets/game.bin` (STORED) and the dex scripts.
+4. Set the label, icon, package id and version (`aapt2` link of a generated manifest, or binary manifest patching:
+   decided in AND-10).
+5. `zipalign`, then `apksigner` with the debug keystore or the project's keystore.
+
+## 5. The new agent: skate-android (`AND`)
+
+**Scope:** the Android player and the Android side of every seam:
+
+- the GL ES 3.2 RHI backend (shared code, as skate-vulkan owns `rhi/vulkan`);
+- the Activity, EGL thread and lifecycle (pause, resume, context loss);
+- the Android input backend (gamepad first, touch for UI) and the audio device (OpenAL Soft, NDK + JNI);
+- loading packs and dex scripts from the APK;
+- APK assembly and signing;
+- the Android quality tier on device;
+- later, the Play Store (AAB, upload).
+
+**Owned paths (proposal):**
+
+- `android/**` (the new `:android` Gradle module, its manifest, resources, JNI, `CMakeLists.txt`)
+- `src/main/kotlin/com/pafoid/skate/engine/render/rhi/gles/**` (GL ES backend, `GlesApi`, GLSL 330 → 320 es
+  translation), moving with the runtime module in slice 1
+- `src/main/kotlin/com/pafoid/skate/engine/export/android/**` (APK assembly, signing, manifest patching; no
+  editor UI)
+- `docs/android.md`, `docs/design/AND-*.md`, `docs/testing/AND-*.md`
+- tests under `android/src/test/**`, `android/src/androidTest/**` and `src/test/kotlin/com/pafoid/skate/engine/render/rhi/gles/**`
+
+**Not owned (asks the owner with `NEEDS <PREFIX>`):**
+
+- the RHI interface and the passes (REN);
+- the seam interfaces and the desktop implementations (ECS, INP, AUD, AST, SCR);
+- the editor's export window (EDT);
+- the CLI (TLG);
+- the build queue (lead / skate-builder);
+- CI (QA).
+
+**Domain rules (proposal):**
+
+- Desktop stays pixel-identical: any RHI or pass change made for GL ES keeps the GL 3.3 and Vulkan backends
+  unchanged, and asks REN to review.
+- Nothing in `:engine-runtime` imports `android.*`. Android code calls the runtime only through the seams.
+- Every Android build and every emulator or device run goes through the builder's Android lane. The agent never
+  calls Gradle, `adb` or the emulator directly.
+- Unit tests run on the JVM: the GL ES backend runs over a fake `GlesApi` and over LWJGL `opengles` on desktop.
+  Instrumented tests (emulator) are for the host and lifecycle only.
+
+The lead writes `.github/agents/skate-android.agent.md` from this section, using `skate-vulkan.agent.md` as the
+model.
+
+### Builder: the Android lane (Q4)
+
+Proposed for `tools/herdr/build.sh`, owned by the lead and skate-builder:
+
+| Command | Runs | Concurrency |
 |---|---|---|
-| OpenGL | Only the 11 files of `engine/render/rhi/opengl/` import `org.lwjgl.opengl` (guarded by `RhiGlIsolationGuardTest`). The calls used are a GL 3.3 subset: VAOs, UBOs, instancing, texture arrays, MRT, blit, queries | `engine/render/rhi/opengl/*` |
-| GL features missing from GL ES 3.0 | `GL_DEPTH_CLAMP`, `glClearDepth` (ES has `glClearDepthf`), `glDrawBuffer`, `GL_TIME_ELAPSED` / `glGetQueryObjectui64` (ES needs `EXT_disjoint_timer_query`), S3TC/DXT5 and generic `GL_COMPRESSED_RGBA` formats, the `GL_MULTISAMPLE` enable, line width > 1, RGBA16F render targets (ES needs `EXT_color_buffer_float`) | same |
-| Shaders | 44 shaders, all `#version 330 core`. GLSL ES 3.00 is close: change the version line, add precision qualifiers and make small fixes | `assets`, `src/main/resources` |
-| Vulkan | The VK backend uses `org.lwjgl.vulkan`, `shaderc` and `vma`. None of them has Android natives | `engine/render/rhi/vulkan/*` |
-| Window, loop, time | GLFW in `Engine`, `Window`, `WindowController`, `Time`, `GlContextHints`, `GameMain` and the input listeners (13 files) | `engine/core`, `engine/input`, `game/GameMain.kt` |
-| Native memory | 20 files outside the RHI backends use `org.lwjgl.system` (`MemoryUtil`, `MemoryStack`). Its natives load at class init, so they would crash on Android | `engine/assets/loaders`, `render/terrain`, `render/ui`, `audio`, `utils` and others |
-| Audio | OpenAL (with EFX reverb) via LWJGL in 7 files, behind small interfaces (`ListenerApi`, `BufferApi`). Decoding: `stb_vorbis`, plus the pure-Java `javamp3` | `engine/audio/*`, `engine/assets/loaders/SoundLoader.kt` |
-| Images, models, fonts | STB image/vorbis (7 files) and Assimp (5 files) run at **runtime** in the exported game: the pack (AST-40/43) carries source models and images. `SdfFont` builds its atlas at runtime with `java.awt.Font`. `WebpDecoder` uses `javax.imageio`. Neither AWT nor ImageIO exists on Android | `engine/assets/*`, `engine/render/ui/SdfFont.kt` |
-| Scripting | `KotlinScriptHost` compiles `.kts` at runtime with `kotlin-scripting-compiler-embeddable`, with a disk cache of compiled jars. ART can't load JVM bytecode, and the compiler is far too heavy for a phone. TypeScript runs on GraalJS (no Android). Lua runs on LuaJ (pure Java, works on Android) | `engine/scripting/host/*` |
-| Physics | `Libbulletjme-Android:22.0.3` (SpRelease/SpDebug `.aar`) and `jolt-jni-Android:6.2.0` (SpRelease/SpDebug `.aar`) are on Maven Central, at exactly the versions we pin | Maven Central |
-| Platform, network | Steam (steamworks4j) has no Android build, but `NoOpPlatformServices` already exists. Netty's NIO transport runs on Android | `engine/platform/*` |
-| Packs | `PackSource` already reads a window (`baseOffset`, `windowLength`) of a file through a `FileChannel`. An **uncompressed** `game.bin` asset in the APK can be read in place the same way (`AssetFileDescriptor` gives the offset), as the embedded jar pack does (AST-43) | `engine/assets/pack/*` |
-| Code layout | Editor, engine and game share one Gradle module and source set. `game/GameMain.kt` and `game/GameStartup.kt` import 5 editor types (`Project`, `ProjectManager`, `ScenePlaySnapshot`, `FileType`, `GraphicsQuality`). So do 2 engine utilities (`AssetsPacker`, `ProjectExporter`). An Android build can't compile only the runtime half today | `engine/utils`, `game/*` |
-| Java level | JVM 17. ART desugars the language. `java.nio.file` needs API 26 or later. `ProcessBuilder` is used only by the editor-side `NativeLauncher` and `SteamCmd` | `build.gradle.kts` |
+| `build.sh android compile` | `:android:compileDebugKotlin` | normal lanes |
+| `build.sh android test` | `:android:testDebugUnitTest` (JVM) | normal lanes |
+| `build.sh android assemble` | `:android:assembleDebug` (template APK) and the CLI's `export --target android` on the FeatureShowcase | one at a time |
+| `build.sh android device [--tests …]` | boots `Medium_Phone_API_37.0` headless if needed, `connectedDebugAndroidTest`, collects logcat and a screenshot | **serial**, like the GPU lane; never alongside the GPU lane |
 
-Engine plus game: 784 Kotlin files, about 89,000 lines. **About 70 files** touch a desktop-only API. That number is
-the real size of the port, not the line count.
+The lane sets `ANDROID_HOME` to the SDK above and owns the emulator process. Agents never start or kill it, as with
+Gradle daemons today.
 
-## 3. Dependency inventory
+## 6. Slices (rev 2)
 
-| Dependency | Used at game runtime | Android | Plan |
+Sizes: S is less than one task, M one task, L two or more. "→ AND" marks work that moves to the new agent.
+
+### Phase 1: runtime boundary (desktop only, no Android yet)
+
+| # | Slice | Owner | Size |
 |---|---|---|---|
-| LWJGL core, GLFW, OpenGL | yes | **no** | GL ES backend through `android.opengl.GLES30` (SDK Java API, no native lib), an Android window and loop host, and a `NativeMemory` facade over direct `ByteBuffer`s |
-| LWJGL Vulkan, shaderc, VMA | yes (Vulkan backend) | **no** | Not on Android (§4) |
-| LWJGL OpenAL (+EFX) | yes | **no** | §5.3 |
-| LWJGL STB (image, vorbis, truetype) | yes | **no** | Cook at export, or decode with Android APIs (§5.4) |
-| LWJGL Assimp | yes | **no** | Cook models at export (§5.4) |
-| LWJGL tinyfd | editor only | n/a | — |
-| imgui-java | editor only | n/a | — |
-| Libbulletjme | yes | **yes**: `Libbulletjme-Android:22.0.3-SpRelease.aar` | Add the AAR. On Android, `NativeLibraryLoader` uses `System.loadLibrary` instead of extracting with snaploader |
-| jolt-jni | yes | **yes**: `jolt-jni-Android:6.2.0-SpRelease.aar` | Same |
-| JOML, kotlinx coroutines and serialization, kotlin-reflect | yes | yes | — (kotlin-reflect adds about 3 MB) |
-| Kotlin scripting compiler | yes (runtime compile) | **no** | Precompile at export (§5.5) |
-| GraalJS + TypeScript | yes (TS host) | **no** | TypeScript scripts unsupported on Android |
-| LuaJ | yes | yes | — |
-| Netty | yes (netcode) | yes | Test in a later slice |
-| steamworks4j | yes (Steam builds) | no | `NoOpPlatformServices` |
-| javamp3 | yes | yes (pure Java) | — |
-| imageio-webp (`javax.imageio`) | yes | **no** | Android's `BitmapFactory` decodes WebP |
-| JTS, JGit | editor only | n/a | — |
+| 1 | Runtime code imports no editor package: move `Project`, `GraphicsQuality`, `ScenePlaySnapshot`, `FileType` and what `GameMain` needs from `ProjectManager` into engine or game. Add a guard test | ECS (+EDT review, QA guard) | M |
+| 2 | Gradle split `:engine-runtime` / `:engine-desktop` / `:editor`, with a guard that `:engine-runtime` has no LWJGL, AWT, ImageIO, ImGui, Graal or Steam imports. Desktop game jar and editor unchanged | lead + TLG (+QA) | L |
+| 3 | `NativeMemory` facade over direct `ByteBuffer`s. The 20 runtime files using `org.lwjgl.system` migrate in their owners' tasks: REN (render), AST (loaders), AUD (streaming) | ECS facade; REN, AST, AUD migrate | M + 3 S |
+| 4 | Seams with the desktop implementation behind them, desktop identical: `PlatformHost` (loop, time, surface, lifecycle, back button) by ECS; `InputBackend` by INP; `AudioDevice` (the AL and EFX calls we use) by AUD; `ImageDecoder`/`FontSource`/`AudioDecoder` by AST | ECS, INP, AUD, AST | 4 × M |
 
-## 4. Graphics: GL ES backend or Vulkan backend
+### Phase 2: the GL ES backend and cooking (desktop-tested)
 
-| | **A. GL ES 3.0 backend** (recommended) | **B. Vulkan backend on Android** |
+| # | Slice | Owner | Size |
+|---|---|---|---|
+| 5 | **AND-0**: toolchain check. An empty `:android` app builds through the new Android lane (AGP 8.13, compileSdk 36 or 37 per §3). The emulator reports its GL ES version. Physics AARs load: `System.loadLibrary` path in `NativeLibraryLoader` (PHY review) | → AND (+ lead for the lane) | M |
+| 6 | **AND-1**: GL ES 3.2 RHI backend over `GlesApi`; GLSL 330 → `#version 320 es` translation; the §2 fallbacks; context-loss rebuild of every GPU resource (`GpuResourceCache`, targets, terrain textures). Tested in `testGpu` on desktop through LWJGL `opengles` (a GLFW ES 3.2 context) | → AND (REN reviews RHI and pass changes) | L |
+| 7 | Model and animation cooking (Assimp at export) + a pure-Kotlin runtime reader used on every platform | AST (+ANI) | L |
+| 8 | Texture cooking to ASTC in KTX2 with mips, uploaded by the GL ES backend (AND) and by desktop as uncompressed fallback; baked SDF font atlases; WebP and PNG through `ImageDecoder`; Ogg through a pure-Java decoder | AST (+GUI fonts, AND upload) | M |
+| 9 | Kotlin scripts compiled at export to class files with a `ScriptLoader` seam (desktop keeps runtime compile for the editor and hot reload). TypeScript projects get a clear Android export error | SCR | M |
+
+### Phase 3: the Android player and the export
+
+| # | Slice | Owner | Size |
+|---|---|---|---|
+| 10 | **AND-2**: player app: Activity + EGL 3.2 thread, `AndroidPlatformHost` (pause, resume, context loss, safe area, back to the pause menu), pack from the APK asset in place, saves in `filesDir`, `NoOpPlatformServices` | → AND | L |
+| 11 | **AND-3**: `d8` of the cooked scripts and loading them with `InMemoryDexClassLoader` behind `ScriptLoader`; LuaJ check. Instrumented test: the showcase's three `.kts` run on the emulator | → AND (+SCR review) | M |
+| 12 | **AND-4**: Android input backend: gamepads (`InputDevice`, axes, buttons, hot-plug, rumble with `VibratorManager`) into the existing gamepad model; touch as UI pointer events only (Q5) | → AND (+INP review) | M |
+| 13 | **AND-5**: audio: OpenAL Soft built with the NDK (AAudio backend) and a JNI binding for the `AudioDevice` calls, EFX included, so 3D audio and reverb match desktop. Needs the NDK and CMake (§3) | → AND (+AUD review) | L |
+| 14 | **AND-6**: APK assembly in `engine/export/android`: template APK + `game.bin` (STORED) + dex + manifest (label, icon, package id, version) + `zipalign` + `apksigner` (debug keystore by default, project keystore later) | → AND | M |
+| 15 | `skate export --target android` in the CLI (headless cook + AND-6) and `SampleExportTest`-style coverage for the FeatureShowcase | TLG | M |
+| 16 | Export window target **Android**: SDK path preference (auto-filled from `%LOCALAPPDATA%\Android\Sdk`), package id and keystore in Project Settings, "Install on device" button (`adb install`) | EDT (+AND backend) | M |
+
+### Phase 4: quality, CI, store
+
+| # | Slice | Owner | Size |
+|---|---|---|---|
+| 17 | Mobile quality tier (one shadow cascade, no SSAO, half-res bloom, no MSAA on HDR, lower terrain LOD) defined by REN, tuned on device by AND until the showcase holds 30 fps on the emulator / target device | REN + → AND | M |
+| 18 | CI: an Android build job (assemble + JVM tests) on every PR; emulator smoke test nightly or on demand | QA | M |
+| 19 | Play Store (nice-to-have, last): Android App Bundle (`.aab`), release signing and upload key, target SDK policy, store listing assets | → AND | M |
+
+Done when (the human's goal): from the editor or `skate export --target android`, the FeatureShowcase becomes an APK
+that installs and runs on the emulator (and on a GL ES 3.2 phone). In it:
+- the scene renders;
+- physics, the Kotlin scripts, the gamepad and 3D audio work;
+- pause and resume keep the scene.
+
+The Phase 3 slices 10 to 16 deliver that; Phase 4 hardens it.
+
+Order and parallelism:
+
+- Phase 1 blocks everything: slice 2 needs slice 1, and slice 4 needs slice 3.
+- In Phase 2, slices 5 to 9 run in parallel across AND, AST and SCR.
+- In Phase 3, AND has 10 → 11, 12, 13 → 14 in sequence, while TLG (15) and EDT (16) follow 14.
+
+## 7. Risks
+
+| Risk | Level | Mitigation |
 |---|---|---|
-| Binding | `android.opengl.GLES30`/`GLES31`/`GLES32`: part of the Android SDK, no native library | LWJGL Vulkan needs `liblwjgl.so`: unofficial fork, or our own JNI over the NDK's `libvulkan` |
-| Reuse | The GL backend's structure (11 files, about the same calls). A `GlesApi` interface puts one GL ES backend on both: the Android SDK on phones, LWJGL `opengles` on desktop | The whole VK backend, but only if the binding problem is solved |
-| Desktop testing | Yes: LWJGL `lwjgl-opengles` with a GLFW ES context (`GLFW_OPENGL_ES_API`, from the NVIDIA, AMD or Intel drivers or ANGLE) runs in the herd's `testGpu` lane on Windows, to verify in Slice 3 | Only on a device or emulator |
-| Shaders | GLSL 330 → GLSL ES 3.00 by a small rewrite step (version line, precision, a handful of built-ins) | SPIR-V from shaderc. shaderc has no Android natives, so shaders would have to compile at export time |
-| Device reach | GL ES 3.0 is on almost every Android 8+ device | Vulkan 1.1 drivers are uneven on mid and low-end devices |
-| Cost | L (one backend, about 2 tasks) | XL (binding work, plus all of B's risk) |
-| Risk | Medium: missing features (§2) need fallbacks | High: unofficial binding, driver quirks |
+| The emulator lacks GL ES 3.2 | medium | Checked first in AND-0 (§3); fallback is a device or 3.1+AEP on the emulator only |
+| Mobile GPU performance of the desktop renderer | high | Mobile tier (17); measure from AND-1's first emulator frames |
+| Context loss on pause | medium | Rebuild path designed into AND-1, tested in AND-2 instrumented tests |
+| Kotlin script runtime (`kotlin-scripting-jvm` evaluator, `SkateScript`) on ART | medium | AND-3 runs the showcase scripts on the emulator; fallback is to load the compiled script classes directly, without the scripting evaluator |
+| Gradle split breaks the desktop build or the herd's workflow | medium | One slice (2), with guards; desktop game jar and editor must stay byte-equivalent in behaviour |
+| NDK toolchain on the build host | low | Install per §3; only AND-5 needs it |
+| APK size (Kotlin, coroutines, serialization, Netty, physics) | low | 20 to 40 MB plus the pack; R8 later with keep rules |
 
-Option **C**, running the unofficial LWJGL Android fork for everything (GLFW emulation as Minecraft launchers do),
-was rejected. It ties shipped games to an unmaintained fork with emulated windowing and no input or lifecycle
-integration.
+## 8. Not covered
 
-Fallbacks for GL ES (Slice 3):
+- iOS: a separate study. It has the same blockers plus Apple's JIT and code-signing rules.
+- Web: no JNI physics and no LWJGL.
+- On-screen touch skate controls: after the human's Q5 default, a later GUI and GPL task.
 
-- No depth clamp: shadow casters are clamped in the vertex shader instead.
-- Timer queries are used only when `EXT_disjoint_timer_query` exists. Otherwise the GPU timings read n/a.
-- RGBA16F targets: used when `EXT_color_buffer_float` exists, else `R11F_G11F_B10F` or RGBA8 with a mobile tonemap.
-- No BC/DXT textures: ETC2 (core in ES 3.0) or ASTC from the export (§5.4).
+## 9. Human decisions (2026-12-07)
 
-**Context loss**: Android destroys the GL context when the app is paused. Every GPU resource
-(`GpuResourceCache`, render targets, terrain chunk textures) must rebuild on resume. That is a REN requirement on
-the backend, not on the game.
-
-## 5. The other areas
-
-### 5.1 Window, loop and lifecycle (TLG + ECS)
-
-The engine owns the loop (`Engine` + GLFW). The Android host is an `Activity` with a `GLSurfaceView` (or our own EGL
-thread) that calls one engine frame per vsync. The engine needs a `PlatformHost` seam, with GLFW as the desktop
-implementation, covering:
-
-- frame time;
-- surface size, density and safe area (notches);
-- cursor mode, as a no-op on Android;
-- the lifecycle events pause, resume and context lost;
-- the back button, mapped to the pause menu (GUI-12).
-
-The pack loads from the APK in place (§2, Packs); saves go to `Context.filesDir`.
-
-### 5.2 Input (INP + GUI)
-
-`InputProvider` reads GLFW listeners. It needs an `InputBackend` seam:
-
-- **Gamepad**: Android `InputDevice` / `MotionEvent` axes map onto the existing gamepad model, including rumble
-  through `VibratorManager`. Skate controls are stick-based, so a pad works with no design change.
-- **Touch**: a touch backend feeds pointer events to the in-game UI (`UiInputSystem` already takes pointer frames).
-  An on-screen controls overlay (left stick, push, ollie, trick stick) is game UI: a GUI widget plus INP virtual
-  axes. Designing touch skate controls is a product question (Q5).
-
-### 5.3 Audio (AUD)
-
-The engine's mixer, voice manager and streaming are pure Kotlin. Only the device layer uses OpenAL, through 7 files
-with the `ListenerApi` and `BufferApi` seams. There are two options:
-
-- **(a) OpenAL Soft built for Android** (it has AAudio and OpenSL backends), with a small JNI binding that mirrors
-  the AL and EFX calls we use. 3D audio and reverb stay exactly the same. Cost: an NDK build in our toolchain. M.
-- **(b) An AAudio backend** (Oboe, or `AudioTrack` from Java), where we do the 3D panning, distance attenuation and
-  reverb in software. Cost: reimplementing what OpenAL does. L, and the result would differ from desktop.
-
-Recommendation: (a). Decoding: Ogg moves from `stb_vorbis` to a pure-Java decoder (JOrbis) or `MediaCodec`; MP3
-already decodes in pure Java.
-
-### 5.4 Assets (AST)
-
-Today the exported pack holds source files decoded at runtime by Assimp, STB and AWT. Android can't run those
-decoders, so the Android export cooks them on the desktop:
-
-- **Models and animations**: the editor's Assimp import writes a GLB (`GlbWriter` exists) or a small engine mesh
-  format, and a **pure-Kotlin reader** loads it on every platform. This also speeds up desktop loading.
-- **Textures**: ETC2 (or ASTC where the device has it) with mips, in KTX2, made at export. Uncompressed PNG is the
-  fallback, decoded with `BitmapFactory`. `BlockCompression` (DXT/BC) stays desktop-only.
-- **Fonts**: SDF atlases baked at export (the `SdfFont.generate` output, saved), so `java.awt.Font` never runs on
-  Android.
-- **WebP**: `BitmapFactory`.
-
-### 5.5 Scripting (SCR)
-
-The biggest technical risk, because Kotlin scripts compile at runtime today.
-
-- **Kotlin `.kts`**: compile every project script at export on the desktop. The jar cache (`CompiledScriptJarsCache`)
-  already holds class files. Convert them to dex with D8, put them in the APK, and load them with
-  `InMemoryDexClassLoader`. Two parts are unverified and need a spike inside Slice 5: the scripting runtime's
-  evaluator (`kotlin-scripting-jvm`), and our `SkateScript` receiver, running on ART. There is no hot reload on a
-  device.
-- **Lua** works as is (LuaJ).
-- **TypeScript** is unsupported on Android: GraalJS has no Android build. Exporting a project with TS scripts to
-  Android fails with a clear message.
-
-### 5.6 Packaging and export (TLG + EDT)
-
-- **Build**: an Android application Gradle module (AGP, minSdk 26, arm64-v8a only, Kotlin 2.0.21) depends on a new
-  runtime-only engine module. The herd's build host needs the Android SDK, plus the NDK for audio option (a) (Q4).
-- **Export from the editor**: a prebuilt "player" APK template, with the project's pack and cooked scripts injected
-  as assets and the manifest's label, icon and package id set. It is then aligned (`zipalign`) and signed
-  (`apksigner`; debug keystore by default, release keystore from Project Settings). No Gradle run happens on the
-  user's machine; only the SDK build-tools are needed.
-- **Export UI**: a target "Android (experimental)" next to Windows, Linux and macOS (AST-30), with an SDK path
-  preference. Installing on a connected device (`adb install`) is an optional button.
-- **Size**: the engine's dex is about 15 to 25 MB with Kotlin, coroutines, serialization and Netty. Bullet and Jolt
-  arm64 are about 10 MB. Then the pack. R8 shrinking can come later; it would need keep rules for serialization and
-  scripts.
-
-### 5.7 Performance (REN)
-
-The renderer targets desktop: cascaded shadows, SSAO, bloom, HDR targets, terrain and water. Tile-based mobile GPUs
-are hurt by many render-target switches and by full-screen passes. A **Mobile** quality tier (REN-30 quality
-settings) is needed: one cascade, no SSAO, half-res bloom, no MSAA on HDR, lower terrain LOD. Until a device runs
-the showcase, there are no numbers (prototype gate).
-
-## 6. Cost and risk
-
-Sizes: S is less than one agent task, M one task, L two or more.
-
-| # | Slice | Domain | Size | Risk |
-|---|---|---|---|---|
-| 0 | Move the editor types the runtime needs (`Project`, `GraphicsQuality`, `ScenePlaySnapshot`, `FileType`, the `ProjectManager` bits GameMain uses) into engine or game. A guard test: runtime code imports no editor package | ECS/EDT + QA guard | M | low |
-| 1 | Split Gradle modules: `:engine-runtime` (engine + game runtime, no LWJGL/AWT/ImageIO/ImGui/Graal/Steam imports, enforced by a guard), `:engine-desktop` (GLFW, OpenAL, STB, Assimp, GL and VK backends), `:editor`. The desktop build stays identical | lead + TLG + QA | L | medium (touches every build file) |
-| 2 | `NativeMemory` facade (allocation, stack scopes) over direct `ByteBuffer`s, replacing `org.lwjgl.system` in the 20 runtime files. The LWJGL implementation stays on desktop | REN + AST + AUD | M | low |
-| 3 | GL ES 3.0 RHI backend over a `GlesApi` seam, GLSL 330 → 300 es rewriting, the §4 fallbacks, context-loss rebuild. Tested on desktop with LWJGL `opengles` in `testGpu` | REN | L | medium |
-| 4 | **Android host prototype**: `:android` module, Activity + EGL loop, `PlatformHost` seam, pack from APK, physics AARs, no audio, Lua only, hand-built APK of the FeatureShowcase | TLG + ECS + PHY | L | medium |
-| | **Gate: human review with device screenshots and frame times (§7)** | | | |
-| 5 | Kotlin script precompile + D8 + dex loading; TS refused for Android | SCR + TLG | L | **high** |
-| 6 | Model and animation cooking + pure-Kotlin runtime reader (all platforms) | AST + ANI | L | medium |
-| 7 | Texture cooking (ETC2/ASTC, KTX2), baked SDF fonts, Android image and Ogg decoders | AST + REN + GUI | M | low |
-| 8 | Android audio: OpenAL Soft `.so` + JNI binding (option a) | AUD | M | medium (NDK) |
-| 9 | Input: Android gamepad + touch backend, rumble | INP | M | low |
-| 10 | On-screen skate controls overlay (after Q5) | GUI + GPL | M | product |
-| 11 | Mobile quality tier and tile-GPU pass tuning | REN | M | **high** (unknown perf) |
-| 12 | Editor export target: APK template, injection, zipalign, signing, keystore settings, optional `adb install` | EDT + TLG + AST | L | medium |
-| 13 | Lifecycle polish: pause/resume, back button, safe area, saves in `filesDir`, netcode on Android | ECS + GUI + NET | M | low |
-| 14 | CI: an Android build job and an instrumented smoke test (emulator, GL ES) | QA | M | medium (CI time) |
-
-That is 15 slices, 6 of them large: about 21 agent tasks if each large slice counts as two. They run in parallel across domains after Slice 1, so allow about 6 to 10
-rounds. Slices 0 to 3 are worth doing even if Android stops at the gate. They make the engine's runtime boundary
-explicit and give the editor a GL ES path (ANGLE, low-end PCs).
-
-## 7. The prototype gate (Slices 0 to 4)
-
-Done when:
-
-- an arm64 Android 8+ phone or tablet installs a hand-built APK of the **FeatureShowcase** pack;
-- it renders the scene with the GL ES backend at the Mobile tier, with physics running;
-- pause and resume keep the scene with no GPU resource lost;
-- frame times are logged for three areas (Overview, Terrain, Surfaces).
-
-There is no audio, no Kotlin scripts (the showcase's `.kts` scripts are skipped) and no touch controls at the gate.
-
-The human then picks one of:
-
-- **go**: Slices 5 to 14, in that order of risk;
-- **narrow**: a phone viewer only, with no scripts and gamepad only;
-- **stop**: keep Slices 0 to 3 as desktop improvements.
-
-## 8. Questions for the human
-
-1. **What is Android for?** (a) **A tech demo first, decided at the gate** (recommended), (b) a store-quality port
-   committed now, (c) not now: shelve this note.
-2. **Minimum device.** (a) **Android 8.0 (API 26), arm64-v8a only, GL ES 3.0, using 3.1/3.2 features when present**
-   (recommended), (b) GL ES 3.2 only (fewer fallbacks, fewer devices), (c) also 32-bit armeabi-v7a.
-3. **Scripts on Android.** (a) **Kotlin scripts precompiled at export (no hot reload on device), Lua as is,
-   TypeScript unsupported** (recommended), (b) also port TypeScript to a different JS engine (QuickJS via JNI; large).
-4. **Build host.** (a) **Install the Android SDK (build-tools, platform 34) and the NDK on the build machine, and
-   give the builder an Android lane** (recommended), (b) SDK only: audio then uses option (b), the software
-   AAudio backend.
-5. **Controls for the first playable build.** (a) **Gamepad first, with touch for the UI only; on-screen skate
-   controls after the gate** (recommended), (b) touch skate controls from the start.
-
-## 9. Not covered
-
-- iOS: same blockers plus Apple's JIT and code-signing rules; a separate study.
-- Web: no JNI physics and no LWJGL; out of scope.
-- Play Store requirements (target SDK bumps, app bundles `.aab`, privacy forms): at Slice 12, if the answer to Q1
-  is (b).
+| Q | Decision |
+|---|---|
+| Q1 | No prototype gate and no phone preview. Goal: an export that produces an APK running a showcase scene. The GL ES backend and Android window, input and audio are all needed. Play Store integration is a nice-to-have, last. A new specialised agent for Android (§5) |
+| Q2 | GL ES 3.2 only; the GL ES 3.0 fallbacks are dropped |
+| Q3 | Kotlin scripts precompiled at export, plus Lua; no TypeScript on Android |
+| Q4 | The Android SDK from Android Studio is used as is: found, with what is missing reported in §3 (not installed). skate-builder gets a dedicated Android lane (§5) |
+| Q5 | Gamepad first; touch for the UI only |
