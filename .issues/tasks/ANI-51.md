@@ -1,6 +1,6 @@
 id: ANI-51
 title: Parkour clips still missing: vault, hang, shimmy, drop, step-up, ledge_grab
-status: doing
+status: done
 priority: P3
 assignee: skate-animation
 deps: ANI-48

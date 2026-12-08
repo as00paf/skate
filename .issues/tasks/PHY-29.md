@@ -14,3 +14,4 @@ updated: 2026-12-07
 - Runtime-fracture decisions (human, 2026-11-18, rev 2 §16.2): Q9 pieces computed on a worker (1–3 steps late, remove with effects after 100 ms); Q10 CHANGED: runtime fracture keeps an anchored base piece; Q11 CHANGED: pieces may break again (re-fracture allowed, needs depth and budget limits); Q12 unsuitable meshes fall back to remove with effects, logged once per model.
 - 29b done 2026-12-07 (dafaa24ba): FractureData, FractureFormat, PrefracturedImport (PHY half).
 - 29d done 2026-12-07 (adebd2f20): DestructionService.explode.
+- 29l done 2026-12-07 (04e82b633): RuntimeFracture; lead decision: accept the measured cost on the worker for now, speed pass filed as a P3 task.
