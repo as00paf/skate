@@ -209,17 +209,24 @@ A large-world sample (TLG-20, REN-28 task 22) built by `BigIslandTemplate`: **Bi
 |------|----------|
 | `Island` | `bigIslandTerrain()`: a 4 km procedural island at 2 m spacing, 140 m height scale, the default biomes (grass with rocks, beach, rocky peak), `streaming = ON`. One stamp flattens a 160 x 120 m plateau 12 m up at (0, 400). |
 | `Park_*` | Six prefab library pieces on the plateau: kicker, funbox, grind box, rail, manual pad, quarter pipe. |
+| Crates | Each biome has a `breakableCrates<N>` prefab scatter rule (REN-68): up to 16 `BreakableCrate` entities (`Assets/Prefabs/BreakableCrate.prefab`, a 1 m wooden cube) on flat ground at plateau height, spawned around the camera as the island streams. |
 | `Camera` | Default camera 110 m from the plateau on its +Z side, 28 m above it, looking at the park, with `FreeFlyCameraComponent` (15 m/s, Shift x4 = 60 m/s). In Play: W/S forward and back, A/D strafe, E/Q up and down, hold the right mouse button and drag to look. |
-| Scene | Sky HDRI, `Sun`, `ScenePhysicsComponent`. |
+| `IslandController` | `Assets/Scripts/bigisland.kts`: B breaks the crate under the crosshair (the nearest `BreakableCrate` within 1.5 m of the camera's view line and 60 m away, `ctx.scene.destroy`), T throws it in a scripted arc that lands on the ground (`ctx.physics.raycast`), F6 saves and F9 loads slot `bigisland` (`ctx.saves`). |
+| `Hud` | Crosshair, aim line (`StatusText`), confirmation line (`MessageText`) and the controls; string keys `bigisland.*` in `Assets/strings.properties`. |
+| Scene | Sky HDRI, `Sun`, `ScenePhysicsComponent`; `EnvironmentComponent.streamingStatsOverlay` on (REN-67), so the **Terrain streaming** panel shows in the editor, in Play and in the exported game. |
 
-What to look for: the island streams around the camera. Close ground is detailed, distant ground is the coarser far field, and there are no holes or cracks while flying at full speed (Shift).
+What to look for: the island streams around the camera. Close ground is detailed, distant ground is the coarser far field, and there are no holes or cracks while flying at full speed (Shift). Broken crates stay gone and thrown crates stay where they landed when you fly 2 km away and back, and across a save (F6) and a load (F9), also after quitting an exported game.
 
-Measured headless (`BigIslandStreamingTest`, 2 km at 60 m/s, chunks built on the worker pool): worst main-thread streaming time 5 to 7 ms; peak 3 MB of the 256 MB CPU budget; at most 71 of the 114 chunks the detail ring allows; after the first second the ground under the camera was always detailed; the queue drains within about 30 frames of stopping. GPU upload and drawing time are not included: the human checks the frame time.
+Measured headless (`BigIslandStreamingTest`, 2 km at 60 m/s, chunks built on the worker pool): worst main-thread streaming time 5 to 7 ms; peak 3 MB of the 256 MB CPU budget; at most 71 of the 114 chunks the detail ring allows; after the first second the ground under the camera was always detailed; the queue drains within about 30 frames of stopping. GPU upload and drawing time are not included: the human reads them on the overlay.
 
-Not covered yet (see `docs/design/TLG-20.md`):
+`BigIslandSampleTest` (`tools:cli`) plays the stateful props round trip on the generated project: break (B), throw (T), take (engine call), 2 km away and back, save (F6), a second run from disk, load (F9).
 
-- **Streaming stats overlay**: nothing shows the `EngineStats.terrain*` counters or `TerrainStreamingSystem.statsLines()` in Play or in a game, and scripts cannot read them.
-- **Stateful props (REN-28 task 27)**: prefab scatter entities (breakable crates) do not record being destroyed, taken or moved, so they come back when their chunk reloads; and no in-game save or load writes the terrain state sections. The sample has no crates until both land.
+Limits (see `docs/design/TLG-20.md`):
+
+- Scattered crates are children of the terrain, and the physics world only simulates top-level objects, so the crates have no body: the throw is a scripted arc, not a physics throw.
+- Scripts cannot take (pick up) a crate: there is no script facade for `ScatterItem.detach()`.
+- A throw is recorded when the crate's chunk unloads; a save made before that puts the crate back where it started.
+- Save and load in Play and in the exported game need EDT-148 (the editor opens the game's save folder).
 
 ## Tetris (`Tetris`)
 

@@ -1,14 +1,15 @@
 # TLG-20: Big Island sample and stateful props check (REN-28 tasks 22 and 27)
 
-Status (2026-12-07): slice 1 done; slices 2 and 3 wait on engine features that are not public yet.
+Status (2026-12-07): slices 1 to 3 done (the lead's "slice 2" is slices 2 and 3 here). Features A to D landed (REN-67,
+REN-68, AST-60, SCR-14); two smaller gaps remain (E, F).
 
 ## Slices
 
 | Slice | What | State |
 |---|---|---|
 | 1 | *Big Island* template (`BigIslandTemplate`): `bigIslandTerrain()` with its plateau, a six-piece skatepark on it, a free-fly camera at 15 m/s (60 m/s with Shift). Headless budget check `BigIslandStreamingTest`: 2 km at 60 m/s on the worker pool; CPU memory, resident chunks, detail under the camera, queue drain. CLI test (`skate sample big-island`, validate, reload, run). | done |
-| 2 | Streaming stats overlay in Play and in the exported game (resident, queued, upload time, GPU and CPU memory, frozen focus, state bytes, worst frame). | blocked: engine feature A |
-| 3 | Stateful props: a `breakableCrates` scatter rule on the island, a way for the human to break, take and throw a crate, then fly 2 km away and back, save, quit, load. Headless test of the same round trip. | blocked: engine features B and C (and D for the human's break/throw controls) |
+| 2 | Streaming stats overlay in Play and in the exported game (resident, queued, upload time, GPU and CPU memory, frozen focus, state bytes, worst frame). | done: `EnvironmentComponent(streamingStatsOverlay = true)` (REN-67) |
+| 3 | Stateful props: a `breakableCrates` scatter rule on the island, a way for the human to break, take and throw a crate, then fly 2 km away and back, save, quit, load. Headless test of the same round trip. | done: `breakableCrates<N>` rule per biome, `BreakableCrate.prefab`, `bigisland.kts` (B break, T throw, F6 save, F9 load), `BigIslandSampleTest`. Take has no key (gap F) |
 
 ## Measurements (slice 1)
 
@@ -23,7 +24,7 @@ Status (2026-12-07): slice 1 done; slices 2 and 3 wait on engine features that a
 Not measured headless: GPU upload time, GPU memory (`terrainGpuBytes`) and the full frame time. Those need the overlay
 (slice 2) or a GPU test, and the human's check on the real machine.
 
-## Missing engine features
+## Missing engine features (all landed: A REN-67, B REN-68, C AST-60, D SCR-14)
 
 Sample projects use public engine features only, so these are reported instead of worked around.
 
@@ -48,7 +49,34 @@ so a script cannot tell which crate it hit, and scripts cannot destroy an entity
 entity, plus destroying an entity from a script, would let the sample break the crate under the crosshair; throwing one
 already works by setting `ScriptRigidBody.linearVelocity`.
 
+## Slice 3 design
+
+- **Crates.** `Assets/Prefabs/BreakableCrate.prefab` (root `BreakableCrate` at the ground point, a 1 m wooden cube
+  child). Every biome gets a rule `breakableCrates<N>` (0.4 per 100 m², 4 m spacing, height 11.7 to 12.3 m, slope up
+  to 2°, `avoidStamps = false`, at most 16), so the crates show on the plateau whatever biome the climate puts there.
+- **Aim.** The script takes the nearest `BreakableCrate` whose centre is within 1.5 m of the camera's view line and
+  60 m ahead. It does not use `raycastHit` because the crates have no collider in the physics world (gap E).
+- **Break.** `ctx.scene.destroy(crate)`: the `ScatterItem` destroy hook records `DESTROYED`.
+- **Throw.** A scripted ballistic arc (16 m/s along the view's heading, 6 m/s up, gravity 9.81) that lands where
+  `ctx.physics.raycast` down hits the ground. The move is recorded when the chunk unloads (`CHANGED` or `MOVED_OUT`).
+- **Save and load.** `ctx.saves.save/load("bigisland")` on F6 / F9 (F5 is the editor's Play toggle). In Play and in the
+  exported game this needs EDT-148, which opens the game's save folder.
+- **Test.** `BigIslandSampleTest` (`tools:cli`): the generated project from disk, `TerrainSystem`,
+  `TerrainStreamingSystem` (inline builds, 256 m detail ring), `TerrainScatterEntitySystem` with `PrefabFileResolver`,
+  the real script in `ScriptRuntime`, ground rays against the height field. Break, throw, take (engine call), 2 km away
+  and back, F6, a second session from disk, F9.
+
+## Remaining gaps
+
+**E. Prefab scatter entities get no physics body (PHY with REN).** `TerrainScatterEntitySystem` spawns items under
+the terrain object, and `PhysicsSystem` builds bodies for top-level objects only (`topLevelOnly = true`). A
+`RigidBody3D` on a scatter prefab is ignored: crates cannot be pushed, knocked over or hit by `raycastHit`. The sample
+throws by script instead.
+
+**F. Taking a scatter item from a script (SCR).** No script facade reaches `ScatterItem.detach()`, so the sample has no
+pick-up key; the headless test calls it directly.
+
 ## Questions for the human
 
-None for slice 1. The lead decides who owns A to D; recommended: A to REN (built-in overlay, usable by every game), B to
-REN with ECS, C to AST with GUI, D to SCR.
+None. The lead decides who owns E and F; recommended: E to PHY (bodies for nested objects, also the city colliders gap
+of TLG-42), F to SCR.
