@@ -35,6 +35,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 
 /** Jolt-specific behaviour (PHY-17b); the shared contract runs in PhysicsFeaturesTest. */
 class JoltPhysics3DTest {
@@ -112,6 +114,29 @@ class JoltPhysics3DTest {
         val capsule = w.body(Vector3f(0f, 1f, 0f), CapsuleCollider3D(radius = 0.3f, height = 1f, axis = 0))
         w.steps(180)
         assertEquals(0.3f, capsule.y(), 0.03f)
+    }
+
+    /**
+     * PHY-17: the showcase's balls are capsules 0.7 m round and 0.01 m tall, scaled 0.3. Jolt lost the ground contact
+     * of such a near-flat capsule while it tumbled, and a ball rolling across the floor sank 0.24 m into it. Each one,
+     * spinning in place or rolling, keeps its radius above the ground, on both backends.
+     */
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
+    fun JoltShapes_NearFlatCapsule_TumblesOnTheGroundWithoutSinking(backend: PhysicsBackend) {
+        val w = world(backend)
+        w.ground()
+        val spinning = w.body(Vector3f(-2f, 0.21f, 0f), CapsuleCollider3D(radius = 0.21f, height = 0.003f))
+        val rolling = w.body(Vector3f(2f, 0.23f, 0f), CapsuleCollider3D(radius = 0.7f, height = 0.01f), scale = 0.3f)
+        spinning.rb().rawBody!!.angularVelocity = Vector3f(8f, 0f, 0f)
+        rolling.rb().rawBody!!.linearVelocity = Vector3f(0f, 0f, 2f)
+        var lowest = Float.MAX_VALUE
+        repeat(300) {
+            w.step(dt)
+            lowest = minOf(lowest, spinning.y(), rolling.y())
+        }
+        assertTrue(lowest > 0.21f - 0.03f, "a ball sank into the ground: lowest centre ${lowest}")
+        assertTrue(rolling.rb().getWorldPosition().z > 1f, "the ball rolled")
     }
 
     @Test
