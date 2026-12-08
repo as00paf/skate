@@ -1,0 +1,11 @@
+Skate engine foliage models (AST-65)
+
+tree_round_lod0.glb, tree_round_lod1.glb  low-poly broadleaf tree, 2 LODs
+tree_pine_lod0.glb, tree_pine_lod1.glb    low-poly pine, 2 LODs
+bush.glb                                  low-poly bush, 1 LOD
+
+These models were generated from code by tools/scripts/foliage_models.py in the Skate engine repository. They contain
+no third-party data. They are dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Vertex colours follow the TREE wind convention (r = branch weight, g = leaf flutter, b = phase).

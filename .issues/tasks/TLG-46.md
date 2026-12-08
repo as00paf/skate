@@ -1,6 +1,6 @@
 id: TLG-46
 title: PHY-29 29k: Feature Showcase Destruction corner
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: PHY-51, AUD-21, REN-73, PHY-54

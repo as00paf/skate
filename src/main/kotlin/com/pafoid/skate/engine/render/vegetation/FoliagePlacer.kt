@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.vegetation
 
+import com.pafoid.skate.engine.assets.foliage.DensityMask
 import com.pafoid.skate.engine.ecs.components.FoliageLayer
 import com.pafoid.skate.engine.procedural.ProceduralSeeds
 import com.pafoid.skate.engine.render.instancing.InstancePacking
@@ -49,6 +50,8 @@ object FoliagePlacer {
         val layerMask: Int = -1,
         val mode: SurfaceHitMode = SurfaceHitMode.TOP,
         val cellSize: Float = DEFAULT_CELL_SIZE,
+        /** Painted density per layer (REN-29 §10, null: everywhere), over the patch rectangle. */
+        val masks: List<DensityMask?> = emptyList(),
     ) {
         val cellsX: Int get() = ceil(sizeX.coerceAtLeast(0f) / cellSize).toInt()
         val cellsZ: Int get() = ceil(sizeZ.coerceAtLeast(0f) / cellSize).toInt()
@@ -81,6 +84,7 @@ object FoliagePlacer {
             val chance = min(1f, layer.densityPer100m2 * step * step / 100f)
             val random = SplittableRandom(ProceduralSeeds.chunkSeed(spec.projectSeed, "${spec.seedName}/$index", cx, cz, spec.seedOffset))
             val target = cell.layers[index]
+            val mask = spec.masks.getOrNull(index)
             for (gz in 0 until n) for (gx in 0 until n) {
                 // Always the same 8 draws per grid point, in order
                 val jx = next(random); val jz = next(random); val keep = next(random); val yawR = next(random)
@@ -89,6 +93,9 @@ object FoliagePlacer {
                 val lx = cellX0 + (gx + jx) * step
                 val lz = cellZ0 + (gz + jz) * step
                 if (lx < -halfX || lx >= halfX || lz < -halfZ || lz >= halfZ) continue
+                // The mask thins kept points with the keep draw itself (uniform in 0..chance): no extra draw, so
+                // unmasked placement is unchanged and the mask is independent of the other draws
+                if (mask != null && keep / chance >= mask.sample((lx + halfX) / spec.sizeX, (lz + halfZ) / spec.sizeZ)) continue
                 // Patch-local to world: yaw then the patch origin
                 val wx = spec.origin.x + lx * cosY + lz * sinY
                 val wz = spec.origin.z - lx * sinY + lz * cosY
