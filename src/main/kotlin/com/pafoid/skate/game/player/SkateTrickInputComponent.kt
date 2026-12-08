@@ -23,9 +23,10 @@ class SkateTrickInputComponent(
     var schemeId: String = "",
     /**
      * Character config whose `controls` section tunes each scheme's trick and flick thresholds (GPL-35): by default
-     * the skater config, so the project's copy applies. Read when the game starts.
+     * the skater config, so the project's copy applies. Read when the game starts. Its picker offers only
+     * `.character.json` files (GPL-58).
      */
-    @AssetRef(AssetFolder.DATA) var controlsPath: String = Skater.CONFIG_PATH,
+    @AssetRef(AssetFolder.DATA, endsWith = ".character.json") var controlsPath: String = Skater.CONFIG_PATH,
 ) : Component() {
 
     /** Reader state: the recent stick history and the gesture in progress. */
