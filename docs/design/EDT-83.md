@@ -1,6 +1,15 @@
 # EDT-83: Git "Merge into current" in the branch menu
 
-Status: **proposed, awaiting approval** · Owner: skate-editor · Priority: P2 · Deps: EDT-79 (done), EDT-60 phase 2 (pull, done)
+Status: **approved 2026-12-07** (recommended answers to every question, below) · Owner: skate-editor · Priority: P2 · Deps: EDT-79 (done), EDT-60 phase 2 (pull, done)
+
+## Decisions (human, 2026-12-07)
+
+| Q | Decision |
+|---|---|
+| 1 | (a) **Fast-forward when possible**, as plain `git merge`. |
+| 2 | (a) **Clean merges commit by themselves**, like Pull. |
+| 3 | (a) **No Undo merge** in this task; Abort covers the time before the commit. |
+| 4 | (a) **Abort Merge is also offered for a conflicting Update Project** (pull): it is the same Git state. |
 
 ## In short
 

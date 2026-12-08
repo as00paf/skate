@@ -19,7 +19,7 @@ import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.events.VcsSignInRequested
-import com.pafoid.skate.editor.vcs.PullOutcome
+import com.pafoid.skate.editor.vcs.MergeOutcome
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.vcs.Resolution
 import com.pafoid.skate.editor.vcs.VcsException
@@ -123,14 +123,14 @@ class VcsActionHandler(
                 PullCommand(session) { outcome ->
                     notify(
                         when (outcome) {
-                            PullOutcome.UP_TO_DATE -> "vcs.toast.up_to_date"
-                            PullOutcome.FAST_FORWARD, PullOutcome.MERGED -> "vcs.toast.pulled"
-                            PullOutcome.CONFLICTS -> "vcs.toast.pull_conflicts"
+                            MergeOutcome.UP_TO_DATE -> "vcs.toast.up_to_date"
+                            MergeOutcome.FAST_FORWARD, MergeOutcome.MERGED -> "vcs.toast.pulled"
+                            MergeOutcome.CONFLICTS -> "vcs.toast.pull_conflicts"
                         },
                         emptyList(),
                     )
                     // The Conflicts dialog opens by itself (ConflictPrompt); conflicted scenes keep our version.
-                    if (outcome != PullOutcome.UP_TO_DATE) reload()
+                    if (outcome != MergeOutcome.UP_TO_DATE) reload()
                 }
             }
         }

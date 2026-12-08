@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.commands.vcs
 
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.KeyedCommand
-import com.pafoid.skate.editor.vcs.PullOutcome
+import com.pafoid.skate.editor.vcs.MergeOutcome
 import com.pafoid.skate.editor.vcs.Resolution
 import com.pafoid.skate.editor.vcs.VcsException
 import com.pafoid.skate.editor.vcs.VcsService
@@ -125,19 +125,19 @@ class FetchCommand(private val session: VcsSession, onSuccess: () -> Unit = {}) 
 /** Fetch and merge (no rebase); [onSuccess] gets what the pull did, on the main side. */
 class PullCommand(
     private val session: VcsSession,
-    private val onPulled: (PullOutcome) -> Unit = {},
+    private val onPulled: (MergeOutcome) -> Unit = {},
 ) : VcsCommand(session) {
     private val author = session.author()
 
     @Volatile
-    var outcome: PullOutcome? = null
+    var outcome: MergeOutcome? = null
         private set
 
     override fun action(vcs: VcsService) {
         outcome = vcs.pull(session.credentialFor(vcs), author)
     }
 
-    override fun succeeded() = onPulled(outcome ?: PullOutcome.UP_TO_DATE)
+    override fun succeeded() = onPulled(outcome ?: MergeOutcome.UP_TO_DATE)
     override fun getDisplayName(): String = "Pull"
     override fun getTargetName(): String? = null
 }
