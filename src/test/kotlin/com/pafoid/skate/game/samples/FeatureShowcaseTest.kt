@@ -307,6 +307,78 @@ class FeatureShowcaseTest {
         traversal.reset()
     }
 
+    /**
+     * GPL-61 (docs/testing/GPL-61.md): behind the Walker, the course's step is stepped up onto, the climbing wall climbed
+     * onto its top, the ladder climbed onto its platform; and running at the ledge wall runs up it. Built-in paths (no
+     * clips load in this test).
+     */
+    @Test
+    fun `the walker steps up the course's step, climbs its wall and ladder, and runs up the ledge wall`() {
+        val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
+        val traversal = walker.getComponent<com.pafoid.skate.engine.ecs.components.TraversalComponent>()!!
+        val start = Vector3f(walker.getComponent<Transform>()!!.translation).also { it.y = 0f }
+        val world = com.pafoid.skate.engine.gameplay.traversal.BoxWorld()
+        world.box("Floor", Vector3f(start).sub(20f, 1f, 20f), Vector3f(start).add(20f, 0f, 20f))
+        scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.getComponent<com.pafoid.skate.engine.ecs.components.BoxCollider3D>() != null }
+            .forEach { go -> go.getComponent<Transform>()!!.let { world.add(go, it.translation, it.scale) } }
+        val step = com.pafoid.skate.engine.gameplay.traversal.TraversalStep(world)
+        val dt = 1f / 60f
+        fun box(name: String) = scene.children.single { it.name == name }.getComponent<Transform>()!!
+        fun top(name: String) = box(name).let { it.translation.y + it.scale.y }
+        fun face(name: String) = box(name).let { it.translation.z - it.scale.z }
+        val north = Vector3f(0f, 0f, 1f)
+
+        /** Walks [body] north (or runs at [speed]) with the stick held, jumping on the first frame if [jump], until the move ends. */
+        fun run(body: com.pafoid.skate.engine.gameplay.traversal.SlidingBody, jump: Boolean, speed: Float, facing: Vector3f = north): List<com.pafoid.skate.engine.gameplay.traversal.TraversalState> {
+            val states = ArrayList<com.pafoid.skate.engine.gameplay.traversal.TraversalState>()
+            var first = true
+            repeat(1200) {
+                if (states.isNotEmpty() && traversal.state == com.pafoid.skate.engine.gameplay.traversal.TraversalState.NONE) return states
+                step.update(traversal, body, com.pafoid.skate.engine.gameplay.traversal.TraversalInput(
+                    facing, speed, grounded = !body.kinematic, jumpPressed = jump && first, move = facing,
+                ), dt)
+                first = false
+                if (traversal.state != com.pafoid.skate.engine.gameplay.traversal.TraversalState.NONE) states += traversal.state
+            }
+            return states
+        }
+
+        // The step, 0.35 m, straight ahead of the Walker.
+        assertEquals(start.x, box(FeatureShowcase.STEP_BOX).translation.x, 1e-4f, "on the Walker's line")
+        val walkerBody = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(start.x, 0f, face(FeatureShowcase.STEP_BOX) - 0.4f), Vector3f(0f, 0f, 1.5f))
+        assertTrue(com.pafoid.skate.engine.gameplay.traversal.TraversalState.STEP_UP in run(walkerBody, jump = false, speed = 1.5f), "steps up (${traversal.lastReading})")
+        assertEquals(top(FeatureShowcase.STEP_BOX), walkerBody.position.y, 1e-4f)
+        assertEquals(0.35f, top(FeatureShowcase.STEP_BOX), 1e-4f)
+
+        // The climbing wall: jump at it, climb to the top and onto it.
+        val wall = scene.children.single { it.name == FeatureShowcase.CLIMB_WALL }
+        assertEquals(com.pafoid.skate.engine.ecs.components.ClimbKind.WALL, wall.getComponent<com.pafoid.skate.engine.ecs.components.ClimbableComponent>()?.kind)
+        val climber = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(box(FeatureShowcase.CLIMB_WALL).translation.x, 0f, face(FeatureShowcase.CLIMB_WALL) - 0.5f), Vector3f())
+        val climbed = run(climber, jump = true, speed = 0f)
+        assertTrue(com.pafoid.skate.engine.gameplay.traversal.TraversalState.WALL_CLIMB in climbed && com.pafoid.skate.engine.gameplay.traversal.TraversalState.CLIMB_UP in climbed, "$climbed")
+        assertEquals(top(FeatureShowcase.CLIMB_WALL), climber.position.y, 1e-4f, "on the top")
+        assertTrue(top(FeatureShowcase.CLIMB_WALL) > traversal.bands.ledgeMaxHeight, "too high to grab: climbed")
+
+        // The ladder: walk into it, climb onto the platform.
+        assertEquals(com.pafoid.skate.engine.ecs.components.ClimbKind.LADDER,
+            scene.children.single { it.name == FeatureShowcase.LADDER }.getComponent<com.pafoid.skate.engine.ecs.components.ClimbableComponent>()?.kind)
+        val ladderer = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(box(FeatureShowcase.LADDER).translation.x, 0f, face(FeatureShowcase.LADDER) - 0.5f), Vector3f())
+        val laddered = run(ladderer, jump = false, speed = 0f)
+        assertTrue(com.pafoid.skate.engine.gameplay.traversal.TraversalState.LADDER in laddered && com.pafoid.skate.engine.gameplay.traversal.TraversalState.CLIMB_UP in laddered, "$laddered")
+        assertEquals(top(FeatureShowcase.LADDER_PLATFORM), ladderer.position.y, 1e-4f, "on the platform")
+        assertTrue(ladderer.position.z > face(FeatureShowcase.LADDER_PLATFORM))
+
+        // The ledge wall (its face toward +X): run at it from 2.5 m and jump.
+        val ledge = box(FeatureShowcase.LEDGE_WALL)
+        val ledgeFace = ledge.translation.x + ledge.scale.x
+        val runner = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(ledgeFace + 2.5f, 0f, start.z), Vector3f(-6f, 0f, 0f))
+        val ran = run(runner, jump = true, speed = 6f, facing = Vector3f(-1f, 0f, 0f))
+        assertTrue(com.pafoid.skate.engine.gameplay.traversal.TraversalState.WALL_RUN in ran, "runs up (${traversal.lastClimbRefusal})")
+        assertEquals(ledge.translation.y + ledge.scale.y, runner.position.y, 1e-4f, "onto the top")
+        assertTrue(runner.position.x < ledgeFace)
+        traversal.reset()
+    }
+
     @Test
     fun `items area writes the project's hat item for the item inspector, keeping later edits`() {
         val dir = kotlin.io.path.createTempDirectory("gpl36").toFile()

@@ -84,6 +84,8 @@ import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
+import com.pafoid.skate.engine.ecs.components.ClimbKind
+import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -604,6 +606,29 @@ object FeatureShowcase {
     const val LEDGE_WALL_Z = 2.5f
     /** Half extents of the ledge wall: 0.8 m deep, 2 m high, 3 m long. */
     val LEDGE_WALL_HALF: Vector3f get() = Vector3f(0.4f, 1f, 1.5f)
+    /**
+     * GPL-61: the climbing course behind the Walker (toward +Z, in the strip between the front row and the Surfaces
+     * row): a step to step up onto, a climbable wall, and a ladder up a platform, all facing the Walker (-Z).
+     */
+    const val STEP_BOX = "[Animation] Step (walk into it: step up)"
+    const val CLIMB_WALL = "[Animation] Climbing wall (jump at it: climb up, down, onto the top)"
+    const val LADDER = "[Animation] Ladder (walk into it: climb)"
+    const val LADDER_PLATFORM = "[Animation] Ladder platform"
+    /** Where the course's faces are, along Z from the Walker's spot (local to the Animation area). */
+    const val COURSE_FACE_Z = 4.6f
+    /** The step: 1.2 m wide, 0.35 m high, 0.8 m deep, straight ahead (+Z) of the Walker. */
+    val STEP_CENTER: Vector3f get() = Vector3f(WALKER_X, 0.175f, COURSE_FACE_Z + 0.4f)
+    val STEP_HALF: Vector3f get() = Vector3f(0.6f, 0.175f, 0.4f)
+    /** The climbing wall: 1.2 m wide, 3.2 m high (above every ledge band), 1 m deep. */
+    val CLIMB_WALL_CENTER: Vector3f get() = Vector3f(0f, 1.6f, COURSE_FACE_Z + 0.5f)
+    val CLIMB_WALL_HALF: Vector3f get() = Vector3f(0.6f, 1.6f, 0.5f)
+    /** The ladder (0.6 m wide, 0.1 m thick) up the front of a 2.6 m platform (1.4 m wide, 1 m deep). */
+    val LADDER_CENTER: Vector3f get() = Vector3f(1.9f, 1.3f, COURSE_FACE_Z + 0.05f)
+    val LADDER_HALF: Vector3f get() = Vector3f(0.3f, 1.3f, 0.05f)
+    val LADDER_PLATFORM_CENTER: Vector3f get() = Vector3f(1.9f, 1.3f, COURSE_FACE_Z + 0.6f)
+    val LADDER_PLATFORM_HALF: Vector3f get() = Vector3f(0.7f, 1.3f, 0.5f)
+    /** The traversal states with a character playing their clip in place ([PARKOUR_STATE_PREFIX]); the others play on the Walker. */
+    val PARKOUR_STATE_ROW = listOf("VAULT", "GRAB", "HANG", "SHIMMY", "CLIMB_UP")
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -1305,6 +1330,16 @@ object FeatureShowcase {
             })
             vaultBox()
             ledgeWall()
+            climbingCourse()
+        }
+
+        /** GPL-61: [STEP_BOX], [CLIMB_WALL] and [LADDER] behind the Walker, their faces at [COURSE_FACE_Z]. */
+        private fun climbingCourse() {
+            fun local(v: Vector3f) = at("animation", v.x, v.y, v.z)
+            add(staticBox(STEP_BOX, local(STEP_CENTER), STEP_HALF, Vector4f(0.6f, 0.6f, 0.55f, 1f)))
+            add(staticBox(CLIMB_WALL, local(CLIMB_WALL_CENTER), CLIMB_WALL_HALF, Vector4f(0.55f, 0.4f, 0.3f, 1f)).addComponent(ClimbableComponent(ClimbKind.WALL)))
+            add(staticBox(LADDER_PLATFORM, local(LADDER_PLATFORM_CENTER), LADDER_PLATFORM_HALF, Vector4f(0.45f, 0.45f, 0.5f, 1f)))
+            add(staticBox(LADDER, local(LADDER_CENTER), LADDER_HALF, Vector4f(0.8f, 0.65f, 0.2f, 1f)).addComponent(ClimbableComponent(ClimbKind.LADDER)))
         }
 
         /**
@@ -1373,7 +1408,7 @@ object FeatureShowcase {
 
         // ANI-51: each traversal state's Mixamo clip, playing in place (root pinned), in a row from x 0 to 3.2.
         private fun parkourStateExample() {
-            MixamoParkourClips.SPECS.filter { it.state != null }.forEachIndexed { i, spec ->
+            MixamoParkourClips.SPECS.filter { it.state in PARKOUR_STATE_ROW }.forEachIndexed { i, spec ->
                 add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, at("animation", 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.let { animator ->
                         animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))

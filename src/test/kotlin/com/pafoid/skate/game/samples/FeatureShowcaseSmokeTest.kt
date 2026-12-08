@@ -739,8 +739,9 @@ class FeatureShowcaseSmokeTest {
     }
 
     /**
-     * ANI-51: one character per traversal state plays that state's Mixamo clip, and the Walker finds each state's clip
-     * by the name its TraversalComponent asks for (the Animator matches the first clip whose name holds it).
+     * ANI-51: one character per first traversal state ([FeatureShowcase.PARKOUR_STATE_ROW]) plays that state's Mixamo
+     * clip, and the Walker finds each state's clip, GPL-61's included, by the name its TraversalComponent asks for (the
+     * Animator matches the first clip whose name holds it).
      */
     @Test
     @Order(13)
@@ -751,8 +752,10 @@ class FeatureShowcaseSmokeTest {
         val requests = walker.getComponent<TraversalComponent>()!!.animations
         val clips = walker.getComponent<Animator>()!!.animations
         for (spec in states) {
-            val path = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + spec.state).getComponent<Animator>()!!.currentAnimation!!.path.replace('\\', '/')
-            assertTrue(path.endsWith("Parkour/Mixamo/${spec.file}"), "${spec.state}: $path")
+            if (spec.state in FeatureShowcase.PARKOUR_STATE_ROW) {
+                val path = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + spec.state).getComponent<Animator>()!!.currentAnimation!!.path.replace('\\', '/')
+                assertTrue(path.endsWith("Parkour/Mixamo/${spec.file}"), "${spec.state}: $path")
+            }
             // This test's loader names every clip "clip"; the real one names a .skanim after its file's clip name.
             val found = clips.find { File(it.path).nameWithoutExtension.contains(requests.getValue(spec.state!!), ignoreCase = true) }
             assertTrue(found != null && found.path.replace('\\', '/').endsWith(spec.file), "the Walker plays ${spec.file} for ${spec.state}: ${found?.path}")
