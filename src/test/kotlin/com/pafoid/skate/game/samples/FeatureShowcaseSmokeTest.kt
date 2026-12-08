@@ -931,6 +931,10 @@ class FeatureShowcaseSmokeTest {
         assertNotNull(obj(FeatureShowcase.NON_PICKABLE).getComponent<NonPickable>())
         assertEquals("showcase", obj(FeatureShowcase.INPUT_CONTEXT).getComponent<InputContextComponent>()!!.contextId)
         assertNotNull(obj("Camera").getComponent<AudioListener>())
+        obj(FeatureShowcase.NATURE_GRASS).getComponent<com.pafoid.skate.engine.ecs.components.FoliageComponent>()!!.let { grass ->
+            assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_X, grass.areaSizeX, "TLG-48: the grass strip keeps its size on save/load")
+            assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_Z, grass.areaSizeZ)
+        }
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .firstNotNullOf { it.getComponent<UIListComponent>() }
         assertEquals(3, list.items.size)

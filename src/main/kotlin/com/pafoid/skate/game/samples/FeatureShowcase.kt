@@ -93,6 +93,7 @@ import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -258,6 +259,15 @@ object FeatureShowcase {
      * pool's offset in the area (the steps stick out on the -X side).
      */
     const val POOL = "[Nature] Pool"
+    /**
+     * TLG-48 (REN-38): a strip of the built-in grass ([FoliageComponent], flat placement) along the pool's front edge,
+     * between its wall and the edge of the Nature pad. It sways in the scene wind (the Cycle wind button).
+     */
+    const val NATURE_GRASS = "[Nature] Grass (Foliage)"
+    /** The grass strip: centre Z from the Nature pad's centre, and its size (m). */
+    const val NATURE_GRASS_Z = 4.2f
+    const val NATURE_GRASS_SIZE_X = 14f
+    const val NATURE_GRASS_SIZE_Z = 1.4f
     const val POOL_SIZE_X = 10f
     const val POOL_SIZE_Z = 6f
     const val POOL_DEPTH = 1.5f
@@ -1612,6 +1622,8 @@ object FeatureShowcase {
             val hz = POOL_SIZE_Z / 2f
             val wallTop = POOL_DEPTH + POOL_RIM
             val tile = Vector4f(0.85f, 0.88f, 0.9f, 1f)
+            add(node(NATURE_GRASS, at("nature", 0f, 0f, NATURE_GRASS_Z))
+                .addComponent(FoliageComponent(areaSizeX = NATURE_GRASS_SIZE_X, areaSizeZ = NATURE_GRASS_SIZE_Z)))
             add(node(POOL, local(0f, POOL_DEPTH, 0f)).addComponent(WaterComponent(
                 sizeX = POOL_SIZE_X, sizeZ = POOL_SIZE_Z, depth = POOL_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
                 windDrivenWaves = true, material = WaterMaterials.POOL,
