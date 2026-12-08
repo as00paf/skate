@@ -258,6 +258,14 @@ object FeatureShowcase {
     const val CITY_PLINTH_HEIGHT = 0.2f
     /** The bundled MACBA tile is about 270 x 280 m: at 1:40 it fits the 7 x 8 m pad. */
     const val CITY_SCALE = 1f / 40f
+    /**
+     * TLG-50 (EDT-161): the world-space height between the city's stacked flat layers (ground, then grass, water and
+     * plazas, then paths, then roads), against z-fighting. The generator's default step (2 cm) shrinks to 0.5 mm at
+     * [CITY_SCALE], below depth precision from the overview camera, so the template generates with [CITY_LAYER_STEP].
+     */
+    const val CITY_LAYER_GAP = 0.02f
+    /** The city's layer step in its own metres (`CityOptions.layerStep`): [CITY_LAYER_GAP] in the world at [CITY_SCALE], 0.8 m. */
+    const val CITY_LAYER_STEP = CITY_LAYER_GAP / CITY_SCALE
 
     /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 36 (in front of the Surfaces row). */
     val FLOOR_CENTER = Vector3f(0f, -0.5f, 1f)

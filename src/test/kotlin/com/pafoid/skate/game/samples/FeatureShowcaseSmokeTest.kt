@@ -726,6 +726,11 @@ class FeatureShowcaseSmokeTest {
         assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
         assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, t.translation.y, 1e-4f)
         assertNotNull(obj(FeatureShowcase.CITY_PLINTH).getComponent<RigidBody3D>())
+        // TLG-50: the project's city was generated with the showcase's layer step (kept in its snapshot's .meta).
+        val generator = CityGenerator(File(dir, "Smoke"), serializer)
+        val snapshots = File(dir, "Smoke/Assets/Data").listFiles().orEmpty().filter(CityGenerator::isSnapshot)
+        assertEquals(1, snapshots.size, "one city snapshot: $snapshots")
+        assertEquals(FeatureShowcase.CITY_LAYER_STEP.toDouble(), generator.lastOptions(snapshots.single())!!.layerStep, 1e-6)
 
         val label = overlay().getAllChildren().single { it.name == FeatureShowcase.CITY_ATTRIBUTION }
         val text = label.getComponent<UITextComponent>()!!
