@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
@@ -54,10 +55,13 @@ object EngineDefaults {
         const val SPAWN_MARKER = "engine:Models/spawn_marker.obj"
         const val SKATEBOARD = "engine:Models/skateboard.obj"
         const val JAMES = "engine:Models/james.glb"
+        /** A skinned jacket on the james rig (GPL-28, `tools/scripts/skate_jacket.py`). */
+        const val SKATE_JACKET = "engine:Models/skate_jacket.glb"
 
         val ALL = listOf(
             CUBE, SPHERE, CYLINDER, RAIL, LEDGE, KICKER, MANUAL_PAD, BANK, QUARTER_PIPE, HUBBA, GRIND_BOX, FUNBOX,
             HANDRAIL, KINKED_RAIL, STAIRS_3, STAIRS_5, EURO_GAP, HALF_PIPE, BOWL, BENCH, SPAWN_MARKER, SKATEBOARD, JAMES,
+            SKATE_JACKET,
         )
     }
 
@@ -96,14 +100,27 @@ object EngineDefaults {
 
     /** Data files (GPL-26): character configs, edited in the editor's Properties window. */
     /**
-     * The skate demo's bundled items (GPL-24e): a hat and glasses on engine placeholder meshes. Engine files, so a
+     * The skate demo's bundled items (GPL-24e, GPL-28): a hat and glasses on engine placeholder meshes, and a jacket. Engine files, so a
      * pack holds them and the models they name whenever a scene equips or carries items (AST-42).
      */
     object Items {
         const val HAT = "engine:Items/skate/hat.item.json"
         const val GLASSES = "engine:Items/skate/glasses.item.json"
+        /** A skinned jacket (GPL-28), its colour set by a material override. */
+        const val JACKET = "engine:Items/skate/jacket.item.json"
 
-        val ALL = listOf(HAT, GLASSES)
+        val ALL = listOf(HAT, GLASSES, JACKET)
+    }
+
+    /**
+     * The bundled tattoo (GPL-28): a star on the James skater's cheek (`Ch06_body` UVs), with its texture
+     * (`tools/scripts/tattoo_star.py`). Engine files, packed whenever a scene has an Appearance component (AST-42).
+     */
+    object Tattoos {
+        const val STAR = "engine:Data/Tattoos/star.tattoo.json"
+        const val STAR_TEXTURE = "engine:Textures/tattoo_star.png"
+
+        val ALL = listOf(STAR, STAR_TEXTURE)
     }
 
     /**
@@ -206,6 +223,7 @@ object EngineDefaults {
         WaterComponent::class.qualifiedName!! to Sounds.WATER,
         EquipmentComponent::class.qualifiedName!! to Items.ALL,
         InventoryComponent::class.qualifiedName!! to Items.ALL,
+        AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,
     )
 
     /**
