@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.TerrainKey
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.terrain.surface.TrailDecay
 import com.pafoid.skate.engine.ui.UIButtonComponent
 
@@ -45,6 +46,7 @@ class TerrainSystem(
         val seed = randomService?.seed ?: DEFAULT_RANDOM_SEED
         TerrainAssets.poll() // AST-36: hot reload of `.skterrain` assets (editor; throttled)
         val running = scene.isRunning
+        val freshSnow = freshSnowfall()
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach
             if (running) terrain.runtime.stateTime += dt // scatter respawn timers and trail decay run in game time
@@ -60,9 +62,24 @@ class TerrainSystem(
             val built = if (key == terrain.runtime.key || key == failed[terrain]) false else if (ready(terrain, key, dt)) build(terrain, key) else false
             if (built) rebuilt++
             TerrainAssets.afterBuild(terrain, built)
+            if (freshSnow) terrain.runtime.trails.clearSurface(SurfaceTypes[SurfaceTypes.SNOW.id])
             if (running) updateTrails(go, terrain)
             bindRerollButton(go, terrain)
         }
+    }
+
+    private var lastSnowCover = Float.NaN
+
+    /**
+     * True when the scene's snow cover rose since the last update and [EnvironmentComponent.freshSnowResetsTrails] is
+     * on (REN-65): snow trails are then cleared. The first update only records the cover.
+     */
+    private fun freshSnowfall(): Boolean {
+        val env = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
+        val cover = env?.snowCover ?: 0f
+        val last = lastSnowCover
+        lastSnowCover = cover
+        return env != null && env.freshSnowResetsTrails && !last.isNaN() && cover > last
     }
 
     /**

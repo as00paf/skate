@@ -158,6 +158,7 @@ uniform sampler2D uTrailField;
 uniform vec4 uTrailWindow;  // min x, min z, side in metres (0: no field), max depth in metres
 uniform int uTrailPatchMode; // 1: drawing the trail patch (real depth: no parallax)
 uniform vec4 uTrailPatch;    // patch rect (world min x, min z, max x, max z): chunk fragments under it are the patch's
+uniform vec4 uSnowCover;      // REN-65: cover 0..1, terrain height scale (m), snow layer (-1: plain snow), unused
 const float TRAIL_TEXEL = 0.05;
 const float TRAIL_EDGE_FADE = 2.0; // metres: trails fade out at the field's edge instead of ending in a seam
 
@@ -218,6 +219,27 @@ float trailSample(vec2 xz, out vec2 grad)
     float f = trailDepthAt(xz + vec2(0.0, TRAIL_TEXEL));
     grad = vec2(r - l, f - b) / (2.0 * TRAIL_TEXEL) * fade;
     return trailDepthAt(xz) * fade;
+}
+
+// Global snow cover (REN-65): mirrors SnowCover.weight. High, flat ground first; the snow line comes down with the cover
+const float SNOW_BAND = 0.1;
+const float SNOW_SLOPE_MIN = 25.0;
+const float SNOW_SLOPE_RANGE = 20.0;
+const float SNOW_SLOPE_FADE = 8.0;
+const float SNOW_RAMP = 4.0;
+const vec3 SNOW_ALBEDO = vec3(0.9, 0.92, 0.95);
+const float SNOW_ROUGHNESS = 0.6;
+
+float snowWeight(float localHeight, float normalY)
+{
+    if (!(uSnowCover.x > 0.0)) return 0.0;
+    float c = min(uSnowCover.x, 1.0);
+    float scale = max(uSnowCover.y, 1.0);
+    float line = (1.0 - c) * scale;
+    float high = smoothstep(line - SNOW_BAND * scale, line, localHeight);
+    float maxSlope = radians(SNOW_SLOPE_MIN + SNOW_SLOPE_RANGE * c);
+    float flatness = smoothstep(cos(maxSlope + radians(SNOW_SLOPE_FADE)), cos(maxSlope), normalY);
+    return high * flatness * min(1.0, c * SNOW_RAMP);
 }
 
 // Placeholder by height and slope when the chunk has no splat weights
@@ -296,6 +318,21 @@ void main()
     } else {
         albedo = fallbackAlbedo(geomN, fWorldPos.y);
         dominant = 0;
+    }
+    // Snow cover over the layers: the terrain's snow layer near, plain snow far and without one
+    float snow = snowWeight(fWorldPos.y - uTerrainBase, geomN.y);
+    if (snow > 0.0) {
+        int snowLayer = int(floor(uSnowCover.z + 0.5));
+        vec3 snowAlbedo = SNOW_ALBEDO;
+        if (snowLayer >= 0 && uFarTile == 0 && uSplatLayer >= 0) {
+            snowAlbedo = layerSample(uLayerAlbedo, snowLayer, geomN, smoothstep(FAR_TILING_START, FAR_TILING_END, fViewDepth)).rgb;
+        }
+        albedo = mix(albedo, snowAlbedo, snow);
+        N = normalize(mix(N, geomN, snow));
+        roughness = mix(roughness, SNOW_ROUGHNESS, snow);
+        metallic *= 1.0 - snow;
+        ao = mix(ao, 1.0, snow);
+        if (snow >= 0.5 && snowLayer >= 0) dominant = snowLayer;
     }
     if (trail > 0.0 || dot(trailGrad, trailGrad) > 0.0) {
         // Height is -depth: the walls of a track face into it; compacted, damp ground darkens inside
