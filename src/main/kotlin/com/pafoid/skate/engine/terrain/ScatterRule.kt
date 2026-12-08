@@ -39,7 +39,7 @@ data class ScatterRule(
     /** Skip flattened (stamped) ground: no rocks on the half-pipe. */
     val avoidStamps: Boolean = true,
     val maxEntities: Int = 64,
-    /** Optional respawn of destroyed or taken items, in game seconds (REN-28 §17); 0 = never. */
+    /** Optional respawn of destroyed items, in game seconds (REN-28 §17); 0 = never. Taken items never respawn. */
     val respawnAfterSeconds: Float = 0f,
 )
 
