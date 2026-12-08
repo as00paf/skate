@@ -20,7 +20,15 @@ data class CityOptions(
     val buildingColliders: Boolean = true,
     val groundColliders: Boolean = true,
     val chunkSize: Double = DEFAULT_CHUNK_SIZE,
+    /**
+     * EDT-161: the height between stacked flat layers, in local metres per level (ground 0, grass/water/plaza 1,
+     * path 2, road 3), against z-fighting. A city scaled down in the scene needs a bigger step: at scale `s` the gap
+     * in the world is `layerStep × s`, so a 1/40 city keeps a 2 cm world gap with `0.8`. Defaults to 2 cm.
+     */
+    val layerStep: Double = CityGeometry.DEFAULT_LAYER_STEP,
 ) {
+    /** [layerStep] as the builder uses it: finite and not negative, else the default. */
+    val effectiveLayerStep: Double get() = layerStep.takeIf { it.isFinite() && it >= 0.0 } ?: CityGeometry.DEFAULT_LAYER_STEP
 }
 
 /**
@@ -156,7 +164,7 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
     private fun meshes(layers: Layers, cx: Int, cz: Int, clip: Polygon, offsets: Boolean): Map<CityMaterial, GlbMesh> {
         val builders = LinkedHashMap<CityMaterial, MeshBuilder>()
         fun b(m: CityMaterial) = builders.getOrPut(m) { MeshBuilder(m.id) }
-        fun y(m: CityMaterial) = if (offsets) CityGeometry.layerOffset(m) else 0.0
+        fun y(m: CityMaterial) = if (offsets) CityGeometry.layerOffset(m, options.effectiveLayerStep) else 0.0
         layers.buildings.filter { cellOf(it.polygon) == cx to cz }.forEach {
             CityGeometry.walls(it.polygon, it.base, it.top, b(CityMaterial.WALL))
             CityGeometry.cap(it.polygon, it.top, b(CityMaterial.ROOF))
