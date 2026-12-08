@@ -34,12 +34,25 @@ internal class JoltRigidBodyHandle(
     /** Owning GameObject, or null for standalone bodies (ragdoll bones, joint anchors). */
     val gameObject: GameObject?,
     /** The collider shapes the body was built from, for debug drawing (empty means the default unit box). */
-    val parts: List<ShapePart>,
+    parts: List<ShapePart>,
     /** Transform scale baked into the body's shape. */
     val scale: Vector3f,
 ) : IRigidBodyHandle {
     /** Debug wireframe edges per part index, built on first draw. */
     internal val debugEdges = HashMap<Int, FloatArray>()
+
+    /** The collider shapes for debug drawing; a character's inner body swaps them when it crouches (PHY-19e). */
+    var parts: List<ShapePart> = parts
+        set(value) {
+            field = value
+            debugEdges.clear()
+        }
+
+    /**
+     * True for a Jolt character's inner body (PHY-19e): Jolt creates and destroys it with the character, and the
+     * character reports its own trigger overlaps, so the contact listener skips this body's trigger pairs.
+     */
+    var isCharacterInner = false
 
     val id: Int = body.id
 

@@ -11,6 +11,7 @@ import com.github.stephengold.joltjni.CollideShapeSettings
 import com.github.stephengold.joltjni.BodyCreationSettings
 import com.github.stephengold.joltjni.BodyFilter
 import com.github.stephengold.joltjni.BodyInterface
+import com.github.stephengold.joltjni.BodyLockWrite
 import com.github.stephengold.joltjni.BroadPhaseLayerFilter
 import com.github.stephengold.joltjni.CombineFunction
 import com.github.stephengold.joltjni.JobSystemThreadPool
@@ -42,7 +43,10 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyDescription
+import com.pafoid.skate.engine.physics3d.queryBody
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.CharacterDescription
+import com.pafoid.skate.engine.physics3d.ICharacterHandle
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -92,6 +96,9 @@ class JoltPhysics3D internal constructor(
 
     /** Native vehicles by chassis object (PHY-19c). */
     private val vehicles = IdentityHashMap<GameObject, JoltVehicle>()
+
+    /** Characters (PHY-19e), updated before each step. */
+    private val characters = LinkedHashSet<JoltCharacter>()
     private var lastStepDt = 1f / 60f
 
     // Bullet combines friction and restitution as a product; match it so material values mean the same
@@ -311,9 +318,78 @@ class JoltPhysics3D internal constructor(
         (handle as? JoltRigidBodyHandle)?.let { destroyBody(it) }
     }
 
+    // --- characters ---
+
+    /**
+     * A `CharacterVirtual` (PHY-19e) with its inner kinematic body registered as a handle owned by [owner], so rays,
+     * shape casts, overlaps and contacts report the character's object.
+     */
+    override fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? {
+        if (destroyed) return null
+        val objectLayer = layers.objectLayer(desc.collisionLayer, desc.collisionMask, true)
+        val character = JoltCharacter.create(system, tempAllocator, desc, owner, objectLayer)
+        val body = BodyLockWrite(system.bodyLockInterfaceNoLock, character.character.innerBodyId).use { it.body }
+        val inner = JoltRigidBodyHandle(
+            bodies, layers, body, BodyType.Kinematic, desc.mass, desc.collisionLayer, desc.collisionMask, false, 0f, 0f,
+            owner, listOf(ShapePart(desc.capsule(false), Vector3f(0f, desc.centerHeight(false), 0f))), Vector3f(1f),
+        )
+        inner.isCharacterInner = true
+        handles[inner.id] = inner
+        character.inner = inner
+        characters += character
+        return character
+    }
+
+    override fun removeCharacter(handle: ICharacterHandle) {
+        val character = handle as? JoltCharacter ?: return
+        if (!characters.remove(character)) return
+        val listener = contactListener
+        character.triggers.forEach { id -> handles[id]?.gameObject?.let { listener?.onTriggerExit(it, character.owner) } }
+        character.triggers.clear()
+        character.inner?.let { inner ->
+            contacts.forget(inner, null)
+            handles.remove(inner.id)
+        }
+        // Jolt removes and destroys the inner body with the character
+        character.close()
+    }
+
+    /**
+     * Trigger enter / exit for characters: Jolt's inner body is kinematic without kinematic-vs-static contacts, so
+     * static sensors never see it; instead each character's capsule is tested against the triggers after every step.
+     */
+    private fun reportCharacterTriggers() {
+        if (characters.isEmpty()) return
+        val listener = contactListener
+        val position = Vector3f()
+        val rotation = Quaternionf()
+        for (character in characters) {
+            val inner = character.inner ?: continue
+            val now = LinkedHashSet<Int>()
+            collideAt(character.currentShape, character.getPosition(position), character.getRotation(rotation))
+            for (i in 0 until overlapCollector.countHits()) {
+                val trigger = handles[overlapCollector.get(i).bodyId2] ?: continue
+                if (!trigger.isTrigger || trigger.gameObject === character.owner) continue
+                if ((trigger.collisionLayer and inner.collisionMask) == 0 || (trigger.collisionMask and inner.collisionLayer) == 0) continue
+                now += trigger.id
+            }
+            for (id in now) if (id !in character.triggers) handles[id]?.gameObject?.let { listener?.onTriggerEnter(it, character.owner) }
+            for (id in character.triggers) if (id !in now) handles[id]?.gameObject?.let { listener?.onTriggerExit(it, character.owner) }
+            character.triggers.clear()
+            character.triggers += now
+        }
+    }
+
     /** With [report], a body leaving a trigger makes it report an exit (as Bullet does on removal). */
     private fun destroyBody(handle: JoltRigidBodyHandle, report: Boolean = true) {
-        if (!handles.containsKey(handle.id)) return
+        // A character's inner body goes with its character (removeCharacter)
+        if (handle.isCharacterInner || !handles.containsKey(handle.id)) return
+        // A trigger going away reports the characters inside it leaving
+        for (character in characters) {
+            if (character.triggers.remove(handle.id) && report) {
+                handle.gameObject?.let { contactListener?.onTriggerExit(it, character.owner) }
+            }
+        }
         // A vehicle goes before its chassis body (it is rebuilt on the next drive if the body is re-added)
         vehicles.entries.filter { it.value.chassis === handle }.forEach { detachVehicle(it.key, it.value) }
         // Jolt would keep a dangling body in its joints: drop them first (the descriptor can be re-added later)
@@ -446,6 +522,10 @@ class JoltPhysics3D internal constructor(
         if (destroyed || !fixedDt.isFinite() || fixedDt <= 0f) return
         val start = System.nanoTime()
         lastStepDt = fixedDt
+        if (characters.isNotEmpty()) {
+            val gravity = getGravity()
+            for (character in characters) character.update(fixedDt, gravity)
+        }
         system.update(fixedDt, 1, tempAllocator, jobSystem)
         contacts.drainRolling { id, r ->
             val handle = handles[id] ?: return@drainRolling
@@ -457,6 +537,7 @@ class JoltPhysics3D internal constructor(
         }
         EngineStats.physicsStepTime.set(System.nanoTime() - start)
         contacts.afterStep(contactListener)
+        reportCharacterTriggers()
     }
 
     /** Draws every body's collider wireframe (see [JoltDebugDraw]) when [debugEnabled]. */
@@ -572,22 +653,9 @@ class JoltPhysics3D internal constructor(
         ScenePhysicsQueries.requireQueryShape(shape)
         val queryShape = JoltShapes.create(shape)
         val excluded = excludedHandle(excludeBody)
-        overlapCollector.reset()
-        // Jolt places the shape by its centre of mass
-        val com = queryShape.centerOfMass.let { rotation.transform(Vector3f(it.x, it.y, it.z)) }
-        val q = Quat(rotation.x, rotation.y, rotation.z, rotation.w)
-        val transform = RMat44.sRotationTranslation(
-            q, RVec3((position.x + com.x).toDouble(), (position.y + com.y).toDouble(), (position.z + com.z).toDouble()),
-        )
-        val scale = Vec3(1f, 1f, 1f)
         try {
-            origin.set(0.0, 0.0, 0.0)
-            system.narrowPhaseQueryNoLock.collideShape(
-                queryShape, scale, transform, overlapSettings, origin, overlapCollector,
-                broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter,
-            )
+            collideAt(queryShape, position, rotation)
         } finally {
-            transform.close()
             queryShape.close()
         }
         val found = LinkedHashMap<GameObject, Vector3f>()
@@ -600,8 +668,28 @@ class JoltPhysics3D internal constructor(
         return ScenePhysicsQueries.nearestFirst(position, found)
     }
 
+    /** Fills [overlapCollector] with what [queryShape], its origin at [position], overlaps. */
+    private fun collideAt(queryShape: ShapeRefC, position: Vector3f, rotation: Quaternionf) {
+        overlapCollector.reset()
+        // Jolt places the shape by its centre of mass
+        val com = queryShape.centerOfMass.let { rotation.transform(Vector3f(it.x, it.y, it.z)) }
+        val q = Quat(rotation.x, rotation.y, rotation.z, rotation.w)
+        val transform = RMat44.sRotationTranslation(
+            q, RVec3((position.x + com.x).toDouble(), (position.y + com.y).toDouble(), (position.z + com.z).toDouble()),
+        )
+        try {
+            origin.set(0.0, 0.0, 0.0)
+            system.narrowPhaseQueryNoLock.collideShape(
+                queryShape, Vec3(1f, 1f, 1f), transform, overlapSettings, origin, overlapCollector,
+                broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter,
+            )
+        } finally {
+            transform.close()
+        }
+    }
+
     private fun excludedHandle(body: IPhysicsBody3D?): JoltRigidBodyHandle? =
-        (body as? RigidBody3D)?.rawBody as? JoltRigidBodyHandle
+        body.queryBody() as? JoltRigidBodyHandle
 
     /** Same rule as the Bullet backend: not excluded, not a trigger, and on a layer in [layerMask]. */
     private fun isQueryable(handle: JoltRigidBodyHandle, layerMask: Int, excluded: JoltRigidBodyHandle?): Boolean =
@@ -614,6 +702,7 @@ class JoltPhysics3D internal constructor(
         destroyed = true
         vehicles.entries.toList().forEach { detachVehicle(it.key, it.value) }
         joints.toList().forEach { detach(it) }
+        characters.toList().forEach { it.triggers.clear(); removeCharacter(it) }
         handles.values.toList().forEach { destroyBody(it, report = false) }
         system.close()
         jobSystem.close()
@@ -632,7 +721,8 @@ class JoltPhysics3D internal constructor(
         layers.pairFilter, layers.broadPhaseLayers, layers.objectVsBroadPhase,
         rayCollector, shapeCollector, raySettings, shapeCastSettings, overlapCollector, overlapSettings,
         broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter,
-    ) + joints.map { it.ref } + vehicles.values.flatMap { it.ownedNativeObjects }
+    ) + joints.map { it.ref } + vehicles.values.flatMap { it.ownedNativeObjects } +
+        characters.flatMap { it.ownedNativeObjects }
 
     private fun motionTypeOf(type: BodyType) = when (type) {
         BodyType.Static -> EMotionType.Static
