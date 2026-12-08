@@ -8,6 +8,7 @@ import org.lwjgl.opengl.GL15.glBufferData
 import org.lwjgl.opengl.GL15.glBufferSubData
 import org.lwjgl.opengl.GL15.glDeleteBuffers
 import org.lwjgl.opengl.GL15.glGenBuffers
+import java.lang.ref.Reference
 import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 
@@ -36,12 +37,15 @@ internal class GlBuffer private constructor(
         bind(); glBufferSubData(target, offset, data)
     }
 
+    // QA-28: the native call gets only the address; keep the buffer reachable until GL has copied it
     override fun update(offset: Long, data: FloatBuffer) {
         bind(); glBufferSubData(target, offset, data)
+        Reference.reachabilityFence(data)
     }
 
     override fun update(offset: Long, data: ByteBuffer) {
         bind(); glBufferSubData(target, offset, data)
+        Reference.reachabilityFence(data)
     }
 
     override fun resize(size: Long) {

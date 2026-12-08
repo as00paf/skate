@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.RuntimeMeshPool
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
 import com.pafoid.skate.engine.render.lighting.LightBuffer
 import com.pafoid.skate.engine.render.lighting.LightCulling
@@ -19,6 +20,7 @@ import com.pafoid.skate.engine.render.lighting.LightData
 import com.pafoid.skate.engine.render.lighting.ModelBounds
 import com.pafoid.skate.engine.render.lighting.SceneLights
 import com.pafoid.skate.engine.render.material.FramePrograms
+import com.pafoid.skate.engine.render.material.TextureCompositor
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.state.DrawQueue
@@ -35,6 +37,8 @@ class SceneFrame(
     private val lightingUniformsLoader: LightingUniformsLoader,
     private val shadowFrame: ShadowFrame? = null,
     val environmentProbe: EnvironmentProbe? = null,
+    /** Runs queued texture composites (tattoos, REN-32) before any pass of the frame begins. */
+    val textureCompositor: TextureCompositor? = null,
 ) {
     /** One mesh draw of the colour passes. */
     data class DrawItem(val go: GameObject, val renderComponent: RenderComponent, val transform: Transform, val program: Shader)
@@ -68,6 +72,8 @@ class SceneFrame(
      * camera, sun, lights and this frame's shadows.
      */
     fun begin(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f, environment: EnvironmentComponent?) {
+        textureCompositor?.process()
+        RuntimeMeshPool.shared.beginFrame() // REN-72: runtime mesh uploads get a fresh per-frame budget
         environmentProbe?.update(environment, scene.getComponent<DayNightCycleComponent>())
         this.camera = camera
         this.cameraPosition.set(cameraPosition)
@@ -122,5 +128,7 @@ class SceneFrame(
         transparent.clear()
         lightBuffer.destroy()
         environmentProbe?.destroy()
+        textureCompositor?.destroy()
+        RuntimeMeshPool.shared.clear()
     }
 }

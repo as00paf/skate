@@ -13,6 +13,9 @@ object EngineStats {
     val animationsUpdated = AtomicInteger(0)
     val animationsSkipped = AtomicInteger(0)
 
+    /** Texture composites (tattoo bakes, REN-32) run since start; grows only when a composite changes. */
+    val textureComposites = AtomicInteger(0)
+
     /** Bone palette UBO uploads performed / avoided (palette unchanged since the last upload) this frame. */
     val skinUploads = AtomicInteger(0)
     val skinUploadsSkipped = AtomicInteger(0)
@@ -21,6 +24,10 @@ object EngineStats {
     /** Instanced draw calls and the instances they drew this frame (REN-29 §4.1). */
     val instancedDraws = AtomicInteger(0)
     val instances = AtomicInteger(0)
+
+    /** Vegetation (REN-29 §4.2): instances and instanced draws of the vegetation colour pass this frame. */
+    val foliageInstances = AtomicInteger(0)
+    val foliageDraws = AtomicInteger(0)
 
     /** Terrain streaming (REN-28 §15.5): resident detail chunks, chunks waiting to load, upload time and memory. */
     val terrainResidentChunks = AtomicInteger(0)
@@ -48,6 +55,8 @@ object EngineStats {
         drawCalls.set(0)
         instancedDraws.set(0)
         instances.set(0)
+        foliageInstances.set(0)
+        foliageDraws.set(0)
         terrainTriangles.set(0)
         terrainFarTiles.set(0)
     }
