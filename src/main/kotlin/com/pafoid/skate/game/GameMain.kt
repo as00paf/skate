@@ -84,6 +84,8 @@ fun main(args: Array<String>) {
     SkateGameplay.install(engine)
     GameStartup.installFrameRate(engine.gameOptions, frameLimiter, project, settings)
 
+    // ECS-44: the scene's foliage density masks are read next to it in the pack.
+    GameStartup.useScenePath(engine.foliageSystem, project)
     if (projectManager.openProject(project, binFile, header, headerSize)) {
         // The project's mixer (bus volumes and mutes set in the editor) applies to the exported game too (EDT-14).
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
