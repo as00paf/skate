@@ -1,0 +1,62 @@
+# REN-38: World phase E, vegetation (slice plan)
+
+REN-38 runs REN-29's phase E (`docs/design/REN-29.md` §12): tasks 4, 5, 6, 17 and 11 for REN, with 5 (AST), 18 (PHY),
+10b (EDT), 13b (TLG) and 14b (VK) for the other domains. The design is REN-29 §3.2, §3.3, §3.6, §4 and §10. The
+human decisions it depends on are already recorded in REN-29 §14 and §15: CC0 trees and bush, procedural grass,
+swaying shadows at Medium and above, foliage on meshes now. This note only slices the work and records how the code
+maps onto the design. It asks the human nothing new.
+
+## Slices
+
+| Slice | REN-29 task | What | Domain | Depends on |
+|---|---|---|---|---|
+| 38a | 4 | `FoliageType` (`.skfoliage` JSON), `GrassMeshBuilder`, `FoliageComponent` (FLAT), `FoliagePlacer` + `SurfaceProbe`, `FoliageCell`, `FoliageSystem`, `VegetationLod`, `VegetationRenderer`, `VegetationPass` (colour, picking, shadows with the §14.7 quality rule), stats | REN | none |
+| 38b | 6 | `ScatterRule.foliageType`, `HeightFieldSurfaceProbe` (`TERRAIN` placement), biome vegetation, terrain foliage cells streamed with the terrain chunks | REN | 38a |
+| 38c | 17 | `PhysicsSurfaceProbe` (`MESH` placement), budgeted bake, placement cache and its surface signature, rebake after edits | REN | 38a, PHY task 18 |
+| 38d | 11 | `ImpostorBaker` and the far impostor LOD | REN | 38a, AST bake hook |
+| AST | 5 | `.skfoliage` asset type (GUIDs, import, thumbnails, hot reload), density mask sidecars, bundled CC0 trees, bush and water textures | AST | 38a schema |
+| PHY | 18 | Static and kinematic colliders kept in the physics world in edit mode, without stepping | PHY | none |
+| ECS / EDT | 10b | `FOLIAGE` in Add Component (`ComponentType`), foliage inspector, paint tools | ECS, EDT | 38a |
+| TLG | 13b | Showcase "Nature" part 2, `docs/vegetation.md` | TLG + REN | 38a to 38c, AST 5 |
+| VK | 14b | Vulkan parity of the vegetation pass | VK | 38a |
+
+## 38a: implementation notes (where the code differs from, or details, REN-29)
+
+- **Placement is its own pure placer.** REN-29 §4.4 has `ScatterPlacer` take a probe. The REN-28 `ScatterPlacer` reads
+  terrain chunk heights directly, and its seed streams are already saved in projects. So foliage gets
+  `FoliagePlacer`, which follows the same rules: a jittered grid at `minSpacing`, 8 draws per grid point whatever is
+  rejected, and a seed per layer and cell (`"<seedName>/<layer>/<cx>,<cz>"`). It takes a `SurfaceProbe`.
+  Terrain scatter stays as it is. 38b only adds `foliageType` to scatter rules.
+- **Placement runs in `FoliageSystem`** (an ECS system, like `TerrainSystem`): it needs the project seed. It places
+  16 cells per update over all patches. The old cells keep drawing until the new set is complete. It runs in edit
+  mode and while paused.
+- **Grass mesh:** blades with 5 vertices and 3 triangles each, double-sided. The vertex colour alpha is the height in
+  the clump, which the `GRASS` wind profile reads. It is uploaded through `VAOLoader`, so instanced inputs work, and
+  cached per `GrassParams`.
+- **Shader:** under `INSTANCED`, the mesh shader now reads the instance parameters:
+  - **tint:** brightness and hue, scaled by `uFoliageTint`;
+  - **random:** grass density falls off with distance in the vertex shader, over `uFoliageFade` = (start, end);
+  - **LOD fade:** a screen-door dither. An incoming LOD has fade 0..1. An outgoing one has −1 − fade and keeps exactly
+    the pixels the incoming one drops.
+
+  Terrain scatter passes tint 0 and fade 1 and uses the INSTANCED variant without WIND, so it is unchanged.
+- **Vegetation uses the INSTANCED + WIND variants.** A type without wind uploads profile 0.
+- **LOD and buckets:** `VegetationRenderer.update` runs once per frame, triggered by the first of shadow collection,
+  picking or the colour pass.
+  - Each instance keeps its LOD, with 10 % hysteresis. The last LOD is drawn down to `cullScreenSize` until
+    impostors exist (§4.3).
+  - Mesh instances go into one stream batch per patch × layer × LOD × part.
+  - Grass cells keep a static batch each.
+- **Shadows:**
+  - Meshes cast one LOD coarser. Instances at LOD ≥ 2 and grass never cast.
+  - The signature hashes each instance's shadow LOD.
+  - At Medium and above, the WIND shadow variant draws and the wind clock is mixed into the signature. At Low, the
+    rest-pose variant draws and the clock is left out (§14.7). The quality comes from `PostProcessConfig.quality`.
+- **Grass distance per quality:** Low 35 m, Medium 60 m, High 80 m, Ultra 100 m. Grass thins out from half of that
+  distance.
+- **Not in 38a:**
+  - `TERRAIN` and `MESH` placement (38b, 38c): `FoliageSystem` places nothing for them yet.
+  - Density masks (AST sidecars).
+  - Colliders on foliage types: the field is in the schema, and 38b wires it with the scatter colliders.
+  - Alpha-tested shadows for `MASK` leaves: instanced shadow draws don't bind materials. Neither do terrain scatter's.
+  - GUIDs for `.skfoliage`: they are read by path until AST task 5.
