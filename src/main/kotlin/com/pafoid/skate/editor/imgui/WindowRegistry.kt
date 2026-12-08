@@ -85,7 +85,7 @@ class WindowRegistry(
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),
         CommitDialog(engine, editor.vcsSession, vcsModals, projectManager::hasProject),
-        ConflictsDialog(engine, editor.vcsSession),
+        ConflictsDialog(engine, editor.vcsSession, vcsModals),
         ExportWizardWindow(engine, projectManager, editor.settingsManager),
         CityImportWindow(engine, projectManager, osmMap),
         AssetStoreWindow(engine, projectManager, blenderPath = { editor.settingsManager.editorSettings.blenderPath }),

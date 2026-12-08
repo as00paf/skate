@@ -21,6 +21,12 @@ sealed class VcsAction(eventName: String) : Event(eventName) {
     object Pull : VcsAction("vcs.pull")
     object Push : VcsAction("vcs.push")
 
+    /** EDT-83: merges [branch] into the current branch. */
+    data class Merge(val branch: String) : VcsAction("vcs.merge")
+
+    /** EDT-83: abandons the merge in progress (Merge into current or a conflicting Update Project). */
+    object AbortMerge : VcsAction("vcs.abort_merge")
+
     /** Stores a user name and token for [host] in the credential store (pasted personal access token). */
     data class SignIn(val host: String, val username: String, val token: String) : VcsAction("vcs.sign_in") {
         override fun toString(): String = "SignIn($host, $username, ***)"
