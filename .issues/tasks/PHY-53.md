@@ -1,8 +1,8 @@
 id: PHY-53
 title: PHY-29 29h: editor fracture generator
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-08

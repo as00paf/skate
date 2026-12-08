@@ -1,6 +1,6 @@
 id: PHY-57
 title: ScatterCollider3D reads a foliage type's collider (REN-38)
-status: doing
+status: done
 priority: P3
 assignee: skate-physics
 deps: 
