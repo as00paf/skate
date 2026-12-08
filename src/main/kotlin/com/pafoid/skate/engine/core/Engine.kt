@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
+import com.pafoid.skate.engine.ecs.systems.SceneCheckSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
@@ -330,6 +331,7 @@ class Engine {
         val engineSystems = listOf(
             gameObjectManager, // Core
             TransformSystem(),
+            SceneCheckSystem { logger.log(it, LogLevel.WARN) }, // ECS-45: setup mistakes such as a second Ocean, in the Console
             cameraManager,
             inputSystem,
             inputSampleSystem,
