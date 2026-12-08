@@ -1,6 +1,9 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.render.vegetation.FoliageColliderKind
+import com.pafoid.skate.engine.render.vegetation.FoliageKind
+import com.pafoid.skate.engine.render.vegetation.FoliageType
 import com.pafoid.skate.engine.terrain.ScatterInstance
 import com.pafoid.skate.engine.terrain.ScatterPlacer
 import com.pafoid.skate.engine.terrain.ScatterRule
@@ -16,6 +19,10 @@ import java.util.IdentityHashMap
  * (`TerrainScatterRenderer.matrixOf`: on the ground, tilted by `alignToNormal`, turned by its yaw, scaled). Prefab rules
  * are skipped: their entities bring their own colliders.
  *
+ * A vegetation rule (`foliageType`, REN-38) with `collider = true` takes its shape from the foliage type's collider
+ * (PHY-57), never from `model`: `CAPSULE` is an upright capsule of the type's radius and total height standing on the
+ * ground, `FROM_MODEL` the box fitted to its first mesh LOD, and `NONE` or grass nothing. Types come from [foliageOf].
+ *
  * The box is fitted once per model ([fitScatterBox]): its bounding box, or for a tree-like model (a canopy much wider
  * than its base) the trunk footprint over the full height, so the character walks under branches and stops at the
  * trunk. Boxes work on every backend, `SimplePhysics3D` included.
@@ -28,14 +35,33 @@ class ScatterCollider3D(
     private val physics: IPhysics3D,
     /** Triangles of a rule's model; null when unavailable (that rule then has no colliders). */
     private val meshOf: (String) -> ColliderShape.TriangleMesh? = CollisionMeshes::get,
+    /** A vegetation rule's foliage type; null when unavailable (that rule then has no colliders). */
+    private val foliageOf: (String) -> FoliageType? = FoliageColliders::get,
 ) {
     /** A box in the model's own frame. */
     class FittedBox(val center: Vector3f, val halfExtents: Vector3f)
 
+    /** The collider of one rule's items, in the item's frame (scaled by the item). */
+    private sealed interface ItemShape {
+        val center: Vector3f
+        fun scaled(scale: Float): ColliderShape
+
+        class Box(val box: FittedBox) : ItemShape {
+            override val center get() = box.center
+            override fun scaled(scale: Float) = ColliderShape.Box(Vector3f(box.halfExtents).mul(scale))
+        }
+
+        /** Upright along the item's Y, [height] tall in all, its base on the ground. */
+        class Capsule(val radius: Float, val height: Float) : ItemShape {
+            override val center = Vector3f(0f, height * 0.5f, 0f)
+            override fun scaled(scale: Float) = ColliderShape.Capsule(radius * scale, ((height - 2f * radius) * scale).coerceAtLeast(0f), Y_AXIS)
+        }
+    }
+
     private class ChunkBodies(val scatter: List<ScatterInstance>, val rules: List<ScatterPlacer.Entry>, val handles: List<IRigidBodyHandle>)
 
     private val chunks = IdentityHashMap<TerrainChunkData, ChunkBodies>()
-    private val boxes = HashMap<String, FittedBox?>()
+    private val shapes = HashMap<String, ItemShape?>()
     private val origin = Vector3f(Float.NaN)
 
     /** Scatter bodies currently in the world. */
@@ -84,11 +110,11 @@ class ScatterCollider3D(
         val center = Vector3f()
         for (item in items) {
             val rule = rules.getOrNull(item.rule)?.rule ?: continue
-            if (!rule.collider || rule.model.isEmpty()) continue
-            val box = boxes.getOrPut(rule.model) { meshOf(rule.model)?.let(::fitScatterBox) } ?: continue
+            if (!rule.collider) continue
+            val shape = shapeOf(rule) ?: continue
             scatterPlacement(item, rule, rotation)
-            rotation.transform(center.set(box.center).mul(item.scale)).add(position.x + item.x, position.y + item.y, position.z + item.z)
-            out += physics.createRigidBody(ColliderShape.Box(Vector3f(box.halfExtents).mul(item.scale)), 0f).apply {
+            rotation.transform(center.set(shape.center).mul(item.scale)).add(position.x + item.x, position.y + item.y, position.z + item.z)
+            out += physics.createRigidBody(shape.scaled(item.scale), 0f).apply {
                 friction = TERRAIN_FRICTION
                 setRotation(rotation)
                 // Terrain is on the Default layer and accepts every layer: the body's own mask (narrowed by the
@@ -101,6 +127,26 @@ class ScatterCollider3D(
         return out
     }
 
+    /** The collider of [rule]'s items, worked out once per model or foliage type; null for none. */
+    private fun shapeOf(rule: ScatterRule): ItemShape? {
+        if (rule.foliageType.isNotBlank()) {
+            return shapes.getOrPut("foliage:${rule.foliageType}") { foliageOf(rule.foliageType)?.let(::foliageShape) }
+        }
+        if (rule.model.isEmpty()) return null
+        return shapes.getOrPut(rule.model) { meshOf(rule.model)?.let(::fitScatterBox)?.let { ItemShape.Box(it) } }
+    }
+
+    private fun foliageShape(type: FoliageType): ItemShape? {
+        if (type.kind == FoliageKind.GRASS) return null
+        val c = type.collider
+        return when (c.kind) {
+            FoliageColliderKind.NONE -> null
+            FoliageColliderKind.CAPSULE ->
+                if (c.radius.isFinite() && c.radius > 0f && c.height.isFinite() && c.height > 0f) ItemShape.Capsule(c.radius, maxOf(c.height, 2f * c.radius)) else null
+            FoliageColliderKind.FROM_MODEL -> type.effectiveLods().firstOrNull()?.let { meshOf(it.model) }?.let(::fitScatterBox)?.let { ItemShape.Box(it) }
+        }
+    }
+
     /** Removes every scatter body (collider off, terrain removed, scene unloaded). */
     fun clear() {
         chunks.values.forEach { it.handles.forEach(physics::removeRigidBody) }
@@ -108,9 +154,9 @@ class ScatterCollider3D(
         origin.set(Float.NaN)
     }
 
-    /** Forgets fitted boxes so models are read again (e.g. after a model file changed). */
+    /** Forgets fitted shapes so models and foliage types are read again (e.g. after a file changed). */
     fun invalidateModels() {
-        boxes.clear()
+        shapes.clear()
         chunks.values.forEach { it.handles.forEach(physics::removeRigidBody) }
         chunks.clear()
     }
@@ -157,3 +203,6 @@ internal fun fitScatterBox(mesh: ColliderShape.TriangleMesh): ScatterCollider3D.
 }
 
 private const val MIN_HALF_EXTENT = 0.02f
+
+/** [ColliderShape.Capsule]'s axis index for Y. */
+private const val Y_AXIS = 1
