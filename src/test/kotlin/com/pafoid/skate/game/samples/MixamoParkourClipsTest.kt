@@ -129,10 +129,41 @@ class MixamoParkourClipsTest {
         assertEquals(TraversalComponent.DEFAULT_ANIMATIONS.keys, MixamoParkourClips.STATE_CLIPS.keys)
         val names = MixamoParkourClips.SPECS.map(MixamoParkourClips::clipName) + ParkourClips.SPECS.map { it.file.substringBeforeLast('.') } +
             listOf("walking", "idle_0", "running", "jump", "falling idle")
-        // A STEP_UP state (not in gameplay yet, GPL) would ask for "step_up".
+        // GPL-61's STEP_UP asks for "step_up".
         assertEquals("parkour_step_up", names.single { it.contains("step_up") })
         for ((state, request) in TraversalComponent.DEFAULT_ANIMATIONS) {
             assertEquals(MixamoParkourClips.STATE_CLIPS.getValue(state), names.first { it.contains(request, ignoreCase = true) }, "$state asks for \"$request\"")
         }
+    }
+
+    /**
+     * GPL-61: the new traversal moves follow these clips' root movement (read as the Walker's Animator would give it),
+     * and their built-in paths, used when a clip is missing, carry the clips' measurements.
+     */
+    @Test
+    fun TraversalMoves_ReadTheShippedClips_AndTheBuiltInPathsMatchThem() {
+        val clips = MixamoParkourClips.SPECS.map { SkAnimFormat.toAnimation(shipped(it), it.file) }
+        val source = com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource({ clips }, { RootBone.resolve(james) })
+        val c = TraversalComponent()
+        fun real(key: String, loop: Boolean = false) = source.clip(c.animationOf(key)!!, loop)!!
+        val moves = com.pafoid.skate.engine.gameplay.traversal.MoveClips
+        for ((key, builtIn) in listOf("STEP_UP" to moves.STEP_UP, "WALL_RUN" to moves.WALL_RUN, "DROP" to moves.DROP)) {
+            val clip = real(key)
+            assertEquals(builtIn.duration, clip.duration, 0.1f, key)
+            assertEquals(builtIn.windows.map { it.name }, clip.windows.map { it.name }, key)
+            for (w in clip.windows) {
+                val b = builtIn.window(w.name)!!
+                assertEquals(b.end, w.end, 0.1f, "$key ${w.name}")
+                assertTrue(builtIn.at(b.end).distance(clip.at(w.end)) < 0.15f, "$key at the end of ${w.name}: ${builtIn.at(b.end)} vs ${clip.at(w.end)}")
+            }
+            assertTrue(builtIn.travel.distance(clip.travel) < 0.15f, "$key: ${builtIn.travel} vs ${clip.travel}")
+            assertEquals(0f, clip.travel.x, 1e-6f, "$key: forward and up only")
+        }
+        assertEquals(moves.WALL_UP.travel.y, real("WALL_CLIMB", loop = true).travel.y, 0.05f)
+        assertEquals(moves.WALL_DOWN.travel.y, real("WALL_CLIMB_DOWN", loop = true).travel.y, 0.05f)
+        val ladder = real("LADDER", loop = true)
+        assertEquals(moves.LADDER.travel.y, ladder.travel.y, 0.03f)
+        assertEquals(moves.LADDER.duration, ladder.duration, 0.03f)
+        assertTrue(ladder.loop)
     }
 }
