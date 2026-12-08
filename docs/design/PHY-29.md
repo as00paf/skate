@@ -138,6 +138,64 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
     graphics quality (Low 96, Medium 192, High 256), and pass `debris` (and an asset-manager `models` lookup) to
     `DestructionSystem`. Until then nothing in the editor or game shatters.
 
+- **29f, PHY-52 (done, 2026-12-08):** Destructible inspector (`editor/imgui/components/DestructibleInspector.kt`) and
+  `.skfracture` file inspector (`editor/ui/windows/assets/FractureFileInspector.kt`); pure `physics3d/destruction/HullWire`
+  (hull wireframe edges, coplanar faces merged) and `BreakPreview` (ballistic piece positions); `FracturePiece.persistent`.
+  Tests: `HullWireTest`, `BreakPreviewTest`, `DestructibleInspectorModelTest`, `FractureFileInspectorTest`, a persistent case
+  in `DebrisSystemTest`. Choices made while building it:
+  - "Break now" in edit mode is a hold-to-preview: while held, the pieces' hulls are drawn as debug wireframes flying from
+    the pieces' volume-weighted centre with `breakImpulse` and the scene's gravity (no collisions), looping every 1.5 s.
+    Nothing in the scene changes, so there is nothing to undo; the prop itself stays visible under the wireframes. In
+    Play mode the button breaks the prop through `DestructionSystem.breakNow` (greyed until ECS-41 registers it).
+  - The fields stay the reflected ones (undoable through the inspector's edit tracker); `fracture` now has
+    `AssetRef(endsWith = ".skfracture")`, so its picker offers fracture files only. The section adds the fracture status
+    (not Shatter / runtime / unreadable / N pieces) and the live debris count (`DebrisSystem.activeCount`).
+  - The `.skfracture` inspector edits the anchored and persistent flags (they exclude each other) with Revert and Apply;
+    Apply is `SaveConfigFileCommand` (undoable). Hulls, centres and volumes come from the model and are shown, not edited.
+    The hull view is a turntable drawn with ImGui lines in the inspector, not in the scene viewport.
+  - Persistent pieces (§7.2) are additive in the format (older readers ignore the field). `DebrisSystem` spawns them as
+    dynamic pieces on the default layer that are never pooled, expired, culled or evicted. They stay runtime-only:
+    saving them would reload the whole model until per-part visibility (REN-32) and the §9 save records exist.
+
+- **29o, PHY-54 (done, 2026-12-08):** the runtime break path: `ecs/systems/RuntimeBreaker` (driven by `DestructionSystem`),
+  `physics3d/destruction/RuntimeBreaks.kt` (`DestructionSettings`, `RuntimeBreakMath`, `RuntimeFractureKey`,
+  `RuntimeFractureService`), runtime looks and piece bookkeeping in `DebrisSystem` (`PieceMeshUploads` over REN-72's
+  `RuntimeMeshPool`), CPU meshes from AST-63's `ModelCpuMeshes`. Tests: `RuntimeBreakTest` (Bullet, Jolt, Simple),
+  `RuntimeFractureServiceTest`, `RuntimeBreakMathTest`. Choices made while building it:
+  - A SHATTER prop takes this path with `fractureSource = RUNTIME`, or `AUTO` and no `.skfracture`; so does a runtime
+    piece breaking again. The prop is marked broken at once (no more damage) and stays solid until its job's result.
+  - Jobs run on two shared daemon worker threads; `RuntimeFractureService` keeps at most `maxJobsInFlight` running, first
+    breaks before re-fractures, and caches 32 results. The 100 ms fallback counts fixed steps from the job's start; a
+    break waiting for a free slot waits without limit, like the §5.4 queue.
+  - **Determinism:** the impact point is snapped to the centre of its 5 cm cell in the prop's frame *before* cutting, so
+    a cache key is the exact input and a cached result is what a fresh cut would give. The seed comes from the ECS-14
+    stream `destruction/<GUID>/0` (a prop breaks once) and carries the piece count in its low 6 bits, because the count
+    depends on the overkill, which isn't saved; `fractureSeed` and `fracturePoint` alone then give the same cut.
+  - Piece count: `clamp(4 + 8 × excess / maxIntegrity, 4, maxRuntimePieces)`; the maximum is a destructible's integrity
+    when first damaged. Health props have no excess (4 pieces).
+  - **Base (§6.4.5):** a parent gives the support side towards its origin. Otherwise the support is down (gravity) for
+    a static, kinematic or nearly still (< 0.5 m/s) body, confirmed by a ray from the centre that must hit within the
+    mesh's lowest point plus 5 % of its height (+1 cm). The mesh extent for that ray comes from the CPU vertices the
+    prop's model keeps; without them, support is assumed. The anchor site is computed on the worker from the mesh.
+  - With a base, a first-break prop stays in the scene as a **marker**: its `RigidBody3D` and colliders are removed and
+    it is hidden, keeping `broken`, the seed and the point. Its remains (static, or kinematic for a kinematic prop) go
+    under its parent, placed relative to it. On the first running step after a load, every broken runtime marker is
+    hidden again and its base is cut again (support from the parent or gravity, no ray). A prop without a base is
+    destroyed as before. A pre-fractured shatter with anchored pieces now also leaves a marker, and its remains come
+    back on load the same way.
+  - Runtime pieces' looks are uploaded per material slot (one `MeshPart` each, the prop's material of that slot by name,
+    the first one for caps) within the frame budget; a piece whose upload waits spawns without a look and gets it on a
+    later step. Pooled pieces keep their uploads; they are released when the pool is dropped or the scene changes.
+    Without a GPU device (headless, server) pieces have no look.
+  - **Re-fracture (§6.4.6):** each runtime piece gets a `DestructibleComponent` one level deeper with the original's
+    integrity and impact threshold times its volume share (integrity at least 1). A breaking piece turns to dust
+    (`REMOVE`) at `maxFractureDepth`, under the size limit, or past the family budget of 48 runtime pieces per original.
+    A broken piece goes back to the debris pool (`DebrisSpawner.release`). Pre-fractured pieces don't break again yet
+    (they get no destructible; re-fracturing them needs their `MeshPart` arrays as a mesh).
+  - Fixed on the way: 29c's remains under a non-scene parent were placed with world coordinates as their local pose.
+  - Open: the seed and point in `FracturedMessage` (with 29j, NET); `DestructionSettings` in the project physics
+    settings (today the defaults, passed to `DestructionSystem`); interior material for runtime caps (the first slot).
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |
