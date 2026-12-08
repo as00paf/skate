@@ -1,6 +1,6 @@
 id: PHY-50
 title: RuntimeFracture speed pass (PHY-29 29l)
-status: doing
+status: done
 priority: P3
 assignee: skate-physics
 deps: 

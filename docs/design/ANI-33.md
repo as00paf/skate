@@ -212,8 +212,8 @@ clips ship, never the FBX; `THIRD_PARTY_NOTICES.md`). `tools/scripts/mixamo_park
 They ship with no state yet: `parkour_ledge_drop` (Braced Hang Drop), `parkour_braced_hop_right`, `parkour_jump_down`,
 `parkour_roll_to_run`, `parkour_rope_swing` and `parkour_run_and_swing`. A second download added `parkour_step_up`
 (StepUp: a 0.56 m step), `parkour_wall_up` and `parkour_wall_down` (free wall climbing loops), `parkour_ladder` and
-`parkour_wall_run_climb` (Sprint To Wall Climb: running up a 2 m wall onto its top). They wait for gameplay states:
-STEP_UP (its clip name holds "step_up"), WALL_CLIMB, LADDER and a running wall climb. For a 1 m mantle,
+`parkour_wall_run_climb` (Sprint To Wall Climb: running up a 2 m wall onto its top). GPL-61 (2026-12-08) plays them
+through the STEP_UP, WALL_CLIMB, WALL_CLIMB_DOWN, LADDER and WALL_RUN states, following each clip's root movement. For a 1 m mantle,
 `ParkourClimbUp1m` (Quaternius) fits. Still missing: a braced hang idle, a braced shimmy-left (left can be mirrored
 from right), and a climb up from a braced hang. While a move plays, the body follows the
 gameplay path (kinematic), so the character pins the clip's root (root motion on, not applied to the object); the

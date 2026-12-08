@@ -16,3 +16,4 @@ updated: 2026-12-08
 - 29d done 2026-12-07 (adebd2f20): DestructionService.explode.
 - 29l done 2026-12-07 (04e82b633): RuntimeFracture; lead decision: accept the measured cost on the worker for now, speed pass filed as a P3 task.
 - 29g done 2026-12-08 (735ca8c21): HealthComponent bridge.
+- Remaining slices filed 2026-12-08: 29c PHY-51, 29e AUD-21/REN-73, 29f PHY-52, 29h PHY-53, 29i PHY-55, 29j NET-15, 29k TLG-46, 29m AST-63, 29n REN-72, 29o PHY-54. PHY-50 (speed pass) done: median 2.7-3.4 ms.
