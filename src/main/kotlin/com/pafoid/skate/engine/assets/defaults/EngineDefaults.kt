@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
+import com.pafoid.skate.engine.render.vegetation.FoliageType
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
@@ -191,10 +192,11 @@ object EngineDefaults {
 
     /**
      * `engine:` references that resolve in code and have no file (AST-37): the water material presets
-     * (`WaterMaterials.ALL`, read from `WaterSchema.BUILT_IN`). Nothing is packed for them and the exported game
-     * resolves them the same way.
+     * (`WaterMaterials.ALL`, read from `WaterSchema.BUILT_IN`) and the built-in grass
+     * ([FoliageType.DEFAULT_GRASS_ID], REN-38). Nothing is packed for them and the exported game resolves them the
+     * same way.
      */
-    val BUILT_IN: Set<String> = WaterMaterials.ALL.toSet()
+    val BUILT_IN: Set<String> = WaterMaterials.ALL.toSet() + FoliageType.DEFAULT_GRASS_ID
 
     fun isBuiltIn(reference: String): Boolean = reference in BUILT_IN
 
