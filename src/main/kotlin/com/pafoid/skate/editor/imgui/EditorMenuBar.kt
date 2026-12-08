@@ -13,6 +13,8 @@ import com.pafoid.skate.editor.ui.menus.FileMenuBuilder
 import com.pafoid.skate.editor.ui.menus.HamburgerMenuModel
 import com.pafoid.skate.editor.ui.menus.HelpMenuBuilder
 import com.pafoid.skate.editor.ui.menus.PlayMenuBuilder
+import com.pafoid.skate.editor.ui.menus.RecentProjectsMenu
+import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.ui.menus.SettingsMenuBuilder
 import com.pafoid.skate.editor.ui.menus.ToolsMenuBuilder
 import com.pafoid.skate.editor.ui.menus.ViewMenuBuilder
@@ -53,6 +55,13 @@ class EditorMenuBar(
     private val settingsMenu = SettingsMenuBuilder(stringManager, settingsManager, eventSystem)
     private val toolsMenu = ToolsMenuBuilder(stringManager, eventSystem)
     private val helpMenu = HelpMenuBuilder(stringManager, aboutModal)
+    /** EDT-132: the recent-projects menu under the project name (replaces the Switch Project window). */
+    private val recentProjectsMenu = RecentProjectsMenu(
+        stringManager, eventSystem,
+        recentPaths = { settingsManager.editorSettings.recentProjects },
+        currentPath = { projectManager.currentProject?.projectPath },
+        read = { ProjectFileReader.readOrNull(engine.serializer, it) },
+    )
     private val windowControls = WindowControlsRenderer(eventSystem, stringManager, projectManager::hasProject)
 
     init {
@@ -125,10 +134,17 @@ class EditorMenuBar(
         ImGui.setCursorPosY(textY)
 
         val currentProjectName = projectManager.currentProject?.name ?: stringManager.getString("lbl.menu_bar.no_project")
-        if (ImGui.button(currentProjectName)) {
-            eventSystem.publish(WindowAction.Show("window.project_switcher"))
+        if (ImGui.button("$currentProjectName ${Icons.CARET_DOWN}###project_name_button")) {
+            recentProjectsMenu.refresh()
+            ImGui.openPopup(RecentProjectsMenu.POPUP)
         }
         Tooltips.text(stringManager.getString("tooltip.switch_projects"))
+        // Below the button, like a menu
+        ImGui.setNextWindowPos(ImGui.getItemRectMinX(), ImGui.getItemRectMaxY())
+        if (ImGui.beginPopup(RecentProjectsMenu.POPUP)) {
+            recentProjectsMenu.render()
+            ImGui.endPopup()
+        }
     }
 
     fun setMaximized(maximized: Boolean) {

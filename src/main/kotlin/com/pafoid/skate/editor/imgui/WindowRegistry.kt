@@ -34,7 +34,6 @@ import com.pafoid.skate.editor.ui.windows.help.HelpWindow
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.editor.ui.windows.debug.ProfilerWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow
-import com.pafoid.skate.editor.ui.windows.project.ProjectSwitcherDialog
 import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
 import com.pafoid.skate.editor.ui.windows.scene.PropertiesWindow
@@ -78,7 +77,6 @@ class WindowRegistry(
         PostProcessWindow(engine, hasProject = projectManager::hasProject),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
-        ProjectSwitcherDialog(engine, editor.settingsManager),
         AudioInspectorWindow(engine, projectManager),
         ProjectWindow(engine, projectManager),
         ScriptEditorWindow(engine, projectManager, editor.settingsManager),
