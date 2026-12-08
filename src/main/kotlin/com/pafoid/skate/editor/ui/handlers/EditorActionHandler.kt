@@ -51,6 +51,12 @@ class EditorActionHandler(
     val terrainActionHandler = TerrainActionHandler(
         engine.eventSystem, undoRedoManager, projectManager, engine.sceneManager, stringManager, engine.logger,
     )
+    val cityImportActionHandler = CityImportActionHandler(
+        engine.eventSystem, undoRedoManager, engine.serializer, engine.gameObjectManager,
+        scene = { engine.sceneManager.currentScene?.takeIf { it.prefabSource == null } },
+        register = { file -> projectManager.assetRegistry()?.register(file) },
+        resolve = engine.sceneManager::resolveReferences,
+    )
     val keyBindingsActionHandler = KeyBindingsActionHandler(
         engine.eventSystem, projectManager, undoRedoManager,
         projectActions = { engine.systemManager.getSystem<InputSystem>()?.projectActions },
