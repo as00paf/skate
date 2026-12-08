@@ -1,6 +1,6 @@
 id: AST-61
 title: PHY-29b: .skfracture asset type
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 
