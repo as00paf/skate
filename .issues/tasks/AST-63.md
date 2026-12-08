@@ -1,8 +1,8 @@
 id: AST-63
 title: PHY-29 29m: ModelCpuMeshes
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-assets
 deps: 
 note: 
 created: 2026-12-08

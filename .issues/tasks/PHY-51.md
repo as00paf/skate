@@ -1,8 +1,8 @@
 id: PHY-51
 title: PHY-29 29c: SHATTER and DebrisSystem
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-08
