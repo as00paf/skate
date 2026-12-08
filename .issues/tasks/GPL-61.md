@@ -1,6 +1,6 @@
 id: GPL-61
 title: Traversal states for the new Mixamo clips (ANI-51)
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
