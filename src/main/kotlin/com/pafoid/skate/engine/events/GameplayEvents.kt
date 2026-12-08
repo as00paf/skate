@@ -115,3 +115,9 @@ data class TrickCompleted(val trickName: String, val score: Int, val style: Floa
  */
 data class MountRecalled(val rider: GameObject, val mount: GameObject, val from: Vector3f, val to: Vector3f) :
     GameplayEvent("mount.recalled")
+
+/**
+ * [body]'s breath underwater changed (GPL-29 §6A): [fraction] left (0..1), [warning] below its swim component's
+ * warning share. Published by `SwimSystem` on 1 % steps, across the warning, and on reaching empty or full.
+ */
+data class BreathChanged(val body: GameObject, val fraction: Float, val warning: Boolean) : GameplayEvent("swim.breath")

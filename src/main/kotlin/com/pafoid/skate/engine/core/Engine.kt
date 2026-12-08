@@ -316,6 +316,7 @@ class Engine {
         // GPL-40b: the one writer of InputStateComponent, from the code and project (INP-11) actions.
         // REN-73 dust on breaks; GPL-71 also puffs it where a recalled mount leaves and arrives.
         val destructionDust = DestructionDustSystem(eventSystem)
+        val respawnSystem = EngineWiring.connectWater(RespawnSystem(), eventSystem)
         val inputSampleSystem = InputSampleSystem(
             inputSystem.reader,
             contexts = inputSystem.contexts,
@@ -370,11 +371,12 @@ class Engine {
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
             // GPL-40d: water bails and respawns, before the players move.
-            EngineWiring.connectWater(RespawnSystem(), eventSystem),
+            respawnSystem,
             // GPL-55: parkour moves (the vault) start before on-foot movement and place the body while they play.
             TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries),
             // GPL-67: swimming takes over from walking in deep water (WaterResponse.SWIM).
-            SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }),
+            SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }, events = eventSystem,
+                outOfBreath = { respawnSystem.forceBail(it) }),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
