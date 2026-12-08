@@ -1,6 +1,6 @@
 id: GPL-42
 title: Health, inventory and equipment inspector
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: ECS-29, GPL-45
