@@ -1,6 +1,6 @@
 id: GPL-60
 title: PHY-23 19f: gameplay on CharacterBody3D
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
