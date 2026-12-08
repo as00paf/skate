@@ -10,6 +10,9 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.assets.pack.FileChannelPackSource
+import com.pafoid.skate.engine.assets.pack.PackIndexStats
+import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
@@ -120,6 +123,21 @@ class SkateCliService(
         if (!bin.exists()) throw CliException("Packing did not produce ${bin.path}")
         out("Packed assets into ${bin.path} (${bin.length()} bytes)")
         return bin
+    }
+
+    /**
+     * Prints and returns what [bin]'s pack index costs to load (AST-18 §2, AST-32): its size, entries and decode time,
+     * decoded the way the game reads it (`Serializer.decode<Atlas>`). Only the index header is read.
+     */
+    fun packStats(bin: File, runs: Int = 20): PackIndexStats {
+        if (!bin.isFile) throw CliException("No pack at ${bin.path}")
+        val stats = FileChannelPackSource(bin).use { source ->
+            PackIndexStats.measure(source, bin.length(), runs) { text ->
+                serializer.decode<Atlas?>(text)?.values?.sumOf { it.size } ?: throw CliException("${bin.name} has no readable index")
+            }
+        }
+        out(stats.format())
+        return stats
     }
 
     fun export(path: String, output: File): File {
