@@ -12,6 +12,8 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.LocomotionStep
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 
 /**
  * On-foot movement (GPL-40c): for every player, steps its [LocomotionComponent] from its
@@ -43,9 +45,12 @@ class LocomotionSystem(
             val locomotion = go.getComponent<LocomotionComponent>()?.takeIf { it.enabled } ?: return@forEach
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
             val input = go.getComponent<InputStateComponent>() ?: return@forEach
-            val body = go.components.firstNotNullOfOrNull { it as? IPhysicsBody3D } ?: return@forEach
+            val body = CharacterBodies.of(go) ?: return@forEach
 
-            val motion = step.update(locomotion, CharacterInputs.build(input, ground, body, cameraManager.camera, inputSample), dt)
+            val character = CharacterInputs.build(input, ground, body, cameraManager.camera, inputSample)
+            // GPL-60: the crouch action crouches a character body (standing up waits while something is overhead).
+            (body as? CharacterBody3D)?.crouching = character.crouch
+            val motion = step.update(locomotion, character, dt)
             CharacterInputs.intentOf(go).set(motion)
             characterAnimationOf(go).request(motion)
         }

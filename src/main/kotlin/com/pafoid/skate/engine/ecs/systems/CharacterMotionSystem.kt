@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.ground.GroundMotion
@@ -16,6 +17,10 @@ import kotlin.reflect.KClass
  * Applies each character's pending [MotionIntent] to its body (GPL-40c): horizontal velocity, ground following
  * (slopes, steps, snapping; hovering at ride height while mounted), heading and impulse. [MountSystem] then places a
  * ridden mount. The intent's mount request is left for [MountSystem], which consumes it.
+ *
+ * On a native `CharacterBody3D` (Jolt, GPL-60) the ground following is the character's own (it walks steps, holds
+ * slopes and sticks to the floor), so only the horizontal velocity, heading and jump are applied; its jump impulse is
+ * a velocity change of impulse / mass.
  */
 class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
 
@@ -45,7 +50,7 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
             velocity.z = intent.velocity.z
             body.linearVelocity = velocity
         }
-        applyGround(intent, body, ground, rider, dt)
+        if (!CharacterBodies.isNative(body)) applyGround(intent, body, ground, rider, dt)
 
         if (!intent.targetYaw.isNaN()) {
             val current = MotionMath.yawOfRotation(body.getRotation())
