@@ -1,12 +1,12 @@
 id: EDT-71
 title: Map widget and city dialog (AST-17 slice b)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-editor
 deps: AST-34
 note: 
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-07
 ---
 - Do: Per `docs/design/AST-17.md` rev 3 §8: generic ImGui map widget (`MapView`, `WebMercator`, `AreaSelection`), the city dialog with link/coords/search and the embedded map, feature overlay.
 - Done when: An area can be picked on the map and generated; widget maths tested.
