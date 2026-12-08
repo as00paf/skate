@@ -1,6 +1,6 @@
 id: GPL-44
 title: Config-file inspector for skeleton configs and action presets
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
