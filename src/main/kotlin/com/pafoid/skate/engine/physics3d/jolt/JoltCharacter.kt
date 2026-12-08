@@ -86,6 +86,8 @@ internal class JoltCharacter private constructor(
         if (clearMotion) character.setLinearVelocity(0f, 0f, 0f)
     }
 
+    override var gravityScale: Float = 1f
+
     override var linearVelocity: Vector3f
         get() {
             character.getLinearVelocity(tempV)
@@ -136,12 +138,14 @@ internal class JoltCharacter private constructor(
             character.getGroundVelocity(tempV)
             if (vy - tempV.y < MOVING_AWAY_SPEED) vy = tempV.y
         }
-        vx += gravity.x * dt
-        vy += gravity.y * dt
-        vz += gravity.z * dt
+        // Per-character gravity (PHY-60): the walk's gravity and the stick-to-floor / step-down direction both scale
+        val g = gravityScale
+        vx += gravity.x * g * dt
+        vy += gravity.y * g * dt
+        vz += gravity.z * g * dt
         character.setLinearVelocity(vx, vy, vz)
         character.extendedUpdate(
-            dt, Vec3(gravity.x, gravity.y, gravity.z), updateSettings,
+            dt, Vec3(gravity.x * g, gravity.y * g, gravity.z * g), updateSettings,
             broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator,
         )
     }

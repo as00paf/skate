@@ -61,6 +61,11 @@ class RigidBodyCharacter private constructor(
             capsule.applyCentralForce(ZERO)
         }
 
+    /** Kept on the capsule body, and carried over when crouching rebuilds it. */
+    override var gravityScale: Float
+        get() = capsule.gravityScale
+        set(value) { capsule.gravityScale = value }
+
     override fun groundNormal(out: Vector3f): Vector3f = out.set(normal)
 
     override fun setCrouching(crouch: Boolean): Boolean {
@@ -72,6 +77,7 @@ class RigidBodyCharacter private constructor(
         val rebuilt = build(world, owner, desc, crouch, feet, rotation) ?: return false
         world.removeRigidBody(capsule)
         rebuilt.linearVelocity = velocity
+        rebuilt.gravityScale = capsule.gravityScale
         capsule = rebuilt
         crouching = crouch
         return true
