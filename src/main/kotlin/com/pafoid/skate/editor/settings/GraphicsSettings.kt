@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.texture.TextureQualityLevel
 import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
+import com.pafoid.skate.engine.core.DebrisSettings
 import kotlinx.serialization.Serializable
 import com.pafoid.skate.editor.project.Project
 
@@ -36,6 +37,8 @@ data class GraphicsSettings(
         PostProcessConfig.shared.quality = postProcessQuality
         // GUI-19: Low and Medium stream smaller terrain rings; Play's loading screen prefetches the same rings.
         TerrainStreamingSettings.applyQuality(quality.name)
+        // ECS-41: shattered props keep fewer live debris pieces on Low and Medium (PHY-29 §7.1).
+        DebrisSettings.applyQuality(quality.name)
     }
 }
 

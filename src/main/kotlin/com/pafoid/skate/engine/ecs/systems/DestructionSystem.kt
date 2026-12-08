@@ -5,6 +5,13 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.ecs.components.FractureSource
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.fracture.FractureAssets
+import com.pafoid.skate.engine.physics3d.destruction.DebrisSpawner
+import com.pafoid.skate.engine.physics3d.destruction.FractureData
+import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -43,8 +50,10 @@ import java.util.IdentityHashMap
  *
  * Breaking sets `broken`, publishes [Fractured] while the prop is still in the scene, then [DestructionMode.REMOVE]
  * destroys it and [DestructionMode.SWAP] puts [prefabs]`(brokenPrefab)` in its place (same parent, sibling index and
- * Transform, or the body's current pose for a simulated prop); the broken version gets the original body's velocities once its own body exists. A swap whose prefab is
- * missing, and [DestructionMode.SHATTER] until slice 29c, break like a removal, and [Fractured.mode] says so.
+ * Transform, or the body's current pose for a simulated prop); the broken version gets the original body's velocities once its own body exists. [DestructionMode.SHATTER]
+ * (slice 29c) hands the prop's `.skfracture` pieces to [debris] (`DebrisSystem`). A swap whose prefab is missing, and a
+ * shatter without debris system, fracture data or mesh parts (or with runtime fracture, slice 29o), break like a
+ * removal, and [Fractured.mode] says so.
  *
  * A destructible with a `HealthComponent` (§5.3, slice 29g) leaves `integrity` alone: its impact, explosion and script
  * damage are published as [HitEvent]s (attacker: the other body's object for impacts), `HealthSystem` applies them
@@ -59,6 +68,12 @@ class DestructionSystem(
     private val prefabs: (String) -> GameObject? = { null },
     private val warn: (String) -> Unit = {},
     private val queries: () -> ScenePhysicsQueries? = { null },
+    /** Spawns SHATTER pieces (the scene's `DebrisSystem`); null breaks SHATTER props like REMOVE. */
+    private val debris: DebrisSpawner? = null,
+    /** `.skfracture` data by reference. */
+    private val fractures: (String) -> FractureData? = { FractureAssets.get(it) },
+    /** Models by GUID or path, for a fractured model the prop doesn't render itself. */
+    private val models: (String) -> `3dModel`? = { null },
 ) : System(priority = ExecutionPriority.EARLY), DestructionService {
 
     override val phase = SystemPhase.FIXED_UPDATE
@@ -314,10 +329,18 @@ class DestructionSystem(
         destructible.broken = true
 
         val replacement = if (destructible.mode == DestructionMode.SWAP) instantiateBroken(destructible.brokenPrefab) else null
-        val mode = if (replacement != null) DestructionMode.SWAP else DestructionMode.REMOVE
-        eventSystem?.publish(
-            Fractured(target, pending.point, pending.impulse, destructible.surface, mode, pieces = if (replacement != null) 1 else 0),
-        )
+        val shatter = if (destructible.mode == DestructionMode.SHATTER) shatterRequest(target, parent, destructible, pending.point) else null
+        val mode = when {
+            replacement != null -> DestructionMode.SWAP
+            shatter != null -> DestructionMode.SHATTER
+            else -> DestructionMode.REMOVE
+        }
+        val pieces = when {
+            replacement != null -> 1
+            shatter != null -> shatter.fracture.pieces.size
+            else -> 0
+        }
+        eventSystem?.publish(Fractured(target, pending.point, pending.impulse, destructible.surface, mode, pieces = pieces))
         // A listener may already have removed or replaced it
         if (target.isDead || target.parent !== parent) {
             replacement?.destroy()
@@ -345,6 +368,7 @@ class DestructionSystem(
         }
         parent.removeChild(target)
         target.destroy()
+        if (shatter != null) debris?.shatter(shatter)
         if (replacement != null) {
             parent.addChild(replacement, index)
             if (replacement.getComponent<RigidBody3D>() != null && (linear.lengthSquared() > 0f || angular.lengthSquared() > 0f)) {
@@ -362,6 +386,54 @@ class DestructionSystem(
         val result = runCatching { prefabs(reference) }.getOrNull()
         if (result == null) warnOnce(reference, "Broken prefab '$reference' could not be instantiated; the prop was removed instead")
         return result
+    }
+
+    /**
+     * The pieces [target] shatters into (§5.4), or null to remove it instead: no debris system, runtime fracture (slice
+     * 29o), or a `.skfracture` that is missing, empty or whose mesh parts its model lacks.
+     */
+    private fun shatterRequest(target: GameObject, parent: GameObject, destructible: DestructibleComponent, point: Vector3f): ShatterRequest? {
+        if (debris == null) return null
+        val reference = destructible.fracture
+        if (destructible.fractureSource == FractureSource.RUNTIME || reference.isBlank()) {
+            warnOnce("runtime:${target.name}", "'${target.name}' has no .skfracture and runtime fracture isn't available yet (PHY-29o): it was removed instead of shattering")
+            return null
+        }
+        val fracture = fractures(reference)?.takeIf { it.pieces.isNotEmpty() } ?: run {
+            warnOnce("fracture:$reference", "Fracture '$reference' is missing or has no pieces: '${target.name}' was removed instead of shattering")
+            return null
+        }
+        val render = target.getComponent<RenderComponent>()
+        val model = (if (fracture.model.isNotBlank()) models(fracture.model) else null) ?: render?.model
+        if (model == null || fracture.pieces.any { DebrisSystem.partOf(model, it.meshPart, it.partIndex) == null }) {
+            warnOnce("parts:$reference", "The model of fracture '$reference' lacks some of its pieces' mesh parts: '${target.name}' was removed instead of shattering")
+            return null
+        }
+        val pose = WorldPose.of(target)
+        val body = target.getComponent<RigidBody3D>()
+        // A simulated prop's Transform is last frame's interpolated pose; its body has the current one
+        body?.rawBody?.takeIf { parent === scene }?.let { handle ->
+            handle.getLocation(pose.position)
+            handle.getRotation(pose.rotation)
+        }
+        val simulated = body != null && body.bodyType == BodyType.Dynamic
+        return ShatterRequest(
+            prop = target,
+            parent = parent,
+            fracture = fracture,
+            fractureRef = reference,
+            model = model,
+            render = render,
+            position = Vector3f(pose.position),
+            rotation = Quaternionf(pose.rotation),
+            scale = Vector3f(pose.scale),
+            linearVelocity = Vector3f(if (simulated) body!!.linearVelocity else Vector3f()),
+            angularVelocity = Vector3f(if (simulated) body!!.angularVelocity else Vector3f()),
+            mass = if (simulated) body!!.mass else 0f,
+            point = Vector3f(point),
+            breakImpulse = destructible.breakImpulse,
+            collidesWithCharacters = destructible.debrisCollidesWithCharacters,
+        )
     }
 
     private fun warnOnce(key: String, message: String) {
