@@ -1,6 +1,6 @@
 id: AST-57
 title: Later: .sksurface project assets that add or override surfaces (Q4)
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: REN-60

@@ -1,6 +1,6 @@
 id: TLG-40
 title: skate pack --stats prints the pack index stats
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: AST-32
