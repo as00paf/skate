@@ -80,8 +80,63 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
   - **Cost: over budget.** The benchmark (2028 triangles, 12 sites) measured 7 ms best and 11 to 16 ms median on the shared
     build host, against the 4 ms budget. About 124 clips per fracture touch about 107k triangles: every cell starts from the
     whole mesh, and caps need the whole surface near each cut. Still well inside the 100 ms fallback (§6.4.3) on a worker.
-    Options for a later pass: share each bisecting plane's clip between its two cells, or build caps per cell from the cell's
-    polytope faces so triangles outside the cell can be culled first.
+  - **PHY-50 speed pass (2026-12-08): within budget, output unchanged bit for bit.** `RuntimeFractureTest` pins a hash of
+    15 fractures taken from the 29l code. Measured on the shared build host, warmed: the benchmark median went from 9 to 14 ms
+    to 2.7 to 3.4 ms depending on host load; interleaved with the 29l code in one JVM, a fracture takes 0.41 of the time.
+    The 29l benchmark also mostly measured the JIT: after 10 warm-up fractures, its first 30 timed runs were still
+    interpreted (10 to 15 ms). It now warms up for 100 fractures, the steady state a worker reaches after its first breaks.
+    What changed:
+    - Each cell first drops the triangles its clips would only discard whole: strictly inside every plane before one they
+      are strictly outside of. Such a triangle is never cut and never borders a cap, so no clip result changes.
+    - The cell is clipped in place: triangles stay in a linked list in surface order and a clip rewrites only the ones it
+      cuts or removes (a cut triangle's pieces take its place, caps go last). Before 50, every clip copied the mesh.
+      Points are numbered by first use only at the end, which is the numbering the copies produced. A plane with no live
+      point outside returns before the triangle walk, and dead points are compacted away once they outnumber live ones.
+    - The corner pool, the clipper and its buffers are kept per worker thread (`ThreadLocal`, a few MB), cleared before
+      use. The pool goes back to the input's corners after each cell, so it stays in cache. Hash maps that boxed their keys
+      became open-addressing tables, and clearing the cut table is free (per-entry stamps).
+    - The weld is done while numbering the finished cell, and the ear clipper walks a linked ring instead of copying the
+      polygon at each removal. The hull finds the next farthest point in the same pass that updates distances.
+
+- **29g (done, 2026-12-07):** the `HealthComponent` bridge (§5.3) in `DestructionSystem`; `DestructionHealthTest`. Choices made
+  while building it:
+  - A health prop's impact, explosion and script damage is published as `HitEvent` (impacts: attacker = the other body's
+    object, type `impact`; explosions `explosion`); `integrity` is left alone. The prop breaks on its `DiedEvent`, at the
+    last hit's point with the last impact's impulse.
+  - Each `DamagedEvent` on a health prop is also published as `DestructibleDamaged` (crack sounds work the same either way).
+  - A `HitEvent` from a weapon or script on a destructible without health lowers its integrity (§5.1 item 2).
+  - `breakNow` on a health prop sets it dead and publishes one `DiedEvent` (killer null), so score and loot hear of it.
+  - Subscription order between `HealthSystem` and `DestructionSystem` is not guaranteed: when `HealthSystem` hears a
+    weapon's hit first, the break happens at the prop's position instead of the hit point (both orders are tested).
+
+- **29c, PHY-51 (done, 2026-12-08):** `SHATTER` in `DestructionSystem` (new constructor arguments `debris`, `fractures`,
+  `models`) and `ecs/systems/DebrisSystem` (implements `physics3d/destruction/DebrisSpawner`); constants, `ShatterRequest` and
+  `DebrisMath` in `physics3d/destruction/Debris.kt`; `CharacterDescription` drops `DEBRIS_LAYER` from character masks.
+  Tests: `DebrisSystemTest`, `DestructionShatterTest` (Bullet and Jolt where it matters), `DebrisMathTest`, `DebrisLayerTest`.
+  Choices made while building it:
+  - REN-32 isn't on master, so each piece shows one mesh part through its own `3dModel(path, listOf(part))` sharing the
+    loaded `MeshPart` (no copy, no new files). The fractured model is `models(fracture.model)`, else the prop's own model.
+    A piece's part is found by `meshPart` name, by `partIndex` when unnamed. The piece copies the prop's material,
+    `materialPath`, texture scale and shadow flags.
+  - A piece is a runtime-only top-level object at the piece centre (prop rotation and scale), with a dynamic body and its
+    hull as a one-hull `CompoundHullCollider3D`; its look is a child placed at −centre, so shrinking scales the child about
+    the centre. Pieces carry the prop's angular velocity and a velocity of linear + ω × r + `breakImpulse` away from the
+    break point (straight up for a piece at the point). Mass: the prop's mass by volume share; a static prop's pieces use
+    500 kg/m³ of their scaled volume. Minimum 0.05 kg.
+  - Anchored pieces are static, go under the prop's parent as "<name> (remains)" on the default layer, and never expire.
+  - Budget (`maxActiveDebris`, default High 256): spawning past it evicts settled pieces oldest first, then moving
+    pieces smallest first. Settled means under 0.15 m/s and 0.3 rad/s for 1 s; the body then turns kinematic until it
+    expires. Lifetime 10 s, shrink 0.4 s, then back to the pool (one per `.skfracture` piece; a pooled object is reused
+    only once `PhysicsSystem` has dropped its old body). Pools unused for 30 s are dropped.
+  - Spawn caps count per fixed step: breaks before `DebrisSystem` runs in a step, and between frames, count toward it.
+  - Layers (§7.3): loose debris is on `DEBRIS_LAYER` (bit 30) with a mask without it; characters' masks drop it. With
+    `debrisCollidesWithCharacters` the pieces use the default layer instead (they still skip loose debris, not each other).
+  - Falls back to `REMOVE`, warned once: no debris system, runtime fracture (`RUNTIME`, or `AUTO` without a `.skfracture`;
+    slice 29o), fracture data missing or empty, or a piece whose mesh part the model lacks.
+  - Out of scope: §7.2 persistent pieces (`FracturePiece` has no flag for it); the `DESTROYED`/remains save record (§9).
+  - Open (ECS, with ECS-40): register `DebrisSystem` with `cameraPosition` from the camera and `maxActiveDebris` from the
+    graphics quality (Low 96, Medium 192, High 256), and pass `debris` (and an asset-manager `models` lookup) to
+    `DestructionSystem`. Until then nothing in the editor or game shatters.
 
 ## 1. What exists today
 
@@ -181,7 +236,7 @@ three backends. Existing users (`FollowCameraSystem` shake) keep working; their 
   published as `HitEvent(attacker = other body's object or null, type = "impact" | "explosion")`, `HealthSystem`
   applies resistances, and `DestructionSystem` breaks the prop on its `DiedEvent`. Weapons, armour-like resistances
   (`resist.fire` on a wooden door) and scripts then work the same for characters and props.
-- Until GPL-24b lands, slice 29a ships the first path only; the bridge is slice 29g.
+- Slice 29a shipped the first path; the bridge is slice 29g (done).
 
 ### 5.4 Breaking
 
