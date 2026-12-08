@@ -1000,6 +1000,14 @@ open class FeatureShowcaseSmokeTest {
             assertEquals(FeatureShowcase.OCEAN_SEA_LEVEL to com.pafoid.skate.engine.ecs.components.ShoreMask.AUTO, sea.seaLevel to sea.shoreMask, "TLG-53: the sea keeps its level and Auto shore")
             assertEquals(FeatureShowcase.ocean().waves, sea.waves, "TLG-53: the sea keeps its gentler waves")
         }
+        obj(FeatureShowcase.SWIM_WATER).getComponent<com.pafoid.skate.engine.ecs.components.WaterComponent>()!!.let { basin ->
+            assertEquals(FeatureShowcase.SWIM_DEPTH, basin.depth, "TLG-54: the swim basin keeps its depth")
+        }
+        obj(FeatureShowcase.SURFACES_SKATER).let { skater ->
+            assertEquals(com.pafoid.skate.engine.gameplay.WaterResponse.SWIM, skater.getComponent<com.pafoid.skate.engine.ecs.components.PlayerController>()!!.waterResponse, "TLG-54: the skater swims")
+            assertNotNull(skater.getComponent<com.pafoid.skate.engine.ecs.components.SwimComponent>(), "TLG-54: the skater's swim tuning")
+        }
+        assertNotNull(scene.findFirstByName(com.pafoid.skate.game.ui.GameUi.BREATH_NAME)?.getComponent<com.pafoid.skate.engine.ui.UIProgressBarComponent>(), "TLG-54: the breath meter")
         assertEquals("showcase", obj(FeatureShowcase.INPUT_CONTEXT).getComponent<InputContextComponent>()!!.contextId)
         assertNotNull(obj("Camera").getComponent<AudioListener>())
         obj(FeatureShowcase.NATURE_GRASS).getComponent<com.pafoid.skate.engine.ecs.components.FoliageComponent>()!!.let { grass ->

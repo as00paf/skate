@@ -121,3 +121,9 @@ data class MountRecalled(val rider: GameObject, val mount: GameObject, val from:
  * warning share. Published by `SwimSystem` on 1 % steps, across the warning, and on reaching empty or full.
  */
 data class BreathChanged(val body: GameObject, val fraction: Float, val warning: Boolean) : GameplayEvent("swim.breath")
+
+/** [body] came up to the surface from under water (GPL-69): it surfaces, or a dive-in ends with the head out. */
+data class SwimSurfaced(val body: GameObject) : GameplayEvent("swim.surfaced")
+
+/** [body] went under (GPL-69): a dive from the surface, or a running jump that dives into deep water ([diveIn]). */
+data class SwimDived(val body: GameObject, val diveIn: Boolean = false) : GameplayEvent("swim.dived")
