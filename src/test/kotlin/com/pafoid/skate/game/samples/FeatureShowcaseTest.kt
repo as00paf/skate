@@ -61,6 +61,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.assets.Assets
@@ -151,7 +152,7 @@ class FeatureShowcaseTest {
         assertNotNull(SceneSun.of(scene), "a Sun entity")
         assertNotNull(scene.getComponent<EnvironmentComponent>(), "ambient light lives in the environment")
         assertNotNull(scene.getComponent<ScenePhysicsComponent>())
-        assertEquals(listOf("Camera", FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA), withComponent<CameraComponent>().map { it.name })
+        assertEquals(listOf("Camera", FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA), withComponent<CameraComponent>().map { it.name })
         assertTrue(withComponent<SpriteRenderer>().isEmpty())
     }
 
@@ -305,6 +306,50 @@ class FeatureShowcaseTest {
         assertEquals(com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal.NO_ROOM, traversal.lastLedgeRefusal)
         assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalState.HANG, traversal.state)
         traversal.reset()
+    }
+
+    /**
+     * GPL-62 (docs/testing/GPL-62.md): T near the Walker takes control (Local source, its follow camera, the free
+     * camera held); T again gives the free camera back. The Surfaces skater takes control with its own camera.
+     */
+    @Test
+    fun `take control of the walker and the surfaces skater, then give the free camera back`() {
+        val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
+        val skater = scene.findFirstByName(FeatureShowcase.SURFACES_SKATER)!!
+        val free = scene.findFirstByName("Camera")!!
+        val walkerCamera = scene.findFirstByName(FeatureShowcase.WALKER_CAMERA)!!
+        assertEquals(FeatureShowcase.WALKER, walkerCamera.getComponent<com.pafoid.skate.engine.ecs.components.FollowCameraComponent>()!!.targetName)
+        // The overview camera looks at the Animation area from in front of the Walker.
+        free.getComponent<Transform>()!!.translation.set(walker.getComponent<Transform>()!!.translation).add(0f, 2f, 5f)
+        var active = free.getComponent<CameraComponent>()
+        var pressed = false
+        val reader = io.mockk.mockk<com.pafoid.skate.engine.input.InputReader>()
+        io.mockk.every { reader.wasActionPressed(any()) } answers { pressed && firstArg<String>() == com.pafoid.skate.engine.gameplay.camera.TakeControl.ACTION }
+        val system = com.pafoid.skate.engine.ecs.systems.TakeControlSystem(reader, { active }) { camera, _ -> active = camera }
+        system.init(scene)
+        scene.isRunning = true
+        fun press() { pressed = true; system.update(1f / 60f); pressed = false }
+        fun source(go: GameObject) = go.getComponent<com.pafoid.skate.engine.ecs.components.InputStateComponent>()!!.source
+        val fly = free.getComponent<com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent>()!!
+        assertEquals(com.pafoid.skate.engine.ecs.components.InputSource.NONE, source(walker))
+
+        press()
+        assertEquals(com.pafoid.skate.engine.ecs.components.InputSource.LOCAL, source(walker))
+        assertEquals(com.pafoid.skate.engine.ecs.components.InputSource.NONE, source(skater), "the far skater stays")
+        assertSame(walkerCamera.getComponent<CameraComponent>(), active)
+        assertFalse(fly.enabled)
+        press()
+        assertEquals(com.pafoid.skate.engine.ecs.components.InputSource.NONE, source(walker))
+        assertSame(free.getComponent<CameraComponent>(), active)
+        assertTrue(fly.enabled)
+
+        skater.getComponent<com.pafoid.skate.engine.ecs.components.TakeControlComponent>()!!.take()
+        system.update(1f / 60f)
+        assertEquals(com.pafoid.skate.engine.ecs.components.InputSource.LOCAL, source(skater))
+        assertSame(scene.findFirstByName(FeatureShowcase.SURFACES_CAMERA)!!.getComponent<CameraComponent>(), active)
+        scene.isRunning = false
+        system.update(1f / 60f)
+        assertEquals(com.pafoid.skate.engine.ecs.components.InputSource.NONE, source(skater), "Stop gives it back")
     }
 
     /**

@@ -27,9 +27,11 @@ import com.pafoid.skate.engine.ecs.systems.TerrainScatterEntitySystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
+import com.pafoid.skate.engine.ecs.systems.TakeControlSystem
 import com.pafoid.skate.engine.ecs.systems.storedChunks
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
+import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
@@ -375,6 +377,10 @@ class Engine {
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
+            // GPL-62: Take control: a character gets WASD and its follow camera, then gives the free camera back.
+            TakeControlSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
+                eventSystem.publish(CameraAction.SetCamera(camera, transform))
+            },
             ScriptingSystem(
                 logger, eventSystem,
                 scriptServices(inputSystem, physicsSystem),
@@ -421,6 +427,7 @@ class Engine {
             UiActions.bindDefaults(it.actions)
             InventoryScreen.bindDefaults(it.actions)
             CameraCycle.bindDefaults(it.actions)
+            TakeControl.bindDefaults(it.actions)
         }
         var font: UiFont? = null
         val customFonts = HashMap<String, UiFont?>() // a null entry: loaded and failed, not retried each frame

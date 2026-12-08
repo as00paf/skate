@@ -110,6 +110,7 @@ import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
+import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -497,7 +498,7 @@ object FeatureShowcase {
      * that surface: per-contact grip, trails and the skater's response read terrain layers), then one lane per skate
      * surface ([SURFACE_LANES], static boxes whose material names the surface) with a coping ledge on the park lane.
      * [SURFACES_SKATER] stands at the start line beside [SURFACES_BOARD]; like the Walker its input source is None, so
-     * set it to Local in Play, and press C to cycle to [SURFACES_CAMERA], which follows it.
+     * press T near it in Play to ride it with [SURFACES_CAMERA] following (or set it to Local and press C to cycle).
      */
     const val SURFACES_SKATER = "[Surfaces] Skater"
     const val SURFACES_BOARD = "[Surfaces] Skateboard"
@@ -588,9 +589,15 @@ object FeatureShowcase {
     /**
      * A player built from the engine's character components only (input state, player controller, ground
      * state, locomotion, character animation; no skate component), proving on-foot control needs no game code. Its
-     * input source is None so it stands still while the free-fly camera uses WASD; set it to Local in Play to walk it.
+     * input source is None so it stands still while the free-fly camera uses WASD; press T in Play to walk it ([WALKER_CAMERA]).
      */
     const val WALKER = "[Gameplay] Walker (engine components only)"
+    /**
+     * GPL-62: the camera that follows the Walker while you control it. The Walker and [SURFACES_SKATER] each have a
+     * Take Control component: in Play, T takes the one nearest the view (WASD walks it, this camera or
+     * [SURFACES_CAMERA] follows it) and T again gives the free camera back.
+     */
+    const val WALKER_CAMERA = "[Gameplay] Walker camera"
     /** GPL-55: the box the Walker vaults (Traversal component). */
     const val VAULT_BOX = "[Animation] Vault box (run into it, or jump near it)"
     /** The Walker's spot in the Animation area, and the vault box's near face this far from it toward -Z (m). */
@@ -947,6 +954,7 @@ object FeatureShowcase {
             add(GameObject(CAMERA_CYCLE)
                 .addComponent(Transform(at("animation", 0f, 0f, 0f)))
                 .addComponent(CameraCycleComponent(cameraNames = CAMERA_CYCLE_CAMERAS.joinToString(", "), actionId = CameraCycle.ACTION)))
+            takeControl()
             // Tests build the scene without a project folder; the script reference is still there.
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
@@ -960,6 +968,16 @@ object FeatureShowcase {
         }
 
         private fun add(go: GameObject): GameObject = go.also { scene.addChild(it) }
+
+        /** GPL-62: Take Control on the Walker and the Surfaces skater, and the Walker's follow camera (see [WALKER_CAMERA]). */
+        private fun takeControl() {
+            add(GameObject(WALKER_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("animation", WALKER_X, 2.2f, WALKER_Z + 3.9f)))
+                .addComponent(FollowCameraComponent(targetName = WALKER)))
+            scene.findFirstByName(WALKER)?.addComponent(TakeControlComponent(cameraName = WALKER_CAMERA))
+            scene.findFirstByName(SURFACES_SKATER)?.addComponent(TakeControlComponent(cameraName = SURFACES_CAMERA))
+        }
 
         private fun at(area: String, x: Float, y: Float, z: Float): Vector3f =
             Vector3f(AREAS.first { it.key == area }.center).add(x, y, z)
