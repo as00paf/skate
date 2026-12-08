@@ -5,3 +5,4 @@
 EquipmentComponent.equipped  # GPL-42
 HealthComponent.resistances  # GPL-42
 InventoryComponent.slots  # GPL-42
+FoliageComponent.layers  # REN-38 (REN-29 task 10b: EDT foliage inspector)

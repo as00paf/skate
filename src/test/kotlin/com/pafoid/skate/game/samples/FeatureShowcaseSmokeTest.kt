@@ -84,6 +84,17 @@ import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.WaterEntered
+import com.pafoid.skate.engine.events.Fractured
+import com.pafoid.skate.engine.events.DestructibleDamaged
+import com.pafoid.skate.engine.ecs.systems.DebrisSystem
+import com.pafoid.skate.engine.ecs.systems.DestructionSystem
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.physics3d.destruction.RuntimeFractureService
+import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.cpumesh.CpuMeshSource
+import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
@@ -171,6 +182,10 @@ class FeatureShowcaseSmokeTest {
     private val pauseMenu = PauseMenuSystem(setFrozen = { systems.paused = it })
     private lateinit var world: BulletPhysics3D
     private lateinit var physics: PhysicsSystem
+    private lateinit var destruction: DestructionSystem
+    /** Every break and every damage while playing (TLG-46). */
+    private val fractured = mutableListOf<Fractured>()
+    private val damaged = mutableListOf<DestructibleDamaged>()
     private lateinit var scene: Scene
     private val start = mutableMapOf<String, Vector3f>()
 
@@ -198,12 +213,18 @@ class FeatureShowcaseSmokeTest {
         world = BulletPhysics3D(debug)
         physics = PhysicsSystem(debug, events, physics3d = world)
         val cameraManager = CameraManager(events)
+        val debris = DebrisSystem()
+        destruction = DestructionSystem(events, queries = { physics.queries }, debris = debris,
+            fractureService = RuntimeFractureService(executor = { it.run() }))
         listOf(
             GameObjectManager(), TransformSystem(), cameraManager, EnvironmentSystem(),
             // Terrain before physics, as in Engine; chunks stream on the calling thread so the test is deterministic.
             TerrainSystem({ error(it) }), TerrainStreamingSystem(executor = { it.run() }),
             AudioSystem(audioEngine, logger, assets, cameraManager),
             physics, PhysicsFrameSystem(physics),
+            // TLG-46: destruction as Engine wires it (EngineWiring.destruction, ECS-41); runtime fractures run on the
+            // calling thread so a break's pieces arrive within the step, whatever the host's load.
+            destruction, debris,
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
             AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { `3dModel`(it) },
             CameraControlSystem { FlyInput() },
@@ -231,6 +252,14 @@ class FeatureShowcaseSmokeTest {
         sceneManager.switchScene(scene)
 
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
+        // The editor reads models' CPU meshes from the open project (ProjectManager.useProjectAssetSources). A loaded
+        // scene's model paths are absolute, which CpuMeshSource.forRegistry does not resolve yet (reported to AST):
+        // until it does, the test hands it the project-relative path, as its fix will.
+        val projectRoot = File(dir, "Smoke")
+        val editorSource = CpuMeshSource.forRegistry(AssetRegistry(projectRoot))
+        ModelCpuMeshes.source = CpuMeshSource { editorSource.load(AssetPaths.relativize(it, projectRoot)) }
+        events.subscribe<Fractured> { fractured += it }
+        events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
     }
@@ -239,6 +268,7 @@ class FeatureShowcaseSmokeTest {
     fun cleanup() {
         runCatching { systems.destroy() }
         runCatching { world.destroy() }
+        ModelCpuMeshes.source = CpuMeshSource.NONE
         runCatching { dir.deleteRecursively() }
     }
 
@@ -406,6 +436,49 @@ class FeatureShowcaseSmokeTest {
         assertEquals(PLAY_FRAMES, animationTimes.size)
         assertTrue(animationTimes.zipWithNext().all { (a, b) -> b > a }, "animation time stalled")
         assertEquals(PLAY_FRAMES * DT, animationTimes.last(), 0.05f)
+    }
+
+    /**
+     * TLG-46 (PHY-29 29k): the Destruction corner in Play. The three crates fell from their drop height when Play
+     * started: the weak one shattered into runtime pieces on landing, the medium one cracked, the strong one held.
+     */
+    @Test
+    @Order(30)
+    fun Showcase_Destruction_DroppedCratesBreakByStrength() {
+        val weak = fractured.singleOrNull { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_WEAK } ?: error("the weak crate did not break: $fractured")
+        assertEquals(DestructionMode.SHATTER, weak.mode, "shattered, not removed (no CPU mesh?)")
+        assertTrue(weak.pieces >= 4, "into runtime pieces: ${weak.pieces}")
+        assertEquals("crate", weak.surface)
+        listOf(FeatureShowcase.DESTRUCTION_CRATE_MEDIUM, FeatureShowcase.DESTRUCTION_CRATE_STRONG).forEach { name ->
+            assertTrue(fractured.none { it.target.name == name }, "$name holds")
+            assertFalse(obj(name).getComponent<DestructibleComponent>()!!.broken)
+        }
+        assertTrue(damaged.any { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_MEDIUM }, "the medium crate cracked")
+        assertTrue(damaged.none { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_STRONG }, "the strong crate took nothing")
+    }
+
+    /**
+     * TLG-46: every other prop breaks ("Break now" in the inspector calls the same service): the crates, the glass pane
+     * and the fence panels shatter into runtime pieces, the barrel is removed, and the statue is cut at runtime and
+     * leaves its base on the plinth.
+     */
+    @Test
+    @Order(31)
+    fun Showcase_Destruction_EveryPropBreaks() {
+        val names = listOf(FeatureShowcase.DESTRUCTION_CRATE_MEDIUM, FeatureShowcase.DESTRUCTION_CRATE_STRONG, FeatureShowcase.DESTRUCTION_GLASS,
+            FeatureShowcase.DESTRUCTION_BARREL, FeatureShowcase.DESTRUCTION_STATUE) +
+            (1..FeatureShowcase.DESTRUCTION_FENCE_PANELS).map { "${FeatureShowcase.DESTRUCTION_FENCE_PREFIX}$it" }
+        names.forEach { name -> assertTrue(destruction.breakNow(obj(name), obj(name).getComponent<Transform>()!!.pos()), "$name accepts the break") }
+        repeat(30) { frame() }
+        names.forEach { name ->
+            val e = fractured.singleOrNull { it.target.name == name } ?: error("$name did not break: ${fractured.map { it.target.name }}")
+            val expected = if (name == FeatureShowcase.DESTRUCTION_BARREL) DestructionMode.REMOVE else DestructionMode.SHATTER
+            assertEquals(expected, e.mode, name)
+            if (expected == DestructionMode.SHATTER) assertTrue(e.pieces >= 2, "$name: ${e.pieces} pieces")
+        }
+        assertTrue(fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }.pieces >= 4)
+        assertTrue(scene.children.any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
+            "the statue's base stays: ${scene.children.map { it.name }.filter { it.startsWith("[Destruction]") }}")
     }
 
     /**
