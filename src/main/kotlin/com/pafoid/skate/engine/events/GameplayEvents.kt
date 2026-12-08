@@ -28,7 +28,20 @@ sealed class InventoryRequest(eventName: String) : GameplayEvent(eventName) {
 
     /** Puts the item worn in [slotId] back into the inventory. */
     data class Unequip(override val owner: GameObject, val slotId: String) : InventoryRequest("inventory.request.unequip")
+
+    /**
+     * Moves up to [count] of [owner]'s inventory [slot] into [to]'s inventory (GPL-64: taking from or putting into an
+     * open container). What does not fit stays in [slot] and is reported as `InventoryFull` for [to].
+     */
+    data class Transfer(override val owner: GameObject, val slot: Int, val to: GameObject, val count: Int = Int.MAX_VALUE) :
+        InventoryRequest("inventory.request.transfer")
 }
+
+/**
+ * [opener] used a container (an interactable with the `open` action and an inventory, GPL-64): the game shows both
+ * inventories and moves items with [InventoryRequest.Transfer].
+ */
+data class ContainerOpened(val opener: GameObject, val container: GameObject) : GameplayEvent("interaction.container_opened")
 
 /** [count] of [itemId] went into [owner]'s inventory. */
 data class ItemAdded(val owner: GameObject, val itemId: String, val count: Int) : GameplayEvent("inventory.added")

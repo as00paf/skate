@@ -18,6 +18,12 @@ object Interaction {
     const val PICKUP = "pickup"
 
     /**
+     * [com.pafoid.skate.engine.ecs.components.InteractableComponent.actionId] of a container (GPL-64): on an object with
+     * an `InventoryComponent`, using it publishes `ContainerOpened`.
+     */
+    const val OPEN = "open"
+
+    /**
      * Adds [ACTION] to [map] when it is missing (an action preset, INP-10). Defaults: F and gamepad D-pad Up. Not E or
      * gamepad X as in the design note: E toggles mounting (`toggle_mount`) and X is a flip in a skate scheme, all in
      * the gameplay context, so one press would do both. Players can rebind it.

@@ -14,6 +14,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
@@ -119,6 +121,10 @@ class FeatureShowcaseItemsTest {
         val interaction = InteractionSystem(events, pressed = { pressF && it === player }).also { it.init(scene) }
         val transforms = TransformSystem().also { it.init(scene) }
         scene.isRunning = true
+        // T: Take Control makes the player's input local (GPL-65: F and B act only on the controlled character).
+        val input = player.getComponent<InputStateComponent>()!!
+        assertEquals(InputSource.NONE, input.source, "waits for T")
+        input.source = InputSource.LOCAL
         fun walkTo(z: Float) {
             player.getComponent<Transform>()!!.translation.z = z
             transforms.update(0f)
@@ -147,7 +153,7 @@ class FeatureShowcaseItemsTest {
         assertEquals(listOf(SkateItems.JACKET, SkateItems.HAT, SkateItems.GLASSES), carried(), "taken with no press")
         assertNull(scene.findFirstByName(FeatureShowcase.ITEMS_GLASSES_PICKUP))
 
-        // B: the screen opens on the Items player (the first player with an inventory), not on the Surfaces skater.
+        // B: the screen opens on the Items player (the character under control), not on the Surfaces skater.
         val screen = InventoryScreenSystem(events, items, slotsOf = { inventory.slotsOf(it) }).also { it.init(scene) }
         screen.open()
         assertSame(player, screen.owner)
