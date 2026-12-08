@@ -96,6 +96,15 @@ class SwimEntryExitTest {
     }
 
     @Test
+    fun ARider_FallsOff_OverWaterDeepEnoughToSwim_NotOverAShallowOne_NorHighAboveIt() {
+        val deep = c.bodyHeight * c.enterFraction
+        assertTrue(SwimStep.ridesIntoDeepWater(c, feetAboveSurface = 0.1f, depth = 3f), "on a floating board in a basin")
+        assertTrue(SwimStep.ridesIntoDeepWater(c, feetAboveSurface = -0.5f, depth = deep))
+        assertTrue(!SwimStep.ridesIntoDeepWater(c, feetAboveSurface = 0.1f, depth = deep - 0.1f), "wading depth: rides on")
+        assertTrue(!SwimStep.ridesIntoDeepWater(c, feetAboveSurface = 1f, depth = 3f), "jumping over it")
+    }
+
+    @Test
     fun TheDive_FollowsTheClipFromItsApex_TurnedToTheHeading() {
         val clip = SwimDive.FALLBACK
         assertEquals(0.3f, SwimDive.apexTime(clip), 0.03f)

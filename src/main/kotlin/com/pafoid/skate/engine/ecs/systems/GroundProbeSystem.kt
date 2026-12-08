@@ -54,7 +54,7 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
             mask, body,
         )?.takeIf { it.normal.y > TAG_MIN_NORMAL_Y }?.gameObject?.tag?.takeIf { it.isNotEmpty() }
 
-        val velocity = body.linearVelocity
+        val velocity = CharacterBodies.velocity(body)
         state.stepAhead = if (config.stepUp) detector.findStep(feet, velocity.x, velocity.z) else null
     }
 }

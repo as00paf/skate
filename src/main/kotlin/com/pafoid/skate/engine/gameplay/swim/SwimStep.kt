@@ -183,6 +183,14 @@ object SwimStep {
         }
     }
 
+    /**
+     * A rider over water deep enough to swim in (GPL-71, GPL-72) falls off its mount: its feet are less than
+     * [RIDE_IN_MARGIN] above the surface ([feetAboveSurface], m; a board floats, so its rider is never chest deep) and
+     * the water [depth] there is at least [SwimComponent.enterFraction] of the body.
+     */
+    fun ridesIntoDeepWater(c: SwimComponent, feetAboveSurface: Float, depth: Float): Boolean =
+        feetAboveSurface < RIDE_IN_MARGIN && depth >= c.bodyHeight * c.enterFraction
+
     /** A running jump falling into deep water (GPL-69): fast enough forward and down, the water deep enough. */
     fun divesIn(c: SwimComponent, input: SwimInput, water: SwimWater): Boolean {
         val v = input.bodyVelocity
@@ -265,5 +273,7 @@ object SwimStep {
     const val DIVE_PITCH = -60f
     const val MAX_PITCH = 80f
     private const val HEADING_SPEED = 0.2f
+    /** How far above the surface a rider's feet count as in the water: the board's deck height and some (m). */
+    const val RIDE_IN_MARGIN = 0.35f
     private const val MIN_TIME = 0.05f
 }

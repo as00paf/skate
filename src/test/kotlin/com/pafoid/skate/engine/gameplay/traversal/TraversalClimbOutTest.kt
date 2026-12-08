@@ -61,14 +61,21 @@ class TraversalClimbOutTest {
     }
 
     @Test
-    fun NoEdge_LedgesOff_OrAMoveAlreadyPlaying_DoesNotClimb() {
+    fun NoEdge_ClimbOutOff_OrAMoveAlreadyPlaying_DoesNotClimb() {
         val step = TraversalStep(BoxWorld().apply { box("Bottom", Vector3f(-10f, -4f, -10f), Vector3f(10f, -3f, 10f)) })
         assertEquals(TraversalEvent.NONE, step.climbOut(TraversalComponent(), treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))
         val (world, _) = pool(deckTop = 0.3f)
         val deckStep = TraversalStep(world)
-        assertEquals(TraversalEvent.NONE, deckStep.climbOut(TraversalComponent(ledge = false), treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))
+        assertEquals(TraversalEvent.NONE, deckStep.climbOut(TraversalComponent(climbOut = false), treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))
         val busy = TraversalComponent().apply { state = TraversalState.HANG }
         assertEquals(TraversalEvent.NONE, deckStep.climbOut(busy, treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))
+    }
+
+    @Test
+    fun ClimbingOut_WorksWithLedgesOff() {
+        val (world, _) = pool(deckTop = 0.3f)
+        val c = TraversalComponent(vault = false, ledge = false, stepUp = false, wallRun = false, climb = false)
+        assertEquals(TraversalEvent.STARTED, TraversalStep(world).climbOut(c, treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))
     }
 
     @Test
