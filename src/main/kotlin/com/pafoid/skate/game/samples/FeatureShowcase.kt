@@ -846,7 +846,7 @@ object FeatureShowcase {
      * TLG-15 (GPL-24 §8): the Items area's player, built from engine components only. In Play, T takes control of it
      * (it is the character nearest the view after the Items legend button) and WASD walks it up its lane to the
      * pickups: [ITEMS_HAT_PICKUP] waits for F (the HUD shows "Pick up" while it is in reach), [ITEMS_GLASSES_PICKUP] is
-     * taken on contact. B opens the equip screen on it (the first player with an inventory): it carries the jacket,
+     * taken on contact. B opens the equip screen on it (the character under control, GPL-65): it carries the jacket,
      * which equips to TORSO and then shows on it, as do the picked-up hat and glasses.
      */
     const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"

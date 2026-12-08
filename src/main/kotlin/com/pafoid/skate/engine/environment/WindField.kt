@@ -37,14 +37,21 @@ class WindField(
         this.directionDeg = directionDeg
     }
 
+    /**
+     * Sets every parameter, clamped to the inspector's ranges (REN-54) so values from a scene file or a script behave
+     * like edited ones: speed 0..[MAX_SPEED], gust strength and turbulence 0..1 (a gust strength above 1 would reverse
+     * the wind), gust scale 0..[MAX_GUST_SCALE]. NaN becomes 0.
+     */
     fun set(directionDeg: Float, speed: Float, gustStrength: Float, gustScale: Float, turbulence: Float): WindField {
-        this.directionDeg = directionDeg
-        this.speed = speed
-        this.gustStrength = gustStrength
-        this.gustScale = gustScale
-        this.turbulence = turbulence
+        this.directionDeg = if (directionDeg.isFinite()) directionDeg else 0f
+        this.speed = clamp(speed, MAX_SPEED)
+        this.gustStrength = clamp(gustStrength, 1f)
+        this.gustScale = clamp(gustScale, MAX_GUST_SCALE)
+        this.turbulence = clamp(turbulence, 1f)
         return this
     }
+
+    private fun clamp(v: Float, max: Float) = if (v.isNaN()) 0f else v.coerceIn(0f, max)
 
     /** Gust factor at world ([x], [z]) and time [t], roughly in [-1, 1]; 0 without a gust scale. */
     fun gust(x: Float, z: Float, t: Float): Float {
@@ -70,5 +77,11 @@ class WindField(
         const val BREEZE = 3f
         const val STRONG = 8f
         const val STORM = 16f
+
+        /** Upper bounds of the wind parameters (REN-54), also the inspector's `@Range`s. */
+        const val MAX_SPEED = 50f
+        const val MAX_GUST_SCALE = 500f
+        const val MAX_SPEED_D = 50.0
+        const val MAX_GUST_SCALE_D = 500.0
     }
 }

@@ -152,11 +152,17 @@ object RuntimeFracture {
             if (empty) continue
             val weldedIslands = clipper.weldedResult(WELD).islands()
             val isAnchorCell = request.anchor != null && i == 0
+            val islandProps = weldedIslands.map { if (it.isClosed()) it.volumeAndCentroid() else null }
+            // The anchor cell's largest piece is the remains (§6.4.5): kept even under the dust share, or a break
+            // with a support could leave nothing behind (PHY-59: a site next to the anchor makes its cell a sliver)
+            val kept = if (!isAnchorCell) -1 else islandProps.indices
+                .filter { islandProps[it].let { p -> p != null && p[0] > 0.0 } }
+                .maxByOrNull { islandProps[it]!![0] } ?: -1
             var baseIndex = -1
             var baseVolume = 0.0
-            for (island in weldedIslands) {
-                val props = if (island.isClosed()) island.volumeAndCentroid() else null
-                if (props == null || props[0] < dustLimit) {
+            for ((k, island) in weldedIslands.withIndex()) {
+                val props = islandProps[k]
+                if (props == null || (props[0] < dustLimit && k != kept)) {
                     dust += abs(props?.get(0) ?: 0.0)
                     dustCount++
                     continue
