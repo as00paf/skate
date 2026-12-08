@@ -120,7 +120,10 @@ fun DestructibleComponent.imgui(engine: Engine) {
 
     val debris = engine.systemManager.getSystem<DebrisSystem>()
     inspectorRow(strings, "destructible.debris", model.key("debris")) {
+        // EDT-157: wraps, so "no debris system running" fits a narrow dock
+        ImGui.pushTextWrapPos(0f)
         ImGui.textDisabled(debris?.let { "${it.activeCount} / ${it.maxActiveDebris}" } ?: strings.getString(model.key("debris.none")))
+        ImGui.popTextWrapPos()
     }
     ImGui.popID()
 }
