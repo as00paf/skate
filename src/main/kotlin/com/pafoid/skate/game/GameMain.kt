@@ -1,8 +1,5 @@
 package com.pafoid.skate.game
 
-import com.pafoid.skate.engine.assets.save.GameSaves
-import com.pafoid.skate.engine.assets.save.SaveGameStore
-import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.editor.data.FileType
 import com.pafoid.skate.editor.project.Project
@@ -91,8 +88,8 @@ fun main(args: Array<String>) {
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
-        // Pause menu Save and Load (GUI-27): the player's save folder, outside the pack.
-        engine.pauseActions.useSaves(GameSaves(SaveGameStore(defaultSaveDirectory(project.name))))
+        // Pause menu Save/Load and scripts' ctx.saves share the player's save folder, outside the pack (GUI-27, GUI-28).
+        engine.openGameSaves(project.name)
         // NET-13: Steam (or the no-op fallback) from the project's Steam settings, pumped each frame until exit.
         GameStartup.startPlatform(project, PlatformRuntime(
             addSystem = { engine.systemManager.addSystem(it) },
