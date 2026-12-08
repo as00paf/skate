@@ -1230,11 +1230,12 @@ object FeatureShowcase {
             currentAnimation = clip
         }
 
-        // ANI-48: the CC0 parkour clips (Quaternius), retargeted onto James, playing in place.
+        // ANI-48: the CC0 parkour clips (Quaternius), retargeted onto James, playing in place: two rows of three right of
+        // the stairs (ANI-50: the first row stood on them).
         private fun parkourExample() {
             ParkourClips.SPECS.forEachIndexed { i, spec ->
                 val name = PARKOUR_PREFIX + spec.source
-                add(prefabs.spawnAnimatedCharacter(name, at("animation", -3f + 1.2f * i, 0f, -2.5f), EngineDefaults.Animations.IDLE_0).apply {
+                add(prefabs.spawnAnimatedCharacter(name, at("animation", 0.6f + 1.2f * (i % 3), 0f, -1.6f - 1.6f * (i / 3)), EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.playOnly(Animation(spec.file.substringBeforeLast('.'), emptyList(), 0f, ParkourClips.reference(spec)))
                 })
             }

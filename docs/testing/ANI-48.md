@@ -12,8 +12,8 @@ This change also fixes two earlier showcase demos. The scene is generated withou
 **IK weight curve** walk (ANI-32) and the **motion warp** walk (ANI-47) used to be saved empty. Both clips are now
 engine files too, copied into the new project's `Assets/Animations/`.
 
-Scene: **Feature Showcase**, Animation area, a new front row (2.5 m in front of the first characters), from left to
-right:
+Scene: **Feature Showcase**, Animation area, right of the stairs: two rows of three behind the first characters
+(ANI-50 moved them off the stairs), left to right, near row first:
 
 - `[Animation] Parkour clip: ClimbUp_1m`
 - `[Animation] Parkour clip: Jump_Start`
