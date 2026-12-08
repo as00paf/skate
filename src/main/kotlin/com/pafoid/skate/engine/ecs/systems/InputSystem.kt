@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputHistory
 import com.pafoid.skate.engine.input.InputMappings
+import com.pafoid.skate.engine.input.profile
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.ProjectActions
@@ -60,6 +61,16 @@ class InputSystem(
 
     /** Controller rumble. Unsupported (no-op) until a backend is assigned: GLFW has no haptics API. */
     val rumble = RumbleManager()
+
+    /**
+     * Plays the project's rumble profile [id] (INP-17, [InputMappings.rumbleProfiles]) on [pad]. False when no
+     * profile has that id; nothing plays then.
+     */
+    fun playRumble(pad: Int, id: String): Boolean {
+        val profile = mappings.rumbleProfiles.profile(id) ?: return false
+        rumble.play(pad, profile)
+        return true
+    }
 
     /** The project's own actions and contexts (INP-11), loaded from [InputMappings.actionsPath]. */
     val projectActions = ProjectActions(actionMap, readText, warn)

@@ -28,7 +28,30 @@ object ActionPresets {
         revision++
     }
 
+    /** Removes the preset [id]. Actions it already defined stay in the maps it was applied to. */
+    fun unregister(id: String) {
+        if (presets.remove(id) != null) revision++
+    }
+
     val ids: Set<String> get() = presets.keys
+
+    @Volatile
+    private var cachedActions: Pair<Int, Map<String, Set<String>>>? = null
+
+    /**
+     * The action ids each preset defines, by preset id in registration order (INP-18: the editor lists, filters and
+     * resets a preset's actions). Each preset is applied to an empty [ActionMap], so nothing live changes; cached
+     * until the next [revision].
+     */
+    fun actions(): Map<String, Set<String>> {
+        val rev = revision
+        cachedActions?.takeIf { it.first == rev }?.let { return it.second }
+        val result: Map<String, Set<String>> = presets.mapValues { (_, preset) ->
+            ActionMap().also(preset).definitions().mapTo(LinkedHashSet<String>()) { it.id }
+        }
+        cachedActions = rev to result
+        return result
+    }
 
     fun applyTo(map: ActionMap): ActionMap {
         presets.values.forEach { it(map) }

@@ -21,17 +21,22 @@ import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.RumbleManager
+import com.pafoid.skate.engine.input.RUMBLE_MAX_DURATION
+import com.pafoid.skate.engine.input.RUMBLE_MIN_DURATION
 import com.pafoid.skate.engine.input.RumblePattern
+import com.pafoid.skate.engine.input.RumbleProfile
+import com.pafoid.skate.engine.input.RumbleProfileProblem
 import imgui.ImGui
 import imgui.flag.ImGuiTableFlags
 import imgui.flag.ImGuiTreeNodeFlags
 import imgui.type.ImInt
+import imgui.type.ImString
 import org.lwjgl.glfw.GLFW
 
 /**
  * Key Bindings › Test (EDT-51 §3.1, moved from the Input Testing window): what the editor receives right now (keys,
  * mouse, gamepads), the input context stack, and the event log whose Action column shows the bound actions each
- * press fired, and a rumble tester (INP-13). Polls only while drawn.
+ * press fired, and a rumble tester (INP-13) that saves named rumble profiles with the project (INP-17). Polls only while drawn.
  */
 class InputTestPanel(
     private val strings: StringManager,
@@ -40,8 +45,12 @@ class InputTestPanel(
     private val actionMap: () -> ActionMap?,
     private val contexts: () -> InputContextStack?,
     private val rumble: () -> RumbleManager? = { null },
+    /** The open project's rumble profiles (INP-17), or null without a project. */
+    private val rumbleProfiles: () -> List<RumbleProfile>? = { null },
 ) {
     private val rumbleSettings = RumbleTestSettings()
+    internal val profileEditor = RumbleProfileEditor(rumbleSettings) { events.publish(it) }
+    private val profileName = ImString(64)
     private var rumblePad = -1
 
     private val log = InputEventLog<InputLogEntry>()
@@ -150,7 +159,7 @@ class InputTestPanel(
     }
 
     /** INP-13: plays a timed effect on one pad through [InputSystem.rumble]; shows the motor levels it sends. */
-    private fun renderRumble(pads: List<Int>) {
+    internal fun renderRumble(pads: List<Int>) {
         val manager = rumble()
         if (manager == null) {
             ImGui.textDisabled(s("lbl.input_testing.no_input_system"))
@@ -170,9 +179,11 @@ class InputTestPanel(
             }
             tip("tip.input_testing.rumble.pad")
         }
+        val profiles = rumbleProfiles()
+        if (profiles != null) renderProfilePicker(profiles)
         rumbleSettings.strong = rumbleSlider("strong", rumbleSettings.strong, 0f, 1f, "%.2f")
         rumbleSettings.weak = rumbleSlider("weak", rumbleSettings.weak, 0f, 1f, "%.2f")
-        rumbleSettings.duration = rumbleSlider("duration", rumbleSettings.duration, 0.05f, RumbleTestSettings.MAX_DURATION, "%.2f s")
+        rumbleSettings.duration = rumbleSlider("duration", rumbleSettings.duration, RUMBLE_MIN_DURATION, RUMBLE_MAX_DURATION, "%.2f s")
         val patterns = RumblePattern.entries.map { s("lbl.input_testing.rumble.pattern.${it.name.lowercase()}") }.toTypedArray()
         val pattern = ImInt(rumbleSettings.pattern.ordinal)
         if (ImGui.combo(ImGuiIds.stable(s("lbl.input_testing.rumble.pattern"), "lbl.input_testing.rumble.pattern"), pattern, patterns)) {
@@ -186,6 +197,8 @@ class InputTestPanel(
         if (strings.tipped(ImGui.button(s("btn.input_testing.rumble.stop")), "btn.input_testing.rumble.stop")) manager.stop(rumblePad)
         if (pads.isEmpty()) ImGui.endDisabled()
 
+        if (profiles == null) ImGui.textDisabled(s("lbl.input_testing.rumble.profile.no_project")) else renderProfileSave(profiles)
+
         if (rumblePad >= 0) {
             val (strong, weak) = manager.output(rumblePad)
             ImGui.progressBar(manager.progress(rumblePad), 200f, 14f, s("lbl.input_testing.rumble.progress"))
@@ -193,6 +206,46 @@ class InputTestPanel(
             ImGui.progressBar(weak, 200f, 14f, s("lbl.input_testing.rumble.weak_out").format(weak))
         }
         ImGui.unindent()
+    }
+
+    /** INP-17: loads a saved profile into the tester, or keeps unsaved test values. */
+    private fun renderProfilePicker(profiles: List<RumbleProfile>) {
+        profileEditor.sync(profiles)
+        val items = (listOf(s("lbl.input_testing.rumble.profile.unsaved")) + profiles.map { it.id }).toTypedArray()
+        val pick = ImInt(profileEditor.selected?.let { id -> profiles.indexOfFirst { it.id == id } + 1 } ?: 0)
+        if (ImGui.combo(ImGuiIds.stable(s("lbl.input_testing.rumble.profile"), "lbl.input_testing.rumble.profile"), pick, items)) {
+            profileEditor.select(profiles, profiles.getOrNull(pick.get() - 1)?.id)
+        }
+        tip("tip.input_testing.rumble.profile")
+        if (profileName.get() != profileEditor.name) profileName.set(profileEditor.name)
+    }
+
+    /** INP-17: the profile id, Save (one undoable change, the project is saved) and Delete. */
+    private fun renderProfileSave(profiles: List<RumbleProfile>) {
+        ImGui.separator()
+        if (ImGui.inputText(ImGuiIds.stable(s("lbl.input_testing.rumble.profile.id"), "lbl.input_testing.rumble.profile.id"), profileName)) {
+            profileEditor.name = profileName.get()
+        }
+        tip("tip.input_testing.rumble.profile.id")
+        val problem = profileEditor.problem(profiles)
+        when (problem) {
+            RumbleProfileProblem.INVALID_ID -> if (profileEditor.name.isNotBlank()) MImGui.errorText(s("msg.keybindings.id_invalid"))
+            RumbleProfileProblem.DUPLICATE_ID -> MImGui.errorText(s("msg.keybindings.id_taken"))
+            null -> Unit
+        }
+        val canSave = problem == null && profileEditor.dirty(profiles)
+        if (!canSave) ImGui.beginDisabled()
+        if (strings.tipped(ImGui.button(s("btn.input_testing.rumble.profile.save")), "btn.input_testing.rumble.profile.save")) {
+            profileEditor.save(profiles)
+        }
+        if (!canSave) ImGui.endDisabled()
+        ImGui.sameLine()
+        val canDelete = profileEditor.selected != null
+        if (!canDelete) ImGui.beginDisabled()
+        if (strings.tipped(ImGui.button(s("btn.input_testing.rumble.profile.delete")), "btn.input_testing.rumble.profile.delete")) {
+            profileEditor.delete(profiles)
+        }
+        if (!canDelete) ImGui.endDisabled()
     }
 
     private fun rumbleSlider(field: String, value: Float, min: Float, max: Float, format: String): Float {

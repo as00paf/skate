@@ -15,6 +15,8 @@ class InputMappings(
      * project defines no actions of its own (older projects); the editor sets it on the first project action.
      */
     var actionsPath: String? = null,
+    /** Named rumble effects (INP-17), played by id through `InputSystem.playRumble`; edited in Key Bindings › Test. */
+    var rumbleProfiles: List<RumbleProfile> = emptyList(),
 ) {
     /** Copies the current customizations of [map] into this (persisted) configuration. */
     fun storeBindings(map: ActionMap, name: String = bindings.name) {
