@@ -41,6 +41,11 @@ interface ICharacterHandle {
     /** Metres per second. Gravity is added by the simulation; game code sets the walking velocity. */
     var linearVelocity: Vector3f
 
+    /** Multiplies the world's gravity on this character (PHY-60): 1 normal, 0 none (swimming, GPL-29 §4.4). */
+    var gravityScale: Float
+        get() = 1f
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     val mass: Float
 
     /** Ground state after the last step. */

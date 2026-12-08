@@ -51,6 +51,11 @@ object SkateGameplay {
         if (physics != null && systems.getSystem<SkateSurfaceSystem>() == null) {
             systems.addSystem(SkateSurfaceSystem(physics.groundQueries, physics.surfaceQueries))
         }
+        // GPL-66: sand puffs, snow spray and sparks on landings, sharp turns and bails.
+        if (physics != null && systems.getSystem<SkateSurfaceParticlesSystem>() == null) {
+            val surfaces = physics.surfaceQueries
+            systems.addSystem(SkateSurfaceParticlesSystem(physics.groundQueries, { hit -> synchronized(surfaces) { surfaces.surfaceOf(hit) } }))
+        }
         // GPL-50: a bail presses a crater into the sand or snow under the skater.
         if (systems.getSystem<SkateBailCraterSystem>() == null) systems.addSystem(SkateBailCraterSystem())
         // Once per engine: a second HUD would report every trick twice (GPL-25).

@@ -47,6 +47,8 @@ fun TerrainComponent.imgui(engine: Engine) {
         MImGui.wrappedText(strings.getString("component.TerrainComponent.spacingCapped", effectiveSpacing()))
         Tooltips.show(strings, "component.TerrainComponent.spacingCapped.tooltip")
     }
+    // EDT-163 (REN-29 §15.2): a streamed terrain wants a 4 km draw distance, as the ocean does
+    if (isStreamed()) drawDistanceNote(engine, engine.sceneManager.currentScene)
     presetRow(engine)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("component.TerrainComponent.reroll")))
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.reroll")), "component.TerrainComponent.reroll")) reroll()

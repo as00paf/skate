@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.particles
 
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
+import org.joml.Vector3f
 import org.joml.Vector4f
 
 /**
@@ -22,9 +23,17 @@ data class DustPreset(
     val additive: Boolean = false,
     /** Speed left at the end of a particle's life: low for dust that hangs, 1 for shards that keep flying. */
     val endSpeedScale: Float = 0.3f,
+    /**
+     * How much a ground colour replaces the preset's own colour (REN-64): 0 keeps it (sparks, glass), 1 takes the
+     * ground's colour (sand dust that matches the beach). Alpha is never tinted.
+     */
+    val tint: Float = 0f,
 ) {
-    /** Sets [emitter] to one burst of this preset, [scale] times the count (clamped), with [seed]. */
-    fun applyTo(emitter: ParticleEmitter, scale: Float, seed: Int) {
+    /**
+     * Sets [emitter] to one burst of this preset, [scale] times the count (clamped), with [seed]. A [ground] colour
+     * (rgb 0..1, e.g. the terrain's macro colour at the contact point) is mixed in by [tint].
+     */
+    fun applyTo(emitter: ParticleEmitter, scale: Float, seed: Int, ground: Vector3f? = null) {
         val n = (count * scale).toInt().coerceIn(1, MAX_PARTICLES)
         emitter.playOnStart = false
         emitter.looping = false
@@ -40,6 +49,11 @@ data class DustPreset(
         emitter.gravity.set(0f, -gravity, 0f)
         emitter.startSize = startSize; emitter.endSize = endSize
         emitter.startColor.set(startColor); emitter.endColor.set(endColor)
+        if (ground != null && tint > 0f) {
+            val k = tint.coerceIn(0f, 1f)
+            mixRgb(emitter.startColor, ground, k)
+            mixRgb(emitter.endColor, ground, k)
+        }
         emitter.additive = additive
         emitter.texturePath = ""
         emitter.seed = seed
@@ -47,6 +61,10 @@ data class DustPreset(
 
     companion object {
         const val MAX_PARTICLES = 160
+
+        private fun mixRgb(c: Vector4f, ground: Vector3f, k: Float) {
+            c.x += (ground.x - c.x) * k; c.y += (ground.y - c.y) * k; c.z += (ground.z - c.z) * k
+        }
     }
 }
 
