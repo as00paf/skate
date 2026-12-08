@@ -3,6 +3,9 @@ package com.pafoid.skate.engine.physics3d.destruction
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -65,12 +68,51 @@ class ShatterRequest(
     /** Outward speed added to every piece, in m/s (`DestructibleComponent.breakImpulse`, N·s per kg). */
     val breakImpulse: Float,
     val collidesWithCharacters: Boolean,
+    /**
+     * Runtime pieces (slice 29o): each piece's own mesh, in the same frame as [fracture]'s pieces, uploaded as its look
+     * instead of a mesh part of [model]. Null for pre-fractured pieces.
+     */
+    val meshes: List<FractureMesh>? = null,
+    /** The material of each material slot of [meshes] (the prop's, by name); null for the default material. */
+    val slotMaterials: (Int) -> Material? = { null },
+    /** A `DestructibleComponent` for piece i so it can break again (§6.4.6), or null for none. */
+    val pieceDestructible: ((Int) -> DestructibleComponent?)? = null,
+    /** Spawn only the anchored pieces: the remains of a broken prop rebuilt on load (§9). */
+    val anchoredOnly: Boolean = false,
+    /** Anchored pieces are kinematic instead of static (the prop was kinematic, §6.4.5). */
+    val anchoredKinematic: Boolean = false,
+    /** The original prop the pieces descend from (its GUID), for the family piece budget (§6.4.6). */
+    val family: String = "",
+    /** The original prop's volume in cubic metres, for the re-fracture size limit (§6.4.6). */
+    val familyVolume: Float = 0f,
+)
+
+/** What `DebrisSystem` knows of a piece it spawned, for breaking it again (§6.4.6). */
+class SpawnedPiece(
+    /** The piece's own mesh in its prop's frame (runtime pieces), or null (pre-fractured pieces). */
+    val mesh: FractureMesh?,
+    /** The piece's centre in that frame: the piece object sits there. */
+    val center: Vector3f,
+    /** Where it came from: the request's `fractureRef` (a fracture key) and its index there. */
+    val source: String,
+    val index: Int,
+    val family: String,
+    val familyVolume: Float,
+    /** World volume (scaled), in cubic metres. */
+    val volume: Float,
+    val slotMaterials: (Int) -> Material?,
 )
 
 /** Spawns the pieces of a shattered prop; the scene's `DebrisSystem` implements it. */
-fun interface DebrisSpawner {
+interface DebrisSpawner {
     /** Schedules [request]'s pieces (all spawn within a few fixed steps); returns how many there are. */
     fun shatter(request: ShatterRequest): Int
+
+    /** The piece [go] is, when this spawner made it and it is still out; null otherwise. */
+    fun pieceOf(go: GameObject): SpawnedPiece? = null
+
+    /** Takes a piece this spawner made out of the scene (it broke again); false when [go] isn't one. */
+    fun release(go: GameObject): Boolean = false
 }
 
 /** Debris maths, free of the ECS so it can be tested on its own. */

@@ -122,7 +122,10 @@ class DestructionShatterTest {
         destruction.breakNow(crate, Vector3f(0f, 1f, 0f))
         manager.update(1f / 60f)
 
-        assertEquals(listOf("Crate (remains)", "Crate piece 1"), scene.children.map { it.name }.filter { it.startsWith("Crate") })
+        // The prop stays as an invisible, bodiless marker of its break (§9), beside its remains
+        assertEquals(listOf("Crate", "Crate (remains)", "Crate piece 1"), scene.children.map { it.name }.filter { it.startsWith("Crate") })
+        assertFalse(crate.isVisible)
+        assertEquals(null, crate.getComponent<RigidBody3D>())
         assertEquals(1, debris.activeCount)
     }
 
@@ -130,19 +133,19 @@ class DestructionShatterTest {
     fun CannotShatter_RemovedInsteadWithAWarning() {
         fractures["crate.skfracture"] = data()
         fractures["empty.skfracture"] = FractureData()
-        val runtime = crate(fracture = "", source = FractureSource.RUNTIME)
         val missing = crate(fracture = "missing.skfracture")
         val empty = crate(fracture = "empty.skfracture")
         val noParts = crate(parts = listOf("shard0"))
         start()
 
-        listOf(runtime, missing, empty, noParts).forEach { destruction.breakNow(it, Vector3f()) }
+        listOf(missing, empty, noParts).forEach { destruction.breakNow(it, Vector3f()) }
         repeat(2) { manager.update(1f / 60f) }
 
-        assertEquals(List(4) { DestructionMode.REMOVE }, fractured.map { it.mode })
-        assertTrue(listOf(runtime, missing, empty, noParts).all { it.isDead })
+        // Runtime fracture has its own path and tests (RuntimeBreakTest)
+        assertEquals(List(3) { DestructionMode.REMOVE }, fractured.map { it.mode })
+        assertTrue(listOf(missing, empty, noParts).all { it.isDead })
         assertEquals(0, debris.activeCount)
-        assertEquals(4, warnings.size, "$warnings")
+        assertEquals(3, warnings.size, "$warnings")
     }
 
     @Test
