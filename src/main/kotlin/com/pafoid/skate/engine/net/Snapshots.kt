@@ -52,6 +52,7 @@ internal object MessageType {
     const val SNAPSHOT = 6
     const val SNAPSHOT_ACK = 7
     const val INPUT = 8
+    const val EVENT = 9
 }
 
 /** Per-object change relative to a baseline: [mask] bit i set means field i changed by [deltas] (in set-bit order). */

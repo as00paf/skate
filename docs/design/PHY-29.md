@@ -196,6 +196,46 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
   - Open: the seed and point in `FracturedMessage` (with 29j, NET); `DestructionSettings` in the project physics
     settings (today the defaults, passed to `DestructionSystem`); interior material for runtime caps (the first slot).
 
+- **29i, PHY-55 (done, 2026-12-08):** broken props in saves, loads, late joins and scatter streaming. In
+  `DestructionSystem` (with small hooks in `RuntimeBreaker` and `DebrisSystem`). Tests: `DestructionSaveTest`, three
+  more in `RuntimeBreakTest`. Choices made while building it:
+  - **Shown broken, one rule:** any enabled destructible that is `broken` but was not broken by the system (a scene
+    file, a save, a scatter item streamed back in with its recorded override) is shown broken at the next running
+    step, without debris, `Fractured` or inherited velocities. The scan reruns only when the ECS structure version
+    changes. SHATTER: a marker plus its anchored remains (pre-fractured), or its base cut again from seed and point
+    (runtime), else removed. SWAP: its broken prefab in place. REMOVE, or a debris piece: removed. This replaces
+    29o's first-step rebuild.
+  - **`DestructionService.showBroken(target, seed?, localPoint?)`** does the same on demand, for late joiners (NET
+    passes the replicated `fractureSeed` and `fracturePoint`). **`breakNow(target, point, impulse = 0, seed = null)`**:
+    the impulse is what `Fractured` reports, and the seed replaces the ECS-14 draw for a runtime cut (a server's).
+    `Fractured.seed` carries the runtime seed (0 otherwise), for the network message.
+  - A runtime break that leaves nothing in the scene (no base, the fallback removal, dust) clears `fractureSeed` and
+    `fracturePoint`, so a load shows nothing instead of cutting a base that never existed. `Fractured.seed` still has it.
+  - **Game saves:** `DestructionSystem` is a `SaveParticipant`. It writes section `destruction/<scene GUID>` (JSON:
+    GUID, `broken`, `integrity`, seed, point, depth) for props it broke or showed broken, and for damaged unbroken ones
+    (integrity below its first-seen value). Debris and scatter items are left out. `read` keeps the save. The next
+    running step shows the saved broken props broken, restores saved integrity, and gives unlisted props their
+    first-seen integrity back. A prop broken since the save can't be mended (warned once): load the scene again first.
+    Registering the system with `Engine.gameSaves` is ECS's wiring.
+  - **Scatter:** REMOVE and SHATTER without remains destroy the item, so its `ScatterItem` hook records `DESTROYED`. A
+    scatter item that leaves something (SWAP, remains) stays as an invisible marker. Its chunk then captures its
+    overrides (`broken`, seed, point) as `CHANGED` when it streams out, and the item comes back shown broken. A marker
+    that leaves the scene takes its remains (`DebrisSpawner.releaseRemainsOf`) and its swapped-in, runtime-only prefab
+    with it, so a reload never doubles them. A damaged scatter item's integrity goes the same way (live overrides).
+    Open (REN): a resident scatter item's change reaches the save only once its chunk streams out.
+  - Fixed on the way: a break of a static or kinematic prop read its body's velocities, which libbulletjme asserts
+    against.
+
+- **Explode on break, PHY-56 (done, 2026-12-08; asked by TLG-46 for the showcase's explosive barrel):**
+  `DestructibleComponent` has `explosionRadius` (0 = none), `explosionDamage` and `explosionImpulse`. When such a prop
+  breaks (impact, damage, `breakNow`, a health prop's death), `DestructionSystem` calls `explode` from its centre (its
+  body's position, else its world position), taken before the prop is removed or swapped. The damage type is
+  `explosion`. The prop itself is already broken, so it takes nothing. Neighbours brought to 0 are queued like any
+  break, so a row of barrels goes off within a few steps (at most 4 breaks per step). `showBroken`, loads and late joins
+  never explode. Network: only the server should run it (NET-01 authority); a client replaying a break with `breakNow`
+  would explode too, so NET must skip the explosion's damage on clients or replicate its results. Script access to
+  `explode` lives in SCR's `ScriptApi`.
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |
