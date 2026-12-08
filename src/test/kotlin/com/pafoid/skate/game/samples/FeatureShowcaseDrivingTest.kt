@@ -47,7 +47,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.lwjgl.glfw.GLFW.GLFW_KEY_B
+import org.lwjgl.glfw.GLFW.GLFW_KEY_N
 import org.lwjgl.glfw.GLFW.GLFW_KEY_I
 import org.lwjgl.glfw.GLFW.GLFW_KEY_K
 import org.lwjgl.glfw.GLFW.GLFW_KEY_L
@@ -202,7 +202,7 @@ class FeatureShowcaseDrivingTest {
         assertTrue(topSpeed in 2f..MAX_TOY_SPEED, "speed after 1 s of I: $topSpeed m/s")
 
         // Brake: B stops it within a second.
-        hold(GLFW_KEY_B, s = 1f)
+        hold(GLFW_KEY_N, s = 1f)
         println("SCR-12 brake: ${"%.2f".format(speed)} m/s after 1 s of B")
         assertTrue(speed < 0.3f, "B for 1 s left the car at $speed m/s")
 

@@ -3,6 +3,9 @@ package com.pafoid.skate.engine.events
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import org.joml.Vector3f
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.gameplay.combat.DamageTypes
+import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 
 /** Gameplay events (GPL-24): requests ask a system for a change, results report what happened. */
 open class GameplayEvent(eventName: String) : Event(eventName)
@@ -54,6 +57,27 @@ data class HitEvent(
     val point: Vector3f = Vector3f(),
     val normal: Vector3f = Vector3f(),
 ) : GameplayEvent("gameplay.hit")
+
+/**
+ * A request to attack (GPL-28, GPL-24 §4.3), from an `AttackComponent`, a script or game code; `CombatSystem` resolves
+ * it with scene queries on its next update and publishes a [HitEvent] per target, then [AttackResolved]. The attack
+ * starts at [origin] and goes along [direction] (normalized by the system) for [range] m; a melee swing is a capsule
+ * of [radius], an area attack a sphere of [radius] around [origin].
+ */
+data class AttackRequest(
+    val attacker: GameObject?,
+    val kind: AttackKind,
+    val origin: Vector3f,
+    val direction: Vector3f,
+    val damage: Float,
+    val type: String = DamageTypes.PHYSICAL,
+    val range: Float = 1.5f,
+    val radius: Float = 0.4f,
+    val layerMask: Int = ALL_LAYERS,
+) : GameplayEvent("combat.attack")
+
+/** [request] was resolved: [targets] took a hit (empty: a miss, or a shot blocked by something that takes no damage). */
+data class AttackResolved(val request: AttackRequest, val targets: List<GameObject>) : GameplayEvent("combat.resolved")
 
 /** [applied] damage got through to [target], which has [remaining] health left. */
 data class DamagedEvent(val target: GameObject, val applied: Float, val remaining: Float) : GameplayEvent("gameplay.damaged")

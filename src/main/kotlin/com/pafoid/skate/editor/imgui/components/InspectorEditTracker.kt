@@ -5,6 +5,9 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Chang
 import com.pafoid.skate.editor.systems.CommandClock
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.game.player.SkateStateComponent
@@ -87,6 +90,10 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             // EDT-149: its inspector draws the tuning sections (spotCamera, push, ride...) through the generic rows,
             // which write nested objects in place
             SkateStateComponent::class.java,
+            // GPL-42: resistances, inventory slots and worn items are edited in place by their pickers
+            HealthComponent::class.java,
+            InventoryComponent::class.java,
+            EquipmentComponent::class.java,
         )
 
         /** The tracker the editor's inspectors use; settled by [InspectorDrafts.endFrame]. */
