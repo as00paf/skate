@@ -20,8 +20,8 @@ How it draws:
 - Clicking a plant selects its patch.
 
 **Before you start:** Add Component doesn't offer Foliage yet. That needs the ECS registration, which is requested
-from skate-ecs. Until it lands, only the automated checks below apply. Placement modes `Terrain` and `Mesh` come in
-slices 38b and 38c; until then they place nothing.
+from skate-ecs. Until it lands, only the automated checks below apply. Placement modes `Terrain` and `Mesh` are
+covered in the 38b and 38c sections.
 
 1. Open a scene with a floor and an Environment with some wind (Wind Speed 3 m/s or more). Create an empty object
    at the floor's height, at (0, 0, 0), and add a **Foliage** component.
@@ -88,3 +88,47 @@ Automated: `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.render.ve
   go;
 - scatter models skip foliage rules;
 - `Terrain` placement stands on the height field, and nothing is placed outside the terrain.
+
+## 38c: vegetation on meshes
+
+A Foliage patch with Placement `Mesh` stands on static colliders: floors, roofs, ledges, rocks. Its area is a box
+under the patch object, from 1 m above it down to `Area Height` below it.
+- `Surfaces` `Top` puts plants on the first static surface each ray meets. `All` puts them on every level: a roof
+  and the ground under it.
+- Dynamic and kinematic bodies and characters are not surfaces: plants grow through them, on the ground below.
+- Slopes steeper than `Max Slope` stay bare.
+- Moving or editing a surface bakes the patch again half a second after you let go, never during the drag.
+
+**Before you start:** as in 38a, the Foliage component needs the ECS registration to show in Add Component. The
+placement cache file and the "Rebake" button need the editor (requested from skate-editor). Until then, a `Mesh`
+patch bakes each time the scene loads, which takes a few frames for a large patch.
+
+1. Open a scene with a static floor (a box with a Rigid Body of mass 0 and a Box Collider, scaled to 20 × 1 × 20)
+   and a static box of 4 × 4 × 4 m standing on it. Create an empty object 6 m above the floor and add a **Foliage**
+   component. Set Placement to `Mesh`, Area Height to 10, and Area Size to 8 × 8, so the area covers part of the
+   box.
+   - Expected: grass covers the floor and the top of the box. There is none on the box's sides.
+2. Set Surfaces to `All`.
+   - Expected: no visible change for a solid box. Make the box a table instead (a thin static top on four static
+     legs) and grass also grows on the floor under the tabletop.
+3. Drag the box across the floor with the gizmo, hold it still for a moment, then let go.
+   - Expected: the grass doesn't change while you drag. About half a second after you stop, it grows again on the
+     box's new place, and the old place is grass-covered floor.
+4. Add a dynamic crate (Rigid Body mass 5, Box Collider) inside the patch area, then move the patch a little to
+   bake it again.
+   - Expected: no grass on the crate's top; grass grows on the floor under it.
+5. Press Play.
+   - Expected: the same plants in the same places as in edit mode.
+
+Automated:
+- `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.ecs.systems.FoliageMeshPlacementTest"`: the real
+  Bullet world, with a scene that never starts:
+  - static colliders answer raycasts in edit mode;
+  - `Top` and `All`, with a dynamic crate skipped;
+  - no bake during a drag, and a bake 0.5 s after it ends;
+  - the cache loads without a ray, and a stale cache in Play is baked again with one warning;
+  - "Rebake" ignores the cache.
+- `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.render.vegetation.PhysicsSurfaceProbeTest"`:
+  - which hits count (dynamic, kinematic, character, downward);
+  - the cache format round trip, and stale, missing or truncated files;
+  - the stable hash.

@@ -12,7 +12,7 @@ maps onto the design. It asks the human nothing new.
 |---|---|---|---|---|
 | 38a | 4 | `FoliageType` (`.skfoliage` JSON), `GrassMeshBuilder`, `FoliageComponent` (FLAT), `FoliagePlacer` + `SurfaceProbe`, `FoliageCell`, `FoliageSystem`, `VegetationLod`, `VegetationRenderer`, `VegetationPass` (colour, picking, shadows with the §14.7 quality rule), stats | REN | none |
 | 38b | 6 | `ScatterRule.foliageType`, `HeightFieldSurfaceProbe` (`TERRAIN` placement), biome vegetation, terrain foliage cells streamed with the terrain chunks | REN | 38a |
-| 38c | 17 | `PhysicsSurfaceProbe` (`MESH` placement), budgeted bake, placement cache and its surface signature, rebake after edits | REN | 38a, PHY task 18 |
+| 38c | 17 | `PhysicsSurfaceProbe` (`MESH` placement), budgeted bake, placement cache and its surface signature, rebake after edits | REN | 38a (PHY task 18 turned out not to be needed, see 38c notes) |
 | 38d | 11 | `ImpostorBaker` and the far impostor LOD | REN | 38a, AST bake hook |
 | AST | 5 | `.skfoliage` asset type (GUIDs, import, thumbnails, hot reload), density mask sidecars, bundled CC0 trees, bush and water textures | AST | 38a schema |
 | PHY | 18 | Static and kinematic colliders kept in the physics world in edit mode, without stepping | PHY | none |
@@ -79,3 +79,42 @@ maps onto the design. It asks the human nothing new.
   - Colliders for foliage rules: scatter colliders are PHY's `ScatterCollider3D`, which reads `rule.model`. It
     should read the foliage type's collider: NEEDS PHY.
   - The scatter rule inspector row: NEEDS EDT.
+
+## 38c: implementation notes
+
+- **PHY task 18 is not needed for raycasts.** `PhysicsSystem` already keeps static bodies in the world in edit mode,
+  and `PhysicsFrameSystem` moves them after transform edits. `FoliageMeshPlacementTest` proves both with the real
+  Bullet world and a scene that never starts.
+- **`PhysicsSurfaceProbe`** casts `raycastAll` from the top of the area box (patch height + 1 m) to its bottom
+  (patch height − `areaHeight`).
+  - Skipped hits, which the ray goes through: dynamic and kinematic bodies, `CharacterBody3D`, and downward normals.
+    Static follows `BodyDescription`'s rule (static type, mass 0, or a static-only collider such as a mesh) without
+    building the shapes.
+  - `TOP` keeps the first remaining hit. `ALL` keeps every one. Slopes stay the placer's job.
+- **Budget:** `MESH` cells are placed under 2 ms of main-thread time per update over all patches, with at least one
+  cell per update. `FLAT` and `TERRAIN` keep the 16-cell budget.
+- **Surface signature:** the static objects overlapping the area box (a box `overlap` query), sorted by GUID. For
+  each one it hashes:
+  - the world matrix;
+  - the body type and mass;
+  - every collider's class and value hash (all colliders are data classes over floats, vectors and lists, so the
+    hash is stable).
+
+  The signature is part of the patch key.
+- **Rebake after edits:** a changed `MESH` key must hold for 0.5 s before a bake starts, so nothing bakes during a
+  drag. The first placement does not wait. `FoliageRuntime.rebakeRequested` (for the EDT "Rebake" button) bakes at
+  once and ignores the cache.
+- **Placement cache:** `FoliagePlacementCache` stores the cells in a small binary format (`SKFC`, version 1).
+  - Key hash: FNV-1a 64 of the key's data-class text, which holds no identity or enum hash codes.
+  - With a `FoliageSystem.cacheStore`, each finished bake is written, and a patch's first placement loads the cache
+    when its hash matches, without casting a ray.
+  - A missing or stale cache while the scene runs is baked again under the same budget, with one warning per patch.
+  - `FoliageCacheStore.directory { folder }` reads and writes `<folder>/<guid>/placement.bin`, and
+    `FoliageCacheStore.folderFor(sceneFile)` gives `<scene>.foliage`.
+- **Not in 38c (other domains):**
+  - Setting `cacheStore` to the open scene's folder: NEEDS EDT. The engine does not know the scene file.
+  - The "Rebake" button: NEEDS EDT.
+  - Packing `<scene>.foliage/` into exported games, with a pack-backed store: NEEDS AST.
+
+  Until those land, `MESH` patches bake on load, in edit mode and in Play, under the 2 ms budget, and without a
+  warning (there is no store to miss).
