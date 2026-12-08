@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import org.joml.Vector3f
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.reflect.KClass
 
 /**
@@ -100,8 +102,8 @@ class CombatSystem(
     /** Tilts the level unit [direction] down by [pitchDegrees] (negative: up), in place. */
     internal fun tilt(direction: Vector3f, pitchDegrees: Float): Vector3f {
         val p = Math.toRadians(pitchDegrees.toDouble())
-        val c = kotlin.math.cos(p).toFloat()
-        return direction.set(direction.x * c, -kotlin.math.sin(p).toFloat(), direction.z * c)
+        val c = cos(p).toFloat()
+        return direction.set(direction.x * c, -sin(p).toFloat(), direction.z * c)
     }
 
     /** Resolves [request] now against [q]; returns its targets (also published as [AttackResolved]). */
