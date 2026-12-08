@@ -44,6 +44,7 @@ enum class ComponentType {
     LOCOMOTION,
     LOOPBACK_PREDICTION,
     TRAVERSAL,
+    SWIM,
     TRAIL_WRITER,
     CLIMBABLE,
     TAKE_CONTROL,
@@ -129,6 +130,7 @@ enum class ComponentType {
             LOCOMOTION -> LocomotionComponent()
             LOOPBACK_PREDICTION -> LoopbackPredictionComponent()
             TRAVERSAL -> TraversalComponent()
+            SWIM -> SwimComponent()
             TRAIL_WRITER -> TrailWriterComponent()
             CLIMBABLE -> ClimbableComponent()
             TAKE_CONTROL -> TakeControlComponent()
