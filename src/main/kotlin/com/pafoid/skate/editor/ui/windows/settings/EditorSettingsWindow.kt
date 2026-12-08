@@ -21,6 +21,8 @@ import com.pafoid.skate.editor.settings.GizmoSnapSettings
 import com.pafoid.skate.editor.settings.SelectionOutlineSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.tools.external.BlenderTestResult
+import com.pafoid.skate.editor.vcs.GitLineEndings
+import com.pafoid.skate.editor.vcs.VcsSettings
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.utils.UnitSystem
 import imgui.ImGui
@@ -82,6 +84,10 @@ class EditorSettingsWindow(
     private val tempOsmAttribution = ImString("", 256)
     private val tempOverpassUrl = ImString("", 512)
     private var mapCacheCleared = false
+    private var tempVcs = VcsSettings()
+    private val tempVcsName = ImString("", 256)
+    private val tempVcsEmail = ImString("", 256)
+    private val tempVcsBranch = ImString("", 256)
     private var blenderTesting = false
 
     private val tempShowOverlayBool = ImBoolean(true)
@@ -98,6 +104,7 @@ class EditorSettingsWindow(
             SettingsCategory("script_editor", "settings.editor.script_editor", listOf("script", "completion", "popup", "delay", "autocomplete")) { renderScriptEditor() },
             SettingsCategory("blender", "settings.editor.blender", listOf("blender", "blend", "import", "model", "path", "timeout")) { renderBlender() },
             SettingsCategory("map", "settings.editor.map", listOf("map", "tile", "osm", "openstreetmap", "city", "overpass", "cache", "attribution")) { renderMap() },
+            SettingsCategory("version_control", "settings.editor.vcs", listOf("version", "control", "git", "vcs", "author", "name", "email", "identity", "branch", "main", "fetch", "remote", "line", "endings", "lf", "crlf")) { renderVersionControl() },
         )
     }
 
@@ -161,6 +168,10 @@ class EditorSettingsWindow(
             tempOsmTileUrl.set(editor.osmTileUrl.orEmpty())
             tempOsmAttribution.set(editor.osmTileAttribution.orEmpty())
             tempOverpassUrl.set(editor.overpassUrl)
+            tempVcs = editor.vcs
+            tempVcsName.set(editor.vcs.authorName)
+            tempVcsEmail.set(editor.vcs.authorEmail)
+            tempVcsBranch.set(editor.vcs.defaultBranch)
         }
     }
 
@@ -577,6 +588,60 @@ class EditorSettingsWindow(
         }
     }
 
+    /** EDT-105: the Git settings (identity, default branch, auto-fetch, line endings). */
+    private fun renderVersionControl() {
+        fun textRow(key: String, buffer: ImString, onReset: () -> Unit) {
+            MImGui.propertyRow(
+                label = stringManager.getString(key),
+                helpTooltip = stringManager.getString("$key.desc"),
+                onReset = { onReset(); hasPendingChanges = true },
+            ) {
+                if (ImGui.inputTextWithHint("##$key", stringManager.getString("$key.hint"), buffer)) hasPendingChanges = true
+            }
+        }
+        MImGui.textDisabled(stringManager.getString("settings.editor.vcs.identity"))
+        textRow("settings.editor.vcs.author_name", tempVcsName) { tempVcsName.set("") }
+        textRow("settings.editor.vcs.author_email", tempVcsEmail) { tempVcsEmail.set("") }
+        ImGui.spacing()
+        MImGui.textDisabled(stringManager.getString("settings.editor.vcs.repository"))
+        textRow("settings.editor.vcs.default_branch", tempVcsBranch) { tempVcsBranch.set(VcsSettings.DEFAULT_BRANCH) }
+        VcsSettings.branchNameProblem(tempVcsBranch.get().trim())?.let {
+            MImGui.warningText("${Icons.INFO} " + stringManager.getString(it, VcsSettings.DEFAULT_BRANCH))
+        }
+
+        val endings = GitLineEndings.entries
+        val endingSel = ImInt(endings.indexOf(tempVcs.lineEndings))
+        val endingLabels = endings.map { stringManager.getString("settings.editor.vcs.line_endings.${it.name.lowercase()}") }.toTypedArray()
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.editor.vcs.line_endings"),
+            helpTooltip = stringManager.getString("settings.editor.vcs.line_endings.desc"),
+            onReset = { tempVcs = tempVcs.copy(lineEndings = GitLineEndings.AUTO); hasPendingChanges = true },
+        ) {
+            if (combo("##vcs_line_endings", endingSel, endingLabels, endingLabels.size)) {
+                tempVcs = tempVcs.copy(lineEndings = endings[endingSel.get()])
+                hasPendingChanges = true
+            }
+        }
+        ImGui.spacing()
+        MImGui.textDisabled(stringManager.getString("settings.editor.vcs.remote"))
+        val fetch = intArrayOf(tempVcs.autoFetchMinutes)
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.editor.vcs.auto_fetch"),
+            helpTooltip = stringManager.getString("settings.editor.vcs.auto_fetch.desc"),
+            onReset = { tempVcs = tempVcs.copy(autoFetchMinutes = 0); hasPendingChanges = true },
+        ) {
+            val format = if (fetch[0] == 0) stringManager.getString("settings.editor.vcs.auto_fetch.off") else stringManager.getString("settings.editor.vcs.auto_fetch.format")
+            if (dragInt("##vcs_auto_fetch", fetch, 0.2f, 0, VcsSettings.MAX_AUTO_FETCH_MINUTES, format)) {
+                tempVcs = tempVcs.copy(autoFetchMinutes = fetch[0])
+                hasPendingChanges = true
+            }
+        }
+    }
+
+    /** The Version Control page's edits as they will be saved (EDT-105). */
+    private fun editedVcs(): VcsSettings =
+        tempVcs.copy(authorName = tempVcsName.get(), authorEmail = tempVcsEmail.get(), defaultBranch = tempVcsBranch.get()).sanitized()
+
     private fun browseBlender() {
         val chooser = javax.swing.JFileChooser(tempBlenderPath.get().takeIf { it.isNotBlank() }?.let { java.io.File(it).parentFile })
         chooser.fileSelectionMode = javax.swing.JFileChooser.FILES_ONLY
@@ -616,6 +681,7 @@ class EditorSettingsWindow(
                 blenderTimeoutSeconds = tempBlenderTimeout,
                 blenderImportOnOpen = tempBlenderImportOnOpen,
                 overpassUrl = tempOverpassUrl.get().trim().ifBlank { OverpassClient.DEFAULT_ENDPOINT },
+                vcs = editedVcs(),
             ).let { s ->
                 // An invalid tile template keeps the saved one (the page says why)
                 if (mapProblemKey(tempOsmTileUrl.get(), tempOsmAttribution.get()) != null) s

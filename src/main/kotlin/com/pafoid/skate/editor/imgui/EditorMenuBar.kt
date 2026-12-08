@@ -53,7 +53,7 @@ class EditorMenuBar(
     private val settingsMenu = SettingsMenuBuilder(stringManager, settingsManager, eventSystem)
     private val toolsMenu = ToolsMenuBuilder(stringManager, eventSystem)
     private val helpMenu = HelpMenuBuilder(stringManager, aboutModal)
-    private val windowControls = WindowControlsRenderer(eventSystem, stringManager)
+    private val windowControls = WindowControlsRenderer(eventSystem, stringManager, projectManager::hasProject)
 
     init {
         eventSystem.subscribe<ProjectEvent.Opened> { event ->

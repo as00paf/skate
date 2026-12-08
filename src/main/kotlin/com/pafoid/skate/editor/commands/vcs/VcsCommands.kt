@@ -17,6 +17,8 @@ import com.pafoid.skate.editor.vcs.VcsSession
 abstract class VcsCommand(
     private val session: VcsSession,
     private val onSuccess: () -> Unit = {},
+    /** A background action (EDT-105 auto-fetch): failures and a busy session are dropped, not shown. */
+    private val quiet: Boolean = false,
 ) : ExecuteOnlyCommand {
     /** False when another Git action was still running, so this one did not start. */
     var started = false
@@ -28,8 +30,8 @@ abstract class VcsCommand(
     protected open fun succeeded() = onSuccess()
 
     override fun execute() {
-        started = session.run(::action, ::succeeded)
-        if (!started) session.refuse(VcsException("vcs.error.busy"))
+        started = if (quiet) session.runQuietly(::action, ::succeeded) else session.run(::action, ::succeeded)
+        if (!started && !quiet) session.refuse(VcsException("vcs.error.busy"))
     }
 
     override fun undo() = Unit
@@ -116,7 +118,8 @@ class SetRemoteCommand(session: VcsSession, private val url: String, onSuccess: 
     override fun getTargetName(): String? = url
 }
 
-class FetchCommand(private val session: VcsSession, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
+/** [quiet]: the automatic fetch of Version Control's interval (EDT-105), which never shows an error. */
+class FetchCommand(private val session: VcsSession, quiet: Boolean = false, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess, quiet) {
     override fun action(vcs: VcsService) = vcs.fetch(session.credentialFor(vcs))
     override fun getDisplayName(): String = "Fetch"
     override fun getTargetName(): String? = null

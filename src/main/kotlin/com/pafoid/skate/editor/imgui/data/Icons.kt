@@ -81,6 +81,7 @@ object Icons {
     const val TERMINAL = "\uf120"
     const val CODE_BRANCH = "\uf126"
     const val CODE_MERGE = "\uf387"
+    const val CROSSHAIRS = "\uf05b"
     const val QUESTION_CIRCLE = "\uf059"
     /** Triangle with "!": conflicts and other warnings (EDT-79). */
     const val WARNING = "\uf071"

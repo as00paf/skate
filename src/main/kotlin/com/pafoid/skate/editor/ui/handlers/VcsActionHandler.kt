@@ -59,6 +59,9 @@ class VcsActionHandler(
                 eventSystem.publish(EditorError(ERROR_TITLE, messageKey = e.messageKey, messageArgs = e.args.toList()))
             }
         }
+        // EDT-105: the background fetch of Version Control's interval. Run directly, not through the undo manager, so
+        // it never clears the redo stack; skipped during Play, and its failures stay silent.
+        session.onAutoFetch = { if (!playing()) FetchCommand(session, quiet = true).execute() }
         eventSystem.subscribe<VcsAction.Initialize> { e ->
             run(false) { InitRepositoryCommand(session, e.firstMessage) { notify("vcs.toast.initialized", emptyList()) } }
         }

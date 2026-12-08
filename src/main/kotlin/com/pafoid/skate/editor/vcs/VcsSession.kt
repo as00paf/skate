@@ -87,6 +87,8 @@ class VcsSession(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Git credentials per host (EDT-60 §5); the editor passes the OS store. */
     val credentials: GitCredentials = GitCredentials(SessionCredentialStore()),
+    /** Editor Settings › Version Control (EDT-105): identity and auto-fetch, read when used. */
+    private val settings: () -> VcsSettings = { VcsSettings() },
 ) {
     data class State(
         val root: File? = null,
@@ -114,8 +116,15 @@ class VcsSession(
     /** Called on the main side with every refused or failed action. */
     var onActionFailed: (VcsException) -> Unit = {}
 
+    /**
+     * EDT-105: called on the main side when an automatic fetch is due (see [autoFetchDue]); the handler runs a quiet
+     * Fetch.
+     */
+    var onAutoFetch: () -> Unit = {}
+
     private var refreshRequested = false
     private var lastReadAt = Long.MIN_VALUE / 2
+    private var lastAutoFetchAt = 0L
 
     @Volatile
     var state = State()
@@ -141,6 +150,7 @@ class VcsSession(
         if (root != state.root && !state.busy) {
             state = State(root = root, version = state.version)
             refreshRequested = false
+            lastAutoFetchAt = clock()
             if (root != null) refresh()
             return
         }
@@ -148,6 +158,22 @@ class VcsSession(
             refreshRequested = false
             refresh()
         }
+        if (autoFetchDue()) {
+            lastAutoFetchAt = clock()
+            onAutoFetch()
+        }
+    }
+
+    /**
+     * EDT-105: true when Version Control's auto-fetch interval has passed since the project opened or the last automatic
+     * fetch, and a fetch can run now: a repository with `origin`, idle, no merge in progress.
+     */
+    fun autoFetchDue(): Boolean {
+        val minutes = settings().autoFetchMinutes
+        if (minutes <= 0) return false
+        val s = state
+        if (!s.loaded || !s.isRepository || s.origin == null || s.busy || s.merging != null) return false
+        return clock() - lastAutoFetchAt >= minutes * 60_000L
     }
 
     /** Re-reads now (an explicit Refresh button). */
@@ -167,7 +193,12 @@ class VcsSession(
      * Runs [action] on the repository in the background, then re-reads status, branches and history. Returns false
      * (and does nothing) while another action runs or no project is open. [onSuccess] runs on the main side.
      */
-    fun run(action: ((VcsService) -> Unit)?, onSuccess: () -> Unit = {}): Boolean {
+    fun run(action: ((VcsService) -> Unit)?, onSuccess: () -> Unit = {}): Boolean = start(action, null, onSuccess)
+
+    /** [run] for a background action (EDT-105 auto-fetch): a failure is dropped instead of reaching [onActionFailed]. */
+    fun runQuietly(action: (VcsService) -> Unit, onSuccess: () -> Unit = {}): Boolean = start(action, {}, onSuccess)
+
+    private fun start(action: ((VcsService) -> Unit)?, onFailure: ((VcsException) -> Unit)?, onSuccess: () -> Unit): Boolean {
         val root = state.root ?: projectRoot()?.absoluteFile ?: return false
         if (state.busy) return false
         state = state.copy(root = root, busy = true)
@@ -186,7 +217,7 @@ class VcsSession(
             runner.main {
                 state = snapshot.copy(root = root, busy = false, version = state.version + 1)
                 lastReadAt = clock()
-                if (failure == null) onSuccess() else onActionFailed(failure)
+                if (failure == null) onSuccess() else (onFailure ?: onActionFailed)(failure)
             }
         }
         return true
@@ -258,13 +289,11 @@ class VcsSession(
     fun credentialFor(vcs: VcsService): GitCredential? =
         vcs.remotes().firstOrNull { it.name == VcsService.ORIGIN }?.let { credentials.forUrl(it.url) }
 
-    /** The author for a new commit: Git's own configuration, else the OS user name. */
+    /** The author for a new commit: Version Control's identity (EDT-105), else Git's own configuration, else the OS user. */
     fun author(): VcsAuthor {
         val root = state.root
         val configured = root?.let { runCatching { serviceFor(it).configuredAuthor() }.getOrNull() }
-        if (configured != null) return configured
-        val user = System.getProperty("user.name")?.takeIf { it.isNotBlank() } ?: "Skate"
-        return VcsAuthor(user, "$user@users.noreply.skate")
+        return settings().author(configured)
     }
 
     companion object {

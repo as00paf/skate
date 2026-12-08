@@ -44,7 +44,8 @@ import java.io.File
  * repository (e.g. under the engine checkout) is not treated as versioned. Each call opens and closes the repository,
  * so no pack file stays locked on Windows between calls.
  */
-class JGitVcsService(private val root: File) : VcsService {
+/** [settings] gives Initialize its branch and line endings (EDT-105); the default is `main` and Git's detection. */
+class JGitVcsService(private val root: File, private val settings: () -> VcsSettings = { VcsSettings() }) : VcsService {
     private val gitDir get() = File(root, Constants.DOT_GIT)
 
     override fun isRepository(): Boolean = File(gitDir, "HEAD").isFile
@@ -68,9 +69,10 @@ class JGitVcsService(private val root: File) : VcsService {
 
     override fun init(author: VcsAuthor, firstMessage: String) {
         if (isRepository()) throw VcsException("vcs.error.already_repository")
-        wrap { Git.init().setDirectory(root).setInitialBranch(DEFAULT_BRANCH).call().close() }
+        val options = settings()
+        wrap { Git.init().setDirectory(root).setInitialBranch(options.initialBranch).call().close() }
         writeManaged(".gitignore", GitIgnoreTemplate.gitignoreBlock)
-        writeManaged(".gitattributes", GitIgnoreTemplate.gitattributes)
+        writeManaged(".gitattributes", GitIgnoreTemplate.gitattributes(options.lineEndings))
         git { g ->
             g.add().addFilepattern(".").call()
             g.commit().setMessage(firstMessage).setAuthor(author.name, author.email)
@@ -505,7 +507,7 @@ class JGitVcsService(private val root: File) : VcsService {
     }
 
     companion object {
-        const val DEFAULT_BRANCH = "main"
+        const val DEFAULT_BRANCH = VcsSettings.DEFAULT_BRANCH
 
         private val STRUCTURED = setOf("scene", "prefab", "meta", "skateproject")
 
