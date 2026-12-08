@@ -55,6 +55,7 @@ import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
+import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
@@ -324,6 +325,8 @@ class Engine {
                 warn = { logger.log(it, LogLevel.WARN) },
             ),
             GroundProbeSystem(physicsSystem.groundQueries),
+            // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
+            TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
             PhysicsFrameSystem(physicsSystem),
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),

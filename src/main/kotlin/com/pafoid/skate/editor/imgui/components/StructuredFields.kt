@@ -224,6 +224,20 @@ object StructuredFields {
         ImGui.treePop()
     }
 
+    /**
+     * EDT-149: a nested `@GameObjectRef` String (e.g. `SkateStateComponent.spotCamera.cameraName`): its text field,
+     * the hierarchy drop and the object dropdown, like a component's own reference field (StringFields). Written in
+     * place, so the inspector edit tracker makes each pick or drop one undoable edit.
+     */
+    private fun objectRef(engine: Engine, id: String, label: String, tooltipKey: String?, value: String?, set: (String?) -> Unit) {
+        // The field's tooltip on its label: the text field's own tooltip says it takes hierarchy drops.
+        MImGui.row(label, id, labelExtra = { tooltipKey?.let { Tooltips.showIfPresent(engine.stringManager, it) } }) {
+            val text = ImString(value.orEmpty(), 256)
+            if (ImGui.inputText("##value", text)) set(StringFields.valueFor(value, text.get()))
+            StringFields.objectPicker(engine, id, value, beside = false, set)
+        }
+    }
+
     private fun nestedFields(engine: Engine, type: Class<*>, target: Any) {
         for (f in FieldKind.nestedFields(type)) {
             f.isAccessible = true
@@ -236,7 +250,11 @@ object StructuredFields {
             }
             ImGui.pushID(f.name)
             if (readOnly) ImGui.beginDisabled()
-            value(engine, f.name, label, labelKey + Tooltips.SUFFIX, f.genericType, f.get(target), FieldRange.of(f), FieldKind.isColorName(f.name)) { f.set(target, it) }
+            if (!readOnly && f.type == String::class.java && StringFields.isGameObjectRef(f)) {
+                objectRef(engine, f.name, label, labelKey + Tooltips.SUFFIX, f.get(target) as String?) { f.set(target, it) }
+            } else {
+                value(engine, f.name, label, labelKey + Tooltips.SUFFIX, f.genericType, f.get(target), FieldRange.of(f), FieldKind.isColorName(f.name)) { f.set(target, it) }
+            }
             if (readOnly) ImGui.endDisabled()
             ImGui.popID()
         }

@@ -10,6 +10,8 @@ La fenêtre Valider liste ce qui a changé dans le projet depuis la dernière va
 
 Si une scène a des modifications non enregistrées, la fenêtre la nomme : cliquez d'abord sur **Tout enregistrer**, pour que la validation contienne votre dernier travail. Tant que des fichiers sont en conflit, résolvez-les d'abord dans la fenêtre des [conflits](vcs_conflicts.md).
 
+Pendant une fusion, un bandeau indique que cette validation la termine, et le message est déjà rempli. Tous les fichiers fusionnés font partie de la validation de fusion : les coches sont verrouillées et **Annuler les modifications** est désactivé. Cliquez plutôt sur **Annuler la fusion...** dans le bandeau pour abandonner la fusion.
+
 ## Comment l'utiliser
 
 1. Cliquez sur le bouton de branche à droite de la barre d'état, puis sur **Valider...**, ou appuyez sur **Ctrl+K**.

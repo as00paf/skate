@@ -100,12 +100,12 @@ class JGitRemoteTest {
     fun Pull_FastForwardsAndMergesWithTheGivenAuthor() {
         val (aliceRoot, aliceVcs) = published()
         val (bobRoot, bobVcs) = cloneAs("bob")
-        assertEquals(PullOutcome.UP_TO_DATE, bobVcs.pull(null, bob))
+        assertEquals(MergeOutcome.UP_TO_DATE, bobVcs.pull(null, bob))
 
         write(aliceRoot, "Scenes/Main.scene", "{\n  \"x\": 2\n}\n")
         aliceVcs.commit("x = 2", listOf("Scenes/Main.scene"), alice)
         aliceVcs.push(null)
-        assertEquals(PullOutcome.FAST_FORWARD, bobVcs.pull(null, bob))
+        assertEquals(MergeOutcome.FAST_FORWARD, bobVcs.pull(null, bob))
         assertEquals("{\n  \"x\": 2\n}\n", File(bobRoot, "Scenes/Main.scene").readText())
 
         // Both sides commit different files: a merge commit by Bob.
@@ -114,7 +114,7 @@ class JGitRemoteTest {
         aliceVcs.push(null)
         write(bobRoot, "Assets/b.txt", "b\n")
         bobVcs.commit("b", listOf("Assets/b.txt"), bob)
-        assertEquals(PullOutcome.MERGED, bobVcs.pull(null, bob))
+        assertEquals(MergeOutcome.MERGED, bobVcs.pull(null, bob))
         val merge = bobVcs.log(1).single()
         assertEquals("Bob", merge.author)
         assertEquals(2, merge.parents.size)
@@ -155,7 +155,7 @@ class JGitRemoteTest {
         write(bobRoot, "Assets/notes.txt", "bob\n")
         bobVcs.commit("bob", listOf("Scenes/Main.scene", "Assets/notes.txt"), bob)
 
-        assertEquals(PullOutcome.CONFLICTS, bobVcs.pull(null, bob))
+        assertEquals(MergeOutcome.CONFLICTS, bobVcs.pull(null, bob))
         val conflicted = bobVcs.status().filter { it.kind == ChangeKind.CONFLICTING }.map { it.path }
         assertEquals(listOf("Assets/notes.txt", "Scenes/Main.scene"), conflicted)
         // §7.2: the scene holds no markers (ours); a plain text file keeps them for the Script Editor.

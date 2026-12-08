@@ -16,6 +16,8 @@ Les scènes en conflit ne s'ouvrent pas dans l'éditeur tant qu'elles ne sont pa
 2. Cochez un ou plusieurs fichiers (ou cliquez sur un seul), puis cliquez sur **Garder la mienne** ou **Prendre la leur**.
 3. Quand le dernier conflit a disparu, cliquez sur **Valider...** pour valider la fusion dans la fenêtre [Valider](vcs_commit.md).
 
+Pendant une fusion, la ligne du haut la nomme (« Fusion de feature dans main »). **Annuler la fusion...** en bas abandonne la fusion : la branche et ses fichiers reviennent à leur état d'avant, et les choix faits ici sont perdus.
+
 ## Fenêtres liées
 
 - [Valider les modifications](vcs_commit.md) : valider la fusion.

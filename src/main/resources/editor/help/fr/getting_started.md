@@ -30,7 +30,7 @@ Pour donner plus de place à une fenêtre d'outil, cliquez sur le bouton **Agran
 
 ## Vos cinq premières minutes
 
-1. Lancez l'éditeur. Si aucun projet n'est ouvert, la fenêtre **Changer de projet** apparaît. Choisissez **Nouveau projet** et suivez l'[Assistant de projet](project_wizard.md) : donnez un nom et un dossier au projet.
+1. Lancez l'éditeur. Si aucun projet n'est ouvert, les fenêtres l'indiquent et proposent **Nouveau projet** (vos projets récents sont aussi sous le nom du projet dans la barre de menus). Choisissez **Nouveau projet** et suivez l'[Assistant de projet](project_wizard.md) : donnez un nom et un dossier au projet.
 2. Regardez la [Hiérarchie de la scène](hierarchy.md). Elle liste les objets de la scène. Cliquez sur un objet pour le sélectionner.
 3. Regardez le panneau [Propriétés](properties.md). Il montre les composants de l'objet sélectionné. Changez une valeur et observez la vue.
 4. Utilisez la [Vue du jeu](game_viewport.md) pour regarder autour de vous : maintenez le bouton du milieu de la souris et faites glisser, déplacez-vous avec **W**, **A**, **S** et **D**, et appuyez sur **Origine** (Home) pour revenir à la vue de départ.

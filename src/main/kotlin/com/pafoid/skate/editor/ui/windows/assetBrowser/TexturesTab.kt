@@ -70,6 +70,7 @@ class TexturesTab(
                 val dims = thumb?.let { "${it.sourceWidth}x${it.sourceHeight}" } ?: "?"
                 engine.logger.logEditor("Texture: ${file.name}, Size: $dims, Path: ${file.absolutePath}")
             }
+            EngineCopyMenu.items(stringManager, engine.eventSystem, entry)
             ImGui.endPopup()
         }
         
