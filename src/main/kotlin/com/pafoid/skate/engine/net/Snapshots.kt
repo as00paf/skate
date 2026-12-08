@@ -1,24 +1,41 @@
 package com.pafoid.skate.engine.net
 
-/** Tunables approved in NET-01. */
+import com.pafoid.skate.engine.platform.LobbyVisibility
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
+/**
+ * Tunables approved in NET-01, saved in the project (NET-08) and edited in Project Settings > Network.
+ * [protocolVersion] is the engine's wire format, not a project setting, so project files do not save it.
+ */
+@Serializable
 data class NetConfig(
     val tickRate: Int = 60,
     val snapshotRate: Int = 20,
     val interpolationDelayMs: Int = 100,
     val maxPlayers: Int = 16,
-    val protocolVersion: Int = 2,
+    @Transient val protocolVersion: Int = 2,
     /** Server keeps this much per-tick history for lag compensation (0 disables it). */
     val lagCompensationMs: Int = 250,
     /** Each INPUT message repeats this many of the newest unacknowledged inputs (loss tolerance). */
     val inputRedundancy: Int = 3,
     /** Longest round trip prediction covers: the client keeps this much unacknowledged input for replays. */
     val maxPredictionMs: Int = 3000,
+    /** Which transport [LobbySession] uses: the platform's lobbies and peer networking when present, or direct UDP. */
+    val transport: NetTransportMode = NetTransportMode.AUTO,
+    /** UDP port a direct host listens on and direct clients connect to by default. */
+    val port: Int = 27_015,
+    /** Who can find and join a platform (Steam) lobby the host creates. */
+    val lobbyVisibility: LobbyVisibility = LobbyVisibility.FRIENDS_ONLY,
 ) {
     init {
         require(snapshotRate in 1..tickRate && tickRate % snapshotRate == 0) { "tickRate must be a multiple of snapshotRate" }
         require(inputRedundancy in 1..32) { "inputRedundancy must be 1..32" }
         require(lagCompensationMs >= 0) { "lagCompensationMs must be >= 0" }
         require(maxPredictionMs >= 100) { "maxPredictionMs must be >= 100" }
+        require(maxPlayers >= 1) { "maxPlayers must be >= 1" }
+        require(interpolationDelayMs >= 0) { "interpolationDelayMs must be >= 0" }
+        require(port in 1..65_535) { "port must be 1..65535" }
     }
 
     val snapshotIntervalTicks: Int get() = tickRate / snapshotRate

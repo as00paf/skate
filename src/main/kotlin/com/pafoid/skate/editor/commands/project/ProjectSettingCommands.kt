@@ -5,6 +5,10 @@ import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetSettings
+import com.pafoid.skate.engine.platform.PlatformSettings
+import com.pafoid.skate.engine.platform.SteamSettings
 
 /** Sets the scene [project] opens with (EDT-57); undo restores the previous one. Saved with the project. */
 class SetDefaultSceneCommand(private val project: Project, private val scenePath: String) : Command {
@@ -93,6 +97,47 @@ class SetCollisionLayersCommand(private val project: Project, private val after:
     }
 
     override fun getDisplayName(): String = "Set Collision Layers"
+    override fun getTargetName(): String = project.name
+}
+
+/**
+ * Sets [project]'s networking tunables (NET-08) and applies them to [NetSettings], which sessions started afterwards
+ * use (the loopback demo restarts on the change). Undo restores both.
+ */
+class SetNetConfigCommand(private val project: Project, private val after: NetConfig) : Command {
+    private val before = project.network
+
+    val isNoOp: Boolean get() = before == after
+
+    override fun execute() = apply(after)
+
+    override fun undo() = apply(before)
+
+    private fun apply(value: NetConfig) {
+        project.network = value
+        NetSettings.config = value
+    }
+
+    override fun getDisplayName(): String = "Set Network Settings"
+    override fun getTargetName(): String = project.name
+}
+
+/** Sets [project]'s Steam setup (NET-11) and applies it to [PlatformSettings], which the platform factory reads. */
+class SetSteamSettingsCommand(private val project: Project, private val after: SteamSettings) : Command {
+    private val before = project.steam
+
+    val isNoOp: Boolean get() = before == after
+
+    override fun execute() = apply(after)
+
+    override fun undo() = apply(before)
+
+    private fun apply(value: SteamSettings) {
+        project.steam = value
+        PlatformSettings.steam = value
+    }
+
+    override fun getDisplayName(): String = "Set Steam Settings"
     override fun getTargetName(): String = project.name
 }
 
