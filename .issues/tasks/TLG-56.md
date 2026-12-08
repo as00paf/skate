@@ -1,0 +1,12 @@
+id: TLG-56
+title: Android 15: skate export --target android
+status: todo
+priority: P2
+assignee: 
+deps: AND-7
+note: 
+created: 2026-12-08
+updated: 2026-12-08
+---
+- Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) headless cook + AND-6 from the CLI; SampleExportTest-style coverage for the FeatureShowcase.
+- Done when: skate export --target android produces an installable Showcase APK in a test.

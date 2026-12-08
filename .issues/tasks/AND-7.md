@@ -1,0 +1,12 @@
+id: AND-7
+title: AND-6: APK assembly in engine/export/android
+status: todo
+priority: P2
+assignee: 
+deps: AND-4, AND-5, AND-6
+note: 
+created: 2026-12-08
+updated: 2026-12-08
+---
+- Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) template APK + game.bin (STORED) + dex + manifest (label, icon, package id, version) + zipalign + apksigner (debug keystore by default).
+- Done when: an assembled Showcase APK installs and launches on the emulator.
