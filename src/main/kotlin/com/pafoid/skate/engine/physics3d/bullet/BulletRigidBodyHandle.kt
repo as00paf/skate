@@ -6,7 +6,11 @@ import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-class BulletRigidBodyHandle(val body: PhysicsRigidBody) : IRigidBodyHandle {
+/**
+ * [IRigidBodyHandle] over one Bullet body. [world] tracks bodies with a [gravityScale] other than 1 so they follow later
+ * world gravity changes; without it (standalone use) the scale is applied against the body's space when it has one.
+ */
+class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: BulletPhysics3D? = null) : IRigidBodyHandle {
     private val tempVec = JmeVector3f()
     private val tempQuat = com.jme3.math.Quaternion()
 
@@ -41,6 +45,26 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody) : IRigidBodyHandle {
             if (value) kinematicBeforeTrigger = body.isKinematic
             body.isKinematic = value || kinematicBeforeTrigger
         }
+    /**
+     * Bullet gives each body its own gravity, which the space overwrites on add unless protected: a scaled body is
+     * protected and gets the world gravity × scale; scale 1 hands the body back to the space's gravity.
+     */
+    override var gravityScale: Float = 1f
+        set(value) {
+            if (field == value) return
+            field = value
+            world?.trackGravityScale(this, value != 1f)
+            applyGravity(world?.getGravityJme() ?: (body.collisionSpace as? com.jme3.bullet.PhysicsSpace)?.getGravity(null))
+        }
+
+    /** Sets the body's gravity from the world's [gravity] and [gravityScale] (null: not in a space yet). */
+    internal fun applyGravity(gravity: JmeVector3f?) {
+        if (gravity == null) return
+        body.setProtectGravity(gravityScale != 1f)
+        body.setGravity(JmeVector3f(gravity).multLocal(gravityScale))
+        if (body.mass > 0f) body.activate()
+    }
+
     override var isKinematic: Boolean
         get() = body.isKinematic
         set(value) { body.isKinematic = value }
@@ -91,12 +115,30 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody) : IRigidBodyHandle {
         return out.set(l.x, l.y, l.z)
     }
 
-    override fun setLocation(location: Vector3f) = body.setPhysicsLocation(location.toJme())
+    override fun setLocation(location: Vector3f) {
+        body.setPhysicsLocation(location.toJme())
+        refreshBounds()
+    }
 
     override fun getRotation(out: Quaternionf): Quaternionf {
         val r = body.getPhysicsRotation(tempQuat)
         return out.set(r.x, r.y, r.z, r.w)
     }
 
-    override fun setRotation(rotation: Quaternionf) = body.setPhysicsRotation(rotation.toQuaternion())
+    override fun setRotation(rotation: Quaternionf) {
+        body.setPhysicsRotation(rotation.toQuaternion())
+        refreshBounds()
+    }
+
+    /**
+     * Bullet refreshes a static body's broadphase bounds only in a step, so rays and shape queries would miss a static
+     * body placed or moved outside one (terrain and scatter colliders in edit mode, PHY-57). Re-inserting it recomputes
+     * them, as `BulletPhysics3D.teleport` does for scene bodies; bodies held by joints wait for the next step.
+     */
+    private fun refreshBounds() {
+        if (!body.isStatic || !body.isInWorld || body.countJoints() != 0) return
+        val space = body.collisionSpace as? com.jme3.bullet.PhysicsSpace ?: return
+        space.remove(body)
+        space.add(body)
+    }
 }

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.FRESH_SNOW_CLEAR_INTERVAL
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.LayerRule
@@ -188,6 +189,50 @@ class SnowCoverTest {
         env.snowCover = 1.5f // a script: drawn as 1, nothing changes on screen
         system.update(0.1f)
         assertEquals(1, t.runtime.trails.tileCount)
+    }
+
+    @Test
+    fun terrainSystem_ARampOverManyFrames_ClearsABoundedNumberOfTimes_AndOnceMoreAfterIt() {
+        val env = EnvironmentComponent(snowCover = 0f, freshSnowResetsTrails = true)
+        val (scene, t) = scene(env, ruleLayer = 3)
+        scene.isRunning = true // Play (ECS-46: fresh snowfall clears only in Play)
+        val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
+        system.update(0f)
+        val queries = SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }
+
+        // 10 s ramp from 0 to 1 at 60 fps: 600 rising frames
+        val frames = 600
+        val dt = 1f / 60f
+        for (f in 1..frames) {
+            env.snowCover = f / frames.toFloat()
+            if (f == frames - 1) assertTrue(queries.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT), "a track made just before the ramp ends")
+            system.update(dt)
+        }
+        val during = system.snowfallClears
+        val bound = (frames * dt / FRESH_SNOW_CLEAR_INTERVAL).toInt() + 1
+        assertTrue(during in 1..bound, "$during clears for $frames rising frames (at most $bound)")
+        assertEquals(1, t.runtime.trails.tileCount, "the last track waits for the next allowed clear")
+
+        repeat((FRESH_SNOW_CLEAR_INTERVAL / dt).toInt() + 1) { system.update(dt) }
+        assertEquals(during + 1, system.snowfallClears, "one clear after the ramp")
+        assertEquals(0, t.runtime.trails.tileCount)
+        repeat(120) { system.update(dt) }
+        assertEquals(during + 1, system.snowfallClears, "a steady cover clears nothing")
+    }
+
+    @Test
+    fun terrainSystem_EnablingASnowyEnvironment_CountsAsASnowfall() {
+        val env = EnvironmentComponent(snowCover = 0.5f, freshSnowResetsTrails = true).apply { enabled = false }
+        val (scene, t) = scene(env, ruleLayer = 3)
+        scene.isRunning = true // Play (ECS-46: fresh snowfall clears only in Play)
+        val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
+        system.update(0f)
+        SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT)
+        system.update(0.1f)
+        assertEquals(1, t.runtime.trails.tileCount, "a disabled environment lays no snow")
+        env.enabled = true // reads as cover 0 -> 0.5
+        system.update(0.1f)
+        assertEquals(0, t.runtime.trails.tileCount)
     }
 
     @Test

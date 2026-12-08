@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
-import com.pafoid.skate.engine.ecs.systems.CombatSystem
 import com.pafoid.skate.engine.ecs.systems.DebrisSystem
+import com.pafoid.skate.engine.ecs.systems.CombatSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionSystem
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.physics3d.destruction.FractureData

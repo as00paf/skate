@@ -83,6 +83,7 @@ import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
+import com.pafoid.skate.engine.ui.ContainerScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
@@ -480,6 +481,12 @@ class Engine {
                 slotsOf = { owner -> systemManager.getSystem<InventorySystem>()?.slotsOf?.invoke(owner) },
                 openPressed = { inputSystem.reader.wasActionPressed(InventoryScreen.ACTION) },
                 setFrozen = ::setPaused,
+                inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
+                nameOf = { gameStrings.getString(it) },
+            ),
+            // GUI-29: a container's inventory next to the player's, opened by ContainerOpened (GPL-64).
+            ContainerScreenSystem(
+                eventSystem, items,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
                 nameOf = { gameStrings.getString(it) },
             ),

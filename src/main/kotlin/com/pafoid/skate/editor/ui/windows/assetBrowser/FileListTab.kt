@@ -58,6 +58,11 @@ class FileListTab(
             ) {
                 eventSystem.publish(FractureAction.CreateFromModel(file))
             }
+            if (eventSystem != null && offersFracture(type, entry) &&
+                stringManager.tipped(ImGui.menuItem("${Icons.CUBES} ${stringManager.getString("context.asset_browser.generate_fracture")}"), "context.asset_browser.generate_fracture")
+            ) {
+                eventSystem.publish(FractureAction.OpenGenerator(file))
+            }
             if (city != null && eventSystem != null) {
                 ImGui.separator()
                 if (stringManager.tipped(ImGui.menuItem("${Icons.CITY} ${stringManager.getString("context.asset_browser.city.open")}"), "context.asset_browser.city.open")) {

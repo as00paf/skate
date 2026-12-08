@@ -28,12 +28,18 @@ What changed: the scene's **Environment** has two new settings.
    - Expected: the tracks in snow vanish at once. Tracks in sand or mud stay.
 7. Lower Snow Cover to 0.4.
    - Expected: nothing is cleared.
-8. Save the scene, reopen it.
+8. Lay new tracks in the snow, then drag Snow Cover slowly from 0.4 up to 1 over several seconds.
+   - Expected: tracks vanish as the cover rises, at most twice a second, and any track left during the drag is gone
+     half a second after you stop. The game does not stutter while you drag.
+9. Lay new tracks, then untick the checkbox in the Environment component's header and tick it again.
+   - Expected: the tracks in snow vanish. Re-enabling an Environment with snow counts as a fresh snowfall.
+10. Save the scene, reopen it.
    - Expected: both settings are kept. Older scenes open with no snow.
 
 Automated:
 - `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.terrain.surface.SnowCoverTest"`: the snow weight (snow
-  line, slopes, light dusting), the surface queries under snow, the fresh-snowfall reset of snow trails only, and
-  saving the settings.
+  line, slopes, light dusting), the surface queries under snow, the fresh-snowfall reset of snow trails only, a 10 s
+  ramp clearing a bounded number of times plus once after it, re-enabling the Environment as a snowfall, and saving
+  the settings.
 - `tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.terrain.SnowCoverGpuTest"`: the Showcase Hills
   turn white at Snow Cover 1. Images in `build/ren65/`.

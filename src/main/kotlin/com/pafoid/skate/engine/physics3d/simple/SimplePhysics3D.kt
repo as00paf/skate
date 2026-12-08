@@ -435,6 +435,7 @@ class SimplePhysics3D : IPhysics3D {
  */
 internal class SimpleBody(override val mass: Float, val radius: Float, private val surface: StaticSurface? = null) : IRigidBodyHandle {
     var owner: GameObject? = null
+    override var gravityScale = 1f
     var id = 0
     var queryStamp = 0
     var onLayoutChange: (() -> Unit)? = null
@@ -532,7 +533,7 @@ internal class SimpleBody(override val mass: Float, val radius: Float, private v
             if (isKinematic) position.fma(dt, linear)
             return
         }
-        linear.fma(dt, gravity).fma(dt * inverseMass, force)
+        linear.fma(dt * gravityScale, gravity).fma(dt * inverseMass, force)
         linear.mul(max(0f, 1f - linearDamping * dt))
         angular.mul(max(0f, 1f - angularDamping * dt))
         position.fma(dt, linear)

@@ -226,6 +226,38 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
   - Fixed on the way: a break of a static or kinematic prop read its body's velocities, which libbulletjme asserts
     against.
 
+- **Explode on break, PHY-56 (done, 2026-12-08; asked by TLG-46 for the showcase's explosive barrel):**
+  `DestructibleComponent` has `explosionRadius` (0 = none), `explosionDamage` and `explosionImpulse`. When such a prop
+  breaks (impact, damage, `breakNow`, a health prop's death), `DestructionSystem` calls `explode` from its centre (its
+  body's position, else its world position), taken before the prop is removed or swapped. The damage type is
+  `explosion`. The prop itself is already broken, so it takes nothing. Neighbours brought to 0 are queued like any
+  break, so a row of barrels goes off within a few steps (at most 4 breaks per step). `showBroken`, loads and late joins
+  never explode. Network: only the server should run it (NET-01 authority); a client replaying a break with `breakNow`
+  would explode too, so NET must skip the explosion's damage on clients or replicate its results. Script access to
+  `explode` lives in SCR's `ScriptApi`.
+
+- **29h, PHY-53 (done, 2026-12-08):** the editor fracture generator. `physics3d/destruction/FractureGenerator` (pure)
+  runs `RuntimeFracture` on a model's CPU mesh and returns the pieces as an OBJ plus the `FractureData`. The editor
+  side: Asset Browser › **Generate Fracture…** on a model opens `FractureGeneratorModal` (pieces 2–32, seed with a
+  re-roll, interior material from the model's materials, Keep a Base, a Preview that reports the pieces without
+  saving). Generate saves `<model>_fractured.obj` and `<model>_fractured.skfracture` naming it by GUID, one undo step
+  (`GenerateFractureCommand`, run by `FractureActionHandler`). Tests: `FractureGeneratorTest`, three more in
+  `FractureActionHandlerTest` (a real OBJ through the CPU mesh reader and the engine's model loader). Choices:
+  - The impact point is the model's bounds centre (no field yet), so the pieces are evenly sized around the middle.
+    `Settings.impact` exists for a later viewport pick.
+  - Keep a Base anchors the cell of the anchor site on the bottom face (support straight down, §6.4.5).
+  - Each piece is an OBJ object `<model>_piece_<i>`, its faces grouped by `usemtl` with the source's material names
+    (the interior material appended when it is not one of them). Assimp splits a piece with several materials into
+    several mesh parts of the same name, so `DebrisSystem` now draws every part with a piece's name
+    (`DebrisSystem.partsOf`), which also helps multi-material Blender pieces.
+  - UVs are written unflipped (`1 − v`): the CPU mesh has the render path's flipped V and the loader flips again.
+  - The materials themselves aren't written (no `.mtl`): the pieces get the importer's default material of each name
+    until the prop's material override applies (`DebrisSystem` copies the prop's `RenderComponent.material`). Open:
+    an `.mtl` or a mapping to the source model's materials.
+  - The preview is a text summary (pieces, anchored, smallest and largest volume share, dust). A wireframe preview
+    in the viewport would need a scene object; the Destructible inspector's Preview Break shows one once the
+    `.skfracture` is picked.
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |

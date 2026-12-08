@@ -3,6 +3,8 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.ecs.GameObject
@@ -321,5 +323,94 @@ class ScatterItemStateTest {
         rig.reload(1, 1)
 
         assertNull(rig.store.record(key))
+    }
+    /** A `Prefabs/crate.prefab` that is a Swap destructible (PHY-55: a broken scatter Swap item stays as its marker). */
+    private fun destructibleResolver(): PrefabFileResolver {
+        val serializer = Serializer()
+        val crate = GameObject("Crate").addComponent(Transform()).addComponent(DestructibleComponent(mode = DestructionMode.SWAP))
+        PrefabStore(serializer).save(PrefabService(serializer).createAsset("crate", crate), File(project, "Prefabs/crate.prefab"))
+        return PrefabFileResolver(serializer, { File(project, it).path })
+    }
+
+    /** REN-75: a broken scatter item still on screen when the game is saved is broken after loading. */
+    @Test
+    fun ABrokenScatterItemStillOnScreen_IsSavedBroken_AndLoadsBroken() {
+        val resolver = destructibleResolver()
+        val saves = GameSaves(SaveGameStore(project))
+        val before = Rig(resolver = resolver)
+        val crate = before.inChunk(1, 1).first()
+        val key = before.keyOf(crate)
+        crate.getComponent<DestructibleComponent>()!!.broken = true
+
+        saves.save("slot", before.scene)
+        val record = before.store.record(key)!!
+        assertEquals(ScatterRecordKind.CHANGED, record.kind)
+        assertNull(record.transform, "broken in place: only its component state")
+        assertTrue(crate.parent === before.ground, "saving leaves the item spawned")
+
+        val after = Rig(resolver = resolver)
+        assertTrue(saves.load("slot", after.scene))
+        after.settle()
+        val loaded = after.inChunk(1, 1).single { after.keyOf(it) == key }
+        assertTrue(loaded.getComponent<DestructibleComponent>()!!.broken, "loaded broken")
+        assertTrue(after.inChunk(1, 1).filter { after.keyOf(it) != key }.none { it.getComponent<DestructibleComponent>()!!.broken })
+    }
+
+    @Test
+    fun AMovedCrateStillOnScreen_IsSavedWhereItWasLeft() {
+        val saves = GameSaves(SaveGameStore(project))
+        val before = Rig()
+        val crate = before.inChunk(1, 1).first()
+        val key = before.keyOf(crate)
+        crate.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
+
+        saves.save("slot", before.scene)
+        assertEquals(ScatterRecordKind.CHANGED, before.store.record(key)?.kind)
+
+        val after = Rig()
+        assertTrue(saves.load("slot", after.scene))
+        after.settle()
+        assertEquals(Vector3f(-8f, 0.5f, -8f), after.inChunk(1, 1).single { after.keyOf(it) == key }.getComponent<Transform>()!!.translation)
+    }
+
+    @Test
+    fun CapturingResidentItems_RecordsEachChangeOnce_AndAThrownCrateStaysTracked() {
+        val rig = Rig(resolver = crateResolver())
+        val crate = rig.inChunk(1, 1).first()
+        val key = rig.keyOf(crate)
+        crate.getComponent<Transform>()!!.translation.set(20f, 0f, 20f) // chunk (3, 3)
+        val untouched = rig.keyOf(rig.inChunk(2, 2).first())
+
+        rig.terrain.runtime.captureScatter()
+        assertEquals(ScatterRecordKind.MOVED_OUT, rig.store.record(key)?.kind)
+        assertEquals(1, rig.store.delta(3, 3)?.foreign?.size)
+        assertNull(rig.store.record(untouched), "untouched items record nothing")
+        val version = rig.store.version
+        rig.terrain.runtime.captureScatter()
+        assertEquals(version, rig.store.version, "nothing changed since: nothing recorded again")
+        rig.settle()
+        assertTrue(rig.spawned.single { rig.keyOf(it) == key } === crate, "the crate stays spawned where it rests")
+
+        // Changed again after the capture: recorded again, from where it rests now
+        crate.getComponent<PickupComponent>()!!.count = 4
+        rig.terrain.runtime.captureScatter()
+        val overrides = rig.store.delta(3, 3)!!.foreign.single().overrides
+        assertTrue(overrides.values.any { it.contains("4") }, "its component state is recorded: $overrides")
+
+        // Destroyed where it rests: the foreign item goes too
+        crate.destroy()
+        rig.system.update(0f)
+        assertTrue(rig.store.delta(3, 3)?.foreign.orEmpty().isEmpty())
+        assertEquals(ScatterRecordKind.DESTROYED, rig.store.record(key)?.kind)
+    }
+
+    @Test
+    fun AStoppedSystem_NoLongerCapturesForItsTerrain() {
+        val rig = Rig()
+        val crate = rig.inChunk(1, 1).first()
+        crate.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
+        rig.system.destroy()
+        rig.terrain.runtime.captureScatter()
+        assertEquals(0, rig.store.chunkCount)
     }
 }

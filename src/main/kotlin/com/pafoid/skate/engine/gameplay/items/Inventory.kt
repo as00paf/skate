@@ -88,6 +88,25 @@ class Inventory(val slots: MutableList<ItemStack?>) {
     }
 
     /**
+     * Moves up to [count] of the stack in [slot] into [target] (GPL-64: a container and a character); returns how many
+     * moved, the rest staying here. A stackable item tops up [target]'s stacks, then fills its empty slots; an item with
+     * durability, or one [db] does not know, keeps its durability and needs an empty slot.
+     */
+    fun transferTo(slot: Int, count: Int, target: Inventory, db: ItemDatabase): Int {
+        val s = slots.getOrNull(slot) ?: return 0
+        val wanted = minOf(count, s.count)
+        if (wanted <= 0 || target === this) return 0
+        val def = db[s.itemId]
+        val moved = if (def == null || s.durability != null) {
+            if (target.put(s.copy(count = wanted))) wanted else 0
+        } else {
+            wanted - target.add(def, wanted)
+        }
+        if (moved > 0) remove(slot, moved)
+        return moved
+    }
+
+    /**
      * Wears the item in [slot] by [amount]. Returns true when it broke and was removed. Items without durability
      * (no [ItemDef.maxDurability]) never wear.
      */

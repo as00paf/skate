@@ -105,6 +105,12 @@ tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"   
   `<worktree>/build/jfr/<job id>/`, runs without a daemon and implies `--rerun`; the result names the directory. The
   variables reach Windows through `WSLENV` (bare names: a `/u` flag drops them on this host) and the test JVMs through
   Gradle's per-build environment. They are part of the request key, so a Vulkan run never shares a GL run's job.
+- Vulkan validation (TLG-49): when a Vulkan job starts, the builder checks whether the build host has the Khronos
+  validation layer: its manifest registered under `HKLM` or `HKCU\SOFTWARE\Khronos\Vulkan\ExplicitLayers`, or
+  `VK_ADD_LAYER_PATH` / `VK_LAYER_PATH` set. If it does not, the job also gets `SKATE_VK_VALIDATION=0`, so the Vulkan
+  GPU tests run without validation instead of failing on the missing layer. The result's `test environment` line
+  shows it. Once the LunarG SDK is installed, nothing is added and validation stays on.
+  `SKATE_BUILDER_VK_LAYER=1|0` in the builder's environment overrides the check.
 - The client waits up to `--wait-max` seconds (default 540) and then exits 75; the job keeps running, and
   `build.sh wait <id>` picks it up. Exit codes: 0 passed, 1 failed, 2 refused, 69 builder down, 70 build host failure
   after a retry, 75 still running.

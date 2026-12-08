@@ -23,7 +23,7 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * Buoyancy and drag in water volumes (PHY-16, `docs/design/REN-29.md` §8.2). Driven by [PhysicsSystem] before each
+ * Buoyancy and drag in water volumes and the ocean (PHY-16, PHY-58, `docs/design/REN-29.md` §8.2). Driven by [PhysicsSystem] before each
  * physics step, so it is not a scheduled system itself.
  *
  * Each body is approximated by [BuoyancyMath] sample spheres. Per step, a sample at world `p` under the surface
@@ -107,7 +107,7 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
 
     private fun reaches(volume: WaterQueries.Volume, reach: Float): Boolean =
         volume.containsXZ(position.x, position.z, reach) &&
-            position.y - reach <= volume.topY && position.y + reach >= volume.floorY
+            position.y - reach <= volume.topY && position.y + reach >= volume.bottomY
 
     private fun applyWater(
         body: RigidBody3D,
@@ -132,7 +132,7 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
             displacedBy[i] = 0f
             rotation.transform(world.set(sample.local)).add(position)
             val volume = waters.volumeAt(world.x, world.y, world.z, sample.radius) ?: continue
-            if (world.y + sample.radius < volume.floorY) continue
+            if (world.y + sample.radius < volume.floorAt(world.x, world.z)) continue
             val fraction = BuoyancyMath.sphereCapFraction(volume.surfaceY(world.x, world.z, time) - world.y, sample.radius)
             if (fraction <= 0f) continue
             touched += volume.source
@@ -140,8 +140,8 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
             displacedBy[i] = displaced
             volumeBy[i] = volume
             submergedVolume += displaced
-            dragMass += displaced * volume.water.density * volume.water.linearDrag
-            angularDrag += displaced * volume.water.angularDrag
+            dragMass += displaced * volume.density * volume.linearDrag
+            angularDrag += displaced * volume.angularDrag
         }
         if (!applyForces || submergedVolume <= 0f || cached.volume <= 0f) return
 
@@ -154,12 +154,12 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
             if (displaced <= 0f) continue
             val volume = volumeBy[i] ?: continue
             rotation.transform(relative.set(cached.samples[i].local))
-            val density = volume.water.density
+            val density = volume.density
             // Archimedes: the weight of the displaced water, against gravity, at the sample
             force.set(gravity).mul(-density * displaced)
             // Drag on the water this sample displaces, at the sample's own velocity, so rocking is damped too
             pointVelocity.set(angular).cross(relative).add(linear).sub(volume.flow)
-            force.fma(-volume.water.linearDrag * density * displaced * dragScale, pointVelocity)
+            force.fma(-volume.linearDrag * density * displaced * dragScale, pointVelocity)
             handle.applyForce(force, relative)
         }
 

@@ -60,7 +60,7 @@ object FoliageAssets {
     fun poll(paths: AssetPaths): List<String> {
         contextFor(paths)
         val now = clock()
-        if (lastPoll != Long.MIN_VALUE && now - lastPoll < pollIntervalMs) return emptyList()
+        if (!AssetReloader.isPollDue(lastPoll, now, pollIntervalMs)) return emptyList()
         lastPoll = now
         return reloader.poll()
     }

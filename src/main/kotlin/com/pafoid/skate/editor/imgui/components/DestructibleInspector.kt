@@ -31,7 +31,7 @@ object DestructibleInspectorModel {
         /** Not a SHATTER prop: no fracture needed. */
         data object NotShatter : FractureStatus
 
-        /** Cut at runtime (`RUNTIME`, or `AUTO` with no asset); runtime fracture is slice 29o, so it is removed for now. */
+        /** Cut at runtime (`RUNTIME`, or `AUTO` with no asset), slice 29o. */
         data object Runtime : FractureStatus
 
         /** The asset can't be read; [reason] says why. */
@@ -120,7 +120,10 @@ fun DestructibleComponent.imgui(engine: Engine) {
 
     val debris = engine.systemManager.getSystem<DebrisSystem>()
     inspectorRow(strings, "destructible.debris", model.key("debris")) {
+        // EDT-157: wraps, so "no debris system running" fits a narrow dock
+        ImGui.pushTextWrapPos(0f)
         ImGui.textDisabled(debris?.let { "${it.activeCount} / ${it.maxActiveDebris}" } ?: strings.getString(model.key("debris.none")))
+        ImGui.popTextWrapPos()
     }
     ImGui.popID()
 }

@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
+import com.pafoid.skate.engine.ecs.components.FoliageComponent
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -90,6 +92,10 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             // EDT-149: its inspector draws the tuning sections (spotCamera, push, ride...) through the generic rows,
             // which write nested objects in place
             SkateStateComponent::class.java,
+            // EDT-158: the Foliage inspector adds, removes, moves and edits layers in place
+            FoliageComponent::class.java,
+            // EDT-163: the Ocean inspector adds, removes and drags waves and picks the material in place
+            OceanComponent::class.java,
             // GPL-42: resistances, inventory slots and worn items are edited in place by their pickers
             HealthComponent::class.java,
             InventoryComponent::class.java,
