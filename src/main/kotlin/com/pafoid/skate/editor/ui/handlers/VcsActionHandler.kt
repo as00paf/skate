@@ -1,12 +1,14 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.vcs.AbortMergeCommand
 import com.pafoid.skate.editor.commands.vcs.CommitChangesCommand
 import com.pafoid.skate.editor.commands.vcs.CreateBranchCommand
 import com.pafoid.skate.editor.commands.vcs.DeleteBranchCommand
 import com.pafoid.skate.editor.commands.vcs.DiscardChangesCommand
 import com.pafoid.skate.editor.commands.vcs.FetchCommand
 import com.pafoid.skate.editor.commands.vcs.InitRepositoryCommand
+import com.pafoid.skate.editor.commands.vcs.MergeBranchCommand
 import com.pafoid.skate.editor.commands.vcs.PullCommand
 import com.pafoid.skate.editor.commands.vcs.PushCommand
 import com.pafoid.skate.editor.commands.vcs.ResolveConflictCommand
@@ -131,6 +133,30 @@ class VcsActionHandler(
                     )
                     // The Conflicts dialog opens by itself (ConflictPrompt); conflicted scenes keep our version.
                     if (outcome != MergeOutcome.UP_TO_DATE) reload()
+                }
+            }
+        }
+        eventSystem.subscribe<VcsAction.Merge> { e ->
+            val current = session.state.branches?.current.orEmpty()
+            run(true) {
+                MergeBranchCommand(session, e.branch) { outcome ->
+                    val head = session.state.branches?.head.orEmpty().take(7)
+                    when (outcome) {
+                        MergeOutcome.UP_TO_DATE -> notify("vcs.toast.merge_up_to_date", listOf(current, e.branch))
+                        MergeOutcome.FAST_FORWARD -> notify("vcs.toast.merge_fast_forward", listOf(current, e.branch))
+                        MergeOutcome.MERGED -> notify("vcs.toast.merged", listOf(e.branch, current, head))
+                        MergeOutcome.CONFLICTS -> notify("vcs.toast.merge_conflicts", listOf(session.state.conflicts.size))
+                    }
+                    // Conflicts open the Conflicts dialog by itself (ConflictPrompt); conflicted scenes keep our version.
+                    if (outcome != MergeOutcome.UP_TO_DATE) reload()
+                }
+            }
+        }
+        eventSystem.subscribe<VcsAction.AbortMerge> {
+            run(true) {
+                AbortMergeCommand(session) {
+                    notify("vcs.toast.merge_aborted", emptyList())
+                    reload()
                 }
             }
         }

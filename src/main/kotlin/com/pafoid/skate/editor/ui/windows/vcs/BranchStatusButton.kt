@@ -145,6 +145,7 @@ class BranchStatusButton(
             Action.COMMIT -> "vcs.popup.commit" to Icons.CHECK
             Action.CHANGES -> "vcs.popup.changes" to Icons.LIST
             Action.RESOLVE -> "vcs.popup.resolve" to Icons.WARNING
+            Action.ABORT_MERGE -> "vcs.popup.abort_merge" to Icons.UNDO
             Action.HISTORY -> "vcs.popup.history" to Icons.HISTORY
             Action.NEW_BRANCH -> "vcs.popup.new_branch" to Icons.PLUS
             Action.INITIALIZE -> "vcs.popup.initialize" to Icons.CODE_BRANCH
@@ -161,6 +162,7 @@ class BranchStatusButton(
         when (entry.action) {
             Action.COMMIT, Action.CHANGES -> show(VcsWindows.COMMIT)
             Action.RESOLVE -> show(VcsWindows.CONFLICTS)
+            Action.ABORT_MERGE -> modals.confirmAbortMerge()
             Action.HISTORY -> show(VcsWindows.LOG)
             Action.NEW_BRANCH -> modals.newBranch.show(null)
             Action.INITIALIZE -> modals.initialize.open()

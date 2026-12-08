@@ -77,6 +77,25 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, session: VcsSe
         )
     }
 
+    /** EDT-83: Abort Merge, from the popup, the Conflicts dialog or the Commit dialog. */
+    private val abortMerge = object : EditorModal(strings, Icons.UNDO) {
+        override val titleKey = "vcs.abort_merge.title"
+        override fun content() {
+            val state = session.state
+            ImGui.pushTextWrapPos(ImGui.getFontSize() * 32f)
+            ImGui.textWrapped(strings.getString("vcs.abort_merge.message", state.branches?.current ?: "?", state.merging?.theirs ?: "?"))
+            ImGui.popTextWrapPos()
+        }
+        override fun buttons() = listOf(
+            FooterButton("btn.cancel", FooterButton.Role.CANCEL),
+            FooterButton("vcs.abort_merge.confirm", FooterButton.Role.DANGER, enabled = session.state.merging != null && !session.state.busy) {
+                eventSystem.publish(VcsAction.AbortMerge)
+            },
+        )
+    }
+
+    fun confirmAbortMerge() = abortMerge.open()
+
     fun confirmDelete(branch: String) {
         deleteBranch.branch = branch
         deleteBranch.open()
@@ -94,6 +113,7 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, session: VcsSe
         signIn.render()
         deleteBranch.render()
         discard.render()
+        abortMerge.render()
     }
 }
 
