@@ -1,8 +1,8 @@
 id: REN-74
 title: Review QA-28 reachability fences in the GL RHI
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-08
