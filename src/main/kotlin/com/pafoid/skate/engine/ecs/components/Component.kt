@@ -108,6 +108,8 @@ abstract class Component {
                 is TrailWriterComponent -> ComponentType.TRAIL_WRITER
                 is ClimbableComponent -> ComponentType.CLIMBABLE
                 is TakeControlComponent -> ComponentType.TAKE_CONTROL
+                is AttackComponent -> ComponentType.ATTACK
+                is AppearanceComponent -> ComponentType.APPEARANCE
                 is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
                 is MotionIntent -> ComponentType.MOTION_INTENT
                 is MountRiderComponent -> ComponentType.MOUNT_RIDER
@@ -126,6 +128,7 @@ abstract class Component {
                 is VehicleComponent -> ComponentType.VEHICLE
                 is WaterComponent -> ComponentType.WATER
                 is TerrainComponent -> ComponentType.TERRAIN
+                is FoliageComponent -> ComponentType.FOLIAGE
                 is ScenePhysicsComponent -> SCENE_PHYSICS
                 is ScriptComponent -> ComponentType.SCRIPT
                 is SkeletonComponent -> SKELETON

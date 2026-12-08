@@ -98,7 +98,7 @@ class TerrainRuntime {
 
     /**
      * Applies [scatterState] to a chunk that just became resident: drops records whose items no longer match the
-     * placement (a patch changed a rule or the ground), and lets expired `DESTROYED` / `TAKEN` items respawn.
+     * placement (a patch changed a rule or the ground), and lets expired `DESTROYED` items respawn (`TAKEN` ones never do).
      */
     fun applyScatterState(chunk: TerrainChunkData) {
         val g = generator ?: return

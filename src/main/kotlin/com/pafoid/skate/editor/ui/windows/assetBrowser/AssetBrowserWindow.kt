@@ -27,6 +27,7 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.TexturesTab
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.editor.ui.windows.assets.NewGameplayAsset
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import imgui.ImGui
 import imgui.type.ImString
@@ -73,6 +74,12 @@ class AssetBrowserWindow(
             it.requestRefresh = scan::request
         }
         tabs[AssetFolder.MODELS]?.onCityImport = { engine.eventSystem.publish(WindowAction.Show(CityImportWindow.NAME)) }
+        // GPL-45: New Item (Items tab) and New Damage Types (Data tab)
+        tabs.forEach { (folder, tab) ->
+            val asset = NewGameplayAsset.forFolder(folder) ?: return@forEach
+            val item = if (asset == NewGameplayAsset.ITEM) EmptySpaceItem.NEW_ITEM else EmptySpaceItem.NEW_DAMAGE_TYPES
+            tab.newAsset = item to { engine.assetsManager.paths.projectRoot?.let { asset.request(it, engine.eventSystem) }; Unit }
+        }
         refreshAssets()
         AssetBrowserRefresh.subscribe(engine.eventSystem, ::refreshAssets)
         events.subscribe<ProjectEvent.Opened> { dismissed = null }

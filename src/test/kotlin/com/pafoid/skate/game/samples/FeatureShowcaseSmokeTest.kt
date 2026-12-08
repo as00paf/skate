@@ -54,6 +54,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
@@ -84,6 +85,16 @@ import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.WaterEntered
+import com.pafoid.skate.engine.events.Fractured
+import com.pafoid.skate.engine.events.DestructibleDamaged
+import com.pafoid.skate.engine.ecs.systems.DebrisSystem
+import com.pafoid.skate.engine.ecs.systems.DestructionSystem
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.physics3d.destruction.RuntimeFractureService
+import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.cpumesh.CpuMeshSource
+import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
@@ -171,6 +182,10 @@ class FeatureShowcaseSmokeTest {
     private val pauseMenu = PauseMenuSystem(setFrozen = { systems.paused = it })
     private lateinit var world: BulletPhysics3D
     private lateinit var physics: PhysicsSystem
+    private lateinit var destruction: DestructionSystem
+    /** Every break and every damage while playing (TLG-46). */
+    private val fractured = mutableListOf<Fractured>()
+    private val damaged = mutableListOf<DestructibleDamaged>()
     private lateinit var scene: Scene
     private val start = mutableMapOf<String, Vector3f>()
 
@@ -198,14 +213,20 @@ class FeatureShowcaseSmokeTest {
         world = BulletPhysics3D(debug)
         physics = PhysicsSystem(debug, events, physics3d = world)
         val cameraManager = CameraManager(events)
+        val debris = DebrisSystem()
+        destruction = DestructionSystem(events, queries = { physics.queries }, debris = debris,
+            fractureService = RuntimeFractureService(executor = { it.run() }))
         listOf(
             GameObjectManager(), TransformSystem(), cameraManager, EnvironmentSystem(),
             // Terrain before physics, as in Engine; chunks stream on the calling thread so the test is deterministic.
             TerrainSystem({ error(it) }), TerrainStreamingSystem(executor = { it.run() }),
             AudioSystem(audioEngine, logger, assets, cameraManager),
             physics, PhysicsFrameSystem(physics),
+            // TLG-46: destruction as Engine wires it (EngineWiring.destruction, ECS-41); runtime fractures run on the
+            // calling thread so a break's pieces arrive within the step, whatever the host's load.
+            destruction, debris,
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
-            AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { `3dModel`(it) },
+            AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { assets.loadModel(it) },
             CameraControlSystem { FlyInput() },
             UiMapSystem(),
             UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }),
@@ -231,6 +252,11 @@ class FeatureShowcaseSmokeTest {
         sceneManager.switchScene(scene)
 
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
+        // The editor reads models' CPU meshes from the open project (ProjectManager.useProjectAssetSources); a loaded
+        // scene's absolute model paths resolve through it since AST-64.
+        ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(File(dir, "Smoke")))
+        events.subscribe<Fractured> { fractured += it }
+        events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
     }
@@ -239,6 +265,7 @@ class FeatureShowcaseSmokeTest {
     fun cleanup() {
         runCatching { systems.destroy() }
         runCatching { world.destroy() }
+        ModelCpuMeshes.source = CpuMeshSource.NONE
         runCatching { dir.deleteRecursively() }
     }
 
@@ -406,6 +433,81 @@ class FeatureShowcaseSmokeTest {
         assertEquals(PLAY_FRAMES, animationTimes.size)
         assertTrue(animationTimes.zipWithNext().all { (a, b) -> b > a }, "animation time stalled")
         assertEquals(PLAY_FRAMES * DT, animationTimes.last(), 0.05f)
+    }
+
+    /**
+     * TLG-46 (PHY-29 29k): the Destruction corner in Play. The three crates fell from their drop height when Play
+     * started: the weak one shattered into runtime pieces on landing, the medium one cracked, the strong one held.
+     */
+    @Test
+    @Order(30)
+    fun Showcase_Destruction_DroppedCratesBreakByStrength() {
+        val weak = fractured.singleOrNull { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_WEAK } ?: error("the weak crate did not break: $fractured")
+        assertEquals(DestructionMode.SHATTER, weak.mode, "shattered, not removed (no CPU mesh?)")
+        assertTrue(weak.pieces >= 4, "into runtime pieces: ${weak.pieces}")
+        assertEquals("crate", weak.surface)
+        listOf(FeatureShowcase.DESTRUCTION_CRATE_MEDIUM, FeatureShowcase.DESTRUCTION_CRATE_STRONG).forEach { name ->
+            assertTrue(fractured.none { it.target.name == name }, "$name holds")
+            assertFalse(obj(name).getComponent<DestructibleComponent>()!!.broken)
+        }
+        assertTrue(damaged.any { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_MEDIUM }, "the medium crate cracked")
+        assertTrue(damaged.none { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_STRONG }, "the strong crate took nothing")
+    }
+
+    /**
+     * TLG-47 (PHY-56): breaking the explosive barrel sets off its explosion. The barrel is removed, the strong crate
+     * 2.4 m away takes explosion damage (not enough to break it) and is thrown away from the barrel; the medium crate,
+     * outside the radius, takes none.
+     */
+    @Test
+    @Order(31)
+    fun Showcase_Destruction_TheBarrelExplodes() {
+        val barrel = obj(FeatureShowcase.DESTRUCTION_BARREL)
+        val center = barrel.getComponent<Transform>()!!.pos()
+        val strong = obj(FeatureShowcase.DESTRUCTION_CRATE_STRONG)
+        val before = strong.getComponent<Transform>()!!.pos()
+        val radius = FeatureShowcase.BARREL_EXPLOSION_RADIUS
+        assertTrue(before.distance(center) < radius, "the strong crate is inside the blast: ${before.distance(center)} m")
+        assertTrue(obj(FeatureShowcase.DESTRUCTION_CRATE_MEDIUM).getComponent<Transform>()!!.pos().distance(center) > radius, "the medium crate is not")
+        val damagedBefore = damaged.size
+
+        assertTrue(destruction.breakNow(barrel, center))
+        repeat(30) { frame() }
+
+        assertEquals(DestructionMode.REMOVE, fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_BARREL }.mode)
+        assertTrue(scene.children.none { it.name == FeatureShowcase.DESTRUCTION_BARREL }, "the barrel is gone")
+        val hits = damaged.drop(damagedBefore)
+        val onStrong = hits.filter { it.target === strong }
+        assertTrue(onStrong.isNotEmpty() && onStrong.all { it.type == "explosion" }, "the blast dents the strong crate: $hits")
+        assertTrue(fractured.none { it.target === strong }, "and does not break it")
+        assertTrue(hits.none { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_MEDIUM }, "the medium crate is out of reach")
+        val after = strong.getComponent<Transform>()!!.pos()
+        val pushed = Vector3f(after).sub(before).also { it.y = 0f }
+        val away = Vector3f(before).sub(center).also { it.y = 0f }.normalize()
+        assertTrue(pushed.dot(away) > 0.3f, "thrown away from the barrel: moved $pushed")
+    }
+
+    /**
+     * TLG-46: every other prop breaks ("Break now" in the inspector calls the same service): the crates, the glass pane
+     * and the fence panels shatter into runtime pieces, and the statue is cut at runtime and leaves its base on the
+     * plinth.
+     */
+    @Test
+    @Order(32)
+    fun Showcase_Destruction_EveryPropBreaks() {
+        val names = listOf(FeatureShowcase.DESTRUCTION_CRATE_MEDIUM, FeatureShowcase.DESTRUCTION_CRATE_STRONG, FeatureShowcase.DESTRUCTION_GLASS,
+            FeatureShowcase.DESTRUCTION_STATUE) +
+            (1..FeatureShowcase.DESTRUCTION_FENCE_PANELS).map { "${FeatureShowcase.DESTRUCTION_FENCE_PREFIX}$it" }
+        names.forEach { name -> assertTrue(destruction.breakNow(obj(name), obj(name).getComponent<Transform>()!!.pos()), "$name accepts the break") }
+        repeat(30) { frame() }
+        names.forEach { name ->
+            val e = fractured.singleOrNull { it.target.name == name } ?: error("$name did not break: ${fractured.map { it.target.name }}")
+            assertEquals(DestructionMode.SHATTER, e.mode, name)
+            assertTrue(e.pieces >= 2, "$name: ${e.pieces} pieces")
+        }
+        assertTrue(fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }.pieces >= 4)
+        assertTrue(scene.children.any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
+            "the statue's base stays: ${scene.children.map { it.name }.filter { it.startsWith("[Destruction]") }}")
     }
 
     /**
@@ -791,14 +893,20 @@ class FeatureShowcaseSmokeTest {
         assertEquals(FeatureShowcase.LOD_DEMO, obj(FeatureShowcase.LOD_CHARACTER).getComponent<Animator>()!!.lod)
     }
 
-    /** The mannequin shows its hat and glasses in Play; inventories and health load from disk. */
+    /** The mannequin shows its hat, glasses and skinned jacket (GPL-28) in Play; inventories and health load from disk. */
     @Test
     @Order(14)
-    fun Showcase_Items_MannequinWearsHatAndGlasses() {
+    fun Showcase_Items_MannequinWearsHatGlassesAndJacket() {
         val wearer = obj(FeatureShowcase.ITEMS_WEARER)
-        assertEquals(setOf("HEAD", "EYES"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
+        assertEquals(setOf("HEAD", "EYES", "TORSO"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
         val worn = wearer.children.map { it.name }
-        assertTrue(APPEARANCE_PREFIX + "HEAD" in worn && APPEARANCE_PREFIX + "EYES" in worn, "not shown: $worn")
+        assertTrue(listOf("HEAD", "EYES", "TORSO").all { APPEARANCE_PREFIX + it in worn }, "not shown: $worn")
+        val look = wearer.getComponent<AppearanceComponent>()!!
+        assertEquals(FeatureShowcase.SKIN_MATERIAL, look.skinMaterial)
+        assertEquals(listOf(EngineDefaults.Tattoos.STAR), look.tattoos, "the star tattoo survives the save")
+        val rider = obj(FeatureShowcase.SURFACES_SKATER)
+        assertEquals(SkateItems.JACKET, rider.getComponent<EquipmentComponent>()!!.equipped["TORSO"]!!.itemId)
+        assertEquals(listOf(EngineDefaults.Tattoos.STAR), rider.getComponent<AppearanceComponent>()!!.tattoos)
         assertEquals(65f, wearer.getComponent<HealthComponent>()!!.current)
         val chest = obj(FeatureShowcase.ITEMS_CHEST).getComponent<InventoryComponent>()!!.slots.filterNotNull()
         assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })
@@ -830,6 +938,23 @@ class FeatureShowcaseSmokeTest {
         assertNotNull(obj(FeatureShowcase.NON_PICKABLE).getComponent<NonPickable>())
         assertEquals("showcase", obj(FeatureShowcase.INPUT_CONTEXT).getComponent<InputContextComponent>()!!.contextId)
         assertNotNull(obj("Camera").getComponent<AudioListener>())
+        obj(FeatureShowcase.NATURE_GRASS).getComponent<com.pafoid.skate.engine.ecs.components.FoliageComponent>()!!.let { grass ->
+            assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_X, grass.areaSizeX, "TLG-48: the grass strip keeps its size on save/load")
+            assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_Z, grass.areaSizeZ)
+        }
+        // TLG-15: the Items player, its pickups and the HUD prompt come back from the saved scene (what an export ships).
+        obj(FeatureShowcase.ITEMS_PLAYER).let { p ->
+            assertEquals(listOf(SkateItems.JACKET), p.getComponent<InventoryComponent>()!!.inventory.slots.filterNotNull().map { it.itemId })
+            assertNotNull(p.getComponent<com.pafoid.skate.engine.ecs.components.EquipmentComponent>())
+            assertNotNull(p.getComponent<com.pafoid.skate.engine.ecs.components.PlayerController>())
+            assertEquals(FeatureShowcase.ITEMS_PLAYER_CAMERA, p.getComponent<com.pafoid.skate.engine.ecs.components.TakeControlComponent>()!!.cameraName)
+        }
+        mapOf(FeatureShowcase.ITEMS_HAT_PICKUP to (SkateItems.HAT to false), FeatureShowcase.ITEMS_GLASSES_PICKUP to (SkateItems.GLASSES to true)).forEach { (name, item) ->
+            val pickup = obj(name).getComponent<com.pafoid.skate.engine.ecs.components.PickupComponent>()!!
+            assertEquals(item, pickup.itemId to pickup.autoPickup, name)
+            assertEquals(FeatureShowcase.PICKUP_PROMPT, obj(name).getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()!!.promptKey)
+        }
+        assertNotNull(scene.findFirstByName(com.pafoid.skate.game.ui.GameUi.PROMPT_NAME)?.getComponent<UITextComponent>(), "the HUD prompt text")
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .firstNotNullOf { it.getComponent<UIListComponent>() }
         assertEquals(3, list.items.size)

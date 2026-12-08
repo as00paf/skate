@@ -1,0 +1,233 @@
+package com.pafoid.skate.engine.ecs.systems
+
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.events.AttackRequest
+import com.pafoid.skate.engine.events.AttackResolved
+import com.pafoid.skate.engine.events.DiedEvent
+import com.pafoid.skate.engine.events.HitEvent
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.PhysicsHit
+import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import org.joml.Quaternionf
+import org.joml.Vector3f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** GPL-28 (GPL-24c): attacks resolved through the scene queries (a fake here), hits applied by HealthSystem. */
+class CombatSystemTest {
+
+    /** Objects on the +Z axis, each a 0.5 m sphere at its position; answers rays, sweeps and overlaps from that list. */
+    private class FakeQueries(val bodies: MutableList<GameObject>) : ScenePhysicsQueries {
+        var lastShape: ColliderShape? = null
+        private fun pos(go: GameObject) = go.getComponent<Transform>()!!.translation
+
+        private fun along(from: Vector3f, to: Vector3f, pad: Float): List<Pair<GameObject, Float>> {
+            val dir = Vector3f(to).sub(from)
+            val len = dir.length()
+            dir.normalize()
+            return bodies.mapNotNull { go ->
+                val rel = Vector3f(pos(go)).sub(from)
+                val t = rel.dot(dir)
+                val off = Vector3f(dir).mul(t).sub(rel).length()
+                if (t in 0f..len && off <= 0.5f + pad) go to t / len else null
+            }.sortedBy { it.second }
+        }
+
+        override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) =
+            along(from, to, 0f).firstOrNull()?.let { (go, f) -> PhysicsHit(go, Vector3f(pos(go)), Vector3f(0f, 0f, -1f), f) }
+
+        override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?) =
+            along(from, to, 0f).map { (go, f) -> PhysicsHit(go, Vector3f(pos(go)), Vector3f(0f, 0f, -1f), f) }
+
+        override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? {
+            lastShape = shape
+            val r = (shape as ColliderShape.Capsule).radius
+            return along(from, to, r).firstOrNull()?.let { (go, f) -> PhysicsHit(go, Vector3f(pos(go)), Vector3f(0f, 0f, -1f), f) }
+        }
+
+        override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?): List<GameObject> {
+            val r = (shape as ColliderShape.Capsule).radius
+            return bodies.filter { pos(it).distance(position) <= r + 0.5f }.sortedBy { pos(it).distance(position) }
+        }
+    }
+
+    private val events = EventSystem()
+    private val scene = Scene("combat")
+    private val queries = FakeQueries(ArrayList())
+    private val combat = CombatSystem(events) { queries }
+    private val health = HealthSystem(events)
+    private val hits = ArrayList<HitEvent>()
+    private val resolved = ArrayList<AttackResolved>()
+
+    init {
+        events.subscribe<HitEvent> { hits += it }
+        events.subscribe<AttackResolved> { resolved += it }
+        combat.init(scene)
+        health.init(scene)
+        scene.isRunning = true
+    }
+
+    private fun target(name: String, z: Float, hp: Float = 100f, x: Float = 0f) =
+        GameObject(name).addComponent(Transform(Vector3f(x, 0f, z))).addComponent(HealthComponent(max = hp)).also {
+            scene.addChild(it)
+            it.getComponent<Transform>()!!.worldMatrix.translation(x, 0f, z)
+            queries.bodies += it
+        }
+
+    private fun request(kind: AttackKind, damage: Float = 10f, range: Float = 10f, radius: Float = 0.4f, attacker: GameObject? = null) =
+        AttackRequest(attacker, kind, Vector3f(), Vector3f(0f, 0f, 2f), damage, "fire", range, radius)
+
+    @Test
+    fun `a shot damages the first thing on its line, and a wall stops it`() {
+        val near = target("Near", 3f)
+        val far = target("Far", 6f)
+        events.publish(request(AttackKind.RANGED))
+        assertTrue(hits.isEmpty(), "queued until the next update")
+        combat.update(0.016f)
+        assertEquals(listOf(near), hits.map { it.target })
+        assertEquals("fire", hits.single().type)
+        assertEquals(90f, near.getComponent<HealthComponent>()!!.current)
+        assertEquals(100f, far.getComponent<HealthComponent>()!!.current)
+
+        val wall = GameObject("Wall").addComponent(Transform(Vector3f(0f, 0f, 1f)))
+        wall.getComponent<Transform>()!!.worldMatrix.translation(0f, 0f, 1f)
+        queries.bodies += wall
+        events.publish(request(AttackKind.RANGED))
+        combat.update(0.016f)
+        assertEquals(emptyList<GameObject>(), resolved.last().targets, "blocked by something that takes no damage")
+        assertEquals(1, hits.size)
+    }
+
+    @Test
+    fun `a melee swing sweeps a sphere of its radius and hits the first damageable thing in reach`() {
+        val side = target("Side", 1f, x = 0.7f)
+        events.publish(request(AttackKind.MELEE, range = 1.5f, radius = 0.4f))
+        combat.update(0.016f)
+        assertEquals(listOf(side), hits.map { it.target }, "0.7 m aside: within the swing's 0.4 m plus the body")
+        assertEquals(0.4f, (queries.lastShape as ColliderShape.Capsule).radius)
+        target("OutOfReach", 4f)
+        events.publish(request(AttackKind.MELEE, range = 1.5f).copy(direction = Vector3f(-1f, 0f, 0f)))
+        combat.update(0.016f)
+        assertEquals(emptyList<GameObject>(), resolved.last().targets)
+    }
+
+    @Test
+    fun `an area attack hits everything in its sphere, less toward the edge, and never its attacker`() {
+        val attacker = target("Attacker", 0f)
+        val centre = target("Centre", 0.5f)
+        val edge = target("Edge", 3f)
+        target("Outside", 9f)
+        events.publish(request(AttackKind.AREA, damage = 40f, radius = 4f, attacker = attacker))
+        combat.update(0.016f)
+        val byTarget = hits.associate { it.target.name to it.amount }
+        assertEquals(setOf("Centre", "Edge"), byTarget.keys)
+        assertEquals(35f, byTarget.getValue("Centre"), 1e-4f)
+        assertEquals(10f, byTarget.getValue("Edge"), 1e-4f)
+        assertEquals(100f, attacker.getComponent<HealthComponent>()!!.current)
+        assertEquals(65f, centre.getComponent<HealthComponent>()!!.current)
+        assertEquals(90f, edge.getComponent<HealthComponent>()!!.current)
+    }
+
+    @Test
+    fun `a collider on a child hurts the parent that has the health`() {
+        val body = GameObject("Body").addComponent(Transform()).addComponent(HealthComponent(max = 20f))
+        val arm = GameObject("Arm").addComponent(Transform(Vector3f(0f, 0f, 2f)))
+        body.addChild(arm)
+        scene.addChild(body)
+        arm.getComponent<Transform>()!!.worldMatrix.translation(0f, 0f, 2f)
+        queries.bodies += arm
+        var died: DiedEvent? = null
+        events.subscribe<DiedEvent> { died = it }
+        val shooter = GameObject("Shooter")
+        events.publish(request(AttackKind.RANGED, damage = 25f, attacker = shooter))
+        combat.update(0.016f)
+        assertEquals(listOf(body), hits.map { it.target })
+        assertNotNull(died)
+        assertEquals(shooter, died!!.killer)
+        assertEquals(null, Combat.damageable(arm, body), "never the attacker itself")
+    }
+
+    @Test
+    fun `an attack component fires on its action while controlled, and by itself on its interval`() {
+        val dummy = target("Dummy", 2f)
+        val fighter = GameObject("Fighter").addComponent(Transform())
+            .addComponent(InputStateComponent(source = InputSource.NONE))
+            .addComponent(AttackComponent(AttackKind.RANGED, actionId = Combat.RANGED, damage = 5f, range = 5f, cooldown = 0.5f, height = 0f))
+        scene.addChild(fighter)
+        combat.init(scene)
+        val input = fighter.getComponent<InputStateComponent>()!!
+        fun press(down: Boolean) {
+            input.sampled.getOrPut(Combat.RANGED) { com.pafoid.skate.engine.ecs.components.ActionValue() }.pressed = down
+        }
+        press(true)
+        combat.update(0.1f)
+        combat.update(0.1f)
+        assertTrue(hits.isEmpty(), "source None: the action is not read")
+
+        input.source = InputSource.LOCAL
+        combat.update(0.1f) // requests now, resolved on this update
+        assertEquals(1, hits.size)
+        combat.update(0.1f)
+        assertEquals(1, hits.size, "still pressed, but cooling down")
+        press(false)
+        repeat(10) { combat.update(0.1f) }
+        assertEquals(1, hits.size)
+        assertEquals(95f, dummy.getComponent<HealthComponent>()!!.current)
+
+        val turret = GameObject("Turret").addComponent(Transform())
+            .addComponent(AttackComponent(AttackKind.RANGED, interval = 1f, damage = 1f, range = 5f, cooldown = 0f, height = 0f))
+        scene.addChild(turret)
+        combat.init(scene)
+        repeat(25) { combat.update(0.1f) } // 2.5 s: an attack at once, then after 1 and 2 s
+        assertEquals(4, hits.size)
+
+        scene.isPaused = true
+        repeat(30) { combat.update(0.1f) }
+        assertEquals(4, hits.size, "paused: nothing")
+    }
+
+    @Test
+    fun `an attack on a child belongs to the character, whose input fires it and whom it never hurts`() {
+        val hero = target("Hero", 0f, hp = 50f)
+        hero.addComponent(InputStateComponent(source = InputSource.LOCAL))
+        val blast = GameObject("Blast").addComponent(Transform())
+            .addComponent(AttackComponent(AttackKind.AREA, actionId = Combat.AREA, damage = 30f, radius = 3f, height = 0f))
+        hero.addChild(blast)
+        val foe = target("Foe", 1.5f)
+        combat.init(scene)
+        assertEquals(hero, combat.characterOf(blast))
+        assertEquals(foe, combat.characterOf(foe))
+        hero.getComponent<InputStateComponent>()!!.sampled.getOrPut(Combat.AREA) { com.pafoid.skate.engine.ecs.components.ActionValue() }.pressed = true
+        combat.update(0.016f)
+        assertEquals(listOf(foe), hits.map { it.target })
+        assertEquals(hero, hits.single().attacker)
+        assertEquals(50f, hero.getComponent<HealthComponent>()!!.current)
+    }
+
+    @Test
+    fun `the falloff and the action preset`() {
+        assertEquals(10f, Combat.falloff(10f, 0f, 2f))
+        assertEquals(5f, Combat.falloff(10f, 1f, 2f))
+        assertEquals(0f, Combat.falloff(10f, 3f, 2f))
+        assertEquals(0f, Combat.falloff(10f, 0f, 0f))
+        val map = ActionMap()
+        Combat.bindDefaults(map)
+        Combat.bindDefaults(map)
+        assertEquals(listOf(Combat.MELEE, Combat.RANGED, Combat.AREA), map.definitions().map { it.id })
+    }
+}

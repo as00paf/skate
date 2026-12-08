@@ -68,6 +68,66 @@ class DestructionExplosionTest {
 
     private fun velocityOf(go: GameObject) = go.getComponent<RigidBody3D>()!!.linearVelocity
 
+    /** An explosive barrel (PHY-56): breaks into nothing and sets off an explosion. */
+    private fun barrel(name: String, at: Vector3f, integrity: Float = 100f, radius: Float = 4f, damage: Float = 200f, impulse: Float = 8f) =
+        box(name, at, 0f, BodyType.Static).also {
+            it.addComponent(
+                DestructibleComponent(
+                    mode = DestructionMode.REMOVE, integrity = integrity,
+                    explosionRadius = radius, explosionDamage = damage, explosionImpulse = impulse,
+                ),
+            )
+        }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
+    fun ExplosiveProp_BreakingDamagesNeighboursAndPushesBodies(backend: PhysicsBackend) {
+        val barrel = barrel("Barrel", Vector3f())
+        val crate = box("Crate", Vector3f(1f, 0f, 0f), 10f)
+        crate.addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 100f))
+        val ball = box("Ball", Vector3f(-2f, 0f, 0f), 1f)
+        start(backend)
+
+        destruction.breakNow(barrel, Vector3f())
+        repeat(2) { manager.update(1f / 60f) }
+
+        // 200 × (1 − 1/4) = 150 breaks the crate; 8 N·s × (1 − 2/4) on 1 kg pushes the ball at 4 m/s
+        assertEquals(listOf(barrel, crate), fractured.map { it.target })
+        assertEquals(150f, damaged.single { it.target === crate }.amount, 1f)
+        assertEquals(DAMAGE_TYPE_EXPLOSION, damaged.single { it.target === crate }.type)
+        assertEquals(-4f, velocityOf(ball).x, 0.3f)
+    }
+
+    @Test
+    fun ExplosiveProps_SetEachOtherOff() {
+        // 200 × (1 − 2/3) ≈ 67 damage reaches the next barrel 2 m away, more than its 50 integrity
+        val barrels = (0..2).map { barrel("Barrel $it", Vector3f(2f * it, 0f, 0f), integrity = 50f, radius = 3f, impulse = 0f) }
+        start(PhysicsBackend.BULLET)
+
+        destruction.breakNow(barrels[0], Vector3f())
+        repeat(4) { manager.update(1f / 60f) }
+
+        assertEquals(barrels, fractured.map { it.target })
+    }
+
+    @Test
+    fun ShownBrokenOrWithoutRadius_NoExplosion() {
+        val shown = barrel("Shown", Vector3f())
+        val dud = barrel("Dud", Vector3f(0f, 0f, 3f), radius = 0f)
+        val crate = box("Crate", Vector3f(1f, 0f, 1f), 10f)
+        crate.addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 100f))
+        start(PhysicsBackend.BULLET)
+
+        assertFalse(dud.getComponent<DestructibleComponent>()!!.explodes)
+        destruction.showBroken(shown)
+        destruction.breakNow(dud, Vector3f(0f, 0f, 3f))
+        repeat(2) { manager.update(1f / 60f) }
+
+        assertEquals(listOf(dud), fractured.map { it.target })
+        assertTrue(damaged.none { it.target === crate })
+        assertEquals(100f, crate.getComponent<DestructibleComponent>()!!.integrity)
+    }
+
     @ParameterizedTest
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
     fun Explode_NearCrateBreaksFarCrateIsScratched(backend: PhysicsBackend) {

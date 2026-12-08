@@ -39,6 +39,18 @@ layout (location=12) in vec4 aInstanceRow2;
 layout (location=13) in vec4 aInstanceParams; // tint, random, wind phase, LOD fade
 // A function, not a #define: GlslToVulkan hoists every #define above the #ifdefs
 mat4 modelMatrix() { return transpose(mat4(aInstanceRow0, aInstanceRow1, aInstanceRow2, vec4(0.0, 0.0, 0.0, 1.0))); }
+// Vegetation (REN-29 §4.2): grass thins out between (start, end) metres from the camera; end <= 0 turns it off
+uniform vec2 uFoliageFade;
+out float fInstanceTint;
+out float fLodFade;
+#ifdef IMPOSTOR
+// REN-29 §4.3: the far LOD is a camera-facing quad (aPos.xy in -0.5..0.5 × 0..1) showing the impostor atlas, which
+// holds VIEWS views around Y in a row of albedo + alpha and, below, a row of object-space normals
+uniform vec3 uImpostorFrame; // tile side and bottom in model units, number of views
+out float fImpostorBlend;    // between the nearest two views
+out vec3 fImpostorX;         // the instance's X and Z axes in world space (object-space normals to world)
+out vec3 fImpostorZ;
+#endif
 #else
 mat4 modelMatrix() { return transformationMatrix; }
 #endif
@@ -73,8 +85,41 @@ void main()
     // --- Coordinate Transformations ---
     // 1. World Space: Apply skinning then model-to-world transformation
     vec4 worldPos = modelMatrix() * skinMatrix * vec4(aPos, 1.0);
+#ifdef IMPOSTOR
+    mat4 instance = modelMatrix();
+    vec3 impostorRoot = instance[3].xyz;
+    float impostorScale = length(instance[0].xyz);
+    vec3 impostorCamera = -transpose(mat3(viewMatrix)) * viewMatrix[3].xyz;
+    vec3 toCamera = vec3(impostorCamera.x - impostorRoot.x, 0.0, impostorCamera.z - impostorRoot.z);
+    vec3 facing = dot(toCamera, toCamera) > 1e-6 ? normalize(toCamera) : vec3(0.0, 0.0, 1.0);
+    vec3 impostorRight = vec3(facing.z, 0.0, -facing.x);
+    float side = uImpostorFrame.x * impostorScale;
+    worldPos = vec4(impostorRoot + impostorRight * (aPos.x * side) + vec3(0.0, uImpostorFrame.y * impostorScale + aPos.y * side, 0.0), 1.0);
+    // Direction to the camera in the instance's frame: view i was baked from angle i / VIEWS turns (from +Z to +X)
+    fImpostorX = normalize(vec3(instance[0].x, 0.0, instance[0].z));
+    fImpostorZ = vec3(-fImpostorX.z, 0.0, fImpostorX.x);
+    float turns = fract(atan(dot(facing, fImpostorX), dot(facing, fImpostorZ)) / 6.2831853);
+    float views = uImpostorFrame.z;
+    float view = turns * views;
+    float view0 = floor(view);
+    fImpostorBlend = view - view0;
+    float view1 = mod(view0 + 1.0, views);
+    // Atlas: views across, albedo on the top half (v 0..0.5, image rows top-down), normals on the bottom half
+    vec2 inTile = vec2(aPos.x + 0.5, (1.0 - aPos.y) * 0.5);
+#endif
 #ifdef WIND
     worldPos.xyz += windDisplacement(worldPos.xyz, modelMatrix()[3].xyz, aPos.y, aColor);
+#endif
+#ifdef INSTANCED
+    fInstanceTint = aInstanceParams.x;
+    fLodFade = aInstanceParams.w;
+    if (uFoliageFade.y > 0.0) {
+        // Distance density falloff: an instance whose random is above the density left collapses to its root
+        vec3 cameraPos = -transpose(mat3(viewMatrix)) * viewMatrix[3].xyz;
+        vec3 root = modelMatrix()[3].xyz;
+        float density = 1.0 - smoothstep(uFoliageFade.x, uFoliageFade.y, distance(root, cameraPos));
+        if (aInstanceParams.y >= density) worldPos.xyz = root;
+    }
 #endif
     fWorldPos = worldPos.xyz;
 
@@ -88,6 +133,15 @@ void main()
     fTexCoords = aTexCoords * uTextureScale;
     fTexCoords1 = aTexCoords1 * uTextureScale;
     fColor = aColor;
+#ifdef WIND
+    // TREE models carry wind weights in their vertex colours (REN-29 §5.2), not a tint: without this, bark is black
+    if (uWindProfile == 2) fColor = vec4(1.0);
+#endif
+#ifdef IMPOSTOR
+    fTexCoords = vec2((view0 + inTile.x) / views, inTile.y);
+    fTexCoords1 = vec2((view1 + inTile.x) / views, inTile.y);
+    fColor = vec4(1.0);
+#endif
 
     // --- Normal Mapping (TBN Matrix) ---
     // Transform tangent and normal into world space to create the TBN basis.
@@ -95,6 +149,11 @@ void main()
     vec3 T = normalize(vec3(modelMatrix() * skinMatrix * vec4(aTangent, 0.0)));
     vec3 N = normalize(vec3(modelMatrix() * skinMatrix * vec4(aNormal, 0.0)));
     T = normalize(T - dot(T, N) * N); // Re-orthogonalize T with respect to N
+#ifdef IMPOSTOR
+    // The quad's own normal faces the camera (shadow normal offset); lighting reads the atlas normals
+    N = facing;
+    T = impostorRight;
+#endif
     vec3 B = cross(N, T);
     fTBN = mat3(T, B, N);
     fNormal = N;
@@ -128,6 +187,17 @@ uniform vec3 u_EmissiveFactor;
 uniform int u_AlphaMode; // 0: OPAQUE, 1: MASK, 2: BLEND
 uniform float u_AlphaCutoff;
 
+#ifdef INSTANCED
+in float fInstanceTint; // -1..1 per instance (REN-29 §3.2 tintVariation)
+in float fLodFade;      // LOD cross-fade: 1 drawn; f in 0..1 fading in; -1 - f fading out (the complementary pixels)
+uniform float uFoliageTint;
+#ifdef IMPOSTOR
+in float fImpostorBlend;
+in vec3 fImpostorX;
+in vec3 fImpostorZ;
+#endif
+#endif
+
 // --- Scene lighting: sun, lights, shadows, IBL, fog (lighting.glsl includes fog.glsl) ---
 #include "fog.glsl"
 #include "lighting.glsl"
@@ -144,12 +214,28 @@ out vec4 color;
 
 void main()
 {
+#ifdef INSTANCED
+    // Screen-door LOD cross-fade (REN-29 §4.2): the outgoing LOD keeps exactly the pixels the incoming one drops
+    if (fLodFade < 1.0) {
+        float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+        if (fLodFade >= 0.0 ? d >= fLodFade : d < -fLodFade - 1.0) discard;
+    }
+#endif
     // 1. Albedo & Alpha Setup
     vec4 baseColorSample = texture(u_BaseColorTexture, fTexCoords);
+#ifdef IMPOSTOR
+    baseColorSample = mix(baseColorSample, texture(u_BaseColorTexture, fTexCoords1), fImpostorBlend);
+#endif
     vec4 albedo = uBaseColor * u_BaseColorFactor * fColor;
     if (uHasBaseColorTexture) {
         albedo *= baseColorSample;
     }
+#ifdef INSTANCED
+    // Per-instance variation: brighter or darker, and a little yellower on the bright side
+    float tint = uFoliageTint * fInstanceTint;
+    albedo.rgb *= 1.0 + 0.5 * tint;
+    albedo.rgb = mix(albedo.rgb, albedo.rgb * vec3(1.1, 1.05, 0.75), max(tint, 0.0));
+#endif
     albedo.rgb = mix(albedo.rgb, uSurfaceTint.rgb, uSurfaceTint.a);
 
     float alpha = albedo.a;
@@ -169,6 +255,11 @@ void main()
     } else {
         N = normalize(fNormal);
     }
+#ifdef IMPOSTOR
+    vec3 impostorN = mix(texture(u_BaseColorTexture, fTexCoords + vec2(0.0, 0.5)).rgb,
+                         texture(u_BaseColorTexture, fTexCoords1 + vec2(0.0, 0.5)).rgb, fImpostorBlend) * 2.0 - 1.0;
+    N = normalize(impostorN.x * fImpostorX + vec3(0.0, impostorN.y, 0.0) + impostorN.z * fImpostorZ);
+#endif
 
     vec3 V = normalize(uCameraPos - fWorldPos);
     vec3 geomN = normalize(fNormal); // geometric normal for shadow normal offset (normal maps would add noise)

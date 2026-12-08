@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.RuntimeMeshPool
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
 import com.pafoid.skate.engine.render.lighting.LightBuffer
 import com.pafoid.skate.engine.render.lighting.LightCulling
@@ -25,6 +26,8 @@ import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.state.DrawQueue
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector3f
+import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.water.UnderwaterView
 
 /**
  * Lit-scene state shared by every pass that shades meshes in the scene colour: `GeometryPass` (opaque), `TransparentPass`
@@ -56,6 +59,9 @@ class SceneFrame(
     var began = false
         private set
 
+    /** Finds the water the camera is in each frame and sets the underwater fog (REN-39); null: never under water. */
+    var underwaterView: UnderwaterView? = null
+
     /** Blended draws collected by the geometry pass, drawn in submission (scene) order by the transparent pass. */
     val transparent = DrawQueue<DrawItem>()
 
@@ -72,12 +78,17 @@ class SceneFrame(
      */
     fun begin(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f, environment: EnvironmentComponent?) {
         textureCompositor?.process()
+        RuntimeMeshPool.shared.beginFrame() // REN-72: runtime mesh uploads get a fresh per-frame budget
         environmentProbe?.update(environment, scene.getComponent<DayNightCycleComponent>())
         this.camera = camera
         this.cameraPosition.set(cameraPosition)
         this.sun = SceneSun.of(scene)
         this.environment = environment
         this.shadows = GeometryPass.shadowsThisFrame(shadowFrame) // consumed once per frame
+        // Under water: every shader of this frame gets the water's fog (FogUniforms), cleared by the renderer after it
+        FogUniforms.underwater = underwaterView?.update(
+            scene, cameraPosition.x, cameraPosition.y, cameraPosition.z, environment?.runtime?.renderTime() ?: 0f, environment, sun,
+        )
         SceneLights.collect(scene, sceneLights)
         lightBuffer.upload(sceneLights)
         programs.beginFrame()
@@ -127,5 +138,6 @@ class SceneFrame(
         lightBuffer.destroy()
         environmentProbe?.destroy()
         textureCompositor?.destroy()
+        RuntimeMeshPool.shared.clear()
     }
 }

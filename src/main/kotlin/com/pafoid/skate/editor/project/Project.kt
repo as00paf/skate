@@ -46,6 +46,13 @@ data class Project(
     var textureQuality: TextureQuality = TextureQuality.HIGH,
     /** Shadow quality for the exported game (REN-30). */
     var shadowQuality: ShadowQuality = ShadowQuality.MEDIUM,
+    /**
+     * Terrain and water LOD error scale (REN-53, `LodSettings.pixelErrorScale`): above 1 coarsens sooner, below 1
+     * keeps detail further. Null follows the graphics quality.
+     */
+    var lodErrorScale: Float? = null,
+    /** Terrain and water LOD level bias (REN-53, `LodSettings.bias`): +1 one level coarser. Null follows the graphics quality. */
+    var lodBias: Int? = null,
     /** Whether the exported game starts in fullscreen (EDT-57 / GUI-15). */
     var fullscreen: Boolean = false,
     /** Whether the exported game enables VSync (EDT-57 / GUI-15). */

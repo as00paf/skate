@@ -37,6 +37,7 @@ import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -69,6 +70,8 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
+import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
@@ -114,6 +117,8 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.TRAIL_WRITER -> getComponent<TrailWriterComponent>()
         ComponentType.CLIMBABLE -> getComponent<ClimbableComponent>()
         ComponentType.TAKE_CONTROL -> getComponent<TakeControlComponent>()
+        ComponentType.ATTACK -> getComponent<AttackComponent>()
+        ComponentType.APPEARANCE -> getComponent<AppearanceComponent>()
         ComponentType.CHARACTER_ANIMATION -> getComponent<CharacterAnimationComponent>()
         ComponentType.MOTION_INTENT -> getComponent<MotionIntent>()
         ComponentType.MOUNT_RIDER -> getComponent<MountRiderComponent>()
@@ -130,6 +135,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.VEHICLE -> getComponent<VehicleComponent>()
         ComponentType.WATER -> getComponent<WaterComponent>()
         ComponentType.TERRAIN -> getComponent<TerrainComponent>()
+        ComponentType.FOLIAGE -> getComponent<FoliageComponent>()
         ComponentType.RENDER -> getComponent<RenderComponent>()
         ComponentType.RIGID_BODY_3D -> getComponent<RigidBody3D>()
         ComponentType.CHARACTER_BODY_3D -> getComponent<CharacterBody3D>()

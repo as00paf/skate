@@ -51,15 +51,15 @@ data class EnvironmentComponent(
     /** Name of a runtime UI button that cycles the fog demo steps ([FogCycle]) when clicked in Play; empty = none. */
     @GameObjectRef var fogCycleButton: String = "",
     /** Wind (REN-29 §3.1): yaw in degrees the wind blows towards (0° = +Z, 90° = +X). */
-    var windDirection: Float = DEFAULT_WIND_DIRECTION,
+    @Range(min = 0.0, max = 360.0, step = 1.0) var windDirection: Float = DEFAULT_WIND_DIRECTION,
     /** Wind speed in m/s; 0 disables wind. Presets: calm 0.5, breeze 3, strong 8, storm 16 ([WindField]). */
-    var windSpeed: Float = DEFAULT_WIND_SPEED,
-    /** Gust amplitude relative to [windSpeed]. */
-    var windGustStrength: Float = DEFAULT_WIND_GUST_STRENGTH,
-    /** Gust front wavelength in metres; gusts travel along the wind at [windSpeed]. */
-    var windGustScale: Float = DEFAULT_WIND_GUST_SCALE,
+    @Range(min = 0.0, max = WindField.MAX_SPEED_D, step = 0.1) var windSpeed: Float = DEFAULT_WIND_SPEED,
+    /** Gust amplitude relative to [windSpeed], 0..1 (above 1 a gust would reverse the wind). */
+    @Range(min = 0.0, max = 1.0, step = 0.01) var windGustStrength: Float = DEFAULT_WIND_GUST_STRENGTH,
+    /** Gust front wavelength in metres (0 = no gusts); gusts travel along the wind at [windSpeed]. */
+    @Range(min = 0.0, max = WindField.MAX_GUST_SCALE_D, step = 0.5) var windGustScale: Float = DEFAULT_WIND_GUST_SCALE,
     /** High-frequency flutter weight (leaves, grass tips). */
-    var windTurbulence: Float = DEFAULT_WIND_TURBULENCE,
+    @Range(min = 0.0, max = 1.0, step = 0.01) var windTurbulence: Float = DEFAULT_WIND_TURBULENCE,
     /** Wind and waves move in edit mode (preview); off freezes them at time 0. */
     var animateInEditor: Boolean = true,
     /** Name of a runtime UI button that cycles the wind presets (calm, breeze, storm) when clicked in Play; empty = none. */

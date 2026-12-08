@@ -225,6 +225,14 @@
         "maxImpactAbsorb": 0.5,
         "walkSlowPerMetre": 3.0,
         "minWalkScale": 0.4,
-        "sinkScale": 1.0
+        "sinkScale": 1.0,
+        "particles": true,
+        "landingParticleImpact": 2.0,
+        "particleScalePerImpact": 0.25,
+        "maxParticleScale": 2.0,
+        "turnParticleAccel": 8.0,
+        "turnParticleInterval": 0.25,
+        "turnParticleScale": 0.4,
+        "bailParticleScale": 1.5
     }
 }

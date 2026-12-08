@@ -7,7 +7,10 @@ import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.isControlledCharacter
+import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.InteractEvent
 import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.events.InventoryRequest
@@ -23,16 +26,21 @@ import java.util.IdentityHashMap
  * Interaction and pickup (GPL-24 §5.2). Interactors are objects with a [PlayerController]; each frame of play:
  * 1. [PickupComponent.autoPickup] items within reach are taken.
  * 2. The focus is chosen by [InteractionFocus]; a change publishes [InteractionFocusChanged] for the HUD prompt.
+ *    Only the character under control ([controlled], GPL-65) has a focus: another one has none, so it shows no prompt.
  * 3. When [pressed] says the interactor pressed `interact`, [InteractEvent] is published; a `pickup` becomes an
- *    [InventoryRequest.Add]. Other action ids are left to game code and scripts.
+ *    [InventoryRequest.Add]; an `open` on an object with an inventory publishes [ContainerOpened] (GPL-64). Other
+ *    action ids are left to game code and scripts. With two characters, F acts only for the controlled one.
  *
  * A pickup is removed (through [remove]) only when all of it went into the inventory; the rest stays, and the
- * inventory publishes `InventoryFull`. Positions are last frame's world matrices.
+ * inventory publishes `InventoryFull`. A pickup spawned by a terrain scatter rule is detached first
+ * ([ScatterItem.detach]), so the terrain records it `TAKEN` and it never comes back when its chunk reloads (GPL-57).
+ * Positions are last frame's world matrices.
  */
 class InteractionSystem(
     private val events: EventSystem,
     private val pressed: (GameObject) -> Boolean = { false },
     private val remove: (GameObject) -> Unit = { go -> go.parent?.removeChild(go); go.destroy() },
+    private val controlled: (GameObject) -> Boolean = ::isControlledCharacter,
 ) : System() {
 
     private val interactors = query(PlayerController::class, Transform::class)
@@ -57,7 +65,10 @@ class InteractionSystem(
         if (!scene.isRunning) return
         val targets = interactables.entities.filter { it.getComponent<InteractableComponent>()?.enabled == true }
         interactors.forEach { interactor -> interact(interactor, targets) }
-        removed.forEach(remove)
+        removed.forEach { taken ->
+            taken.getComponent<ScatterItem>()?.detach()
+            remove(taken)
+        }
         removed.clear()
     }
 
@@ -67,7 +78,8 @@ class InteractionSystem(
 
         live.filter { it.getComponent<PickupComponent>()?.autoPickup == true && inReach(from, it) }.forEach { pickUp(interactor, it) }
 
-        val choices = live.filter { it !in removed && it.getComponent<PickupComponent>()?.autoPickup != true }
+        val choices = if (!controlled(interactor)) emptyList()
+        else live.filter { it !in removed && it.getComponent<PickupComponent>()?.autoPickup != true }
         val candidates = choices.map { FocusCandidate(positionOf(it), it.getComponent<InteractableComponent>()!!.radius) }
         val target = InteractionFocus.choose(from, forwardOf(interactor), candidates).let { choices.getOrNull(it) }
         if (!focus.containsKey(interactor) || focus[interactor] !== target) {
@@ -79,6 +91,11 @@ class InteractionSystem(
             val actionId = target.getComponent<InteractableComponent>()!!.actionId
             events.publish(InteractEvent(interactor, target, actionId))
             if (actionId == Interaction.PICKUP && target.getComponent<PickupComponent>() != null) pickUp(interactor, target)
+            if (actionId == Interaction.OPEN && target.getComponent<InventoryComponent>() != null &&
+                interactor.getComponent<InventoryComponent>() != null
+            ) {
+                events.publish(ContainerOpened(interactor, target))
+            }
         }
     }
 

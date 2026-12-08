@@ -152,7 +152,7 @@ class FeatureShowcaseTest {
         assertNotNull(SceneSun.of(scene), "a Sun entity")
         assertNotNull(scene.getComponent<EnvironmentComponent>(), "ambient light lives in the environment")
         assertNotNull(scene.getComponent<ScenePhysicsComponent>())
-        assertEquals(listOf("Camera", FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA), withComponent<CameraComponent>().map { it.name })
+        assertEquals(listOf("Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA), withComponent<CameraComponent>().map { it.name })
         assertTrue(withComponent<SpriteRenderer>().isEmpty())
     }
 
@@ -473,7 +473,7 @@ class FeatureShowcaseTest {
     fun `UI overlay is grouped by screen region, with the legend items under the legend panel`() {
         val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
         assertEquals(
-            listOf(FeatureShowcase.HEADER, FeatureShowcase.LEGEND_PANEL, FeatureShowcase.TOOLBAR, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.MAP_CORNER),
+            listOf(FeatureShowcase.HEADER, com.pafoid.skate.game.ui.GameUi.PROMPT_NAME, FeatureShowcase.LEGEND_PANEL, FeatureShowcase.TOOLBAR, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.MAP_CORNER),
             canvas.children.map { it.name },
         )
         fun group(name: String) = canvas.children.single { it.name == name }.children.map { it.name }
@@ -626,6 +626,31 @@ class FeatureShowcaseTest {
             )
             assertTrue(inner.any { (face, edge) -> kotlin.math.abs(face - edge) < 1e-4f }, "${wall.name} does not touch the water's edge")
         }
+    }
+
+    @Test
+    fun `nature grass is a foliage strip on the floor between the pool's front wall and the pad's edge (TLG-48)`() {
+        val grass = named(FeatureShowcase.NATURE_GRASS)
+        val foliage = grass.getComponent<com.pafoid.skate.engine.ecs.components.FoliageComponent>()!!
+        assertEquals(com.pafoid.skate.engine.ecs.components.FoliagePlacement.FLAT, foliage.placement)
+        assertEquals(1, foliage.layers.size, "one layer of the built-in grass")
+        assertEquals(com.pafoid.skate.engine.render.vegetation.FoliageType.DEFAULT_GRASS_ID, foliage.layers.single().foliageType)
+        val p = grass.getComponent<Transform>()!!.translation
+        assertEquals(0f, p.y, 1e-4f, "on the floor's top")
+        val minX = p.x - foliage.areaSizeX / 2f; val maxX = p.x + foliage.areaSizeX / 2f
+        val minZ = p.z - foliage.areaSizeZ / 2f; val maxZ = p.z + foliage.areaSizeZ / 2f
+        val pad = FeatureShowcase.AREAS.single { it.key == "nature" }
+        assertTrue(minX >= pad.center.x - pad.size.x && maxX <= pad.center.x + pad.size.x &&
+            minZ >= pad.center.z - pad.size.z && maxZ <= pad.center.z + pad.size.z, "inside the Nature pad")
+        // No plant grows inside a static box (the pool walls and steps) or the water.
+        scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.name != "Floor" }.forEach { box ->
+            val t = box.getComponent<Transform>()!!
+            val overlaps = t.translation.x + t.scale.x > minX && t.translation.x - t.scale.x < maxX &&
+                t.translation.z + t.scale.z > minZ && t.translation.z - t.scale.z < maxZ
+            assertTrue(!overlaps, "the grass overlaps ${box.name}")
+        }
+        val pool = named(FeatureShowcase.POOL).getComponent<Transform>()!!.translation
+        assertTrue(minZ > pool.z + FeatureShowcase.POOL_SIZE_Z / 2f, "in front of the water")
     }
 
     @Test

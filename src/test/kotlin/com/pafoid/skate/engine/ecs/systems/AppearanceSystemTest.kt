@@ -29,7 +29,10 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-24e §6.6: equipping shows rigid items as `Equip:<slot>` children on sockets, at the ECS level with no GL. */
+/**
+ * GPL-24e §6.6: equipping shows rigid items as `Equip:<slot>` children on sockets, at the ECS level with no GL.
+ * Skinned clothes, hidden parts, material overrides and the body's appearance: [AppearanceClothesTest].
+ */
 class AppearanceSystemTest {
     private val events = EventSystem()
     private val items = ItemDatabase().apply {
@@ -89,11 +92,11 @@ class AppearanceSystemTest {
     }
 
     @Test
-    fun Appearance_SkinnedItemsAndUnloadableModelsShowNothing() {
+    fun Appearance_SkinnedItemsWithoutASkeletonAndUnloadableModelsShowNothing() {
         val hero = character("hoodie", "broken")
         hero.equip(0)
         hero.equip(1)
-        assertNull(hero.child("TORSO"), "skinned clothes wait for GPL-24f")
+        assertNull(hero.child("TORSO"), "hoodie.glb has no skeleton to remap")
         assertNull(hero.child("HEAD"))
         assertEquals("broken", hero.getComponent<EquipmentComponent>()!!.equipped["HEAD"]!!.itemId, "still worn, just not drawn")
     }

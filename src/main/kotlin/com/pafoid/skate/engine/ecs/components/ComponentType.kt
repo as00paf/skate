@@ -26,6 +26,7 @@ enum class ComponentType {
     EQUIPMENT,
     FIRST_PERSON_CAMERA,
     FLICK,
+    FOLIAGE,
     FOLLOW_CAMERA,
     FREE_FLY_CAMERA,
     FOOT_IK,
@@ -46,6 +47,8 @@ enum class ComponentType {
     TRAIL_WRITER,
     CLIMBABLE,
     TAKE_CONTROL,
+    ATTACK,
+    APPEARANCE,
     MESH_COLLIDER,
     MOTION_INTENT,
     MOUNT_RIDER,
@@ -112,6 +115,7 @@ enum class ComponentType {
             FOLLOW_CAMERA -> FollowCameraComponent()
             FREE_FLY_CAMERA -> FreeFlyCameraComponent()
             FLICK -> FlickComponent()
+            FOLIAGE -> FoliageComponent()
             FOOT_IK -> FootIkComponent()
             GRID_LINES -> GridLines()
             GROUND_STATE -> GroundStateComponent()
@@ -127,6 +131,8 @@ enum class ComponentType {
             TRAIL_WRITER -> TrailWriterComponent()
             CLIMBABLE -> ClimbableComponent()
             TAKE_CONTROL -> TakeControlComponent()
+            ATTACK -> AttackComponent()
+            APPEARANCE -> AppearanceComponent()
             MESH_COLLIDER -> MeshCollider3D()
             MOTION_INTENT -> MotionIntent()
             MOUNT_RIDER -> MountRiderComponent()

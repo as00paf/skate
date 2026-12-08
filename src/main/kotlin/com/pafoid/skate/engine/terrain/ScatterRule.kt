@@ -3,8 +3,9 @@ package com.pafoid.skate.engine.terrain
 import kotlinx.serialization.Serializable
 
 /**
- * What to scatter on a biome (REN-28 §7): a model (instanced, no behaviour) or a prefab (spawned as entities, capped),
- * how dense, where (height, slope), how far apart, and how each item is jittered. Placement is per chunk, seeded
+ * What to scatter on a biome (REN-28 §7): a model (instanced, no behaviour), a prefab (spawned as entities, capped) or a
+ * foliage type (vegetation, REN-29 §4.5); how dense, where (height, slope), how far apart, and how each item is
+ * jittered. Placement is per chunk, seeded
  * `"<seedName>/scatter/<id>/<cx>,<cz>"`, so it is deterministic and independent of other chunks and rules.
  */
 @Serializable
@@ -17,6 +18,11 @@ data class ScatterRule(
     val material: String = "",
     /** A prefab GUID or path: items are spawned as entities under the terrain (scripts, lights...), at most [maxEntities]. */
     val prefab: String = "",
+    /**
+     * A `.skfoliage` (REN-29 §4.5) instead of [model] or [prefab]: items are vegetation, drawn by the vegetation pass with
+     * the type's LODs, wind and shadow rules, never spawned as entities. `engine:foliage/grass` is the built-in grass.
+     */
+    val foliageType: String = "",
     val densityPer100m2: Float = 1f,
     val minHeight: Float = -1e6f,
     val maxHeight: Float = 1e6f,
@@ -39,7 +45,7 @@ data class ScatterRule(
     /** Skip flattened (stamped) ground: no rocks on the half-pipe. */
     val avoidStamps: Boolean = true,
     val maxEntities: Int = 64,
-    /** Optional respawn of destroyed or taken items, in game seconds (REN-28 §17); 0 = never. */
+    /** Optional respawn of destroyed items, in game seconds (REN-28 §17); 0 = never. Taken items never respawn. */
     val respawnAfterSeconds: Float = 0f,
 )
 
