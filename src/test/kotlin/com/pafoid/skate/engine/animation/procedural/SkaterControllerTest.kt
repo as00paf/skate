@@ -57,7 +57,8 @@ class SkaterControllerTest {
 
         assertEquals(emptyList<String>(), requested.filter { it !in states })
         listOf("push", "ollie", "land", "grind", "manual").forEach { assertTrue(it in asset.poses, "missing pose slot $it") }
-        assertEquals(emptyList<String>(), asset.issues(onFootClips.toSet()))
+        // The controller's own clips (ANI-51 skate, ANI-53 swim) are named after their files.
+        assertEquals(emptyList<String>(), asset.issues(onFootClips.toSet() + asset.clips.map { java.io.File(it).nameWithoutExtension }))
     }
 
     @Test

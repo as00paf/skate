@@ -42,11 +42,14 @@ class ControllerFormatTest {
         val skater = animationControllerFromJson(skaterJson())
         assertEquals(1, skater.version, "files without a version read as 1")
         assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty())
-        // ANI-51: it brings the Mixamo push and ollie clips.
-        assertEquals(listOf("engine:Animations/Skate/skate_push.skanim", "engine:Animations/Skate/skate_ollie.skanim"), skater.clips)
+        // ANI-51: it brings the Mixamo push and ollie clips; ANI-53 the swim clips.
+        assertEquals(listOf("engine:Animations/Skate/skate_push.skanim", "engine:Animations/Skate/skate_ollie.skanim") +
+            listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" }, skater.clips)
         val inferred = ControllerParameters.effective(skater)
         assertTrue(inferred.isNotEmpty())
-        assertTrue(inferred.all { it.type == ParameterType.BOOL }, "every skater condition is '<state> TRUE'")
+        // ANI-53: the swim blends read swimSpeed and the hips tilt swimPitch.
+        assertEquals(setOf("swimSpeed", "swimPitch"), inferred.filter { it.type == ParameterType.FLOAT }.map { it.name }.toSet())
+        assertTrue(inferred.filter { it.type != ParameterType.FLOAT }.all { it.type == ParameterType.BOOL }, "every skater condition is '<state> TRUE'")
         assertEquals(ControllerParameters.usedNames(skater), inferred.map { it.name })
         assertTrue(skater.warnings().isEmpty(), "nothing declared, every state has a clip: no warnings")
     }

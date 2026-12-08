@@ -373,6 +373,10 @@ object FeatureShowcase {
     const val PARKOUR_STATE_PREFIX = "[Animation] Parkour state: "
     /** ANI-51: the row of [PARKOUR_STATE_PREFIX] characters, between the first characters and the IK row. */
     const val PARKOUR_STATE_Z = 1.25f
+    /** ANI-52: one character per Mixamo swim clip ([MixamoSwimClips]), playing it in place: prefix + clip name. */
+    const val SWIM_CLIP_PREFIX = "[Animation] Swim clip: "
+    /** ANI-52: where the [SWIM_CLIP_PREFIX] row starts, right of the parkour state row on its line. */
+    const val SWIM_CLIP_X = 4f
 
     /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
     fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
@@ -1614,6 +1618,7 @@ object FeatureShowcase {
             warpExample()
             parkourExample()
             parkourStateExample()
+            swimClipExample()
             hipsChainExample()
         }
 
@@ -1645,6 +1650,20 @@ object FeatureShowcase {
                 add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, at("animation", 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.let { animator ->
                         animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))
+                        animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                    }
+                })
+            }
+        }
+
+        // ANI-52: the Mixamo swim clips (GPL-29), played in place on dry ground (the swim states come with GPL-29); the
+        // dive-in's run and arc are pinned.
+        private fun swimClipExample() {
+            MixamoSwimClips.SPECS.forEachIndexed { i, spec ->
+                val name = MixamoParkourClips.clipName(spec)
+                add(prefabs.spawnAnimatedCharacter(SWIM_CLIP_PREFIX + name, at("animation", SWIM_CLIP_X + 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Animator>()?.let { animator ->
+                        animator.playOnly(Animation(name, emptyList(), 0f, MixamoParkourClips.reference(spec)))
                         animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                     }
                 })
