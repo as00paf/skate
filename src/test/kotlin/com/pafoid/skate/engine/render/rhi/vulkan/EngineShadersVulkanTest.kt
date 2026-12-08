@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.lwjgl.system.MemoryUtil
 import java.io.File
 
 /**
@@ -86,5 +87,19 @@ class EngineShadersVulkanTest {
         assertEquals("uTrailField", merged.descriptor.name)
         assertEquals(SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER, merged.kind)
         assertEquals(STAGE_VERTEX or STAGE_FRAGMENT, merged.stages, "the trail field is sampled in both stages")
+    }
+
+    /** VK-13: shader module code larger than LWJGL's 64 KB thread stack (the terrain program) is built on the heap. */
+    @Test
+    fun SpirvCode_LargerThanTheMemoryStack_KeepsEveryWordLittleEndian() {
+        val words = IntArray(40_000) { it * 31 + 0x07230203 }
+        val code = spirvCode(words)
+        try {
+            assertEquals(words.size * 4, code.remaining())
+            assertEquals(0x03, code.get(0).toInt() and 255, "little-endian: the magic's low byte first")
+            for (i in words.indices) assertEquals(words[i], code.getInt(i * 4), "word $i")
+        } finally {
+            MemoryUtil.memFree(code)
+        }
     }
 }

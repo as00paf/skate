@@ -41,8 +41,14 @@ import java.io.File
 class VulkanSurfaceTrailParityGpuTest {
     private val colour = { pass: String -> pass == "GeometryPass" || pass == "TerrainPass" }
 
-    /** Per view and backend (gl views first): trail tiles, field texels uploaded, terrain triangles of the last frame. */
+    /**
+     * Per view and backend (gl views first): trail tiles, texels uploaded into the field while the view settled, terrain
+     * triangles of the last frame.
+     */
     private val states = ArrayList<List<Long>>()
+
+    /** Texels uploaded into the field since the last [record] (the engine stat counts one frame only). */
+    private var uploaded = 0L
 
     @AfterEach
     fun tearDown() { TerrainDebug.trailGeometry = true }
@@ -62,6 +68,7 @@ class VulkanSurfaceTrailParityGpuTest {
         var frames = 0
         while (stable < SETTLE_FRAMES && frames < MAX_SETTLE_FRAMES) {
             update(0f)
+            uploaded += EngineStats.trailTexelsUploaded.get()
             Thread.sleep(2)
             frames++
             val now = listOf(EngineStats.terrainGpuBytes.get(), t.runtime.trails.tileCount, t.runtime.version) +
@@ -88,7 +95,8 @@ class VulkanSurfaceTrailParityGpuTest {
     /** Records the trail state the frame was drawn with (after the harness's frames, read by the next view or the test). */
     private fun Engine.record() {
         val t = hills().getComponent<TerrainComponent>()!!
-        states += listOf(t.runtime.trails.tileCount.toLong(), EngineStats.trailTexelsUploaded.get(), EngineStats.terrainTriangles.get().toLong())
+        states += listOf(t.runtime.trails.tileCount.toLong(), uploaded, EngineStats.terrainTriangles.get().toLong())
+        uploaded = 0
     }
 
     private val views = listOf(
@@ -134,12 +142,14 @@ class VulkanSurfaceTrailParityGpuTest {
         val errorsBefore = VulkanDevice.validationErrors
         val harness = BackendParityHarness(File("build/vk13"))
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views + last).also { TerrainDebug.trailGeometry = true }
+        uploaded = 0
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views + last).also { TerrainDebug.trailGeometry = true }
         println("VK-13 (trail tiles, field texels uploaded, terrain triangles) per view, gl then vulkan: $states")
         assertEquals(views.size * 2, states.size, "every view recorded its state")
         val (glStates, vkStates) = states.chunked(views.size).let { it[0] to it[1] }
         assertEquals(glStates, vkStates, "the trail state the frames were drawn with is the same on both backends")
         assertTrue(glStates.all { it[0] > 0 }, "the stamps made trail tiles: $glStates")
+        assertTrue(glStates[0][1] > 0 && glStates[2][1] > 0, "the stamps and the scroll uploaded texels into the field: $glStates")
         assertTrue(glStates[1][2] > glStates[0][2], "real depth adds the trail patch's triangles: $glStates")
         val (report, failures) = harness.compare("VK-13 surface trails parity", views, gl, vk) { VulkanGeometryParityGpuTest.TOLERANCE }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
