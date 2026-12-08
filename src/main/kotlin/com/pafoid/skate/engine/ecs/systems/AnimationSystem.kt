@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.ik.CarryArm
+import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.ik.IkDebugDraw
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
@@ -17,6 +19,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WarpTarget
@@ -140,6 +143,23 @@ class AnimationSystem(
         for (e in machine.firedEvents) events.publish(AnimationEvent(owner, e.name, e.state))
     }
 
+    /**
+     * GPL-29 §6B (ANI-54): while the character carries its mount ([MountRiderComponent.carried], gameplay's call), the
+     * arm of the carry socket holds it at the side ([CarryArm]), fading in and out over [Animator.CARRY_FADE_SECONDS].
+     */
+    private fun applyCarry(ago: AnimatedGameObject, dt: Float) {
+        val animator = ago.animator
+        val rider = ago.skeleton.gameObject?.getComponent<MountRiderComponent>()
+        val side = rider?.let { CarrySide.ofSocket(it.carrySocket) }
+        val goal = if (rider?.carried == true && side != null) 1f else 0f
+        val step = if (Animator.CARRY_FADE_SECONDS <= 0f) 1f else dt / Animator.CARRY_FADE_SECONDS
+        animator.carryWeight = if (goal > animator.carryWeight) minOf(goal, animator.carryWeight + step) else maxOf(goal, animator.carryWeight - step)
+        if (animator.carryWeight <= 0f) return
+        animator.carrySide = side ?: animator.carrySide
+        val pose = ago.skeleton.pose
+        CarryArm.apply(pose.skeleton, pose.localTransforms, animator.carrySide, animator.carryWeight)
+    }
+
     private fun applyIk(ago: AnimatedGameObject, sourceFresh: Boolean) {
         val rig = ago.animator.ik
         if (!rig.isActive && rig.basePose == null) return
@@ -200,6 +220,7 @@ class AnimationSystem(
             machine.controller.tilts.takeIf { it.isNotEmpty() }?.let { tilts ->
                 BoneTilts.apply(tilts, machine.parameters, skeleton, pose.localTransforms) { machine.stateWeight(it.states) }
             }
+            if (!editMode) applyCarry(ago, dt)
             applyIk(ago, sourceFresh = true)
             SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
             ago.skeleton.markPaletteDirty()
@@ -269,6 +290,7 @@ class AnimationSystem(
             }
         }
 
+        if (sourceFresh && !editMode) applyCarry(ago, dt)
         applyIk(ago, sourceFresh)
 
         // Apply global transforms and skin matrices (ALWAYS, even if not playing)

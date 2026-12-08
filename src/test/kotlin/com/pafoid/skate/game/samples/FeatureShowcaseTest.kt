@@ -473,7 +473,7 @@ class FeatureShowcaseTest {
     fun `UI overlay is grouped by screen region, with the legend items under the legend panel`() {
         val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
         assertEquals(
-            listOf(FeatureShowcase.HEADER, com.pafoid.skate.game.ui.GameUi.PROMPT_NAME, FeatureShowcase.LEGEND_PANEL, FeatureShowcase.TOOLBAR, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.MAP_CORNER),
+            listOf(FeatureShowcase.HEADER, com.pafoid.skate.game.ui.GameUi.PROMPT_NAME, com.pafoid.skate.game.ui.GameUi.BREATH_LABEL_NAME, com.pafoid.skate.game.ui.GameUi.BREATH_NAME, FeatureShowcase.LEGEND_PANEL, FeatureShowcase.TOOLBAR, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.MAP_CORNER),
             canvas.children.map { it.name },
         )
         fun group(name: String) = canvas.children.single { it.name == name }.children.map { it.name }

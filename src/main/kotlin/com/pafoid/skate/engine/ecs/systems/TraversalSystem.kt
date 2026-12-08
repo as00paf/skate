@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
@@ -48,6 +49,9 @@ import kotlin.reflect.KClass
  * GPL-61: step-ups, wall runs, drops and climbing (walls and ladders with a `ClimbableComponent`) follow the root
  * movement of their clip in the object's [Animator] ([AnimationClipSource]), bent by the clip's warp windows; the animation
  * asks for the state's variant (`SHIMMY_LEFT`, `WALL_CLIMB_DOWN`). While climbing, the hands and feet go on the wall.
+ *
+ * GPL-69: while its [SwimComponent] swims, a character starts no move, except a jump at the surface at an edge in
+ * reach, which climbs out ([TraversalStep.climbOut]); swimming then stops, as for any move.
  */
 class TraversalSystem(
     private val cameraManager: CameraManager,
@@ -91,7 +95,14 @@ class TraversalSystem(
                 else -> return@forEach
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
-            val event = step.update(c, moved, traversal, dt)
+            // GPL-69: a swimmer does no parkour, except climbing out at an edge with a jump at the surface.
+            val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
+            val event = when {
+                swim == null || c.active -> step.update(c, moved, traversal, dt)
+                swim.state.atSurface && character.jumpPressed ->
+                    step.climbOut(c, moved, traversal, swim.climbOutMinHeight, swim.climbOutMaxHeight)
+                else -> TraversalEvent.NONE
+            }
             val ik = go.getComponent<IkSetup>()
             if (c.active) {
                 characterAnimationOf(go).request(CharacterMotion(c.poseName, animation = c.animationOf(c.poseName)))

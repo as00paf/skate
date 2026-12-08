@@ -1,0 +1,6 @@
+Swim sounds (AUD-23, GPL-29)
+
+Swim/underwater_ambience_loop.wav, Swim/gasp_01..02.wav, Swim/heartbeat_loop.wav and Water/stroke_01..03.wav
+are original placeholder sounds synthesized for the Skate engine (filtered noise, bubble chirps and sine thumps;
+no recordings or samples used). Author: the Skate engine project. License: CC0 1.0 Universal (public domain
+dedication), https://creativecommons.org/publicdomain/zero/1.0/

@@ -90,6 +90,8 @@ import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.game.ui.GameUi
+import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -242,6 +244,8 @@ object FeatureShowcase {
         Area("surfaces", "Surfaces", Vector3f(0f, 0f, NEAR), Vector3f(20f, 0f, 7f), Vector4f(0.42f, 0.42f, 0.4f, 1f)),
         // TLG-46: right of the Surfaces row, in front of Fog
         Area("destruction", "Destruction", Vector3f(25f, 0f, NEAR), Vector3f(4f, 0f, 5f), Vector4f(0.45f, 0.38f, 0.33f, 1f)),
+        // TLG-54: left of the Surfaces row, beside the swim basin off the floor's west edge
+        Area("swim", "Swim", Vector3f(-27f, 0f, NEAR), Vector3f(2.6f, 0f, 6f), Vector4f(0.25f, 0.42f, 0.5f, 1f)),
     )
 
     /**
@@ -284,6 +288,35 @@ object FeatureShowcase {
      * [POOL_SIZE_X] x [POOL_SIZE_Z] m and [POOL_DEPTH] m deep, its surface at [POOL_DEPTH]; [POOL_CENTER_X] is the
      * pool's offset in the area (the steps stick out on the -X side).
      */
+    /**
+     * TLG-54 (GPL-29 t1): a swim basin sunk just past the floor's west edge (x = -30), beside the Swim pad. The water
+     * ([SWIM_WATER]) is [SWIM_DEPTH] m deep, its surface [SWIM_FREEBOARD] m below the floor's top. Along its deep part
+     * the floor's edge ([SWIM_EDGE_Z_MIN]..[SWIM_SLOPE_Z_MIN]) is the climb-out edge, 0.3 m above the water: a treading
+     * swimmer reaches it (`SwimComponent.climbOutMinHeight`..`climbOutMaxHeight` above the feet). Its south part is
+     * [SWIM_SLOPE], a ramp from the basin's floor up to the floor's edge, to wade out. The Surfaces skater swims
+     * (`WaterResponse.SWIM`, a `SwimComponent`): walk it off its board into the basin.
+     */
+    const val SWIM_WATER = "[Swim] Basin water"
+    const val SWIM_SLOPE = "[Swim] Wade-out slope"
+    const val SWIM_FLOOR = "[Swim] Basin floor"
+    const val SWIM_EDGE_WALL = "[Swim] Climb-out edge"
+    const val SWIM_DEPTH = 3.5f
+    const val SWIM_FREEBOARD = 0.3f
+    const val SWIM_MIN_X = -40f
+    /** The floor's west edge. */
+    const val SWIM_MAX_X = -30f
+    const val SWIM_MIN_Z = 23f
+    const val SWIM_MAX_Z = 34f
+    /** The deep part (the climb-out edge) is [SWIM_EDGE_Z_MIN]..[SWIM_SLOPE_Z_MIN]; the slope fills the rest. */
+    const val SWIM_EDGE_Z_MIN = SWIM_MIN_Z
+    const val SWIM_SLOPE_Z_MIN = 30f
+    private const val SWIM_WALL = 0.5f
+    private const val SWIM_SLAB = 0.5f
+    val SWIM_WATER_LEVEL get() = -SWIM_FREEBOARD
+    val SWIM_BOTTOM get() = SWIM_WATER_LEVEL - SWIM_DEPTH
+    /** The slope's angle, from the basin's floor at [SWIM_MIN_X] up to the floor's top at [SWIM_MAX_X]. */
+    val SWIM_SLOPE_DEG get() = Math.toDegrees(kotlin.math.atan2(-SWIM_BOTTOM, SWIM_MAX_X - SWIM_MIN_X).toDouble()).toFloat()
+
     const val POOL = "[Nature] Pool"
     /**
      * TLG-48 (REN-38): a strip of the built-in grass ([FoliageComponent], flat placement) along the pool's front edge,
@@ -1100,8 +1133,10 @@ object FeatureShowcase {
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
-    /** Height of a legend row; 20 rows (overview + 19 areas) stay above the minimap at 1080p. */
-    const val LEGEND_ROW = 30f
+    /** Height of a legend row; 22 rows (overview + 21 areas) stay above the minimap at 1080p (TLG-54: 30 to 27.5, font 22 to 20). */
+    const val LEGEND_ROW = 27.5f
+    /** Legend button text size: fits a [LEGEND_ROW] - 6 high button. */
+    const val LEGEND_FONT = 20f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
@@ -1166,7 +1201,7 @@ object FeatureShowcase {
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
-            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); ui()
+            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); ui()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1872,6 +1907,39 @@ object FeatureShowcase {
                 .apply { name = ISLAND_RAMP })
         }
 
+        /** TLG-54: the swim basin (see [SWIM_WATER]). */
+        private fun swimArea() {
+            val wall = Vector4f(0.55f, 0.6f, 0.62f, 1f)
+            val cx = (SWIM_MIN_X + SWIM_MAX_X) / 2f; val cz = (SWIM_MIN_Z + SWIM_MAX_Z) / 2f
+            val hx = (SWIM_MAX_X - SWIM_MIN_X) / 2f; val hz = (SWIM_MAX_Z - SWIM_MIN_Z) / 2f
+            val bottom = SWIM_BOTTOM
+            val wallHalfY = (-bottom + SWIM_SLAB) / 2f; val wallY = bottom - SWIM_SLAB + wallHalfY
+            add(staticBox(SWIM_FLOOR, Vector3f(cx, bottom - SWIM_SLAB / 2f, cz), Vector3f(hx + SWIM_WALL, SWIM_SLAB / 2f, hz + SWIM_WALL),
+                Vector4f(0.75f, 0.85f, 0.88f, 1f)))
+            add(staticBox("[Swim] West wall", Vector3f(SWIM_MIN_X - SWIM_WALL / 2f, wallY, cz), Vector3f(SWIM_WALL / 2f, wallHalfY, hz + SWIM_WALL), wall))
+            // The north and south walls stop at the floor's edge, so their tops are not coplanar with the floor's.
+            add(staticBox("[Swim] North wall", Vector3f(cx - SWIM_WALL / 2f, wallY, SWIM_MIN_Z - SWIM_WALL / 2f), Vector3f(hx + SWIM_WALL / 2f, wallHalfY, SWIM_WALL / 2f), wall))
+            add(staticBox("[Swim] South wall", Vector3f(cx - SWIM_WALL / 2f, wallY, SWIM_MAX_Z + SWIM_WALL / 2f), Vector3f(hx + SWIM_WALL / 2f, wallHalfY, SWIM_WALL / 2f), wall))
+            // Under the floor's edge, from the basin's floor up to the floor's bottom: the edge face goes straight down.
+            val floorBottom = FLOOR_CENTER.y - FLOOR_HALF.y
+            val edgeHalfY = (floorBottom - bottom + SWIM_SLAB) / 2f
+            add(staticBox(SWIM_EDGE_WALL, Vector3f(SWIM_MAX_X + SWIM_WALL / 2f, bottom - SWIM_SLAB + edgeHalfY, cz), Vector3f(SWIM_WALL / 2f, edgeHalfY, hz), wall))
+            // The wade-out slope: a 0.5 m plank whose top runs from the basin's floor at the west wall to the floor's top.
+            val run = SWIM_MAX_X - SWIM_MIN_X; val rise = -bottom
+            val length = kotlin.math.sqrt(run * run + rise * rise)
+            val angle = SWIM_SLOPE_DEG; val rad = Math.toRadians(angle.toDouble())
+            val plank = 0.25f
+            val slopeCenter = Vector3f(cx + plank * kotlin.math.sin(rad).toFloat(), bottom / 2f - plank * kotlin.math.cos(rad).toFloat(), (SWIM_SLOPE_Z_MIN + SWIM_MAX_Z) / 2f)
+            add(mesh(SWIM_SLOPE, EngineDefaults.Models.CUBE, slopeCenter, Vector3f(length / 2f, plank, (SWIM_MAX_Z - SWIM_SLOPE_Z_MIN) / 2f),
+                Material(baseColor = Vector4f(0.8f, 0.75f, 0.6f, 1f)), castShadow = false, rotation = Vector3f(0f, 0f, angle))
+                .addComponent(RigidBody3D(0f, BodyType.Static))
+                .addComponent(BoxCollider3D(Vector3f(1f))))
+            add(node(SWIM_WATER, Vector3f(cx, SWIM_WATER_LEVEL, cz)).addComponent(WaterComponent(
+                sizeX = run, sizeZ = SWIM_MAX_Z - SWIM_MIN_Z, depth = SWIM_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
+                windDrivenWaves = true, material = WaterMaterials.POOL, cutsOcean = true,
+            )))
+        }
+
         /** TLG-46: the Destruction corner (see [DESTRUCTION_CRATE_WEAK]). */
         private fun destructionArea() {
             val block = assets + DESTRUCTION_BLOCK_FILE
@@ -1957,6 +2025,9 @@ object FeatureShowcase {
                 // GPL-28: the skinned jacket over the hoodie, beside the bundled hat and glasses.
                 getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
                 addComponent(AppearanceComponent(SKIN_MATERIAL, tattoos = mutableListOf(EngineDefaults.Tattoos.STAR)))
+                // TLG-54 (GPL-29): it swims in the basin instead of bailing; the prefab's own tuning if it has one.
+                getComponent<PlayerController>()!!.waterResponse = WaterResponse.SWIM
+                if (getComponent<SwimComponent>() == null) addComponent(SwimComponent())
             })
             add(GameObject(SURFACES_CAMERA)
                 .addComponent(CameraComponent())
@@ -2049,6 +2120,12 @@ object FeatureShowcase {
             // Bottom centre, 560 wide: it clears the minimap corner and the widget panel down to 5:4 screens.
             canvas.addChild(uiNode(GameUi.PROMPT_NAME, 0.5f, 1f, 0f, -160f, 560f, 50f)
                 .addComponent(UITextComponent("", color = Vector4f(1f, 0.95f, 0.6f, 1f), fontSize = 38f, alignX = 0.5f)))
+            // TLG-54: the breath meter (GPL-68), filled by the HUD while the controlled swimmer is under water; under the header.
+            canvas.addChild(uiNode(GameUi.BREATH_LABEL_NAME, 0.5f, 0f, 0f, 130f, 400f, 34f)
+                .addComponent(UITextComponent("", fontSize = 26f, alignX = 0.5f)))
+            canvas.addChild(GameObject(GameUi.BREATH_NAME)
+                .addComponent(UIElementComponent(visible = false).placed(0.5f, 0f, 0f, 168f, 300f, 14f))
+                .addComponent(UIProgressBarComponent(value = 1f, fillColor = Vector4f(0.35f, 0.75f, 1f, 1f))))
 
             // Legend: one button per area (flies the camera there in Play) plus Overview (back to the start view).
             // Its title and buttons are children of the panel, placed from the panel's top-left corner.
@@ -2059,7 +2136,7 @@ object FeatureShowcase {
                         .addComponent(UITextComponent("showcase.areas", fontSize = 36f)))
                     legend.forEachIndexed { i, (key, labelKey) ->
                         addChild(uiNode(focusButtonName(key), 0f, 0f, 10f, 60f + i * legendRow, 540f, legendRow - 6f)
-                            .addComponent(UIButtonComponent(labelKey, fontSize = 22f)))
+                            .addComponent(UIButtonComponent(labelKey, fontSize = LEGEND_FONT)))
                     }
                 })
 

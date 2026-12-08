@@ -8,7 +8,10 @@ import kotlin.math.atan2
 import kotlin.math.sqrt
 
 /** What a swimmer does (GPL-29 §3). [NONE]: not swimming, locomotion moves the character. */
-enum class SwimState { NONE, TREAD, SURFACE_SWIM, DIVE, UNDER_IDLE, UNDER_SWIM, SURFACING;
+enum class SwimState { NONE, TREAD, SURFACE_SWIM, DIVE, UNDER_IDLE, UNDER_SWIM, SURFACING,
+
+    /** A running jump into deep water (GPL-69): follows the dive-in clip's arc, then treads or swims under. */
+    DIVE_IN;
 
     val underwater: Boolean get() = this == DIVE || this == UNDER_IDLE || this == UNDER_SWIM
     val atSurface: Boolean get() = this == TREAD || this == SURFACE_SWIM || this == SURFACING
@@ -24,12 +27,21 @@ class SwimWater {
     var headDepth = 0f
     /** Water flow at the swimmer, world XZ (m/s). */
     val flow = Vector3f()
+    /** How deep the water is here, surface to bottom (m); infinite when unknown. */
+    var depth = Float.POSITIVE_INFINITY
+    /** World Y of the surface here. */
+    var surfaceY = 0f
 
-    fun set(present: Boolean, fraction: Float, headDepth: Float, flow: Vector3f? = null): SwimWater {
+    fun set(
+        present: Boolean, fraction: Float, headDepth: Float, flow: Vector3f? = null,
+        depth: Float = Float.POSITIVE_INFINITY, surfaceY: Float = 0f,
+    ): SwimWater {
         this.present = present
         this.fraction = fraction
         this.headDepth = headDepth
         if (flow != null) this.flow.set(flow) else this.flow.zero()
+        this.depth = depth
+        this.surfaceY = surfaceY
         return this
     }
 }
@@ -41,6 +53,8 @@ data class SwimInput(
     val sprint: Boolean = false,
     /** Held: rise underwater. */
     val jumpHeld: Boolean = false,
+    /** Edge: jump pressed this frame (at the surface: a hop, when no edge was climbed). */
+    val jumpPressed: Boolean = false,
     /** Held: dive at the surface, sink underwater. */
     val crouchHeld: Boolean = false,
     /** The camera's view direction, pitch included (underwater, the stick swims along it). */
@@ -48,6 +62,8 @@ data class SwimInput(
     val cameraRight: Vector3f = Vector3f(1f, 0f, 0f),
     /** The swimmer's policy is `WaterResponse.SWIM` and it may swim now (not riding, no parkour move). */
     val allowed: Boolean = true,
+    /** The body's velocity (m/s): a running jump that falls into deep water dives in. */
+    val bodyVelocity: Vector3f = Vector3f(),
 )
 
 /** What the swim asks of the body and the animation this frame. */
@@ -76,7 +92,11 @@ data class SwimMotion(
  *   Crouch, or looking down past `diveLookPitch` while swimming forward, dives.
  * - Underwater: the stick swims where the camera looks, pitch included; jump rises and crouch sinks on top of it.
  *   With no input the swimmer drifts at `neutralDrift`. Rising with the head out of the water surfaces.
- * - Leaving: not allowed any more, no water, or less than `exitFraction` under → [SwimState.NONE].
+ * - Leaving: not allowed any more, no water, or less than `exitFraction` under → [SwimState.NONE]. The gap between
+ *   the enter and exit shares lets a swimmer wade out up a rising floor without flickering (GPL-69).
+ * - Diving in (GPL-69): touching water at least `diveInMinDepth` deep while running at `diveInMinSpeed` and falling at
+ *   `diveInMinFall` → [SwimState.DIVE_IN], along the dive arc ([SwimDive]), then treading or under water.
+ * - Hop (GPL-69): jump at the surface pushes up at `hopSpeed` for `hopTime` (climbing out at an edge is traversal's).
  */
 object SwimStep {
 
@@ -95,14 +115,27 @@ object SwimStep {
             return SwimMotion(SwimState.NONE, changed = next != before)
         }
 
-        val target = targetVelocity(c, input)
-        approach(c.velocity, target, c.acceleration * dt)
-        if (next.atSurface) c.velocity.y = surfaceHold(c, water)
+        if (next == SwimState.DIVE_IN) {
+            if (next != before) c.diveYaw = atan2(input.bodyVelocity.x, input.bodyVelocity.z)
+            SwimDive.velocity(c.diveClip ?: SwimDive.FALLBACK, c.time, dt, c.diveYaw, c.velocity)
+        }
+        val target = if (next == SwimState.DIVE_IN) Vector3f(c.velocity) else targetVelocity(c, input)
+        if (next != SwimState.DIVE_IN) approach(c.velocity, target, c.acceleration * dt)
+        if (next.atSurface) {
+            if (input.jumpPressed && c.hopLeft <= 0f) c.hopLeft = c.hopTime
+            c.velocity.y = surfaceHold(c, water)
+            if (c.hopLeft > 0f) {
+                c.velocity.y = c.hopSpeed
+                c.hopLeft -= dt
+            }
+        } else {
+            c.hopLeft = 0f
+        }
         if (next == SwimState.DIVE) c.velocity.y = -c.diveDepth / c.diveTime.coerceAtLeast(MIN_TIME)
 
         val wantPitch = when {
             next == SwimState.DIVE -> DIVE_PITCH
-            next.underwater -> pitchOf(c.velocity)
+            next.underwater || next == SwimState.DIVE_IN -> pitchOf(c.velocity)
             else -> 0f
         }
         c.pitch += (wantPitch - c.pitch) * (c.turnRate * dt).coerceIn(0f, 1f)
@@ -122,11 +155,16 @@ object SwimStep {
         val s = c.state
         if (!input.allowed || !water.present) return SwimState.NONE
         if (s == SwimState.NONE) {
+            if (divesIn(c, input, water)) return SwimState.DIVE_IN
             if (water.fraction < c.enterFraction) return SwimState.NONE
             return if (water.headDepth > 0f) SwimState.UNDER_IDLE else SwimState.TREAD
         }
-        if (water.fraction < c.exitFraction) return SwimState.NONE
         val moving = moving(c, input)
+        if (s == SwimState.DIVE_IN) {
+            if (c.time < SwimDive.length(c.diveClip ?: SwimDive.FALLBACK)) return SwimState.DIVE_IN
+            return if (water.headDepth > 0f) under(moving) else SwimState.TREAD
+        }
+        if (water.fraction < c.exitFraction) return SwimState.NONE
         return when (s) {
             SwimState.TREAD, SwimState.SURFACE_SWIM -> when {
                 input.crouchHeld || (moving && input.move.y > 0f && lookPitch(input) < -c.diveLookPitch) -> SwimState.DIVE
@@ -141,8 +179,15 @@ object SwimStep {
                 c.time >= c.surfacingTime -> if (moving) SwimState.SURFACE_SWIM else SwimState.TREAD
                 else -> SwimState.SURFACING
             }
-            SwimState.NONE -> SwimState.NONE
+            SwimState.NONE, SwimState.DIVE_IN -> s
         }
+    }
+
+    /** A running jump falling into deep water (GPL-69): fast enough forward and down, the water deep enough. */
+    fun divesIn(c: SwimComponent, input: SwimInput, water: SwimWater): Boolean {
+        val v = input.bodyVelocity
+        return water.fraction > 0f && water.depth >= c.diveInMinDepth &&
+            Vector2f(v.x, v.z).length() >= c.diveInMinSpeed && v.y <= -c.diveInMinFall
     }
 
     private fun under(moving: Boolean) = if (moving) SwimState.UNDER_SWIM else SwimState.UNDER_IDLE
