@@ -1,8 +1,8 @@
 id: REN-76
 title: Runtime LodSettings read by TerrainLod and WaterLod (REN-53)
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-08

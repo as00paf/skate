@@ -1,6 +1,6 @@
 id: REN-38
 title: World phase E: vegetation (`docs/design/REN-28.md` §12, `docs/design/REN-29.md` §12)
-status: doing
+status: done
 priority: P3
 assignee: skate-render
 deps: AST-65
