@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 
 /** REN-29 §6.2: the water pass copies the scene, then draws the surfaces; without water it costs nothing. */
 class WaterPassTest {
@@ -120,6 +121,25 @@ class WaterPassTest {
         assertEquals(listOf("begin backbuffer layer=0 clear=false viewport=IntRect(x=0, y=0, width=800, height=450)"), device.events.filter { it.startsWith("begin") })
         pass.destroy()
         assertNull(pass.fallbackCopy)
+    }
+
+    @Test
+    fun Ocean_Alone_RunsThePass_WithTheOceanShader() {
+        // REN-39: no bounded water, only an ocean
+        val oceanShader = mockk<Shader>(relaxed = true)
+        val pass = WaterPass({ shader }, { shader }, WaterRenderer(), frameBuffer, frame, cameraManager, oceanShader = { oceanShader })
+        val scene = Scene("Sea")
+        scene.addChild(GameObject("Ocean").addComponent(OceanComponent(seaLevel = 1f)))
+        frame.begin(scene, camera, Vector3f(0f, 5f, 15f), null)
+        device.events.clear()
+        pass.execute(scene)
+        assertNotNull(pass.sceneCopy)
+        assertTrue(device.events.count { it.startsWith("drawIndexed") } >= 2, device.events.toString())
+        verify { oceanShader.uploadFloat(Uniforms.OCEAN_SEA_LEVEL, 1f) }
+        verify { oceanShader.uploadInt(Uniforms.WATER_SCENE_DEPTH, Uniforms.WATER_SCENE_DEPTH_UNIT) }
+        verify(exactly = 0) { shader.start() }
+        assertTrue(pass.ocean.drawsIssued >= 2)
+        assertEquals("end", device.events.last())
     }
 
     @Test

@@ -41,13 +41,19 @@ class OceanRuntime {
     var seaLevel = 0f
         private set
 
-    private var key: Key? = null
+    // The mask's inputs, compared field by field so an unchanged frame allocates nothing
+    private var hasKey = false
+    private var keyTerrain: TerrainRuntime? = null
+    private var keyOverview: TerrainOverview? = null
+    private var keyOverviewVersion = 0L
+    private var keyTerrainVersion = 0L
+    private var keyX = 0f
+    private var keyY = 0f
+    private var keyZ = 0f
+    private var keySeaLevel = 0f
+    @Volatile
+    private var generation = 0L
     private var build: CompletableFuture<OceanMask?>? = null
-
-    private data class Key(
-        val terrain: TerrainRuntime?, val overview: TerrainOverview?, val overviewVersion: Long, val terrainVersion: Long,
-        val x: Float, val y: Float, val z: Float, val seaLevel: Float,
-    )
 
     /**
      * Configures the waves from [ocean] and [environment], and starts a mask rebuild for [terrain] (a game object with a
@@ -59,26 +65,31 @@ class OceanRuntime {
         val component = terrain?.getComponent<TerrainComponent>()?.takeIf { ocean.shoreMask == ShoreMask.AUTO }
         val runtime = component?.runtime?.takeIf { it.layout != null }
         val position = terrain?.getComponent<Transform>()?.worldMatrix
-        val key = if (runtime == null || position == null) null else Key(
-            runtime, runtime.overview, runtime.overviewVersion, runtime.version,
-            position.m30(), position.m31(), position.m32(), ocean.seaLevel,
-        )
-        if (key == this.key) return
-        this.key = key
-        build?.cancel(false)
-        if (key == null) {
-            build = null
+        if (runtime == null || position == null) {
+            // Only a mask built from a terrain goes with it (a mask given by useMask stays)
+            if (!hasKey) return
+            hasKey = false; keyTerrain = null; keyOverview = null
+            build?.cancel(false); build = null
+            generation++
             publish(null)
             return
         }
-        val layout = runtime!!.layout!!
-        val overview = key.overview
+        val overview = runtime.overview
+        val x = position.m30(); val y = position.m31(); val z = position.m32()
+        if (hasKey && keyTerrain === runtime && keyOverview === overview && keyOverviewVersion == runtime.overviewVersion &&
+            keyTerrainVersion == runtime.version && keyX == x && keyY == y && keyZ == z && keySeaLevel == ocean.seaLevel
+        ) return
+        hasKey = true; keyTerrain = runtime; keyOverview = overview; keyOverviewVersion = runtime.overviewVersion
+        keyTerrainVersion = runtime.version; keyX = x; keyY = y; keyZ = z; keySeaLevel = ocean.seaLevel
+        build?.cancel(false)
+        val layout = runtime.layout!!
         val heights = runtime.heightField
-        val future = CompletableFuture.supplyAsync({
-            buildMask(layout, overview, { x, z -> heights?.heightAt(x, z) ?: 0f }, key.x, key.y, key.z, key.seaLevel)
-        }, executor)
-        build = future
-        future.thenAccept { m -> if (this.key === key) publish(m) }
+        val seaLevel = ocean.seaLevel
+        val ticket = ++generation
+        // The stored future is the publishing stage, so awaitMask returns once the mask is in place
+        build = CompletableFuture.supplyAsync({
+            buildMask(layout, overview, { hx, hz -> heights?.heightAt(hx, hz) ?: 0f }, x, y, z, seaLevel)
+        }, executor).thenApply { m -> if (generation == ticket) publish(m); m }
     }
 
     /** Waits for the mask being built (tests, a dedicated server's first step). */
@@ -97,9 +108,13 @@ class OceanRuntime {
     /** Drops the mask and any pending build (the component was removed or the scene unloaded). */
     fun clear() {
         build?.cancel(false); build = null
-        key = null
+        hasKey = false; keyTerrain = null; keyOverview = null
+        generation++
         publish(null)
     }
+
+    /** Uses a mask built elsewhere (tests); the next [refresh] whose inputs differ replaces it. */
+    internal fun useMask(m: OceanMask?) = publish(m)
 
     private fun publish(m: OceanMask?) {
         mask = m
@@ -130,11 +145,22 @@ class OceanRuntime {
             return null
         }
 
-        /** The scene's first enabled terrain object (with a [Transform]), the ocean's shore; null without one. */
+        /**
+         * The terrain the ocean's shore follows: the largest built, enabled terrain object (with a [Transform]) under
+         * [root]; the first one on a tie; null without one. Other terrains are not in the mask: the sea floods under
+         * them and their ground hides it by depth only.
+         */
         fun findTerrain(root: GameObject): GameObject? {
-            if (root.getComponent<TerrainComponent>()?.enabled == true && root.getComponent<Transform>() != null) return root
-            for (child in root.children) findTerrain(child)?.let { return it }
-            return null
+            var best: GameObject? = null
+            var bestSize = 0f
+            fun visit(go: GameObject) {
+                val terrain = go.getComponent<TerrainComponent>()
+                val size = terrain?.takeIf { it.enabled }?.runtime?.layout?.size
+                if (size != null && size > bestSize && go.getComponent<Transform>() != null) { best = go; bestSize = size }
+                for (child in go.children) visit(child)
+            }
+            visit(root)
+            return best
         }
     }
 }
