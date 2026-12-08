@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.swim.SwimState
+import com.pafoid.skate.engine.gameplay.traversal.MoveClip
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector3f
@@ -55,6 +56,26 @@ class SwimComponent(
     @Range(min = 0.1) var bodyHeight: Float = 1.8f,
     /** Radius of the swimming body for the submersion test (m). */
     @Range(min = 0.05) var bodyRadius: Float = 0.3f,
+    /** Highest edge top above the water a jump at the surface climbs out onto (m); higher, the jump only hops. */
+    @Range(min = 0.0, max = 2.0) var climbOutHeight: Float = 1f,
+    /** Upward speed of a jump at the surface with no edge to climb (m/s). */
+    @Range(min = 0.0) var hopSpeed: Float = 2f,
+    /** How long a hop pushes up (s). */
+    @Range(min = 0.0) var hopTime: Float = 0.3f,
+    /** Running speed from which a jump into deep water dives in (m/s). */
+    @Range(min = 0.0) var diveInMinSpeed: Float = 3f,
+    /** Falling speed from which landing in deep water dives in (m/s). */
+    @Range(min = 0.0) var diveInMinFall: Float = 1f,
+    /** Water depth from which a running jump dives in (m); shallower, the character lands and wades. */
+    @Range(min = 0.0) var diveInMinDepth: Float = 2f,
+    /** Speed from which entering or leaving the water splashes (m/s). */
+    @Range(min = 0.0) var splashSpeed: Float = 2f,
+    /** Breath held underwater, in seconds (GPL-29 §6A); 0 = unlimited. At 0 left the swimmer bails and respawns. */
+    @Range(min = 0.0) var breathSeconds: Float = 20f,
+    /** Seconds of breath regained per second with the head out of the water. */
+    @Range(min = 0.0) var breathRefillRate: Float = 5f,
+    /** Share of the breath (0..1) below which the HUD meter warns. */
+    @Range(min = 0.0, max = 1.0, step = 0.01) var breathWarning: Float = 0.3f,
     /** Animation clip (controller state request) per swim state name. */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -70,6 +91,30 @@ class SwimComponent(
     /** The body's gravity scale before swimming, restored after; NaN while not swimming. */
     @Transient var savedGravityScale: Float = Float.NaN
 
+    /** Seconds of the current hop left. */
+    @Transient var hopLeft: Float = 0f
+    /** Heading of the dive-in (radians, 0 = +Z). */
+    @Transient var diveYaw: Float = 0f
+    /** The dive-in's root movement, from the Animator's `swim_dive_in` (set by `SwimSystem`); null: the built-in arc. */
+    @Transient var diveClip: MoveClip? = null
+
+    /** Lowest edge top above the feet that a swimmer climbs out onto: about the waterline. */
+    val climbOutMinHeight: Float get() = (bodyHeight - surfaceHeadHeight - CLIMB_OUT_BELOW_WATER).coerceAtLeast(0f)
+
+    /** Highest edge top above the feet that a swimmer climbs out onto: [climbOutHeight] above the water. */
+    val climbOutMaxHeight: Float get() = bodyHeight - surfaceHeadHeight + climbOutHeight
+
+    /** Breath left in seconds (NaN: full, the start of Play). */
+    @Transient var breath: Float = Float.NaN
+    /** The breath share last published in a `BreathChanged` (NaN: none yet). */
+    @Transient var publishedBreath: Float = Float.NaN
+
+    /** Breath left as a share (0..1); 1 when unlimited. */
+    val breathFraction: Float get() = when {
+        breathSeconds <= 0f || breath.isNaN() -> 1f
+        else -> (breath / breathSeconds).coerceIn(0f, 1f)
+    }
+
     /** Swimming now: the swim moves the body, walking waits. */
     val active: Boolean get() = state != SwimState.NONE
 
@@ -82,6 +127,10 @@ class SwimComponent(
         velocity.zero()
         pitch = 0f
         savedGravityScale = Float.NaN
+        breath = Float.NaN
+        publishedBreath = Float.NaN
+        hopLeft = 0f
+        diveYaw = 0f
     }
 
     companion object {
@@ -92,6 +141,10 @@ class SwimComponent(
             SwimState.UNDER_IDLE.name to "swim_under_idle",
             SwimState.UNDER_SWIM.name to "swim_under",
             SwimState.SURFACING.name to "swim_tread",
+            SwimState.DIVE_IN.name to "swim_dive_in",
         )
+
+        /** An edge top this far under the water still counts for climbing out (m). */
+        const val CLIMB_OUT_BELOW_WATER = 0.3f
     }
 }

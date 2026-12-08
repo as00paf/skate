@@ -178,10 +178,133 @@ class SwimSystemTest {
     }
 
     @Test
+    fun OutOfBreath_BailsAndRespawnsOnce_WithBreathEvents_AndBreathRefills() {
+        val events = com.pafoid.skate.engine.core.EventSystem()
+        val breaths = mutableListOf<com.pafoid.skate.engine.events.BreathChanged>()
+        events.subscribe<com.pafoid.skate.engine.events.BreathChanged> { breaths += it }
+        val respawns = RespawnSystem()
+        var bails = 0
+        respawns.addParticipant(object : com.pafoid.skate.engine.gameplay.RespawnParticipant {
+            override fun bail(character: GameObject): Float { bails++; return 0f }
+            override fun respawned(character: GameObject) {}
+        })
+        val breathing = SwimSystem(cameras, null, { queries }, { 0f }, events, outOfBreath = { respawns.forceBail(it) })
+        val spawn = GameObject("Spawn").addComponent(Transform(Vector3f(0f, 5f, 0f)).also { it.worldMatrix.translation(0f, 5f, 0f) })
+        spawn.tag = com.pafoid.skate.engine.assets.prefab.PrefabsGenerator.SPAWN_POINT_TAG
+        scene.addChild(spawn)
+        val (go, handle) = swimmer(feetY = -3f) // head under
+        go.getComponent<PlayerController>()!!.respawnDelay = 0.5f
+        val c = go.getComponent<SwimComponent>()!!.apply { breathSeconds = 1f; breathWarning = 0.3f }
+        val chain = listOf(respawns, breathing, LocomotionSystem(cameras, null), CharacterMotionSystem())
+        chain.forEach { it.init(scene) }
+
+        repeat(30) { chain.forEach { it.update(dt) } }
+        assertEquals(0.5f, c.breathFraction, 0.02f, "drains with the head under")
+        assertEquals(0, bails)
+        repeat(40) { chain.forEach { it.update(dt) } }
+        assertEquals(1, bails, "out of breath: one bail, though the breath stays empty")
+        assertEquals(0f, breaths.last { it.fraction < 1f }.fraction, "the empty event")
+
+        val steps = breaths.map { it.fraction }.takeWhile { it > 0f }
+        assertTrue(steps.size >= 55, "an event every frame, each at least 1 %: ${steps.size}")
+        assertTrue(steps.zipWithNext().all { (a, b) -> a - b in 0.0099f..0.03f }, "1 % steps")
+        assertFalse(breaths.first { it.fraction < 0.3f }.fraction < 0.25f, "the warning comes right below 30 %")
+        assertTrue(breaths.first { it.fraction < 0.3f }.warning)
+        assertFalse(breaths.first().warning)
+
+        repeat(40) { chain.forEach { it.update(dt) } }
+        assertEquals(5f, handle.location.y, 1e-4f, "respawned at the spawn point")
+        assertEquals(1, bails, "once")
+        assertEquals(1f, c.breathFraction, "breath refilled on respawn")
+        assertEquals(1f, breaths.last().fraction, "the HUD hears it is full again")
+    }
+
+    @Test
     fun SwimComponent_IsRegisteredAndSerializable() {
         assertTrue(ComponentType.SWIM.instantiate() is SwimComponent)
         assertEquals(ComponentType.SWIM, SwimComponent().type)
         assertEquals("swim_under_idle", SwimComponent().animationOf(SwimState.UNDER_IDLE))
         assertNull(SwimComponent().animationOf(SwimState.NONE))
+    }
+
+    // --- GPL-69: into and out of the water ----------------------------------------------------------------------------
+
+    private class Recorder {
+        val events = com.pafoid.skate.engine.core.EventSystem()
+        val dived = mutableListOf<com.pafoid.skate.engine.events.SwimDived>()
+        val surfaced = mutableListOf<com.pafoid.skate.engine.events.SwimSurfaced>()
+        val splashes = mutableListOf<Vector3f>()
+        init {
+            events.subscribe<com.pafoid.skate.engine.events.SwimDived> { dived += it }
+            events.subscribe<com.pafoid.skate.engine.events.SwimSurfaced> { surfaced += it }
+        }
+    }
+
+    /** A swim chain publishing to [r]; [move] integrates the body's velocity each frame (no physics world here). */
+    private fun chain(r: Recorder, handle: Handle, move: Boolean): (Int) -> Unit {
+        val all = listOf(SwimSystem(cameras, null, { queries }, { 0f }, r.events, splash = { r.splashes += it }),
+            LocomotionSystem(cameras, null), CharacterMotionSystem())
+        all.forEach { it.init(scene) }
+        return { n -> repeat(n) {
+            all.forEach { it.update(dt) }
+            if (move) handle.location.fma(dt, handle.linearVelocity)
+        } }
+    }
+
+    @Test
+    fun RunningJumpIntoDeepWater_DivesIn_OneDivedEvent_OneSplash_AndEndsUnderwater() {
+        val r = Recorder()
+        val (go, handle) = swimmer(feetY = -0.1f) // the feet just in
+        handle.linearVelocity.set(0f, -3f, 5f)
+        val run = chain(r, handle, move = true)
+        run(1)
+        val c = go.getComponent<SwimComponent>()!!
+        assertEquals(SwimState.DIVE_IN, c.state)
+        assertEquals("swim_dive_in", go.getComponent<CharacterAnimationComponent>()!!.clip)
+        assertEquals(0f, handle.gravityScale)
+        run(90)
+        assertTrue(c.state.underwater, "ends under water: ${c.state}, feet ${handle.location}")
+        assertTrue(handle.location.z > 2f, "went forward along the run: ${handle.location}")
+        assertEquals(1, r.dived.size)
+        assertTrue(r.dived.single().diveIn)
+        assertEquals(1, r.splashes.size, "one splash, on entering")
+        assertEquals(0f, r.splashes.single().y, 1e-4f, "on the surface")
+        assertTrue(r.surfaced.isEmpty())
+    }
+
+    @Test
+    fun DivingAndSurfacing_PublishOnce_WithoutSplashes() {
+        val r = Recorder()
+        val (go, handle) = swimmer(feetY = -3f) // under
+        val run = chain(r, handle, move = false)
+        run(5)
+        handle.location.y = -1.5f // the head comes out
+        run(60)
+        val c = go.getComponent<SwimComponent>()!!
+        assertEquals(SwimState.TREAD, c.state)
+        assertEquals(1, r.surfaced.size)
+        go.getComponent<InputStateComponent>()!!.crouchPressed = true
+        run(5)
+        assertEquals(1, r.dived.size)
+        assertFalse(r.dived.single().diveIn)
+        assertTrue(r.splashes.isEmpty(), "entering and leaving slowly does not splash")
+    }
+
+    @Test
+    fun LeavingTheWaterFast_Splashes_SlowlyDoesNot() {
+        val r = Recorder()
+        val (go, handle) = swimmer()
+        val run = chain(r, handle, move = false)
+        run(2)
+        handle.location.y = -0.2f
+        run(1)
+        assertEquals(SwimState.NONE, go.getComponent<SwimComponent>()!!.state, "walked out")
+        assertTrue(r.splashes.isEmpty())
+        handle.location.y = -1.5f
+        run(1)
+        handle.location.y = -0.2f
+        handle.linearVelocity.set(4f, 0f, 0f)
+        run(1)
+        assertEquals(1, r.splashes.size, "thrown out fast")
     }
 }
