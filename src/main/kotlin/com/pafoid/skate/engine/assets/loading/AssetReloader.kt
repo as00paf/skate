@@ -56,4 +56,13 @@ class AssetReloader(private val onError: (String, Throwable) -> Unit = { _, _ ->
         }
         return reloaded
     }
+
+    companion object {
+        /**
+         * Whether a throttled hot-reload poll is due at [now], [last] being the previous poll ([Long.MIN_VALUE]: none).
+         * A clock that went back (a test clock injected after a real one polled) is due, so polling never stalls.
+         */
+        fun isPollDue(last: Long, now: Long, intervalMs: Long): Boolean =
+            last == Long.MIN_VALUE || now < last || now - last >= intervalMs
+    }
 }
