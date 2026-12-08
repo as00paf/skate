@@ -1,6 +1,6 @@
 id: TLG-47
 title: Destruction corner: explosive barrel and drop the smoke-test path workaround
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: AST-64, PHY-56

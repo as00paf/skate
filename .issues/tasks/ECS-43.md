@@ -1,6 +1,6 @@
 id: ECS-43
 title: FOLIAGE in ComponentType for Add Component (REN-38 38a)
-status: doing
+status: done
 priority: P3
 assignee: skate-ecs
 deps: 

@@ -1,8 +1,8 @@
 id: TLG-48
 title: ShowcaseCoverageTest covers or exempts Foliage
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-tooling
 deps: ECS-43
 note: 
 created: 2026-12-08
