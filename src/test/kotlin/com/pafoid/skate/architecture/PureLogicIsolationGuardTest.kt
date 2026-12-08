@@ -156,18 +156,16 @@ class PureLogicIsolationGuardTest {
         assertTrue(violations.isEmpty(), "Shadow/particle/camera maths must stay unit-testable without GL/editor: $violations")
     }
 
+    /** ECS-48 removed the export tools' exception; RuntimeEditorIndependenceGuardTest also covers game/ and qualified names. */
     @Test
-    fun EngineLayering_EngineDoesNotImportEditorExceptExportTools() {
-        val exceptions = setOf("engine/utils/AssetsPacker.kt", "engine/utils/ProjectExporter.kt")
+    fun EngineLayering_EngineDoesNotImportEditor() {
         val violators = Files.walk(sourceRoot.resolve("engine")).use { paths ->
             paths
                 .filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
                 .filter { it.readText().contains("import com.pafoid.skate.editor.") }
                 .map { sourceRoot.relativize(it).invariantSeparatorsPathString }
                 .toList()
-                .toSet()
         }
-        assertTrue((violators - exceptions).isEmpty(), "New engine -> editor imports: ${violators - exceptions}")
-        assertTrue((exceptions - violators).isEmpty(), "Exceptions no longer import editor, remove them: ${exceptions - violators}")
+        assertTrue(violators.isEmpty(), "New engine -> editor imports: $violators")
     }
 }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 
 class CatalogPackProviderTest {
     @TempDir

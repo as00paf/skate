@@ -1,4 +1,4 @@
-package com.pafoid.skate.editor.settings
+package com.pafoid.skate.engine.settings
 
 import com.pafoid.skate.engine.audio.AudioConfig
 import com.pafoid.skate.engine.audio.UnderwaterFilter

@@ -1,7 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.project.EngineAssetCopier
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.vcs.JGitVcsService
 import com.pafoid.skate.editor.vcs.VcsAuthor
