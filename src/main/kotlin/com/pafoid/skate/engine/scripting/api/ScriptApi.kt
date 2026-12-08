@@ -165,6 +165,13 @@ interface ScriptInput {
      */
     fun pushContext(context: String, priority: Int, blocking: String): Int = -1
 
+    /**
+     * Pushes input context [context] with the priority and blocking set for it in the project's input actions
+     * (Project Settings > Input). A context the project does not define gets priority 0 and "consume".
+     * Returns a handle for [popContext], or -1 when contexts are unsupported.
+     */
+    fun pushContext(context: String): Int = -1
+
     /** Pops a context pushed by this script; false when the handle is unknown or already popped. */
     fun popContext(handle: Int): Boolean = false
 }

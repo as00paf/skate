@@ -156,7 +156,7 @@ internal object Docs {
         "ScriptInput.action" to "Value of a named input action in [-1, 1]; 0 when unknown.",
         "ScriptInput.isActionDown" to "True while the named action is held.",
         "ScriptInput.wasActionPressed" to "True on the frame the named action was pressed.",
-        "ScriptInput.pushContext" to "Pushes an input context (id, priority, \"none\"|\"consume\"|\"all\"); returns a handle. Popped when the script is destroyed or reloaded.",
+        "ScriptInput.pushContext" to "Pushes an input context: (id) with the project's priority and blocking, or (id, priority, \"none\"|\"consume\"|\"all\"); returns a handle. Popped when the script is destroyed or reloaded.",
         "ScriptInput.popContext" to "Pops a context pushed by this script; false when already popped.",
         "ScriptPhysics.gravity" to "World gravity vector.",
         "ScriptPhysics.raycast" to "Distance to the closest hit along from->to, or null.",
