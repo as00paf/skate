@@ -61,6 +61,13 @@ object MountMath {
     /** True when a mount at [distance] meters can be mounted; NaN (no target in the scene) never can. */
     fun inRange(distance: Float, range: Float): Boolean = !distance.isNaN() && distance <= range
 
+    /**
+     * Whether a recall press brings the mount into the hand (GPL-29 §6B): not while riding or already carrying it, and
+     * not on a press of a shared button ([togglePressed], gamepad Y) that gets on a mount in range.
+     */
+    fun recall(pressed: Boolean, mounted: Boolean, carried: Boolean, togglePressed: Boolean, distance: Float, range: Float): Boolean =
+        pressed && !mounted && !carried && !(togglePressed && inRange(distance, range))
+
     /** Decides what a toggle press does: dismount when mounted, otherwise mount if in range. */
     fun toggle(mounted: Boolean, pressed: Boolean, distance: Float, range: Float): MountRequest = when {
         !pressed -> MountRequest.NONE

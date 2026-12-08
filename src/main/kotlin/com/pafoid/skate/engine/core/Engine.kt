@@ -305,6 +305,8 @@ class Engine {
         EngineWiring.registerInteraction() // GPL-27: the interact action, every game
         ActionPresets.applyTo(inputSystem.actionMap)
         // GPL-40b: the one writer of InputStateComponent, from the code and project (INP-11) actions.
+        // REN-73 dust on breaks; GPL-71 also puffs it where a recalled mount leaves and arrives.
+        val destructionDust = DestructionDustSystem(eventSystem)
         val inputSampleSystem = InputSampleSystem(
             inputSystem.reader,
             contexts = inputSystem.contexts,
@@ -369,7 +371,7 @@ class Engine {
             CharacterAnimationSystem(),
             CharacterMotionSystem(),
             // GPL-40d: riders step onto their mount, and a ridden mount is carried.
-            MountSystem(),
+            MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
             // GPL-46: flicks (a camera's step while walking) on top of the poses the systems above and the cameras set.
             FlickRestoreSystem(),
@@ -390,7 +392,7 @@ class Engine {
             },
             RagdollSystem(),
             // REN-73 (PHY-29 §8): a dust burst per surface where a destructible prop breaks
-            DestructionDustSystem(eventSystem),
+            destructionDust,
             ParticleSystem(),
             // ECS-20 (GPL-27): inventory, appearance, attachments, health and interaction share one item database.
             *EngineWiring.itemSystems(
