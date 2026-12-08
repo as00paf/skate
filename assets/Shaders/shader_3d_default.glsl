@@ -39,6 +39,10 @@ layout (location=12) in vec4 aInstanceRow2;
 layout (location=13) in vec4 aInstanceParams; // tint, random, wind phase, LOD fade
 // A function, not a #define: GlslToVulkan hoists every #define above the #ifdefs
 mat4 modelMatrix() { return transpose(mat4(aInstanceRow0, aInstanceRow1, aInstanceRow2, vec4(0.0, 0.0, 0.0, 1.0))); }
+// Vegetation (REN-29 §4.2): grass thins out between (start, end) metres from the camera; end <= 0 turns it off
+uniform vec2 uFoliageFade;
+out float fInstanceTint;
+out float fLodFade;
 #else
 mat4 modelMatrix() { return transformationMatrix; }
 #endif
@@ -75,6 +79,17 @@ void main()
     vec4 worldPos = modelMatrix() * skinMatrix * vec4(aPos, 1.0);
 #ifdef WIND
     worldPos.xyz += windDisplacement(worldPos.xyz, modelMatrix()[3].xyz, aPos.y, aColor);
+#endif
+#ifdef INSTANCED
+    fInstanceTint = aInstanceParams.x;
+    fLodFade = aInstanceParams.w;
+    if (uFoliageFade.y > 0.0) {
+        // Distance density falloff: an instance whose random is above the density left collapses to its root
+        vec3 cameraPos = -transpose(mat3(viewMatrix)) * viewMatrix[3].xyz;
+        vec3 root = modelMatrix()[3].xyz;
+        float density = 1.0 - smoothstep(uFoliageFade.x, uFoliageFade.y, distance(root, cameraPos));
+        if (aInstanceParams.y >= density) worldPos.xyz = root;
+    }
 #endif
     fWorldPos = worldPos.xyz;
 
@@ -128,6 +143,12 @@ uniform vec3 u_EmissiveFactor;
 uniform int u_AlphaMode; // 0: OPAQUE, 1: MASK, 2: BLEND
 uniform float u_AlphaCutoff;
 
+#ifdef INSTANCED
+in float fInstanceTint; // -1..1 per instance (REN-29 §3.2 tintVariation)
+in float fLodFade;      // LOD cross-fade: 1 drawn; f in 0..1 fading in; -1 - f fading out (the complementary pixels)
+uniform float uFoliageTint;
+#endif
+
 // --- Scene lighting: sun, lights, shadows, IBL, fog (lighting.glsl includes fog.glsl) ---
 #include "fog.glsl"
 #include "lighting.glsl"
@@ -144,12 +165,25 @@ out vec4 color;
 
 void main()
 {
+#ifdef INSTANCED
+    // Screen-door LOD cross-fade (REN-29 §4.2): the outgoing LOD keeps exactly the pixels the incoming one drops
+    if (fLodFade < 1.0) {
+        float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+        if (fLodFade >= 0.0 ? d >= fLodFade : d < -fLodFade - 1.0) discard;
+    }
+#endif
     // 1. Albedo & Alpha Setup
     vec4 baseColorSample = texture(u_BaseColorTexture, fTexCoords);
     vec4 albedo = uBaseColor * u_BaseColorFactor * fColor;
     if (uHasBaseColorTexture) {
         albedo *= baseColorSample;
     }
+#ifdef INSTANCED
+    // Per-instance variation: brighter or darker, and a little yellower on the bright side
+    float tint = uFoliageTint * fInstanceTint;
+    albedo.rgb *= 1.0 + 0.5 * tint;
+    albedo.rgb = mix(albedo.rgb, albedo.rgb * vec3(1.1, 1.05, 0.75), max(tint, 0.0));
+#endif
     albedo.rgb = mix(albedo.rgb, uSurfaceTint.rgb, uSurfaceTint.a);
 
     float alpha = albedo.a;
