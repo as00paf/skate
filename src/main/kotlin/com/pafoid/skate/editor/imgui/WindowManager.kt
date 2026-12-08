@@ -57,6 +57,9 @@ class WindowManager(
     /** Asks before deleting objects, from any path (EDT-62). */
     private val deleteDialog = DeleteObjectsDialog(eventSystem, stringManager)
 
+    /** Asset Browser › Generate Fracture… (PHY-53). */
+    private val fractureGenerator = FractureGeneratorModal(eventSystem, stringManager)
+
     fun update() {
         val full = MaximizeSession.model?.fullEditorWindow
         windowRegistry.windows.forEach { window ->
@@ -77,6 +80,7 @@ class WindowManager(
         windowRegistry.menuBar.render()
         windowRegistry.statusBar.render()
         deleteDialog.render()
+        fractureGenerator.render()
         loadingScreen.render()
         errorDialog.render()
         EditorFocus.endFrame()
