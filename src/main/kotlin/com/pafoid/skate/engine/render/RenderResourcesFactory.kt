@@ -51,6 +51,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.water.UnderwaterView
 
 class RenderResourcesFactory(
     engine: Engine,
@@ -197,18 +198,25 @@ class RenderResourcesFactory(
         )
         // Water (REN-29 §6): shaders resolved on use, so project overrides and hot reloads apply
         val postProcessConfig = PostProcessConfig.shared
+        val waterRenderer = WaterRenderer(
+            readText = { path -> assetsManager.readText(path)?.ifEmpty { null } },
+            resolveTexture = assetsManager::getTexture,
+        )
+        // REN-39: the camera under bounded water or the ocean fogs the whole frame with the water's colour
+        sceneFrame.underwaterView = UnderwaterView(waterRenderer)
         val waterPass = WaterPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.WATER) },
             pickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.PICKING)) },
-            renderer = WaterRenderer(
-                readText = { path -> assetsManager.readText(path)?.ifEmpty { null } },
-                resolveTexture = assetsManager::getTexture,
-            ),
+            renderer = waterRenderer,
             frameBuffer = frameBuffer,
             sceneFrame = sceneFrame,
             cameraManager = cameraManager,
             ssrSteps = { postProcessConfig.ssrSteps },
             debugRenderer = renderers.debug,
+            useFbo = useFbo,
+            // The infinite ocean (REN-29 §6.7)
+            oceanShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.OCEAN)) },
+            oceanPickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.OCEAN, ShaderFeature.PICKING)) },
         )
 
         // Terrain (REN-28 §4): colour after geometry, ids in the picking pass, a caster in the shadow pass

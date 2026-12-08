@@ -44,8 +44,9 @@ data class ConfigField(val path: String, val section: String, val label: String,
 }
 
 /**
- * Edits of one config file (`*.character.json`, `*.controller.json`) until Apply or Revert (GPL-26). Every leaf
- * value is a [ConfigField]; array elements are labelled by their `name` when they have one (`states › idle › loop`).
+ * Edits of one config file ([ConfigFileKind]: character configs, animator controllers, skeleton configs, action sets)
+ * until Apply or Revert (GPL-26, GPL-44). Every leaf value is a [ConfigField]; array elements are labelled by their
+ * `name`, else their `id`, when they have one (`states › idle › loop`, `slots › hat › socket`).
  * Reloads the file when another one is shown, or when it changes on disk while nothing is being edited. Pure.
  */
 class ConfigFileDraft {
@@ -105,7 +106,9 @@ class ConfigFileDraft {
             if (current is JsonArray && index != null) {
                 val element = current.getOrNull(index)
                 node = element
-                ((element as? JsonObject)?.get("name") as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "#$index"
+                listOf("name", "id").firstNotNullOfOrNull { key ->
+                    ((element as? JsonObject)?.get(key) as? JsonPrimitive)?.takeIf { it.isString && it.content.isNotBlank() }?.content
+                } ?: "#$index"
             } else {
                 node = (current as? JsonObject)?.get(segment)
                 segment
@@ -116,13 +119,30 @@ class ConfigFileDraft {
     companion object {
         private val PRETTY = Json { prettyPrint = true }
 
-        /** Files this draft edits: character configs and animator controllers. */
-        fun handles(file: File): Boolean = file.name.lowercase().let { it.endsWith(".character.json") || it.endsWith(".controller.json") }
+        /** Files this draft edits: see [ConfigFileKind]. */
+        fun handles(file: File): Boolean = ConfigFileKind.of(file) != null
+    }
+}
+
+/** The config files the config-file inspector edits, by file suffix, and the hint that says when an edit applies. */
+enum class ConfigFileKind(val suffix: String, val hintKey: String) {
+    CHARACTER(".character.json", "lbl.config.applies_on_play"),
+    CONTROLLER(".controller.json", "lbl.config.applies_on_play"),
+    /** GPL-44: sockets and equip slots of a rig family (`SkeletonConfig`), reloaded at Play. */
+    SKELETON(".skeleton.json", "lbl.config.applies_on_play"),
+    /**
+     * GPL-44: a project action set (`ProjectActionSet`, INP-11), e.g. `Assets/Data/input.actions.json`. The editor
+     * reloads it when it changes on disk; Key Bindings › Game Actions edits the same file with dialogs.
+     */
+    ACTIONS(".actions.json", "lbl.config.actions_reload");
+
+    companion object {
+        fun of(file: File): ConfigFileKind? = file.name.lowercase().let { name -> entries.firstOrNull { name.endsWith(it.suffix) } }
     }
 }
 
 /**
- * The Properties window section for a selected character config or animator controller (GPL-26): every value of
+ * The Properties window section for a selected config file ([ConfigFileKind]; GPL-26, GPL-44): every value of
  * the file as a field, grouped by top-level section, with Revert and Apply (Apply saves the file). Users edit the
  * project's copy (`Assets/Data/skater.character.json`, `Assets/Animations/skater.controller.json`), which overrides
  * the engine default. Apply is a [SaveConfigFileCommand]: undoable, and a failed write shows an error, while the
@@ -132,6 +152,8 @@ class ConfigFileInspector(
     private val strings: StringManager,
     /** Runs the save as an undoable command; the editor's undo manager reports a failure in the error dialog. */
     private val execute: (Command) -> Unit = { it.execute() },
+    /** After a successful Apply: the editor reloads what the file feeds at once (an action set's actions, GPL-44). */
+    private val applied: (File, ConfigFileKind?) -> Unit = { _, _ -> },
 ) : FileInspector {
     private val draft = ConfigFileDraft()
     private var loadedFor: Pair<File, Long>? = null
@@ -146,7 +168,7 @@ class ConfigFileInspector(
         }
 
         ImGui.text("${Icons.SLIDERS} ${file.name}")
-        MImGui.textDisabled(strings.getString("lbl.config.applies_on_play"))
+        MImGui.textDisabled(strings.getString(ConfigFileKind.of(file)?.hintKey ?: "lbl.config.applies_on_play"))
         ImGui.separator()
         ImGui.spacing()
         draft.error?.let {
@@ -174,6 +196,7 @@ class ConfigFileInspector(
         if (command.wasSuccessful()) {
             draft.applied()
             loadedFor = file to file.lastModified()
+            applied(file, ConfigFileKind.of(file))
         }
     }
 

@@ -1,0 +1,98 @@
+package com.pafoid.skate.game.items
+
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.BoneAttachment
+import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
+import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
+import com.pafoid.skate.engine.ecs.systems.InventorySystem
+import com.pafoid.skate.engine.events.InventoryRequest
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
+import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.render.renderer.SkinSource
+import com.pafoid.skate.game.prefabs.Skater
+import io.mockk.every
+import io.mockk.mockk
+import org.joml.Vector4f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** GPL-28 acceptance (GPL-24f): the bundled skinned jacket loads and is worn on the James skater, skinned by its skeleton. */
+class SkaterJacketTest {
+    // The real load path minus the GL upload: the VAO loader hands back the arrays it was given.
+    private val vao = mockk<VAOLoader> {
+        every { loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+            MeshPart(vertices = firstArg(), texCoords = secondArg(), indices = arg(3), joints = arg(8), weights = arg(9), material = arg(10))
+        }
+    }
+    private val loader = AssimpLoader(mockk(relaxed = true), vao)
+    private val james = loader.loadModel(Assets.Models.JAMES)
+    private val jacket = loader.loadModel("assets/Models/skate_jacket.glb")
+
+    @Test
+    fun JacketModel_IsSkinnedOnTheJamesRig() {
+        val part = jacket.mesh.single()
+        assertEquals("Jacket", part.name)
+        assertEquals("jacket", part.material.name)
+        assertTrue(part.indices.size / 3 in 5_000..20_000, "${part.indices.size / 3} triangles")
+        val names = jacket.skeleton!!.bones.mapNotNull { it?.name }.toSet()
+        assertTrue(names.containsAll(listOf("Spine", "LeftArm", "RightForeArm")), names.toString())
+    }
+
+    @Test
+    fun JacketItem_IsASkinnedTorsoItemThatHidesTheTorso() {
+        val db = ItemDatabase()
+        SkateItems.load(db, null)
+        val equip = db[SkateItems.JACKET]!!.equip!!
+        assertEquals("TORSO", equip.slot)
+        assertTrue(equip.skinned)
+        assertEquals(EngineDefaults.Models.SKATE_JACKET, equip.model)
+        assertTrue("torso" in equip.hidesParts)
+        assertTrue(db.warnings.isEmpty(), db.warnings.toString())
+    }
+
+    @Test
+    fun Skater_WearsTheJacketSkinnedByItsSkeleton_AndTakesItOff() {
+        val events = EventSystem()
+        val items = ItemDatabase()
+        val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { SkateItems.load(it, null) })
+        val appearance = AppearanceSystem(events, items) { path -> if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }
+        val scene = Scene("Skatepark")
+        val skater = Skater("Skater", james).also(scene::addChild)
+        skater.getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
+        listOf(inventory, appearance).forEach { it.init(scene) }
+        appearance.update(0f)
+
+        val worn = skater.children.first { it.name == APPEARANCE_PREFIX + "TORSO" }
+        val rc = worn.getComponent<RenderComponent>()!!
+        assertNull(worn.getComponent<BoneAttachment>())
+        assertSame(skater.getComponent<SkeletonComponent>(), SkinSource.skeletonOf(worn, rc.model), "the skater's palette skins it")
+        val bones = skater.getComponent<SkeletonComponent>()!!.pose.skeleton
+        val spine = setOf("Spine", "Spine1", "Spine2", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftShoulder", "RightShoulder", "Hips", "Neck")
+        val part = rc.model!!.mesh.single()
+        // Every weighted joint names a body bone the jacket follows (indices are the body's after the remap).
+        for (k in part.joints.indices) if (part.weights[k] > 0f) {
+            val name = bones.bones[part.joints[k]]?.name
+            assertTrue(name != null && (name in spine || part.weights[k] < 0.5f), "joint ${part.joints[k]} = $name")
+        }
+        assertEquals(Vector4f(0.8f, 0.32f, 0.08f, 1f), rc.materialOverrides.getValue("jacket").baseColor, "orange through the item's override")
+        assertTrue("torso" in skater.getComponent<RenderComponent>()!!.hiddenParts)
+
+        events.publish(InventoryRequest.Unequip(skater, "TORSO"))
+        assertTrue(skater.children.none { it.name == APPEARANCE_PREFIX + "TORSO" })
+        assertTrue(skater.getComponent<RenderComponent>()!!.hiddenParts.isEmpty())
+    }
+}

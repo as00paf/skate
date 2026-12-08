@@ -1,0 +1,7 @@
+{
+  "id": "skate.star",
+  "texture": "engine:Textures/tattoo_star.png",
+  "uvOffset": { "x": 0.705, "y": 0.095 },
+  "uvScale": { "x": 0.05, "y": 0.05 },
+  "opacity": 0.9
+}

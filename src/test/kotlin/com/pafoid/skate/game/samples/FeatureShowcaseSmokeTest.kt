@@ -54,6 +54,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
@@ -205,7 +206,7 @@ class FeatureShowcaseSmokeTest {
             AudioSystem(audioEngine, logger, assets, cameraManager),
             physics, PhysicsFrameSystem(physics),
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
-            AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { `3dModel`(it) },
+            AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { assets.loadModel(it) },
             CameraControlSystem { FlyInput() },
             UiMapSystem(),
             UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }),
@@ -791,14 +792,20 @@ class FeatureShowcaseSmokeTest {
         assertEquals(FeatureShowcase.LOD_DEMO, obj(FeatureShowcase.LOD_CHARACTER).getComponent<Animator>()!!.lod)
     }
 
-    /** The mannequin shows its hat and glasses in Play; inventories and health load from disk. */
+    /** The mannequin shows its hat, glasses and skinned jacket (GPL-28) in Play; inventories and health load from disk. */
     @Test
     @Order(14)
-    fun Showcase_Items_MannequinWearsHatAndGlasses() {
+    fun Showcase_Items_MannequinWearsHatGlassesAndJacket() {
         val wearer = obj(FeatureShowcase.ITEMS_WEARER)
-        assertEquals(setOf("HEAD", "EYES"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
+        assertEquals(setOf("HEAD", "EYES", "TORSO"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
         val worn = wearer.children.map { it.name }
-        assertTrue(APPEARANCE_PREFIX + "HEAD" in worn && APPEARANCE_PREFIX + "EYES" in worn, "not shown: $worn")
+        assertTrue(listOf("HEAD", "EYES", "TORSO").all { APPEARANCE_PREFIX + it in worn }, "not shown: $worn")
+        val look = wearer.getComponent<AppearanceComponent>()!!
+        assertEquals(FeatureShowcase.SKIN_MATERIAL, look.skinMaterial)
+        assertEquals(listOf(EngineDefaults.Tattoos.STAR), look.tattoos, "the star tattoo survives the save")
+        val rider = obj(FeatureShowcase.SURFACES_SKATER)
+        assertEquals(SkateItems.JACKET, rider.getComponent<EquipmentComponent>()!!.equipped["TORSO"]!!.itemId)
+        assertEquals(listOf(EngineDefaults.Tattoos.STAR), rider.getComponent<AppearanceComponent>()!!.tattoos)
         assertEquals(65f, wearer.getComponent<HealthComponent>()!!.current)
         val chest = obj(FeatureShowcase.ITEMS_CHEST).getComponent<InventoryComponent>()!!.slots.filterNotNull()
         assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })

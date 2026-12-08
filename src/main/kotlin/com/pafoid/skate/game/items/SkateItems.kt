@@ -15,9 +15,10 @@ object SkateItems {
     const val SET_ID = "skate"
     const val HAT = "skate.hat"
     const val GLASSES = "skate.glasses"
+    const val JACKET = "skate.jacket"
 
-    /** Bundled item files (engine defaults): a hat and glasses on placeholder meshes (GPL-24e). */
-    val BUNDLED: List<String> = listOf(Assets.Items.HAT, Assets.Items.GLASSES)
+    /** Bundled item files (engine defaults): a hat and glasses on placeholder meshes (GPL-24e), a skinned jacket (GPL-28). */
+    val BUNDLED: List<String> = listOf(Assets.Items.HAT, Assets.Items.GLASSES, Assets.Items.JACKET)
 
     fun load(db: ItemDatabase, projectRoot: File?) {
         db.loadAll(BUNDLED)

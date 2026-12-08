@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.InteractEvent
 import com.pafoid.skate.engine.events.InteractionFocusChanged
@@ -27,7 +28,9 @@ import java.util.IdentityHashMap
  *    [InventoryRequest.Add]. Other action ids are left to game code and scripts.
  *
  * A pickup is removed (through [remove]) only when all of it went into the inventory; the rest stays, and the
- * inventory publishes `InventoryFull`. Positions are last frame's world matrices.
+ * inventory publishes `InventoryFull`. A pickup spawned by a terrain scatter rule is detached first
+ * ([ScatterItem.detach]), so the terrain records it `TAKEN` and it never comes back when its chunk reloads (GPL-57).
+ * Positions are last frame's world matrices.
  */
 class InteractionSystem(
     private val events: EventSystem,
@@ -57,7 +60,10 @@ class InteractionSystem(
         if (!scene.isRunning) return
         val targets = interactables.entities.filter { it.getComponent<InteractableComponent>()?.enabled == true }
         interactors.forEach { interactor -> interact(interactor, targets) }
-        removed.forEach(remove)
+        removed.forEach { taken ->
+            taken.getComponent<ScatterItem>()?.detach()
+            remove(taken)
+        }
         removed.clear()
     }
 
