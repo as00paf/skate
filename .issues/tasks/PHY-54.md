@@ -3,7 +3,7 @@ title: PHY-29 29o: runtime break path
 status: todo
 priority: P2
 assignee: 
-deps: PHY-51, AST-63, REN-72
+deps: PHY-51, AST-63, REN-72, EDT-156
 note: 
 created: 2026-12-08
 updated: 2026-12-08
