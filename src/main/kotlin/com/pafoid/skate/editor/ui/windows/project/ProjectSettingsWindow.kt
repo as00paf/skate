@@ -12,6 +12,8 @@ import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.settings.GraphicsQuality
+import com.pafoid.skate.editor.settings.GraphicsSettings
+import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.editor.settings.ShadowQuality
 import com.pafoid.skate.editor.settings.TextureQuality
 import com.pafoid.skate.editor.events.ProjectEvent
@@ -335,6 +337,8 @@ class ProjectSettingsWindow(
             }
         }
 
+        renderLod(project)
+
         ImGui.spacing()
         ImGui.separator()
         ImGui.spacing()
@@ -367,6 +371,44 @@ class ProjectSettingsWindow(
             }
         }
     }
+
+    /** REN-53: the LOD values being dragged, published once on release (one undo step per drag). */
+    private val lodScaleDrag = floatArrayOf(1f)
+    private val lodBiasDrag = intArrayOf(0)
+
+    /**
+     * REN-53: terrain and water LOD, error scale and level bias. Each shows the graphics quality's value until the user
+     * changes it; the reset button goes back to following the quality. A drag is published once, on release.
+     */
+    private fun renderLod(project: Project) {
+        val tier = GraphicsSettings.lodDefaults(project.graphicsQuality)
+        val fromQuality = stringManager.getString("settings.project.graphics.lod.from_quality")
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.graphics.lod_error_scale"),
+            helpTooltip = stringManager.getString("settings.project.graphics.lod_error_scale.desc"),
+            onReset = { eventSystem.publish(ProjectEvent.SetLodRequested(null, project.lodBias)) },
+        ) {
+            if (!lodScaleActive) lodScaleDrag[0] = project.lodErrorScale ?: tier.pixelErrorScale
+            val format = if (project.lodErrorScale == null) "%.2f  ($fromQuality)" else "%.2f"
+            ImGui.dragFloat("##lod_error_scale", lodScaleDrag, 0.01f, LodSettings.MIN_SCALE, LodSettings.MAX_SCALE, format)
+            lodScaleActive = ImGui.isItemActive()
+            if (ImGui.isItemDeactivatedAfterEdit()) eventSystem.publish(ProjectEvent.SetLodRequested(lodScaleDrag[0], project.lodBias))
+        }
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.project.graphics.lod_bias"),
+            helpTooltip = stringManager.getString("settings.project.graphics.lod_bias.desc"),
+            onReset = { eventSystem.publish(ProjectEvent.SetLodRequested(project.lodErrorScale, null)) },
+        ) {
+            if (!lodBiasActive) lodBiasDrag[0] = project.lodBias ?: tier.bias
+            val format = if (project.lodBias == null) "%+d  ($fromQuality)" else "%+d"
+            ImGui.dragInt("##lod_bias", lodBiasDrag, 0.05f, GraphicsSettings.MIN_LOD_BIAS, GraphicsSettings.MAX_LOD_BIAS, format)
+            lodBiasActive = ImGui.isItemActive()
+            if (ImGui.isItemDeactivatedAfterEdit()) eventSystem.publish(ProjectEvent.SetLodRequested(project.lodErrorScale, lodBiasDrag[0]))
+        }
+    }
+
+    private var lodScaleActive = false
+    private var lodBiasActive = false
 
     private val seedBuffer = ImString("", 32)
 

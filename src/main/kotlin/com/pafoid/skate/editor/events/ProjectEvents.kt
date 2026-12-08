@@ -64,6 +64,9 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class SetTextureQualityRequested(val quality: TextureQuality) : ProjectEvent("project.action.set_texture_quality")
     /** Change the open project's shadow quality (REN-30). */
     data class SetShadowQualityRequested(val quality: ShadowQuality) : ProjectEvent("project.action.set_shadow_quality")
+
+    /** REN-53: the project's terrain and water LOD overrides; null follows the graphics quality. */
+    data class SetLodRequested(val errorScale: Float?, val bias: Int?) : ProjectEvent("project.action.set_lod")
     /** Change the open project's fullscreen setting (GUI-15). */
     data class SetFullscreenRequested(val enabled: Boolean) : ProjectEvent("project.action.set_fullscreen")
     /** Change the open project's VSync setting (GUI-15). */
