@@ -46,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
 class TypeScriptHost : ScriptHost {
 
     override val language = ScriptLanguage.TYPESCRIPT
-    override val fileExtensions = setOf("ts", "js")
+    override val fileExtensions = ScriptLanguage.TYPESCRIPT.extensions
 
     private val engine: Engine by lazy {
         Engine.newBuilder().option("engine.WarnInterpreterOnly", "false").build()
