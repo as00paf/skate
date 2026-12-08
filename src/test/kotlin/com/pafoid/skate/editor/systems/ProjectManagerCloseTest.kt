@@ -12,6 +12,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -64,5 +65,22 @@ class ProjectManagerCloseTest {
         val saved = File(dir, "P/Scenes").walkTopDown().filter { it.name == "MainScene.scene" }.toList()
         val names = saved.map { serializer.decodeFile<Scene>(FileKind.SCENE, it.readText()).children.map { c -> c.name } }
         names.forEach { assertEquals(listOf("Sun", "Player"), it.take(2)) }
+    }
+
+    @Test
+    fun ProjectClose_SavesADirtySceneToItsFileInTheScenesFolder() {
+        // EDT-165: the scene went to "Scenes/<default scene path>/MainScene.scene", a folder Windows cannot create.
+        val projects = ProjectManager(engine)
+        projects.createProject("P", dir).getOrThrow()
+        val scene = sceneManager.currentScene!!
+        scene.addChild(GameObject("EditedBeforeClose"))
+        scene.isDirty = true
+
+        projects.closeProject()
+
+        val file = File(dir, "P/Scenes/MainScene.scene")
+        val saved = serializer.decodeFile<Scene>(FileKind.SCENE, file.readText())
+        assertTrue(saved.children.any { it.name == "EditedBeforeClose" }, "the edit is in ${file.path}")
+        assertEquals(listOf(file.canonicalFile), File(dir, "P").walkTopDown().filter { it.name == "MainScene.scene" }.map { it.canonicalFile }.toList())
     }
 }
