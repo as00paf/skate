@@ -11,7 +11,8 @@ import kotlinx.serialization.Transient
  * Plants a character's feet on uneven ground (GPL-40 §4, GPL-40g = ANI-34). `FootIkSystem` probes the ground under
  * each animated foot after the animation and shifts the foot up or down by the ground's height difference from the
  * character's floor (the model origin), lowering the pelvis for the lower foot. The stride is kept: on flat ground
- * the pose is unchanged. IK applies while standing or moving slowly and fades out above [activeBelowSpeed].
+ * the pose is unchanged. IK applies while standing and walking (stairs: the swing lookahead and the pelvis cap, ANI-50)
+ * and fades out above [activeBelowSpeed], toward running speed.
  * Turn it off with the component's enabled toggle; the weights ramp out over [rampSeconds].
  */
 @Serializable
@@ -20,10 +21,10 @@ class FootIkComponent(
     @Range(min = 0.0, max = 1.0) var weight: Float = 1f,
     /** Seconds to blend the IK weight in or out. */
     @Range(min = 0.0) var rampSeconds: Float = 0.15f,
-    /** Full IK up to this horizontal speed (m/s). */
-    @Range(min = 0.0) var activeBelowSpeed: Float = 0.5f,
+    /** Full IK up to this horizontal speed (m/s): walking included (ANI-50; the skater walks at 2.5 m/s). */
+    @Range(min = 0.0) var activeBelowSpeed: Float = 3f,
     /** IK fades out over this many m/s above [activeBelowSpeed]; while it fades the targets hold still. */
-    @Range(min = 0.0) var speedFade: Float = 0.5f,
+    @Range(min = 0.0) var speedFade: Float = 1f,
     /** Only while the character stands on ground. */
     var onlyGrounded: Boolean = true,
     /** Not while the character rides a mount (the deck lock places the feet). */
@@ -46,7 +47,10 @@ class FootIkComponent(
     @Range(min = 0.0) var swingLookahead: Float = 0.15f,
     /** Farthest ahead a swinging foot looks (m). */
     @Range(min = 0.0) var maxLookahead: Float = 0.35f,
-    /** A foot moving faster than this (m/s, horizontal) is swinging; slower, it is planted. */
+    /**
+     * A foot moving faster than this (m/s, horizontal) and faster than the body is swinging; else it is planted (a
+     * planted foot of a moving character moves slower than the body, even when the clip's stride is off, ANI-50).
+     */
     @Range(min = 0.0) var swingSpeed: Float = 0.4f,
     /** Seconds over which foot offsets and the pelvis follow the ground (0: at once). */
     @Range(min = 0.0) var smoothing: Float = 0.08f,
@@ -145,12 +149,25 @@ class FootIkComponent(
     @Transient
     var frozen: Boolean = false
 
+    /**
+     * How deep the feet sink into a soft ground under them now (m: sand, snow, mud; ANI-50), set by the game each
+     * frame (the surface's sink depth). The feet and the pelvis go down by it; the collider is not changed.
+     */
+    @Transient
+    var sinkDepth: Float = 0f
+
+    /** The sink applied now (m), eased toward [sinkDepth]. */
+    @Transient
+    var sink: Float = 0f
+
     override fun reset() {
         legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f; it.pushHeld = false; it.hasPrevFoot = false; it.swinging = false }
         appliedWeight = 0f
         pelvisOffset = 0f
         speed = 0f
         frozen = false
+        sinkDepth = 0f
+        sink = 0f
         frontFootDeckWeight = 1f
         backFootDeckWeight = 1f
         pushPhase = -1f

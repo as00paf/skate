@@ -1,0 +1,111 @@
+package com.pafoid.skate.engine.ecs.systems
+
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.ecs.components.characterAnimationOf
+import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
+import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
+import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
+import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
+import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
+import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
+import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import org.joml.Quaternionf
+import org.joml.Vector3f
+import kotlin.reflect.KClass
+
+/**
+ * Parkour moves of player characters (GPL-55 vault, GPL-56 ledges; ANI-33 §4.4). For each player with a
+ * [TraversalComponent], runs [TraversalStep] before on-foot movement: a jump near a vaultable box, or running into one
+ * fast enough, starts a vault; a jump near a ledge grabs it. While a move plays the body is kinematic and placed by it,
+ * the controller is asked for the move's state (`VAULT`, `GRAB`, `HANG`, `SHIMMY`, `CLIMB_UP`), and
+ * [LocomotionSystem] leaves the character alone. With an `IkSetup` (the PARKOUR preset's goals, [TraversalGoals]) the
+ * hands reach for the top or the edge, and while hanging the feet go on the wall and the hips against it. The stick
+ * (camera-relative, as for walking) shimmies, climbs or drops while hanging; crouch drops. Riders on their mount do not
+ * start moves.
+ */
+class TraversalSystem(
+    private val cameraManager: CameraManager,
+    private val inputSample: InputSampleSystem?,
+    private val queries: ScenePhysicsQueries,
+) : System(priority = ExecutionPriority.DEFAULT) {
+
+    override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, InputSampleSystem::class)
+    override val runsBefore: List<KClass<out System>> get() =
+        listOf(LocomotionSystem::class, CharacterMotionSystem::class, CharacterAnimationSystem::class, IkSetupSystem::class)
+
+    private val step = TraversalStep(queries)
+    private val travellers = query(
+        TraversalComponent::class, PlayerController::class, InputStateComponent::class, GroundStateComponent::class,
+        RigidBody3D::class, topLevelOnly = true,
+    )
+
+    override fun update(dt: Float) {
+        if (!scene.isRunning) return
+        travellers.forEach { go ->
+            if (go.getComponent<PlayerController>()?.enabled != true) return@forEach
+            val c = go.getComponent<TraversalComponent>()?.takeIf { it.enabled } ?: return@forEach
+            val input = go.getComponent<InputStateComponent>() ?: return@forEach
+            val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
+            val rigid = go.getComponent<RigidBody3D>() ?: return@forEach
+            val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }
+            if (rider?.mounted == true && !c.active) return@forEach
+
+            val character = CharacterInputs.build(input, ground, rigid, cameraManager.camera, inputSample, rider)
+            val traversal = TraversalInput(
+                forward = MotionMath.directionOfYaw(character.yaw), speed = character.horizontalSpeed,
+                grounded = character.grounded, jumpPressed = character.jumpPressed,
+                move = MotionMath.cameraRelativeDirection(character.cameraForward, character.cameraRight, character.move)
+                    .mul(character.move.length().coerceAtMost(1f)),
+                dropPressed = character.crouch, layerMask = rigid.collisionMask, exclude = rigid,
+            )
+            val event = step.update(c, RigidBodyTraversal(rigid, ground.footOffset), traversal, dt)
+            val ik = go.getComponent<IkSetup>()
+            if (c.active) {
+                characterAnimationOf(go).request(CharacterMotion(c.state.name, animation = c.animations[c.state.name]))
+                c.plan?.let { plan ->
+                    val weight = VaultPlanner.handWeight(plan, c.time)
+                    ik?.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
+                    ik?.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
+                }
+                val hold = c.hold
+                if (ik != null && hold != null) {
+                    LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, rigid.collisionMask, rigid)
+                        .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
+                }
+            }
+            if (event == TraversalEvent.FINISHED) TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
+        }
+    }
+
+    /** A [RigidBody3D] whose origin is [footOffset] above the feet. */
+    private class RigidBodyTraversal(private val body: RigidBody3D, private val footOffset: Float) : TraversalBody {
+        override val feet: Vector3f get() = body.getWorldPosition().sub(0f, footOffset, 0f)
+
+        override var kinematic: Boolean
+            get() = body.rawBody?.isKinematic == true
+            set(value) {
+                body.rawBody?.let { if (it.isKinematic != value) it.isKinematic = value }
+            }
+
+        override fun place(feet: Vector3f, velocity: Vector3f) {
+            body.rawBody?.setLocation(Vector3f(feet).add(0f, footOffset, 0f))
+            body.linearVelocity = Vector3f(velocity)
+        }
+
+        override fun face(yaw: Float) {
+            body.setRotation(Quaternionf().rotateY(yaw))
+            body.angularVelocity = Vector3f()
+        }
+    }
+}

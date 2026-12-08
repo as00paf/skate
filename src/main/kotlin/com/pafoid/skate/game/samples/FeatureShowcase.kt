@@ -89,6 +89,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
@@ -331,6 +332,10 @@ object FeatureShowcase {
 
     /** ANI-48: one character per CC0 parkour clip ([ParkourClips]), named this plus the clip's source name. */
     const val PARKOUR_PREFIX = "[Animation] Parkour clip: "
+    /** ANI-51: one character per traversal state, playing the Mixamo clip that state plays: prefix + state name. */
+    const val PARKOUR_STATE_PREFIX = "[Animation] Parkour state: "
+    /** ANI-51: the row of [PARKOUR_STATE_PREFIX] characters, between the first characters and the IK row. */
+    const val PARKOUR_STATE_Z = 1.25f
 
     /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
     fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
@@ -506,6 +511,21 @@ object FeatureShowcase {
      * input source is None so it stands still while the free-fly camera uses WASD; set it to Local in Play to walk it.
      */
     const val WALKER = "[Gameplay] Walker (engine components only)"
+    /** GPL-55: the box the Walker vaults (Traversal component). */
+    const val VAULT_BOX = "[Animation] Vault box (run into it, or jump near it)"
+    /** The Walker's spot in the Animation area, and the vault box's near face this far from it toward -Z (m). */
+    const val WALKER_X = -1.8f
+    const val WALKER_Z = 2.5f
+    const val VAULT_BOX_DISTANCE = 2.6f
+    /** Half extents of the vault box: 1.2 m wide, 1 m high, 0.4 m deep. */
+    val VAULT_BOX_HALF: Vector3f get() = Vector3f(0.6f, 0.5f, 0.2f)
+    /** GPL-56: the wall whose top edge the Walker grabs, hangs from, shimmies along, climbs onto or drops from. */
+    const val LEDGE_WALL = "[Animation] Ledge wall (jump near it: hang, shimmy, climb up, drop)"
+    /** The ledge wall's face, this far toward -X from the Walker (it faces +X), and its centre along Z. */
+    const val LEDGE_WALL_DISTANCE = 0.9f
+    const val LEDGE_WALL_Z = 2.5f
+    /** Half extents of the ledge wall: 0.8 m deep, 2 m high, 3 m long. */
+    val LEDGE_WALL_HALF: Vector3f get() = Vector3f(0.4f, 1f, 1.5f)
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -1190,8 +1210,12 @@ object FeatureShowcase {
         }
 
         private fun walker() {
-            val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
-            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", -1.8f, 0.05f, 2.5f), EngineDefaults.Animations.WALKING, clips).apply {
+            // ANI-51: and the traversal states' clips (their names hold the state names TraversalComponent asks for).
+            val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE) +
+                MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference)
+            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
+                // The move places the body (kinematic): the clips' own hips movement is pinned so it does not add to it.
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                 addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
                 addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
                 addComponent(InputStateComponent(source = InputSource.NONE))
@@ -1199,7 +1223,28 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
+                addComponent(TraversalComponent())
             })
+            vaultBox()
+            ledgeWall()
+        }
+
+        /**
+         * GPL-55 (ANI-33 §7 i5): a waist-high box on the Walker's line, [VAULT_BOX_DISTANCE] m ahead of it toward -Z, to
+         * vault by jumping near it or running into it (Auto Vault).
+         */
+        private fun vaultBox() {
+            val center = at("animation", WALKER_X, VAULT_BOX_HALF.y, WALKER_Z - VAULT_BOX_DISTANCE - VAULT_BOX_HALF.z)
+            add(staticBox(VAULT_BOX, center, Vector3f(VAULT_BOX_HALF), Vector4f(0.75f, 0.45f, 0.2f, 1f)))
+        }
+
+        /**
+         * GPL-56 (ANI-33 §7 i6): a 2 m wall [LEDGE_WALL_DISTANCE] m to the Walker's left (toward -X), 3 m long and 0.8 m
+         * deep: jump near its face to grab the top edge, shimmy along it to either end, climb onto it or drop.
+         */
+        private fun ledgeWall() {
+            val center = at("animation", WALKER_X - LEDGE_WALL_DISTANCE - LEDGE_WALL_HALF.x, LEDGE_WALL_HALF.y, LEDGE_WALL_Z)
+            add(staticBox(LEDGE_WALL, center, Vector3f(LEDGE_WALL_HALF), Vector4f(0.35f, 0.55f, 0.7f, 1f)))
         }
 
         // An IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.
@@ -1222,6 +1267,7 @@ object FeatureShowcase {
             rootMotionExample()
             warpExample()
             parkourExample()
+            parkourStateExample()
             hipsChainExample()
         }
 
@@ -1247,11 +1293,24 @@ object FeatureShowcase {
             currentAnimation = clip
         }
 
-        // ANI-48: the CC0 parkour clips (Quaternius), retargeted onto James, playing in place.
+        // ANI-51: each traversal state's Mixamo clip, playing in place (root pinned), in a row from x 0 to 3.2.
+        private fun parkourStateExample() {
+            MixamoParkourClips.SPECS.filter { it.state != null }.forEachIndexed { i, spec ->
+                add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, at("animation", 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Animator>()?.let { animator ->
+                        animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))
+                        animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                    }
+                })
+            }
+        }
+
+        // ANI-48: the CC0 parkour clips (Quaternius), retargeted onto James, playing in place: two rows of three right of
+        // the stairs (ANI-50: the first row stood on them).
         private fun parkourExample() {
             ParkourClips.SPECS.forEachIndexed { i, spec ->
                 val name = PARKOUR_PREFIX + spec.source
-                add(prefabs.spawnAnimatedCharacter(name, at("animation", -3f + 1.2f * i, 0f, -2.5f), EngineDefaults.Animations.IDLE_0).apply {
+                add(prefabs.spawnAnimatedCharacter(name, at("animation", 0.6f + 1.2f * (i % 3), 0f, -1.6f - 1.6f * (i / 3)), EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.playOnly(Animation(spec.file.substringBeforeLast('.'), emptyList(), 0f, ParkourClips.reference(spec)))
                 })
             }

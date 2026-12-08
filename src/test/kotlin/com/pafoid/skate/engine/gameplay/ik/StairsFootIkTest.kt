@@ -56,6 +56,16 @@ class StairsFootIkTest {
         assertEquals(0f, past.targetOffset, 1e-4f, "past the edge, the lower tread")
     }
 
+    /** ANI-50: walking at 2.5 m/s with a slower clip stride, the planted foot drifts forward at 1.2 m/s: not a swing. */
+    @Test
+    fun `while the body moves only a foot faster than the body swings`() {
+        val threshold = FootPlacement.swingThreshold(SWING_SPEED, 2.5f)
+        val planted = Vector3f()
+        assertFalse(FootPlacement.landingPoint(Vector3f(0f, 0f, 0.2f), Vector3f(0f, 0f, 1.2f), LOOKAHEAD, MAX_LOOKAHEAD, threshold, planted))
+        assertTrue(FootPlacement.landingPoint(Vector3f(0f, 0f, 0.2f), Vector3f(0f, 0f, 3.8f), LOOKAHEAD, MAX_LOOKAHEAD, threshold, planted))
+        assertEquals(SWING_SPEED, FootPlacement.swingThreshold(SWING_SPEED, 0f), "standing or walking in place: the fixed threshold")
+    }
+
     @Test
     fun `the lookahead runs along the horizontal velocity only`() {
         val out = Vector3f()
