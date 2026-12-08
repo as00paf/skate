@@ -1,7 +1,8 @@
 // Racing time trial (TLG-57) as a Skate Kotlin script. Attach it to one entity of the Racing scene.
 // The car ("Car") is the engine's wheeled vehicle. This script:
 //   - drives it from the project actions racing.drive (W/S, arrows, triggers) and racing.steer (A/D, arrows, stick).
-//     Holding "back" brakes while the car rolls forward, then reverses;
+//     Holding "back" brakes while the car rolls forward, then reverses. racing.handbrake (Space, gamepad B) locks the
+//     rear wheels for drifts and hairpins;
 //   - checks the gates Gate_0 (start/finish), Gate_1, ... in order. A gate is passed when the car crosses its line
 //     (the gate object's local X axis) driving along its local +Z, between its posts. Move or turn a gate in the
 //     editor and the checkpoint follows;
@@ -168,6 +169,7 @@ onUpdate { ctx, dt ->
         if (finished) {
             vehicle.throttle = 0f
             vehicle.brake = 1f
+            vehicle.handBrake = 1f
             vehicle.steering = 0f
         } else {
             val drive = ctx.input.action("racing.drive")
@@ -179,6 +181,7 @@ onUpdate { ctx, dt ->
                 vehicle.brake = 0f
             }
             vehicle.steering = ctx.input.action("racing.steer")
+            vehicle.handBrake = ctx.input.action("racing.handbrake")
         }
     }
 

@@ -114,19 +114,24 @@ class RacingSampleTest {
         assertEquals(RacingTemplate::class.java.getResource(RacingTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())
         assertTrue(File(root, "Assets/strings.properties").readText().contains("racing.finished="))
         val actions = ProjectActionSet.fromJson(File(root, ProjectActionSet.DEFAULT_PATH).readText()).actions.map { it.id }
-        assertEquals(listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.RESET_ACTION), actions)
+        assertEquals(listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.HANDBRAKE_ACTION, RacingTemplate.RESET_ACTION), actions)
         assertTrue(project.readText().contains(ProjectActionSet.DEFAULT_PATH), "the project loads its actions")
         SkateCliService(out = {}).run(project.path, null, 2, 0.016f)
     }
 
     @Test
-    fun RaceScript_MapsDriveAndSteer_BackBrakesWhileRollingThenReverses() {
+    fun RaceScript_MapsDriveSteerAndHandBrake_BackBrakesWhileRollingThenReverses() {
         input.actions[RacingTemplate.DRIVE_ACTION] = 1f
         input.actions[RacingTemplate.STEER_ACTION] = -0.5f
         frame()
         assertEquals(1f, vehicle.throttle)
         assertEquals(0f, vehicle.brake)
         assertEquals(-0.5f, vehicle.steering)
+        assertEquals(0f, vehicle.handBrake)
+        input.actions[RacingTemplate.HANDBRAKE_ACTION] = 1f
+        frame()
+        assertEquals(1f, vehicle.handBrake, "the hand brake action pulls the hand brake")
+        input.actions[RacingTemplate.HANDBRAKE_ACTION] = 0f
         input.actions[RacingTemplate.DRIVE_ACTION] = -1f
         frame()
         assertEquals(-1f, vehicle.throttle, "at rest, back reverses")

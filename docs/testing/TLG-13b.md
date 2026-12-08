@@ -3,8 +3,8 @@
 Setup: in the editor, choose **New Project**, pick the **Racing** template and give it any name. The project opens on
 the `Racing` scene.
 
-The wheels are fixed blocks under the car for now: they do not steer, spin or follow the suspension. That is TLG-58,
-which waits for PHY-61. There is no hand brake yet either.
+The wheels steer, spin and follow the suspension, and Space is the hand brake (TLG-58, steps in
+docs/testing/TLG-58.md).
 
 ## In the editor
 
@@ -52,8 +52,8 @@ which waits for PHY-61. There is no hand brake yet either.
       the throttle does nothing.
 12. Press **R**.
     - Expected: the car is back at the start, *Lap 0 / 3*, *Time 0:00.0*, and *Best lap* keeps its time.
-13. With a gamepad: right trigger accelerates, left trigger brakes and reverses, the left stick steers, and **Y**
-    restarts.
+13. With a gamepad: right trigger accelerates, left trigger brakes and reverses, the left stick steers, **B** is the
+    hand brake, and **Y** restarts.
 14. Stop Play.
 15. In **Project Settings**, set the physics backend to **Jolt**, press **Play** and drive one lap.
     - Expected: the car drives alike, and the gates and laps work as before.

@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
@@ -51,13 +52,14 @@ import kotlin.math.sin
  * editor moves the checkpoint.
  *
  * The script `Assets/Scripts/race.kts` on `RaceController`:
- * - maps the project actions [DRIVE_ACTION], [STEER_ACTION] and [RESET_ACTION] to the car;
+ * - maps the project actions [DRIVE_ACTION], [STEER_ACTION], [HANDBRAKE_ACTION] and [RESET_ACTION] to the car;
  * - checks the gates in order;
  * - times [LAPS] laps from the first crossing of the start line, and keeps the lap and best times;
  * - puts the car back on the last gate when it flips or falls;
  * - puts the car back at the start on R (gamepad Y).
  *
- * The wheels here are fixed blocks under the car. TLG-58 turns them with the PHY-61 wheel sync.
+ * The wheels `Wheel_0`..`Wheel_3` are children of the car with a `VehicleWheelComponent` (PHY-61, TLG-58): in Play
+ * they follow their wheel's suspension, steer angle and spin. The car's root is not scaled, so they are not skewed.
  */
 object RacingTemplate : ProjectTemplate {
     const val ID = "racing"
@@ -73,6 +75,8 @@ object RacingTemplate : ProjectTemplate {
     const val DRIVE_ACTION = "racing.drive"
     const val STEER_ACTION = "racing.steer"
     const val RESET_ACTION = "racing.reset"
+    const val HANDBRAKE_ACTION = "racing.handbrake"
+    private const val GAMEPAD_B = 1
     private const val GAMEPAD_Y = 3
     private const val GAMEPAD_LEFT_X = 0
     private const val GAMEPAD_LEFT_TRIGGER = 4
@@ -97,6 +101,8 @@ object RacingTemplate : ProjectTemplate {
     /** The car starts on the start straight, [START_BEHIND_LINE] m before the line, facing +Z. */
     const val START_BEHIND_LINE = 8f
     const val START_HEIGHT = 1.2f
+    /** Turns the engine cylinder (standing on Y) onto its side, its axle on the car's X axis. */
+    val WHEEL_REST_ROTATION: Vector3f get() = Vector3f(0f, 0f, 90f)
     val START: Vector3f get() = Vector3f(CENTER_HALF_X, START_HEIGHT, -START_BEHIND_LINE)
 
     /** A gate: its centre on the centre line and its yaw in degrees (0 drives toward +Z, 90 toward +X). */
@@ -156,7 +162,7 @@ object RacingTemplate : ProjectTemplate {
         "racing.ready=Drive through the start line to start the clock",
         "racing.next=Next: the yellow gate",
         "racing.finished=Finished in %s!  Best lap %s.  R to race again",
-        "racing.controls=W / S or triggers: throttle, brake and reverse,  A / D or stick: steer,  R or Y: restart",
+        "racing.controls=W / S or triggers: throttle, brake and reverse,  A / D or stick: steer,  Space or B: hand brake,  R or Y: restart",
     )
 
     override val id = ID
@@ -183,6 +189,10 @@ object RacingTemplate : ProjectTemplate {
                     ActionBinding.Key(Keys.RIGHT), ActionBinding.Key(Keys.LEFT, -1f),
                     ActionBinding.GamepadAxis(GAMEPAD_LEFT_X),
                 ),
+            ),
+            ProjectAction(
+                id = HANDBRAKE_ACTION, name = "Hand brake", category = "Racing",
+                defaults = listOf(ActionBinding.Key(Keys.SPACE), ActionBinding.GamepadButton(GAMEPAD_B)),
             ),
             ProjectAction(
                 id = RESET_ACTION, name = "Restart", category = "Racing",
@@ -247,16 +257,20 @@ object RacingTemplate : ProjectTemplate {
             .addComponent(vehicle)
         car.addChild(visual(CAR_BODY, Vector3f(), Vector3f(half), CAR_PAINT))
         car.addChild(visual("Cabin", Vector3f(0f, half.y + 0.25f, -0.3f), Vector3f(half.x * 0.8f, 0.25f, half.z * 0.45f), Vector4f(0.15f, 0.2f, 0.3f, 1f)))
-        vehicle.wheels.forEachIndexed { i, w -> car.addChild(wheel("Wheel_$i", w)) }
+        vehicle.wheels.forEachIndexed { i, w -> car.addChild(wheel(i, w)) }
         return car
     }
 
-    /** A fixed wheel block (a cylinder on its side) at [w]'s rest position. */
-    private fun wheel(name: String, w: WheelConfig): GameObject {
+    /**
+     * Wheel [index]'s visual: a cylinder turned onto its side by the wheel component's rest rotation. In the editor
+     * it sits part way down the suspension; in Play the wheel component places it.
+     */
+    private fun wheel(index: Int, w: WheelConfig): GameObject {
         val rest = Vector3f(w.offset).add(0f, -w.suspensionMaxLength * 0.6f, 0f)
-        return GameObject(name)
-            .addComponent(Transform(rest, Vector3f(w.radius, w.width / 2f, w.radius)).also { it.rotation.z = 90f })
+        return GameObject("Wheel_$index")
+            .addComponent(Transform(rest, Vector3f(w.radius, w.width / 2f, w.radius)).also { it.rotation.set(WHEEL_REST_ROTATION) })
             .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CYLINDER), material(TYRE)))
+            .addComponent(VehicleWheelComponent(wheel = index, restRotation = Vector3f(WHEEL_REST_ROTATION)))
     }
 
     private fun text(name: String, key: String, args: List<String>, y: Float, size: Float, color: Vector4f = Vector4f(1f), anchorX: Float = 0.5f, x: Float = 0f) =

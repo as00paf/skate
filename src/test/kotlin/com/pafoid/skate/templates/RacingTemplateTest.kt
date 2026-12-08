@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
@@ -28,7 +29,8 @@ import kotlin.math.atan2
  * TLG-57 (TLG-13b): the Racing template's circuit and car. The gates lie on the centre line and point around the
  * loop, the car and its chase camera are set up, and the car drives a whole lap through the gates in order on both
  * Bullet (engine `RaycastVehicleSolver`) and Jolt (native vehicle), with a simple autopilot in place of the player,
- * staying between the walls.
+ * staying between the walls. On the way its wheel objects (TLG-58, PHY-61 `VehicleWheelComponent`) spin, the front
+ * pair steers into the corners and the rear pair stays straight.
  */
 class RacingTemplateTest {
 
@@ -76,7 +78,14 @@ class RacingTemplateTest {
         val vehicle = RacingTemplate.vehicleOf(scene)
         assertEquals(4, vehicle.wheels.size)
         assertEquals(vehicle.wheels.indices.map { "Wheel_$it" }, car.children.filter { it.name.startsWith("Wheel_") }.map { it.name },
-            "one wheel object per wheel, by index, for TLG-58")
+            "one wheel object per wheel, by index")
+        car.children.filter { it.name.startsWith("Wheel_") }.forEachIndexed { i, w ->
+            val visual = w.getComponent<VehicleWheelComponent>()!!
+            assertEquals(i, visual.wheel, w.name)
+            assertEquals(RacingTemplate.WHEEL_REST_ROTATION, visual.restRotation, "${w.name}: the cylinder lies on its side")
+            assertTrue(visual.followSteering && visual.followSuspension && visual.spin, w.name)
+        }
+        assertEquals(Vector3f(1f), car.getComponent<Transform>()!!.scale, "an unscaled car root, so spinning wheels are not skewed")
         val camera = scene.children.single { it.name == RacingTemplate.CAMERA }
         assertTrue(camera.getComponent<CameraComponent>()!!.isDefault)
         assertEquals(RacingTemplate.CAR, camera.getComponent<FollowCameraComponent>()!!.targetName)
@@ -96,13 +105,14 @@ class RacingTemplateTest {
         val actions = RacingTemplate.inputActions().actions.associateBy { it.id }
         assertEquals(ActionKind.AXIS, actions.getValue(RacingTemplate.DRIVE_ACTION).kind)
         assertEquals(ActionKind.AXIS, actions.getValue(RacingTemplate.STEER_ACTION).kind)
-        listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.RESET_ACTION).forEach { id ->
+        val ids = listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.HANDBRAKE_ACTION, RacingTemplate.RESET_ACTION)
+        ids.forEach { id ->
             val bindings = actions.getValue(id).defaults
             assertTrue(bindings.any { it is ActionBinding.Key }, "$id has a key")
             assertTrue(bindings.any { it is ActionBinding.GamepadAxis || it is ActionBinding.GamepadButton }, "$id has a gamepad binding")
         }
         val script = RacingTemplate::class.java.getResource(RacingTemplate.SCRIPT_RESOURCE)!!.readText()
-        listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.RESET_ACTION).forEach {
+        ids.forEach {
             assertTrue(script.contains("\"$it\""), "race.kts reads $it")
         }
         assertTrue(script.contains("val LAPS = ${RacingTemplate.LAPS}"), "race.kts counts the template's laps")
@@ -137,6 +147,11 @@ class RacingTemplateTest {
             repeat(60) { system.fixedUpdate(dt) }
             assertTrue(vehicle.wheelStates.all { it.grounded }, "$backend: the car rests on its four wheels")
 
+            val wheels = car.children.filter { it.name.startsWith("Wheel_") }.map { it.getComponent<Transform>()!! }
+            /** Per wheel: the largest sideways turn of its axle, and the lowest and highest height of a rim point. */
+            val turn = FloatArray(wheels.size)
+            val rimLow = FloatArray(wheels.size) { 1f }
+            val rimHigh = FloatArray(wheels.size) { -1f }
             val passed = mutableListOf<Int>()
             var next = 0
             var previous = body.getWorldPosition()
@@ -154,8 +169,19 @@ class RacingTemplateTest {
                 vehicle.throttle = ((CRUISE - speed) * 0.3f).coerceIn(0f, 1f)
                 vehicle.brake = if (speed > CRUISE + 2f) 0.5f else 0f
                 system.fixedUpdate(dt)
+                system.onFrame(dt, 1f) // the frame pass places the wheel objects
                 steps++
 
+                wheels.forEachIndexed { i, t ->
+                    val q = Quaternionf().rotationXYZ(Math.toRadians(t.rotation.x.toDouble()).toFloat(),
+                        Math.toRadians(t.rotation.y.toDouble()).toFloat(), Math.toRadians(t.rotation.z.toDouble()).toFloat())
+                    // The cylinder's axis (its Y) is the axle; its X is a rim point, which goes round as the wheel spins.
+                    val axle = Vector3f(0f, 1f, 0f).rotate(q)
+                    turn[i] = maxOf(turn[i], abs(axle.z))
+                    val rim = Vector3f(1f, 0f, 0f).rotate(q)
+                    rimLow[i] = minOf(rimLow[i], rim.y)
+                    rimHigh[i] = maxOf(rimHigh[i], rim.y)
+                }
                 val now = body.getWorldPosition()
                 assertTrue(abs(now.x) < RacingTemplate.CENTER_HALF_X + RacingTemplate.TRACK_HALF_WIDTH &&
                     abs(now.z) < RacingTemplate.CENTER_HALF_Z + RacingTemplate.TRACK_HALF_WIDTH, "$backend: inside the outer walls at $now")
@@ -170,6 +196,13 @@ class RacingTemplateTest {
             }
             assertEquals(listOf(0, 1, 2, 3, 0), passed, "$backend: gates passed in ${steps * dt} s, car at ${body.getWorldPosition()}")
             assertTrue(vehicle.wheelStates.count { it.grounded } >= 3, "$backend: still on its wheels")
+            vehicle.wheels.forEachIndexed { i, w ->
+                assertTrue(rimLow[i] < -0.9f && rimHigh[i] > 0.9f, "$backend: wheel $i spins (rim height ${rimLow[i]}..${rimHigh[i]})")
+                if (w.steerable) assertTrue(turn[i] > 0.15f, "$backend: front wheel $i steers into the corners (axle turn ${turn[i]})")
+                else assertTrue(turn[i] < 0.02f, "$backend: rear wheel $i stays straight (axle turn ${turn[i]})")
+                val t = wheels[i].translation
+                assertTrue(t.y < w.offset.y && t.y >= w.offset.y - w.suspensionMaxLength - 1e-4f, "$backend: wheel $i hangs on its suspension, y ${t.y}")
+            }
         } finally {
             world.destroy()
         }
