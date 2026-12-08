@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.TerrainKey
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.terrain.surface.TrailDecay
 import com.pafoid.skate.engine.ui.UIButtonComponent
 
@@ -45,6 +46,7 @@ class TerrainSystem(
         val seed = randomService?.seed ?: DEFAULT_RANDOM_SEED
         TerrainAssets.poll() // AST-36: hot reload of `.skterrain` assets (editor; throttled)
         val running = scene.isRunning
+        val freshSnow = freshSnowfall(dt)
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach
             if (running) terrain.runtime.stateTime += dt // scatter respawn timers and trail decay run in game time
@@ -60,9 +62,40 @@ class TerrainSystem(
             val built = if (key == terrain.runtime.key || key == failed[terrain]) false else if (ready(terrain, key, dt)) build(terrain, key) else false
             if (built) rebuilt++
             TerrainAssets.afterBuild(terrain, built)
+            if (freshSnow) terrain.runtime.trails.clearSurface(SurfaceTypes[SurfaceTypes.SNOW.id])
             if (running) updateTrails(go, terrain)
             bindRerollButton(go, terrain)
         }
+    }
+
+    private var lastSnowCover = Float.NaN
+    private var snowfallPending = false
+    private var sinceSnowfallClear = Float.POSITIVE_INFINITY
+
+    /** Snow-trail clears run by fresh snowfall since this system started (tests, stats). */
+    var snowfallClears = 0
+        private set
+
+    /**
+     * True when snow trails must be cleared (REN-65, REN-81): the scene's snow cover rose and
+     * [EnvironmentComponent.freshSnowResetsTrails] is on. The first rise clears at once; while the cover keeps ramping
+     * up, the clear (a scan of every trail tile) runs at most once per [FRESH_SNOW_CLEAR_INTERVAL] seconds, and once
+     * more after the ramp ends. The first update only records the cover. A disabled or missing environment reads as
+     * cover 0, so enabling an Environment with snow during Play counts as a snowfall.
+     */
+    private fun freshSnowfall(dt: Float): Boolean {
+        val env = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
+        val cover = env?.snowCover ?: 0f
+        val last = lastSnowCover
+        lastSnowCover = cover
+        if (sinceSnowfallClear.isFinite()) sinceSnowfallClear += dt
+        if (env == null || !env.freshSnowResetsTrails) { snowfallPending = false; return false }
+        if (!last.isNaN() && cover > last) snowfallPending = true
+        if (!snowfallPending || sinceSnowfallClear < FRESH_SNOW_CLEAR_INTERVAL) return false
+        snowfallPending = false
+        sinceSnowfallClear = 0f
+        snowfallClears++
+        return true
     }
 
     /**
@@ -136,3 +169,6 @@ const val TERRAIN_DEBOUNCE_SECONDS = 0.25f
 
 /** Trail tiles faded per terrain per update (round-robin; each tile at most every `TrailStore.DECAY_INTERVAL`). */
 const val TRAIL_DECAY_TILES_PER_UPDATE = 16
+
+/** Fresh snowfall clears snow trails at most this often (seconds) while the snow cover ramps up (REN-81). */
+const val FRESH_SNOW_CLEAR_INTERVAL = 0.5f

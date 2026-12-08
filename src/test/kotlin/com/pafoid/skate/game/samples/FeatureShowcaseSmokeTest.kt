@@ -955,6 +955,10 @@ class FeatureShowcaseSmokeTest {
         assertEquals(ReverbPreset.CAVE, obj(FeatureShowcase.REVERB_ZONE).getComponent<ReverbZone>()!!.preset)
         assertEquals(8, obj(FeatureShowcase.CUSTOM_HULL).getComponent<CustomCollider3D>()!!.hullPoints.size)
         assertNotNull(obj(FeatureShowcase.NON_PICKABLE).getComponent<NonPickable>())
+        obj(FeatureShowcase.OCEAN).getComponent<com.pafoid.skate.engine.ecs.components.OceanComponent>()!!.let { sea ->
+            assertEquals(FeatureShowcase.OCEAN_SEA_LEVEL to com.pafoid.skate.engine.ecs.components.ShoreMask.AUTO, sea.seaLevel to sea.shoreMask, "TLG-53: the sea keeps its level and Auto shore")
+            assertEquals(FeatureShowcase.ocean().waves, sea.waves, "TLG-53: the sea keeps its gentler waves")
+        }
         assertEquals("showcase", obj(FeatureShowcase.INPUT_CONTEXT).getComponent<InputContextComponent>()!!.contextId)
         assertNotNull(obj("Camera").getComponent<AudioListener>())
         obj(FeatureShowcase.NATURE_GRASS).getComponent<com.pafoid.skate.engine.ecs.components.FoliageComponent>()!!.let { grass ->

@@ -2,6 +2,7 @@ package com.pafoid.skate.game
 
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.settings.GraphicsSettings
+import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.render.lod.LodSettings
@@ -50,5 +51,14 @@ object GameStartup {
     fun applyLod(project: Project?) {
         LodSettings.pixelErrorScale = project?.lodErrorScale?.let(GraphicsSettings::sanitizeLodScale)
         LodSettings.bias = project?.lodBias?.let(GraphicsSettings::sanitizeLodBias)
+    }
+
+    /**
+     * Points [foliage] at the scene the game runs, its default scene as the pack names it (ECS-44), so the scene's
+     * foliage sidecars (density masks, placement caches: `<scene>.foliage/`) load from the pack. Restart keeps it:
+     * the scene is the same.
+     */
+    fun useScenePath(foliage: FoliageSystem, project: Project) {
+        foliage.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
     }
 }

@@ -66,6 +66,13 @@ data class EnvironmentComponent(
     @GameObjectRef var windCycleButton: String = "",
     /** How trails and footprints fade (REN-44 §4.2): by surface (sand fills in, snow stays), never, or fast. */
     var trailDecay: TrailDecay = TrailDecay.SURFACE,
+    /**
+     * Global snow cover (REN-44 §7, REN-65): 0 none, 1 snowed in. Snow settles on high, flat terrain first and comes
+     * down to the terrain's origin height as the cover rises; physics and audio feel it too.
+     */
+    @Range(min = 0.0, max = 1.0, step = 0.01) var snowCover: Float = 0f,
+    /** Raising [snowCover] in Play clears the trails in snow (fresh snowfall). */
+    var freshSnowResetsTrails: Boolean = false,
     /** Shows the terrain streaming stats overlay (REN-67) in the editor, in Play and in the exported game. */
     var streamingStatsOverlay: Boolean = false,
 ) : SceneComponent() {
@@ -105,6 +112,8 @@ data class EnvironmentComponent(
         windTurbulence = DEFAULT_WIND_TURBULENCE
         animateInEditor = true
         trailDecay = TrailDecay.SURFACE
+        snowCover = 0f
+        freshSnowResetsTrails = false
         streamingStatsOverlay = false
         runtime.reset()
     }

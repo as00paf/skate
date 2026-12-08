@@ -133,6 +133,8 @@ import com.pafoid.skate.engine.ecs.components.VehicleTransmission
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
+import com.pafoid.skate.engine.ecs.components.OceanComponent
+import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
@@ -502,6 +504,25 @@ object FeatureShowcase {
     val ISLAND_CENTER = Vector3f(0f, 0f, -84f)
 
     fun island(): TerrainComponent = showcaseIslandTerrain(ISLAND_PAD_X, ISLAND_PAD_Z, ISLAND_PAD_HEIGHT).apply { rerollButton = REROLL_BUTTON }
+
+    /**
+     * TLG-53 (REN-39): the sea around [ISLAND]. Its Auto shore follows the largest terrain, the island: the island's
+     * edge (-1.6 m, the recipe's floor) is flooded into a shallow shelf and its beaches rise out of it, while the floor
+     * stands above the water like a pier. The waves are [OCEAN_WAVE_SCALE] of the ocean swell and follow the scene wind
+     * (the Cycle wind button): flat when calm, rough in the storm, the crests still [OCEAN_CLEARANCE] m under the floor.
+     */
+    const val OCEAN = "[Terrain] Sea"
+    const val OCEAN_SEA_LEVEL = -1f
+    const val OCEAN_WAVE_SCALE = 0.25f
+    /** The highest storm crest stays this far below the floor's top (y = 0). */
+    const val OCEAN_CLEARANCE = 0.2f
+
+    fun ocean(): OceanComponent = OceanComponent(
+        seaLevel = OCEAN_SEA_LEVEL,
+        waves = WaterPreset.OCEAN_SWELL.waves().onEach { it.amplitude *= OCEAN_WAVE_SCALE },
+        windDrivenWaves = true,
+        shoreMask = ShoreMask.AUTO,
+    )
 
     /** The Terrain area's terrain; [TERRAIN]'s component (tests build and query it headless). */
     fun terrain(): TerrainComponent {
@@ -1827,6 +1848,7 @@ object FeatureShowcase {
             }
             add(node(CRATE_PICKER, at("terrain", -2.5f, 0f, 2.5f)).addComponent(ScriptComponent(assets + "Scripts/" + PICKER_SCRIPT)))
             add(node(ISLAND, Vector3f(ISLAND_CENTER)).addComponent(island()))
+            add(node(OCEAN, Vector3f()).addComponent(ocean()))
             add(prefabs.spawn(PrefabType.KICKER, Vector3f(ISLAND_CENTER).add(ISLAND_PAD_X, ISLAND_PAD_HEIGHT, ISLAND_PAD_Z), MaterialType.WOOD_LIGHT)
                 .apply { name = ISLAND_RAMP })
         }
