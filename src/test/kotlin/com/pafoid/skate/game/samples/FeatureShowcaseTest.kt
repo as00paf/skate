@@ -151,7 +151,7 @@ class FeatureShowcaseTest {
         assertNotNull(SceneSun.of(scene), "a Sun entity")
         assertNotNull(scene.getComponent<EnvironmentComponent>(), "ambient light lives in the environment")
         assertNotNull(scene.getComponent<ScenePhysicsComponent>())
-        assertEquals(listOf("Camera", FeatureShowcase.FIRST_PERSON_CAMERA), withComponent<CameraComponent>().map { it.name })
+        assertEquals(listOf("Camera", FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA), withComponent<CameraComponent>().map { it.name })
         assertTrue(withComponent<SpriteRenderer>().isEmpty())
     }
 

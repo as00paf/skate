@@ -69,6 +69,7 @@ import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
@@ -86,10 +87,12 @@ import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.ecs.components.defaultTerrainLayers
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -131,7 +134,10 @@ import com.pafoid.skate.engine.terrain.BiomeClimate
 import com.pafoid.skate.engine.terrain.BiomePresets
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.ScatterRule
+import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.engine.terrain.TerrainStamp
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.MapBounds
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -192,6 +198,8 @@ object FeatureShowcase {
     private const val FRONT = 14.5f
     /** The row behind the back row, where the floor was extended. */
     private const val FAR = -27f
+    /** The row in front of the front row (TLG-35), where the floor was extended toward the overview camera. */
+    private const val NEAR = 28.5f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -212,6 +220,7 @@ object FeatureShowcase {
         Area("postfx", "PostFX", Vector3f(25.5f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.2f, 0.2f, 0.25f, 1f)),
         // TLG-42: between the pool's east wall (x = -8.8) and the Terrain pad (x = 0)
         Area("city", "City", Vector3f(-3.9f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.35f, 0.32f, 0.3f, 1f)),
+        Area("surfaces", "Surfaces", Vector3f(0f, 0f, NEAR), Vector3f(20f, 0f, 7f), Vector4f(0.42f, 0.42f, 0.4f, 1f)),
     )
 
     /**
@@ -231,9 +240,9 @@ object FeatureShowcase {
     /** The bundled MACBA tile is about 270 x 280 m: at 1:40 it fits the 7 x 8 m pad. */
     const val CITY_SCALE = 1f / 40f
 
-    /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 20. */
-    val FLOOR_CENTER = Vector3f(0f, -0.5f, -7f)
-    val FLOOR_HALF = Vector3f(30f, 0.5f, 27f)
+    /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 36 (in front of the Surfaces row). */
+    val FLOOR_CENTER = Vector3f(0f, -0.5f, 1f)
+    val FLOOR_HALF = Vector3f(30f, 0.5f, 35f)
 
     /**
      * The Nature area's pool, a raised basin whose floor is the showcase floor. The water is
@@ -444,6 +453,75 @@ object FeatureShowcase {
     }
 
     /**
+     * TLG-35 (REN-44 §11 task 11): the Surfaces area, a row of grounds to ride across. From left to right (looking
+     * down -Z from the start line): a sand pit, an ice patch and a snow slope (small terrains whose every layer is
+     * that surface: per-contact grip, trails and the skater's response read terrain layers), then one lane per skate
+     * surface ([SURFACE_LANES], static boxes whose material names the surface) with a coping ledge on the park lane.
+     * [SURFACES_SKATER] stands at the start line beside [SURFACES_BOARD]; like the Walker its input source is None, so
+     * set it to Local in Play, and press C to cycle to [SURFACES_CAMERA], which follows it.
+     */
+    const val SURFACES_SKATER = "[Surfaces] Skater"
+    const val SURFACES_BOARD = "[Surfaces] Skateboard"
+    const val SURFACES_CAMERA = "[Surfaces] Camera"
+    const val SAND_PIT = "[Surfaces] Sand pit"
+    const val ICE_PATCH = "[Surfaces] Ice patch"
+    /** A translucent glossy sheet over [ICE_PATCH] (no collider): the terrain's own layers have no ice texture. */
+    const val ICE_SHEEN = "[Surfaces] Ice sheen"
+    const val SNOW_SLOPE = "[Surfaces] Snow slope"
+    const val COPING_LEDGE = "[Surfaces] Coping ledge"
+    /** The snow slope's ridge, this high (m) above its terrain, near the start line; it runs down toward -Z. */
+    const val SNOW_RIDGE_HEIGHT = 1.2f
+    /** The ridge's centre, terrain-local Z (toward the start line). */
+    const val SNOW_RIDGE_Z = 1.5f
+    /**
+     * Size (m) of the sand pit and the ice patch (the smallest terrain), and of the snow slope. Terrains build whole
+     * 4 m chunks (8 quads at 0.5 m), so both are multiples of 4: a 10 m terrain would cover 12 m.
+     */
+    const val SURFACE_PATCH_SIZE = 8f
+    const val SNOW_SLOPE_SIZE = 12f
+    /** Terrains and lanes stand this high, above the area pad (which would hide them). */
+    const val SURFACE_LIFT = 0.03f
+    /** The skate surface lanes, left to right; each is named [surfaceLane]. */
+    val SURFACE_LANES = listOf(
+        SurfaceTypes.CONCRETE, SurfaceTypes.PARK_CONCRETE, SurfaceTypes.PLYWOOD,
+        SurfaceTypes.BRICK, SurfaceTypes.TILE, SurfaceTypes.CARPET,
+    ).map { it.id }
+    fun surfaceLane(surface: String) = "[Surfaces] Lane: $surface"
+    /** Area-local X of the terrains' centres and of the first lane's left edge; lanes are [SURFACE_LANE_WIDTH] wide. */
+    const val SAND_PIT_X = -15.5f
+    const val ICE_PATCH_X = -7f
+    const val SNOW_SLOPE_X = 3.5f
+    const val SURFACE_LANES_X = 10f
+    const val SURFACE_LANE_WIDTH = 1.5f
+    /** Area-local Z: the terrains' and lanes' far ends are at [SURFACE_FAR_Z]; the skater starts at [SURFACE_START_Z]. */
+    const val SURFACE_FAR_Z = -6.5f
+    const val SURFACE_START_Z = 5f
+
+    /**
+     * A flat terrain of [size] m whose every layer is [surface], shaded with default layer [layer] (0 sand, 3 snow),
+     * plus [stamps]. One biome with no scatter, so nothing grows on it.
+     */
+    fun surfaceTerrain(surface: String, layer: Int, size: Float, stamps: List<TerrainStamp> = emptyList()) = TerrainComponent(
+        sizeMetres = size, sampleSpacing = 0.5f, heightScaleMetres = 1f, chunkQuads = 8,
+        recipe = TerrainPreset.FLAT.recipe(),
+        stamps = stamps.toMutableList(),
+        layers = defaultTerrainLayers().map { it.copy(surface = surface) }.toMutableList(),
+        biomes = mutableListOf(Biome(name = "Showcase $surface", layerRules = listOf(LayerRule(layer)))),
+        climate = BiomeClimate(grid = List(9) { 0 }),
+        streaming = TerrainStreaming.OFF,
+        seedName = "terrain/showcase-$surface",
+    )
+
+    /**
+     * The snow slope: a ridge [SNOW_RIDGE_HEIGHT] m high across the whole terrain, just on the start line's side of its
+     * middle. Walk up from the start line, get on the board on the ridge and ride down toward -Z.
+     */
+    fun snowSlope(): TerrainComponent = surfaceTerrain(SurfaceTypes.SNOW.id, 3, SNOW_SLOPE_SIZE, listOf(
+        // Terrain-local: the ridge spans z 0.75..2.25, so its back fades out just inside the +Z edge (z = 6)
+        TerrainStamp(z = SNOW_RIDGE_Z, y = SNOW_RIDGE_HEIGHT, width = SNOW_SLOPE_SIZE + 2f, depth = 1.5f, mode = StampMode.RAISE_TO, falloff = 4f),
+    ))
+
+    /**
      * A secondary first-person camera on `[Animation] Character`. Select it while playing and edit
      * its `FirstPersonCameraComponent`: the Game Viewport follows on the next frame.
      */
@@ -455,7 +533,7 @@ object FeatureShowcase {
      * `camera.cycle` action (C, gamepad Back). Select it to see the input action picker on its `actionId`.
      */
     const val CAMERA_CYCLE = "[Camera] Cycle"
-    val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA)
+    val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA, SURFACES_CAMERA)
 
     /**
      * A character whose controller ([blendController], written to
@@ -697,7 +775,7 @@ object FeatureShowcase {
     /** The map follows the scene camera (the showcase has no player character; the camera is "you"). */
     const val MAP_TARGET = "Camera"
     /** The floor ([FLOOR_HALF]) with a 2 m margin: what the full map shows. */
-    val MAP_WORLD = MapBounds(-32f, -36f, 32f, 22f)
+    val MAP_WORLD = MapBounds(-32f, -36f, 32f, 38f)
     const val MINIMAP_VIEW = 36f
     const val MINIMAP_SIZE = 240f
 
@@ -733,10 +811,10 @@ object FeatureShowcase {
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
-    /** Height of a legend row; 18 rows (overview + 17 areas) stay above the minimap at 1080p. */
-    const val LEGEND_ROW = 33f
-    private val OVERVIEW_EYE = Vector3f(0f, 32f, 55f)
-    private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, -2f)
+    /** Height of a legend row; 19 rows (overview + 18 areas) stay above the minimap at 1080p. */
+    const val LEGEND_ROW = 31f
+    private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
+    private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
     /** Focus views look down at this angle (degrees) from the +Z side, the same side as the overview. */
     const val FOCUS_PITCH = 35f
@@ -799,7 +877,7 @@ object FeatureShowcase {
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
-            nature(); terrainArea(); items(); postFx(); cityArea(); ui()
+            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); ui()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1396,6 +1474,58 @@ object FeatureShowcase {
             add(prefabs.spawn(PrefabType.KICKER, Vector3f(ISLAND_CENTER).add(ISLAND_PAD_X, ISLAND_PAD_HEIGHT, ISLAND_PAD_Z), MaterialType.WOOD_LIGHT)
                 .apply { name = ISLAND_RAMP })
         }
+
+        /** TLG-35: sand, ice and snow terrains, the skate surface lanes, and a skater with a board (see [SURFACES_SKATER]). */
+        private fun surfacesArea() {
+            val patchZ = SURFACE_FAR_Z + SURFACE_PATCH_SIZE / 2f
+            add(node(SAND_PIT, at("surfaces", SAND_PIT_X, SURFACE_LIFT, patchZ))
+                .addComponent(surfaceTerrain(SurfaceTypes.SAND.id, 0, SURFACE_PATCH_SIZE)))
+            add(node(ICE_PATCH, at("surfaces", ICE_PATCH_X, SURFACE_LIFT, patchZ))
+                .addComponent(surfaceTerrain(SurfaceTypes.ICE.id, 3, SURFACE_PATCH_SIZE)))
+            add(mesh(ICE_SHEEN, EngineDefaults.Models.CUBE, at("surfaces", ICE_PATCH_X, SURFACE_LIFT + 0.012f, patchZ),
+                Vector3f(SURFACE_PATCH_SIZE / 2f, 0.005f, SURFACE_PATCH_SIZE / 2f),
+                Material(baseColor = Vector4f(0.6f, 0.85f, 1f, 0.45f), roughnessFactor = 0.05f, alphaMode = AlphaMode.BLEND), castShadow = false))
+            add(node(SNOW_SLOPE, at("surfaces", SNOW_SLOPE_X, SURFACE_LIFT, SURFACE_FAR_Z + SNOW_SLOPE_SIZE / 2f)).addComponent(snowSlope()))
+
+            val laneHalfZ = (SURFACE_START_Z - 3f - SURFACE_FAR_Z) / 2f
+            val laneZ = SURFACE_FAR_Z + laneHalfZ
+            val colors = mapOf(
+                SurfaceTypes.CONCRETE.id to Vector4f(0.62f, 0.62f, 0.6f, 1f),
+                SurfaceTypes.PARK_CONCRETE.id to Vector4f(0.82f, 0.82f, 0.78f, 1f),
+                SurfaceTypes.PLYWOOD.id to Vector4f(0.85f, 0.7f, 0.45f, 1f),
+                SurfaceTypes.BRICK.id to Vector4f(0.6f, 0.25f, 0.18f, 1f),
+                SurfaceTypes.TILE.id to Vector4f(0.88f, 0.88f, 0.92f, 1f),
+                SurfaceTypes.CARPET.id to Vector4f(0.55f, 0.12f, 0.2f, 1f),
+            )
+            SURFACE_LANES.forEachIndexed { i, surface ->
+                val x = SURFACE_LANES_X + (i + 0.5f) * SURFACE_LANE_WIDTH
+                add(surfaced(staticBox(surfaceLane(surface), at("surfaces", x, SURFACE_LIFT / 2f, laneZ),
+                    Vector3f(SURFACE_LANE_WIDTH / 2f, SURFACE_LIFT / 2f, laneHalfZ), colors.getValue(surface)), surface))
+            }
+            // Along the park concrete lane's right edge; tagged like the prefab ledges so the board can lock onto it
+            val copingX = SURFACE_LANES_X + 2f * SURFACE_LANE_WIDTH - 0.15f
+            add(surfaced(staticBox(COPING_LEDGE, at("surfaces", copingX, SURFACE_LIFT + 0.15f, laneZ), Vector3f(0.1f, 0.15f, 2.5f),
+                Vector4f(0.55f, 0.58f, 0.62f, 1f)), SurfaceTypes.COPING.id).apply { tag = PrefabsGenerator.GRINDABLE_TAG })
+
+            // The rider: in front of the lanes, facing -Z, the board a metre ahead (within mount range).
+            val startX = SURFACE_LANES_X + SURFACE_LANES.size * SURFACE_LANE_WIDTH / 2f
+            add(prefabs.spawn(PrefabType.SKATEBOARD, at("surfaces", startX, 0.06f, SURFACE_START_Z - 1f)).apply {
+                name = SURFACES_BOARD
+                getComponent<Transform>()!!.rotation.y = 180f
+            })
+            add(prefabs.spawn(PrefabType.SKATER, at("surfaces", startX, 0.15f, SURFACE_START_Z)).apply {
+                name = SURFACES_SKATER
+                getComponent<Transform>()!!.rotation.y = 180f
+                getComponent<InputStateComponent>()!!.source = InputSource.NONE
+                getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
+            })
+            add(GameObject(SURFACES_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("surfaces", startX, 2.2f, SURFACE_START_Z + 3.9f)))
+                .addComponent(FollowCameraComponent(targetName = SURFACES_SKATER)))
+        }
+
+        private fun surfaced(go: GameObject, surface: String) = go.apply { getComponent<RenderComponent>()!!.material!!.surface = surface }
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)

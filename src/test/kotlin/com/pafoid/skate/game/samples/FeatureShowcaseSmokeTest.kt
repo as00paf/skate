@@ -39,6 +39,11 @@ import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -56,6 +61,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
+import com.pafoid.skate.game.player.SkateSurfaceSystem
+import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentSystem
@@ -78,6 +85,7 @@ import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -99,6 +107,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -763,5 +772,103 @@ class FeatureShowcaseSmokeTest {
         island.seedOffset--
         rebuild()
         assertEquals(before, probes.map { (x, z) -> heightAt(x, z) }, "the same seed must give the same island")
+    }
+
+    /**
+     * TLG-35: the Surfaces area, played from the saved scene. A ray down through the physics world (as the skater's
+     * ground probe casts it) finds sand, ice and snow on the three terrains, each skate lane's surface, coping on the
+     * ledge and concrete at the start line; the snow slope rises to its ridge. The skater stands on the floor beside its
+     * board, its mount names that board, its input waits for Local, and the camera cycle reaches the follow camera.
+     */
+    @Test
+    @Order(18)
+    fun Showcase_Surfaces_EveryGroundResolvesToItsSurface_AndTheSkaterWaitsBesideItsBoard() {
+        val pad = FeatureShowcase.AREAS.single { it.key == "surfaces" }.center
+        fun surfaceUnder(x: Float, z: Float): Pair<String, Float> {
+            val from = Vector3f(pad).add(x, 3f, z)
+            val hit = physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 4f, 0f), ALL_LAYERS, null) ?: error("nothing under ($x, $z)")
+            return synchronized(physics.surfaceQueries) { physics.surfaceQueries.surfaceOf(hit).id } to hit.point.y
+        }
+        val patchZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SURFACE_PATCH_SIZE / 2f
+        assertEquals("sand", surfaceUnder(FeatureShowcase.SAND_PIT_X, patchZ).first)
+        assertEquals("ice", surfaceUnder(FeatureShowcase.ICE_PATCH_X, patchZ).first, "the sheen over the ice has no collider")
+        val slopeZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SNOW_SLOPE_SIZE / 2f
+        val (ridge, ridgeY) = surfaceUnder(FeatureShowcase.SNOW_SLOPE_X, slopeZ + FeatureShowcase.SNOW_RIDGE_Z)
+        assertEquals("snow", ridge)
+        assertEquals(FeatureShowcase.SURFACE_LIFT + FeatureShowcase.SNOW_RIDGE_HEIGHT, ridgeY, 0.05f, "the ridge")
+        val (foot, footY) = surfaceUnder(FeatureShowcase.SNOW_SLOPE_X, slopeZ - 4f)
+        assertEquals("snow", foot)
+        assertTrue(footY < FeatureShowcase.SURFACE_LIFT + 0.1f, "the slope runs down to the ground toward -Z: $footY")
+
+        FeatureShowcase.SURFACE_LANES.forEachIndexed { i, id ->
+            val x = FeatureShowcase.SURFACE_LANES_X + (i + 0.3f) * FeatureShowcase.SURFACE_LANE_WIDTH
+            assertEquals(id, surfaceUnder(x, -4f).first, FeatureShowcase.surfaceLane(id))
+        }
+        assertEquals(PrefabsGenerator.GRINDABLE_TAG, obj(FeatureShowcase.COPING_LEDGE).tag, "the board can lock onto the coping")
+        val coping = obj(FeatureShowcase.COPING_LEDGE).getComponent<Transform>()!!.pos().sub(pad)
+        assertEquals("coping", surfaceUnder(coping.x, coping.z).first)
+        val startX = FeatureShowcase.SURFACE_LANES_X + FeatureShowcase.SURFACE_LANES.size * FeatureShowcase.SURFACE_LANE_WIDTH / 2f
+        assertEquals("concrete", surfaceUnder(startX, FeatureShowcase.SURFACE_START_Z).first, "the start line is the floor")
+
+        val skater = obj(FeatureShowcase.SURFACES_SKATER)
+        val board = obj(FeatureShowcase.SURFACES_BOARD)
+        assertEquals(FeatureShowcase.SURFACES_BOARD, skater.getComponent<MountRiderComponent>()!!.mountTargetName)
+        assertEquals(InputSource.NONE, skater.getComponent<InputStateComponent>()!!.source, "waits for Local, like the Walker")
+        listOf(skater, board).forEach { go ->
+            assertEquals(BodyType.Dynamic, go.getComponent<RigidBody3D>()!!.bodyType)
+            val y = go.getComponent<Transform>()!!.pos().y
+            assertTrue(y > FLOOR_TOP - 0.05f && y < 1f, "${go.name} is not resting on the floor: y=$y")
+        }
+        val skaterAt = skater.getComponent<Transform>()!!.pos()
+        assertTrue(skaterAt.distance(board.getComponent<Transform>()!!.pos()) < skater.getComponent<MountRiderComponent>()!!.range,
+            "the board is within mount range")
+        assertEquals(FeatureShowcase.SURFACES_SKATER, obj(FeatureShowcase.SURFACES_CAMERA).getComponent<FollowCameraComponent>()!!.targetName)
+        assertTrue(FeatureShowcase.SURFACES_CAMERA in obj(FeatureShowcase.CAMERA_CYCLE).getComponent<CameraCycleComponent>()!!.cameraNames)
+    }
+
+    /**
+     * TLG-35: the skater's own surface probe ([SkateSurfaceSystem], as SkateGameplay wires it) reads each ground of the
+     * Surfaces area from the real scene: under the feet on foot, under [FeatureShowcase.SURFACES_BOARD] once mounted.
+     * The skater and board are placed by their world matrices (what the probe reads), then put back.
+     */
+    @Test
+    @Order(19)
+    fun Showcase_Surfaces_TheSkatersProbeReadsEachGround_OnFootAndOnTheBoard() {
+        val pad = FeatureShowcase.AREAS.single { it.key == "surfaces" }.center
+        val skater = obj(FeatureShowcase.SURFACES_SKATER)
+        val board = obj(FeatureShowcase.SURFACES_BOARD).getComponent<Transform>()!!
+        val feet = skater.getComponent<Transform>()!!
+        val character = SkateCharacter.of(skater) ?: error("the Surfaces skater has no skate components")
+        val probe = SkateSurfaceSystem(physics.groundQueries, physics.surfaceQueries).also { it.init(scene) }
+        val patchZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SURFACE_PATCH_SIZE / 2f
+        val slopeZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SNOW_SLOPE_SIZE / 2f + FeatureShowcase.SNOW_RIDGE_Z
+        val ridgeY = FeatureShowcase.SURFACE_LIFT + FeatureShowcase.SNOW_RIDGE_HEIGHT
+        val grounds = listOf(
+            // (x, z, ground height), area-local
+            Triple(FeatureShowcase.SAND_PIT_X, patchZ, FeatureShowcase.SURFACE_LIFT) to "sand",
+            Triple(FeatureShowcase.ICE_PATCH_X, patchZ, FeatureShowcase.SURFACE_LIFT) to "ice",
+            Triple(FeatureShowcase.SNOW_SLOPE_X, slopeZ, ridgeY) to "snow",
+        ) + FeatureShowcase.SURFACE_LANES.mapIndexed { i, id ->
+            Triple(FeatureShowcase.SURFACE_LANES_X + (i + 0.5f) * FeatureShowcase.SURFACE_LANE_WIDTH, -4f, FeatureShowcase.SURFACE_LIFT) to id
+        }
+        val feetAt = Matrix4f(feet.worldMatrix)
+        val boardAt = Matrix4f(board.worldMatrix)
+        try {
+            grounds.forEach { (p, id) ->
+                // Two steps 0.3 m apart: a new surface counts after 0.2 m on it (border hysteresis, REN-44 §3.2)
+                listOf(0f, 0.3f).forEach { dx -> feet.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third, p.second)); probe.update(DT) }
+                assertEquals(id, character.skate.groundSurface?.id, "on foot at $p")
+            }
+            assertEquals(FeatureShowcase.SURFACES_BOARD, character.rider.mountTargetName)
+            character.mounted = true
+            grounds.reversed().forEach { (p, id) ->
+                listOf(0f, 0.3f).forEach { dx -> board.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)); probe.update(DT) }
+                assertEquals(id, character.skate.groundSurface?.id, "on the board at $p")
+            }
+        } finally {
+            character.mounted = false
+            feet.worldMatrix.set(feetAt)
+            board.worldMatrix.set(boardAt)
+        }
     }
 }
