@@ -1,6 +1,11 @@
 package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.procedural.MeshBuilder
 import com.pafoid.skate.engine.assets.meta.TextureCompression
@@ -77,6 +82,7 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.FractureSource
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
@@ -822,12 +828,53 @@ object FeatureShowcase {
     val PREFAB_OVERRIDE_COLOR: Vector4f get() = Vector4f(0.95f, 0.5f, 0.1f, 1f)
 
     const val ITEMS_WEARER = "[Items] Mannequin"
+
+    /**
+     * GPL-28 (GPL-24f): the Mannequin and [SURFACES_SKATER] wear the bundled skinned jacket (orange through its
+     * material override); the Mannequin's [SKIN_MATERIAL] is tinted by its Appearance. GPL-24g: both have the bundled
+     * star tattoo on the left cheek.
+     */
+    const val SKIN_MATERIAL = "Ch06_body"
+    val WEARER_SKIN_TINT: Vector4f get() = Vector4f(0.8f, 0.68f, 0.6f, 1f)
     const val ITEMS_CHEST = "[Items] Chest"
+
+    /**
+     * GPL-28 (GPL-24c): combat in the Items area, with no input: the turret shoots a fire bolt at the Mannequin every
+     * [TURRET_INTERVAL] s (its Health drops), the hammer swings at the melee crate and the mine blasts the area crate
+     * until they break. The Walker attacks with G (melee), H (ranged) and V (area) while you control it (Take Control);
+     * [SPARRING_CRATE] stands beside it to hit.
+     */
+    const val COMBAT_TURRET = "[Combat] Turret (fire bolt at the Mannequin)"
+    const val COMBAT_HAMMER = "[Combat] Hammer (melee)"
+    const val COMBAT_MINE = "[Combat] Mine (area)"
+    const val MELEE_CRATE = "[Combat] Target crate (melee)"
+    const val AREA_CRATE = "[Combat] Target crate (area)"
+    const val SPARRING_CRATE = "[Combat] Sparring crate (G, H, V as the Walker)"
+    /** The Walker's attacks, one per child: G, H and V while you control it. */
+    const val WALKER_MELEE = "[Combat] Walker melee (G)"
+    const val WALKER_RANGED = "[Combat] Walker shot (H)"
+    const val WALKER_AREA = "[Combat] Walker blast (V)"
+    const val TURRET_INTERVAL = 2f
+    const val TARGET_CRATE_HEALTH = 30f
 
     /** GPL-36: the project's copy of the bundled hat (`Assets/Items/`), which overrides it: edit it in Properties. */
     val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
 
     /** Writes the project's copy of the hat item under [assetsDir] (kept when it is already there: it holds the user's edits). */
+    /**
+     * GPL-44: the built-in humanoid skeleton config (sockets and equip slots), as a file to open in the Properties
+     * window. Characters use the built-in one unless their config names a file; this copy is there to edit and name.
+     */
+    val SKELETON_CONFIG_FILE: String get() = AssetFolder.DATA.dirName + "/" + "humanoid.skeleton.json"
+
+    /** Writes [SKELETON_CONFIG_FILE] under [assetsDir], unless the project already has one. */
+    fun writeSkeletonConfig(assetsDir: File) {
+        val file = File(assetsDir, SKELETON_CONFIG_FILE)
+        if (file.isFile) return
+        file.parentFile.mkdirs()
+        file.writeText(engineJson.encodeToString(SkeletonConfig.serializer(), SkeletonConfig.HUMANOID))
+    }
+
     fun writeItems(assetsDir: File) {
         val file = File(assetsDir, ITEMS_HAT_FILE)
         if (file.isFile) return
@@ -1058,11 +1105,13 @@ object FeatureShowcase {
                 .addComponent(Transform(at("animation", 0f, 0f, 0f)))
                 .addComponent(CameraCycleComponent(cameraNames = CAMERA_CYCLE_CAMERAS.joinToString(", "), actionId = CameraCycle.ACTION)))
             takeControl()
+            combat()
             // Tests build the scene without a project folder; the script reference is still there.
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
                 writeItems(File(assets))
+                writeSkeletonConfig(File(assets))
                 writeImportedModel(File(assets))
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
@@ -1071,6 +1120,41 @@ object FeatureShowcase {
         }
 
         private fun add(go: GameObject): GameObject = go.also { scene.addChild(it) }
+
+        /** GPL-28: the combat demo (see [COMBAT_TURRET]) and the Walker's attacks. */
+        private fun combat() {
+            scene.findFirstByName(ITEMS_WEARER)
+                ?.addComponent(RigidBody3D(0f, BodyType.Static))
+                ?.addComponent(CapsuleCollider3D(0.3f, 1.1f, offset = Vector3f(0f, 0.85f, 0f)))
+            val dark = Material(baseColor = Vector4f(0.25f, 0.25f, 0.3f, 1f))
+            add(mesh(COMBAT_TURRET, EngineDefaults.Models.CYLINDER, at("items", -1f, 0.6f, 3f), Vector3f(0.12f, 0.6f, 0.12f), dark, rotation = Vector3f(0f, 180f, 0f))
+                .addComponent(AttackComponent(AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire", range = 6f, height = 0.6f)))
+            add(targetCrate(MELEE_CRATE, at("items", 0.8f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
+            add(targetCrate(AREA_CRATE, at("items", 2.4f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
+            add(mesh(COMBAT_HAMMER, EngineDefaults.Models.CUBE, at("items", 0.8f, 0.3f, -1.2f), Vector3f(0.08f, 0.3f, 0.08f), dark, rotation = Vector3f(0f, 180f, 0f))
+                .addComponent(AttackComponent(AttackKind.MELEE, interval = 1.5f, cooldown = 0f, damage = 12f, range = 1.2f, radius = 0.3f, height = 0f)))
+            add(mesh(COMBAT_MINE, EngineDefaults.Models.CYLINDER, at("items", 2.4f, 0.03f, -1.6f), Vector3f(0.25f, 0.03f, 0.25f),
+                Material(baseColor = Vector4f(0.7f, 0.15f, 0.1f, 1f)))
+                .addComponent(AttackComponent(AttackKind.AREA, interval = 3f, cooldown = 0f, damage = 20f, radius = 1.5f, height = 0.3f)))
+
+            add(targetCrate(SPARRING_CRATE, at("animation", WALKER_X + 0.9f, 0.7f, WALKER_Z), 60f, Vector3f(0.3f, 0.7f, 0.3f)))
+            // One attack per child: the Walker's input fires them, and they never hurt it.
+            scene.findFirstByName(WALKER)?.apply {
+                listOf(
+                    WALKER_MELEE to AttackComponent(AttackKind.MELEE, Combat.MELEE, damage = 20f, range = 1.2f, radius = 0.35f, height = 1f),
+                    WALKER_RANGED to AttackComponent(AttackKind.RANGED, Combat.RANGED, damage = 10f, range = 15f, height = 1.1f),
+                    WALKER_AREA to AttackComponent(AttackKind.AREA, Combat.AREA, cooldown = 1f, damage = 25f, radius = 2.5f, height = 0.5f),
+                ).forEach { (name, attack) -> addChild(GameObject(name).addComponent(Transform()).addComponent(attack)) }
+            }
+        }
+
+        /** A breakable crate with [health] hit points: it shatters when its Health reaches 0. */
+        private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =
+            mesh(name, EngineDefaults.Models.CUBE, pos, half, Material(baseColor = Vector4f(0.75f, 0.55f, 0.3f, 1f)))
+                .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
+                .addComponent(HealthComponent(max = health))
+                .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = health, impactThreshold = 100f,
+                    maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood"))
 
         /** GPL-62: Take Control on the Walker and the Surfaces skater, and the Walker's follow camera (see [WALKER_CAMERA]). */
         private fun takeControl() {
@@ -1784,6 +1868,9 @@ object FeatureShowcase {
                 getComponent<Transform>()!!.rotation.y = 180f
                 getComponent<InputStateComponent>()!!.source = InputSource.NONE
                 getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
+                // GPL-28: the skinned jacket over the hoodie, beside the bundled hat and glasses.
+                getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
+                addComponent(AppearanceComponent(SKIN_MATERIAL, tattoos = mutableListOf(EngineDefaults.Tattoos.STAR)))
             })
             add(GameObject(SURFACES_CAMERA)
                 .addComponent(CameraComponent())
@@ -1795,7 +1882,9 @@ object FeatureShowcase {
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
-                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
+                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1),
+                    "TORSO" to ItemStack(SkateItems.JACKET, 1))))
+                .addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(WEARER_SKIN_TINT), mutableListOf(EngineDefaults.Tattoos.STAR)))
                 .addComponent(InventoryComponent(capacity = 4).apply { inventory.put(ItemStack(SkateItems.GLASSES, 1)) })
                 .addComponent(HealthComponent(max = 100f, current = 65f)))
             add(mesh(ITEMS_CHEST, EngineDefaults.Models.CUBE, at("items", 1.5f, 0.35f, 0f), Vector3f(0.6f, 0.35f, 0.4f),

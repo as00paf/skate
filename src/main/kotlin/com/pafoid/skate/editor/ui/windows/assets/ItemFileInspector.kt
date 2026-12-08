@@ -14,7 +14,10 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
+import com.pafoid.skate.engine.gameplay.combat.DamageMath
+import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
@@ -22,6 +25,7 @@ import imgui.ImGui
 import imgui.type.ImBoolean
 import imgui.type.ImString
 import org.joml.Vector3f
+import org.joml.Vector4f
 import java.io.File
 
 private const val ITEM = "item.file"
@@ -50,6 +54,16 @@ object ItemEdits {
 
     fun removeStat(item: ItemDef, key: String): ItemDef = item.copy(stats = item.stats - key)
 
+    /** Adds the `resist.<type>` stat at 0 (GPL-45); unchanged when the item already has it or [type] is blank. */
+    fun addResistance(item: ItemDef, type: String): ItemDef {
+        val key = DamageMath.RESIST_PREFIX + type
+        return if (type.isBlank() || key in item.stats) item else item.copy(stats = item.stats + (key to 0f))
+    }
+
+    /** Damage types of [types] the item has no `resist.<type>` stat for yet, to offer in Add Resistance. */
+    fun missingResistances(item: ItemDef, types: List<String>): List<String> =
+        types.filter { DamageMath.RESIST_PREFIX + it !in item.stats }
+
     /** Makes the item equippable (on [slot], the first default slot) or not. */
     fun equippable(item: ItemDef, on: Boolean, slot: String = SkeletonConfig.HUMANOID.slotIds.firstOrNull().orEmpty()): ItemDef = when {
         on && item.equip == null -> item.copy(equip = EquipDef(slot))
@@ -62,6 +76,24 @@ object ItemEdits {
         item.copy(maxDurability = if (on) item.maxDurability ?: durability else null)
 
     const val DEFAULT_DURABILITY = 100
+
+    /** Adds an override of material `material`, `material2`, ... (the first free name) that changes nothing yet (GPL-28). */
+    fun addMaterialOverride(equip: EquipDef): EquipDef {
+        val name = generateSequence(1) { it + 1 }.map { if (it == 1) "material" else "material$it" }.first { it !in equip.materialOverrides }
+        return equip.copy(materialOverrides = equip.materialOverrides + (name to MaterialOverride()))
+    }
+
+    /** Renames the override of material [from] to [to], keeping its place; ignored when [to] is blank or taken. */
+    fun renameMaterialOverride(equip: EquipDef, from: String, to: String): EquipDef {
+        val overrides = equip.materialOverrides
+        if (from == to || to.isBlank() || to in overrides || from !in overrides) return equip
+        return equip.copy(materialOverrides = overrides.entries.associate { (k, v) -> (if (k == from) to else k) to v })
+    }
+
+    fun setMaterialOverride(equip: EquipDef, name: String, override: MaterialOverride): EquipDef =
+        equip.copy(materialOverrides = equip.materialOverrides + (name to override))
+
+    fun removeMaterialOverride(equip: EquipDef, name: String): EquipDef = equip.copy(materialOverrides = equip.materialOverrides - name)
 }
 
 /**
@@ -113,9 +145,17 @@ class ItemFileDraft {
         if (item.equip?.slot?.isBlank() == true) add("$ITEM.problem.slot")
     }
 
-    /** The edited item as the file's text; the icon and model paths go through [relativize] (project-relative, `engine:`). */
+    /**
+     * The edited item as the file's text; the icon, model and override texture paths go through [relativize]
+     * (project-relative, `engine:`).
+     */
     fun text(relativize: (String) -> String): String {
-        val equip = item.equip?.let { it.copy(model = it.model.takeIf(String::isNotBlank)?.let(relativize).orEmpty()) }
+        val equip = item.equip?.let { e ->
+            e.copy(
+                model = e.model.takeIf(String::isNotBlank)?.let(relativize).orEmpty(),
+                materialOverrides = e.materialOverrides.mapValues { (_, o) -> o.copy(baseColorTexture = o.baseColorTexture?.takeIf(String::isNotBlank)?.let(relativize)) },
+            )
+        }
         val out = item.copy(iconPath = item.iconPath?.takeIf(String::isNotBlank)?.let(relativize), equip = equip)
         return CharacterConfigs.json.encodeToString(ItemDef.serializer(), out) + "\n"
     }
@@ -222,6 +262,16 @@ class ItemFileInspector(
             ImGui.popID()
         }
         if (strings.tipped(ImGui.button(strings.label("$ITEM.stats.add", "+ ")), "$ITEM.stats.add")) edit = ItemEdits::addStat
+        // GPL-45: a resistance to one of the project's damage types (read when the list opens)
+        ImGui.sameLine()
+        ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
+        if (ImGui.beginCombo("##resist", strings.getString("$ITEM.stats.resist"))) {
+            val types = ItemEdits.missingResistances(item, DamageTypes.ids(engine.assetsManager.paths.projectRoot))
+            if (types.isEmpty()) ImGui.textDisabled(strings.getString("$ITEM.stats.resist.none"))
+            types.forEach { type -> if (ImGui.selectable("$type##resist_$type")) edit = { ItemEdits.addResistance(it, type) } }
+            ImGui.endCombo()
+        }
+        Tooltips.showIfPresent(strings, "$ITEM.stats.resist${Tooltips.SUFFIX}")
         edit?.let { draft.edit(it(draft.item)) }
     }
 
@@ -258,7 +308,58 @@ class ItemFileInspector(
         Tooltips.showIfPresent(strings, "$ITEM.rotationDeg${Tooltips.SUFFIX}")
         MImGui.drawVec3Control(strings.getString("$ITEM.scale"), equip.scale, resetValue = 1f)
         Tooltips.showIfPresent(strings, "$ITEM.scale${Tooltips.SUFFIX}")
+        materialOverrides(strings, equip, ::set)
     }
+
+    /** GPL-28: per material name, a colour, roughness, metallic and texture, each set only when ticked. */
+    private fun materialOverrides(strings: StringManager, equip: EquipDef, set: (EquipDef) -> Unit) {
+        val key = "$ITEM.materialOverrides"
+        ImGui.spacing()
+        ImGui.textUnformatted("${strings.getString(key)} (${equip.materialOverrides.size})")
+        Tooltips.showIfPresent(strings, key + Tooltips.SUFFIX)
+        var next: EquipDef? = null
+        equip.materialOverrides.entries.forEachIndexed { i, (name, o) ->
+            ImGui.pushID("item.override.$i")
+            ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() - MImGui.buttonWidth("-") - ImGui.getStyle().itemSpacingX)
+            val buffer = ImString(name, 128)
+            if (ImGui.inputText("##name", buffer)) next = ItemEdits.renameMaterialOverride(equip, name, buffer.get())
+            Tooltips.showIfPresent(strings, "$key.name${Tooltips.SUFFIX}")
+            ImGui.sameLine()
+            if (strings.tipped(ImGui.button("-##remove"), "inspector.list.remove")) next = ItemEdits.removeMaterialOverride(equip, name)
+            fun put(changed: MaterialOverride) { next = ItemEdits.setMaterialOverride(equip, name, changed) }
+            optional(strings, "baseColor", o.baseColor != null, { put(o.copy(baseColor = if (it) Vector4f(1f) else null)) }) {
+                val c = o.baseColor!!.let { floatArrayOf(it.x, it.y, it.z, it.w) }
+                if (ImGui.colorEdit4("##baseColor", c)) put(o.copy(baseColor = Vector4f(c[0], c[1], c[2], c[3])))
+            }
+            optional(strings, "roughness", o.roughness != null, { put(o.copy(roughness = if (it) 0.5f else null)) }) {
+                val v = floatArrayOf(o.roughness!!)
+                if (ImGui.sliderFloat("##roughness", v, 0f, 1f)) put(o.copy(roughness = v[0]))
+            }
+            optional(strings, "metallic", o.metallic != null, { put(o.copy(metallic = if (it) 0f else null)) }) {
+                val v = floatArrayOf(o.metallic!!)
+                if (ImGui.sliderFloat("##metallic", v, 0f, 1f)) put(o.copy(metallic = v[0]))
+            }
+            row(strings, "materialOverrides.baseColorTexture") {
+                assetField("baseColorTexture", o.baseColorTexture.orEmpty(), AssetFolder.TEXTURES) { put(o.copy(baseColorTexture = it.ifBlank { null })) }
+            }
+            ImGui.separator()
+            ImGui.popID()
+        }
+        if (strings.tipped(ImGui.button(strings.label("$key.add", "+ ")), "$key.add")) next = ItemEdits.addMaterialOverride(equip)
+        next?.let(set)
+    }
+
+    /** A row with a tick box ([on]: the value is set) and, when ticked, its [widget]. */
+    private inline fun optional(strings: StringManager, field: String, on: Boolean, crossinline toggle: (Boolean) -> Unit, crossinline widget: () -> Unit) =
+        row(strings, "materialOverrides.$field") {
+            val b = ImBoolean(on)
+            if (ImGui.checkbox("##set_$field", b)) toggle(b.get())
+            if (on) {
+                ImGui.sameLine()
+                ImGui.setNextItemWidth(-1f)
+                widget()
+            }
+        }
 
     private inline fun row(strings: StringManager, field: String, crossinline widget: () -> Unit) {
         val key = "$ITEM.$field"

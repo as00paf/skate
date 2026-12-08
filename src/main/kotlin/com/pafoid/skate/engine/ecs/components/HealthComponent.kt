@@ -8,8 +8,8 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 class HealthComponent(
-    var max: Float = 100f,
-    var current: Float = max,
+    @Range(min = 0.0, max = 1_000_000.0) var max: Float = 100f,
+    @Range(min = 0.0, max = 1_000_000.0) var current: Float = max,
     var dead: Boolean = false,
     val resistances: MutableMap<String, Float> = linkedMapOf(),
 ) : Component()
