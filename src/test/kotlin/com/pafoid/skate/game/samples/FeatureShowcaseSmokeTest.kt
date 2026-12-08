@@ -1,6 +1,7 @@
 package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
+import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
@@ -100,7 +101,12 @@ import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.IPhysics3D
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.PhysicsBackendFallback
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
+import com.pafoid.skate.engine.physics3d.jolt.JoltPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.ui.PauseMenu
@@ -156,7 +162,10 @@ private const val SETTLED_SPEED = 0.05f
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
-class FeatureShowcaseSmokeTest {
+open class FeatureShowcaseSmokeTest {
+
+    /** The physics backend the showcase project is created on; [FeatureShowcaseJoltSmokeTest] plays it on Jolt (PHY-17). */
+    protected open val backend: PhysicsBackend get() = PhysicsBackend.BULLET
 
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("showcase-smoke").toFile()
@@ -180,7 +189,11 @@ class FeatureShowcaseSmokeTest {
 
     private var pointer = UiInputFrame()
     private val pauseMenu = PauseMenuSystem(setFrozen = { systems.paused = it })
-    private lateinit var world: BulletPhysics3D
+    private lateinit var world: IPhysics3D
+    /** Fallbacks the factory reported while making [world]: a Jolt run that fell back to Bullet would pass for the wrong reason. */
+    private val fallbacks = mutableListOf<PhysicsBackendFallback>()
+    /** What opening the project set [Physics3DFactory.defaultBackend] to. */
+    private var appliedBackend: PhysicsBackend? = null
     private lateinit var physics: PhysicsSystem
     private lateinit var destruction: DestructionSystem
     /** Every break and every damage while playing (TLG-46). */
@@ -210,7 +223,7 @@ class FeatureShowcaseSmokeTest {
     @BeforeAll
     fun createProjectLoadShowcaseAndPlay() {
         NativeLibraryLoader().loadNativeLibrary()
-        world = BulletPhysics3D(debug)
+        world = Physics3DFactory.create(debug, backend) { fallbacks += it }
         physics = PhysicsSystem(debug, events, physics3d = world)
         val cameraManager = CameraManager(events)
         val debris = DebrisSystem()
@@ -245,7 +258,14 @@ class FeatureShowcaseSmokeTest {
         val prefabs = PrefabsGenerator(engine)
         every { engine.prefabsGenerator } returns prefabs
 
-        val project = ProjectManager(engine).createWithShowcase(engine, serializer, "Smoke", dir)
+        val project = try {
+            ProjectManager(engine).createWithShowcase(engine, serializer, "Smoke", dir, NewProjectSettings(physicsBackend = backend))
+        } finally {
+            // Opening the project sets the factory's backend; the injected world is never replaced, and GlobalStateGuard
+            // wants it back on Bullet
+            appliedBackend = Physics3DFactory.defaultBackend
+            Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
+        }
         assertTrue(project.isSuccess, project.exceptionOrNull()?.toString())
         assertTrue(File(dir, "Smoke/Scenes/${FeatureShowcase.SCENE_NAME}.scene").exists())
         scene = sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }
@@ -307,6 +327,15 @@ class FeatureShowcaseSmokeTest {
         if (frame == PARTICLE_SAMPLE_FRAME) {
             area("Particles").forEach { go -> particleCounts[go.name] = go.getComponent<ParticleEmitter>()!!.runtime.pool.count }
         }
+    }
+
+    @Test
+    @Order(0)
+    fun Showcase_Backend_PlaysOnTheProjectsBackendWithoutFallingBack() {
+        assertEquals(backend, appliedBackend, "opening the project applies its physics backend")
+        assertTrue(fallbacks.isEmpty(), "the factory fell back: $fallbacks")
+        val expected = if (backend == PhysicsBackend.JOLT) JoltPhysics3D::class else BulletPhysics3D::class
+        assertEquals(expected, world::class)
     }
 
     @Test
