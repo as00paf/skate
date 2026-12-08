@@ -1,6 +1,6 @@
 id: PHY-55
 title: PHY-29 29i: destruction in saves
-status: doing
+status: done
 priority: P3
 assignee: skate-physics
 deps: PHY-51

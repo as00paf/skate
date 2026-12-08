@@ -101,6 +101,18 @@ class ModelCpuMeshesTest {
     }
 
     @Test
+    fun Editor_ReadsAModelGivenByItsAbsoluteProjectPath() {
+        val registry = AssetRegistry(dir)
+        val model = cube()
+        registry.register(model)
+        ModelCpuMeshes.source = CpuMeshSource.forRegistry(registry)
+
+        assertTrue(ModelCpuMeshes.get(model.absolutePath)!!.watertight, "${ModelCpuMeshes.failure(model.absolutePath)}")
+        val outside = File(dir.parentFile, "outside-${dir.name}.obj").apply { writeText("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"); deleteOnExit() }
+        assertNull(ModelCpuMeshes.get(outside.absolutePath), "only models inside the project")
+    }
+
+    @Test
     fun Cache_DropsTheLeastRecentlyUsed_PastTheBudget() {
         val reads = mutableListOf<String>()
         fun mesh() = CpuMesh(FloatArray(9), FloatArray(9), FloatArray(6), intArrayOf(0, 1, 2), intArrayOf(0), listOf("m"))

@@ -60,3 +60,31 @@ Automated:
   - quality rules.
 - `tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.vegetation.VegetationGpuTest"`: renders a
   grass patch and a patch of cube "trees" in the main scene. The images are in `build/ren38/`.
+
+## 38b: vegetation on terrain
+
+Two ways to put plants on terrain:
+- **Scatter rules:** a terrain biome scatter rule can name a `Foliage Type` (`engine:foliage/grass` or a
+  `.skfoliage`) instead of a model or a prefab. Its items are then drawn as vegetation: grass that sways and thins
+  with distance, or trees with LODs and shadows. They come and go with the terrain chunks when the terrain streams.
+- **Patches:** a Foliage patch with Placement `Terrain` stands on the terrain under it.
+
+**Before you start:** the terrain inspector's scatter rules don't show `Foliage Type` yet; that needs the editor row,
+requested from skate-editor. Until it lands, only step 3 and the automated checks apply.
+
+1. (Needs the editor row.) On a procedural terrain, open a biome's scatter rule. Clear its Model, set Foliage Type to
+   `engine:foliage/grass`, Density 300 and Min Spacing 0.5.
+   - Expected: the biome is covered in swaying grass that thins out with distance. Neighbouring biomes without the
+     rule have none, with a soft border.
+2. (Needs the editor row.) Give the terrain Streaming `On` and fly the camera across it.
+   - Expected: the grass appears and disappears with the terrain chunks around the camera.
+3. Add a Foliage patch above the terrain (Foliage component, see 38a) and set Placement to `Terrain`.
+   - Expected: the plants sit on the ground, following hills, whatever the patch object's height.
+   - Moving the patch off the terrain removes them. Sculpting or rerolling the terrain places them again on the new
+     ground.
+
+Automated: `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.render.vegetation.TerrainFoliageTest"`
+- foliage rules make one patch per chunk at the terrain position, kept until the chunks change, dropped when they
+  go;
+- scatter models skip foliage rules;
+- `Terrain` placement stands on the height field, and nothing is placed outside the terrain.
