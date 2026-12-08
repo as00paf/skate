@@ -14,6 +14,12 @@ import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.destruction.DAMAGE_TYPE_IMPACT
 import com.pafoid.skate.engine.physics3d.destruction.DestructionService
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.physics3d.destruction.explosionFalloff
 import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -36,11 +42,15 @@ import java.util.IdentityHashMap
  * missing, and [DestructionMode.SHATTER] until slice 29c, break like a removal, and [Fractured.mode] says so.
  *
  * `HealthComponent` props (§5.3) are slice 29g; until then every destructible uses its own integrity.
+ *
+ * [explode] (slice 29d) finds bodies through [queries] (`PhysicsSystem.queries`), damages destructibles and pushes
+ * dynamic bodies and characters.
  */
 class DestructionSystem(
     private val eventSystem: EventSystem? = null,
     private val prefabs: (String) -> GameObject? = { null },
     private val warn: (String) -> Unit = {},
+    private val queries: () -> ScenePhysicsQueries? = { null },
 ) : System(priority = ExecutionPriority.EARLY), DestructionService {
 
     override val phase = SystemPhase.FIXED_UPDATE
@@ -126,6 +136,54 @@ class DestructionSystem(
         destructible.integrity = 0f
         enqueue(target, point, impulse = 0f)
         return true
+    }
+
+    override fun explode(
+        position: Vector3f,
+        radius: Float,
+        damage: Float,
+        impulse: Float,
+        type: String,
+        layerMask: Int,
+    ): List<GameObject> {
+        if (!radius.isFinite() || radius <= 0f || !damage.isFinite() || damage < 0f || !impulse.isFinite() || impulse < 0f) {
+            return emptyList()
+        }
+        val physics = queries() ?: return emptyList()
+        val affected = ArrayList<GameObject>()
+        val origin = Vector3f()
+        for (go in physics.overlap(ColliderShape.Capsule(radius, 0f, SPHERE_AXIS), position, layerMask = layerMask)) {
+            val body = go.getComponent<RigidBody3D>() ?: go.getComponent<CharacterBody3D>()
+            originOf(go, body, origin)
+            val share = explosionFalloff(origin.distance(position), radius)
+            if (share <= 0f) continue
+            var hit = false
+            if (impulse > 0f && body != null && isPushable(body)) {
+                val away = Vector3f(origin).sub(position)
+                if (away.lengthSquared() < MIN_PUSH_DISTANCE_SQ) away.set(0f, 1f, 0f) else away.normalize()
+                body.applyImpulse(away.mul(impulse * share))
+                hit = true
+            }
+            if (damage > 0f && damage(go, damage * share, origin, type)) hit = true
+            if (hit) affected += go
+        }
+        return affected
+    }
+
+    /** Where an explosion measures [go] from: its body's current position, else its Transform's world position. */
+    private fun originOf(go: GameObject, body: IPhysicsBody3D?, out: Vector3f): Vector3f {
+        val handle = (body as? RigidBody3D)?.rawBody
+        return when {
+            handle != null -> handle.getLocation(out)
+            body is CharacterBody3D -> out.set(body.getWorldPosition())
+            else -> go.getComponent<Transform>()?.worldMatrix?.getTranslation(out) ?: out.zero()
+        }
+    }
+
+    private fun isPushable(body: IPhysicsBody3D): Boolean = when (body) {
+        is RigidBody3D -> body.rawBody != null && body.bodyType == BodyType.Dynamic && body.mass > 0f && !body.isTrigger
+        is CharacterBody3D -> body.rawCharacter != null
+        else -> false
     }
 
     private fun applyDamage(target: GameObject, destructible: DestructibleComponent, amount: Float, point: Vector3f, type: String, impulse: Float) {
@@ -238,6 +296,12 @@ class DestructionSystem(
 
 /** Breaks run per fixed step (§5.4, §12); the rest wait. */
 const val MAX_BREAKS_PER_STEP = 4
+
+/** A capsule with no straight part is a sphere (every backend accepts it); its axis does not matter. */
+private const val SPHERE_AXIS = 1
+
+/** Below this squared distance (m²) from the centre, a body is pushed straight up. */
+private const val MIN_PUSH_DISTANCE_SQ = 1e-6f
 
 /** Steps a swapped-in prefab may take to get its body before its inherited velocities are dropped. */
 private const val INHERIT_STEPS = 4

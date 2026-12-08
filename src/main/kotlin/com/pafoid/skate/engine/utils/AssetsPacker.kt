@@ -19,8 +19,10 @@ import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.surface.SurfaceAsset
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -121,6 +123,8 @@ class AssetsPacker(
         // Item files are found by folder at run time, never named by a scene, so they are roots too (AST-42).
         val itemsDir = ProjectLayout.typeDir(projectDir, AssetFolder.ITEMS).canonicalPath + File.separator
         all.filter { it.name.endsWith(ItemDatabase.EXTENSION) && it.canonicalPath.startsWith(itemsDir) }.forEach { roots += it }
+        // Project surfaces are named by id, never by path, so every one ships (AST-57).
+        all.filter { it.extension.equals(SurfaceAsset.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val collector = ReferenceCollector(projectDir, registry, engineDefaults = resolver)
@@ -208,7 +212,7 @@ class AssetsPacker(
         return projectDir.walkTopDown()
             .onEnter { (it == projectDir || !it.name.startsWith(".")) && it.canonicalFile != skipped }
             .filter { it.isFile && !it.name.startsWith(".") && !AssetMeta.isSidecar(it) && !isRawOsmSnapshot(it) }
-            .filter { FileTypeResolver.resolve(it) in packable || isModelCompanion(it) || isScriptSource(it) }
+            .filter { FileTypeResolver.resolve(it) in packable || isModelCompanion(it) || isEngineData(it) || isScriptSource(it) }
             .toList()
     }
 
@@ -218,6 +222,9 @@ class AssetsPacker(
     /** `.mtl` / glTF `.bin` files load with their model; they have no [FileType] of their own. */
     private fun isModelCompanion(file: File): Boolean =
         file.extension.lowercase() in MODEL_COMPANIONS && file.name != BIN_FILE
+
+    /** Engine data packed by extension (`.skfracture` AST-61, `.sksurface` AST-57), whatever its editor file type. */
+    private fun isEngineData(file: File): Boolean = file.extension.lowercase() in ENGINE_DATA
 
     /**
      * Writes [BIN_FILE], [MANIFEST_FILE] and, when [writeReport] (debug builds, AST-29), [REPORT_FILE] to [writeDir]
@@ -323,6 +330,7 @@ class AssetsPacker(
         const val MANIFEST_FILE = "manifest.json"
         const val BUILDS_DIR = ProjectLayout.BUILDS_DIR
         private val MODEL_COMPANIONS = setOf("mtl", "bin")
+        private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION)
 
         /** Raw OpenStreetMap snapshots stay in the project (ODbL, AST-17 §7): never packed, referenced or not. */
         const val OSM_SNAPSHOT_SUFFIX = ".osm.json"
