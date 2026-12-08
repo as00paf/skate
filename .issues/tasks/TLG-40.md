@@ -1,8 +1,8 @@
 id: TLG-40
 title: skate pack --stats prints the pack index stats
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-tooling
 deps: AST-32
 note: 
 created: 2026-12-07

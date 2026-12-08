@@ -1,6 +1,6 @@
 id: TLG-39
 title: FeatureShowcaseSmokeTest: audio through FakeAudioBackend with gain asserts
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: 
