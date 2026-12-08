@@ -1,6 +1,6 @@
 id: PHY-52
 title: PHY-29 29f: Destructible and .skfracture inspectors, Break now preview
-status: doing
+status: done
 priority: P3
 assignee: skate-physics
 deps: PHY-51
