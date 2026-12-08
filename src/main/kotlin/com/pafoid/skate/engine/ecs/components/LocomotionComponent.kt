@@ -28,6 +28,8 @@ class LocomotionComponent(
     @Range(min = 0.0) var minAirTime: Float = 0.15f,
     /** Share of ground steering kept in the air (0: none, 1: full). */
     @Range(min = 0.0, max = 1.0) var airControl: Float = 0.2f,
+    /** Share of the walk and run speeds while crouched (a `CharacterBody3D` in its crouching capsule, GPL-60). */
+    @Range(min = 0.0, max = 1.0) var crouchSpeedScale: Float = 0.5f,
     var lookStickSensitivity: Float = 2.0f,
     var lookMouseSensitivity: Float = 0.1f,
     /** Animation clip per [LocomotionState] name. Each component holds its own copy (GPL-51), never a shared map. */

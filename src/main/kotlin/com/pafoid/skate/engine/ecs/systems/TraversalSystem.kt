@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -10,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
@@ -19,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -47,7 +50,7 @@ class TraversalSystem(
     private val step = TraversalStep(queries)
     private val travellers = query(
         TraversalComponent::class, PlayerController::class, InputStateComponent::class, GroundStateComponent::class,
-        RigidBody3D::class, topLevelOnly = true,
+        IPhysicsBody3D::class, topLevelOnly = true,
     )
 
     override fun update(dt: Float) {
@@ -57,7 +60,8 @@ class TraversalSystem(
             val c = go.getComponent<TraversalComponent>()?.takeIf { it.enabled } ?: return@forEach
             val input = go.getComponent<InputStateComponent>() ?: return@forEach
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
-            val rigid = go.getComponent<RigidBody3D>() ?: return@forEach
+            val rigid = CharacterBodies.of(go) ?: return@forEach
+            val mask = CharacterBodies.collisionMask(rigid)
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }
             if (rider?.mounted == true && !c.active) return@forEach
 
@@ -67,9 +71,14 @@ class TraversalSystem(
                 grounded = character.grounded, jumpPressed = character.jumpPressed,
                 move = MotionMath.cameraRelativeDirection(character.cameraForward, character.cameraRight, character.move)
                     .mul(character.move.length().coerceAtMost(1f)),
-                dropPressed = character.crouch, layerMask = rigid.collisionMask, exclude = rigid,
+                dropPressed = character.crouch, layerMask = mask, exclude = rigid,
             )
-            val event = step.update(c, RigidBodyTraversal(rigid, ground.footOffset), traversal, dt)
+            val moved = when (rigid) {
+                is RigidBody3D -> RigidBodyTraversal(rigid, ground.footOffset)
+                is CharacterBody3D -> CharacterBodyTraversal(rigid)
+                else -> return@forEach
+            }
+            val event = step.update(c, moved, traversal, dt)
             val ik = go.getComponent<IkSetup>()
             if (c.active) {
                 characterAnimationOf(go).request(CharacterMotion(c.state.name, animation = c.animations[c.state.name]))
@@ -80,12 +89,26 @@ class TraversalSystem(
                 }
                 val hold = c.hold
                 if (ik != null && hold != null) {
-                    LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, rigid.collisionMask, rigid)
+                    LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, mask, rigid)
                         .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
                 }
             }
             if (event == TraversalEvent.FINISHED) TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
         }
+    }
+
+    /**
+     * A [CharacterBody3D] (GPL-60): its position is the feet. A character has no kinematic mode, so while a move plays
+     * it is placed on the path every frame with the path's velocity (the simulation's gravity in between is undone by
+     * the next placement).
+     */
+    private class CharacterBodyTraversal(private val body: CharacterBody3D) : TraversalBody {
+        override val feet: Vector3f get() = body.getWorldPosition()
+        override var kinematic: Boolean = false
+
+        override fun place(feet: Vector3f, velocity: Vector3f) = CharacterBodies.place(body, feet, null, velocity)
+
+        override fun face(yaw: Float) = body.setRotation(Quaternionf().rotateY(yaw))
     }
 
     /** A [RigidBody3D] whose origin is [footOffset] above the feet. */
