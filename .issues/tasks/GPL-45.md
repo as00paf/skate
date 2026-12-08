@@ -1,6 +1,6 @@
 id: GPL-45
 title: Item definition and damage-type editors
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
