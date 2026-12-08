@@ -57,10 +57,10 @@ class DebrisSystemTest {
     }
 
     /** A 0.2 m cube hull around [center]. */
-    private fun piece(index: Int, center: Vector3f, anchored: Boolean = false): FracturePiece {
+    private fun piece(index: Int, center: Vector3f, anchored: Boolean = false, persistent: Boolean = false): FracturePiece {
         val h = 0.1f
         val hull = listOf(-h, h).flatMap { x -> listOf(-h, h).flatMap { y -> listOf(-h, h).map { z -> Vector3f(center).add(x, y, z) } } }
-        return FracturePiece("part$index", index, hull, Vector3f(center), volume = 0.008f, anchored = anchored)
+        return FracturePiece("part$index", index, hull, Vector3f(center), volume = 0.008f, anchored = anchored, persistent = persistent)
     }
 
     private fun fracture(count: Int, spacing: Float = 0.5f) =
@@ -137,6 +137,24 @@ class DebrisSystemTest {
         assertEquals(1, debris.activeCount)
         steps(DEBRIS_LIFETIME + 1f)
         assertSame(parent, remains.parent, "remains never expire")
+    }
+
+    @Test
+    fun PersistentPieces_FlyOff_ButNeverExpireAndStayOutOfTheBudget() {
+        start()
+        camera = Vector3f(500f, 0f, 0f) // far beyond the cull distance
+        val data = FractureData(pieces = listOf(piece(0, Vector3f(1f, 0f, 0f), persistent = true)))
+
+        debris.shatter(request(data, breakImpulse = 1f))
+        repeat(2) { manager.update(dt) }
+
+        val door = pieces().single()
+        val body = door.getComponent<RigidBody3D>()!!
+        assertEquals(1f, body.linearVelocity.x, 0.05f)
+        assertEquals(DebrisSystem.REMAINS_LAYER, body.collisionLayer)
+        assertEquals(0, debris.activeCount)
+        steps(DEBRIS_LIFETIME + 1f)
+        assertSame(scene, door.parent, "still in the scene")
     }
 
     @Test
