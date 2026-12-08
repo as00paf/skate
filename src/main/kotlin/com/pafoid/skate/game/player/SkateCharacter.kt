@@ -141,15 +141,28 @@ class SkateCharacter(
         skate.mountRequest = request
     }
 
-    /** Applies the mount request, then walks or rides one frame (`SkateStateSystem`); returns the motion to apply. */
+    /**
+     * Applies the mount request, then walks or rides one frame (`SkateStateSystem`); returns the motion to apply. On a
+     * slow surface (sand) below walking speed the skater steps off the board (GPL-49, human Q7: no bail).
+     */
     fun advance(input: CharacterInput, dt: Float): CharacterMotion {
-        val request = skate.mountRequest
+        val surface = skate.responseSurface
+        val tuning = skate.surfaceResponse
+        var request = skate.mountRequest
         skate.mountRequest = MountRequest.NONE
+        if (request == MountRequest.NONE && mounted &&
+            SkateSurfaceResponse.stepsOff(skate.state, input.grounded, input.horizontalSpeed, surface, tuning)
+        ) {
+            request = MountRequest.DISMOUNT
+        }
         when (request) {
             MountRequest.MOUNT -> mounted = true
             MountRequest.DISMOUNT -> mounted = false
             MountRequest.NONE -> {}
         }
+        // GPL-49: deep snow slows walking; a soft ground lets the riding skater and its board sit lower.
+        locomotion.speedScale = SkateSurfaceResponse.walkScale(surface, tuning)
+        rider.sinkDepth = if (mounted) SkateSurfaceResponse.sink(surface, tuning) else 0f
         val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
         if (skate.ollie) skate.popFlick.play(skate.tricks.popFlick) else skate.popFlick.advance(dt)
         if (!mounted) skate.popFlick.stop()

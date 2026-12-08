@@ -53,6 +53,10 @@ class LocomotionComponent(
     @Transient
     var airborneTime: Float = 0f
 
+    /** Share of the walk and run speeds reachable now (GPL-49: deep snow is slower), set by the game each frame. */
+    @Transient
+    var speedScale: Float = 1f
+
     val look: LookTuning get() = LookTuning(lookStickSensitivity, lookMouseSensitivity)
 
     /** Copies the tuning of a preset (its ground part goes to `GroundStateComponent`). */
@@ -86,6 +90,7 @@ class LocomotionComponent(
         previousState = null
         speed = 0f
         airborneTime = 0f
+        speedScale = 1f
     }
 }
 

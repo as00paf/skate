@@ -81,7 +81,8 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         ik.appliedWeight = if (on) ik.weight.coerceIn(0f, 1f) * FootPlacement.speedFactor(ik.speed, ik.activeBelowSpeed, ik.speedFade) else 0f
         ik.frozen = ik.speed > ik.activeBelowSpeed
 
-        if (on && !ik.frozen) probe(ik, animator, skeletonComponent, world, body)
+        if (on && !ik.frozen) probe(ik, animator, skeletonComponent, world, body, dt)
+        else ik.legStates.forEach { it.hasPrevFoot = false; it.swinging = false }
 
         var pelvisWeight = 0f
         ik.legStates.forEachIndexed { i, leg ->
@@ -97,7 +98,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             pelvisWeight = maxOf(pelvisWeight, leg.weight)
         }
         if (!ik.frozen) {
-            val drop = FootPlacement.hipDrop(ik.legStates.filter { it.valid && it.resolved != null }.map { it.offset }, ik.hipDrop)
+            val drop = FootPlacement.hipDrop(ik.legStates.filter { it.valid && it.resolved != null }.map { it.offset }, ik.hipDrop, ik.maxHipDrop)
             ik.pelvisOffset = FootPlacement.smooth(ik.pelvisOffset, drop, dt, ik.smoothing)
         }
         binder.pelvis?.let { it.offset.set(0f, ik.pelvisOffset, 0f); it.weight = pelvisWeight }
@@ -210,8 +211,11 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         return left == ik.leftFootForward
     }
 
-    /** Probes the ground under each animated foot; the floor is the model origin (the animation's ground). */
-    private fun probe(ik: FootIkComponent, animator: Animator, skeletonComponent: SkeletonComponent, world: Matrix4f, body: RigidBody3D?) {
+    /**
+     * Probes the ground under each animated foot; the floor is the model origin (the animation's ground). A swinging
+     * foot also probes where it will land (GPL-54).
+     */
+    private fun probe(ik: FootIkComponent, animator: Animator, skeletonComponent: SkeletonComponent, world: Matrix4f, body: RigidBody3D?, dt: Float) {
         val pose = skeletonComponent.pose
         val skeleton = pose.skeleton
         val locals = animator.ik.sourcePose?.takeIf { it.size == pose.localTransforms.size } ?: pose.localTransforms
@@ -220,7 +224,12 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         ik.legStates.forEach { leg ->
             val bone = leg.resolved?.let { skeleton.getBoneByName(it.endBone) }?.index ?: return@forEach
             val foot = world.transformPosition(IkSolvers.globalOf(parents, locals, bone, tmp).getTranslation(Vector3f()))
-            FootPlacement.probe(foot, floorY, ik.probeUp, ik.probeDown, ik.maxReach, leg) { from, to ->
+            val velocity = if (leg.hasPrevFoot && dt > 0f) Vector3f(foot).sub(leg.prevFoot).div(dt) else Vector3f()
+            leg.prevFoot.set(foot)
+            leg.hasPrevFoot = true
+            val ahead = Vector3f()
+            val swinging = FootPlacement.landingPoint(foot, velocity, ik.swingLookahead, ik.maxLookahead, ik.swingSpeed, ahead)
+            FootPlacement.probeSwing(foot, ahead.takeIf { swinging }, floorY, ik.probeUp, ik.probeDown, ik.maxReach, leg) { from, to ->
                 queries.raycast(from, to, body?.collisionMask ?: -1, body)
             }
         }

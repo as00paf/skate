@@ -18,6 +18,7 @@ import org.joml.Vector3f
 import java.util.logging.Logger
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.sqrt
 import org.joml.Vector3fc
 
 /**
@@ -87,6 +88,16 @@ class FootIkLeg {
 
     /** True while the push foot holds its planted spot (ANI-42). */
     var pushHeld = false
+
+    /** The animated foot at the last probe (world), for its velocity; meaningful while [hasPrevFoot]. */
+    val prevFoot = Vector3f()
+    var hasPrevFoot = false
+
+    /** True while the foot swings (moves faster than `swingSpeed`): it is placed where it will land (GPL-54). */
+    var swinging = false
+
+    /** Where the swinging foot will land (world), probed ahead of it; meaningful while [swinging]. */
+    val landing = Vector3f()
 }
 
 /**
@@ -124,6 +135,49 @@ object FootPlacement {
         return leg.valid
     }
 
+    /**
+     * Where a swinging foot lands (GPL-54, ANI-33 §4.5): [foot] moved along its horizontal [velocity] for [seconds],
+     * at most [maxDistance], into [out]. Returns false (and [out] = [foot]) when the foot is planted (horizontal speed
+     * up to [swingSpeed]) or the lookahead is off.
+     */
+    fun landingPoint(foot: Vector3f, velocity: Vector3f, seconds: Float, maxDistance: Float, swingSpeed: Float, out: Vector3f): Boolean {
+        out.set(foot)
+        val speed = sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
+        if (seconds <= 0f || maxDistance <= 0f || speed <= swingSpeed) return false
+        val distance = minOf(speed * seconds, maxDistance)
+        out.add(velocity.x / speed * distance, 0f, velocity.z / speed * distance)
+        return true
+    }
+
+    /**
+     * Probes a foot like [probe], and for a swinging one also the ground where it lands ([landing]): the foot goes to
+     * the higher of the two, so on stairs going up it rises to the next tread before it gets there and does not catch
+     * the step's nose; going down it keeps the tread it is over until it passes the edge.
+     */
+    fun probeSwing(
+        foot: Vector3f,
+        landing: Vector3f?,
+        floorY: Float,
+        probeUp: Float,
+        probeDown: Float,
+        maxReach: Float,
+        leg: FootIkLeg,
+        raycast: (from: Vector3f, to: Vector3f) -> PhysicsHit?,
+    ): Boolean {
+        val here = probe(foot, floorY, probeUp, probeDown, maxReach, leg, raycast)
+        leg.swinging = landing != null
+        if (landing == null) return here
+        leg.landing.set(landing)
+        val hit = raycast(Vector3f(landing.x, floorY + probeUp, landing.z), Vector3f(landing.x, floorY - probeDown, landing.z)) ?: return here
+        val ahead = hit.point.y - floorY
+        if (abs(ahead) > maxReach || (here && ahead <= leg.targetOffset)) return here
+        leg.valid = true
+        leg.hit.set(hit.point)
+        leg.targetNormal.set(hit.normal).also { if (it.lengthSquared() < 1e-6f) it.set(0f, 1f, 0f) else it.normalize() }
+        leg.targetOffset = ahead
+        return true
+    }
+
     /** Moves [current] toward [target] at a rate that crosses 0..1 in [rampSeconds]. */
     fun weightStep(current: Float, target: Float, dt: Float, rampSeconds: Float): Float {
         if (rampSeconds <= 0f) return target
@@ -159,9 +213,11 @@ object FootPlacement {
     /**
      * How far the pelvis goes down: the lowest leg's offset when it is below the floor, times [amount] (0..1), so that
      * leg reaches its ground without over-stretching. Never raises the pelvis (the body already stands on the higher
-     * ground).
+     * ground). [maxDrop] (m) caps it, so walking down stairs does not bob the body by a whole riser each step (GPL-54);
+     * the lower leg stretches the rest of the way.
      */
-    fun hipDrop(offsets: List<Float>, amount: Float): Float = minOf(0f, offsets.minOrNull() ?: 0f) * amount.coerceIn(0f, 1f)
+    fun hipDrop(offsets: List<Float>, amount: Float, maxDrop: Float = Float.MAX_VALUE): Float =
+        maxOf(-maxDrop.coerceAtLeast(0f), minOf(0f, offsets.minOrNull() ?: 0f) * amount.coerceIn(0f, 1f))
 }
 
 /** Binds [LegIk] bone names to a rig (GPL-38, ANI-28 F1). */
@@ -255,7 +311,7 @@ class FootIkBinder {
 
 /**
  * The foot IK debug view (GPL-40g): each probe (grey), the ground under the foot (green, red when unusable), the foot
- * target (yellow), the solved leg (white) and the pelvis drop (blue). Pure: reads the component state and the final
+ * target (yellow), a swinging foot's landing lookahead (cyan), the solved leg (white) and the pelvis drop (blue). Pure: reads the component state and the final
  * pose. [locals] is the post-IK local pose; [modelToWorld] places the skeleton.
  */
 object FootIkDebugDraw {
@@ -265,6 +321,7 @@ object FootIkDebugDraw {
     val TARGET = Vector3f(1f, 0.9f, 0.1f)
     val LEG = Vector3f(1f, 1f, 1f)
     val PELVIS = Vector3f(0.3f, 0.5f, 1f)
+    val LANDING = Vector3f(0.2f, 0.9f, 1f)
     const val CROSS_SIZE = 0.06f
 
     fun collect(
@@ -285,6 +342,7 @@ object FootIkDebugDraw {
             sink.line(leg.probeFrom, leg.probeTo, PROBE)
             if (leg.valid) cross(leg.hit, HIT, sink) else cross(leg.probeTo, MISS, sink)
             cross(Vector3f(leg.foot).add(0f, leg.offset, 0f), TARGET, sink)
+            if (leg.swinging) sink.line(Vector3f(leg.foot), Vector3f(leg.landing), LANDING)
             val a = bonePos(bones.rootBone) ?: continue
             val b = bonePos(bones.midBone) ?: continue
             val e = bonePos(bones.endBone) ?: continue

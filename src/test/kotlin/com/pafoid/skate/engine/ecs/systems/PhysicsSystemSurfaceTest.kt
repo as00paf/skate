@@ -20,7 +20,14 @@ import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.terrain.TerrainWeights
+import com.pafoid.skate.engine.physics3d.IPhysics3D
 
 /** PHY-47: PhysicsSystem owns the scene's SurfaceQueries and refreshes them every fixed step. */
 class PhysicsSystemSurfaceTest {
@@ -46,9 +53,9 @@ class PhysicsSystemSurfaceTest {
 
     private class World(val physics: PhysicsSystem, val manager: SystemManager, val scene: Scene)
 
-    private fun world(vararg objects: GameObject): World {
+    private fun world(vararg objects: GameObject, physics3d: IPhysics3D? = null): World {
         NativeLibraryLoader().loadNativeLibrary()
-        val physics = PhysicsSystem(mockk<DebugRenderer>(relaxed = true))
+        val physics = PhysicsSystem(mockk<DebugRenderer>(relaxed = true), physics3d = physics3d)
         val manager = SystemManager().apply { addSystem(physics); start() }
         val scene = Scene().apply {
             addComponent(ScenePhysicsComponent())
@@ -96,5 +103,54 @@ class PhysicsSystemSurfaceTest {
         w.manager.update(1f / 60f)
         assertEquals(0, w.physics.surfaceQueries.terrainCount)
         assertSame(SurfaceTypes.DEFAULT, w.physics.surfaceQueries.surfaceAt(-4f, -4f))
+    }
+
+    /**
+     * PHY-46: a 64 m flat terrain whose west half (x < 0) is painted rock and east half ice, through the splat. Two
+     * crates pushed side by side: the one on ice slides much farther, on every backend.
+     */
+    @ParameterizedTest
+    @MethodSource("backends")
+    fun contactFriction_FollowsTheSplat_AtARockIceBorder(backend: PhysicsBackend) {
+        val ground = GameObject("Terrain").apply {
+            val component = TerrainComponent(sizeMetres = 64f, sampleSpacing = 1f, chunkQuads = 16).apply {
+                recipe = TerrainPreset.FLAT.recipe()
+                biomes.clear()
+                biomes += Biome("all", layerRules = listOf(LayerRule(layer = 0)))
+                layers[0] = layers[0].copy(surface = "ice")
+                layers[2] = layers[2].copy(surface = "rock")
+                runtime.ensureBuilt(key(1L), parallel = false)
+                // Chunks 0 and 1 along x cover local x -32..0: paint every sample there on layer 2
+                for (cz in 0 until 4) for (cx in 0 until 2) {
+                    val splat = runtime.chunk(cx, cz)!!.splat!!
+                    for (o in splat.indices step TerrainWeights.LAYERS) {
+                        for (l in 0 until TerrainWeights.LAYERS) splat[o + l] = 0
+                        splat[o + 2] = 255.toByte()
+                    }
+                }
+            }
+            addComponent(Transform(Vector3f()).also { it.worldMatrix.identity() })
+            addComponent(component)
+        }
+        val onRock = crate(Vector3f(-6f, 1f, -24f))
+        val onIce = crate(Vector3f(6f, 1f, -24f))
+        val w = world(ground, onRock, onIce, physics3d = PhysicsBackends.create(backend))
+        w.scene.isRunning = true
+        repeat(30) { w.manager.update(1f / 60f) }
+
+        assertSame(SurfaceTypes.ROCK, w.physics.surfaceQueries.surfaceAt(-6f, -24f))
+        assertSame(SurfaceTypes.ICE, w.physics.surfaceQueries.surfaceAt(6f, -24f))
+        val bodies = listOf(onRock, onIce).map { it.getComponent<RigidBody3D>()!! }
+        val start = bodies.map { it.getWorldPosition().z }
+        bodies.forEach { it.linearVelocity = Vector3f(0f, 0f, 5f) }
+        repeat(180) { w.manager.update(1f / 60f) }
+        val (rock, ice) = bodies.mapIndexed { i, b -> b.getWorldPosition().z - start[i] }
+        assertTrue(ice > 2f * rock, "$backend: ice side $ice m vs rock side $rock m")
+        assertTrue(rock > 0.1f, "$backend: the rock crate moved ($rock m)")
+    }
+
+    companion object {
+        @JvmStatic
+        fun backends(): List<PhysicsBackend> = PhysicsBackends.core() + PhysicsBackend.SIMPLE
     }
 }
