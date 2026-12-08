@@ -91,12 +91,30 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody) : IRigidBodyHandle {
         return out.set(l.x, l.y, l.z)
     }
 
-    override fun setLocation(location: Vector3f) = body.setPhysicsLocation(location.toJme())
+    override fun setLocation(location: Vector3f) {
+        body.setPhysicsLocation(location.toJme())
+        refreshBounds()
+    }
 
     override fun getRotation(out: Quaternionf): Quaternionf {
         val r = body.getPhysicsRotation(tempQuat)
         return out.set(r.x, r.y, r.z, r.w)
     }
 
-    override fun setRotation(rotation: Quaternionf) = body.setPhysicsRotation(rotation.toQuaternion())
+    override fun setRotation(rotation: Quaternionf) {
+        body.setPhysicsRotation(rotation.toQuaternion())
+        refreshBounds()
+    }
+
+    /**
+     * Bullet refreshes a static body's broadphase bounds only in a step, so rays and shape queries would miss a static
+     * body placed or moved outside one (terrain and scatter colliders in edit mode, PHY-57). Re-inserting it recomputes
+     * them, as `BulletPhysics3D.teleport` does for scene bodies; bodies held by joints wait for the next step.
+     */
+    private fun refreshBounds() {
+        if (!body.isStatic || !body.isInWorld || body.countJoints() != 0) return
+        val space = body.collisionSpace as? com.jme3.bullet.PhysicsSpace ?: return
+        space.remove(body)
+        space.add(body)
+    }
 }

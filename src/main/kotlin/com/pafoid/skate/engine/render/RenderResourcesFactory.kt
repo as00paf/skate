@@ -2,6 +2,9 @@ package com.pafoid.skate.engine.render
 
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.foliage.FoliageAssets
+import com.pafoid.skate.engine.assets.foliage.FoliageImpostors
+import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
 import com.pafoid.skate.engine.render.preview.SkinnedPreviewViewport
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.core.Engine
@@ -35,6 +38,8 @@ import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
 import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
+import com.pafoid.skate.engine.render.renderer.passes.VegetationPass
+import com.pafoid.skate.engine.render.vegetation.VegetationRenderer
 import com.pafoid.skate.engine.render.terrain.TerrainRenderer
 import com.pafoid.skate.engine.render.terrain.TerrainScatterRenderer
 import com.pafoid.skate.engine.render.terrain.RgbaImage
@@ -232,6 +237,40 @@ class RenderResourcesFactory(
         )
         renderers.shadow.sources += terrainPass.shadowCaster
 
+        // Vegetation (REN-29 §4.2): foliage patches after terrain; ids in the picking pass, meshes in the shadow pass
+        val vegetationPass = VegetationPass(
+            shader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, setOf(ShaderFeature.INSTANCED, ShaderFeature.WIND)) },
+            pickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.PICKING_3D, setOf(ShaderFeature.INSTANCED, ShaderFeature.WIND)) },
+            shadowShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.SHADOW, setOf(ShaderFeature.INSTANCED, ShaderFeature.WIND)) },
+            restShadowShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.SHADOW, setOf(ShaderFeature.INSTANCED)) },
+            impostorShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, setOf(ShaderFeature.INSTANCED, ShaderFeature.IMPOSTOR)) },
+            renderer = VegetationRenderer(
+                modelRenderer = renderers.model,
+                vaoLoader = { assetsManager.vaoLoader },
+                // GUID or path, resolved and hot-reloaded by AST-65 (it also bakes impostors on first use in the editor)
+                loadType = { reference -> FoliageAssets.get(reference, assetsManager.paths) },
+                typeVersion = { reference -> FoliageAssets.version(reference) },
+                loadModel = { path -> assetsManager.loadModel(path) },
+                loadMaterial = { path ->
+                    assetsManager.readText(path)?.takeIf { it.isNotBlank() }?.let { MaterialAsset.fromJson(it).toMaterial(assetsManager::getTexture) }
+                },
+                loadTexture = { path -> assetsManager.getTexture(path) },
+            ),
+            frameBuffer = frameBuffer,
+            sceneFrame = sceneFrame,
+            cameraManager = cameraManager,
+            useFbo = useFbo,
+            windShadows = { VegetationPass.windShadows(postProcessConfig.quality) },
+            grassDistance = { VegetationPass.grassDistance(postProcessConfig.quality) },
+        )
+        renderers.shadow.sources += vegetationPass.shadowCaster
+        // AST-65 calls it when a .skfoliage is first used in the editor or changes (REN-29 §4.3)
+        FoliageImpostors.baker = ImpostorBaker(
+            modelRenderer = renderers.model,
+            shader = { assetsManager.getShader(EngineDefaults.Shaders.IMPOSTOR_BAKE) },
+            loadModel = { path -> assetsManager.loadModel(path) },
+        )
+
         val pickingPass = PickingPass(
             pickingTexture = pickingTexture,
             pickingShader3D = shaders.picking3D,
@@ -240,7 +279,7 @@ class RenderResourcesFactory(
             pickingShader = shaders.picking,
             modelRenderer = renderers.model,
             cameraManager = cameraManager,
-            extraPicking = { scene -> terrainPass.drawPicking(scene); waterPass.drawPicking(scene) },
+            extraPicking = { scene -> terrainPass.drawPicking(scene); vegetationPass.drawPicking(scene); waterPass.drawPicking(scene) },
         )
 
         val geometryPass = GeometryPass(
@@ -311,6 +350,7 @@ class RenderResourcesFactory(
             picking = pickingPass,
             geometry = geometryPass,
             terrain = terrainPass,
+            vegetation = vegetationPass,
             water = waterPass,
             transparent = TransparentPass(renderers.model, frameBuffer, sceneFrame, useFbo),
             sceneFrame = sceneFrame,

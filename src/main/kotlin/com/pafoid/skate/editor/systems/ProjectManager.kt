@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
+import com.pafoid.skate.engine.assets.cpumesh.CpuMeshSource
+import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -310,6 +312,8 @@ class ProjectManager(
             CollisionMeshes.source = PackedGuids.collisionMeshSource(assetPaths)
             TerrainAssets.source = TerrainAssetSource.forPack(assetPaths)
             FractureAssets.source = FractureAssetSource.forPack(assetPaths)
+            // AST-63 / EDT-156: runtime fracture reads models' CPU meshes from the pack.
+            ModelCpuMeshes.source = CpuMeshSource.forPack(assetPaths)
 
             engine.assetsManager.resolve<Scene>(project.defaultScene)?.let { scene ->
                 scene.getComponent<EnvironmentComponent>()?.skyTexture?.filePath?.let { path ->
@@ -384,6 +388,7 @@ class ProjectManager(
         CollisionMeshes.source = CollisionMeshSource.NONE
         TerrainAssets.source = TerrainAssetSource.NONE
         FractureAssets.source = FractureAssetSource.NONE
+        ModelCpuMeshes.source = CpuMeshSource.NONE
 
         eventSystem.publish(ProjectEvent.Closed(project))
     }
@@ -397,6 +402,8 @@ class ProjectManager(
         TerrainAssets.source = registry?.let { TerrainAssetSource.forRegistry(it) } ?: TerrainAssetSource.NONE
         // AST-61: `.skfracture` GUIDs resolve to files in the project (hot reloaded).
         FractureAssets.source = registry?.let { FractureAssetSource.forRegistry(it) } ?: FractureAssetSource.NONE
+        // AST-63 / EDT-156: models' CPU meshes (runtime fracture) are read from the project's files.
+        ModelCpuMeshes.source = registry?.let { CpuMeshSource.forRegistry(it) } ?: CpuMeshSource.NONE
     }
 
     private fun loadDefaultScenes(project: Project, decoded: DecodedScenes? = null) {

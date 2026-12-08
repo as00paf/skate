@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.assets.surface.SurfaceAsset
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
+import com.pafoid.skate.engine.render.vegetation.FoliageType
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -223,7 +224,7 @@ class AssetsPacker(
     private fun isModelCompanion(file: File): Boolean =
         file.extension.lowercase() in MODEL_COMPANIONS && file.name != BIN_FILE
 
-    /** Engine data packed by extension (`.skfracture` AST-61, `.sksurface` AST-57), whatever its editor file type. */
+    /** Engine data packed by extension (`.skfracture` AST-61, `.sksurface` AST-57, `.skfoliage` AST-65), whatever its editor file type. */
     private fun isEngineData(file: File): Boolean = file.extension.lowercase() in ENGINE_DATA
 
     /**
@@ -330,7 +331,7 @@ class AssetsPacker(
         const val MANIFEST_FILE = "manifest.json"
         const val BUILDS_DIR = ProjectLayout.BUILDS_DIR
         private val MODEL_COMPANIONS = setOf("mtl", "bin")
-        private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION)
+        private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION)
 
         /** Raw OpenStreetMap snapshots stay in the project (ODbL, AST-17 §7): never packed, referenced or not. */
         const val OSM_SNAPSHOT_SUFFIX = ".osm.json"

@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.commands.project.SetProjectGraphicsQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectShadowQualityCommand
+import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.project.CloseProjectCommand
 import com.pafoid.skate.editor.commands.project.PhysicsRates
@@ -205,6 +206,11 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetShadowQualityRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
             val command = SetProjectShadowQualityCommand(project, event.quality)
+            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+        }
+        eventSystem.subscribe<ProjectEvent.SetLodRequested> { event ->
+            val project = projectManager.currentProject ?: return@subscribe
+            val command = SetProjectLodCommand(project, event.errorScale, event.bias)
             if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
         eventSystem.subscribe<ProjectEvent.SetFullscreenRequested> { event ->

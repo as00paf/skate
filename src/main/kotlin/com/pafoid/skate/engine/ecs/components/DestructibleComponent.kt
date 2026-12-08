@@ -44,7 +44,7 @@ data class DestructibleComponent(
     @field:Range(min = 0.0, step = 0.01) var impactDamagePerNs: Float = 0.5f,
     var fractureSource: FractureSource = FractureSource.AUTO,
     /** `.skfracture` asset for [DestructionMode.SHATTER] (slice 29b). */
-    @field:AssetRef(AssetFolder.MODELS) var fracture: String = "",
+    @field:AssetRef(AssetFolder.MODELS, endsWith = ".skfracture") var fracture: String = "",
     /** Upper bound on runtime pieces, 4–16 (§6.4.3). */
     @field:Range(min = 4.0, max = 16.0, step = 1.0) var maxRuntimePieces: Int = 12,
     /** Prefab path or GUID for [DestructionMode.SWAP]. */
@@ -55,6 +55,15 @@ data class DestructibleComponent(
     var surface: String = "wood",
     /** Small pieces don't trip characters unless this is on (§7.3). */
     var debrisCollidesWithCharacters: Boolean = false,
+    /**
+     * Radius (m) of the explosion the prop sets off when it breaks (PHY-56, an explosive barrel): 0 for none. It goes
+     * through `DestructionService.explode` at the prop's centre with [explosionDamage] and [explosionImpulse].
+     */
+    @field:Range(min = 0.0, step = 0.1) var explosionRadius: Float = 0f,
+    /** Damage at the centre of the explosion, falling off to 0 at [explosionRadius]. */
+    @field:Range(min = 0.0, step = 1.0) var explosionDamage: Float = 0f,
+    /** Push (N·s) given to bodies at the centre of the explosion, falling off to 0 at [explosionRadius]. */
+    @field:Range(min = 0.0, step = 10.0) var explosionImpulse: Float = 0f,
     /** The prop is already broken (saved and replicated, §9, §10). */
     var broken: Boolean = false,
     /** Runtime fracture seed (§6.4.5); saved with [broken]. */
@@ -78,11 +87,19 @@ data class DestructibleComponent(
         breakImpulse = 2f
         surface = "wood"
         debrisCollidesWithCharacters = false
+        explosionRadius = 0f
+        explosionDamage = 0f
+        explosionImpulse = 0f
         broken = false
         fractureSeed = 0L
         fracturePoint.zero()
         fractureDepth = 0
     }
+
+    /** True when breaking sets off an explosion (a radius and something to deal). */
+    val explodes: Boolean
+        get() = explosionRadius.isFinite() && explosionRadius > 0f &&
+            ((explosionDamage.isFinite() && explosionDamage > 0f) || (explosionImpulse.isFinite() && explosionImpulse > 0f))
 
     /** Damage an impact of [impulse] N·s deals (0 below [impactThreshold]). */
     fun impactDamage(impulse: Float): Float =

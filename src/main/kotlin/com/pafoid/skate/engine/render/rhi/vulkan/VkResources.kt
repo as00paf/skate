@@ -31,6 +31,7 @@ import org.lwjgl.vulkan.VkImageBlit
 import org.lwjgl.vulkan.VkImageCreateInfo
 import org.lwjgl.vulkan.VkImageMemoryBarrier
 import org.lwjgl.vulkan.VkImageViewCreateInfo
+import java.lang.ref.Reference
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -117,6 +118,8 @@ internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : Au
         val n = bytes.remaining()
         val b = allocator.buffer(n.toLong(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryKind.HOST)
         MemoryUtil.memCopy(MemoryUtil.memAddress(bytes), b.address, n.toLong())
+        // REN-74 (BUG-028): the copy reads through the address only; keep the caller's buffer alive until it is done
+        Reference.reachabilityFence(bytes)
         return b
     }
 
@@ -196,6 +199,7 @@ internal class VkRhiBuffer(
             Mode.UNIFORM -> contents.duplicate().order(ByteOrder.LITTLE_ENDIAN).position(offset.toInt()).let { (it as ByteBuffer).put(src.duplicate()) }
             Mode.VERSIONED -> {
                 MemoryUtil.memCopy(MemoryUtil.memAddress(src), MemoryUtil.memAddress(shadow!!) + offset, n.toLong())
+                Reference.reachabilityFence(src)
                 versions.written(offset, n.toLong())
             }
             Mode.DEVICE -> {
@@ -232,12 +236,15 @@ internal class VkRhiBuffer(
 
     override fun update(offset: Long, data: FloatBuffer) {
         val n = data.remaining() * 4
+        // The memByteBuffer view does not keep [data] alive: fence it until the copy is done (REN-74, BUG-028)
         if (data.isDirect) write(offset, MemoryUtil.memByteBuffer(MemoryUtil.memAddress(data), n))
         else writeVia(offset, n) { it.asFloatBuffer().put(data.duplicate()); it.position(n) }
+        Reference.reachabilityFence(data)
     }
 
     override fun update(offset: Long, data: ByteBuffer) {
         if (data.isDirect) write(offset, data) else writeVia(offset, data.remaining()) { it.put(data.duplicate()) }
+        Reference.reachabilityFence(data)
     }
 
     override fun resize(size: Long) {
@@ -440,6 +447,9 @@ internal class VkRhiTexture(
         val expected = if (isBlockCompressed) BlockCompression.size(w, h) else w * h * VkTranslate.imageTexelSize(desc.format)
         require(bytes.remaining() >= expected) { "Upload of level $level needs $expected bytes, got ${bytes.remaining()}" }
         copyToImage(level, layer, w, h, bytes)
+        // [bytes] may be [data] itself: both stay alive until the staging copy is done (REN-74, BUG-028)
+        Reference.reachabilityFence(bytes)
+        Reference.reachabilityFence(data)
     }
 
     override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
@@ -447,6 +457,7 @@ internal class VkRhiTexture(
         require(x >= 0 && y >= 0 && x + width <= desc.width && y + height <= desc.height) { "Region $x,$y ${width}x$height outside $desc" }
         if (width <= 0 || height <= 0) return
         copyToImage(0, 0, width, height, imageBytes(data), x, y)
+        Reference.reachabilityFence(data)
     }
 
     /** RGBA8 [data] of [level] encoded to BC3; level 0 is kept for [generateMips]. */

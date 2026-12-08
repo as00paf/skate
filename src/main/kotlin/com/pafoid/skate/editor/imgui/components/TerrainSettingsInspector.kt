@@ -274,6 +274,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         s = s.copy(model = asset("scatter.model", s.model, AssetFolder.MODELS))
         s = s.copy(material = asset("scatter.material", s.material, AssetFolder.MATERIALS))
         s = s.copy(prefab = asset("scatter.prefab", s.prefab, AssetFolder.PREFABS))
+        s = s.copy(foliageType = foliage("scatter.foliageType", s.foliageType))
         s = s.copy(densityPer100m2 = float("scatter.densityPer100m2", s.densityPer100m2, TerrainRanges.DENSITY))
         s = s.copy(minSpacing = float("scatter.minSpacing", s.minSpacing, TerrainRanges.SPACING))
         s = s.copy(minHeight = float("scatter.minHeight", s.minHeight, TerrainRanges.atMost(TerrainRanges.HEIGHT, s.maxHeight)))
@@ -380,6 +381,14 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
     }
 
     /** An asset path: the current file, a picker and a drop target for files dragged from the Asset Browser. */
+    /** EDT-158: a scatter rule's `.skfoliage` (None: the rule scatters its model or prefab). */
+    private fun foliage(key: String, value: String): String {
+        var out = value
+        row(key) { FoliageTypePicker.combo(engine, "terrain.$key", value, allowNone = true) { out = it } }
+        FoliageTypePicker.flag(engine, value)
+        return out
+    }
+
     private fun asset(key: String, value: String, kind: AssetFolder): String {
         var out = value
         row(key) {
