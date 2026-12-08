@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FoliageLayer
 import com.pafoid.skate.engine.ecs.components.FoliagePlacement
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -11,6 +12,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.vegetation.FlatSurfaceProbe
 import com.pafoid.skate.engine.render.vegetation.FoliageCell
 import com.pafoid.skate.engine.render.vegetation.FoliagePlacer
+import com.pafoid.skate.engine.render.vegetation.HeightFieldSurfaceProbe
 import com.pafoid.skate.engine.render.vegetation.SurfaceHitMode
 import com.pafoid.skate.engine.render.vegetation.SurfaceHits
 import com.pafoid.skate.engine.render.vegetation.SurfaceProbe
@@ -23,12 +25,13 @@ import kotlin.math.atan2
  * per update over all patches; the old cells keep drawing until the new set is complete, then swap in at once. Runs
  * in edit mode and while paused, like terrain.
  *
- * Placement modes: `FLAT` stands on the entity's height. `TERRAIN` and `MESH` come with their probes in later
- * slices of REN-38 ([probeFor] returns null for them until then, and they place nothing).
+ * Placement modes: `FLAT` stands on the entity's height; `TERRAIN` on the height field of the terrain under the patch
+ * origin (placed again when that terrain is rebuilt or moves); `MESH` comes with its probe in slice 38c and places
+ * nothing until then.
  */
 class FoliageSystem(
-    /** The surface a patch stands on; null places nothing. */
-    private val probeFor: (GameObject, FoliageComponent, Vector3f) -> SurfaceProbe? = ::defaultProbe,
+    /** Overrides the surface a patch stands on (tests); null uses the placement mode's own probe. */
+    private val probeFor: ((GameObject, FoliageComponent, Vector3f) -> SurfaceProbe?)? = null,
 ) : System(priority = ExecutionPriority.EARLY) {
     override val runsWhilePaused: Boolean get() = true
 
@@ -36,6 +39,7 @@ class FoliageSystem(
     var cellsPerUpdate = DEFAULT_CELLS_PER_UPDATE
 
     private val patches = query(FoliageComponent::class, Transform::class)
+    private val terrains = query(TerrainComponent::class, Transform::class)
     private val hits = SurfaceHits()
     private val origin = Vector3f()
 
@@ -49,6 +53,8 @@ class FoliageSystem(
         val x: Float, val y: Float, val z: Float, val yaw: Float,
         val seed: Long, val seedName: String, val seedOffset: Int,
         val maxSlope: Float, val areaHeight: Float, val surfaceLayers: Int, val surfaces: SurfaceHitMode,
+        /** What the surface below depends on (the terrain, its build and position). */
+        val surface: List<Any?>,
     )
 
     override fun update(dt: Float) {
@@ -64,10 +70,12 @@ class FoliageSystem(
             m.getTranslation(origin)
             val yaw = atan2(m.m20(), m.m00())
             val layers = foliage.effectiveLayers().map { it.copy() }
+            val terrain = if (foliage.placement == FoliagePlacement.TERRAIN) terrainUnder(origin) else null
             val key = Key(
                 foliage.areaSizeX, foliage.areaSizeZ, layers, foliage.placement, origin.x, origin.y, origin.z, yaw,
                 seed, foliage.resolvedSeedName(), foliage.seedOffset,
                 foliage.maxSlope, foliage.areaHeight, foliage.surfaceLayers, foliage.surfaces,
+                terrain?.let { (t, at) -> listOf(java.lang.System.identityHashCode(t), t.runtime.version, at.x, at.y, at.z) } ?: emptyList(),
             )
             if (key == runtime.key) { runtime.pendingKey = null; return@forEach }
             val spec = spec(key)
@@ -76,7 +84,7 @@ class FoliageSystem(
                 runtime.pending = ArrayDeque(FoliagePlacer.cells(spec))
                 runtime.building = ArrayList()
             }
-            val probe = probeFor(go, foliage, origin)
+            val probe = probeFor?.invoke(go, foliage, origin) ?: probe(foliage, origin, terrain)
             if (probe == null) { runtime.publish(key, emptyList()); runtime.pendingKey = null; return@forEach }
             while (budget > 0 && runtime.pending.isNotEmpty()) {
                 val (cx, cz) = runtime.pending.removeFirst()
@@ -98,19 +106,39 @@ class FoliageSystem(
         origin = Vector3f(k.x, k.y, k.z), yaw = k.yaw, layers = k.layers,
         projectSeed = k.seed, seedName = k.seedName, seedOffset = k.seedOffset,
         maxSlope = if (k.placement == FoliagePlacement.FLAT) 90f else k.maxSlope,
-        top = k.y + 1f, bottom = k.y - k.areaHeight.coerceAtLeast(1f),
+        top = if (k.placement == FoliagePlacement.TERRAIN) Float.MAX_VALUE else k.y + 1f,
+        bottom = if (k.placement == FoliagePlacement.TERRAIN) -Float.MAX_VALUE else k.y - k.areaHeight.coerceAtLeast(1f),
         layerMask = k.surfaceLayers, mode = k.surfaces,
     )
+
+    /** The placement mode's probe: flat at the patch height, or the terrain's height field; null places nothing. */
+    private fun probe(foliage: FoliageComponent, origin: Vector3f, terrain: Pair<TerrainComponent, Vector3f>?): SurfaceProbe? = when (foliage.placement) {
+        FoliagePlacement.FLAT -> FlatSurfaceProbe(origin.y)
+        FoliagePlacement.TERRAIN -> terrain?.let { (t, at) ->
+            val field = t.runtime.heightField ?: return null
+            val layout = t.runtime.layout ?: return null
+            HeightFieldSurfaceProbe(field, layout, at)
+        }
+        FoliagePlacement.MESH -> null
+    }
+
+    /** The first enabled, built terrain whose square contains [origin] on XZ, with its position. */
+    private fun terrainUnder(origin: Vector3f): Pair<TerrainComponent, Vector3f>? {
+        var found: Pair<TerrainComponent, Vector3f>? = null
+        terrains.forEach { go ->
+            if (found != null) return@forEach
+            val t = go.getComponent<TerrainComponent>()?.takeIf { it.enabled } ?: return@forEach
+            val layout = t.runtime.layout ?: return@forEach
+            val at = go.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return@forEach
+            if (layout.contains(origin.x - at.x, origin.z - at.z)) found = t to at
+        }
+        return found
+    }
 
     companion object {
         const val DEFAULT_CELLS_PER_UPDATE = 16
 
         /** Largest patch side in metres (terrain scatter covers larger areas). */
         const val MAX_AREA = 1024f
-
-        fun defaultProbe(go: GameObject, foliage: FoliageComponent, origin: Vector3f): SurfaceProbe? = when (foliage.placement) {
-            FoliagePlacement.FLAT -> FlatSurfaceProbe(origin.y)
-            FoliagePlacement.TERRAIN, FoliagePlacement.MESH -> null
-        }
     }
 }

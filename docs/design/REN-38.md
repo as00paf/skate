@@ -60,3 +60,22 @@ maps onto the design. It asks the human nothing new.
   - Colliders on foliage types: the field is in the schema, and 38b wires it with the scatter colliders.
   - Alpha-tested shadows for `MASK` leaves: instanced shadow draws don't bind materials. Neither do terrain scatter's.
   - GUIDs for `.skfoliage`: they are read by path until AST task 5.
+
+## 38b: implementation notes
+
+- **`ScatterRule.foliageType`:** a rule with a `.skfoliage` is vegetation. It is drawn by the vegetation pass and is
+  never a scatter model (`TerrainScatterRenderer` skips it, even with a model set) or an entity. A biome's rules
+  are its vegetation, so biome blending and soft borders come from REN-28 placement unchanged.
+- **One patch per resident chunk (`TerrainFoliage`):** foliage on terrain streams with the chunks.
+  - A chunk's cell is rebuilt when its scatter list, its remembered scatter state (taken or destroyed items) or the
+    terrain position changes.
+  - It is dropped when the chunk leaves.
+  - Mesh LOD buckets are therefore per chunk rather than per type over the whole terrain: more draws on a big
+    terrain, but no full rebuild when streaming moves the ring.
+- **`FoliagePlacement.TERRAIN`:** `HeightFieldSurfaceProbe` samples the height field and normal of the first
+  enabled terrain that contains the patch origin. The patch is placed again when that terrain is rebuilt
+  (`runtime.version`) or moves. Outside every terrain it places nothing.
+- **Not in 38b:**
+  - Colliders for foliage rules: scatter colliders are PHY's `ScatterCollider3D`, which reads `rule.model`. It
+    should read the foliage type's collider: NEEDS PHY.
+  - The scatter rule inspector row: NEEDS EDT.
