@@ -942,6 +942,19 @@ class FeatureShowcaseSmokeTest {
             assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_X, grass.areaSizeX, "TLG-48: the grass strip keeps its size on save/load")
             assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_Z, grass.areaSizeZ)
         }
+        // TLG-15: the Items player, its pickups and the HUD prompt come back from the saved scene (what an export ships).
+        obj(FeatureShowcase.ITEMS_PLAYER).let { p ->
+            assertEquals(listOf(SkateItems.JACKET), p.getComponent<InventoryComponent>()!!.inventory.slots.filterNotNull().map { it.itemId })
+            assertNotNull(p.getComponent<com.pafoid.skate.engine.ecs.components.EquipmentComponent>())
+            assertNotNull(p.getComponent<com.pafoid.skate.engine.ecs.components.PlayerController>())
+            assertEquals(FeatureShowcase.ITEMS_PLAYER_CAMERA, p.getComponent<com.pafoid.skate.engine.ecs.components.TakeControlComponent>()!!.cameraName)
+        }
+        mapOf(FeatureShowcase.ITEMS_HAT_PICKUP to (SkateItems.HAT to false), FeatureShowcase.ITEMS_GLASSES_PICKUP to (SkateItems.GLASSES to true)).forEach { (name, item) ->
+            val pickup = obj(name).getComponent<com.pafoid.skate.engine.ecs.components.PickupComponent>()!!
+            assertEquals(item, pickup.itemId to pickup.autoPickup, name)
+            assertEquals(FeatureShowcase.PICKUP_PROMPT, obj(name).getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()!!.promptKey)
+        }
+        assertNotNull(scene.findFirstByName(com.pafoid.skate.game.ui.GameUi.PROMPT_NAME)?.getComponent<UITextComponent>(), "the HUD prompt text")
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .firstNotNullOf { it.getComponent<UIListComponent>() }
         assertEquals(3, list.items.size)

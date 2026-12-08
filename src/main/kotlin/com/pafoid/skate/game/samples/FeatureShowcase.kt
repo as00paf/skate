@@ -86,6 +86,10 @@ import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.InteractableComponent
+import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.engine.gameplay.interaction.Interaction
+import com.pafoid.skate.game.ui.GameUi
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -839,6 +843,28 @@ object FeatureShowcase {
     const val ITEMS_CHEST = "[Items] Chest"
 
     /**
+     * TLG-15 (GPL-24 §8): the Items area's player, built from engine components only. In Play, T takes control of it
+     * (it is the character nearest the view after the Items legend button) and WASD walks it up its lane to the
+     * pickups: [ITEMS_HAT_PICKUP] waits for F (the HUD shows "Pick up" while it is in reach), [ITEMS_GLASSES_PICKUP] is
+     * taken on contact. B opens the equip screen on it (the first player with an inventory): it carries the jacket,
+     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses.
+     */
+    const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"
+    const val ITEMS_PLAYER_CAMERA = "[Items] Player camera"
+    const val ITEMS_HAT_PICKUP = "[Items] Pickup: hat (F)"
+    const val ITEMS_GLASSES_PICKUP = "[Items] Pickup: glasses (walk into them)"
+    const val ITEMS_PLAYER_CAPACITY = 6
+    /** The player's lane, Items-local (m): it starts at [ITEMS_PLAYER_Z] and walks +Z to the pickups, clear of the combat demo. */
+    const val ITEMS_LANE_X = -2.6f
+    const val ITEMS_PLAYER_Z = -2.5f
+    const val ITEMS_HAT_Z = 0.6f
+    const val ITEMS_GLASSES_Z = 2.0f
+    /** The glasses are taken this close (m); the hat is offered within the Interactable's default reach. */
+    const val ITEMS_AUTO_REACH = 0.8f
+    /** The HUD prompt's string key (game strings), shown in [com.pafoid.skate.game.ui.GameUi.PROMPT_NAME]. */
+    const val PICKUP_PROMPT = "prompt.pickup"
+
+    /**
      * GPL-28 (GPL-24c): combat in the Items area, with no input: the turret shoots a fire bolt at the Mannequin every
      * [TURRET_INTERVAL] s (its Health drops), the hammer swings at the melee crate and the mine blasts the area crate
      * until they break. The Walker attacks with G (melee), H (ranged) and V (area) while you control it (Take Control);
@@ -943,7 +969,8 @@ object FeatureShowcase {
     const val DRIVE_ACTION = "showcase.drive"
     const val STEER_ACTION = "showcase.steer"
     const val BRAKE_ACTION = "showcase.brake"
-    private const val KEY_B = 66
+    /** N, not B: B opens the equip screen (GUI-18) on a player with an inventory. */
+    private const val KEY_N = 78
     private const val KEY_I = 73
     private const val KEY_J = 74
     private const val KEY_K = 75
@@ -967,7 +994,7 @@ object FeatureShowcase {
                 id = STEER_ACTION, name = "Steer", category = "Showcase", kind = ActionKind.AXIS,
                 defaults = listOf(ActionBinding.Key(KEY_L), ActionBinding.Key(KEY_J, -1f)),
             ),
-            ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_B))),
+            ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_N))),
         ),
     )
 
@@ -1358,7 +1385,7 @@ object FeatureShowcase {
         private fun vehicle() {
             // Raycast vehicle tuned as a toy car: 0.9 x 1.6 m, 120 kg, short wheelbase so it turns tightly at low
             // speed. It starts 5 m behind the front barrier and 2 m in front of the back one, so the overlap box of
-            // ShowcaseVehicle.kts (I/K drive, J/L steer, B brake) touches neither at rest.
+            // ShowcaseVehicle.kts (I/K drive, J/L steer, N brake) touches neither at rest.
             val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 0.8f, VEHICLE_START_Z),
                 Vector3f(0.45f, 0.15f, VEHICLE_HALF_LENGTH), Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
                 .addComponent(RigidBody3D(120f)).addComponent(BoxCollider3D(Vector3f(1f)))
@@ -1893,6 +1920,36 @@ object FeatureShowcase {
                     inventory.put(ItemStack(SkateItems.HAT, 2))
                     inventory.put(ItemStack(SkateItems.GLASSES, 1))
                 }))
+            itemsPlayer()
+        }
+
+        /** TLG-15: the player that picks items up and opens the equip screen (see [ITEMS_PLAYER]), its camera and the pickups. */
+        private fun itemsPlayer() {
+            val clips = listOf(EngineDefaults.Animations.WALKING, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
+            add(prefabs.spawnAnimatedCharacter(ITEMS_PLAYER, at("items", ITEMS_LANE_X, 0.05f, ITEMS_PLAYER_Z), EngineDefaults.Animations.IDLE_0, clips).apply {
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
+                addComponent(InputStateComponent(source = InputSource.NONE))
+                addComponent(PlayerController())
+                addComponent(GroundStateComponent())
+                addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
+                addComponent(CharacterAnimationComponent())
+                addComponent(InventoryComponent(capacity = ITEMS_PLAYER_CAPACITY).apply { inventory.put(ItemStack(SkateItems.JACKET, 1)) })
+                addComponent(EquipmentComponent())
+                addComponent(TakeControlComponent(cameraName = ITEMS_PLAYER_CAMERA))
+            })
+            add(GameObject(ITEMS_PLAYER_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("items", ITEMS_LANE_X, 2.2f, ITEMS_PLAYER_Z + 3.9f)))
+                .addComponent(FollowCameraComponent(targetName = ITEMS_PLAYER)))
+            add(mesh(ITEMS_HAT_PICKUP, EngineDefaults.Models.CYLINDER, at("items", ITEMS_LANE_X, 0.06f, ITEMS_HAT_Z), Vector3f(0.16f, 0.06f, 0.17f),
+                Material(baseColor = Vector4f(0.75f, 0.12f, 0.1f, 1f)))
+                .addComponent(PickupComponent(itemId = SkateItems.HAT))
+                .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = PICKUP_PROMPT)))
+            add(mesh(ITEMS_GLASSES_PICKUP, EngineDefaults.Models.CUBE, at("items", ITEMS_LANE_X, 0.04f, ITEMS_GLASSES_Z), Vector3f(0.12f, 0.04f, 0.03f),
+                Material(baseColor = Vector4f(0.05f, 0.05f, 0.06f, 1f), roughnessFactor = 0.3f))
+                .addComponent(PickupComponent(itemId = SkateItems.GLASSES, autoPickup = true))
+                .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = PICKUP_PROMPT, radius = ITEMS_AUTO_REACH)))
         }
 
         /** A corner for SSAO, glowing cubes for bloom and thin bars for FXAA; the scene's overrides drive them. */
@@ -1927,6 +1984,10 @@ object FeatureShowcase {
                 addChild(uiNode("Hint", 0.5f, 0f, 0f, 84f, 1500f, 36f)
                     .addComponent(UITextComponent("showcase.hint", fontSize = 28f, alignX = 0.5f)))
             })
+            // TLG-15: the interaction prompt ("Pick up"), written by the HUD while the controlled player faces a pickup.
+            // Bottom centre, 560 wide: it clears the minimap corner and the widget panel down to 5:4 screens.
+            canvas.addChild(uiNode(GameUi.PROMPT_NAME, 0.5f, 1f, 0f, -160f, 560f, 50f)
+                .addComponent(UITextComponent("", color = Vector4f(1f, 0.95f, 0.6f, 1f), fontSize = 38f, alignX = 0.5f)))
 
             // Legend: one button per area (flies the camera there in Play) plus Overview (back to the start view).
             // Its title and buttons are children of the panel, placed from the panel's top-left corner.
