@@ -125,6 +125,7 @@ class SnowCoverTest {
     fun terrainSystem_FreshSnowfall_ClearsSnowTrails_WhenTheCoverRises() {
         val env = EnvironmentComponent(snowCover = 0.2f)
         val (scene, t) = scene(env, ruleLayer = 3) // the default set's layer 3 is snow
+        scene.isRunning = true // Play
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         val queries = SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }
@@ -146,10 +147,55 @@ class SnowCoverTest {
         assertEquals(0, t.runtime.trails.tileCount, "fresh snowfall")
     }
 
+    /** A terrain with one foot stamp in snow, a fresh-snow environment at [cover], and its system after one update. */
+    private fun snowed(cover: Float, running: Boolean): Triple<EnvironmentComponent, TerrainComponent, TerrainSystem> {
+        val env = EnvironmentComponent(snowCover = cover, freshSnowResetsTrails = true)
+        val (scene, t) = scene(env, ruleLayer = 3)
+        scene.isRunning = running
+        val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
+        system.update(0f)
+        val queries = SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }
+        assertTrue(queries.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT))
+        return Triple(env, t, system)
+    }
+
+    @Test
+    fun terrainSystem_FreshSnowfall_OnlyInPlay_AndStartingPlayIsNoSnowfall() {
+        // ECS-46 review: the reset is documented for Play; editing the slider in the editor keeps the trails.
+        val (env, t, system) = snowed(0.2f, running = false)
+        env.snowCover = 0.6f
+        system.update(0.1f)
+        assertEquals(1, t.runtime.trails.tileCount, "edit mode: no reset")
+
+        system.scene.isRunning = true // Play starts with the cover already raised: nothing fell during Play
+        system.update(0.1f)
+        assertEquals(1, t.runtime.trails.tileCount, "the raise in edit mode was recorded")
+    }
+
+    @Test
+    fun terrainSystem_ANewSceneStartsANewSnowHistory() {
+        // ECS-46 review: the last cover belonged to the previous scene, so loading a snowier one looked like snowfall.
+        val (_, _, system) = snowed(0.1f, running = true)
+        val (_, next, _) = snowed(0.8f, running = true)
+        val nextScene = generateSequence(next.gameObject) { it.parent }.filterIsInstance<Scene>().first()
+        system.init(nextScene)
+        system.update(0.1f)
+        assertEquals(1, next.runtime.trails.tileCount, "the loaded scene's trails stay")
+    }
+
+    @Test
+    fun terrainSystem_ACoverPushedPastOne_IsNoSnowfall() {
+        val (env, t, system) = snowed(1f, running = true)
+        env.snowCover = 1.5f // a script: drawn as 1, nothing changes on screen
+        system.update(0.1f)
+        assertEquals(1, t.runtime.trails.tileCount)
+    }
+
     @Test
     fun terrainSystem_ARampOverManyFrames_ClearsABoundedNumberOfTimes_AndOnceMoreAfterIt() {
         val env = EnvironmentComponent(snowCover = 0f, freshSnowResetsTrails = true)
         val (scene, t) = scene(env, ruleLayer = 3)
+        scene.isRunning = true // Play (ECS-46: fresh snowfall clears only in Play)
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         val queries = SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }
@@ -178,6 +224,7 @@ class SnowCoverTest {
     fun terrainSystem_EnablingASnowyEnvironment_CountsAsASnowfall() {
         val env = EnvironmentComponent(snowCover = 0.5f, freshSnowResetsTrails = true).apply { enabled = false }
         val (scene, t) = scene(env, ruleLayer = 3)
+        scene.isRunning = true // Play (ECS-46: fresh snowfall clears only in Play)
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT)

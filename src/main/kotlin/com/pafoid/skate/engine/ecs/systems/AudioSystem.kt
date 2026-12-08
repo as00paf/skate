@@ -24,6 +24,8 @@ import com.pafoid.skate.engine.audio.SurfaceAudioConfig
 import com.pafoid.skate.engine.audio.SurfaceLoopMix
 import com.pafoid.skate.engine.audio.SurfaceSoundKind
 import com.pafoid.skate.engine.audio.SurfaceSounds
+import com.pafoid.skate.engine.audio.UnderwaterFilter
+import com.pafoid.skate.engine.audio.UnderwaterProbe
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.core.EventSystem
@@ -32,6 +34,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -232,6 +235,7 @@ class AudioSystem(
         if (paused) return
 
         updateListener()
+        updateUnderwater(dt)
         updateReverbZone()
         updateAudioSources(running)
         clock += dt
@@ -339,7 +343,22 @@ class AudioSystem(
         val active = ReverbZoneResolver.resolve(listenerPos, zones)
         zoneSend = active?.sendLevel ?: 0f
         zoneLowPass = active?.lowPassGainHF ?: 1f
-        audioEngine.effects.setReverb(active?.params)
+        // Under water without a zone: the underwater reverb, for the buses' underwater send
+        audioEngine.effects.setReverb(active?.params ?: UnderwaterFilter.REVERB.takeIf { audioEngine.mixer.underwater > 0f })
+    }
+
+    private val underwaterProbe = UnderwaterProbe()
+
+    /** Whether the listener was under water at the last frame (AUD-22). */
+    var listenerUnderwater = false
+        private set
+
+    /** Fades every bus but UI to the underwater low-pass while the listener is under water (GPL-29 §7.1). */
+    private fun updateUnderwater(dt: Float) {
+        val environment = scene.getComponent<EnvironmentComponent>()
+        val t = environment?.runtime?.renderTime() ?: 0f
+        listenerUnderwater = underwaterProbe.isUnderwater(scene, listenerPos.x, listenerPos.y, listenerPos.z, t, environment)
+        audioEngine.mixer.updateUnderwater(listenerUnderwater, dt)
     }
 
     private class Playback(val clip: String, val source: SoundSource, val stream: StreamingPlayer?) : AutoCloseable {
@@ -381,7 +400,7 @@ class AudioSystem(
         audioEngine.effects.applySource(
             pb.source.sourceId,
             bus.effectiveLowPassGainHF * zoneLowPass,
-            bus.reverbSend * zoneSend
+            audioEngine.mixer.reverbSend(ac.bus, zoneSend)
         )
     }
 
@@ -688,7 +707,7 @@ class AudioSystem(
         source.setPosition(ws.position.x, ws.position.y, ws.position.z)
         source.setVolume(gain)
         val bus = audioEngine.mixer.bus(BusId.SFX)
-        audioEngine.effects.applySource(source.sourceId, bus.effectiveLowPassGainHF * zoneLowPass, bus.reverbSend * zoneSend)
+        audioEngine.effects.applySource(source.sourceId, bus.effectiveLowPassGainHF * zoneLowPass, audioEngine.mixer.reverbSend(BusId.SFX, zoneSend))
         audioEngine.voices.updateAudibility(key, gain)
     }
 
