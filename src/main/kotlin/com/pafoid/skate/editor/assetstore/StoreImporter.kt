@@ -218,7 +218,8 @@ class StoreImporter(
      * so a re-import overwrites in place and another item never shares a folder or file.
      */
     private fun chooseLayout(plan: ImportPlan, targets: List<String>, ref: StoreAssetRef, owned: Set<File>): ImportLayout {
-        val base = StorePaths.slug(ref.sourceId)
+        // The item's own name: a SimReady id is `<owner>/<dataset>/<package>`, its folder only `<package>`
+        val base = StorePaths.slug(ref.sourceId.substringAfterLast('/'))
         for (n in 1..MAX_SLUG_TRIES) {
             val layout = layout(plan, targets, if (n == 1) base else "${base}_$n")
             if (layout.roots.all { it.canonicalFile in owned || isFree(it) }) return layout
