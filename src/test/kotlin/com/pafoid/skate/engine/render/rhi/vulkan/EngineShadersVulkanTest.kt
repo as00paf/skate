@@ -67,4 +67,24 @@ class EngineShadersVulkanTest {
             }
         }
     }
+
+    /**
+     * VK-13 (REN-44 §4.3): the terrain's trail depth field is read by both stages, the fragment for shading-only depth
+     * and the vertex for LOD 0 sinking and the trail patch, so its descriptor must be visible to both, as one sampler.
+     */
+    @Test
+    fun TerrainTrailField_IsVisibleToBothStages() {
+        assumeTrue(shaderc(), "shaderc native library unavailable")
+        val device = FakeRhiDevice()
+        ShaderLoader(device = { device }).loadShader("/shaders/terrain.glsl")
+        val shader = device.shaders.single()
+        val converted = GlslToVulkan.convert(shader.desc.vertexSource, shader.desc.fragmentSource)
+        val vertex = SpirvReflection.of(ShadercCompiler.compile(converted.vertex, vertex = true, "terrain"))
+        val fragment = SpirvReflection.of(ShadercCompiler.compile(converted.fragment, vertex = false, "terrain"))
+        val binding = checkNotNull(converted.samplers["uTrailField"]) { "uTrailField has no binding: ${converted.samplers}" }
+        val merged = DescriptorLayouts.merge(vertex.descriptors, fragment.descriptors).single { it.binding == binding }
+        assertEquals("uTrailField", merged.descriptor.name)
+        assertEquals(SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER, merged.kind)
+        assertEquals(STAGE_VERTEX or STAGE_FRAGMENT, merged.stages, "the trail field is sampled in both stages")
+    }
 }
