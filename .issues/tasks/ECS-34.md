@@ -1,6 +1,6 @@
 id: ECS-34
 title: Undo commands resolve objects by GUID so they survive prefab instance rebuilds
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 

@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import imgui.ImGui
 import imgui.flag.ImGuiTreeNodeFlags
-import org.joml.Vector3f
 import java.lang.reflect.Field
 import java.util.WeakHashMap
 
@@ -24,7 +23,8 @@ internal object VehicleWheels {
     /** Space between a new wheel and the last one, in metres along -Z (towards the back). */
     const val NEW_WHEEL_SPACING = 1f
 
-    fun copyOf(wheel: WheelConfig) = wheel.copy(offset = Vector3f(wheel.offset))
+    /** A copy sharing nothing with [wheel] (offset and friction curves included), so undo states stay apart. */
+    fun copyOf(wheel: WheelConfig) = wheel.deepCopy()
 
     fun copyOf(wheels: List<WheelConfig>) = wheels.map(::copyOf)
 
@@ -50,8 +50,11 @@ internal object VehicleWheels {
 private val working = WeakHashMap<VehicleComponent, List<WheelConfig>>()
 
 /**
- * VehicleComponent inspector (PHY-39): suspension, engine, brake, steering and tyre fields through the generic
- * inspector (with their ranges), then the wheel list: offset, radius, steers and driven per wheel, add and remove.
+ * VehicleComponent inspector (PHY-39): the drivetrain fields through the generic inspector (with their ranges): engine,
+ * transmission, differentialLimitedSlipRatio, maxSteerAngle and maxPitchRollAngle; then the wheel list: offset,
+ * radius, steers and driven per wheel, add and remove. The differentials and antiRollBars lists, and the wheels'
+ * suspension, brake and tyre-curve fields (PHY-19c), get their own sections in PHY-19d; until then they are set in
+ * code or in the scene file.
  */
 fun VehicleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

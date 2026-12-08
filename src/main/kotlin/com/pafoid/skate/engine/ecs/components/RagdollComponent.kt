@@ -4,14 +4,17 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
+import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Matrix3f
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 
 /**
  * Physics bones of a skinned character. Bones and joints are runtime objects: code may fill them with
  * [RagdollBuilder], and a component left empty (one placed in a scene, or loaded from a saved one) gets them built by
- * the physics system from the object's [SkeletonComponent] when Play starts.
+ * the physics system from the object's [SkeletonComponent] and its [profile] when Play starts.
  */
 @Serializable
 data class RagdollComponent(
@@ -26,6 +29,21 @@ data class RagdollComponent(
     var totalMass: Float = DEFAULT_RAGDOLL_MASS,
     /** Seconds of Play after which the ragdoll goes limp on its own; negative: only gameplay switches [state]. */
     var ragdollAfterSeconds: Float = -1f,
+    /**
+     * Strength of the joint motors that pull a [RagdollState.POWERED] ragdoll toward the animation pose (PHY-19b): it
+     * scales their torque limit. Read when the bones are built (Play).
+     */
+    var motorStrength: Float = 1f,
+    /**
+     * Bone-to-body mapping, mass shares and joint limits the bones are built from (PHY-34). Empty: automatic
+     * ([RagdollBuilder.autoProfile]). Loaded from and saved to [profileRef] by the inspector.
+     */
+    var profile: RagdollProfile = RagdollProfile(),
+    /**
+     * The `*.ragdoll.json` asset [profile] was last loaded from or saved to in this editor session (a project-relative
+     * path), where "Save" writes; empty for none. Not saved: the scene keeps the profile itself.
+     */
+    @Transient var profileRef: String = "",
 ) : Component() {
     /**
      * A bone name resolved to its skeleton index once, so per-frame sync does no name searches. [bodyFromBone] places
@@ -56,6 +74,35 @@ data class RagdollComponent(
     /** True once the bones exist (built by the physics system, or supplied by code). */
     @Transient
     var bonesBuilt = false
+        internal set
+
+    /**
+     * Per joint, its motor target for [RagdollState.POWERED] (see `RagdollMotorTargets`), computed by the ragdoll system
+     * from the animation pose and applied by the physics system each fixed step; null where there is none yet.
+     */
+    @Transient
+    var motorTargets: Array<Quaternionf?> = emptyArray()
+        internal set
+
+    /** Per joint, the bones and frames its motor target is computed from; rebuilt with [bindings]. */
+    class JointBinding(
+        val joint: Int, val parentBone: Int, val childBone: Int,
+        val offsetA: Quaternionf, val offsetB: Quaternionf, val frameA: Matrix3f, val frameB: Matrix3f,
+    )
+
+    @Transient
+    internal var jointBindings: Array<JointBinding> = emptyArray()
+
+    @Transient
+    internal var boundJointCount = -1
+
+    /** True while the physics system has motors driving the joints. */
+    @Transient
+    internal var motorsActive = false
+
+    /** True once POWERED fell back to limp on a backend without joint motors (warned once). */
+    @Transient
+    var poweredFellBack = false
         internal set
 
     /** Simulated seconds since the bones joined the world, for [ragdollAfterSeconds]. */

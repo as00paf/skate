@@ -1,13 +1,21 @@
 package com.pafoid.skate.engine.physics3d.bullet
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.jme3.bullet.PhysicsSpace
 import com.jme3.bullet.collision.PhysicsCollisionListener
 import com.jme3.bullet.collision.PhysicsCollisionObject
+import com.jme3.bullet.collision.ManifoldPoints
+import com.pafoid.skate.engine.physics3d.ContactSurface
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.RollingDrag
 import com.jme3.bullet.collision.shapes.ConvexShape
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.PhysicsHit
-import com.jme3.bullet.joints.ConeJoint
+import com.jme3.bullet.RotationOrder
+import com.jme3.bullet.joints.New6Dof
+import com.jme3.bullet.joints.motors.MotorParam
+import com.jme3.bullet.joints.motors.RotationMotor
 import com.jme3.bullet.joints.HingeJoint
 import com.jme3.bullet.joints.PhysicsJoint
 import com.jme3.bullet.joints.SixDofJoint
@@ -34,6 +42,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyDescription
+import com.pafoid.skate.engine.physics3d.queryBody
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ShapePart
 import com.pafoid.skate.engine.physics3d.LongSet
@@ -46,6 +55,8 @@ import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PreparedShape
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.engine.physics3d.constraints.JointMotor
+import com.pafoid.skate.engine.physics3d.constraints.JointMotors
 import com.pafoid.skate.engine.physics3d.constraints.FixedConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.HingeConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
@@ -61,10 +72,49 @@ class BulletPhysics3D(
     private val debugRenderer: DebugRenderer
 ) : IPhysics3D {
     // Bullet's default filter collides when either body's mask accepts the other; layers need both to agree
-    private class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {
+    private inner class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {
         override fun needsCollision(a: PhysicsCollisionObject, b: PhysicsCollisionObject): Boolean =
             super.needsCollision(a, b) &&
                 (a.collisionGroup and b.collideWithGroups) != 0 && (b.collisionGroup and a.collideWithGroups) != 0
+
+        override fun onContactProcessed(a: PhysicsCollisionObject, b: PhysicsCollisionObject, manifoldPointId: Long) {
+            super.onContactProcessed(a, b, manifoldPointId)
+            surfaceContact(a, b, manifoldPointId)
+        }
+    }
+
+    override var contactSurfaces: ContactSurfaces? = null
+
+    private val contactSurface = ContactSurface()
+    private val surfacePoint = JmeVector3f()
+
+    /** Highest rolling resistance each dynamic body touched during the step (PHY-46). */
+    private val rolling = java.util.IdentityHashMap<PhysicsRigidBody, Float>()
+
+    /** A contact with a surface body takes its friction from [contactSurfaces] at the contact point. */
+    private fun surfaceContact(a: PhysicsCollisionObject, b: PhysicsCollisionObject, pointId: Long) {
+        val surfaces = contactSurfaces ?: return
+        val aIsSurface = a.userObject === BulletSurfaceBody
+        if (aIsSurface == (b.userObject === BulletSurfaceBody)) return
+        val other = (if (aIsSurface) b else a) as? PhysicsRigidBody ?: return
+        if (!other.isDynamic) return
+        if (aIsSurface) ManifoldPoints.getPositionWorldOnA(pointId, surfacePoint) else ManifoldPoints.getPositionWorldOnB(pointId, surfacePoint)
+        if (!surfaces.lookup(surfacePoint.x, surfacePoint.y, surfacePoint.z, contactSurface)) return
+        ManifoldPoints.setCombinedFriction(pointId, other.friction * contactSurface.friction)
+        val r = contactSurface.rollingResistance
+        if (r > (rolling[other] ?: 0f)) rolling[other] = r
+    }
+
+    /** Rolling resistance as a speed drag on the bodies that touched a surface during the step ([RollingDrag]). */
+    private fun applyRollingDrag(fixedDt: Float) {
+        if (rolling.isEmpty()) return
+        for ((body, r) in rolling) {
+            val k = RollingDrag.factor(r, fixedDt)
+            if (k >= 1f || !body.isInWorld) continue
+            body.setLinearVelocity(body.getLinearVelocity(surfacePoint).multLocal(k))
+            body.setAngularVelocity(body.getAngularVelocity(surfacePoint).multLocal(k))
+        }
+        rolling.clear()
     }
 
     private val physicsSpace: PhysicsSpace = LayeredPhysicsSpace()
@@ -210,7 +260,7 @@ class BulletPhysics3D(
         com.jme3.math.Transform().also { it.translation.set(location.x, location.y, location.z) }
 
     private fun excludedObject(body: IPhysicsBody3D?): PhysicsCollisionObject? =
-        ((body as? RigidBody3D)?.rawBody as? BulletRigidBodyHandle)?.body
+        (body.queryBody() as? BulletRigidBodyHandle)?.body
 
     private fun isQueryable(obj: PhysicsCollisionObject, layerMask: Int, excluded: PhysicsCollisionObject?): Boolean =
         obj !== excluded && obj.isContactResponse && (obj.collisionGroup and layerMask) != 0
@@ -285,21 +335,18 @@ class BulletPhysics3D(
      * @param go The game object providing the transform (position, rotation, scale).
      */
     private fun syncBodyProperties(body: PhysicsRigidBody, rb: RigidBody3D, go: GameObject) {
-        val transform = go.getComponent<Transform>() ?: return
-        val trans = transform.translation
-        val rot = transform.rotation
-        val scale = transform.scale
+        if (go.getComponent<Transform>() == null) return
+        // World pose (PHY-49): a child object's body sits where its parents put it
+        val pose = WorldPose.of(go)
+        val trans = pose.position
+        val scale = pose.scale
 
         body.setPhysicsLocation(JmeVector3f(trans.x, trans.y, trans.z))
         body.friction = rb.friction
         body.restitution = rb.restitution
         body.setDamping(rb.linearDamping, rb.angularDamping)
 
-        val q = Quaternionf().rotationXYZ(
-            rot.x.toRadiansF(),
-            rot.y.toRadiansF(),
-            rot.z.toRadiansF()
-        )
+        val q = pose.rotation
         body.setPhysicsRotation(Quaternion(q.x, q.y, q.z, q.w))
 
         go.getComponent<BoxCollider3D>()?.let { body.collisionShape.margin = it.margin }
@@ -364,7 +411,33 @@ class BulletPhysics3D(
     }
 
     override fun removeRigidBody(handle: IRigidBodyHandle) {
-        (handle as? BulletRigidBodyHandle)?.let { physicsSpace.remove(it.body) }
+        (handle as? BulletRigidBodyHandle)?.let {
+            physicsSpace.remove(it.body)
+            contactBodies.remove(it.body)
+        }
+    }
+
+    /** PHY-19e: a scene body for [owner] without a RigidBody3D (the fallback character capsule), like [add] builds. */
+    override fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle {
+        val shape = bodyShape(desc.parts)
+        applyScale(shape, desc.scale)
+        val body = PhysicsRigidBody(shape, desc.mass)
+        val handle = BulletRigidBodyHandle(body)
+        if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
+        handle.friction = desc.friction
+        handle.restitution = desc.restitution
+        handle.setDamping(desc.linearDamping, desc.angularDamping)
+        handle.collisionLayer = desc.collisionLayer
+        handle.collisionMask = desc.collisionMask
+        handle.isTrigger = desc.isTrigger
+        desc.ccdRadius?.let { handle.setContinuousCollision(it, it) }
+        body.userObject = owner
+        body.setPhysicsLocation(desc.position.toJme())
+        val q = desc.rotation
+        body.setPhysicsRotation(Quaternion(q.x, q.y, q.z, q.w))
+        physicsSpace.add(body)
+        contactBodies.add(body)
+        return handle
     }
 
     override fun createStaticAnchor(location: JomlVector3f): IRigidBodyHandle {
@@ -438,11 +511,7 @@ class BulletPhysics3D(
                 constraint.axisA.toJme(), constraint.axisB.toJme()
             ).also { it.setLimit(constraint.limitMin, constraint.limitMax) }
 
-            is ConeTwistConstraint3D -> ConeJoint(
-                bodyOf(constraint.bodyA), bodyOf(constraint.bodyB),
-                constraint.pivotA.toJme(), constraint.pivotB.toJme(),
-                constraint.rotA.toJme(), constraint.rotB.toJme()
-            ).also { it.setLimit(constraint.swingSpan1, constraint.swingSpan2, constraint.twistSpan) }
+            is ConeTwistConstraint3D -> coneTwistJoint(constraint)
 
             is FixedConstraint3D -> SixDofJoint(
                 bodyOf(constraint.bodyA), bodyOf(constraint.bodyB),
@@ -482,13 +551,98 @@ class BulletPhysics3D(
         return joint
     }
 
+    /**
+     * A cone-twist joint as a [New6Dof] (PHY-19a, decision 3 of 2026-11-10), limp or motorised alike: frames
+     * `rotA/rotB` in XYZ order, twist (X) within ±twistSpan, swing Y within ±swingSpan2 and Z within ±swingSpan1,
+     * translation locked. A motor's servo and spring turn on with [setJointMotorTarget] and off with [releaseJointMotor].
+     */
+    private fun coneTwistJoint(c: ConeTwistConstraint3D): New6Dof {
+        val a = bodyOf(c.bodyA)
+        val b = bodyOf(c.bodyB)
+        val joint = New6Dof(a, b, c.pivotA.toJme(), c.pivotB.toJme(), c.rotA.toJme(), c.rotB.toJme(), RotationOrder.XYZ)
+        joint.getTranslationMotor().set(MotorParam.LowerLimit, JmeVector3f.ZERO.clone())
+        joint.getTranslationMotor().set(MotorParam.UpperLimit, JmeVector3f.ZERO.clone())
+        val spans = floatArrayOf(
+            c.twistSpan.coerceIn(0f, PI_F),
+            c.swingSpan2.coerceIn(0f, HALF_PI_F - 1e-3f),
+            c.swingSpan1.coerceIn(0f, PI_F),
+        )
+        for (axis in 0..2) {
+            val motor = joint.getRotationMotor(axis)
+            motor.set(MotorParam.LowerLimit, -spans[axis])
+            motor.set(MotorParam.UpperLimit, spans[axis])
+        }
+        return joint
+    }
+
+    /**
+     * The reduced rotational inertia of the joint's two bodies (largest axis each); 1 when neither has mass. Static
+     * bodies don't turn; a kinematic one with mass counts, as it is about to be simulated (a ragdoll's bones).
+     */
+    private fun effectiveInertia(a: PhysicsRigidBody, b: PhysicsRigidBody): Float {
+        fun inverse(body: PhysicsRigidBody): Float =
+            if (body.mass > 0f) body.getInverseInertiaLocal(null).let { maxOf(it.x, it.y, it.z) } else 0f
+        val sum = inverse(a) + inverse(b)
+        return if (sum > 0f) 1f / sum else 1f
+    }
+
+    override val supportsJointMotors: Boolean get() = true
+
+    override fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: org.joml.Quaternionf): Boolean {
+        if (constraint !is ConeTwistConstraint3D || constraint.motor == null) return false
+        val joint = constraint.rawJoint as? New6Dof ?: return false
+        // New6Dof's angles are those of frame A relative to frame B: the inverse of the target's rotation
+        val angles = JointMotors.servoAngles(org.joml.Quaternionf(targetInConstraintSpace).conjugate())
+        for (axis in 0..2) {
+            val motor = joint.getRotationMotor(axis)
+            val lower = motor.get(MotorParam.LowerLimit)
+            val upper = motor.get(MotorParam.UpperLimit)
+            val angle = angles[axis].coerceIn(lower, upper)
+            motor.set(MotorParam.ServoTarget, angle)
+            motor.set(MotorParam.Equilibrium, angle)
+            enableMotor(motor, true, joint, constraint.motor)
+        }
+        joint.bodyA?.activate(true)
+        joint.bodyB?.activate(true)
+        return true
+    }
+
+    override fun releaseJointMotor(constraint: IPhysicsConstraint): Boolean {
+        if (constraint !is ConeTwistConstraint3D || constraint.motor == null) return false
+        val joint = constraint.rawJoint as? New6Dof ?: return false
+        for (axis in 0..2) enableMotor(joint.getRotationMotor(axis), false)
+        joint.bodyA?.activate(true)
+        joint.bodyB?.activate(true)
+        return true
+    }
+
+    /**
+     * Switches [motor] on or off. Turning on sets the gains from [settings] and the joint's effective inertia at that
+     * moment (k = I·(2πf)², c = 2ζ·I·2πf; PHY-19 §3.3): bodies built kinematic are dynamic by then.
+     */
+    private fun enableMotor(motor: RotationMotor, on: Boolean, joint: New6Dof? = null, settings: JointMotor? = null) {
+        if (motor.isMotorEnabled == on) return
+        if (on && joint != null && settings != null) {
+            val inertia = effectiveInertia(joint.bodyA, joint.bodyB)
+            motor.set(MotorParam.Stiffness, JointMotors.stiffness(inertia, settings))
+            motor.set(MotorParam.Damping, JointMotors.damping(inertia, settings))
+            motor.set(MotorParam.MaxMotorForce, JointMotors.torque(settings))
+            motor.set(MotorParam.TargetVelocity, 2f * PI_F * settings.frequency)
+        }
+        motor.setMotorEnabled(on)
+        motor.setServoEnabled(on)
+        motor.setSpringEnabled(on)
+    }
+
     /** Advances the simulation by one fixed step; the caller owns the time accumulation. */
     override fun step(fixedDt: Float) {
         if (!fixedDt.isFinite() || fixedDt <= 0f) return
 
         recordPreStepVelocities(fixedDt)
         val startTime = System.nanoTime()
-        physicsSpace.update(fixedDt, 0)
+        // The contact-processed callback (per-contact surfaces) costs a JNI call per point: only when a lookup is set
+        physicsSpace.update(fixedDt, 0, false, contactSurfaces != null, false)
+        applyRollingDrag(fixedDt)
         EngineStats.physicsStepTime.set(System.nanoTime() - startTime)
         dispatchContacts()
     }
@@ -852,3 +1006,6 @@ private const val PENDING_TRIGGER_EXIT = 2
 
 /** Contact distance (m) still counted as touching in [BulletPhysics3D.overlap]; Bullet reports points slightly apart too. */
 private const val OVERLAP_TOLERANCE = 1e-3f
+
+private const val PI_F = 3.1415927f
+private const val HALF_PI_F = 1.5707964f
