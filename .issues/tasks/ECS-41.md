@@ -1,6 +1,6 @@
 id: ECS-41
 title: Register DebrisSystem and pass it to DestructionSystem (PHY-51)
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
