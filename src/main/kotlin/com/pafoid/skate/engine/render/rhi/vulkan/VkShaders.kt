@@ -6,10 +6,12 @@ import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.ShaderParams
 import com.pafoid.skate.engine.render.rhi.ShaderStage
 import org.lwjgl.system.MemoryStack.stackPush
+import org.lwjgl.system.MemoryUtil
 import org.lwjgl.util.shaderc.Shaderc.*
 import org.lwjgl.vulkan.VK10.*
 import org.lwjgl.vulkan.VkPipelineLayoutCreateInfo
 import org.lwjgl.vulkan.VkShaderModuleCreateInfo
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** GLSL -> SPIR-V with shaderc (Apache-2.0), targeting Vulkan 1.1. */
@@ -70,14 +72,20 @@ internal class VkRhiShader(
         val setLayout: Long = layouts.layout(bindings)
         val pipelineLayout: Long = createPipelineLayout()
 
+        /**
+         * The SPIR-V goes on the native heap, not the thread's [org.lwjgl.system.MemoryStack]: the stack holds 64 KB
+         * and a large program (the terrain with splat, surfaces and trails, VK-13) compiles to more than that.
+         */
         private fun module(words: IntArray): Long = stackPush().use { s ->
-            val code = s.malloc(words.size * 4).order(ByteOrder.LITTLE_ENDIAN)
-            words.forEach { code.putInt(it) }
-            code.flip()
-            val info = VkShaderModuleCreateInfo.calloc(s).`sType$Default`().pCode(code)
-            val p = s.mallocLong(1)
-            vk(vkCreateShaderModule(core.device, info, null, p), "vkCreateShaderModule(${desc.name})")
-            p[0]
+            val code = spirvCode(words)
+            try {
+                val info = VkShaderModuleCreateInfo.calloc(s).`sType$Default`().pCode(code)
+                val p = s.mallocLong(1)
+                vk(vkCreateShaderModule(core.device, info, null, p), "vkCreateShaderModule(${desc.name})")
+                p[0]
+            } finally {
+                MemoryUtil.memFree(code)
+            }
         }
 
         private fun createPipelineLayout(): Long = stackPush().use { s ->
@@ -175,4 +183,11 @@ class SamplerUnits(descriptors: List<SpirvReflection.Descriptor>) {
         values.copyInto(target, 0, 0, minOf(values.size, target.size))
         return true
     }
+}
+
+/** SPIR-V [words] as little-endian bytes in a native heap buffer the caller frees with [MemoryUtil.memFree]. */
+internal fun spirvCode(words: IntArray): ByteBuffer {
+    val code = MemoryUtil.memAlloc(words.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+    code.asIntBuffer().put(words)
+    return code
 }

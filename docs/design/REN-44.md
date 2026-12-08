@@ -210,6 +210,14 @@ difference from the untouched ground is stored, per chunk, never evicted with th
 - Snow: sparkle (high-frequency specular glints) and slightly blue shadows, reduced inside trails.
 - Global **snow cover** (Q3: yes, task 13): `EnvironmentComponent.snowCover` (0..1) adds a snow layer weight on flat,
   high ground in the shader and in `surfaceAt`, so a scene can be snowed in without editing biomes.
+  *As built (REN-65):* `SnowCover.weight` (mirrored by `terrain.glsl` `snowWeight`): the snow line comes down from the
+  terrain's height scale to its origin as the cover goes 0 → 1 (10 % fade band), snow holds on slopes up to 25° + 20° ×
+  cover (8° fade), covers under 0.25 only dust. The shader blends the terrain's snow layer (plain snow far away or
+  without one); `surfaceAt` reports snow above weight 0.5 and `blendAt` lays the snow weight over the layers.
+  `EnvironmentComponent.freshSnowResetsTrails`: a rising cover clears snow trails (`TrailStore.clearSurface`).
+  The clear scans every trail tile, so during a continuous ramp it runs on the first rise, then at most every
+  `FRESH_SNOW_CLEAR_INTERVAL` (0.5 s), and once after the ramp ends (REN-81). A disabled or missing Environment reads as
+  cover 0: enabling an Environment that has snow during Play counts as a snowfall and clears snow trails.
 
 ## 8. Editor (EDT)
 

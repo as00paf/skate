@@ -250,6 +250,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(File(dir, "Smoke/Scenes/${FeatureShowcase.SCENE_NAME}.scene").exists())
         scene = sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }
         sceneManager.switchScene(scene)
+        pinDestructionSeeds()
 
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
         // The editor reads models' CPU meshes from the open project (ProjectManager.useProjectAssetSources); a loaded
@@ -259,6 +260,18 @@ class FeatureShowcaseSmokeTest {
         events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
+    }
+
+    /**
+     * A runtime break draws its seed from the ECS-14 stream `destruction/<GUID>/0`, and a created project gives every
+     * object a new random GUID, so each run cut the props differently: about 1 seed in 50 cuts the statue into 3 pieces
+     * (RuntimeFracture may give fewer pieces than sites when a cell is small), which failed CI once (round 54). Fixed,
+     * name-based GUIDs make every break, and its piece count, the same on every run and machine.
+     */
+    private fun pinDestructionSeeds() {
+        scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
+            go.guid = java.util.UUID.nameUUIDFromBytes("showcase-smoke:${go.name}".toByteArray()).toString()
+        }
     }
 
     @AfterAll
@@ -505,7 +518,8 @@ class FeatureShowcaseSmokeTest {
             assertEquals(DestructionMode.SHATTER, e.mode, name)
             assertTrue(e.pieces >= 2, "$name: ${e.pieces} pieces")
         }
-        assertTrue(fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }.pieces >= 4)
+        val statue = fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }
+        assertTrue(statue.pieces >= 4, "the statue is cut into at least 4 pieces: ${statue.pieces} (seed ${statue.seed})")
         assertTrue(scene.children.any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
             "the statue's base stays: ${scene.children.map { it.name }.filter { it.startsWith("[Destruction]") }}")
     }
@@ -724,8 +738,13 @@ class FeatureShowcaseSmokeTest {
         assertTrue(hits.any { it.point.y > FeatureShowcase.CITY_PLINTH_HEIGHT + 0.01f }, "the city's colliders are flat: ${hits.maxOf { it.point.y }}")
         val t = city.getComponent<Transform>()!!
         assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
-        assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, t.translation.y, 1e-4f)
+        assertEquals(FeatureShowcase.CITY_Y, t.translation.y, 1e-4f, "TLG-51: the city's ground stands above the plinth's top")
         assertNotNull(obj(FeatureShowcase.CITY_PLINTH).getComponent<RigidBody3D>())
+        // TLG-50: the project's city was generated with the showcase's layer step (kept in its snapshot's .meta).
+        val generator = CityGenerator(File(dir, "Smoke"), serializer)
+        val snapshots = File(dir, "Smoke/Assets/Data").listFiles().orEmpty().filter(CityGenerator::isSnapshot)
+        assertEquals(1, snapshots.size, "one city snapshot: $snapshots")
+        assertEquals(FeatureShowcase.CITY_LAYER_STEP.toDouble(), generator.lastOptions(snapshots.single())!!.layerStep, 1e-6)
 
         val label = overlay().getAllChildren().single { it.name == FeatureShowcase.CITY_ATTRIBUTION }
         val text = label.getComponent<UITextComponent>()!!
@@ -948,6 +967,10 @@ class FeatureShowcaseSmokeTest {
         assertEquals(ReverbPreset.CAVE, obj(FeatureShowcase.REVERB_ZONE).getComponent<ReverbZone>()!!.preset)
         assertEquals(8, obj(FeatureShowcase.CUSTOM_HULL).getComponent<CustomCollider3D>()!!.hullPoints.size)
         assertNotNull(obj(FeatureShowcase.NON_PICKABLE).getComponent<NonPickable>())
+        obj(FeatureShowcase.OCEAN).getComponent<com.pafoid.skate.engine.ecs.components.OceanComponent>()!!.let { sea ->
+            assertEquals(FeatureShowcase.OCEAN_SEA_LEVEL to com.pafoid.skate.engine.ecs.components.ShoreMask.AUTO, sea.seaLevel to sea.shoreMask, "TLG-53: the sea keeps its level and Auto shore")
+            assertEquals(FeatureShowcase.ocean().waves, sea.waves, "TLG-53: the sea keeps its gentler waves")
+        }
         assertEquals("showcase", obj(FeatureShowcase.INPUT_CONTEXT).getComponent<InputContextComponent>()!!.contextId)
         assertNotNull(obj("Camera").getComponent<AudioListener>())
         obj(FeatureShowcase.NATURE_GRASS).getComponent<com.pafoid.skate.engine.ecs.components.FoliageComponent>()!!.let { grass ->
@@ -967,6 +990,9 @@ class FeatureShowcaseSmokeTest {
             assertEquals(FeatureShowcase.PICKUP_PROMPT, obj(name).getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()!!.promptKey)
         }
         assertNotNull(scene.findFirstByName(com.pafoid.skate.game.ui.GameUi.PROMPT_NAME)?.getComponent<UITextComponent>(), "the HUD prompt text")
+        obj(FeatureShowcase.ITEMS_CHEST).getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()!!.let { open ->
+            assertEquals(com.pafoid.skate.engine.gameplay.interaction.Interaction.OPEN to FeatureShowcase.ITEMS_CHEST_REACH, open.actionId to open.radius, "the chest opens")
+        }
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .firstNotNullOf { it.getComponent<UIListComponent>() }
         assertEquals(3, list.items.size)

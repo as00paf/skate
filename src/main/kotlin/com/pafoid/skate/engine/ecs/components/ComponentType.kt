@@ -57,6 +57,7 @@ enum class ComponentType {
     NETWORK_IDENTITY,
     NET_STATE,
     NON_PICKABLE,
+    OCEAN,
     PARTICLE_EMITTER,
     PICKUP,
     PLAYER_CONTROLLER,
@@ -142,6 +143,7 @@ enum class ComponentType {
             NETWORK_IDENTITY -> NetworkIdentity()
             NET_STATE -> NetState()
             NON_PICKABLE -> NonPickable()
+            OCEAN -> OceanComponent()
             PARTICLE_EMITTER -> ParticleEmitter()
             PLAYER_CONTROLLER -> PlayerController()
             POINT_LIGHT -> PointLightComponent()
