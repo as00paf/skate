@@ -146,7 +146,19 @@ class BulletPhysics3D(
      */
     override fun setGravity(gravity: JomlVector3f) {
         physicsSpace.setGravity(JmeVector3f(gravity.x, gravity.y, gravity.z))
+        // Protected (scaled) bodies keep their own gravity: rescale them to the new world gravity (PHY-60)
+        val g = getGravityJme()
+        gravityScaled.keys.toList().forEach { it.applyGravity(g) }
     }
+
+    /** Handles whose gravity scale is not 1 (PHY-60), weakly held: a dropped body leaves on its own. */
+    private val gravityScaled = WeakHashMap<BulletRigidBodyHandle, Unit>()
+
+    internal fun trackGravityScale(handle: BulletRigidBodyHandle, scaled: Boolean) {
+        if (scaled) gravityScaled[handle] = Unit else gravityScaled.remove(handle)
+    }
+
+    internal fun getGravityJme(): JmeVector3f = physicsSpace.getGravity(null)
 
     override var contactListener: PhysicsContactListener? = null
 
@@ -293,7 +305,7 @@ class BulletPhysics3D(
         // Scale before creating the body so its inertia matches the scaled shape
         applyScale(shape, desc.scale)
         val body = PhysicsRigidBody(shape, desc.mass)
-        val handle = BulletRigidBodyHandle(body)
+        val handle = BulletRigidBodyHandle(body, this)
         rb.rawBody = handle
         if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
 
@@ -407,7 +419,7 @@ class BulletPhysics3D(
     private fun addStandalone(native: CollisionShape, shape: ColliderShape, mass: Float): IRigidBodyHandle {
         val body = PhysicsRigidBody(native, if (shape is ColliderShape.Heightfield) 0f else mass)
         physicsSpace.add(body)
-        return BulletRigidBodyHandle(body)
+        return BulletRigidBodyHandle(body, this)
     }
 
     override fun removeRigidBody(handle: IRigidBodyHandle) {
@@ -422,7 +434,7 @@ class BulletPhysics3D(
         val shape = bodyShape(desc.parts)
         applyScale(shape, desc.scale)
         val body = PhysicsRigidBody(shape, desc.mass)
-        val handle = BulletRigidBodyHandle(body)
+        val handle = BulletRigidBodyHandle(body, this)
         if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
         handle.friction = desc.friction
         handle.restitution = desc.restitution
@@ -446,7 +458,7 @@ class BulletPhysics3D(
         body.isContactResponse = false
         body.setPhysicsLocation(location.toJme())
         physicsSpace.add(body)
-        return BulletRigidBodyHandle(body)
+        return BulletRigidBodyHandle(body, this)
     }
 
     private fun createShape(shape: ColliderShape): CollisionShape = when (shape) {

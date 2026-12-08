@@ -89,8 +89,24 @@ open class RigidBody3D(
     /** How water treats this body: buoyancy and drag, events only, or nothing. */
     var buoyancy: BuoyancyMode = BuoyancyMode.AUTO
 
+    /**
+     * Multiplies the world's gravity on this body (PHY-60, GPL-29 §4.4): 1 normal, 0 none (a swimmer), negative pulls
+     * it up. Takes effect at once, in Play too.
+     */
+    @field:Range(min = -2.0, max = 4.0, step = 0.05)
+    var gravityScale: Float = 1f
+        set(value) {
+            field = value
+            rawBody?.gravityScale = value
+        }
+
+    /** The backend body; a new one (added or rebuilt by the world) gets this component's [gravityScale]. */
     @Transient
     var rawBody: IRigidBodyHandle? = null
+        set(value) {
+            field = value
+            if (value != null && value.gravityScale != gravityScale) value.gravityScale = gravityScale
+        }
 
     @Transient
     private val position: Vector3f = Vector3f()
@@ -124,6 +140,7 @@ open class RigidBody3D(
             ?: rotation.identity()
         linearDamping = 0f
         angularDamping = 0f
+        gravityScale = 1f
         linearVelocity = Vector3f()
         angularVelocity = Vector3f()
 
