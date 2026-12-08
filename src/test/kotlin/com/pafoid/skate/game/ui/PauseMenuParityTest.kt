@@ -167,6 +167,8 @@ class PauseMenuParityTest {
             PauseMenuEntry("Title", Kind.TEXT, "pause.title", 90f),
             PauseMenuEntry(PauseMenu.RESUME, Kind.BUTTON, "pause.resume", 80f),
             PauseMenuEntry(PauseMenu.RESTART, Kind.BUTTON, "pause.restart", 80f),
+            // GUI-27: Save and Load side by side.
+            PauseMenuEntry(PauseMenu.SAVE_ROW, Kind.OTHER, "", 80f),
             PauseMenuEntry(PauseMenu.LANGUAGE, Kind.BUTTON, "pause.language", 80f),
             // ECS-18: every engine registers the Frame rate row (GUI-17), so editor Play shows it too.
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID, Kind.BUTTON, FrameRateOption.labelKey(FrameRateOption.PROJECT), 80f),

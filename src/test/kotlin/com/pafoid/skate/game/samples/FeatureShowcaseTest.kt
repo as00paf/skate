@@ -195,6 +195,135 @@ class FeatureShowcaseTest {
     }
 
     @Test
+    fun `animation area has a flight of stairs with two foot IK characters on it`() {
+        val steps = (1..FeatureShowcase.STAIRS_STEPS).map { i -> scene.children.single { it.name == FeatureShowcase.STAIRS_STEP_PREFIX + i } }
+        val tops = steps.map { s -> s.getComponent<Transform>()!!.let { it.translation.y + it.scale.y } }
+        tops.forEachIndexed { i, top -> assertEquals((i + 1) * FeatureShowcase.STAIRS_RISER, top, 1e-4f, "step ${i + 1}") }
+        assertTrue(steps.all { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static })
+
+        listOf(FeatureShowcase.STAIRS_STANDING, FeatureShowcase.STAIRS_WALKING).forEach { name ->
+            val character = scene.children.single { it.name == name }
+            val ik = character.getComponent<com.pafoid.skate.engine.ecs.components.FootIkComponent>()!!
+            assertTrue(ik.debugDraw && ik.swingLookahead > 0f && ik.maxHipDrop > 0f, name)
+        }
+        val standing = scene.children.single { it.name == FeatureShowcase.STAIRS_STANDING }.getComponent<Transform>()!!.translation
+        assertEquals(2 * FeatureShowcase.STAIRS_RISER, standing.y, 1e-4f, "stands on the second step, one foot over the first")
+    }
+
+    @Test
+    fun `the walker vaults the animation area's box, landing beyond it at its run-up speed`() {
+        val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
+        val traversal = walker.getComponent<com.pafoid.skate.engine.ecs.components.TraversalComponent>()!!
+        assertTrue(traversal.vault && traversal.autoVault)
+        val boxObject = scene.children.single { it.name == FeatureShowcase.VAULT_BOX }
+        assertEquals(BodyType.Static, boxObject.getComponent<RigidBody3D>()?.bodyType)
+        val boxTransform = boxObject.getComponent<Transform>()!!
+        val start = Vector3f(walker.getComponent<Transform>()!!.translation).also { it.y = 0f }
+
+        // The scene's static boxes (unit colliders scaled by their transforms) on a floor at y = 0.
+        val world = com.pafoid.skate.engine.gameplay.traversal.BoxWorld()
+        world.box("Floor", Vector3f(start).sub(20f, 1f, 20f), Vector3f(start).add(20f, 0f, 20f))
+        scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.getComponent<com.pafoid.skate.engine.ecs.components.BoxCollider3D>() != null }
+            .forEach { go -> go.getComponent<Transform>()!!.let { world.add(go, it.translation, it.scale) } }
+
+        val step = com.pafoid.skate.engine.gameplay.traversal.TraversalStep(world)
+        val body = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(start, Vector3f(0f, 0f, -6f))
+        val toward = Vector3f(0f, 0f, -1f)
+        var started = false
+        var finished = false
+        repeat(300) {
+            if (finished) return@repeat
+            val input = com.pafoid.skate.engine.gameplay.traversal.TraversalInput(toward, body.speed, grounded = !body.kinematic, jumpPressed = false)
+            val event = step.update(traversal, body, input, 1f / 60f)
+            started = started || event == com.pafoid.skate.engine.gameplay.traversal.TraversalEvent.STARTED
+            finished = event == com.pafoid.skate.engine.gameplay.traversal.TraversalEvent.FINISHED
+            body.integrate(1f / 60f)
+        }
+        assertTrue(started && finished, "runs into the box and vaults it (refusal: ${traversal.lastRefusal})")
+        val farFace = boxTransform.translation.z - boxTransform.scale.z
+        assertTrue(body.position.z < farFace, "lands beyond the box: ${body.position.z} vs far face $farFace")
+        assertEquals(6f, body.speed, 1e-3f)
+        assertTrue(boxTransform.translation.y + boxTransform.scale.y in 0.5f..1.2f, "waist high: a vault, not a step or a ledge")
+    }
+
+    @Test
+    fun `the walker grabs the animation area's ledge wall, shimmies to its end, and climbs onto it`() {
+        val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
+        val traversal = walker.getComponent<com.pafoid.skate.engine.ecs.components.TraversalComponent>()!!
+        assertTrue(traversal.ledge)
+        val wall = scene.children.single { it.name == FeatureShowcase.LEDGE_WALL }
+        assertEquals(BodyType.Static, wall.getComponent<RigidBody3D>()?.bodyType)
+        val wallTransform = wall.getComponent<Transform>()!!
+        val face = wallTransform.translation.x + wallTransform.scale.x
+        val top = wallTransform.translation.y + wallTransform.scale.y
+        assertEquals(2f, top, 1e-4f, "a ledge: above the vault band, within reach")
+        val start = Vector3f(walker.getComponent<Transform>()!!.translation).also { it.y = 0f }
+
+        val world = com.pafoid.skate.engine.gameplay.traversal.BoxWorld()
+        world.box("Floor", Vector3f(start).sub(20f, 1f, 20f), Vector3f(start).add(20f, 0f, 20f))
+        scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.getComponent<com.pafoid.skate.engine.ecs.components.BoxCollider3D>() != null }
+            .forEach { go -> go.getComponent<Transform>()!!.let { world.add(go, it.translation, it.scale) } }
+
+        val step = com.pafoid.skate.engine.gameplay.traversal.TraversalStep(world)
+        val dt = 1f / 60f
+        // Turned left toward the wall and walked up to it, 0.4 m from its face.
+        val body = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(face + 0.4f, 0f, start.z), Vector3f())
+        val toward = Vector3f(-1f, 0f, 0f)
+        fun frame(jump: Boolean = false, move: Vector3f = Vector3f()) = step.update(
+            traversal, body,
+            com.pafoid.skate.engine.gameplay.traversal.TraversalInput(toward, body.speed, grounded = !body.kinematic, jumpPressed = jump, move = move), dt,
+        )
+        assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalEvent.STARTED, frame(jump = true), "grabs (refusal: ${traversal.lastLedgeRefusal})")
+        repeat(60) { frame() }
+        assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalState.HANG, traversal.state)
+
+        // Facing -X, the right is -Z: shimmy right to the wall's end.
+        repeat(400) { frame(move = Vector3f(0f, 0f, -1f)) }
+        val end = wallTransform.translation.z - wallTransform.scale.z
+        assertEquals(end + traversal.ledgeTuning.handSpread, body.position.z, 0.06f, "stops at the wall's end")
+
+        frame(jump = true)
+        var finished = false
+        repeat(120) { if (!finished) finished = frame() == com.pafoid.skate.engine.gameplay.traversal.TraversalEvent.FINISHED }
+        assertTrue(finished)
+        assertEquals(top, body.position.y, 1e-4f, "stands on the top")
+        assertTrue(body.position.x < face, "past the edge")
+        assertFalse(body.kinematic)
+        traversal.reset()
+
+        // docs/testing/GPL-56.md step 9: the vault box moved onto the top (X 9.9, Y 2.55, the Walker's Z) leaves the
+        // edge free to grab but no room to stand: the climb is refused.
+        assertEquals(10.8f, face, 1e-4f)
+        assertEquals(17f, start.z, 1e-4f)
+        val vaultBox = scene.children.single { it.name == FeatureShowcase.VAULT_BOX }
+        world.boxes.removeIf { it.go === vaultBox }
+        world.add(vaultBox, Vector3f(9.9f, 2.55f, 17f), FeatureShowcase.VAULT_BOX_HALF)
+        body.place(Vector3f(face + 0.4f, 0f, start.z), Vector3f())
+        assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalEvent.STARTED, frame(jump = true), "grabs (refusal: ${traversal.lastLedgeRefusal})")
+        repeat(60) { frame() }
+        assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalEvent.REFUSED, frame(jump = true))
+        assertEquals(com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal.NO_ROOM, traversal.lastLedgeRefusal)
+        assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalState.HANG, traversal.state)
+        traversal.reset()
+    }
+
+    @Test
+    fun `items area writes the project's hat item for the item inspector, keeping later edits`() {
+        val dir = kotlin.io.path.createTempDirectory("gpl36").toFile()
+        try {
+            FeatureShowcase.writeItems(dir)
+            val file = File(dir, FeatureShowcase.ITEMS_HAT_FILE)
+            val hat = com.pafoid.skate.engine.gameplay.items.ItemDatabase().load(file.path, file.readText())!!
+            assertEquals(com.pafoid.skate.game.items.SkateItems.HAT, hat.id, "it overrides the bundled hat the mannequin wears")
+            file.writeText(file.readText().replace("cosmetic", "edited"))
+            FeatureShowcase.writeItems(dir)
+            assertTrue("edited" in file.readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `physics area has a destructible crate for the inspector`() {
         val crate = scene.children.single { it.name == FeatureShowcase.DESTRUCTIBLE }
         val d = crate.getComponent<com.pafoid.skate.engine.ecs.components.DestructibleComponent>()!!

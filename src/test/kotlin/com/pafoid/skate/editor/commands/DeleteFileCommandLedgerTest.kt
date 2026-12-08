@@ -30,7 +30,7 @@ class DeleteFileCommandLedgerTest {
 
     private val logger = mockk<LoggerService>(relaxed = true)
     private lateinit var registry: AssetRegistry
-    private val folder get() = File(project, "Assets/Store/polyhaven/woodentable_01")
+    private val folder get() = File(project, "Assets/Models/woodentable_01")
 
     @BeforeEach
     fun importStoreAsset() {

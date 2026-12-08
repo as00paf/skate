@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
+import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
@@ -41,6 +42,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -137,6 +139,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(IkSetup::class)
             subclass(GroundStateComponent::class)
             subclass(LocomotionComponent::class)
+            subclass(TraversalComponent::class)
             subclass(CharacterAnimationComponent::class)
             subclass(FlickComponent::class)
             subclass(FootIkComponent::class)
@@ -152,6 +155,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(WaterComponent::class)
             subclass(TerrainComponent::class)
             subclass(StreamingFocus::class)
+            subclass(ScatterItem::class)
             subclass(VehicleComponent::class)
             subclass(LoopbackPredictionComponent::class)
 

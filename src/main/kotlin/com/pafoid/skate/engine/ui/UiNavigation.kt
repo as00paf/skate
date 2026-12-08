@@ -11,7 +11,9 @@ class UiFocusable(val id: Int, val rect: UiRectF)
 object UiFocusNavigator {
     /**
      * Next focus target when moving [dir] from [current]: the nearest candidate whose center lies strictly in that
-     * direction, with off-axis distance weighted double so movement prefers staying in the same row/column.
+     * direction, with off-axis distance weighted double so movement prefers staying in the same row/column. A
+     * candidate that overlaps [current] on the off axis counts as in line, so down from a full-width button reaches
+     * the half-width buttons of the next row (GUI-27); among those, the best-centred one wins.
      * With no current focus the top-left-most candidate is returned.
      */
     fun navigate(current: UiFocusable?, candidates: List<UiFocusable>, dir: UiDirection): Int? {
@@ -25,14 +27,18 @@ object UiFocusNavigator {
             if (c.id == current.id) continue
             val dx = c.rect.centerX - cx
             val dy = c.rect.centerY - cy
-            val (primary, off) = when (dir) {
-                UiDirection.UP -> -dy to abs(dx)
-                UiDirection.DOWN -> dy to abs(dx)
-                UiDirection.LEFT -> -dx to abs(dy)
-                UiDirection.RIGHT -> dx to abs(dy)
+            val vertical = dir == UiDirection.UP || dir == UiDirection.DOWN
+            val primary = when (dir) {
+                UiDirection.UP -> -dy
+                UiDirection.DOWN -> dy
+                UiDirection.LEFT -> -dx
+                UiDirection.RIGHT -> dx
             }
             if (primary <= 0f) continue
-            val score = primary + 2f * off
+            val overlaps = if (vertical) overlap(current.rect.x, current.rect.right, c.rect.x, c.rect.right)
+            else overlap(current.rect.y, current.rect.bottom, c.rect.y, c.rect.bottom)
+            val centreOff = abs(if (vertical) dx else dy)
+            val score = primary + if (overlaps) CENTRE_WEIGHT * centreOff else 2f * centreOff
             if (score < bestScore) {
                 bestScore = score
                 best = c
@@ -40,6 +46,12 @@ object UiFocusNavigator {
         }
         return best?.id
     }
+
+    /** Only breaks ties between overlapping candidates the same distance away. */
+    private const val CENTRE_WEIGHT = 0.01f
+
+    /** True when the spans [a0, a1) and [b0, b1) share some length. */
+    private fun overlap(a0: Float, a1: Float, b0: Float, b1: Float): Boolean = a0 < b1 && b0 < a1
 
     /** Tab-style cycling in reading order (top-to-bottom, then left-to-right), wrapping around. */
     fun cycle(currentId: Int?, candidates: List<UiFocusable>, forward: Boolean): Int? {

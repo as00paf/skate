@@ -40,6 +40,14 @@ class FootIkComponent(
     var pelvisBone: String = HumanoidBone.HIPS.name,
     /** How much of the lower foot's offset the pelvis follows, 0..1. */
     @Range(min = 0.0, max = 1.0) var hipDrop: Float = 1f,
+    /** Farthest the pelvis drops (m), so walking down stairs does not bob the body by a whole riser (GPL-54). */
+    @Range(min = 0.0) var maxHipDrop: Float = 0.1f,
+    /** A swinging foot is placed where it will be this many seconds ahead (stairs: the next tread); 0 turns it off. */
+    @Range(min = 0.0) var swingLookahead: Float = 0.15f,
+    /** Farthest ahead a swinging foot looks (m). */
+    @Range(min = 0.0) var maxLookahead: Float = 0.35f,
+    /** A foot moving faster than this (m/s, horizontal) is swinging; slower, it is planted. */
+    @Range(min = 0.0) var swingSpeed: Float = 0.4f,
     /** Seconds over which foot offsets and the pelvis follow the ground (0: at once). */
     @Range(min = 0.0) var smoothing: Float = 0.08f,
     /** How much each foot rolls to the ground's slope, 0 (flat) to 1 (on the surface). */
@@ -138,7 +146,7 @@ class FootIkComponent(
     var frozen: Boolean = false
 
     override fun reset() {
-        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f; it.pushHeld = false }
+        legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f; it.pushHeld = false; it.hasPrevFoot = false; it.swinging = false }
         appliedWeight = 0f
         pelvisOffset = 0f
         speed = 0f

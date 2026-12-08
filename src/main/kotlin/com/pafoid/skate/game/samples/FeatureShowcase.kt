@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -87,9 +89,11 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
@@ -138,6 +142,8 @@ import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.game.player.SkateGameplay
@@ -251,6 +257,18 @@ object FeatureShowcase {
      */
     const val IK_CURVE_CHARACTER = "[Animation] IK weight curve (Play: left foot reaches mid-step)"
     const val IK_CURVE_TARGET = "[Animation] IK curve target left foot"
+
+    /** GPL-54: the stairs of the Animation area and their two foot IK characters. */
+    const val STAIRS_STEP_PREFIX = "[Animation] Stairs step "
+    const val STAIRS_STANDING = "[Animation] Stairs: standing across two steps (foot IK)"
+    const val STAIRS_WALKING = "[Animation] Stairs: walking up in place (foot IK lookahead)"
+    const val STAIRS_STEPS = 5
+    const val STAIRS_RISER = 0.15f
+    const val STAIRS_TREAD = 0.3f
+    const val STAIRS_LANDING = 0.8f
+    const val STAIRS_WIDTH = 2f
+    const val STAIRS_START_X = -2.2f
+    const val STAIRS_Z = -2.8f
     const val IK_CURVE_CLIP = "ShowcaseIkWeights.skanim"
     /** The engine copy of [IK_CURVE_CLIP] (built by [ikCurveClip], kept current by `ShowcaseClipsGoldenTest`). */
     const val IK_CURVE_CLIP_SOURCE = "engine:Animations/Showcase/$IK_CURVE_CLIP"
@@ -443,6 +461,21 @@ object FeatureShowcase {
      * input source is None so it stands still while the free-fly camera uses WASD; set it to Local in Play to walk it.
      */
     const val WALKER = "[Gameplay] Walker (engine components only)"
+    /** GPL-55: the box the Walker vaults (Traversal component). */
+    const val VAULT_BOX = "[Animation] Vault box (run into it, or jump near it)"
+    /** The Walker's spot in the Animation area, and the vault box's near face this far from it toward -Z (m). */
+    const val WALKER_X = -1.8f
+    const val WALKER_Z = 2.5f
+    const val VAULT_BOX_DISTANCE = 2.6f
+    /** Half extents of the vault box: 1.2 m wide, 1 m high, 0.4 m deep. */
+    val VAULT_BOX_HALF: Vector3f get() = Vector3f(0.6f, 0.5f, 0.2f)
+    /** GPL-56: the wall whose top edge the Walker grabs, hangs from, shimmies along, climbs onto or drops from. */
+    const val LEDGE_WALL = "[Animation] Ledge wall (jump near it: hang, shimmy, climb up, drop)"
+    /** The ledge wall's face, this far toward -X from the Walker (it faces +X), and its centre along Z. */
+    const val LEDGE_WALL_DISTANCE = 0.9f
+    const val LEDGE_WALL_Z = 2.5f
+    /** Half extents of the ledge wall: 0.8 m deep, 2 m high, 3 m long. */
+    val LEDGE_WALL_HALF: Vector3f get() = Vector3f(0.4f, 1f, 1.5f)
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -529,6 +562,18 @@ object FeatureShowcase {
     const val ITEMS_WEARER = "[Items] Mannequin"
     const val ITEMS_CHEST = "[Items] Chest"
 
+    /** GPL-36: the project's copy of the bundled hat (`Assets/Items/`), which overrides it: edit it in Properties. */
+    val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
+
+    /** Writes the project's copy of the hat item under [assetsDir] (kept when it is already there: it holds the user's edits). */
+    fun writeItems(assetsDir: File) {
+        val file = File(assetsDir, ITEMS_HAT_FILE)
+        if (file.isFile) return
+        val text = CharacterConfigs.readText(EngineDefaults.Items.HAT) ?: return
+        file.parentFile.mkdirs()
+        file.writeText(text)
+    }
+
     /**
      * The scene's [PostProcessComponent] turns SSAO on and raises bloom, so the PostFX area's
      * corner darkens and its glow cubes bloom. Untick the overrides on the scene to compare with the project look.
@@ -542,6 +587,9 @@ object FeatureShowcase {
     const val NETCODE_SERVER = "[Netcode] Server"
     const val NETCODE_PREDICTED = "[Netcode] Predicted"
     const val NETCODE_INTERPOLATED = "[Netcode] Interpolated"
+    /** How a replicated object is set up (NET-08); a hosted session spawns it on clients from [NETCODE_PREFAB_ID]. */
+    const val NETCODE_REPLICATED = "[Netcode] Replicated Object"
+    const val NETCODE_PREFAB_ID = "player"
     /** One-way latency of the Netcode demo; edit it on `[Netcode] Session` (round trip is twice this). */
     const val NETCODE_LATENCY_MS = 120
     /** The views are boxes standing on the pad; the session's origin sits at their centre height. */
@@ -749,6 +797,7 @@ object FeatureShowcase {
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
+                writeItems(File(assets))
                 writeImportedModel(File(assets))
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
@@ -1046,6 +1095,9 @@ object FeatureShowcase {
                 modelId = SKATER_PREDICTION_MODEL_ID, latencyMs = NETCODE_LATENCY_MS,
                 serverView = NETCODE_SERVER, predictedView = NETCODE_PREDICTED, interpolatedView = NETCODE_INTERPOLATED,
             )))
+            add(node(NETCODE_REPLICATED, at("netcode", 1.2f, VIEW_HALF_HEIGHT, 0f))
+                .addComponent(NetworkIdentity(prefabId = NETCODE_PREFAB_ID))
+                .addComponent(NetState()))
         }
 
         private fun animation() {
@@ -1071,11 +1123,37 @@ object FeatureShowcase {
             })
             ikExample()
             walker()
+            stairs()
+        }
+
+        /**
+         * GPL-54 (ANI-33 §4.5): a flight of stairs with foot IK (debug lines on). One character stands across two treads,
+         * so its pelvis drop is capped by `maxHipDrop`; one walks in place up the flight, so its swinging foot looks
+         * ahead to the next tread (cyan line) and rises before it gets there.
+         */
+        private fun stairs() {
+            val start = at("animation", STAIRS_START_X, 0f, STAIRS_Z)
+            val color = Vector4f(0.6f, 0.55f, 0.5f, 1f)
+            (0 until STAIRS_STEPS).forEach { i ->
+                val h = (i + 1) * STAIRS_RISER
+                // The last tread is the landing at the top, longer than the others.
+                val depth = if (i == STAIRS_STEPS - 1) STAIRS_LANDING else STAIRS_TREAD
+                add(staticBox("$STAIRS_STEP_PREFIX${i + 1}", Vector3f(start).add(i * STAIRS_TREAD + depth / 2f, h / 2f, 0f),
+                    Vector3f(depth / 2f, h / 2f, STAIRS_WIDTH / 2f), color))
+            }
+            // Facing +Z, its legs are spread along X: the left foot on the second tread, the right one on the first.
+            add(prefabs.spawnAnimatedCharacter(STAIRS_STANDING, Vector3f(start).add(STAIRS_TREAD, 2 * STAIRS_RISER, STAIRS_WIDTH / 4f), EngineDefaults.Animations.IDLE_0).apply {
+                addComponent(FootIkComponent(debugDraw = true))
+            })
+            add(prefabs.spawnAnimatedCharacter(STAIRS_WALKING, Vector3f(start).add(STAIRS_TREAD / 2f, STAIRS_RISER, -STAIRS_WIDTH / 4f), EngineDefaults.Animations.WALKING).apply {
+                getComponent<Transform>()?.rotation?.y = 90f
+                addComponent(FootIkComponent(debugDraw = true))
+            })
         }
 
         private fun walker() {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
-            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", -1.8f, 0.05f, 2.5f), EngineDefaults.Animations.WALKING, clips).apply {
+            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
                 addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
                 addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
                 addComponent(InputStateComponent(source = InputSource.NONE))
@@ -1083,7 +1161,28 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
+                addComponent(TraversalComponent())
             })
+            vaultBox()
+            ledgeWall()
+        }
+
+        /**
+         * GPL-55 (ANI-33 §7 i5): a waist-high box on the Walker's line, [VAULT_BOX_DISTANCE] m ahead of it toward -Z, to
+         * vault by jumping near it or running into it (Auto Vault).
+         */
+        private fun vaultBox() {
+            val center = at("animation", WALKER_X, VAULT_BOX_HALF.y, WALKER_Z - VAULT_BOX_DISTANCE - VAULT_BOX_HALF.z)
+            add(staticBox(VAULT_BOX, center, Vector3f(VAULT_BOX_HALF), Vector4f(0.75f, 0.45f, 0.2f, 1f)))
+        }
+
+        /**
+         * GPL-56 (ANI-33 §7 i6): a 2 m wall [LEDGE_WALL_DISTANCE] m to the Walker's left (toward -X), 3 m long and 0.8 m
+         * deep: jump near its face to grab the top edge, shimmy along it to either end, climb onto it or drop.
+         */
+        private fun ledgeWall() {
+            val center = at("animation", WALKER_X - LEDGE_WALL_DISTANCE - LEDGE_WALL_HALF.x, LEDGE_WALL_HALF.y, LEDGE_WALL_Z)
+            add(staticBox(LEDGE_WALL, center, Vector3f(LEDGE_WALL_HALF), Vector4f(0.35f, 0.55f, 0.7f, 1f)))
         }
 
         // An IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.
