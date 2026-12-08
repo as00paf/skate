@@ -6,7 +6,7 @@ assignee: skate-physics
 deps: 
 note: 
 created: 2026-11-28
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 - Do: (human, Discord 2026-11-17): plan a destruction system (fractured meshes, pre-fractured vs runtime, debris pooling and lifetime, damage thresholds, effects and audio hooks, network and save-state concerns with REN-37's remembered props). Design note `docs/design/PHY-29.md` with sliced tasks; ask for approval before code.
 - Done when: The note is approved and its slices are in the backlog.
@@ -15,3 +15,4 @@ updated: 2026-12-07
 - 29b done 2026-12-07 (dafaa24ba): FractureData, FractureFormat, PrefracturedImport (PHY half).
 - 29d done 2026-12-07 (adebd2f20): DestructionService.explode.
 - 29l done 2026-12-07 (04e82b633): RuntimeFracture; lead decision: accept the measured cost on the worker for now, speed pass filed as a P3 task.
+- 29g done 2026-12-08 (735ca8c21): HealthComponent bridge.
