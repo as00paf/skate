@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
+import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -38,6 +39,16 @@ interface IRigidBodyHandle {
     fun applyCentralForce(force: Vector3f)
     fun applyImpulse(impulse: Vector3f, relPos: Vector3f)
     fun applyTorqueImpulse(torque: Vector3f)
+
+    /**
+     * The body's inverse inertia tensor in world space (PHY-19c: the vehicle solver predicts how its impulses turn the
+     * chassis). Zero for static and kinematic bodies. The default, for backends without rotational dynamics, is the
+     * inverse mass on the diagonal, which is what [applyTorqueImpulse] then does.
+     */
+    fun getInverseInertiaWorld(out: Matrix3f): Matrix3f {
+        val inverseMass = if (mass > 0f && !isKinematic) 1f / mass else 0f
+        return out.scaling(inverseMass)
+    }
     fun applyForce(force: Vector3f, relPos: Vector3f)
     fun getLocation(out: Vector3f): Vector3f
     fun setLocation(location: Vector3f)

@@ -10,6 +10,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
+import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.engine.physics3d.ragdoll.RagdollMotorTargets
+import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -18,7 +21,8 @@ import org.joml.Vector3f
  * Couples a skinned character's pose with its ragdoll bodies. Animated: bodies follow their bones (kinematic).
  * Ragdolled: bones with a body follow it (through [RagdollComponent.bodyOffsets], keeping the bone's scale), and every
  * other bone (hands, fingers, toes, end bones) rides along with its parent, so the skin never stretches between a
- * simulated limb and where the animation would have put its children.
+ * simulated limb and where the animation would have put its children. Powered (PHY-19b): posed as ragdolled, and each
+ * joint's motor target is computed from the animation pose for the physics system to apply.
  */
 class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
     override val runsAfter = listOf(AnimationSystem::class)
@@ -64,6 +68,16 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
             val skeleton = pose.skeleton
 
             when (ragdoll.state) {
+                RagdollState.POWERED -> {
+                    // Motor targets from the animation pose (applied by the physics system), then the skin as limp
+                    bindingsFor(ragdoll, skeleton)
+                    updateMotorTargets(ragdoll, pose)
+                    goTransform.worldMatrix.invert(invGoMat)
+                    poseFromBodies(ragdoll, pose, skeleton.rootBone, null, goTransform.worldMatrix, 0)
+                    SkeletonMath.buildSkinMatricesFromGlobal(pose, skeletonComp.matrixPalette)
+                    skeletonComp.markPaletteDirty()
+                }
+
                 RagdollState.RAGDOLL -> {
                     // Physics drives bones: rebuild the GameObject-space globals top-down, then the skin matrices.
                     bindingsFor(ragdoll, skeleton)
@@ -104,6 +118,49 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
                 }
             }
         }
+    }
+
+    /** Animation-pose globals, rebuilt from the pose's local transforms (its globals hold the physics pose when powered). */
+    private var animatedGlobals: Array<Matrix4f> = emptyArray()
+    private val boneA = Quaternionf()
+    private val boneB = Quaternionf()
+
+    /**
+     * Fills [RagdollComponent.motorTargets] (PHY-19b): per cone-twist joint, its child frame relative to its parent
+     * frame with both bones in the animation pose ([RagdollMotorTargets]).
+     */
+    internal fun updateMotorTargets(ragdoll: RagdollComponent, pose: SkeletonPose) {
+        val skeleton = pose.skeleton
+        val bindings = jointBindingsFor(ragdoll, skeleton)
+        if (ragdoll.motorTargets.size != ragdoll.joints.size) ragdoll.motorTargets = arrayOfNulls(ragdoll.joints.size)
+        if (bindings.isEmpty()) return
+        if (animatedGlobals.size < skeleton.boneCount) animatedGlobals = Array(skeleton.boneCount) { Matrix4f() }
+        SkeletonMath.computeGlobalTransforms(skeleton.rootBone, pose.localTransforms, animatedGlobals)
+        for (b in bindings) {
+            animatedGlobals[b.parentBone].getNormalizedRotation(boneA)
+            animatedGlobals[b.childBone].getNormalizedRotation(boneB)
+            val out = ragdoll.motorTargets[b.joint] ?: Quaternionf().also { ragdoll.motorTargets[b.joint] = it }
+            RagdollMotorTargets.target(boneA, boneB, b.offsetA, b.offsetB, b.frameA, b.frameB, out)
+        }
+    }
+
+    /** Resolves each cone-twist joint's bodies to bones; redone only when the skeleton, bodies or joints change. */
+    private fun jointBindingsFor(ragdoll: RagdollComponent, skeleton: Skeleton): Array<RagdollComponent.JointBinding> {
+        if (ragdoll.boundJointCount == ragdoll.joints.size && ragdoll.boundSkeleton === skeleton &&
+            ragdoll.boundBodyCount == ragdoll.boneBodies.size && ragdoll.jointBindings.isNotEmpty()) return ragdoll.jointBindings
+        val names = java.util.IdentityHashMap<Any, String>().apply { ragdoll.boneBodies.forEach { (name, body) -> put(body, name) } }
+        fun index(name: String?) = name?.let { skeleton.getBoneByName(it)?.index }?.takeIf { it in 0 until skeleton.boneCount }
+        fun offset(name: String) = (ragdoll.bodyOffsets[name] ?: Matrix4f()).getNormalizedRotation(Quaternionf())
+        ragdoll.jointBindings = ragdoll.joints.mapIndexedNotNull { i, joint ->
+            val cone = joint as? ConeTwistConstraint3D ?: return@mapIndexedNotNull null
+            val nameA = names[cone.bodyA] ?: return@mapIndexedNotNull null
+            val nameB = names[cone.bodyB] ?: return@mapIndexedNotNull null
+            val a = index(nameA) ?: return@mapIndexedNotNull null
+            val b = index(nameB) ?: return@mapIndexedNotNull null
+            RagdollComponent.JointBinding(i, a, b, offset(nameA), offset(nameB), Matrix3f(cone.rotA), Matrix3f(cone.rotB))
+        }.toTypedArray()
+        ragdoll.boundJointCount = ragdoll.joints.size
+        return ragdoll.jointBindings
     }
 
     /**

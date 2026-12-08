@@ -116,6 +116,7 @@ abstract class Component {
                 is PlayerController -> PLAYER_CONTROLLER
                 is RenderComponent -> RENDER
                 is RigidBody3D -> RIGID_BODY_3D
+                is CharacterBody3D -> ComponentType.CHARACTER_BODY_3D
                 is ReverbZone -> ComponentType.REVERB_ZONE
                 is RagdollComponent -> RAGDOLL
                 is VehicleComponent -> ComponentType.VEHICLE

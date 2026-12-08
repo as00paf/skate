@@ -53,7 +53,7 @@ class BodyDescription(
         fun of(go: GameObject): BodyDescription? {
             val rb = go.getComponent<RigidBody3D>() ?: return null
             val colliders = go.components.filterIsInstance<Collider3D>()
-            val transform = go.getComponent<Transform>()
+            val pose = WorldPose.of(go)
             val staticOnly = colliders.any { it.staticOnly }
             val motionType = when {
                 rb.bodyType == BodyType.Static || staticOnly -> BodyType.Static
@@ -63,13 +63,13 @@ class BodyDescription(
             }
             val parts = parts(colliders)
             if (colliders.isNotEmpty() && parts.isEmpty()) return null
-            val scale = transform?.scale?.let { Vector3f(it) } ?: Vector3f(1f)
+            val scale = Vector3f(pose.scale)
             return BodyDescription(
                 motionType = motionType,
                 mass = if (motionType == BodyType.Static) 0f else rb.mass,
                 parts = parts,
-                position = transform?.translation?.let { Vector3f(it) } ?: Vector3f(),
-                rotation = transform?.let { rotationOf(it) } ?: Quaternionf(),
+                position = Vector3f(pose.position),
+                rotation = Quaternionf(pose.rotation),
                 scale = scale,
                 friction = rb.friction,
                 restitution = rb.restitution,

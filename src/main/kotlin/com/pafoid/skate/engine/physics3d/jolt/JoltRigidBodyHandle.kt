@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.ShapePart
+import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -33,12 +34,25 @@ internal class JoltRigidBodyHandle(
     /** Owning GameObject, or null for standalone bodies (ragdoll bones, joint anchors). */
     val gameObject: GameObject?,
     /** The collider shapes the body was built from, for debug drawing (empty means the default unit box). */
-    val parts: List<ShapePart>,
+    parts: List<ShapePart>,
     /** Transform scale baked into the body's shape. */
     val scale: Vector3f,
 ) : IRigidBodyHandle {
     /** Debug wireframe edges per part index, built on first draw. */
     internal val debugEdges = HashMap<Int, FloatArray>()
+
+    /** The collider shapes for debug drawing; a character's inner body swaps them when it crouches (PHY-19e). */
+    var parts: List<ShapePart> = parts
+        set(value) {
+            field = value
+            debugEdges.clear()
+        }
+
+    /**
+     * True for a Jolt character's inner body (PHY-19e): Jolt creates and destroys it with the character, and the
+     * character reports its own trigger overlaps, so the contact listener skips this body's trigger pairs.
+     */
+    var isCharacterInner = false
 
     val id: Int = body.id
 
@@ -144,6 +158,19 @@ internal class JoltRigidBodyHandle(
     }
 
     override fun applyTorqueImpulse(torque: Vector3f) = bodies.addAngularImpulse(id, torque.x, torque.y, torque.z)
+
+    override fun getInverseInertiaWorld(out: Matrix3f): Matrix3f {
+        if (motionType != BodyType.Dynamic || isKinematic) return out.zero()
+        bodies.getInverseInertia(id).use { m ->
+            // Jolt's getElement takes (row, column); JOML's set takes columns
+            out.set(
+                m.getElement(0, 0), m.getElement(1, 0), m.getElement(2, 0),
+                m.getElement(0, 1), m.getElement(1, 1), m.getElement(2, 1),
+                m.getElement(0, 2), m.getElement(1, 2), m.getElement(2, 2),
+            )
+        }
+        return out
+    }
 
     override fun applyForce(force: Vector3f, relPos: Vector3f) {
         body.getCenterOfMassPosition(tempR)

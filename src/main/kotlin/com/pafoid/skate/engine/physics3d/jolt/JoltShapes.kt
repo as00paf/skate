@@ -40,6 +40,12 @@ internal object JoltShapes {
         return scaled(base, scale)
     }
 
+    /** [shape] raised by [height] along Y, so the result's origin is below it (a character's feet, PHY-19e). */
+    fun raised(shape: ColliderShape, height: Float): ShapeRefC {
+        val base = create(shape)
+        return build(RotatedTranslatedShapeSettings(Vec3(0f, height, 0f), IDENTITY, base)).also { base.close() }
+    }
+
     fun create(shape: ColliderShape): ShapeRefC = when (shape) {
         is ColliderShape.Box -> build(
             BoxShapeSettings(vec(shape.halfExtents), JoltConversions.boxConvexRadius(shape.margin, shape.halfExtents))

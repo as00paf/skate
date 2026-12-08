@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -121,6 +122,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.TERRAIN -> getComponent<TerrainComponent>()
         ComponentType.RENDER -> getComponent<RenderComponent>()
         ComponentType.RIGID_BODY_3D -> getComponent<RigidBody3D>()
+        ComponentType.CHARACTER_BODY_3D -> getComponent<CharacterBody3D>()
         ComponentType.REVERB_ZONE -> getComponent<ReverbZone>()
         ComponentType.SCENE_PHYSICS -> getComponent<ScenePhysicsComponent>()
         ComponentType.SKELETON -> getComponent<SkeletonComponent>()

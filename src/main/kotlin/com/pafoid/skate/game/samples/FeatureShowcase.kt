@@ -101,7 +101,10 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleEngine
+import com.pafoid.skate.engine.ecs.components.VehicleTransmission
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
@@ -201,7 +204,26 @@ object FeatureShowcase {
         Area("terrain", "Terrain", Vector3f(6f, 0f, FAR), Vector3f(6f, 0f, 5f), Vector4f(0.4f, 0.45f, 0.3f, 1f)),
         Area("items", "Items", Vector3f(17f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.5f, 0.4f, 0.25f, 1f)),
         Area("postfx", "PostFX", Vector3f(25.5f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.2f, 0.2f, 0.25f, 1f)),
+        // TLG-42: between the pool's east wall (x = -8.8) and the Terrain pad (x = 0)
+        Area("city", "City", Vector3f(-3.9f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.35f, 0.32f, 0.3f, 1f)),
     )
+
+    /**
+     * TLG-42 (AST-34, AST-53): a city generated from an OpenStreetMap tile, placed in the City area as a diorama.
+     * The template generates it (the OSM generator is editor-only); [attribution] is the licence notice shown beside
+     * it, [place] the place name.
+     */
+    class City(val root: GameObject, val place: String, val attribution: String)
+
+    /** The City area's base; the city stands on it. */
+    const val CITY_PLINTH = "[City] Plinth"
+    /** The city instance, renamed so it is labelled like every other showcase object. */
+    const val CITY = "[City] OSM City"
+    /** The overlay label with the map data attribution (ODbL asks for it wherever the map is shown). */
+    const val CITY_ATTRIBUTION = "CityAttribution"
+    const val CITY_PLINTH_HEIGHT = 0.2f
+    /** The bundled MACBA tile is about 270 x 280 m: at 1:40 it fits the 7 x 8 m pad. */
+    const val CITY_SCALE = 1f / 40f
 
     /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 20. */
     val FLOOR_CENTER = Vector3f(0f, -0.5f, -7f)
@@ -652,14 +674,14 @@ object FeatureShowcase {
     )
 
     /** String keys the overlay uses; they live in the bundled game and editor string tables. */
-    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.font") +
+    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.font", "showcase.city.attribution") +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
-    /** Height of a legend row; 17 rows (overview + 16 areas) stay above the minimap at 1080p. */
-    const val LEGEND_ROW = 35f
+    /** Height of a legend row; 18 rows (overview + 17 areas) stay above the minimap at 1080p. */
+    const val LEGEND_ROW = 33f
     private val OVERVIEW_EYE = Vector3f(0f, 32f, 55f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, -2f)
 
@@ -692,9 +714,10 @@ object FeatureShowcase {
      *   The showcase spawns path references only ([PrefabsGenerator.referencesOnly], GPL-37): it loads no asset, so it
      *   can run on a worker; the scene loads its models, textures and clips when it opens.
      */
-    fun populate(target: Scene, prefabs: PrefabsGenerator): Scene = Builder(prefabs.referencesOnly()).populate(target)
+    fun populate(target: Scene, prefabs: PrefabsGenerator, city: City? = null): Scene =
+        Builder(prefabs.referencesOnly(), city).populate(target)
 
-    private class Builder(private val prefabs: PrefabsGenerator) {
+    private class Builder(private val prefabs: PrefabsGenerator, private val city: City?) {
         private val assets get() = prefabs.projectAssetsDir
         private val legendRow = LEGEND_ROW
         private lateinit var scene: Scene
@@ -723,7 +746,7 @@ object FeatureShowcase {
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
-            nature(); terrainArea(); items(); postFx(); ui()
+            nature(); terrainArea(); items(); postFx(); cityArea(); ui()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -950,22 +973,29 @@ object FeatureShowcase {
             add(staticBox(VEHICLE_BARRIER_BACK, at("vehicle", 0f, 0.5f, -VEHICLE_BARRIER_Z), half, barrier))
         }
 
-        /** Wheels at the chassis corners; springs sized for 120 kg (about 5 cm of sag), enough engine for 6 m/s². */
+        /**
+         * Wheels at the chassis corners on 20 cm of suspension travel, all four driven, the front pair steering. The
+         * drivetrain (PHY-19c) is scaled down to the 120 kg toy: a 25 N·m engine with a light flywheel, a quick
+         * clutch, light wheels and small brakes, so it reaches a few metres per second within a second and stops
+         * within one.
+         */
         private fun toyCar() = VehicleComponent(
             wheels = mutableListOf(
-                WheelConfig(Vector3f(-0.4f, -0.1f, 0.55f), radius = 0.2f, steerable = true),
-                WheelConfig(Vector3f(0.4f, -0.1f, 0.55f), radius = 0.2f, steerable = true),
-                WheelConfig(Vector3f(-0.4f, -0.1f, -0.55f), radius = 0.2f, driven = true),
-                WheelConfig(Vector3f(0.4f, -0.1f, -0.55f), radius = 0.2f, driven = true),
+                toyWheel(Vector3f(-0.4f, -0.1f, 0.55f), front = true),
+                toyWheel(Vector3f(0.4f, -0.1f, 0.55f), front = true),
+                toyWheel(Vector3f(-0.4f, -0.1f, -0.55f), front = false),
+                toyWheel(Vector3f(0.4f, -0.1f, -0.55f), front = false),
             ),
-            suspensionRestLength = 0.25f,
-            springStiffness = 6000f,
-            springDamping = 700f,
-            maxSuspensionForce = 5000f,
-            maxEngineForce = 900f,
-            maxBrakeForce = 1500f,
+            engine = VehicleEngine(maxTorque = 25f, inertia = 0.02f),
+            transmission = VehicleTransmission(clutchReleaseTime = 0.1f, switchTime = 0.2f, switchLatency = 0.3f),
+            antiRollBars = mutableListOf(VehicleAntiRollBar(0, 1, 300f), VehicleAntiRollBar(2, 3, 300f)),
             maxSteerAngle = 0.6f,
-            tyreFriction = 1.2f,
+        )
+
+        private fun toyWheel(offset: Vector3f, front: Boolean) = WheelConfig(
+            offset, radius = 0.2f, steerable = front, driven = true, width = 0.1f, inertia = 0.05f,
+            maxBrakeTorque = 60f, maxHandBrakeTorque = if (front) 0f else 120f,
+            suspensionMinLength = 0.1f, suspensionMaxLength = 0.3f, suspensionFrequency = 2f,
         )
 
         private fun audio() {
@@ -1224,6 +1254,19 @@ object FeatureShowcase {
                 .addComponent(CylinderCollider3D(1f, CYLINDER_MODEL_HEIGHT, axis = 1)))
         }
 
+        /** A plinth on the City pad and, when the template generated one, the city on top of it at [CITY_SCALE]. */
+        private fun cityArea() {
+            val area = AREAS.first { it.key == "city" }
+            add(staticBox(CITY_PLINTH, at("city", 0f, CITY_PLINTH_HEIGHT / 2f, 0f),
+                Vector3f(area.size.x - 0.1f, CITY_PLINTH_HEIGHT / 2f, area.size.z - 0.1f), Vector4f(0.25f, 0.25f, 0.27f, 1f)))
+            val generated = city ?: return
+            generated.root.name = CITY
+            val transform = generated.root.getComponent<Transform>() ?: Transform().also { generated.root.addComponent(it) }
+            transform.translation.set(at("city", 0f, CITY_PLINTH_HEIGHT, 0f))
+            transform.scale.set(CITY_SCALE)
+            add(generated.root)
+        }
+
         private fun terrainArea() {
             add(node(TERRAIN, at("terrain", 0f, TERRAIN_LIFT, 0f)).addComponent(terrain()))
             // Off centre so it rolls down the mound after landing; sphere.obj has radius 0.7 (0.3 m ball).
@@ -1337,6 +1380,12 @@ object FeatureShowcase {
                 addChild(uiNode(MAP_BUTTON, 0f, 1f, MINIMAP_SIZE + 36f, -20f, 220f, 60f)
                     .addComponent(UIButtonComponent("showcase.map.open", fontSize = 26f)))
             })
+            // TLG-42: the map data's licence notice, bottom centre, whenever the city is in the scene
+            city?.let { c ->
+                canvas.addChild(uiNode(CITY_ATTRIBUTION, 0.5f, 1f, 0f, -20f, 1100f, 34f)
+                    .addComponent(UITextComponent("showcase.city.attribution", listOf(c.place, c.attribution),
+                        Vector4f(0.9f, 0.9f, 0.9f, 1f), 24f, alignX = 0.5f)))
+            }
             add(canvas)
             add(fullMap())
         }
