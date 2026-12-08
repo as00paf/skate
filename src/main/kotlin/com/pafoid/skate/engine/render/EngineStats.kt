@@ -28,6 +28,9 @@ object EngineStats {
     val terrainUploadNs = AtomicLong(0)
     val terrainGpuBytes = AtomicLong(0)
     val terrainCpuBytes = AtomicLong(0)
+    /** Trails (REN-44 §4): deformation field texels uploaded this frame, trail tiles in memory. */
+    val trailTexelsUploaded = AtomicLong(0)
+    val trailTiles = AtomicInteger(0)
     /**
      * `StreamingFocus` bodies frozen because their ground had no collider yet (REN-28 §15.5): PHY-28 increments it;
      * the *Big Island* check (task 22) shows it stays 0 at normal speeds.

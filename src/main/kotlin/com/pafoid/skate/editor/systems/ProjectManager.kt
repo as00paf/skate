@@ -185,7 +185,10 @@ class ProjectManager(
             return failed("Could not read $path: ${e.message ?: e.javaClass.simpleName}")
         }
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectFile.absoluteFile.parentFile })
-        return PreparedProject(project, decodeScenes(project, serializer), serializer.assetPaths)
+        val decoded = decodeScenes(project, serializer)
+        // ECS-36: component setup and prefab refresh happen here too, so opening only uploads assets and swaps scenes.
+        decoded.scenes.forEach { sceneManager.prepareScene(it, serializer.assetPaths) }
+        return PreparedProject(project, decoded, serializer.assetPaths)
     }
 
     /** Opens [projectFile]; [prepared] skips the reading already done by [prepareProject]. */
@@ -313,6 +316,8 @@ class ProjectManager(
         } catch (e: Exception) {
             logger.logEditor("Error while saving open scenes during close: ${e.message}", LogLevel.WARN)
         }
+        // ECS-25: the scenes above are written in the background; the files must be complete before a reopen reads them.
+        sceneManager.flushSaves()
 
         sceneManager.closeAllScenes()
         engine.systemManager.resetSystemCaches()

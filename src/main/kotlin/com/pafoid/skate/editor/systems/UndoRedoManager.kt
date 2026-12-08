@@ -72,14 +72,24 @@ class UndoRedoManager(
         redoStack.clear()
     }
 
-    fun undo() {
+    /** Undoes the last command; false when there was none or its undo failed (ECS-35). */
+    fun undo(): Boolean {
         synchronized(historyLock) {
             if (undoStack.isNotEmpty()) {
                 val command = undoStack.removeAt(undoStack.size - 1)
                 CommandClock.tick()
                 command.undo()
+                // ECS-35: an undo that failed changed nothing, so it stays undoable and the user sees why.
+                val undoFailure = (command as? ReportsFailure)?.undoFailure()
+                if (command is ReportsFailure && undoFailure != null) {
+                    eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
+                    undoStack.add(command)
+                    return false
+                }
                 redoStack.add(command)
+                return true
             }
+            return false
         }
     }
 
@@ -134,7 +144,7 @@ class UndoRedoManager(
     // Undo to a specific index in the stack
     fun undoTo(index: Int) {
         while (getUndoCount() > index && getUndoCount() > 0) {
-            undo()
+            if (!undo()) return
         }
     }
 

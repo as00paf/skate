@@ -5,14 +5,10 @@ import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import org.lwjgl.glfw.GLFW
-import org.lwjgl.glfw.GLFW.GLFW_CONTEXT_VERSION_MAJOR
-import org.lwjgl.glfw.GLFW.GLFW_CONTEXT_VERSION_MINOR
 import org.lwjgl.glfw.GLFW.GLFW_DECORATED
 import org.lwjgl.glfw.GLFW.GLFW_DONT_CARE
 import org.lwjgl.glfw.GLFW.GLFW_FALSE
-import org.lwjgl.glfw.GLFW.GLFW_OPENGL_DEBUG_CONTEXT
 import org.lwjgl.glfw.GLFW.GLFW_RESIZABLE
-import org.lwjgl.glfw.GLFW.GLFW_SAMPLES
 import org.lwjgl.glfw.GLFW.GLFW_TRUE
 import org.lwjgl.glfw.GLFW.GLFW_VISIBLE
 import org.lwjgl.glfw.GLFW.glfwCreateWindow
@@ -100,12 +96,8 @@ class Window(
             }
             glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API)
         } else {
-            // MSAA Support
-            glfwWindowHint(GLFW_SAMPLES, 4)
-
-            glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, openGLDebug)
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3)
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3)
+            // MSAA, OpenGL 3.3, and on macOS the forward-compatible core profile it requires (REN-69)
+            for ((hint, value) in GlContextHints.hints(debug = openGLDebug)) glfwWindowHint(hint, value)
         }
 
         // Monitor and Video Mode discovery (use primary monitor only to avoid dual-monitor issues)

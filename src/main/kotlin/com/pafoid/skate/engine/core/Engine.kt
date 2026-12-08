@@ -70,6 +70,7 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiMapSystem
+import com.pafoid.skate.engine.render.terrain.TerrainStatsOverlaySystem
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
@@ -115,7 +116,10 @@ class Engine {
     val inputProvider = InputProvider(logger)
     val cameraManager = CameraManager(eventSystem)
     val systemManager = SystemManager()
-    val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger)
+    val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
+        // ECS-25: scene files are written on a worker; the result comes back on the main thread.
+        manager.mainThreadPoster = { block -> jobSystem.runOnMain { block() } }
+    }
     val gameObjectManager = GameObjectManager()
 
     /** Item definitions shared by the inventory, appearance and health systems (ECS-20); reloaded per scene from `ItemSets`. */
@@ -377,6 +381,12 @@ class Engine {
                 font = { font ?: SdfFont.create().also { font = it } },
                 fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
                 textures = { assetsManager.getTexture(it) },
+            ),
+            // REN-67: the terrain streaming stats a scene switches on (EnvironmentComponent.streamingStatsOverlay).
+            TerrainStatsOverlaySystem(
+                drawList = { geometry.renderer2D.ui },
+                font = { font ?: SdfFont.create().also { font = it } },
+                terrainLines = { systemManager.getSystem<TerrainStreamingSystem>()?.statsLines().orEmpty() },
             ),
         )
     }
