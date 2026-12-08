@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.ik.CarryArm
+import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
@@ -350,6 +352,14 @@ data class Animator(
     @Transient
     private var clipLoader: ((String) -> Animation?)? = null
 
+    /** How much the carry arm ([CarryArm], ANI-54) holds a carried mount now, 0..1; faded by `AnimationSystem`. */
+    @Transient
+    var carryWeight: Float = 0f
+
+    /** The arm holding the carried mount (kept while [carryWeight] fades out). */
+    @Transient
+    var carrySide: CarrySide = CarrySide.RIGHT
+
     /** The bool parameter set by the last [play] while a controller is active. */
     @Transient
     var requestedState: String? = null
@@ -593,6 +603,11 @@ data class Animator(
 
         val lowerName = boneName.lowercase()
         return criticalBonePatterns.any { lowerName.contains(it) }
+    }
+
+    companion object {
+        /** Seconds the carry arm takes to reach or leave the grip. */
+        const val CARRY_FADE_SECONDS = 0.25f
     }
 }
 
