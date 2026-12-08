@@ -34,9 +34,12 @@ object GitIgnoreTemplate {
     /** Binary asset types: never diffed or merged as text (and the later LFS candidates, §6). */
     val binaryTypes = listOf("png", "jpg", "jpeg", "tga", "hdr", "wav", "ogg", "mp3", "fbx", "glb", "gltf", "obj", "blend")
 
-    val gitattributes: String = buildString {
+    val gitattributes: String get() = gitattributes(GitLineEndings.AUTO)
+
+    /** EDT-105: [lineEndings] picks the rule for every text file; Skate's own text formats are always LF. */
+    fun gitattributes(lineEndings: GitLineEndings): String = buildString {
         append(BEGIN).append('\n')
-        append("* text=auto\n")
+        append(if (lineEndings == GitLineEndings.LF) "* text=auto eol=lf\n" else "* text=auto\n")
         listOf("scene", "prefab", "meta", "skateproject").forEach { append("*.").append(it).append(" text eol=lf\n") }
         binaryTypes.forEach { append("*.").append(it).append(" binary\n") }
         append(END).append('\n')

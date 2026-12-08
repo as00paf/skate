@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
@@ -148,12 +148,13 @@ class GeometryPass(
                     current = program
                 }
                 frame.selectObjectLights(program, renderComponent.model, transform)
+                // REN-32: a skinned child (clothes) uses its nearest ancestor's skeleton and world matrix
                 modelRenderer.render(
-                    transform = transform,
+                    transform = SkinSource.transformOf(go, renderComponent.model, transform),
                     renderComponent = renderComponent,
                     shader = program,
                     cameraPosition = frame.cameraPosition,
-                    skeletonComponent = go.getComponent<SkeletonComponent>(),
+                    skeletonComponent = SkinSource.skeletonOf(go, renderComponent.model),
                 )
             }
             current?.stop()

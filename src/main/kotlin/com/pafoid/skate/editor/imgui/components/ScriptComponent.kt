@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
@@ -53,10 +54,19 @@ fun ScriptComponent.imgui(engine: Engine) {
     ImGui.pushID(System.identityHashCode(this))
     val buffer = pathBuffers.getOrPut(this) { ImString(path, 512) }
     if (!ImGui.isAnyItemActive() && buffer.get() != path) buffer.set(path)
-    if (MImGui.field(strings.getString("lbl.script_editor.path"), "path") { ImGui.inputText("##value", buffer) }) path = buffer.get()
+    // EDT-123: one undoable change when the edit ends (Enter or focus leaves), not a direct write per keystroke
+    val committed = MImGui.field(strings.getString("lbl.script_editor.path"), "path") {
+        ImGui.inputText("##value", buffer)
+        ImGui.isItemDeactivatedAfterEdit()
+    }
     Tooltips.always(strings.getString("lbl.script_editor.path.tooltip"))
-    if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.edit")), "btn.script_editor.edit")) {
-        val file: File = File(path)
+    if (committed) engine.eventSystem.publish(ScriptEditorAction.SetPath(this, buffer.get()))
+    val file = File(path)
+    val canEdit = file.isFile
+    if (!canEdit) ImGui.beginDisabled()
+    val clicked = strings.tippedWith(ImGui.button(strings.getString("btn.script_editor.edit")), if (canEdit) "btn.script_editor.edit.tooltip" else "btn.script_editor.edit.no_file")
+    if (!canEdit) ImGui.endDisabled()
+    if (clicked && canEdit) {
         engine.eventSystem.publish(ScriptEditorAction.Open(file))
         engine.eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
     }
@@ -86,7 +96,8 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
             }
             ScriptParameterType.STRING -> {
                 val held = drafts.getOrPut(this) { HashMap() }
-                val text = textBuffers.getOrPut(this) { HashMap() }.getOrPut(p.name) { ImString(value, 256) }
+                // Resizable (EDT-123): a long value is not cut at the buffer's first size
+                val text = textBuffers.getOrPut(this) { HashMap() }.getOrPut(p.name) { ImString(value, 256).apply { inputData.isResizable = true } }
                 if (p.name !in held && text.get() != value) text.set(value)
                 val edited = MImGui.field(p.name, p.name) {
                     ImGui.inputText("##value", text)
@@ -121,11 +132,14 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
         Tooltips.always(strings.getString("lbl.script_params.unused.tooltip"))
         unused.forEach { key ->
             ImGui.pushID("unused:$key")
-            ImGui.textDisabled("$key = ${properties[key]}")
-            ImGui.sameLine()
+            // EDT-123: the button first, so a long value cannot push it out of a narrow dock; the value wraps
             if (strings.tipped(ImGui.smallButton(strings.getString("btn.script_params.remove")), "btn.script_params.remove")) {
                 commit(LinkedHashMap(properties).apply { remove(key) })
             }
+            ImGui.sameLine()
+            ImGui.pushTextWrapPos(0f)
+            ImGui.textDisabled("$key = ${properties[key]}")
+            ImGui.popTextWrapPos()
             ImGui.popID()
         }
     }

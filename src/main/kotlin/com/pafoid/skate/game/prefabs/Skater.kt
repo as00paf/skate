@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -99,6 +100,8 @@ class Skater(
         // the hand chains wait for their grab and rail goals.
         addComponent(skaterIkSetup())
         addComponent(InventoryComponent())
+        // GPL-50: footprints in sand and snow while walking, and a crater on a bail.
+        addComponent(TrailWriterComponent(feet = true))
         // Starts with the bundled hat and glasses on (GPL-24e); AppearanceSystem shows them on the head.
         addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
 

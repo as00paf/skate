@@ -83,6 +83,17 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
     Options for a later pass: share each bisecting plane's clip between its two cells, or build caps per cell from the cell's
     polytope faces so triangles outside the cell can be culled first.
 
+- **29g (done, 2026-12-07):** the `HealthComponent` bridge (§5.3) in `DestructionSystem`; `DestructionHealthTest`. Choices made
+  while building it:
+  - A health prop's impact, explosion and script damage is published as `HitEvent` (impacts: attacker = the other body's
+    object, type `impact`; explosions `explosion`); `integrity` is left alone. The prop breaks on its `DiedEvent`, at the
+    last hit's point with the last impact's impulse.
+  - Each `DamagedEvent` on a health prop is also published as `DestructibleDamaged` (crack sounds work the same either way).
+  - A `HitEvent` from a weapon or script on a destructible without health lowers its integrity (§5.1 item 2).
+  - `breakNow` on a health prop sets it dead and publishes one `DiedEvent` (killer null), so score and loot hear of it.
+  - Subscription order between `HealthSystem` and `DestructionSystem` is not guaranteed: when `HealthSystem` hears a
+    weapon's hit first, the break happens at the prop's position instead of the hit point (both orders are tested).
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |
@@ -181,7 +192,7 @@ three backends. Existing users (`FollowCameraSystem` shake) keep working; their 
   published as `HitEvent(attacker = other body's object or null, type = "impact" | "explosion")`, `HealthSystem`
   applies resistances, and `DestructionSystem` breaks the prop on its `DiedEvent`. Weapons, armour-like resistances
   (`resist.fire` on a wooden door) and scripts then work the same for characters and props.
-- Until GPL-24b lands, slice 29a ships the first path only; the bridge is slice 29g.
+- Slice 29a shipped the first path; the bridge is slice 29g (done).
 
 ### 5.4 Breaking
 

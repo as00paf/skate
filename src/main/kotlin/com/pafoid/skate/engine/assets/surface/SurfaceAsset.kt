@@ -38,8 +38,8 @@ data class SurfaceAsset(
     /** The surface this asset defines; throws [IllegalArgumentException] for a bad id, base, value or colour. */
     fun toSurface(): SurfaceType {
         require(ID.matches(id)) { "Surface id \"$id\" must be lowercase letters, digits and _" }
-        val from = if (base.isNotEmpty()) requireNotNull(SurfaceTypes.find(base)) { "Unknown base surface \"$base\"" }
-        else SurfaceTypes.find(id) ?: SurfaceTypes.DEFAULT
+        val from = if (base.isNotEmpty()) requireNotNull(SurfaceTypes.builtIn(base)) { "Unknown base surface \"$base\"" }
+        else SurfaceTypes.builtIn(id) ?: SurfaceTypes.CONCRETE
         fun Float?.checked(name: String, max: Float = Float.MAX_VALUE): Float? = this?.also {
             require(it.isFinite() && it >= 0f && it <= max) { "$name must be between 0 and $max, was $it" }
         }

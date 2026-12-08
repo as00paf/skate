@@ -13,6 +13,7 @@ La fenêtre a une liste de catégories à gauche et leurs réglages à droite :
 - **Vue de scène** : pas d'aimantation des gizmos, vitesse de la caméra de l'éditeur et sensibilité de la souris.
 - **Éditeur de scripts** : quand la complétion du code apparaît.
 - **Enregistrement auto** : enregistrer vos réglages automatiquement toutes les quelques minutes.
+- **Contrôle de version** : réglages Git. Le nom et le courriel de l'auteur de vos commits (vide : le `user.name` et le `user.email` de Git), la première branche des nouveaux dépôts (`main` par défaut), les fins de ligne qu'Initialiser le dépôt écrit dans `.gitattributes`, et la **Récupération automatique**, qui récupère `origin` en arrière-plan toutes les quelques minutes (0 = désactivée).
 
 Un champ de recherche en haut trouve un réglage par son nom. Chaque réglage a une courte description en dessous.
 

@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.commands.objects.EditScriptPropertiesCommand
+import com.pafoid.skate.editor.commands.objects.SetScriptPathCommand
 import com.pafoid.skate.editor.commands.project.SaveScriptCommand
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.WindowAction
@@ -25,6 +26,10 @@ class ScriptEditorActionHandler(
         eventSystem.subscribe<ScriptEditorAction.Create> { event -> create(event.directory, event.input) }
         eventSystem.subscribe<ScriptEditorAction.EditProperties> { event ->
             val command = EditScriptPropertiesCommand(event.component, event.properties)
+            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+        }
+        eventSystem.subscribe<ScriptEditorAction.SetPath> { event ->
+            val command = SetScriptPathCommand(event.component, event.path)
             if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
     }

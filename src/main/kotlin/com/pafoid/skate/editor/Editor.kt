@@ -18,6 +18,7 @@ import com.pafoid.skate.editor.ui.handlers.EditorInputHandler
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
 import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.ui.handlers.VcsActionHandler
+import com.pafoid.skate.editor.vcs.JGitVcsService
 import com.pafoid.skate.editor.vcs.VcsRunner
 import com.pafoid.skate.editor.vcs.auth.CredentialStores
 import com.pafoid.skate.editor.vcs.auth.GitCredentials
@@ -108,9 +109,15 @@ class Editor(
     val vcsSession = VcsSession(
         projectRoot = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
         runner = VcsRunner.Jobs(engine.jobSystem),
+        factory = { JGitVcsService(it) { settingsManager.editorSettings.vcs } },
         // EDT-60 §5: Windows Credential Manager; memory only (with a notice) when it cannot be reached.
         credentials = GitCredentials(CredentialStores.platformDefault()),
+        settings = { settingsManager.editorSettings.vcs },
     )
+    init {
+        projectManager.vcsSettings = { settingsManager.editorSettings.vcs }
+    }
+
     val vcsActionHandler = VcsActionHandler(
         engine.eventSystem, undoRedoManager, vcsSession,
         playing = { engine.runtimePlaying },
@@ -125,7 +132,7 @@ class Editor(
     val blenderSync = BlenderSync(engine, projectManager, { settingsManager.editorSettings })
 
     val imGuiLayer = ImGuiLayer(engine, this, projectManager)
-    val editorEventHandler = EditorEventHandler(engine.eventSystem, imGuiLayer, undoRedoManager)
+    val editorEventHandler = EditorEventHandler(engine.eventSystem, imGuiLayer.fullScreen)
 
     fun init(window: Window) {
         // Menus, tooltips and the Key Bindings window show the live bindings (EDT-10).

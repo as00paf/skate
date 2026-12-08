@@ -17,6 +17,7 @@ import com.pafoid.skate.editor.vcs.ChangeEntry
 import com.pafoid.skate.editor.vcs.ChangeKind
 import com.pafoid.skate.editor.vcs.ChangeSelection
 import com.pafoid.skate.editor.vcs.DiffSlot
+import com.pafoid.skate.editor.vcs.VcsMerge
 import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.editor.vcs.VcsStatusModel
 import com.pafoid.skate.editor.vcs.VcsWindows
@@ -52,6 +53,8 @@ class CommitDialog(
     private var focusedPath: String? = null
     /** The frame the dialog was last drawn, to notice it was (re)opened. */
     private var lastFrame = -2
+    /** EDT-83: the merge whose prepared message was put in the message box (once per merge). */
+    private var prefilledFor: VcsMerge? = null
 
     override val icon = Icons.CHECK
     override val relatedWindows = listOf(VcsWindows.LOG, VcsWindows.CONFLICTS)
@@ -88,6 +91,7 @@ class CommitDialog(
             ImGui.textDisabled(strings.getString("vcs.busy"))
         }
         unsavedNotice()
+        mergeBanner(state)
         if (state.hasConflicts) {
             textColored(ThemeColors.danger, "${Icons.WARNING} " + strings.getString("vcs.commit.conflicts_banner", state.conflicts.size))
             ImGui.sameLine()
@@ -95,6 +99,29 @@ class CommitDialog(
                 eventSystem.publish(WindowAction.Show(VcsWindows.CONFLICTS))
             }
         }
+    }
+
+    /**
+     * EDT-83: while a merge is in progress this commit completes it: say so, offer Abort, and put Git's prepared
+     * message in an empty message box (once per merge, so clearing it sticks).
+     */
+    private fun mergeBanner(state: VcsSession.State) {
+        val merge = state.merging
+        if (merge == null) {
+            prefilledFor = null
+            return
+        }
+        if (prefilledFor != merge) {
+            prefilledFor = merge
+            if (message.get().isBlank()) message.set(VcsStatusModel.mergeCommitMessage(merge.message))
+        }
+        textColored(ThemeColors.warning, "${Icons.CODE_MERGE} " + strings.getString("vcs.commit.merge_banner", merge.theirs, BranchButtonModel.branchName(state)))
+        ImGui.sameLine()
+        ImGui.beginDisabled(state.busy)
+        if (strings.tipped(ImGui.smallButton(strings.label("vcs.popup.abort_merge", "${Icons.UNDO} ")), "vcs.popup.abort_merge")) {
+            modals.confirmAbortMerge()
+        }
+        ImGui.endDisabled()
     }
 
     /** EDT-60 §2 said unsaved scenes are offered for saving first: name them and offer Save all. */
@@ -113,6 +140,7 @@ class CommitDialog(
         val state = session.state
         val entries = state.entries
         selection.sync(entries)
+        selection.locked = state.merging != null
         refreshDiff()
         val bottom = DialogFooter.height() + ImGui.getFrameHeightWithSpacing() * 3.4f + ImGui.getTextLineHeightWithSpacing()
         val width = ImGui.getContentRegionAvailX()
@@ -120,10 +148,12 @@ class CommitDialog(
         if (entries.isEmpty()) {
             EmptyState.nothingYet(strings, Icons.CHECK, "vcs.no_changes")
         } else {
+            ImGui.beginDisabled(selection.locked)
             if (ImGui.checkbox(strings.getString("vcs.select_all", entries.size) + "##vcs_all", selection.allSelected(entries))) {
                 selection.toggleAll(entries)
             }
-            Tooltips.show(strings, "vcs.select_all.tooltip")
+            ImGui.endDisabled()
+            Tooltips.show(strings, if (selection.locked) "vcs.commit.merge_locked" else "vcs.select_all.tooltip")
             VcsStatusModel.grouped(entries).forEach { (group, rows) ->
                 ImGui.separatorText(strings.getString(group.labelKey, rows.size))
                 rows.forEach { changeRow(it) }
@@ -152,7 +182,9 @@ class CommitDialog(
     private fun changeRow(entry: ChangeEntry) {
         val kind = entry.change.kind
         if (kind != ChangeKind.CONFLICTING) {
+            ImGui.beginDisabled(selection.locked)
             if (ImGui.checkbox("##sel_${entry.path}", selection.isSelected(entry.path))) selection.toggle(entry.path)
+            ImGui.endDisabled()
             ImGui.sameLine()
         }
         val label = buildString {
@@ -194,7 +226,8 @@ class CommitDialog(
         if (!state.isRepository) return super.footerButtons()
         val paths = selection.paths(state.entries)
         return listOf(
-            FooterButton("vcs.discard", FooterButton.Role.SECONDARY, enabled = paths.isNotEmpty() && !state.busy, closes = false) {
+            // EDT-83 (R7): no file-by-file discard of merged work; Abort Merge undoes the whole merge
+            FooterButton("vcs.discard", FooterButton.Role.SECONDARY, enabled = paths.isNotEmpty() && !state.busy && state.merging == null, closes = false) {
                 modals.confirmDiscard(paths)
             },
             FooterButton("btn.close", FooterButton.Role.CANCEL),

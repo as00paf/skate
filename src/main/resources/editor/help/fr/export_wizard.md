@@ -13,7 +13,7 @@ Il y a deux cibles :
 
 ## Comment l'utiliser
 
-1. Enregistrez votre travail et choisissez **Fichier > Exporter le projet**.
+1. Enregistrez votre travail et choisissez **Fichier > Exporter le projet**, ou cliquez sur le bouton **Exporter** en haut à droite de l'éditeur, à gauche de l'engrenage des paramètres.
 2. Choisissez la **Cible**.
 3. Cochez les **Scènes** à inclure. La scène de démarrage est toujours incluse.
 4. Réglez les options :

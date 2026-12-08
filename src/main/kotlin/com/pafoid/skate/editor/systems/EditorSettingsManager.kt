@@ -145,6 +145,7 @@ class EditorSettingsManager(
             blenderTimeoutSeconds = next.blenderTimeoutSeconds.coerceIn(EditorSettings.MIN_BLENDER_TIMEOUT, EditorSettings.MAX_BLENDER_TIMEOUT),
             blenderPath = next.blenderPath?.trim()?.ifBlank { null },
             defaultProjectsPath = next.defaultProjectsPath?.trim()?.ifBlank { null },
+            vcs = next.vcs.sanitized(),
         )
         saveSettings()
     }
