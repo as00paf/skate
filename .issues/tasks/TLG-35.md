@@ -1,6 +1,6 @@
 id: TLG-35
 title: Showcase Surfaces area: sand pit, snow slope, ice patch beside concrete and skate surfaces, with a board; docs/samples.md
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: PHY-46, GPL-49, AUD-19, REN-61

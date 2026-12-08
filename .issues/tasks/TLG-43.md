@@ -1,8 +1,8 @@
 id: TLG-43
 title: FeatureShowcaseSmokeTest: city colliders are in the physics world (PHY-49)
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-tooling
 deps: PHY-49
 note: 
 created: 2026-12-07
