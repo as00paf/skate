@@ -29,6 +29,14 @@ interface IRigidBodyHandle {
         get() = false
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
+    /**
+     * Multiplies the world's gravity on this body (PHY-60, GPL-29 §4.4): 1 normal, 0 none, negative pulls it up. Applied
+     * at once; Bullet, Jolt and Simple support it, other handles (test fakes) keep 1.
+     */
+    var gravityScale: Float
+        get() = 1f
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     /** Enables swept (continuous) collision detection so fast bodies do not tunnel through thin geometry. */
     fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float)
     var isKinematic: Boolean

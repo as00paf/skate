@@ -56,9 +56,24 @@ data class CharacterBody3D(
     var collisionMask: Int = ALL_LAYERS,
 ) : Component(), IPhysicsBody3D {
 
-    /** The backend character; null until `PhysicsSystem` adds it. */
+    /**
+     * Multiplies the world's gravity on this character (PHY-60, GPL-29 §4.4): 1 normal, 0 none (the swim system sets it
+     * while swimming). Takes effect at once, in Play too.
+     */
+    @field:Range(min = -2.0, max = 4.0, step = 0.05)
+    var gravityScale: Float = 1f
+        set(value) {
+            field = value
+            rawCharacter?.gravityScale = value
+        }
+
+    /** The backend character; null until `PhysicsSystem` adds it. A new one gets this component's [gravityScale]. */
     @Transient
     var rawCharacter: ICharacterHandle? = null
+        set(value) {
+            field = value
+            if (value != null && value.gravityScale != gravityScale) value.gravityScale = gravityScale
+        }
 
     /** Set to crouch; cleared to stand up again (which waits while something is overhead). */
     @Transient
