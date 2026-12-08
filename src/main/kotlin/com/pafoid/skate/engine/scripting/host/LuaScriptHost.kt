@@ -37,7 +37,7 @@ import java.io.File
  */
 class LuaScriptHost : ScriptHost {
     override val language = ScriptLanguage.LUA
-    override val fileExtensions = setOf("lua")
+    override val fileExtensions = ScriptLanguage.LUA.extensions
 
     @Volatile
     var compilations = 0
