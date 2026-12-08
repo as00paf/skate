@@ -197,4 +197,43 @@ class MainScenePlayTest {
         frames(60)
         assertTrue(highest > 0.5f * flick.profile.lift, "walking: the camera rises by up to ${flick.profile.lift} m, saw $highest")
     }
+
+    @Test
+    fun MainScene_ALandingRaisesTheGroundsParticles_ThroughTheRealGroundAndSurfaceQueries() {
+        SkateGameplay.register()
+        val physics = PhysicsSystem(debug, physics3d = world)
+        val text = saveMainScene(physics, SystemManager())
+        val scene: Scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
+        val skater = scene.children.single { it.name == "Skater" }
+        val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
+        val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
+        val chain = CharacterSystemsChain(cameras).init(scene)
+        val surfaces = physics.surfaceQueries
+        // GPL-66: wired as SkateGameplay.install wires it.
+        val particles = SkateSurfaceParticlesSystem(physics.groundQueries, { hit -> synchronized(surfaces) { surfaces.surfaceOf(hit) } })
+            .also { it.init(scene) }
+        scene.start()
+        scene.isRunning = true
+        val dt = 1f / 60f
+        repeat(60) {
+            physics.fixedUpdate(dt)
+            probe.fixedUpdate(dt)
+            chain.update(dt)
+        }
+        skater.skater.mounted = true
+        val skate = skater.getComponent<SkateStateComponent>()!!
+        skate.state = SkateState.AIR
+        particles.update(dt)
+        skate.state = SkateState.RIDE
+        skate.landingImpact = 5f
+        particles.update(dt)
+
+        val burst = particles.started.single()
+        assertEquals(SkateSurfaceParticles.Kind.LANDING, burst.kind)
+        val feet = skater.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        assertTrue(burst.point.distance(feet.x, burst.point.y, feet.z) < 1f, "under the skater: ${burst.point} vs $feet")
+        assertTrue(kotlin.math.abs(burst.point.y - feet.y) < 1.5f, "on the ground: ${burst.point} vs $feet")
+        assertTrue(burst.emitter.burstCount > 0, "the MainScene ground (${burst.surface}) raises particles")
+        assertTrue(scene.children.any { it.name == "SurfaceParticles:${burst.surface}" }, "the burst is in the scene")
+    }
 }

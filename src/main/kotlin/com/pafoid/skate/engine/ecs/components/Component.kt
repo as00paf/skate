@@ -128,6 +128,7 @@ abstract class Component {
                 is VehicleComponent -> ComponentType.VEHICLE
                 is WaterComponent -> ComponentType.WATER
                 is TerrainComponent -> ComponentType.TERRAIN
+                is FoliageComponent -> ComponentType.FOLIAGE
                 is ScenePhysicsComponent -> SCENE_PHYSICS
                 is ScriptComponent -> ComponentType.SCRIPT
                 is SkeletonComponent -> SKELETON

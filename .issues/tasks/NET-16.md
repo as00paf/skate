@@ -1,6 +1,6 @@
 id: NET-16
 title: Late joiners see broken props' remains (PHY-55 showBroken)
-status: doing
+status: done
 priority: P3
 assignee: skate-online
 deps: 

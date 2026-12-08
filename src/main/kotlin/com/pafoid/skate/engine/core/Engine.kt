@@ -74,6 +74,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
+import com.pafoid.skate.engine.assets.save.SaveParticipant
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
@@ -246,12 +247,25 @@ class Engine {
      */
     fun openGameSaves(gameName: String, directory: java.io.File = defaultSaveDirectory(gameName)): GameSaves {
         gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
-        return GameSaves(SaveGameStore(directory)).also { gameSaves = it }
+        closeGameSaves()
+        return GameSaves(SaveGameStore(directory)).also { saves ->
+            saveParticipants.forEach(saves::register)
+            gameSaves = saves
+        }
     }
 
-    /** No project open: scripts' saves fail with a warning until [openGameSaves]. */
+    /** No project open: scripts' saves fail with a warning until [openGameSaves]. Unregisters the engine's participants. */
     fun closeGameSaves() {
+        gameSaves?.let { saves -> saveParticipants.forEach(saves::unregister) }
         gameSaves = null
+    }
+
+    /** Engine systems whose state goes into every save game (ECS-42: the destruction system's broken props). */
+    private val saveParticipants = CopyOnWriteArrayList<SaveParticipant>()
+
+    /** Registers [participant] with the open [gameSaves] now and with every one [openGameSaves] opens later. */
+    fun addSaveParticipant(participant: SaveParticipant) {
+        if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
 
     /**
@@ -296,6 +310,16 @@ class Engine {
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
         )
+        val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
+        val destructionSystem = EngineWiring.destruction(
+            eventSystem, physicsSystem,
+            prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+                logger.logError("Broken prefab '$ref' could not be loaded", e)
+            }::instantiate,
+            warn = { logger.log(it, LogLevel.WARN) },
+            debris = debrisSystem,
+            models = assetsManager::resolveModel,
+        ).also(::addSaveParticipant) // ECS-42: the pause menu's Save and Load keep broken props
         val engineSystems = listOf(
             gameObjectManager, // Core
             TransformSystem(),
@@ -320,14 +344,10 @@ class Engine {
                 },
             ),
             physicsSystem,
-            // PHY-29 (ECS-40): impacts and explosions damage and break destructible props, right after the physics step.
-            EngineWiring.destruction(
-                eventSystem, physicsSystem,
-                prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
-                    logger.logError("Broken prefab '$ref' could not be loaded", e)
-                }::instantiate,
-                warn = { logger.log(it, LogLevel.WARN) },
-            ),
+            // PHY-29 (ECS-40, ECS-41): impacts and explosions damage and break destructible props, right after the
+            // physics step; shattered props become debris pieces within the graphics quality's budget.
+            destructionSystem,
+            debrisSystem,
             // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
             EngineWiring.combat(eventSystem, physicsSystem),
             GroundProbeSystem(physicsSystem.groundQueries),

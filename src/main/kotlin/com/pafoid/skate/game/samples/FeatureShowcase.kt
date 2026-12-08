@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
 import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.procedural.MeshBuilder
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.ecs.components.focusTargetLookingAt
@@ -80,10 +81,15 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.ecs.components.FractureSource
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.InteractableComponent
+import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.engine.gameplay.interaction.Interaction
+import com.pafoid.skate.game.ui.GameUi
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -97,6 +103,7 @@ import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -231,6 +238,8 @@ object FeatureShowcase {
         // TLG-42: between the pool's east wall (x = -8.8) and the Terrain pad (x = 0)
         Area("city", "City", Vector3f(-3.9f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.35f, 0.32f, 0.3f, 1f)),
         Area("surfaces", "Surfaces", Vector3f(0f, 0f, NEAR), Vector3f(20f, 0f, 7f), Vector4f(0.42f, 0.42f, 0.4f, 1f)),
+        // TLG-46: right of the Surfaces row, in front of Fog
+        Area("destruction", "Destruction", Vector3f(25f, 0f, NEAR), Vector3f(4f, 0f, 5f), Vector4f(0.45f, 0.38f, 0.33f, 1f)),
     )
 
     /**
@@ -260,6 +269,15 @@ object FeatureShowcase {
      * pool's offset in the area (the steps stick out on the -X side).
      */
     const val POOL = "[Nature] Pool"
+    /**
+     * TLG-48 (REN-38): a strip of the built-in grass ([FoliageComponent], flat placement) along the pool's front edge,
+     * between its wall and the edge of the Nature pad. It sways in the scene wind (the Cycle wind button).
+     */
+    const val NATURE_GRASS = "[Nature] Grass (Foliage)"
+    /** The grass strip: centre Z from the Nature pad's centre, and its size (m). */
+    const val NATURE_GRASS_Z = 4.2f
+    const val NATURE_GRASS_SIZE_X = 14f
+    const val NATURE_GRASS_SIZE_Z = 1.4f
     const val POOL_SIZE_X = 10f
     const val POOL_SIZE_Z = 6f
     const val POOL_DEPTH = 1.5f
@@ -497,6 +515,93 @@ object FeatureShowcase {
             streaming = TerrainStreaming.ON,
             seedName = "terrain/showcase-hills",
         )
+    }
+
+    /**
+     * TLG-46 (PHY-29 slice 29k): the Destruction corner. Every prop has a `DestructibleComponent`; the crates, the
+     * glass pane, the fence panels and the statue SHATTER into pieces cut at runtime from the project's own models
+     * ([DESTRUCTION_BLOCK_FILE], [DESTRUCTION_STATUE_FILE]). The three crates start [CRATE_DROP_HEIGHT] m up and fall
+     * when Play starts: the weak one breaks on landing, the medium one cracks, the strong one holds.
+     */
+    const val DESTRUCTION_CRATE_WEAK = "[Destruction] Crate: weak (breaks when it lands)"
+    const val DESTRUCTION_CRATE_MEDIUM = "[Destruction] Crate: medium (cracks when it lands)"
+    const val DESTRUCTION_CRATE_STRONG = "[Destruction] Crate: strong (holds)"
+    const val DESTRUCTION_GLASS = "[Destruction] Glass pane"
+    const val DESTRUCTION_FENCE_PREFIX = "[Destruction] Fence panel "
+    const val DESTRUCTION_FENCE_PANELS = 2
+    const val DESTRUCTION_BARREL = "[Destruction] Explosive barrel"
+    const val DESTRUCTION_STATUE = "[Destruction] Statue (runtime fracture)"
+    const val DESTRUCTION_PLINTH = "[Destruction] Plinth"
+    /** The barrel's explosion (PHY-56): radius (m), damage and push (N·s) at its centre, both falling off to 0 at the radius. */
+    const val BARREL_EXPLOSION_RADIUS = 3f
+    const val BARREL_EXPLOSION_DAMAGE = 300f
+    const val BARREL_EXPLOSION_IMPULSE = 400f
+    /** Height (m) the crates' bottoms start above the floor. */
+    const val CRATE_DROP_HEIGHT = 4f
+    const val DESTRUCTION_CRATE_HALF = 0.4f
+    const val DESTRUCTION_CRATE_MASS = 20f
+    /** The corner's models, under the project's `Assets/`: a closed unit block (-1..1) and a closed revolved statue. */
+    const val DESTRUCTION_MODEL_DIR = "Models"
+    const val DESTRUCTION_BLOCK_NAME = "ShowcaseBlock.obj"
+    const val DESTRUCTION_STATUE_NAME = "ShowcaseStatue.obj"
+    const val DESTRUCTION_BLOCK_FILE = "$DESTRUCTION_MODEL_DIR/$DESTRUCTION_BLOCK_NAME"
+    const val DESTRUCTION_STATUE_FILE = "$DESTRUCTION_MODEL_DIR/$DESTRUCTION_STATUE_NAME"
+    const val DESTRUCTION_PLINTH_HEIGHT = 0.6f
+
+    /** (integrity, impact threshold in N·s) of the weak, medium and strong crates. */
+    val DESTRUCTION_CRATE_STRENGTHS = listOf(
+        DESTRUCTION_CRATE_WEAK to (25f to 40f),
+        DESTRUCTION_CRATE_MEDIUM to (100f to 120f),
+        DESTRUCTION_CRATE_STRONG to (400f to 300f),
+    )
+
+    /** The statue's profile, (radius, height) in metres from the foot up: a robed figure 1.8 m tall. */
+    private val STATUE_PROFILE = listOf(
+        0.32f to 0f, 0.32f to 0.12f, 0.24f to 0.18f, 0.2f to 0.6f, 0.26f to 0.95f, 0.3f to 1.2f, 0.27f to 1.32f,
+        0.1f to 1.4f, 0.09f to 1.47f, 0.13f to 1.55f, 0.14f to 1.65f, 0.11f to 1.75f, 0.05f to 1.8f,
+    )
+    private const val STATUE_SECTORS = 16
+
+    /** Wavefront OBJ of the unit block: 24 vertices (flat faces), 12 triangles, closed once welded. */
+    fun blockObj(): String = MeshBuilder().box(Vector3f(-1f), Vector3f(1f)).toObj("ShowcaseBlock")
+
+    /**
+     * Wavefront OBJ of the statue: [STATUE_PROFILE] revolved in [STATUE_SECTORS] sectors, with flat caps at the foot
+     * and the head. Each ring's points are shared by its side quads and the cap, so the mesh is closed (runtime
+     * fracture refuses open meshes).
+     */
+    fun statueObj(): String {
+        val sb = StringBuilder("# ShowcaseStatue (TLG-46, generated, do not edit)\no ShowcaseStatue\n")
+        fun f(v: Float) = String.format(java.util.Locale.ROOT, "%.4f", v)
+        val rings = STATUE_PROFILE.size
+        for ((r, y) in STATUE_PROFILE) for (k in 0 until STATUE_SECTORS) {
+            val a = 2.0 * PI * k / STATUE_SECTORS
+            sb.append("v ").append(f((r * sin(a)).toFloat())).append(' ').append(f(y)).append(' ').append(f((r * cos(a)).toFloat())).append('\n')
+        }
+        val bottom = rings * STATUE_SECTORS + 1
+        val top = bottom + 1
+        sb.append("v 0 ").append(f(STATUE_PROFILE.first().second)).append(" 0\n")
+        sb.append("v 0 ").append(f(STATUE_PROFILE.last().second)).append(" 0\n")
+        fun v(ring: Int, k: Int) = ring * STATUE_SECTORS + (k % STATUE_SECTORS) + 1
+        for (i in 0 until rings - 1) for (k in 0 until STATUE_SECTORS) {
+            // Counter-clockwise seen from outside: k grows toward +X seen from +Z.
+            sb.append("f ${v(i, k)} ${v(i, k + 1)} ${v(i + 1, k + 1)}\n")
+            sb.append("f ${v(i, k)} ${v(i + 1, k + 1)} ${v(i + 1, k)}\n")
+        }
+        for (k in 0 until STATUE_SECTORS) {
+            sb.append("f $bottom ${v(0, k + 1)} ${v(0, k)}\n")
+            sb.append("f $top ${v(rings - 1, k)} ${v(rings - 1, k + 1)}\n")
+        }
+        return sb.toString()
+    }
+
+    /** Writes [blockObj] and [statueObj] under [assetsDir] (the GUIDs in their `.meta` files are kept on a rewrite). */
+    fun writeDestructionModels(assetsDir: File) {
+        listOf(DESTRUCTION_BLOCK_FILE to blockObj(), DESTRUCTION_STATUE_FILE to statueObj()).forEach { (path, text) ->
+            val file = File(assetsDir, path).also { it.parentFile.mkdirs() }
+            file.writeText(text)
+            if (AssetMeta.read(file) == null) AssetMeta.write(file, AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file)))
+        }
     }
 
     /**
@@ -738,6 +843,28 @@ object FeatureShowcase {
     const val ITEMS_CHEST = "[Items] Chest"
 
     /**
+     * TLG-15 (GPL-24 §8): the Items area's player, built from engine components only. In Play, T takes control of it
+     * (it is the character nearest the view after the Items legend button) and WASD walks it up its lane to the
+     * pickups: [ITEMS_HAT_PICKUP] waits for F (the HUD shows "Pick up" while it is in reach), [ITEMS_GLASSES_PICKUP] is
+     * taken on contact. B opens the equip screen on it (the character under control, GPL-65): it carries the jacket,
+     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses.
+     */
+    const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"
+    const val ITEMS_PLAYER_CAMERA = "[Items] Player camera"
+    const val ITEMS_HAT_PICKUP = "[Items] Pickup: hat (F)"
+    const val ITEMS_GLASSES_PICKUP = "[Items] Pickup: glasses (walk into them)"
+    const val ITEMS_PLAYER_CAPACITY = 6
+    /** The player's lane, Items-local (m): it starts at [ITEMS_PLAYER_Z] and walks +Z to the pickups, clear of the combat demo. */
+    const val ITEMS_LANE_X = -2.6f
+    const val ITEMS_PLAYER_Z = -2.5f
+    const val ITEMS_HAT_Z = 0.6f
+    const val ITEMS_GLASSES_Z = 2.0f
+    /** The glasses are taken this close (m); the hat is offered within the Interactable's default reach. */
+    const val ITEMS_AUTO_REACH = 0.8f
+    /** The HUD prompt's string key (game strings), shown in [com.pafoid.skate.game.ui.GameUi.PROMPT_NAME]. */
+    const val PICKUP_PROMPT = "prompt.pickup"
+
+    /**
      * GPL-28 (GPL-24c): combat in the Items area, with no input: the turret shoots a fire bolt at the Mannequin every
      * [TURRET_INTERVAL] s (its Health drops), the hammer swings at the melee crate and the mine blasts the area crate
      * until they break. The Walker attacks with G (melee), H (ranged) and V (area) while you control it (Take Control);
@@ -842,7 +969,8 @@ object FeatureShowcase {
     const val DRIVE_ACTION = "showcase.drive"
     const val STEER_ACTION = "showcase.steer"
     const val BRAKE_ACTION = "showcase.brake"
-    private const val KEY_B = 66
+    /** N, not B: B opens the equip screen (GUI-18) on a player with an inventory. */
+    private const val KEY_N = 78
     private const val KEY_I = 73
     private const val KEY_J = 74
     private const val KEY_K = 75
@@ -866,7 +994,7 @@ object FeatureShowcase {
                 id = STEER_ACTION, name = "Steer", category = "Showcase", kind = ActionKind.AXIS,
                 defaults = listOf(ActionBinding.Key(KEY_L), ActionBinding.Key(KEY_J, -1f)),
             ),
-            ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_B))),
+            ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_N))),
         ),
     )
 
@@ -929,8 +1057,8 @@ object FeatureShowcase {
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
-    /** Height of a legend row; 19 rows (overview + 18 areas) stay above the minimap at 1080p. */
-    const val LEGEND_ROW = 31f
+    /** Height of a legend row; 20 rows (overview + 19 areas) stay above the minimap at 1080p. */
+    const val LEGEND_ROW = 30f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
@@ -995,7 +1123,7 @@ object FeatureShowcase {
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
-            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); ui()
+            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); ui()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1257,7 +1385,7 @@ object FeatureShowcase {
         private fun vehicle() {
             // Raycast vehicle tuned as a toy car: 0.9 x 1.6 m, 120 kg, short wheelbase so it turns tightly at low
             // speed. It starts 5 m behind the front barrier and 2 m in front of the back one, so the overlap box of
-            // ShowcaseVehicle.kts (I/K drive, J/L steer, B brake) touches neither at rest.
+            // ShowcaseVehicle.kts (I/K drive, J/L steer, N brake) touches neither at rest.
             val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 0.8f, VEHICLE_START_Z),
                 Vector3f(0.45f, 0.15f, VEHICLE_HALF_LENGTH), Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
                 .addComponent(RigidBody3D(120f)).addComponent(BoxCollider3D(Vector3f(1f)))
@@ -1605,6 +1733,8 @@ object FeatureShowcase {
             val hz = POOL_SIZE_Z / 2f
             val wallTop = POOL_DEPTH + POOL_RIM
             val tile = Vector4f(0.85f, 0.88f, 0.9f, 1f)
+            add(node(NATURE_GRASS, at("nature", 0f, 0f, NATURE_GRASS_Z))
+                .addComponent(FoliageComponent(areaSizeX = NATURE_GRASS_SIZE_X, areaSizeZ = NATURE_GRASS_SIZE_Z)))
             add(node(POOL, local(0f, POOL_DEPTH, 0f)).addComponent(WaterComponent(
                 sizeX = POOL_SIZE_X, sizeZ = POOL_SIZE_Z, depth = POOL_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
                 windDrivenWaves = true, material = WaterMaterials.POOL,
@@ -1683,6 +1813,45 @@ object FeatureShowcase {
                 .apply { name = ISLAND_RAMP })
         }
 
+        /** TLG-46: the Destruction corner (see [DESTRUCTION_CRATE_WEAK]). */
+        private fun destructionArea() {
+            val block = assets + DESTRUCTION_BLOCK_FILE
+            fun shatter(integrity: Float, threshold: Float, surface: String, pieces: Int = 12) = DestructibleComponent(
+                mode = DestructionMode.SHATTER, fractureSource = FractureSource.RUNTIME, integrity = integrity,
+                impactThreshold = threshold, maxRuntimePieces = pieces, breakImpulse = 1.5f, surface = surface)
+            val wood = listOf(Vector4f(0.85f, 0.7f, 0.45f, 1f), Vector4f(0.6f, 0.42f, 0.25f, 1f), Vector4f(0.38f, 0.25f, 0.15f, 1f))
+            DESTRUCTION_CRATE_STRENGTHS.forEachIndexed { i, (name, strength) ->
+                add(mesh(name, block, at("destruction", -3f + 1.2f * i, CRATE_DROP_HEIGHT + DESTRUCTION_CRATE_HALF, 3f),
+                    Vector3f(DESTRUCTION_CRATE_HALF), Material(name = "wood", baseColor = wood[i], roughnessFactor = 0.85f))
+                    .addComponent(RigidBody3D(DESTRUCTION_CRATE_MASS)).addComponent(BoxCollider3D(Vector3f(1f)))
+                    .addComponent(shatter(strength.first, strength.second, "crate")))
+            }
+            add(prefabs.spawn(PrefabType.BARREL, at("destruction", 1.8f, CYLINDER_MODEL_HEIGHT * 0.3f / 2f, 3f)).apply {
+                name = DESTRUCTION_BARREL
+                getComponent<RenderComponent>()?.material?.baseColor?.set(0.8f, 0.15f, 0.1f, 1f)
+                // PHY-56: it goes off when it breaks; the strong crate, 2.4 m away, is pushed and dented, not broken.
+                addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 40f, impactThreshold = 100f, surface = "metal",
+                    explosionRadius = BARREL_EXPLOSION_RADIUS, explosionDamage = BARREL_EXPLOSION_DAMAGE, explosionImpulse = BARREL_EXPLOSION_IMPULSE))
+            })
+            add(mesh(DESTRUCTION_GLASS, block, at("destruction", -2.2f, 0.7f, -0.5f), Vector3f(0.8f, 0.7f, 0.03f),
+                Material(name = "glass", baseColor = Vector4f(0.65f, 0.85f, 1f, 0.35f), roughnessFactor = 0.05f, alphaMode = AlphaMode.BLEND), castShadow = false)
+                .addComponent(RigidBody3D(0f, BodyType.Static)).addComponent(BoxCollider3D(Vector3f(1f)))
+                .addComponent(shatter(5f, 10f, "glass", pieces = 16)))
+            (0 until DESTRUCTION_FENCE_PANELS).forEach { i ->
+                add(mesh("$DESTRUCTION_FENCE_PREFIX${i + 1}", block, at("destruction", 0.6f + 1.3f * i, 0.45f, -0.5f), Vector3f(0.6f, 0.45f, 0.04f),
+                    Material(name = "wood", baseColor = Vector4f(0.55f, 0.4f, 0.25f, 1f), roughnessFactor = 0.9f))
+                    .addComponent(RigidBody3D(0f, BodyType.Static)).addComponent(BoxCollider3D(Vector3f(1f)))
+                    .addComponent(shatter(30f, 60f, "wood", pieces = 8)))
+            }
+            add(staticBox(DESTRUCTION_PLINTH, at("destruction", 0f, DESTRUCTION_PLINTH_HEIGHT / 2f, -3.3f),
+                Vector3f(0.5f, DESTRUCTION_PLINTH_HEIGHT / 2f, 0.5f), Vector4f(0.4f, 0.4f, 0.42f, 1f)))
+            add(mesh(DESTRUCTION_STATUE, assets + DESTRUCTION_STATUE_FILE, at("destruction", 0f, DESTRUCTION_PLINTH_HEIGHT, -3.3f), Vector3f(1f),
+                Material(name = "stone", baseColor = Vector4f(0.78f, 0.76f, 0.7f, 1f), roughnessFactor = 0.8f))
+                .addComponent(RigidBody3D(0f, BodyType.Static)).addComponent(CylinderCollider3D(0.3f, 1.8f, axis = 1, offset = Vector3f(0f, 0.9f, 0f)))
+                .addComponent(shatter(150f, 300f, "stone", pieces = 16)))
+            if (assets.isNotBlank() && File(assets).isDirectory) writeDestructionModels(File(assets))
+        }
+
         /** TLG-35: sand, ice and snow terrains, the skate surface lanes, and a skater with a board (see [SURFACES_SKATER]). */
         private fun surfacesArea() {
             val patchZ = SURFACE_FAR_Z + SURFACE_PATCH_SIZE / 2f
@@ -1751,6 +1920,36 @@ object FeatureShowcase {
                     inventory.put(ItemStack(SkateItems.HAT, 2))
                     inventory.put(ItemStack(SkateItems.GLASSES, 1))
                 }))
+            itemsPlayer()
+        }
+
+        /** TLG-15: the player that picks items up and opens the equip screen (see [ITEMS_PLAYER]), its camera and the pickups. */
+        private fun itemsPlayer() {
+            val clips = listOf(EngineDefaults.Animations.WALKING, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
+            add(prefabs.spawnAnimatedCharacter(ITEMS_PLAYER, at("items", ITEMS_LANE_X, 0.05f, ITEMS_PLAYER_Z), EngineDefaults.Animations.IDLE_0, clips).apply {
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
+                addComponent(InputStateComponent(source = InputSource.NONE))
+                addComponent(PlayerController())
+                addComponent(GroundStateComponent())
+                addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
+                addComponent(CharacterAnimationComponent())
+                addComponent(InventoryComponent(capacity = ITEMS_PLAYER_CAPACITY).apply { inventory.put(ItemStack(SkateItems.JACKET, 1)) })
+                addComponent(EquipmentComponent())
+                addComponent(TakeControlComponent(cameraName = ITEMS_PLAYER_CAMERA))
+            })
+            add(GameObject(ITEMS_PLAYER_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("items", ITEMS_LANE_X, 2.2f, ITEMS_PLAYER_Z + 3.9f)))
+                .addComponent(FollowCameraComponent(targetName = ITEMS_PLAYER)))
+            add(mesh(ITEMS_HAT_PICKUP, EngineDefaults.Models.CYLINDER, at("items", ITEMS_LANE_X, 0.06f, ITEMS_HAT_Z), Vector3f(0.16f, 0.06f, 0.17f),
+                Material(baseColor = Vector4f(0.75f, 0.12f, 0.1f, 1f)))
+                .addComponent(PickupComponent(itemId = SkateItems.HAT))
+                .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = PICKUP_PROMPT)))
+            add(mesh(ITEMS_GLASSES_PICKUP, EngineDefaults.Models.CUBE, at("items", ITEMS_LANE_X, 0.04f, ITEMS_GLASSES_Z), Vector3f(0.12f, 0.04f, 0.03f),
+                Material(baseColor = Vector4f(0.05f, 0.05f, 0.06f, 1f), roughnessFactor = 0.3f))
+                .addComponent(PickupComponent(itemId = SkateItems.GLASSES, autoPickup = true))
+                .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = PICKUP_PROMPT, radius = ITEMS_AUTO_REACH)))
         }
 
         /** A corner for SSAO, glowing cubes for bloom and thin bars for FXAA; the scene's overrides drive them. */
@@ -1785,6 +1984,10 @@ object FeatureShowcase {
                 addChild(uiNode("Hint", 0.5f, 0f, 0f, 84f, 1500f, 36f)
                     .addComponent(UITextComponent("showcase.hint", fontSize = 28f, alignX = 0.5f)))
             })
+            // TLG-15: the interaction prompt ("Pick up"), written by the HUD while the controlled player faces a pickup.
+            // Bottom centre, 560 wide: it clears the minimap corner and the widget panel down to 5:4 screens.
+            canvas.addChild(uiNode(GameUi.PROMPT_NAME, 0.5f, 1f, 0f, -160f, 560f, 50f)
+                .addComponent(UITextComponent("", color = Vector4f(1f, 0.95f, 0.6f, 1f), fontSize = 38f, alignX = 0.5f)))
 
             // Legend: one button per area (flies the camera there in Play) plus Overview (back to the start view).
             // Its title and buttons are children of the panel, placed from the panel's top-left corner.

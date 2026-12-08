@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.texture.TextureQualityLevel
 import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
+import com.pafoid.skate.engine.core.DebrisSettings
 import kotlinx.serialization.Serializable
 import com.pafoid.skate.editor.project.Project
 
@@ -44,6 +45,8 @@ data class GraphicsSettings(
         // REN-53 / REN-76: terrain and water LOD; null keeps the quality tier's value.
         LodSettings.pixelErrorScale = lodErrorScale?.let(::sanitizeLodScale)
         LodSettings.bias = lodBias?.let(::sanitizeLodBias)
+        // ECS-41: shattered props keep fewer live debris pieces on Low and Medium (PHY-29 §7.1).
+        DebrisSettings.applyQuality(quality.name)
     }
 
     companion object {

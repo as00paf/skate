@@ -1,6 +1,6 @@
 id: GPL-28
 title: Combat, clothes and tattoos (GPL-24 slices c, f, g)
-status: doing
+status: done
 priority: P3
 assignee: skate-gameplay
 deps: GPL-27, PHY-22, REN-32, ANI-19, AST-33

@@ -1,6 +1,6 @@
 id: ECS-42
 title: Register DestructionSystem as a save participant (PHY-55)
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
