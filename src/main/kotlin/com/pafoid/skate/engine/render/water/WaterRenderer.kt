@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.water
 
+import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.ecs.GameObject
@@ -157,6 +158,7 @@ class WaterRenderer(
         modelMatrix(transform, model)
         val amplitude = waves.totalAmplitude
         WaterLod.errors(mesh.grid.quadSize, amplitude, lodErrors)
+        val lodSettings = LodSettings.current() // REN-76: project-wide error scale and bias
         val cmd = device().commandList()
         cmd.setPipeline(pipeline)
         for (c in mesh.chunks) {
@@ -167,7 +169,7 @@ class WaterRenderer(
             if (!frustum.testSphere(center.x, center.y, center.z, radius)) { chunksCulled++; continue }
             val lod = if (fixedLod >= 0) fixedLod.coerceAtMost(c.inputs.size - 1) else {
                 val distance = (center.distance(cameraPosition) - radius).coerceAtLeast(0.01f)
-                WaterLod.select(lodErrors, distance, projectionScale)
+                WaterLod.select(lodErrors, distance, projectionScale, lodSettings).coerceAtMost(c.inputs.size - 1)
             }
             cmd.setVertexInput(c.inputs[lod])
             cmd.drawIndexed(c.indexCount(lod))
