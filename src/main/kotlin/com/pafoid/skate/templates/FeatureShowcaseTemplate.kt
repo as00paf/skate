@@ -1,12 +1,19 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.editor.assetimport.osm.CityGenerator
+import com.pafoid.skate.editor.assetimport.osm.OsmSamples
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.EngineAssetCopier
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.ecs.prefab.PrefabService
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.game.samples.FeatureShowcase
 import java.io.File
@@ -50,8 +57,24 @@ object FeatureShowcaseTemplate : ProjectTemplate {
             ?: EngineAssetCopier().copy(projectDir, EngineDefaults.Sounds.MUSIC)
     }
 
-    override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =
-        listOf(FeatureShowcase.populate(Scene(SCENE_NAME), prefabs))
+    /**
+     * TLG-42: the City area's city is generated from the engine's bundled MACBA tile (AST-53) into this project
+     * (`Assets/Prefabs`, `Assets/Models/<city>/`, its materials and snapshot), with colliders for the project's physics
+     * backend, with no network. The scene holds an instance of the generated prefab.
+     */
+    override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
+        // Rooted at the project, so the prefab and the instance store project-relative paths (AST-09)
+        val serializer = Serializer(AssetPaths().apply { projectRoot = ctx.projectDir })
+        val sample = OsmSamples.BARCELONA_MACBA
+        val result = CityGenerator(ctx.projectDir, serializer).generateSample(sample, ctx.settings.physicsBackend)
+        val service = PrefabService(serializer)
+        val city = service.instantiate(result.prefab)
+        val scene = FeatureShowcase.populate(Scene(SCENE_NAME), prefabs, FeatureShowcase.City(city, sample.name, CityGenerator.ATTRIBUTION))
+        // The showcase renamed, placed and scaled the instance: keep those as its overrides, or reopening the scene
+        // refreshes the instance from the prefab and undoes them.
+        city.getComponent<PrefabInstance>()?.overrides?.putAll(service.liveOverrides(city, result.prefab))
+        return listOf(scene)
+    }
 
     override fun configure(project: Project) {
         project.description = "One labelled area per engine feature; manual regression suite"

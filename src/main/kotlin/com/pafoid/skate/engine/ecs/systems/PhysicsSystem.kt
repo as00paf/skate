@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.physics3d.BodyFreezer
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.HeightfieldCollider3D
 import com.pafoid.skate.engine.physics3d.ScatterCollider3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -19,6 +20,8 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.physics3d.RaycastVehicleSolver
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.physics3d.CharacterSync
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -27,6 +30,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.CollisionMeshUnavailable
 import com.pafoid.skate.engine.events.PhysicsBackendFellBack
+import com.pafoid.skate.engine.events.PoweredRagdollFellBack
 import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.events.TriggerExited
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
@@ -41,6 +45,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.toDegreesF
@@ -80,14 +85,35 @@ class PhysicsSystem(
 
     override val phase = SystemPhase.FIXED_UPDATE
 
-    private val bodies = query(RigidBody3D::class, topLevelOnly = true, includeDisabled = true)
+    /**
+     * Every RigidBody3D, child objects included (PHY-49). Each is its own body, placed from its world pose (its
+     * Transform composed with its parents', [WorldPose]). Static and kinematic children follow their parents' edits;
+     * a dynamic child is simulated in world space, does not follow its parent while simulated, and gets its Transform
+     * written back relative to the parent. Ragdolls and vehicles stay top-level only.
+     */
+    private val bodies = query(RigidBody3D::class, topLevelOnly = false, includeDisabled = true)
     // Identity-keyed: joint/ragdoll components are data classes, so a reloaded scene's copy would equal the old one
     private val activeJoints = IdentityHashMap<JointComponent, IPhysicsConstraint>()
     /** Static world anchors created for joints with no connected body; removed with their joint. */
     private val jointAnchors = IdentityHashMap<JointComponent, IRigidBodyHandle>()
     private val ragdolls = query(RagdollComponent::class, topLevelOnly = true, includeDisabled = true)
+
+    /** Walking characters (PHY-19e), kept in line with their backend characters by [characterSync]. */
+    private val characters = query(CharacterBody3D::class, topLevelOnly = false, includeDisabled = true)
+    private val characterSync = CharacterSync { world }
+    private val characterList = ArrayList<GameObject>()
+
+    /** The scene's character objects, gathered into a reused list (called every fixed step). */
+    private fun characterObjects(): List<GameObject> {
+        characterList.clear()
+        characters.forEach { characterList += it }
+        return characterList
+    }
     private val vehicles = query(VehicleComponent::class, RigidBody3D::class, topLevelOnly = true)
     private var vehicleSolver = RaycastVehicleSolver(world)
+
+    /** Chassis objects whose vehicle the backend simulates natively (PHY-19c), for read-back and removal. */
+    private val nativeVehicles = LinkedHashSet<GameObject>()
     private val activeRagdolls: MutableSet<RagdollComponent> = Collections.newSetFromMap(IdentityHashMap())
     private val waters = query(WaterComponent::class, Transform::class)
     private val buoyancy = BuoyancySystem(eventSystem)
@@ -183,6 +209,8 @@ class PhysicsSystem(
         freezer.releaseAll()
         // Adds new bodies; bodies kept from a previous load restart from the loaded pose
         bodies.forEach { teleport(it) }
+        characterSync.sync(characterObjects(), followEdits = false)
+        characters.forEach { characterSync.teleport(it) }
         simulating = false
         publishCollisionMeshFailures()
 
@@ -197,6 +225,7 @@ class PhysicsSystem(
     private val tempPos = Vector3f()
     private val tempEuler = Vector3f()
     private val blendedRot = Quaternionf()
+    private val parentPose = WorldPose()
     private val appliedGravity = Vector3f(0f, -9.81f, 0f)
 
     /** The gravity the world currently uses (a copy); scripts read it as `ctx.physics.gravity`. */
@@ -212,19 +241,16 @@ class PhysicsSystem(
         var stamp = 0L
         private var initialized = false
 
-        /** The Transform values the body was last synced to (or that the simulation last wrote). */
-        private val syncedPos = Vector3f()
-        private val syncedRot = Vector3f()
-        private val syncedScale = Vector3f()
+        /** The world pose the body was last synced to (or that the simulation last wrote), see [WorldPose]. */
+        private val synced = WorldPose()
+        private val current = WorldPose()
 
-        fun markSynced(t: Transform) {
-            syncedPos.set(t.translation)
-            syncedRot.set(t.rotation)
-            syncedScale.set(t.scale)
+        fun markSynced() {
+            WorldPose.of(go, synced)
         }
 
-        fun poseMatches(t: Transform) = t.translation == syncedPos && t.rotation == syncedRot
-        fun scaleMatches(t: Transform) = t.scale == syncedScale
+        fun poseMatches() = WorldPose.of(go, current).matches(synced)
+        fun scaleMatches() = WorldPose.of(go, current).scaleMatches(synced)
 
         /** Restarts interpolation at the body's current pose so a teleport does not blend from the old one. */
         fun restartAt(handle: IRigidBodyHandle) {
@@ -274,14 +300,51 @@ class PhysicsSystem(
         for (i in stateList.indices) {
             val state = stateList[i]
             val transform = state.transform ?: state.go.getComponent<Transform>()?.also { state.transform = it } ?: continue
+            // A static child never moves: writing it back would only round its local pose through Euler angles
+            if (WorldPose.isChild(state.go) && state.go.getComponent<RigidBody3D>()?.bodyType == BodyType.Static) continue
             state.prevPos.lerp(state.currPos, alpha, tempPos)
             state.prevRot.nlerp(state.currRot, alpha, blendedRot)
 
-            transform.translation.set(tempPos)
-            blendedRot.getEulerAnglesXYZ(tempEuler)
-            transform.rotation.set(tempEuler.x.toDegreesF(), tempEuler.y.toDegreesF(), tempEuler.z.toDegreesF())
-            state.markSynced(transform)
+            if (WorldPose.isChild(state.go)) {
+                // A child's Transform is relative to its parents (PHY-49)
+                WorldPose.writeLocal(transform, WorldPose.parentOf(state.go, parentPose), tempPos, blendedRot)
+            } else {
+                transform.translation.set(tempPos)
+                blendedRot.getEulerAnglesXYZ(tempEuler)
+                transform.rotation.set(tempEuler.x.toDegreesF(), tempEuler.y.toDegreesF(), tempEuler.z.toDegreesF())
+            }
+            state.markSynced()
         }
+        characterSync.writeTransforms(alpha)
+    }
+
+    /**
+     * Vehicles (PHY-19c): a backend with native vehicles (Jolt) gets each vehicle's inputs before the step; on the
+     * others [RaycastVehicleSolver] runs the same model and applies its impulses before the step.
+     */
+    private fun stepVehicles(fixedDt: Float) {
+        val native = world.supportsNativeVehicles
+        val driven = HashSet<GameObject>()
+        vehicles.forEach { go ->
+            val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
+            val body = go.getComponent<RigidBody3D>() ?: return@forEach
+            if (native) {
+                if (world.driveVehicle(go, vehicle)) driven += go
+            } else {
+                vehicleSolver.step(vehicle, body, fixedDt)
+            }
+        }
+        if (native) {
+            nativeVehicles.filter { it !in driven }.forEach { world.removeVehicle(it) }
+            nativeVehicles.clear()
+            nativeVehicles += driven
+        } else {
+            vehicleSolver.endStep()
+        }
+    }
+
+    private fun readNativeVehicles() {
+        for (go in nativeVehicles) go.getComponent<VehicleComponent>()?.let { world.readVehicle(go, it) }
     }
 
     /** False until the first fixed step after the scene starts running. */
@@ -333,6 +396,7 @@ class PhysicsSystem(
         activeRagdolls.clear()
         stateList.forEach { old.remove(it.go) }
         bodies.forEach { go -> go.getComponent<RigidBody3D>()?.rawBody = null }
+        characterSync.forgetAll()
         states.clear()
         stateList.clear()
         buoyancy.reset()
@@ -346,6 +410,7 @@ class PhysicsSystem(
         world = fresh
         worldBackend = backend
         vehicleSolver = RaycastVehicleSolver(fresh)
+        nativeVehicles.clear()
         simulating = false
     }
 
@@ -366,17 +431,18 @@ class PhysicsSystem(
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
             when {
                 body.rawBody == null -> world.add(go)
-                !state.scaleMatches(transform) -> {
+                !state.scaleMatches() -> {
                     world.remove(go)
                     world.add(go)
                 }
-                !state.poseMatches(transform) -> world.teleport(go)
+                !state.poseMatches() -> world.teleport(go)
                 else -> return@forEach
             }
-            state.markSynced(transform)
+            state.markSynced()
             body.rawBody?.let { state.restartAt(it) }
         }
         if (stateList.size != liveCount) removeStaleBodies(stamp)
+        characterSync.sync(characterObjects(), followEdits = true)
         syncTerrainColliders(waitForStableEdits = true)
         publishCollisionMeshFailures()
     }
@@ -469,15 +535,16 @@ class PhysicsSystem(
      * For poses set on purpose at runtime (respawn, editor edits during play).
      */
     fun teleport(go: GameObject) {
+        if (go.getComponent<CharacterBody3D>() != null) characterSync.teleport(go)
         val transform = go.getComponent<Transform>() ?: return world.add(go)
         val body = go.getComponent<RigidBody3D>() ?: return
         val state = trackedState(go)
         // Moved on purpose: a frozen body restarts at rest; the next step freezes it again if it is still over a gap
         body.rawBody?.let(freezer::release)
-        if (body.rawBody != null && !state.scaleMatches(transform)) world.remove(go)
+        if (body.rawBody != null && !state.scaleMatches()) world.remove(go)
         world.teleport(go)
         state.transform = transform
-        state.markSynced(transform)
+        state.markSynced()
         body.rawBody?.let { state.restartAt(it) }
     }
 
@@ -492,15 +559,15 @@ class PhysicsSystem(
             syncEditedTransforms()
             simulating = true
         }
-        vehicles.forEach { go ->
-            val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
-            val body = go.getComponent<RigidBody3D>() ?: return@forEach
-            vehicleSolver.step(vehicle, body, fixedDt)
-        }
+        stepVehicles(fixedDt)
         syncTerrainColliders(waitForStableEdits = false)
         updateFreezes()
         stepWater(fixedDt)
+        characterSync.sync(characterObjects(), followEdits = false)
+        characterSync.beforeStep(fixedDt)
         world.step(fixedDt)
+        characterSync.afterStep()
+        readNativeVehicles()
 
         scene.getComponent<ScenePhysicsComponent>()?.let { component ->
             if (appliedGravity != component.gravity) {
@@ -563,11 +630,38 @@ class PhysicsSystem(
             if (after >= 0f && ragdoll.state == RagdollState.ANIMATED && ragdoll.playTime >= after && ragdoll.playTime - fixedDt < after) {
                 ragdoll.state = RagdollState.RAGDOLL
             }
-            if (ragdoll.state == RagdollState.RAGDOLL) {
+            if (ragdoll.state == RagdollState.RAGDOLL || ragdoll.state == RagdollState.POWERED) {
                 ragdoll.boneBodies.values.forEach { if (it.isKinematic) it.isKinematic = false }
             }
+            driveRagdollMotors(ragdoll)
         }
         if (live != activeRagdolls.size) removeStaleRagdolls()
+    }
+
+    /**
+     * POWERED (PHY-19b): each joint's motor goes to the target the ragdoll system computed from the animation pose.
+     * Any other state releases motors still driving. A backend without joint motors stays limp, with one warning.
+     */
+    private fun driveRagdollMotors(ragdoll: RagdollComponent) {
+        if (ragdoll.state != RagdollState.POWERED) {
+            if (ragdoll.motorsActive) {
+                ragdoll.joints.forEach { world.releaseJointMotor(it) }
+                ragdoll.motorsActive = false
+            }
+            return
+        }
+        if (!world.supportsJointMotors) {
+            if (!ragdoll.poweredFellBack) {
+                ragdoll.poweredFellBack = true
+                ragdoll.gameObject?.let { eventSystem?.publish(PoweredRagdollFellBack(it)) }
+            }
+            return
+        }
+        val targets = ragdoll.motorTargets
+        ragdoll.joints.forEachIndexed { i, joint ->
+            val target = targets.getOrNull(i) ?: return@forEachIndexed
+            if (world.setJointMotorTarget(joint, target)) ragdoll.motorsActive = true
+        }
     }
 
     /** Marks code-built bones as built, or builds them from the object's skeleton; false while there is no skeleton yet. */
@@ -616,6 +710,7 @@ class PhysicsSystem(
             states.remove(it.go)
         }
         stateList.removeAll(stale.toSet())
+        characterSync.releaseOutside(characters.entities)
         removeStaleJoints()
         removeStaleRagdolls()
     }

@@ -5,8 +5,11 @@ import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
+import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.queryBody
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.ContactImpulse
 import com.pafoid.skate.engine.physics3d.ContactSurface
@@ -74,7 +77,8 @@ class SimplePhysics3D : IPhysics3D {
 
         val colliders = go.components.filterIsInstance<Collider3D>()
         val transform = go.getComponent<Transform>()
-        val scale = transform?.scale ?: Vector3f(1f)
+        val pose = WorldPose.of(go)
+        val scale = pose.scale
         // Like BodyDescription: unavailable colliders add nothing, and with none available there is no body
         val available = colliders.mapNotNull { c -> c.toShapeOrNull()?.let { it to c } }
         if (colliders.isNotEmpty() && available.isEmpty()) return
@@ -97,12 +101,33 @@ class SimplePhysics3D : IPhysics3D {
         body.isTrigger = rb.isTrigger
         body.setDamping(rb.linearDamping, rb.angularDamping)
         body.owner = go
-        transform?.let { t ->
-            body.setLocation(t.translation)
-            body.setRotation(rotationOf(t))
+        if (transform != null) {
+            body.setLocation(pose.position)
+            body.setRotation(pose.rotation)
         }
         rb.rawBody = body
         register(body)
+    }
+
+    /** PHY-19e: a scene body for [owner] without a RigidBody3D (the fallback character capsule), as its bounding sphere. */
+    override fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle {
+        val radius = if (desc.parts.isEmpty()) 1f else desc.parts.maxOf { boundingRadius(it.shape) + it.offset.length() }
+        val body = SimpleBody(
+            mass = if (desc.motionType == BodyType.Static) 0f else desc.mass,
+            radius = radius * max(desc.scale.x, max(desc.scale.y, desc.scale.z)),
+        )
+        body.isKinematic = desc.motionType == BodyType.Kinematic
+        body.restitution = desc.restitution
+        body.friction = desc.friction
+        body.collisionLayer = desc.collisionLayer
+        body.collisionMask = desc.collisionMask
+        body.isTrigger = desc.isTrigger
+        body.setDamping(desc.linearDamping, desc.angularDamping)
+        body.owner = owner
+        body.setLocation(desc.position)
+        body.setRotation(desc.rotation)
+        register(body)
+        return body
     }
 
     private fun register(body: SimpleBody) {
@@ -118,9 +143,10 @@ class SimplePhysics3D : IPhysics3D {
     override fun teleport(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return
         val body = rb.rawBody as? SimpleBody ?: return add(go)
-        go.getComponent<Transform>()?.let { t ->
-            body.setLocation(t.translation)
-            body.setRotation(rotationOf(t))
+        if (go.getComponent<Transform>() != null) {
+            val pose = WorldPose.of(go)
+            body.setLocation(pose.position)
+            body.setRotation(pose.rotation)
         }
         body.linearVelocity = Vector3f()
         body.angularVelocity = Vector3f()
@@ -330,7 +356,7 @@ class SimplePhysics3D : IPhysics3D {
     ): List<GameObject> {
         ScenePhysicsQueries.requireQueryShape(shape)
         refreshLayout()
-        val excluded = (excludeBody as? RigidBody3D)?.rawBody
+        val excluded = excludeBody.queryBody()
         val radius = boundingRadius(shape)
         val box = (shape as? ColliderShape.Box)?.let { OrientedBox(it.halfExtents).apply { place(position, rotation) } }
         val found = LinkedHashMap<GameObject, Vector3f>()
@@ -349,7 +375,7 @@ class SimplePhysics3D : IPhysics3D {
 
     private fun sweep(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): List<PhysicsHit> {
         refreshLayout()
-        val excluded = (excludeBody as? RigidBody3D)?.rawBody
+        val excluded = excludeBody.queryBody()
         val dir = Vector3f(to).sub(from)
         val length = dir.length()
         if (length < 1e-9f) return emptyList()
