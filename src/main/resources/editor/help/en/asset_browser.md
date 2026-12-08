@@ -25,6 +25,7 @@ A **prefab** is a saved object, with all its components, that you can place agai
    - **Apply to Selected** uses the asset on the selected object.
    - **Add to Favorites** keeps it at hand.
    - **Show in Folder** opens its folder in your file explorer.
+   - **Create Fracture Data** (on a model in the Models tab) saves the pieces of a model already cut into parts, such as one from Blender's Cell Fracture, as `<model>.skfracture` beside it. Parts named "anchor" stay fixed. The [Console](console.md) lists parts it left out or measured from their bounding box.
    - **Open in External Editor** opens it in another program, such as a paint program.
    - **Rename** and **Delete** change the file itself.
 5. Every placement can be undone with **Ctrl+Z**.
