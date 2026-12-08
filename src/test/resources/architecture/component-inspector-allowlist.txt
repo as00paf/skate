@@ -3,3 +3,4 @@
 # ComponentInspectorCoverageGuardTest fails on stale lines. Do not add new lines without a task.
 
 FoliageComponent.layers  # REN-38 (REN-29 task 10b: EDT foliage inspector)
+OceanComponent.waves  # REN-39 (REN-29 task 21: EDT ocean inspector, wave editor as on Water)

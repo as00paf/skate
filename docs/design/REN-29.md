@@ -510,6 +510,47 @@ shares the scene copy, SSR, IBL, foam, fog and lighting with bounded water, and 
 - **Precision:** within REN-28's ±8 km cap, ring origins are world floats and vertices are ring-local, so precision
   is fine.
 
+### 6.8 As built: ocean and underwater (REN-39)
+
+Where the implementation differs from §6.6 and §6.7, and why:
+
+- **Where the code lives:**
+  - `OceanMask` and the ocean's runtime state (`OceanRuntime`, on `OceanComponent.runtime`) are in
+    `engine/environment`, not `engine/render/water`. Physics (task 20), the underwater view and a dedicated server
+    read them without the renderer.
+  - `OceanRuntime.surfaceY(x, z, t)` gives the full-wave surface, or NaN where the mask says land.
+    `awaitMask()` waits for the mask, for a server's first step.
+- **Shore terrain:** the mask follows the **largest** built terrain in the scene. Other terrains are not in it: the sea
+  floods under them, and their ground hides it by depth only.
+- **Mask texture:**
+  - One R8 texture: 0 on land and dry basins; on sea, `128 + 127 × saturate(depth / shoalingDepth)`.
+  - Linear filtering puts the shoreline at 64, which gives a smooth coast without dithering. The same texel carries
+    the shoaling factor, so the overview's R16 texture is not needed.
+  - It is uploaded again only when the mask or `shoalingDepth` changes.
+- **Clipmap rings:**
+  - Rings 1–7 have a hole of ±15 of their own quads, one quad smaller than the ring inside them (±16). The snapping
+    offset (at most one quad) therefore never opens a crack, and rings overlap a little instead.
+  - The geomorph runs from 40 % to 80 % of a ring's half-size, measured from the camera, so the overlap is always fully
+    morphed onto the next ring's grid.
+  - The first ring drawn is the full patch, so skipping rings for a high camera leaves no hole.
+- **Shoaling foam:** crest foam grows only in the shallowest third of `shoalingDepth`.
+- **Underwater fog without a post effect:**
+  - There is no `PostEffect.UNDERWATER`. While the camera is under water, `SceneFrame.begin` sets
+    `FogUniforms.underwater`, and every scene shader (meshes, terrain, sky, particles, water) gets `fog.glsl` mode 4
+    for that frame.
+  - Mode 4 is exp with density 1 / `absorptionDistance` over the part of each view ray below the water plane. It is
+    Beer–Lambert, as seen from above, and the sky and what stands above the surface are fogged only through the water
+    in between.
+  - Why: the post stack is skipped without the scene FBO (exported games), and it would have needed depth and a new
+    authored toggle in the post-process settings and the editor.
+  - The renderer clears the override after each frame, so previews never inherit it.
+- **The surface from below:**
+  - Inside Snell's window (the cone of the 48.6° critical angle), the refracted scene copy shows through.
+  - Outside it, total internal reflection shows the lit deep colour, with the underwater fog.
+  - The window part is not fogged again, because it was fogged when drawn.
+- **Detection:** bounded waters first, with the same rectangle and waves as `WaterQueries`. A bounded water with
+  `cutsOcean` hides the ocean in its rectangle. Then the ocean, below its full-wave surface where the mask says sea.
+
 ## 7. Performance budget (dev machine, measured with the REN-22 per-pass GPU timers)
 
 | Item | Budget |

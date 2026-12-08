@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.exp
+import com.pafoid.skate.engine.render.water.WaterSchema
 
 /** REN-39 (REN-29 §6.6, task 12): which water the camera is in, and the fog every shader then gets. */
 class UnderwaterViewTest {
@@ -51,7 +52,7 @@ class UnderwaterViewTest {
         assertSame(pool, view.source)
         assertEquals(2f, fog.surfaceY, 1e-5f)
         val pool2 = renderer.material(WaterMaterials.POOL)
-        assertEquals(1f / pool2.param(com.pafoid.skate.engine.render.water.WaterSchema.Param.ABSORPTION_DISTANCE)[0], fog.density, 1e-5f)
+        assertEquals(1f / pool2.param(WaterSchema.Param.ABSORPTION_DISTANCE)[0], fog.density, 1e-5f)
     }
 
     @Test

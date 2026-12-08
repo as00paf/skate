@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.cache.GpuResources
 import com.pafoid.skate.engine.render.graph.RenderGraph
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.fog.FogUniforms
 
 class Renderer(
     var renderResources: RenderResources,
@@ -37,7 +38,7 @@ class Renderer(
             renderResources.renderGraph.execute(scene)
         } finally {
             // The underwater fog is per frame (SceneFrame.begin): previews and thumbnails drawn later never inherit it
-            com.pafoid.skate.engine.render.fog.FogUniforms.underwater = null
+            FogUniforms.underwater = null
         }
     }
 

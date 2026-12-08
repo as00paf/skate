@@ -51,6 +51,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.water.UnderwaterView
 
 class RenderResourcesFactory(
     engine: Engine,
@@ -202,7 +203,7 @@ class RenderResourcesFactory(
             resolveTexture = assetsManager::getTexture,
         )
         // REN-39: the camera under bounded water or the ocean fogs the whole frame with the water's colour
-        sceneFrame.underwaterView = com.pafoid.skate.engine.render.water.UnderwaterView(waterRenderer)
+        sceneFrame.underwaterView = UnderwaterView(waterRenderer)
         val waterPass = WaterPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.WATER) },
             pickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.PICKING)) },

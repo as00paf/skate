@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 
 /** REN-29 §6.2: the water pass copies the scene, then draws the surfaces; without water it costs nothing. */
 class WaterPassTest {
@@ -128,7 +129,7 @@ class WaterPassTest {
         val oceanShader = mockk<Shader>(relaxed = true)
         val pass = WaterPass({ shader }, { shader }, WaterRenderer(), frameBuffer, frame, cameraManager, oceanShader = { oceanShader })
         val scene = Scene("Sea")
-        scene.addChild(GameObject("Ocean").addComponent(com.pafoid.skate.engine.ecs.components.OceanComponent(seaLevel = 1f)))
+        scene.addChild(GameObject("Ocean").addComponent(OceanComponent(seaLevel = 1f)))
         frame.begin(scene, camera, Vector3f(0f, 5f, 15f), null)
         device.events.clear()
         pass.execute(scene)
