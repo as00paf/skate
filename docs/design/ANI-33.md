@@ -196,3 +196,25 @@ rise 1 m and move 1.7 m forward). `SafetyVault`, `ClimbUp_2m`, `ClimbLedge`, `St
 editions: `ClimbUp_1m`, `Jump_Start`, `Jump_Loop`, `Jump_Land`, `Roll` and `Idle_Loop` (`ParkourClips`). The vault,
 hang, shimmy, drop and step-up keep their procedural placeholders, unless the human buys a paid edition (UAL 1 Pro
 $9.99+, UAL 2 Source $14.99+, CC0 too); its clips would then be added to `tools/scripts/quaternius_parkour.py`.
+
+**Mixamo clips (ANI-51, 2026-12-07).** The human downloaded 16 Mixamo clips (Mixamo terms: only derived `.skanim`
+clips ship, never the FBX; `THIRD_PARTY_NOTICES.md`). `tools/scripts/mixamo_parkour.sh` builds them
+(`MixamoParkourClips`). Each traversal state now plays its own clip:
+
+| State | Clip | Source |
+|---|---|---|
+| VAULT | `parkour_vault` | Vault (`parkour_vault_2`, from Vault2, is a faster alternative) |
+| GRAB | `parkour_ledge_grab` | Jump To Freehang |
+| HANG | `parkour_hang` | Hanging Idle |
+| SHIMMY | `parkour_shimmy_right` | Free Hang Hop Right (`parkour_shimmy_left` ships too) |
+| CLIMB_UP | `parkour_climb_up` | Freehang Climb (2 m from a free hang) |
+
+They ship with no state yet: `parkour_ledge_drop` (Braced Hang Drop), `parkour_braced_hop_right`, `parkour_jump_down`,
+`parkour_roll_to_run`, `parkour_rope_swing` and `parkour_run_and_swing`. A second download added `parkour_step_up`
+(StepUp: a 0.56 m step), `parkour_wall_up` and `parkour_wall_down` (free wall climbing loops), `parkour_ladder` and
+`parkour_wall_run_climb` (Sprint To Wall Climb: running up a 2 m wall onto its top). They wait for gameplay states:
+STEP_UP (its clip name holds "step_up"), WALL_CLIMB, LADDER and a running wall climb. For a 1 m mantle,
+`ParkourClimbUp1m` (Quaternius) fits. Still missing: a braced hang idle, a braced shimmy-left (left can be mirrored
+from right), and a climb up from a braced hang. While a move plays, the body follows the
+gameplay path (kinematic), so the character pins the clip's root (root motion on, not applied to the object); the
+clips keep their authored movement for later root-motion-driven moves with warp windows.
