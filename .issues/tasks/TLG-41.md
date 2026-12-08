@@ -1,6 +1,6 @@
 id: TLG-41
 title: Parkour i9: parkour template
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: GPL-55, GPL-56, GPL-54

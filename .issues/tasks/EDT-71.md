@@ -1,6 +1,6 @@
 id: EDT-71
 title: Map widget and city dialog (AST-17 slice b)
-status: doing
+status: done
 priority: P2
 assignee: skate-editor
 deps: AST-34

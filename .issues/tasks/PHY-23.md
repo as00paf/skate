@@ -15,3 +15,4 @@ updated: 2026-12-07
 - Ragdoll frames slice done 2026-12-07 (capsule sizes from bone lengths; frames/pivots were already done by PHY-43). Next: 19c vehicle drivetrain.
 - 19c done 2026-12-07 (7105b8628): drivetrain on Jolt, Bullet, Simple. 19d next: differential and anti-roll-bar list editors, curve editors, per-wheel suspension/brake/tyre fields. Showcase toyCar() retuned.
 - 19d vehicle sections moved to EDT (new task); 19e dispatched to physics 2026-12-07.
+- 19e done 2026-12-07 (CharacterBody3D, Jolt character + inner body, Bullet/Simple capsule). 19f filed as a GPL task.
