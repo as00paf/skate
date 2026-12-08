@@ -34,6 +34,11 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.terrain.Biome
+import com.pafoid.skate.engine.terrain.LayerRule
+import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -294,7 +299,7 @@ class PrefabsGenerator(
             .addComponent(Transform(Vector3f(5f, 3.5f, 7f)).apply { lookAt(Vector3f(0f, 0.8f, 0f)) })
         val skater = spawnSkater()
         val skate = spawnSkateboard()
-        return listOf(camera, firstPerson, spotCamera, skate, skater) + spawnSkatepark() + spawnCameraSpots() + spawnHud()
+        return listOf(camera, firstPerson, spotCamera, skate, skater) + spawnSkatepark() + spawnTrailPatches() + spawnCameraSpots() + spawnHud()
     }
 
     /**
@@ -358,6 +363,29 @@ class PrefabsGenerator(
     }
 
     /**
+     * GPL-50 (REN-44 §4): a sand patch and a snow patch off the park floor's west edge (flat terrains level with the
+     * floor), to ride and walk onto from the flat-ground zone. Wheels, feet and bails leave trails in both; sand fills
+     * in after a while, snow keeps them.
+     */
+    fun spawnTrailPatches(): List<GameObject> = listOf(
+        trailPatch(SAND_PATCH, SurfaceTypes.SAND.id, layer = 0, Vector3f(-PARK_SIZE / 2f - TRAIL_PATCH_SIZE / 2f, 0f, -TRAIL_PATCH_SIZE / 2f)),
+        trailPatch(SNOW_PATCH, SurfaceTypes.SNOW.id, layer = 3, Vector3f(-PARK_SIZE / 2f - TRAIL_PATCH_SIZE / 2f, 0f, TRAIL_PATCH_SIZE / 2f)),
+    )
+
+    /** A flat [TRAIL_PATCH_SIZE] m terrain at [center], painted with default [layer] (its colour) given [surface]. */
+    private fun trailPatch(name: String, surface: String, layer: Int, center: Vector3f): GameObject {
+        val terrain = TerrainComponent(
+            sizeMetres = TRAIL_PATCH_SIZE, sampleSpacing = 0.5f, chunkQuads = 8,
+            recipe = TerrainPreset.FLAT.recipe(),
+            biomes = mutableListOf(Biome(name, layerRules = listOf(LayerRule(layer = layer)))),
+            streaming = TerrainStreaming.OFF,
+            seedName = "terrain/" + name.lowercase().replace(' ', '-'),
+        )
+        terrain.layers[layer] = terrain.layers[layer].copy(surface = surface)
+        return GameObject(name).addComponent(Transform(center)).addComponent(terrain)
+    }
+
+    /**
      * In-game (non-ImGui) HUD, the one HUD of editor Play and the exported game (GPL-23 §6): the combo chain top
      * centre, the trick name bottom centre with the control hint under it, the manual balance meter and the
      * interaction prompt (GPL-24d) above it. [com.pafoid.skate.game.ui.SkateHudSystem] fills them while riding; no
@@ -384,6 +412,11 @@ class PrefabsGenerator(
 
     companion object {
         const val DEFAULT_SCENE = "MainScene"
+
+        /** MainScene's sand and snow patches (GPL-50), [TRAIL_PATCH_SIZE] m square, off the floor's west edge. */
+        const val SAND_PATCH = "Sand patch"
+        const val SNOW_PATCH = "Snow patch"
+        const val TRAIL_PATCH_SIZE = 12f
 
         /** Side of the MainScene skatepark floor in metres (GPL-23). */
         const val PARK_SIZE = 40

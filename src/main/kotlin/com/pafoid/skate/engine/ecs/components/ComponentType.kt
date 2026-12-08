@@ -42,6 +42,7 @@ enum class ComponentType {
     LOCOMOTION,
     LOOPBACK_PREDICTION,
     TRAVERSAL,
+    TRAIL_WRITER,
     MESH_COLLIDER,
     MOTION_INTENT,
     MOUNT_RIDER,
@@ -119,6 +120,7 @@ enum class ComponentType {
             LOCOMOTION -> LocomotionComponent()
             LOOPBACK_PREDICTION -> LoopbackPredictionComponent()
             TRAVERSAL -> TraversalComponent()
+            TRAIL_WRITER -> TrailWriterComponent()
             MESH_COLLIDER -> MeshCollider3D()
             MOTION_INTENT -> MotionIntent()
             MOUNT_RIDER -> MountRiderComponent()

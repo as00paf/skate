@@ -93,6 +93,7 @@ class PrefabsGeneratorTest {
         assertEquals(
             listOf("Camera", "FirstPersonCamera", "SpotCamera", "Skateboard", "Skater") +
                 PrefabsGenerator(engine).spawnSkatepark().map { it.name } +
+                PrefabsGenerator(engine).spawnTrailPatches().map { it.name } +
                 PrefabsGenerator(engine).spawnCameraSpots().map { it.name } + "HUD",
             spawned.map { it.name },
         )
