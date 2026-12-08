@@ -199,6 +199,14 @@ class FoliageAssetsTest {
         assertEquals(file.name, File(PackedGuids.read(game)[guid]!!).name)
     }
 
+    @Test
+    fun BuiltInGrass_IsAnEngineBuiltIn_WithNoFileToPack() {
+        val scene = Scene("Main").apply { addChild(GameObject("Grass").addComponent(FoliageComponent())) }
+        assertTrue(FoliageType.DEFAULT_GRASS_ID in Serializer(editor).encodeFile(FileKind.SCENE, scene), "a default patch names the grass")
+        assertTrue(EngineDefaults.isBuiltIn(FoliageType.DEFAULT_GRASS_ID))
+        assertFalse(FoliageType.DEFAULT_GRASS_ID in EngineDefaults.CATALOG)
+    }
+
     private fun openPack(out: File): AssetPaths {
         val bin = File(out, AssetsPacker.BIN_FILE).readBytes()
         val headerSize = ByteBuffer.wrap(bin.copyOfRange(0, Int.SIZE_BYTES)).int + Int.SIZE_BYTES
