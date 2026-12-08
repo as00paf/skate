@@ -51,6 +51,25 @@ class DiffSlot {
     }
 }
 
+/** EDT-83: the merge confirmation's preview: what [branch] would bring in, or why it could not be read. */
+class MergePreviewSlot {
+    var branch: String? = null
+        internal set
+    var preview: MergePreview? = null
+        internal set
+    var error: VcsException? = null
+        internal set
+
+    /** True while the preview of [branch] is being read. */
+    val loading: Boolean get() = branch != null && preview == null && error == null
+
+    fun clear() {
+        branch = null
+        preview = null
+        error = null
+    }
+}
+
 /**
  * EDT-60, EDT-79: the editor's view of the current project's repository, shared by the status-bar branch button, the
  * Commit and Conflicts dialogs and the Git log window. Reads (status, branches, history, diffs) and the commands' Git
@@ -81,6 +100,8 @@ class VcsSession(
         val remotes: List<VcsRemote> = emptyList(),
         val busy: Boolean = false,
         val loaded: Boolean = false,
+        /** The merge in progress (EDT-83: Merge into current, or a conflicting Update Project), or null. */
+        val merging: VcsMerge? = null,
         /** Goes up with every completed read, so views can tell their data is stale. */
         val version: Int = 0,
     ) {
@@ -176,6 +197,7 @@ class VcsSession(
         else State(
             isRepository = true, changes = svc.status(), branches = svc.branches(),
             history = svc.log(historyLimit, allBranches = true), remotes = svc.remotes(), loaded = true,
+            merging = svc.mergeInProgress(),
         )
     } catch (e: VcsException) {
         State(loaded = true, isRepository = svc.isRepository(), error = e)
@@ -202,6 +224,26 @@ class VcsSession(
                 if (slot.key == key) {
                     slot.diff = result
                     slot.version = version
+                }
+            }
+        }
+    }
+
+    /**
+     * EDT-83: reads what merging [branch] into the current branch would do into [slot] (the merge confirmation), in
+     * the background and without touching the repository. A result for a branch the slot no longer asks for is dropped.
+     */
+    fun previewMerge(slot: MergePreviewSlot, branch: String) {
+        val root = state.root ?: return
+        slot.branch = branch
+        slot.preview = null
+        slot.error = null
+        runner.background {
+            val result = runCatching { serviceFor(root).mergePreview(branch) }
+            runner.main {
+                if (slot.branch == branch) {
+                    slot.preview = result.getOrNull()
+                    slot.error = result.exceptionOrNull()?.let { it as? VcsException ?: VcsException("vcs.error.git", it.message ?: it.javaClass.simpleName) }
                 }
             }
         }
