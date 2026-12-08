@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
 import com.pafoid.skate.editor.commands.objects.AddComponentCommand
+import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
 import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
 import com.pafoid.skate.editor.commands.objects.LockToggleCommand
@@ -174,7 +175,10 @@ class ViewportActionHandler(
             undoRedoManager.executeCommand(SetComponentEnabledCommand(event.component, event.enabled))
         }
         eventSystem.subscribe<AddComponent> { event ->
-            undoRedoManager.executeCommand(AddComponentCommand(event.gameObject, event.create, logger))
+            // EDT-163: an ocean or a streamed terrain raises the draw distance to 4 km in the same undo step
+            undoRedoManager.executeCommand(AddComponentCommand(event.gameObject, event.create, logger) { added ->
+                DrawDistance.afterAdding(added, listOf(DrawDistance.sceneCamera(sceneManager.currentScene), editorCamera.camera))
+            })
             sceneManager.currentScene?.isDirty = true
         }
         eventSystem.subscribe<RemoveComponent> { event ->

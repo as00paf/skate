@@ -160,7 +160,12 @@ class FootIkComponent(
     @Transient
     var sink: Float = 0f
 
+    /** Set by gameplay while the feet have nothing to stand on (swimming, GPL-29): the legs fade out. */
+    @Transient
+    var suspended: Boolean = false
+
     override fun reset() {
+        suspended = false
         legStates.forEach { it.weight = 0f; it.offset = 0f; it.targetOffset = 0f; it.valid = false; it.normal.set(0f, 1f, 0f); it.deckWeight = 0f; it.pushHeld = false; it.hasPrevFoot = false; it.swinging = false }
         appliedWeight = 0f
         pelvisOffset = 0f

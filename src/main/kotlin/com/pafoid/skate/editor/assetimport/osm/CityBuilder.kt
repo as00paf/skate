@@ -20,7 +20,15 @@ data class CityOptions(
     val buildingColliders: Boolean = true,
     val groundColliders: Boolean = true,
     val chunkSize: Double = DEFAULT_CHUNK_SIZE,
+    /**
+     * EDT-161: the height between stacked flat layers, in local metres per level (ground 0, grass/water/plaza 1,
+     * path 2, road 3), against z-fighting. A city scaled down in the scene needs a bigger step: at scale `s` the gap
+     * in the world is `layerStep × s`, so a 1/40 city keeps a 2 cm world gap with `0.8`. Defaults to 2 cm.
+     */
+    val layerStep: Double = CityGeometry.DEFAULT_LAYER_STEP,
 ) {
+    /** [layerStep] as the builder uses it: finite and not negative, else the default. */
+    val effectiveLayerStep: Double get() = layerStep.takeIf { it.isFinite() && it >= 0.0 } ?: CityGeometry.DEFAULT_LAYER_STEP
 }
 
 /**
@@ -151,20 +159,28 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         )
     }
 
-    private class Layers(val buildings: List<Building>, val roads: Map<CityMaterial, Geometry>, val surfaces: Map<CityMaterial, Geometry>)
+    private class Layers(val buildings: List<Building>, val roads: Map<CityMaterial, Geometry>, val surfaces: Map<CityMaterial, Geometry>) {
+        /** EDT-162: the flat layers cut so that none overlaps another (see [CityGeometry.stack]), and what they cover. */
+        val stacked: CityGeometry.Stack by lazy { CityGeometry.stack(surfaces + roads) }
+    }
 
     private fun meshes(layers: Layers, cx: Int, cz: Int, clip: Polygon, offsets: Boolean): Map<CityMaterial, GlbMesh> {
         val builders = LinkedHashMap<CityMaterial, MeshBuilder>()
         fun b(m: CityMaterial) = builders.getOrPut(m) { MeshBuilder(m.id) }
-        fun y(m: CityMaterial) = if (offsets) CityGeometry.layerOffset(m) else 0.0
+        fun y(m: CityMaterial) = if (offsets) CityGeometry.layerOffset(m, options.effectiveLayerStep) else 0.0
         layers.buildings.filter { cellOf(it.polygon) == cx to cz }.forEach {
             CityGeometry.walls(it.polygon, it.base, it.top, b(CityMaterial.WALL))
             CityGeometry.cap(it.polygon, it.top, b(CityMaterial.ROOF))
         }
-        (layers.surfaces + layers.roads).forEach { (m, g) ->
-            CityGeometry.polygonsOf(g.intersection(clip)).forEach { CityGeometry.cap(it, y(m), b(m)) }
+        // EDT-162: each flat layer is cut out of the ones below it, and the ground is what none of them covers, so no
+        // two flat surfaces overlap (the layer step still separates their edges).
+        val stack = layers.stacked
+        stack.layers.forEach { (m, g) ->
+            CityGeometry.polygonsOf(CityGeometry.intersection(g, clip)).forEach { CityGeometry.cap(it, y(m), b(m)) }
         }
-        if (options.ground) CityGeometry.cap(clip, y(CityMaterial.GROUND), b(CityMaterial.GROUND))
+        if (options.ground) {
+            CityGeometry.polygonsOf(CityGeometry.difference(clip, stack.covered)).forEach { CityGeometry.cap(it, y(CityMaterial.GROUND), b(CityMaterial.GROUND)) }
+        }
         return builders.mapValues { (m, builder) -> builder.build(BASE_COLORS.getValue(m)) }.filterValues { !it.isEmpty }
     }
 

@@ -77,7 +77,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         ik.speed = body?.linearVelocity?.let { sqrt(it.x * it.x + it.z * it.z) } ?: 0f
         val grounded = go.getComponent<GroundStateComponent>()?.ground?.standing ?: true
         val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
-        val on = ik.enabled && (!ik.onlyGrounded || grounded) && !(ik.notWhileMounted && mounted)
+        val on = ik.enabled && (!ik.onlyGrounded || grounded) && !(ik.notWhileMounted && mounted) && !ik.suspended
         ik.appliedWeight = if (on) ik.weight.coerceIn(0f, 1f) * FootPlacement.speedFactor(ik.speed, ik.activeBelowSpeed, ik.speedFade) else 0f
         ik.frozen = ik.speed > ik.activeBelowSpeed
 
