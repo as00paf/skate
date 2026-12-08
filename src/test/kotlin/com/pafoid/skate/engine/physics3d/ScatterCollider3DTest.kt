@@ -3,6 +3,11 @@ package com.pafoid.skate.engine.physics3d
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.terrain.TerrainScatterRenderer
+import com.pafoid.skate.engine.render.vegetation.FoliageCollider
+import com.pafoid.skate.engine.render.vegetation.FoliageColliderKind
+import com.pafoid.skate.engine.render.vegetation.FoliageKind
+import com.pafoid.skate.engine.render.vegetation.FoliageLod
+import com.pafoid.skate.engine.render.vegetation.FoliageType
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.ScatterInstance
 import com.pafoid.skate.engine.terrain.ScatterRule
@@ -77,7 +82,7 @@ class ScatterCollider3DTest {
         return this
     }
 
-    private fun scatter() = ScatterCollider3D(physics) { MESHES[it] }
+    private fun scatter() = ScatterCollider3D(physics, meshOf = { MESHES[it] })
 
     private fun hitY(x: Float, z: Float): Float? = physics.raycast(Vector3f(x, 50f, z), Vector3f(x, -50f, z))?.point?.y
 
@@ -221,8 +226,69 @@ class ScatterCollider3DTest {
     fun unavailableModel_GivesThatRuleNoColliders() {
         use(PhysicsBackend.SIMPLE)
         val terrain = terrain().placeItems()
-        val collider = ScatterCollider3D(physics) { if (it == "rock.glb") null else MESHES[it] }
+        val collider = ScatterCollider3D(physics, meshOf = { if (it == "rock.glb") null else MESHES[it] })
         collider.sync(terrain, Vector3f())
         assertEquals(1, collider.bodyCount, "only the tree")
+    }
+
+    // --- vegetation rules (PHY-57) ---
+
+    private val foliage = mapOf(
+        "tree.skfoliage" to FoliageType(kind = FoliageKind.MESH, collider = FoliageCollider(FoliageColliderKind.CAPSULE, radius = 0.3f, height = 4f)),
+        "pine.skfoliage" to FoliageType(
+            kind = FoliageKind.MESH, lods = listOf(FoliageLod("tree.glb")), collider = FoliageCollider(FoliageColliderKind.FROM_MODEL),
+        ),
+        "bush.skfoliage" to FoliageType(kind = FoliageKind.MESH, lods = listOf(FoliageLod("rock.glb"))),
+        "tall-grass.skfoliage" to FoliageType(kind = FoliageKind.GRASS, collider = FoliageCollider(FoliageColliderKind.CAPSULE)),
+    )
+
+    /** One item per rule along z = -14 and -4: capsule tree, model tree, bush (no collider), grass types, off rule, model ignored. */
+    private fun vegetation() = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 16).apply {
+        applyPreset(TerrainPreset.FLAT)
+        biomes.clear()
+        biomes += Biome(
+            name = "Forest",
+            scatter = listOf(
+                ScatterRule(id = "oaks", foliageType = "tree.skfoliage", collider = true, densityPer100m2 = 0f),
+                ScatterRule(id = "pines", foliageType = "pine.skfoliage", collider = true, densityPer100m2 = 0f),
+                ScatterRule(id = "bushes", foliageType = "bush.skfoliage", model = "rock.glb", collider = true, densityPer100m2 = 0f),
+                ScatterRule(id = "grass", foliageType = FoliageType.DEFAULT_GRASS_ID, collider = true, densityPer100m2 = 0f),
+                ScatterRule(id = "tall", foliageType = "tall-grass.skfoliage", collider = true, densityPer100m2 = 0f),
+                ScatterRule(id = "oaks-off", foliageType = "tree.skfoliage", collider = false, densityPer100m2 = 0f),
+            ),
+        )
+        runtime.ensureBuilt(key(projectSeed = 11L), parallel = false)
+        runtime.chunk(0, 0)!!.scatter = listOf(
+            item(0, -14f, -14f, scale = 1.5f), item(1, -10f, -14f), item(2, -6f, -14f), item(3, -2f, -14f), item(4, -14f, -4f), item(5, -10f, -4f),
+        )
+    }
+
+    @ParameterizedTest
+    @MethodSource("backends")
+    fun vegetationRule_TakesItsFoliageTypesCollider(backend: PhysicsBackend) {
+        use(backend)
+        val collider = ScatterCollider3D(physics, { MESHES[it] }) { foliage[it] }
+        collider.sync(vegetation(), Vector3f())
+        physics.step(dt)
+
+        assertEquals(2, collider.bodyCount, "$backend: the capsule tree and the model tree only")
+        // Capsule 4 m tall standing on the ground, scaled by the item: its top at 6 m, 0.45 m wide
+        assertEquals(6f, hitY(-14f, -14f)!!, 0.05f, backend.name)
+        // SimplePhysics3D tests non-box shapes as their bounding sphere
+        if (backend != PhysicsBackend.SIMPLE) assertNull(hitY(-14f + 0.6f, -14f), "$backend: outside the capsule's radius")
+        // FROM_MODEL: the trunk box of the type's first LOD, the full 5 m tall
+        assertEquals(5f, hitY(-10f, -14f)!!, 0.05f, backend.name)
+        assertNull(hitY(-6f, -14f), "$backend: a NONE type ignores the rule's model")
+        assertNull(hitY(-2f, -14f), "$backend: grass never collides")
+        assertNull(hitY(-14f, -4f), "$backend: a grass type's capsule is ignored")
+        assertNull(hitY(-10f, -4f), "$backend: collider off on the rule")
+    }
+
+    @Test
+    fun unreadableFoliageType_GivesThatRuleNoColliders() {
+        use(PhysicsBackend.SIMPLE)
+        val collider = ScatterCollider3D(physics, { MESHES[it] }) { if (it == "tree.skfoliage") null else foliage[it] }
+        collider.sync(vegetation(), Vector3f())
+        assertEquals(1, collider.bodyCount, "only the model tree")
     }
 }
