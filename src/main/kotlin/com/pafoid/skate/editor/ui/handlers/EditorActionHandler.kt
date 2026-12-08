@@ -76,6 +76,15 @@ class EditorActionHandler(
         register = { file -> projectManager.assetRegistry()?.register(file) },
         delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
     )
+    val engineAssetActionHandler = EngineAssetActionHandler(
+        engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
+        projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile },
+        register = { file -> projectManager.assetRegistry()?.register(file) },
+        delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
+        invalidate = { engine.assetsManager.paths.engineDefaults.invalidate() },
+        io = { job -> engine.jobSystem.runIO { job() } },
+        main = { job -> engine.jobSystem.runOnMain { job() } },
+    )
     val keyBindingsActionHandler = KeyBindingsActionHandler(
         engine.eventSystem, projectManager, undoRedoManager,
         projectActions = { engine.systemManager.getSystem<InputSystem>()?.projectActions },
