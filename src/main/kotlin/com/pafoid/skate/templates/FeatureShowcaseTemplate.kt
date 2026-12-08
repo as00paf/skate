@@ -1,6 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
+import com.pafoid.skate.editor.assetimport.osm.CityOptions
 import com.pafoid.skate.editor.assetimport.osm.OsmSamples
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.EngineAssetCopier
@@ -24,6 +25,9 @@ import java.io.File
  * See docs/samples.md.
  */
 object FeatureShowcaseTemplate : ProjectTemplate {
+    /** TLG-50: the city is shown at 1/40, so its flat layers are generated far enough apart to stay apart in the world. */
+    val CITY_OPTIONS: CityOptions get() = CityOptions(layerStep = FeatureShowcase.CITY_LAYER_STEP.toDouble())
+
     const val ID = "feature-showcase"
     const val SCENE_NAME = FeatureShowcase.SCENE_NAME
 
@@ -66,7 +70,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         // Rooted at the project, so the prefab and the instance store project-relative paths (AST-09)
         val serializer = Serializer(AssetPaths().apply { projectRoot = ctx.projectDir })
         val sample = OsmSamples.BARCELONA_MACBA
-        val result = CityGenerator(ctx.projectDir, serializer).generateSample(sample, ctx.settings.physicsBackend)
+        val result = CityGenerator(ctx.projectDir, serializer).generateSample(sample, ctx.settings.physicsBackend, CITY_OPTIONS)
         val service = PrefabService(serializer)
         val city = service.instantiate(result.prefab)
         val scene = FeatureShowcase.populate(Scene(SCENE_NAME), prefabs, FeatureShowcase.City(city, sample.name, CityGenerator.ATTRIBUTION))
