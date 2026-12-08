@@ -25,6 +25,7 @@ Un **préfab** est un objet enregistré avec tous ses composants, que vous pouve
    - **Appliquer à la sélection** utilise la ressource sur l'objet sélectionné.
    - **Ajouter aux favoris** la garde sous la main.
    - **Afficher dans le dossier** ouvre son dossier dans l'explorateur de fichiers.
+   - **Créer les données de fracture** (sur un modèle de l'onglet Modèles) enregistre les morceaux d'un modèle déjà découpé en parties, par exemple avec Cell Fracture dans Blender, dans `<modèle>.skfracture` à côté de lui. Les parties nommées « anchor » restent fixes. La [Console](console.md) liste les parties écartées ou mesurées par leur boîte englobante.
    - **Ouvrir dans l'éditeur externe** l'ouvre dans un autre programme, comme un logiciel de dessin.
    - **Renommer** et **Supprimer** modifient le fichier lui-même.
 5. Chaque placement s'annule avec **Ctrl+Z**.

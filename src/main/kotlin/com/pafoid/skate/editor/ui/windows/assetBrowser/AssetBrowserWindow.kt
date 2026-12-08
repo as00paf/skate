@@ -90,7 +90,7 @@ class AssetBrowserWindow(
                     AssetFolder.TEXTURES -> TexturesTab(engine.stringManager, engine, undoRedoManager)
                     AssetFolder.SOUNDS -> SoundsTab(engine, engine.stringManager)
                     AssetFolder.PREFABS -> PrefabsTab(engine, engine.stringManager)
-                    else -> FileListTab(folder, engine.assetsManager, engine.stringManager)
+                    else -> FileListTab(folder, engine.assetsManager, engine.stringManager, engine.eventSystem)
                 }
             }
     }

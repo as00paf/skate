@@ -57,6 +57,13 @@ class EditorActionHandler(
         register = { file -> projectManager.assetRegistry()?.register(file) },
         resolve = engine.sceneManager::resolveReferences,
     )
+    val fractureActionHandler = FractureActionHandler(
+        engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
+        loadModel = { file -> engine.assetsManager.loadModelResult(file.absolutePath) },
+        reference = { file -> projectManager.assetRegistry()?.register(file)?.value ?: file.path },
+        register = { file -> projectManager.assetRegistry()?.register(file) },
+        delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
+    )
     val keyBindingsActionHandler = KeyBindingsActionHandler(
         engine.eventSystem, projectManager, undoRedoManager,
         projectActions = { engine.systemManager.getSystem<InputSystem>()?.projectActions },
