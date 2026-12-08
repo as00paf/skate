@@ -36,6 +36,8 @@ class VegetationPass(
     /** INSTANCED shadow shader: with WIND (swaying casters) and without (rest pose). */
     private val shadowShader: () -> Shader?,
     private val restShadowShader: () -> Shader?,
+    /** INSTANCED + IMPOSTOR variant of the mesh shader (far LOD, REN-29 §4.3). */
+    private val impostorShader: () -> Shader? = { null },
     private val renderer: VegetationRenderer,
     private val frameBuffer: FrameBuffer,
     private val sceneFrame: SceneFrame,
@@ -91,6 +93,14 @@ class VegetationPass(
         WindUniforms.upload(program, sceneFrame.environment)
         renderer.drawColour(program, cameraPosition) { centre, radius -> sceneFrame.selectObjectLights(program, centre, radius) }
         program.stop()
+        val impostors = if (renderer.hasImpostors()) impostorShader() else null
+        if (impostors != null) {
+            impostors.start()
+            sceneFrame.prepare(impostors)
+            impostors.uploadFloat(Uniforms.SELECTED, 0f)
+            renderer.drawImpostors(impostors) { centre, radius -> sceneFrame.selectObjectLights(impostors, centre, radius) }
+            impostors.stop()
+        }
         cmd.endPass()
     }
 

@@ -71,6 +71,11 @@ class FeatureShowcaseDestructionTest {
         }
         assertEquals(DestructionMode.REMOVE, obj(FeatureShowcase.DESTRUCTION_BARREL).destructible().mode)
         assertEquals("metal", obj(FeatureShowcase.DESTRUCTION_BARREL).destructible().surface)
+        obj(FeatureShowcase.DESTRUCTION_BARREL).destructible().let { barrel ->
+            assertTrue(barrel.explodes, "the barrel goes off when it breaks (PHY-56)")
+            assertEquals(FeatureShowcase.BARREL_EXPLOSION_RADIUS, barrel.explosionRadius)
+        }
+        (props - FeatureShowcase.DESTRUCTION_BARREL).forEach { assertTrue(!obj(it).destructible().explodes, "$it does not explode") }
         (props - FeatureShowcase.DESTRUCTION_BARREL).forEach { name ->
             val d = obj(name).destructible()
             assertEquals(DestructionMode.SHATTER, d.mode, name)

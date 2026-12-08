@@ -3,6 +3,8 @@ package com.pafoid.skate.engine.assets.pack
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.foliage.FoliageImpostors
+import com.pafoid.skate.engine.assets.foliage.FoliageMasks
 import com.pafoid.skate.engine.assets.loaders.GltfReferences
 import java.io.File
 
@@ -20,7 +22,7 @@ import java.io.File
 class ReferenceCollector(
     private val projectDir: File,
     private val registry: AssetRegistry? = null,
-    private val scanExtensions: Set<String> = setOf("scene", "prefab", "json", "mat", "material", "skmat", "skfracture", "skateproject"),
+    private val scanExtensions: Set<String> = setOf("scene", "prefab", "json", "mat", "material", "skmat", "skfracture", "skfoliage", "skateproject"),
     private val engineDefaults: EngineDefaultResolver? = null,
 ) {
     private val root = projectDir.canonicalFile
@@ -82,6 +84,11 @@ class ReferenceCollector(
             listOf(mtl) + resolveRelative(file, mtl)?.takeIf { it.isFile }?.let { materialMaps(it, mtl) }.orEmpty()
         }.toList()
         "mtl" -> materialMaps(file, file.name)
+        // AST-65: a foliage type's baked impostor, and a scene's foliage sidecar folder (density masks, placement cache).
+        "skfoliage" -> listOf(file.name + FoliageImpostors.SUFFIX)
+        "scene" -> File(file.parentFile, file.name + FoliageMasks.FOLDER_SUFFIX).takeIf { it.isDirectory }?.let { dir ->
+            dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".part") }.map { it.relativeTo(file.parentFile).invariantSeparatorsPath }.toList()
+        }.orEmpty()
         "dae" -> DAE_IMAGE.findAll(file.readText()).map { it.groupValues[1].trim().removePrefix("file://").removePrefix("./") }
             .filter { !it.contains("://") }.toList()
         else -> emptyList()

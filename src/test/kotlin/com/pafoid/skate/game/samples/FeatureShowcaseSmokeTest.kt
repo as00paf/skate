@@ -92,7 +92,6 @@ import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeFractureService
 import com.pafoid.skate.engine.assets.AssetRegistry
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.cpumesh.CpuMeshSource
 import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
 import com.pafoid.skate.engine.getComponent
@@ -253,12 +252,9 @@ class FeatureShowcaseSmokeTest {
         pinDestructionSeeds()
 
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
-        // The editor reads models' CPU meshes from the open project (ProjectManager.useProjectAssetSources). A loaded
-        // scene's model paths are absolute, which CpuMeshSource.forRegistry does not resolve yet (reported to AST):
-        // until it does, the test hands it the project-relative path, as its fix will.
-        val projectRoot = File(dir, "Smoke")
-        val editorSource = CpuMeshSource.forRegistry(AssetRegistry(projectRoot))
-        ModelCpuMeshes.source = CpuMeshSource { editorSource.load(AssetPaths.relativize(it, projectRoot)) }
+        // The editor reads models' CPU meshes from the open project (ProjectManager.useProjectAssetSources); a loaded
+        // scene's absolute model paths resolve through it since AST-64.
+        ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(File(dir, "Smoke")))
         events.subscribe<Fractured> { fractured += it }
         events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
@@ -471,23 +467,55 @@ class FeatureShowcaseSmokeTest {
     }
 
     /**
-     * TLG-46: every other prop breaks ("Break now" in the inspector calls the same service): the crates, the glass pane
-     * and the fence panels shatter into runtime pieces, the barrel is removed, and the statue is cut at runtime and
-     * leaves its base on the plinth.
+     * TLG-47 (PHY-56): breaking the explosive barrel sets off its explosion. The barrel is removed, the strong crate
+     * 2.4 m away takes explosion damage (not enough to break it) and is thrown away from the barrel; the medium crate,
+     * outside the radius, takes none.
      */
     @Test
     @Order(31)
+    fun Showcase_Destruction_TheBarrelExplodes() {
+        val barrel = obj(FeatureShowcase.DESTRUCTION_BARREL)
+        val center = barrel.getComponent<Transform>()!!.pos()
+        val strong = obj(FeatureShowcase.DESTRUCTION_CRATE_STRONG)
+        val before = strong.getComponent<Transform>()!!.pos()
+        val radius = FeatureShowcase.BARREL_EXPLOSION_RADIUS
+        assertTrue(before.distance(center) < radius, "the strong crate is inside the blast: ${before.distance(center)} m")
+        assertTrue(obj(FeatureShowcase.DESTRUCTION_CRATE_MEDIUM).getComponent<Transform>()!!.pos().distance(center) > radius, "the medium crate is not")
+        val damagedBefore = damaged.size
+
+        assertTrue(destruction.breakNow(barrel, center))
+        repeat(30) { frame() }
+
+        assertEquals(DestructionMode.REMOVE, fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_BARREL }.mode)
+        assertTrue(scene.children.none { it.name == FeatureShowcase.DESTRUCTION_BARREL }, "the barrel is gone")
+        val hits = damaged.drop(damagedBefore)
+        val onStrong = hits.filter { it.target === strong }
+        assertTrue(onStrong.isNotEmpty() && onStrong.all { it.type == "explosion" }, "the blast dents the strong crate: $hits")
+        assertTrue(fractured.none { it.target === strong }, "and does not break it")
+        assertTrue(hits.none { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_MEDIUM }, "the medium crate is out of reach")
+        val after = strong.getComponent<Transform>()!!.pos()
+        val pushed = Vector3f(after).sub(before).also { it.y = 0f }
+        val away = Vector3f(before).sub(center).also { it.y = 0f }.normalize()
+        assertTrue(pushed.dot(away) > 0.3f, "thrown away from the barrel: moved $pushed")
+    }
+
+    /**
+     * TLG-46: every other prop breaks ("Break now" in the inspector calls the same service): the crates, the glass pane
+     * and the fence panels shatter into runtime pieces, and the statue is cut at runtime and leaves its base on the
+     * plinth.
+     */
+    @Test
+    @Order(32)
     fun Showcase_Destruction_EveryPropBreaks() {
         val names = listOf(FeatureShowcase.DESTRUCTION_CRATE_MEDIUM, FeatureShowcase.DESTRUCTION_CRATE_STRONG, FeatureShowcase.DESTRUCTION_GLASS,
-            FeatureShowcase.DESTRUCTION_BARREL, FeatureShowcase.DESTRUCTION_STATUE) +
+            FeatureShowcase.DESTRUCTION_STATUE) +
             (1..FeatureShowcase.DESTRUCTION_FENCE_PANELS).map { "${FeatureShowcase.DESTRUCTION_FENCE_PREFIX}$it" }
         names.forEach { name -> assertTrue(destruction.breakNow(obj(name), obj(name).getComponent<Transform>()!!.pos()), "$name accepts the break") }
         repeat(30) { frame() }
         names.forEach { name ->
             val e = fractured.singleOrNull { it.target.name == name } ?: error("$name did not break: ${fractured.map { it.target.name }}")
-            val expected = if (name == FeatureShowcase.DESTRUCTION_BARREL) DestructionMode.REMOVE else DestructionMode.SHATTER
-            assertEquals(expected, e.mode, name)
-            if (expected == DestructionMode.SHATTER) assertTrue(e.pieces >= 2, "$name: ${e.pieces} pieces")
+            assertEquals(DestructionMode.SHATTER, e.mode, name)
+            assertTrue(e.pieces >= 2, "$name: ${e.pieces} pieces")
         }
         val statue = fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }
         assertTrue(statue.pieces >= 4, "the statue is cut into at least 4 pieces: ${statue.pieces} (seed ${statue.seed})")
@@ -917,6 +945,10 @@ class FeatureShowcaseSmokeTest {
         assertNotNull(obj(FeatureShowcase.NON_PICKABLE).getComponent<NonPickable>())
         assertEquals("showcase", obj(FeatureShowcase.INPUT_CONTEXT).getComponent<InputContextComponent>()!!.contextId)
         assertNotNull(obj("Camera").getComponent<AudioListener>())
+        obj(FeatureShowcase.NATURE_GRASS).getComponent<com.pafoid.skate.engine.ecs.components.FoliageComponent>()!!.let { grass ->
+            assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_X, grass.areaSizeX, "TLG-48: the grass strip keeps its size on save/load")
+            assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_Z, grass.areaSizeZ)
+        }
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .firstNotNullOf { it.getComponent<UIListComponent>() }
         assertEquals(3, list.items.size)
