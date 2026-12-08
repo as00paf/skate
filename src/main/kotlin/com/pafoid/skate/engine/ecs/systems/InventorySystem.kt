@@ -45,6 +45,7 @@ class InventorySystem(
         events.subscribe<InventoryRequest.Move> { move(it) }
         events.subscribe<InventoryRequest.Equip> { equip(it) }
         events.subscribe<InventoryRequest.Unequip> { unequip(it) }
+        events.subscribe<InventoryRequest.Transfer> { transfer(it) }
     }
 
     private fun inventoryOf(request: InventoryRequest): Inventory? {
@@ -94,6 +95,20 @@ class InventorySystem(
         }
         equipment.equipped[equip.slot] = worn
         events.publish(ItemEquipped(r.owner, equip.slot, worn))
+    }
+
+    private fun transfer(r: InventoryRequest.Transfer) {
+        val inventory = inventoryOf(r) ?: return
+        val target = r.to.getComponent<InventoryComponent>()?.inventory ?: return refuse(r, InventoryRefusals.NO_INVENTORY)
+        val stack = inventory.slots.getOrNull(r.slot)?.copy() ?: return refuse(r, InventoryRefusals.EMPTY_SLOT)
+        val wanted = minOf(r.count, stack.count)
+        if (wanted <= 0 || r.to === r.owner) return
+        val moved = inventory.transferTo(r.slot, wanted, target, items)
+        if (moved > 0) {
+            events.publish(ItemRemoved(r.owner, stack.copy(count = moved)))
+            events.publish(ItemAdded(r.to, stack.itemId, moved))
+        }
+        if (moved < wanted) events.publish(InventoryFull(r.to, stack.itemId, wanted - moved))
     }
 
     private fun unequip(r: InventoryRequest.Unequip) {

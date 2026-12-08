@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.isControlledCharacter
+import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.InteractEvent
 import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.events.InventoryRequest
@@ -27,8 +28,8 @@ import java.util.IdentityHashMap
  * 2. The focus is chosen by [InteractionFocus]; a change publishes [InteractionFocusChanged] for the HUD prompt.
  *    Only the character under control ([controlled], GPL-65) has a focus: another one has none, so it shows no prompt.
  * 3. When [pressed] says the interactor pressed `interact`, [InteractEvent] is published; a `pickup` becomes an
- *    [InventoryRequest.Add]. Other action ids are left to game code and scripts. With two characters, F acts only for
- *    the controlled one.
+ *    [InventoryRequest.Add]; an `open` on an object with an inventory publishes [ContainerOpened] (GPL-64). Other
+ *    action ids are left to game code and scripts. With two characters, F acts only for the controlled one.
  *
  * A pickup is removed (through [remove]) only when all of it went into the inventory; the rest stays, and the
  * inventory publishes `InventoryFull`. A pickup spawned by a terrain scatter rule is detached first
@@ -90,6 +91,11 @@ class InteractionSystem(
             val actionId = target.getComponent<InteractableComponent>()!!.actionId
             events.publish(InteractEvent(interactor, target, actionId))
             if (actionId == Interaction.PICKUP && target.getComponent<PickupComponent>() != null) pickUp(interactor, target)
+            if (actionId == Interaction.OPEN && target.getComponent<InventoryComponent>() != null &&
+                interactor.getComponent<InventoryComponent>() != null
+            ) {
+                events.publish(ContainerOpened(interactor, target))
+            }
         }
     }
 
