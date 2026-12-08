@@ -17,6 +17,8 @@ data class CharacterInput(
     /** Distance in meters to the character's mount target, NaN when there is none. */
     val mountDistance: Float = Float.NaN,
     val crouch: Boolean = false,
+    /** The body is in its crouching capsule (a `CharacterBody3D`'s `isCrouched`, GPL-60): it walks slower. */
+    val crouched: Boolean = false,
     val grounded: Boolean = true,
     /** Horizontal speed of the body in m/s. */
     val horizontalSpeed: Float = 0f,

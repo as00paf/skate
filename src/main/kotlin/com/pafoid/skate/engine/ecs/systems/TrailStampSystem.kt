@@ -5,11 +5,11 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.trails.TrailGround
 import com.pafoid.skate.engine.gameplay.trails.TrailStampSink
 import com.pafoid.skate.engine.gameplay.trails.TrailWriters
@@ -62,7 +62,7 @@ class TrailStampSystem(
         writers.forEach { go ->
             val c = go.getComponent<TrailWriterComponent>()?.takeIf { it.enabled } ?: return@forEach
             val m = go.getComponent<Transform>()?.worldMatrix ?: return@forEach
-            val body = go.getComponent<RigidBody3D>()
+            val body = CharacterBodies.of(go)
             val ground = groundFor(body)
             if (c.wheels) TrailWriters.wheels(c, m, ground)
             val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true

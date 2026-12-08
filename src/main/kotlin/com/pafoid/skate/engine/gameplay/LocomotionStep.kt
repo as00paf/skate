@@ -18,15 +18,17 @@ object LocomotionMath {
         sprint || (!digital && magnitude > c.runInputThreshold)
 
     /**
-     * Speed the character accelerates toward in [state], scaled by [LocomotionComponent.speedScale]; in the air it keeps
-     * the walk or run speed it asks for.
+     * Speed the character accelerates toward in [state], scaled by [LocomotionComponent.speedScale] (and by
+     * [LocomotionComponent.crouchSpeedScale] when [crouched]); in the air it keeps the walk or run speed it asks for.
      */
-    fun targetSpeed(state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false): Float = when (state) {
+    fun targetSpeed(
+        state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false, crouched: Boolean = false,
+    ): Float = when (state) {
         LocomotionState.RUN -> c.runSpeed
         LocomotionState.WALK -> c.walkSpeed
         LocomotionState.TAKEOFF, LocomotionState.AIR -> if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed
         LocomotionState.IDLE -> 0f
-    } * c.speedScale.coerceAtLeast(0f)
+    } * c.speedScale.coerceAtLeast(0f) * (if (crouched) c.crouchSpeedScale.coerceIn(0f, 1f) else 1f)
 
     /** Ground acceleration, scaled by air control while airborne. */
     fun acceleration(grounded: Boolean, c: LocomotionComponent): Float = c.acceleration * if (grounded) 1f else c.airControl
@@ -71,7 +73,7 @@ class LocomotionStep {
         c.previousState = machine.previous
         val impulse = LocomotionMath.jumpImpulse(changed, machine.previous, current, c)
 
-        val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove)
+        val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove, input.crouched)
         val accel = LocomotionMath.acceleration(input.grounded, c)
         val controllable = LocomotionMath.hasInput(context.magnitude, c) && accel > 0f && current != LocomotionState.IDLE
 

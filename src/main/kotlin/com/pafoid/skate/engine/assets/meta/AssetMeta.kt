@@ -37,6 +37,7 @@ data class AssetMeta(
             "skanim" -> "animation"
             "skfracture" -> "fracture"
             "sksurface" -> "surface"
+            "skfoliage" -> "foliage"
             "wav", "ogg", "mp3" -> "sound"
             "glsl", "vert", "frag", "vs", "fs" -> "shader"
             "scene", "prefab", "json" -> "data"

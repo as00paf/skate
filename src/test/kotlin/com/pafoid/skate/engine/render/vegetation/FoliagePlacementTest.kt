@@ -154,4 +154,18 @@ class FoliagePlacementTest {
         val both = FoliagePlacer.placeAll(all, probe).flatMap { c -> (0 until c.layers[0].count).map { c.layers[0].y(it) } }
         assertEquals(top.size * 2, both.size, "a plant on each floor")
     }
+
+    @Test
+    fun densityMask_ThinsProportionally_WithoutShiftingThePlants() {
+        val layer = com.pafoid.skate.engine.ecs.components.FoliageLayer(densityPer100m2 = 100f, minSpacing = 0.5f)
+        fun place(mask: com.pafoid.skate.engine.assets.foliage.DensityMask?) = FoliagePlacer.placeAll(
+            FoliagePlacer.Spec(32f, 32f, org.joml.Vector3f(), 0f, listOf(layer), 3L, "m", masks = listOf(mask)), FlatSurfaceProbe(0f),
+        ).flatMap { c -> (0 until c.layers[0].count).map { c.layers[0].x(it) to c.layers[0].z(it) } }
+        val all = place(null)
+        val half = place(com.pafoid.skate.engine.assets.foliage.DensityMask(1, 1).also { it[0, 0] = 0.5f })
+        val none = place(com.pafoid.skate.engine.assets.foliage.DensityMask(1, 1).also { it[0, 0] = 0f })
+        org.junit.jupiter.api.Assertions.assertTrue(none.isEmpty())
+        org.junit.jupiter.api.Assertions.assertEquals(0.5, half.size.toDouble() / all.size, 0.06, "${half.size} of ${all.size}")
+        org.junit.jupiter.api.Assertions.assertTrue(all.toSet().containsAll(half), "a mask only removes plants")
+    }
 }

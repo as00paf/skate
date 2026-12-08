@@ -1,6 +1,11 @@
 package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
@@ -75,15 +80,19 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
+import com.pafoid.skate.engine.ecs.components.ClimbKind
+import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -108,6 +117,7 @@ import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
+import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -495,7 +505,7 @@ object FeatureShowcase {
      * that surface: per-contact grip, trails and the skater's response read terrain layers), then one lane per skate
      * surface ([SURFACE_LANES], static boxes whose material names the surface) with a coping ledge on the park lane.
      * [SURFACES_SKATER] stands at the start line beside [SURFACES_BOARD]; like the Walker its input source is None, so
-     * set it to Local in Play, and press C to cycle to [SURFACES_CAMERA], which follows it.
+     * press T near it in Play to ride it with [SURFACES_CAMERA] following (or set it to Local and press C to cycle).
      */
     const val SURFACES_SKATER = "[Surfaces] Skater"
     const val SURFACES_BOARD = "[Surfaces] Skateboard"
@@ -586,9 +596,15 @@ object FeatureShowcase {
     /**
      * A player built from the engine's character components only (input state, player controller, ground
      * state, locomotion, character animation; no skate component), proving on-foot control needs no game code. Its
-     * input source is None so it stands still while the free-fly camera uses WASD; set it to Local in Play to walk it.
+     * input source is None so it stands still while the free-fly camera uses WASD; press T in Play to walk it ([WALKER_CAMERA]).
      */
     const val WALKER = "[Gameplay] Walker (engine components only)"
+    /**
+     * GPL-62: the camera that follows the Walker while you control it. The Walker and [SURFACES_SKATER] each have a
+     * Take Control component: in Play, T takes the one nearest the view (WASD walks it, this camera or
+     * [SURFACES_CAMERA] follows it) and T again gives the free camera back.
+     */
+    const val WALKER_CAMERA = "[Gameplay] Walker camera"
     /** GPL-55: the box the Walker vaults (Traversal component). */
     const val VAULT_BOX = "[Animation] Vault box (run into it, or jump near it)"
     /** The Walker's spot in the Animation area, and the vault box's near face this far from it toward -Z (m). */
@@ -604,6 +620,29 @@ object FeatureShowcase {
     const val LEDGE_WALL_Z = 2.5f
     /** Half extents of the ledge wall: 0.8 m deep, 2 m high, 3 m long. */
     val LEDGE_WALL_HALF: Vector3f get() = Vector3f(0.4f, 1f, 1.5f)
+    /**
+     * GPL-61: the climbing course behind the Walker (toward +Z, in the strip between the front row and the Surfaces
+     * row): a step to step up onto, a climbable wall, and a ladder up a platform, all facing the Walker (-Z).
+     */
+    const val STEP_BOX = "[Animation] Step (walk into it: step up)"
+    const val CLIMB_WALL = "[Animation] Climbing wall (jump at it: climb up, down, onto the top)"
+    const val LADDER = "[Animation] Ladder (walk into it: climb)"
+    const val LADDER_PLATFORM = "[Animation] Ladder platform"
+    /** Where the course's faces are, along Z from the Walker's spot (local to the Animation area). */
+    const val COURSE_FACE_Z = 4.6f
+    /** The step: 1.2 m wide, 0.35 m high, 0.8 m deep, straight ahead (+Z) of the Walker. */
+    val STEP_CENTER: Vector3f get() = Vector3f(WALKER_X, 0.175f, COURSE_FACE_Z + 0.4f)
+    val STEP_HALF: Vector3f get() = Vector3f(0.6f, 0.175f, 0.4f)
+    /** The climbing wall: 1.2 m wide, 3.2 m high (above every ledge band), 1 m deep. */
+    val CLIMB_WALL_CENTER: Vector3f get() = Vector3f(0f, 1.6f, COURSE_FACE_Z + 0.5f)
+    val CLIMB_WALL_HALF: Vector3f get() = Vector3f(0.6f, 1.6f, 0.5f)
+    /** The ladder (0.6 m wide, 0.1 m thick) up the front of a 2.6 m platform (1.4 m wide, 1 m deep). */
+    val LADDER_CENTER: Vector3f get() = Vector3f(1.9f, 1.3f, COURSE_FACE_Z + 0.05f)
+    val LADDER_HALF: Vector3f get() = Vector3f(0.3f, 1.3f, 0.05f)
+    val LADDER_PLATFORM_CENTER: Vector3f get() = Vector3f(1.9f, 1.3f, COURSE_FACE_Z + 0.6f)
+    val LADDER_PLATFORM_HALF: Vector3f get() = Vector3f(0.7f, 1.3f, 0.5f)
+    /** The traversal states with a character playing their clip in place ([PARKOUR_STATE_PREFIX]); the others play on the Walker. */
+    val PARKOUR_STATE_ROW = listOf("VAULT", "GRAB", "HANG", "SHIMMY", "CLIMB_UP")
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -688,12 +727,53 @@ object FeatureShowcase {
     val PREFAB_OVERRIDE_COLOR: Vector4f get() = Vector4f(0.95f, 0.5f, 0.1f, 1f)
 
     const val ITEMS_WEARER = "[Items] Mannequin"
+
+    /**
+     * GPL-28 (GPL-24f): the Mannequin and [SURFACES_SKATER] wear the bundled skinned jacket (orange through its
+     * material override); the Mannequin's [SKIN_MATERIAL] is tinted by its Appearance. GPL-24g: both have the bundled
+     * star tattoo on the left cheek.
+     */
+    const val SKIN_MATERIAL = "Ch06_body"
+    val WEARER_SKIN_TINT: Vector4f get() = Vector4f(0.8f, 0.68f, 0.6f, 1f)
     const val ITEMS_CHEST = "[Items] Chest"
+
+    /**
+     * GPL-28 (GPL-24c): combat in the Items area, with no input: the turret shoots a fire bolt at the Mannequin every
+     * [TURRET_INTERVAL] s (its Health drops), the hammer swings at the melee crate and the mine blasts the area crate
+     * until they break. The Walker attacks with G (melee), H (ranged) and V (area) while you control it (Take Control);
+     * [SPARRING_CRATE] stands beside it to hit.
+     */
+    const val COMBAT_TURRET = "[Combat] Turret (fire bolt at the Mannequin)"
+    const val COMBAT_HAMMER = "[Combat] Hammer (melee)"
+    const val COMBAT_MINE = "[Combat] Mine (area)"
+    const val MELEE_CRATE = "[Combat] Target crate (melee)"
+    const val AREA_CRATE = "[Combat] Target crate (area)"
+    const val SPARRING_CRATE = "[Combat] Sparring crate (G, H, V as the Walker)"
+    /** The Walker's attacks, one per child: G, H and V while you control it. */
+    const val WALKER_MELEE = "[Combat] Walker melee (G)"
+    const val WALKER_RANGED = "[Combat] Walker shot (H)"
+    const val WALKER_AREA = "[Combat] Walker blast (V)"
+    const val TURRET_INTERVAL = 2f
+    const val TARGET_CRATE_HEALTH = 30f
 
     /** GPL-36: the project's copy of the bundled hat (`Assets/Items/`), which overrides it: edit it in Properties. */
     val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
 
     /** Writes the project's copy of the hat item under [assetsDir] (kept when it is already there: it holds the user's edits). */
+    /**
+     * GPL-44: the built-in humanoid skeleton config (sockets and equip slots), as a file to open in the Properties
+     * window. Characters use the built-in one unless their config names a file; this copy is there to edit and name.
+     */
+    val SKELETON_CONFIG_FILE: String get() = AssetFolder.DATA.dirName + "/" + "humanoid.skeleton.json"
+
+    /** Writes [SKELETON_CONFIG_FILE] under [assetsDir], unless the project already has one. */
+    fun writeSkeletonConfig(assetsDir: File) {
+        val file = File(assetsDir, SKELETON_CONFIG_FILE)
+        if (file.isFile) return
+        file.parentFile.mkdirs()
+        file.writeText(engineJson.encodeToString(SkeletonConfig.serializer(), SkeletonConfig.HUMANOID))
+    }
+
     fun writeItems(assetsDir: File) {
         val file = File(assetsDir, ITEMS_HAT_FILE)
         if (file.isFile) return
@@ -722,9 +802,10 @@ object FeatureShowcase {
     const val NETCODE_LATENCY_MS = 120
     /** The views are boxes standing on the pad; the session's origin sits at their centre height. */
     private const val VIEW_HALF_HEIGHT = 0.7f
-    private const val WALKER_MASS = 80f
-    /** Half extents of the walker's box; the james model is 1.82 m tall with its origin at the feet. */
-    private val WALKER_HALF_EXTENTS = Vector3f(0.2f, 0.91f, 0.2f)
+    const val WALKER_MASS = 80f
+    /** The walker's capsule: as tall as the james model (1.82 m, origin at the feet), 0.5 m across. */
+    const val WALKER_HEIGHT = 1.82f
+    const val WALKER_RADIUS = 0.25f
 
     /**
      * The overlay label showing the random seed, and the script that fills it (copied to
@@ -922,11 +1003,14 @@ object FeatureShowcase {
             add(GameObject(CAMERA_CYCLE)
                 .addComponent(Transform(at("animation", 0f, 0f, 0f)))
                 .addComponent(CameraCycleComponent(cameraNames = CAMERA_CYCLE_CAMERAS.joinToString(", "), actionId = CameraCycle.ACTION)))
+            takeControl()
+            combat()
             // Tests build the scene without a project folder; the script reference is still there.
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
                 writeItems(File(assets))
+                writeSkeletonConfig(File(assets))
                 writeImportedModel(File(assets))
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
@@ -935,6 +1019,51 @@ object FeatureShowcase {
         }
 
         private fun add(go: GameObject): GameObject = go.also { scene.addChild(it) }
+
+        /** GPL-28: the combat demo (see [COMBAT_TURRET]) and the Walker's attacks. */
+        private fun combat() {
+            scene.findFirstByName(ITEMS_WEARER)
+                ?.addComponent(RigidBody3D(0f, BodyType.Static))
+                ?.addComponent(CapsuleCollider3D(0.3f, 1.1f, offset = Vector3f(0f, 0.85f, 0f)))
+            val dark = Material(baseColor = Vector4f(0.25f, 0.25f, 0.3f, 1f))
+            add(mesh(COMBAT_TURRET, EngineDefaults.Models.CYLINDER, at("items", -1f, 0.6f, 3f), Vector3f(0.12f, 0.6f, 0.12f), dark, rotation = Vector3f(0f, 180f, 0f))
+                .addComponent(AttackComponent(AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire", range = 6f, height = 0.6f)))
+            add(targetCrate(MELEE_CRATE, at("items", 0.8f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
+            add(targetCrate(AREA_CRATE, at("items", 2.4f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
+            add(mesh(COMBAT_HAMMER, EngineDefaults.Models.CUBE, at("items", 0.8f, 0.3f, -1.2f), Vector3f(0.08f, 0.3f, 0.08f), dark, rotation = Vector3f(0f, 180f, 0f))
+                .addComponent(AttackComponent(AttackKind.MELEE, interval = 1.5f, cooldown = 0f, damage = 12f, range = 1.2f, radius = 0.3f, height = 0f)))
+            add(mesh(COMBAT_MINE, EngineDefaults.Models.CYLINDER, at("items", 2.4f, 0.03f, -1.6f), Vector3f(0.25f, 0.03f, 0.25f),
+                Material(baseColor = Vector4f(0.7f, 0.15f, 0.1f, 1f)))
+                .addComponent(AttackComponent(AttackKind.AREA, interval = 3f, cooldown = 0f, damage = 20f, radius = 1.5f, height = 0.3f)))
+
+            add(targetCrate(SPARRING_CRATE, at("animation", WALKER_X + 0.9f, 0.7f, WALKER_Z), 60f, Vector3f(0.3f, 0.7f, 0.3f)))
+            // One attack per child: the Walker's input fires them, and they never hurt it.
+            scene.findFirstByName(WALKER)?.apply {
+                listOf(
+                    WALKER_MELEE to AttackComponent(AttackKind.MELEE, Combat.MELEE, damage = 20f, range = 1.2f, radius = 0.35f, height = 1f),
+                    WALKER_RANGED to AttackComponent(AttackKind.RANGED, Combat.RANGED, damage = 10f, range = 15f, height = 1.1f),
+                    WALKER_AREA to AttackComponent(AttackKind.AREA, Combat.AREA, cooldown = 1f, damage = 25f, radius = 2.5f, height = 0.5f),
+                ).forEach { (name, attack) -> addChild(GameObject(name).addComponent(Transform()).addComponent(attack)) }
+            }
+        }
+
+        /** A breakable crate with [health] hit points: it shatters when its Health reaches 0. */
+        private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =
+            mesh(name, EngineDefaults.Models.CUBE, pos, half, Material(baseColor = Vector4f(0.75f, 0.55f, 0.3f, 1f)))
+                .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
+                .addComponent(HealthComponent(max = health))
+                .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = health, impactThreshold = 100f,
+                    maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood"))
+
+        /** GPL-62: Take Control on the Walker and the Surfaces skater, and the Walker's follow camera (see [WALKER_CAMERA]). */
+        private fun takeControl() {
+            add(GameObject(WALKER_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("animation", WALKER_X, 2.2f, WALKER_Z + 3.9f)))
+                .addComponent(FollowCameraComponent(targetName = WALKER)))
+            scene.findFirstByName(WALKER)?.addComponent(TakeControlComponent(cameraName = WALKER_CAMERA))
+            scene.findFirstByName(SURFACES_SKATER)?.addComponent(TakeControlComponent(cameraName = SURFACES_CAMERA))
+        }
 
         private fun at(area: String, x: Float, y: Float, z: Float): Vector3f =
             Vector3f(AREAS.first { it.key == area }.center).add(x, y, z)
@@ -1294,8 +1423,9 @@ object FeatureShowcase {
             add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
                 // The move places the body (kinematic): the clips' own hips movement is pinned so it does not add to it.
                 getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
-                addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
-                addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
+                // TLG-44 (PHY-19 §5.5): a character body, not a rigid body: steps, slopes and crouching come from the
+                // physics backend (Jolt's CharacterVirtual, a capsule that does not tip over on Bullet and Simple).
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.NONE))
                 addComponent(PlayerController())
                 addComponent(GroundStateComponent())
@@ -1305,6 +1435,16 @@ object FeatureShowcase {
             })
             vaultBox()
             ledgeWall()
+            climbingCourse()
+        }
+
+        /** GPL-61: [STEP_BOX], [CLIMB_WALL] and [LADDER] behind the Walker, their faces at [COURSE_FACE_Z]. */
+        private fun climbingCourse() {
+            fun local(v: Vector3f) = at("animation", v.x, v.y, v.z)
+            add(staticBox(STEP_BOX, local(STEP_CENTER), STEP_HALF, Vector4f(0.6f, 0.6f, 0.55f, 1f)))
+            add(staticBox(CLIMB_WALL, local(CLIMB_WALL_CENTER), CLIMB_WALL_HALF, Vector4f(0.55f, 0.4f, 0.3f, 1f)).addComponent(ClimbableComponent(ClimbKind.WALL)))
+            add(staticBox(LADDER_PLATFORM, local(LADDER_PLATFORM_CENTER), LADDER_PLATFORM_HALF, Vector4f(0.45f, 0.45f, 0.5f, 1f)))
+            add(staticBox(LADDER, local(LADDER_CENTER), LADDER_HALF, Vector4f(0.8f, 0.65f, 0.2f, 1f)).addComponent(ClimbableComponent(ClimbKind.LADDER)))
         }
 
         /**
@@ -1373,7 +1513,7 @@ object FeatureShowcase {
 
         // ANI-51: each traversal state's Mixamo clip, playing in place (root pinned), in a row from x 0 to 3.2.
         private fun parkourStateExample() {
-            MixamoParkourClips.SPECS.filter { it.state != null }.forEachIndexed { i, spec ->
+            MixamoParkourClips.SPECS.filter { it.state in PARKOUR_STATE_ROW }.forEachIndexed { i, spec ->
                 add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, at("animation", 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.let { animator ->
                         animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))
@@ -1586,6 +1726,9 @@ object FeatureShowcase {
                 getComponent<Transform>()!!.rotation.y = 180f
                 getComponent<InputStateComponent>()!!.source = InputSource.NONE
                 getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
+                // GPL-28: the skinned jacket over the hoodie, beside the bundled hat and glasses.
+                getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
+                addComponent(AppearanceComponent(SKIN_MATERIAL, tattoos = mutableListOf(EngineDefaults.Tattoos.STAR)))
             })
             add(GameObject(SURFACES_CAMERA)
                 .addComponent(CameraComponent())
@@ -1597,7 +1740,9 @@ object FeatureShowcase {
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
-                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
+                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1),
+                    "TORSO" to ItemStack(SkateItems.JACKET, 1))))
+                .addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(WEARER_SKIN_TINT), mutableListOf(EngineDefaults.Tattoos.STAR)))
                 .addComponent(InventoryComponent(capacity = 4).apply { inventory.put(ItemStack(SkateItems.GLASSES, 1)) })
                 .addComponent(HealthComponent(max = 100f, current = 65f)))
             add(mesh(ITEMS_CHEST, EngineDefaults.Models.CUBE, at("items", 1.5f, 0.35f, 0f), Vector3f(0.6f, 0.35f, 0.4f),

@@ -43,6 +43,7 @@ import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -53,6 +54,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
@@ -112,6 +114,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.MethodOrderer
@@ -203,7 +206,7 @@ class FeatureShowcaseSmokeTest {
             AudioSystem(audioEngine, logger, assets, cameraManager),
             physics, PhysicsFrameSystem(physics),
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
-            AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { `3dModel`(it) },
+            AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { assets.loadModel(it) },
             CameraControlSystem { FlyInput() },
             UiMapSystem(),
             UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }),
@@ -404,6 +407,25 @@ class FeatureShowcaseSmokeTest {
         assertEquals(PLAY_FRAMES, animationTimes.size)
         assertTrue(animationTimes.zipWithNext().all { (a, b) -> b > a }, "animation time stalled")
         assertEquals(PLAY_FRAMES * DT, animationTimes.last(), 0.05f)
+    }
+
+    /**
+     * TLG-44 (PHY-19 §5.5): the saved Walker comes back with its character body, which the physics world holds in
+     * Play: after 5 s it stands where it was placed, on the floor, upright, waiting for input (source None).
+     */
+    @Test
+    @Order(5)
+    fun Showcase_Gameplay_WalkerStandsOnItsCharacterBody() {
+        val walker = obj(FeatureShowcase.WALKER)
+        val body = walker.getComponent<CharacterBody3D>() ?: error("the Walker lost its character body on save/load")
+        assertNull(walker.getComponent<RigidBody3D>(), "no rigid body beside the character body")
+        assertNotNull(body.rawCharacter, "the physics world holds the Walker's character")
+        val feet = body.getWorldPosition()
+        val spawn = start.getValue(FeatureShowcase.WALKER)
+        assertEquals(0f, feet.y, 0.06f, "on the floor, not through it: $feet")
+        assertEquals(spawn.x, feet.x, 0.05f, "stood still")
+        assertEquals(spawn.z, feet.z, 0.05f, "stood still")
+        assertEquals(InputSource.NONE, walker.getComponent<InputStateComponent>()!!.source)
     }
 
     /**
@@ -739,8 +761,9 @@ class FeatureShowcaseSmokeTest {
     }
 
     /**
-     * ANI-51: one character per traversal state plays that state's Mixamo clip, and the Walker finds each state's clip
-     * by the name its TraversalComponent asks for (the Animator matches the first clip whose name holds it).
+     * ANI-51: one character per first traversal state ([FeatureShowcase.PARKOUR_STATE_ROW]) plays that state's Mixamo
+     * clip, and the Walker finds each state's clip, GPL-61's included, by the name its TraversalComponent asks for (the
+     * Animator matches the first clip whose name holds it).
      */
     @Test
     @Order(13)
@@ -751,8 +774,10 @@ class FeatureShowcaseSmokeTest {
         val requests = walker.getComponent<TraversalComponent>()!!.animations
         val clips = walker.getComponent<Animator>()!!.animations
         for (spec in states) {
-            val path = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + spec.state).getComponent<Animator>()!!.currentAnimation!!.path.replace('\\', '/')
-            assertTrue(path.endsWith("Parkour/Mixamo/${spec.file}"), "${spec.state}: $path")
+            if (spec.state in FeatureShowcase.PARKOUR_STATE_ROW) {
+                val path = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + spec.state).getComponent<Animator>()!!.currentAnimation!!.path.replace('\\', '/')
+                assertTrue(path.endsWith("Parkour/Mixamo/${spec.file}"), "${spec.state}: $path")
+            }
             // This test's loader names every clip "clip"; the real one names a .skanim after its file's clip name.
             val found = clips.find { File(it.path).nameWithoutExtension.contains(requests.getValue(spec.state!!), ignoreCase = true) }
             assertTrue(found != null && found.path.replace('\\', '/').endsWith(spec.file), "the Walker plays ${spec.file} for ${spec.state}: ${found?.path}")
@@ -767,14 +792,20 @@ class FeatureShowcaseSmokeTest {
         assertEquals(FeatureShowcase.LOD_DEMO, obj(FeatureShowcase.LOD_CHARACTER).getComponent<Animator>()!!.lod)
     }
 
-    /** The mannequin shows its hat and glasses in Play; inventories and health load from disk. */
+    /** The mannequin shows its hat, glasses and skinned jacket (GPL-28) in Play; inventories and health load from disk. */
     @Test
     @Order(14)
-    fun Showcase_Items_MannequinWearsHatAndGlasses() {
+    fun Showcase_Items_MannequinWearsHatGlassesAndJacket() {
         val wearer = obj(FeatureShowcase.ITEMS_WEARER)
-        assertEquals(setOf("HEAD", "EYES"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
+        assertEquals(setOf("HEAD", "EYES", "TORSO"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
         val worn = wearer.children.map { it.name }
-        assertTrue(APPEARANCE_PREFIX + "HEAD" in worn && APPEARANCE_PREFIX + "EYES" in worn, "not shown: $worn")
+        assertTrue(listOf("HEAD", "EYES", "TORSO").all { APPEARANCE_PREFIX + it in worn }, "not shown: $worn")
+        val look = wearer.getComponent<AppearanceComponent>()!!
+        assertEquals(FeatureShowcase.SKIN_MATERIAL, look.skinMaterial)
+        assertEquals(listOf(EngineDefaults.Tattoos.STAR), look.tattoos, "the star tattoo survives the save")
+        val rider = obj(FeatureShowcase.SURFACES_SKATER)
+        assertEquals(SkateItems.JACKET, rider.getComponent<EquipmentComponent>()!!.equipped["TORSO"]!!.itemId)
+        assertEquals(listOf(EngineDefaults.Tattoos.STAR), rider.getComponent<AppearanceComponent>()!!.tattoos)
         assertEquals(65f, wearer.getComponent<HealthComponent>()!!.current)
         val chest = obj(FeatureShowcase.ITEMS_CHEST).getComponent<InventoryComponent>()!!.slots.filterNotNull()
         assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })

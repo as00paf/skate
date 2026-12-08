@@ -35,6 +35,9 @@ class BrowserMenusTest {
         assertEquals(emptyList<EmptySpaceItem>(), EmptySpaceItem.assetTab(false), "the prefab catalog has nothing to act on")
         assertEquals(EmptySpaceItem.NEW_SHADER, EmptySpaceItem.assetTab(true, hasProject = true).first(), "EDT-80: New Shader with a project")
         assertEquals(emptyList<EmptySpaceItem>(), EmptySpaceItem.assetTab(false, hasProject = true))
+        assertEquals(listOf(EmptySpaceItem.NEW_SHADER, EmptySpaceItem.NEW_ITEM, EmptySpaceItem.REFRESH, EmptySpaceItem.SHOW_FOLDER, EmptySpaceItem.COPY_FOLDER_PATH),
+            EmptySpaceItem.assetTab(true, hasProject = true, create = EmptySpaceItem.NEW_ITEM), "GPL-45: the Items tab creates items")
+        assertEquals(EmptySpaceItem.assetTab(true), EmptySpaceItem.assetTab(true, create = EmptySpaceItem.NEW_ITEM), "no project: nothing to create")
     }
 
     @Test
