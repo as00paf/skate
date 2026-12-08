@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.terrain.TerrainInspectorEdits
 import com.pafoid.skate.editor.terrain.TerrainRanges
 import com.pafoid.skate.editor.terrain.TerrainTool
 import com.pafoid.skate.editor.terrain.TerrainToolState
+import com.pafoid.skate.editor.terrain.TrailOverlay
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
@@ -56,7 +57,10 @@ fun TerrainComponent.imgui(engine: Engine) {
     settings.biomesSection(this)
     settings.climateSection(this)
     if (sectionHeader(strings, "component.TerrainComponent.asset")) assetSection(engine)
-    if (ImGui.collapsingHeader(strings.label("component.TerrainComponent.section.tools"))) toolsSection(strings, state)
+    if (ImGui.collapsingHeader(strings.label("component.TerrainComponent.section.tools"))) {
+        toolsSection(strings, state)
+        trailsRows(engine)
+    }
     if (sectionHeader(strings, "component.TerrainComponent.stamps")) stampsSection(engine, state)
 }
 
@@ -149,6 +153,26 @@ private fun TerrainComponent.toolsSection(strings: StringManager, state: Terrain
         SurfaceDebugView.enabled = !SurfaceDebugView.enabled
     }
     Tooltips.show(strings, "component.TerrainComponent.showSurfaces.tooltip")
+}
+
+/**
+ * Trails (EDT-150, REN-44 §8): the deformation overlay toggle, how many trail tiles the terrain holds, and Clear Trails
+ * (undoable, through [TerrainAction.ClearTrails]).
+ */
+private fun TerrainComponent.trailsRows(engine: Engine) {
+    val strings = engine.stringManager
+    if (MImGui.checkbox(strings.getString("component.TerrainComponent.showTrails"), TrailOverlay.enabled, "component.TerrainComponent.showTrails")) {
+        TrailOverlay.enabled = !TrailOverlay.enabled
+    }
+    Tooltips.show(strings, "component.TerrainComponent.showTrails.tooltip")
+    val trails = runtime.trails
+    MImGui.wrappedText(strings.getString("component.TerrainComponent.trails.count", trails.tileCount, trails.bytes / (1024f * 1024f)))
+    Tooltips.show(strings, "component.TerrainComponent.trails.count.tooltip")
+    ImGui.beginDisabled(trails.tileCount == 0)
+    if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.clearTrails")), "component.TerrainComponent.clearTrails")) {
+        engine.eventSystem.publish(TerrainAction.ClearTrails(this))
+    }
+    ImGui.endDisabled()
 }
 
 /**

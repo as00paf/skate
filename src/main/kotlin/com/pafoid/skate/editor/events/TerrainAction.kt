@@ -13,4 +13,6 @@ sealed class TerrainAction(eventName: String) : Event(eventName) {
     data class CreateAsset(val terrain: TerrainComponent) : TerrainAction("terrain.create_asset")
     /** Adds a FLATTEN stamp under [target]'s bounds to the terrain beneath it. */
     data class FlattenUnder(val target: GameObject) : TerrainAction("terrain.flatten_under")
+    /** Clears the trails pressed into [terrain] (EDT-150). */
+    data class ClearTrails(val terrain: TerrainComponent) : TerrainAction("terrain.clear_trails")
 }
