@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import org.joml.Vector2f
 import org.joml.Vector3f
 
@@ -39,6 +40,7 @@ internal object CharacterInputs {
             mountPressed = input.mountPressed,
             mountDistance = rider?.mountDistance ?: Float.NaN,
             crouch = input.crouchPressed,
+            crouched = (body as? CharacterBody3D)?.isCrouched == true,
             grounded = MountMath.grounded(ground.ground, rider?.mounted == true, rider?.hoverHeight ?: 0f, ground.groundedDistance),
             horizontalSpeed = speed,
             verticalSpeed = velocity.y,

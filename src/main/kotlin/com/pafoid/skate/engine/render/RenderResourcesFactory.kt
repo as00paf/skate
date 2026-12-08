@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.render.graph.RenderGraphBuilder
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
+import com.pafoid.skate.engine.render.material.TextureCompositor
 import com.pafoid.skate.engine.render.renderer.GridRenderer
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
@@ -187,6 +188,7 @@ class RenderResourcesFactory(
             lightingUniformsLoader = lightingUniformsLoader,
             shadowFrame = shadowFrame,
             environmentProbe = EnvironmentProbe(assetsManager.getShader(EngineDefaults.Shaders.IBL_CAPTURE)),
+            textureCompositor = TextureCompositor({ assetsManager.getShader(EngineDefaults.Shaders.TEXTURE_COMPOSITE) }),
         )
         // Water (REN-29 §6): shaders resolved on use, so project overrides and hot reloads apply
         val postProcessConfig = PostProcessConfig.shared

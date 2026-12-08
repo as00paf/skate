@@ -1,12 +1,16 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.assets.ProjectShaders
+import com.pafoid.skate.editor.events.EngineAssetAction
+import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AnimationsTab
@@ -15,6 +19,7 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserRefresh
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserScan
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserTabs
+import com.pafoid.skate.editor.ui.windows.assetBrowser.EngineCopyMenu
 import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.PrefabsTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.SoundsTab
@@ -25,6 +30,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import imgui.ImGui
 import imgui.type.ImString
+import java.io.File
 
 class AssetBrowserWindow(
     engine: Engine,
@@ -42,8 +48,18 @@ class AssetBrowserWindow(
     private val scan = AssetBrowserScan(
         runIO = { job -> engine.jobSystem.runIO { job() } },
         build = { listing.build(engine.assetsManager.paths.projectRoot) },
-        publish = { found -> tabs.forEach { (folder, tab) -> tab.entries = found[folder].orEmpty() } },
+        publish = { found ->
+            tabs.forEach { (folder, tab) -> tab.entries = found[folder].orEmpty() }
+            updatable = EngineCopyMenu.updatable(found.values.flatten())
+        },
     )
+
+    private val events = engine.eventSystem
+
+    /** EDT-93 (AST-26 §4.5): unchanged engine copies with a newer engine version, offered as one Update. */
+    private var updatable: List<File> = emptyList()
+    /** The set the user dismissed; the banner comes back when the set changes or a project opens. */
+    private var dismissed: Set<File>? = null
 
     private var searchText = ImString(256)
 
@@ -59,6 +75,7 @@ class AssetBrowserWindow(
         tabs[AssetFolder.MODELS]?.onCityImport = { engine.eventSystem.publish(WindowAction.Show(CityImportWindow.NAME)) }
         refreshAssets()
         AssetBrowserRefresh.subscribe(engine.eventSystem, ::refreshAssets)
+        events.subscribe<ProjectEvent.Opened> { dismissed = null }
     }
 
     fun refreshAssets() = scan.request()
@@ -71,6 +88,7 @@ class AssetBrowserWindow(
         scan.update()
         if (beginWindow(stringManager)) {
             header(stringManager) { renderHeaderTools() }
+            updatesBanner()
 
             if (ImGui.beginTabBar("AssetBrowserTabs")) {
                 tabs.forEach { (folder, tab) ->
@@ -101,6 +119,22 @@ class AssetBrowserWindow(
                     )
                 }
             }
+    }
+
+    /** "N engine defaults have newer versions: Update" (AST-26 §4.5); Update is one undo step. */
+    private fun updatesBanner() {
+        val files = updatable
+        if (files.isEmpty() || dismissed == files.toSet()) return
+        MImGui.warningText("${Icons.ARROW_DOWN} " + stringManager.getString("lbl.asset_browser.engine_updates", files.size))
+        Tooltips.show(stringManager, "lbl.asset_browser.engine_updates.tooltip")
+        ImGui.sameLine()
+        if (stringManager.tipped(ImGui.smallButton(stringManager.label("btn.asset_browser.update_engine_defaults", "${Icons.ARROW_DOWN} ")), "btn.asset_browser.update_engine_defaults")) {
+            events.publish(EngineAssetAction.ReplaceWithEngine(files))
+        }
+        ImGui.sameLine()
+        if (stringManager.tipped(ImGui.smallButton(stringManager.label("btn.asset_browser.dismiss_engine_updates")), "btn.asset_browser.dismiss_engine_updates")) {
+            dismissed = files.toSet()
+        }
     }
 
     /** Header strip tools (EDT-51 §2.2): the search shared by every tab, then Refresh; `?` is drawn after them. */

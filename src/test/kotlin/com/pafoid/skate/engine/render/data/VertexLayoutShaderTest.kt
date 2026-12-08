@@ -46,7 +46,7 @@ class VertexLayoutShaderTest {
     fun debug_FeedsTheDebugLineShader() = exact(VertexLayouts.DEBUG, "debugLine2D.glsl")
 
     @TestFactory
-    fun fullscreen2D_FeedsTheGridAndIblCaptureShaders() = exact(VertexLayouts.FULLSCREEN_2D, "editor_grid.glsl", "ibl_capture.glsl")
+    fun fullscreen2D_FeedsTheGridAndIblCaptureShaders() = exact(VertexLayouts.FULLSCREEN_2D, "editor_grid.glsl", "ibl_capture.glsl", "texture_composite.glsl")
 
     @TestFactory
     fun particles_FeedTheParticleShader() = exact(VertexLayouts.PARTICLES, "particles.glsl")

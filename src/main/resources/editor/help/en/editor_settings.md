@@ -13,6 +13,7 @@ The window has a list of categories on the left and their settings on the right:
 - **Scene view**: gizmo snapping steps, editor camera speed and mouse sensitivity.
 - **Script Editor**: when code completion appears.
 - **Auto Save**: save your settings automatically every few minutes.
+- **Version Control**: Git settings. The author name and email of your commits (empty uses Git's own `user.name` and `user.email`), the first branch of new repositories (`main` by default), the line endings Initialize Repository writes in `.gitattributes`, and **Auto-fetch**, which fetches `origin` in the background every few minutes (0 = off).
 
 A search box at the top finds a setting by name. Each setting has a short description below it.
 

@@ -210,24 +210,47 @@ class TraversalLedgeTest {
     // --- Drop -----------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `drop returns to a falling dynamic body`() {
+    fun `drop plays the drop clip until the hands leave, then falls dynamic, pushed off the wall`() {
+        val clip = MoveClips.DROP
+        val release = clip.window(MoveClips.LAND)!!.start
         listOf(
-            { c: TraversalComponent, b: SlidingBody -> play(c, b, 1, drop = true) },
-            { c: TraversalComponent, b: SlidingBody -> play(c, b, 1, move = Vector3f(north).negate()) },
-        ).forEach { drop ->
+            { c: TraversalComponent, b: SlidingBody -> step.update(c, b, input(b, drop = true), dt) },
+            { c: TraversalComponent, b: SlidingBody -> step.update(c, b, input(b, move = Vector3f(north).negate()), dt) },
+        ).forEach { letGo ->
             val c = TraversalComponent()
             val b = hang(c)
             val hung = Vector3f(b.position)
-            assertEquals(TraversalEvent.FINISHED, drop(c, b).last())
+            assertEquals(TraversalEvent.MOVING, letGo(c, b))
+            assertEquals(TraversalState.DROP, c.state, "the drop clip plays")
+            assertTrue(b.kinematic, "still holding on")
+            val events = play(c, b, 120)
+            assertEquals(TraversalEvent.FINISHED, events.last())
+            assertEquals(release / dt, events.size.toFloat(), 1.5f, "until the hands leave, at the start of its land window")
             assertEquals(TraversalState.NONE, c.state)
             assertFalse(b.kinematic, "dynamic: gravity takes it")
-            assertEquals(hung, b.position, "lets go where it hung, off the ground")
+            // Facing the wall (+Z), the clip's pull-up and step back off it.
+            val off = clip.at(release)
+            assertEquals(hung.y + off.y, b.position.y, 1e-3f, "lets go where the clip's hands leave")
+            assertEquals(hung.z + off.z, b.position.z, 1e-3f)
             assertTrue(b.position.y > 0.01f, "in the air")
-            assertEquals(-tuning.dropPush, b.velocity.z, 1e-4f, "pushed off the wall")
-            assertEquals(0f, b.velocity.y, 1e-4f, "no lift: it falls from rest")
+            assertTrue(b.velocity.z <= -tuning.dropPush + 1e-4f, "pushed off the wall: ${b.velocity}")
             assertNull(c.hold)
             assertEquals(TraversalEvent.NONE, step.update(c, b, input(b, jump = true), dt), "falling, a jump does not grab again")
         }
+    }
+
+    @Test
+    fun `shimmying left plays the left shimmy`() {
+        val c = TraversalComponent()
+        val b = hang(c)
+        play(c, b, 5, move = Vector3f(right).negate())
+        assertEquals(TraversalState.SHIMMY, c.state)
+        assertEquals(TraversalComponent.SHIMMY_LEFT, c.poseName)
+        assertEquals("shimmy_left", c.animationOf(c.poseName))
+        play(c, b, 5, move = right)
+        assertEquals("SHIMMY", c.poseName, "right: the shimmy itself")
+        play(c, b, 5)
+        assertEquals("HANG", c.poseName)
     }
 
     // --- IK goals -------------------------------------------------------------------------------------------------------

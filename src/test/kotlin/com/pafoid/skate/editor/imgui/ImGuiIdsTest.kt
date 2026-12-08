@@ -62,10 +62,10 @@ class ImGuiIdsTest {
 
     @Test
     fun WindowTitle_UsesTheWindowNameAsIdEvenWithAnotherTextKey() {
-        val window = object : EditorWindow("window.project_switcher") { override fun imgui() {} }
+        val window = object : EditorWindow("window.project_wizard") { override fun imgui() {} }
         val sm = strings("fr")
-        assertEquals("###window.project_switcher", ImGuiIds.hashedPart(window.title(sm, textKey = "window.switch_project")))
-        assertEquals("###window.project_switcher", ImGuiIds.hashedPart(window.title(sm)))
+        assertEquals("###window.project_wizard", ImGuiIds.hashedPart(window.title(sm, textKey = "window.editor_settings")))
+        assertEquals("###window.project_wizard", ImGuiIds.hashedPart(window.title(sm)))
     }
 
     @Test

@@ -3,7 +3,9 @@ package com.pafoid.skate.editor.vcs
 import com.pafoid.skate.editor.vcs.auth.GitCredential
 import com.pafoid.skate.editor.vcs.auth.RemoteUrls
 import org.eclipse.jgit.api.CheckoutCommand
+import org.eclipse.jgit.api.MergeCommand
 import org.eclipse.jgit.api.MergeResult
+import org.eclipse.jgit.api.ResetCommand
 import org.eclipse.jgit.api.TransportCommand
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.errors.CheckoutConflictException
@@ -19,10 +21,14 @@ import org.eclipse.jgit.diff.RawTextComparator
 import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.ConfigConstants
 import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.Ref
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.lib.RepositoryState
+import org.eclipse.jgit.merge.MergeStrategy
+import org.eclipse.jgit.merge.ResolveMerger
 import org.eclipse.jgit.revwalk.RevCommit
 import org.eclipse.jgit.revwalk.RevWalk
+import org.eclipse.jgit.revwalk.filter.RevFilter
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import org.eclipse.jgit.transport.RemoteRefUpdate
 import org.eclipse.jgit.transport.URIish
@@ -38,7 +44,8 @@ import java.io.File
  * repository (e.g. under the engine checkout) is not treated as versioned. Each call opens and closes the repository,
  * so no pack file stays locked on Windows between calls.
  */
-class JGitVcsService(private val root: File) : VcsService {
+/** [settings] gives Initialize its branch and line endings (EDT-105); the default is `main` and Git's detection. */
+class JGitVcsService(private val root: File, private val settings: () -> VcsSettings = { VcsSettings() }) : VcsService {
     private val gitDir get() = File(root, Constants.DOT_GIT)
 
     override fun isRepository(): Boolean = File(gitDir, "HEAD").isFile
@@ -62,9 +69,10 @@ class JGitVcsService(private val root: File) : VcsService {
 
     override fun init(author: VcsAuthor, firstMessage: String) {
         if (isRepository()) throw VcsException("vcs.error.already_repository")
-        wrap { Git.init().setDirectory(root).setInitialBranch(DEFAULT_BRANCH).call().close() }
+        val options = settings()
+        wrap { Git.init().setDirectory(root).setInitialBranch(options.initialBranch).call().close() }
         writeManaged(".gitignore", GitIgnoreTemplate.gitignoreBlock)
-        writeManaged(".gitattributes", GitIgnoreTemplate.gitattributes)
+        writeManaged(".gitattributes", GitIgnoreTemplate.gitattributes(options.lineEndings))
         git { g ->
             g.add().addFilepattern(".").call()
             g.commit().setMessage(firstMessage).setAuthor(author.name, author.email)
@@ -333,38 +341,131 @@ class JGitVcsService(private val root: File) : VcsService {
         Unit
     }
 
-    override fun pull(credential: GitCredential?, author: VcsAuthor): PullOutcome {
+    override fun pull(credential: GitCredential?, author: VcsAuthor): MergeOutcome {
+        if (mergeInProgress() != null) throw VcsException("vcs.error.merge_in_progress")
         if (status().any { it.kind != ChangeKind.UNTRACKED }) throw VcsException("vcs.error.uncommitted_changes_pull")
         return git { g ->
             val repo = g.repository
             val branch = currentBranch(repo)
             g.fetch().setRemote(VcsService.ORIGIN).withAuth(g, credential)
             val remoteRef = repo.findRef(Constants.R_REMOTES + VcsService.ORIGIN + "/" + branch)
-                ?: return@git PullOutcome.UP_TO_DATE
+                ?: return@git MergeOutcome.UP_TO_DATE
             setUpstreamIfMissing(repo, branch)
             if (repo.resolve(Constants.HEAD) == null) throw VcsException("vcs.error.no_commits")
-            val result = g.merge().include(remoteRef).setCommit(false)
-                .setMessage("Merge ${Repository.shortenRefName(remoteRef.name)} into $branch").call()
-            when (result.mergeStatus) {
-                MergeResult.MergeStatus.ALREADY_UP_TO_DATE -> PullOutcome.UP_TO_DATE
-                MergeResult.MergeStatus.FAST_FORWARD -> PullOutcome.FAST_FORWARD
-                MergeResult.MergeStatus.MERGED_NOT_COMMITTED, MergeResult.MergeStatus.MERGED -> {
-                    if (result.mergeStatus == MergeResult.MergeStatus.MERGED_NOT_COMMITTED) {
-                        g.commit().setAuthor(author.name, author.email).setCommitter(author.name, author.email).call()
-                    }
-                    PullOutcome.MERGED
-                }
-                MergeResult.MergeStatus.CONFLICTING -> {
-                    keepOursOnDisk(g, result.conflicts?.keys.orEmpty())
-                    PullOutcome.CONFLICTS
-                }
-                else -> throw VcsException(
-                    "vcs.error.pull_blocked",
-                    (result.failingPaths?.keys ?: result.checkoutConflicts.orEmpty()).joinToString(),
-                )
-            }
+            mergeRef(g, remoteRef, "Merge ${Repository.shortenRefName(remoteRef.name)} into $branch", author, "vcs.error.pull_blocked")
         }
     }
+
+    /**
+     * The merge shared by Pull and Merge into current (EDT-83): fast-forward when possible, a clean merge commits with
+     * [author], conflicts leave the merge in progress with structured files on our version. Anything else (a file in
+     * the way) changes nothing and is refused with [blockedKey].
+     */
+    private fun mergeRef(g: Git, ref: Ref, message: String, author: VcsAuthor, blockedKey: String): MergeOutcome {
+        val result = g.merge().include(ref).setCommit(false).setFastForward(MergeCommand.FastForwardMode.FF)
+            .setMessage(message).call()
+        return when (result.mergeStatus) {
+            MergeResult.MergeStatus.ALREADY_UP_TO_DATE -> MergeOutcome.UP_TO_DATE
+            MergeResult.MergeStatus.FAST_FORWARD -> MergeOutcome.FAST_FORWARD
+            MergeResult.MergeStatus.MERGED_NOT_COMMITTED, MergeResult.MergeStatus.MERGED -> {
+                if (result.mergeStatus == MergeResult.MergeStatus.MERGED_NOT_COMMITTED) {
+                    g.commit().setAuthor(author.name, author.email).setCommitter(author.name, author.email).call()
+                }
+                MergeOutcome.MERGED
+            }
+            MergeResult.MergeStatus.CONFLICTING -> {
+                keepOursOnDisk(g, result.conflicts?.keys.orEmpty())
+                MergeOutcome.CONFLICTS
+            }
+            else -> throw VcsException(blockedKey, (result.failingPaths?.keys ?: result.checkoutConflicts.orEmpty()).joinToString())
+        }
+    }
+
+    override fun mergePreview(branch: String): MergePreview = git { g ->
+        val repo = g.repository
+        val tip = repo.findRef(Constants.R_HEADS + branch)?.objectId ?: throw VcsException("vcs.error.unknown_branch", branch)
+        val head = repo.resolve(Constants.HEAD) ?: throw VcsException("vcs.error.no_commits")
+        RevWalk(repo).use { walk ->
+            val ours = walk.parseCommit(head)
+            val theirs = walk.parseCommit(tip)
+            walk.markStart(theirs)
+            walk.markUninteresting(ours)
+            val incoming = walk.count()
+            if (incoming == 0) return@git MergePreview(branch, 0, emptyList(), emptyList(), false)
+            val base = mergeBase(repo, ours, theirs)
+            val fastForward = base?.id == ours.id
+            val files = treeChanges(repo, base, theirs).map { it.second }.sorted()
+            val conflicts = if (fastForward) emptyList() else {
+                val merger = MergeStrategy.RECURSIVE.newMerger(repo, true) as ResolveMerger
+                if (merger.merge(ours, theirs)) emptyList() else merger.unmergedPaths.sorted()
+            }
+            MergePreview(branch, incoming, files, conflicts, fastForward)
+        }
+    }
+
+    override fun merge(branch: String, author: VcsAuthor): MergeOutcome {
+        if (mergeInProgress() != null) throw VcsException("vcs.error.merge_in_progress")
+        val changes = status()
+        return git { g ->
+            val repo = g.repository
+            val current = currentBranch(repo)
+            if (repo.resolve(Constants.HEAD) == null) throw VcsException("vcs.error.no_commits")
+            if (branch == current) throw VcsException("vcs.error.merge_self", branch)
+            val ref = repo.findRef(Constants.R_HEADS + branch) ?: throw VcsException("vcs.error.unknown_branch", branch)
+            if (changes.any { it.kind != ChangeKind.UNTRACKED }) throw VcsException("vcs.error.uncommitted_changes_merge")
+            // An untracked file where the other branch adds one would be overwritten: refuse, naming them (R3).
+            val untracked = changes.filter { it.kind == ChangeKind.UNTRACKED }.map { it.path }.toSet()
+            if (untracked.isNotEmpty()) {
+                val inTheWay = RevWalk(repo).use { walk ->
+                    val ours = walk.parseCommit(repo.resolve(Constants.HEAD))
+                    val theirs = walk.parseCommit(ref.objectId)
+                    treeChanges(repo, mergeBase(repo, ours, theirs), theirs)
+                        .filter { it.first == DiffEntry.ChangeType.ADD && it.second in untracked }.map { it.second }
+                }
+                if (inTheWay.isNotEmpty()) throw VcsException("vcs.error.merge_blocked", inTheWay.sorted().joinToString())
+            }
+            mergeRef(g, ref, "Merge branch '$branch' into $current", author, "vcs.error.merge_blocked")
+        }
+    }
+
+    override fun abortMerge() = git { g ->
+        val repo = g.repository
+        if (repo.repositoryState !in MERGE_STATES) throw VcsException("vcs.error.not_merging")
+        g.reset().setMode(ResetCommand.ResetType.HARD).setRef(Constants.HEAD).call()
+        repo.writeMergeHeads(null)
+        repo.writeMergeCommitMsg(null)
+        Unit
+    }
+
+    override fun mergeInProgress(): VcsMerge? {
+        if (!isRepository()) return null
+        return git { g ->
+            val repo = g.repository
+            if (repo.repositoryState !in MERGE_STATES) return@git null
+            val message = repo.readMergeCommitMsg().orEmpty().trim()
+            val theirs = mergedName(message) ?: repo.readMergeHeads()?.firstOrNull()?.name?.take(7) ?: "?"
+            VcsMerge(theirs, message)
+        }
+    }
+
+    /** The newest common ancestor of [a] and [b], or null for unrelated histories. */
+    private fun mergeBase(repo: Repository, a: RevCommit, b: RevCommit): RevCommit? = RevWalk(repo).use { walk ->
+        walk.revFilter = RevFilter.MERGE_BASE
+        walk.markStart(walk.parseCommit(a))
+        walk.markStart(walk.parseCommit(b))
+        walk.next()
+    }
+
+    /** The files changed from [from] (null: nothing) to [to], with how each changed. */
+    private fun treeChanges(repo: Repository, from: RevCommit?, to: RevCommit): List<Pair<DiffEntry.ChangeType, String>> =
+        repo.newObjectReader().use { reader ->
+            TreeWalk(repo, reader).use { tw ->
+                tw.isRecursive = true
+                tw.addTree(if (from == null) EmptyTreeIterator() else CanonicalTreeParser(null, reader, from.tree))
+                tw.addTree(CanonicalTreeParser(null, reader, to.tree))
+                DiffEntry.scan(tw).map { it.changeType to if (it.changeType == DiffEntry.ChangeType.DELETE) it.oldPath else it.newPath }
+            }
+        }
 
     /** EDT-60 §7.2: structured files never hold conflict markers on disk; they keep our version until resolved. */
     private fun keepOursOnDisk(g: Git, conflicted: Set<String>) {
@@ -406,9 +507,16 @@ class JGitVcsService(private val root: File) : VcsService {
     }
 
     companion object {
-        const val DEFAULT_BRANCH = "main"
+        const val DEFAULT_BRANCH = VcsSettings.DEFAULT_BRANCH
 
         private val STRUCTURED = setOf("scene", "prefab", "meta", "skateproject")
+
+        private val MERGE_STATES = setOf(RepositoryState.MERGING, RepositoryState.MERGING_RESOLVED)
+
+        private val MERGED_NAME = Regex("""^Merge (?:remote-tracking )?(?:branch )?'?([^'\s]+)'?""")
+
+        /** What a merge message merges in: `Merge branch 'feature' into main` → `feature`, `Merge origin/main into main` → `origin/main`. */
+        fun mergedName(message: String): String? = MERGED_NAME.find(message.lineSequence().firstOrNull().orEmpty())?.groupValues?.get(1)
 
         fun isStructured(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in STRUCTURED
 
