@@ -27,7 +27,7 @@ fun runCli(args: List<String>): Int {
                 val project = service.createSample(command.name, File(command.dir).absoluteFile)
                 println("Generated sample project at ${project.path}")
             }
-            is CliCommand.Pack -> service.pack(command.project)
+            is CliCommand.Pack -> service.pack(command.project).also { if (command.stats) service.packStats(it) }
             is CliCommand.Export -> service.export(command.project, File(command.output))
             is CliCommand.Run -> service.run(command.project, command.scene, command.frames, command.dt)
             CliCommand.Help -> Unit
