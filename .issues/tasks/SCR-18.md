@@ -1,6 +1,6 @@
 id: SCR-18
 title: Script facade for ScatterItem.detach()
-status: done
+status: doing
 priority: P3
 assignee: skate-scripting
 deps: REN-68
