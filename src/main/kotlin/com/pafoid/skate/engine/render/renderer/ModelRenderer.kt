@@ -89,10 +89,12 @@ class ModelRenderer(
         // Render mesh if requested
         if (renderComponent.renderMode == RenderMode.MESH || renderComponent.renderMode == RenderMode.BOTH) {
             for (part in model.mesh) {
+                if (!PartOverrides.isVisible(renderComponent, part)) continue
                 when {
                     mask -> renderMeshPartSimple(part, shader, maskPipeline)
                     simple -> renderMeshPartSimple(part, shader)
-                    else -> renderMeshPart(part, shader, renderComponent.material)
+                    // Picking and the selection mask keep the part's own material (its cut-out), as before REN-32
+                    else -> renderMeshPart(part, shader, PartOverrides.materialOf(renderComponent, part))
                 }
             }
         }
@@ -113,10 +115,9 @@ class ModelRenderer(
     private fun renderMeshPart(
         part: MeshPart,
         shader: Shader,
-        overrideMaterial: Material? = null,
+        material: Material,
     ) {
         val input = part.input ?: return
-        val material = overrideMaterial ?: part.material
         materialBinder.bind(material, sinkFor(shader))
         bindSurfaceTint(shader, material)
         draw(part, input, shader, blended = material.alphaMode == AlphaMode.BLEND, doubleSided = material.doubleSided)
