@@ -80,6 +80,9 @@ data class InputStateComponent(
     /** Edge: the mount toggle action went down this frame. */
     @Transient
     var mountPressed: Boolean = false,
+    /** Edge: the mount recall action went down this frame (GPL-71). */
+    @Transient
+    var recallPressed: Boolean = false,
     @Transient
     val cameraLook: Vector2f = Vector2f(0f, 0f),
 ) : Component() {
@@ -102,6 +105,7 @@ data class InputStateComponent(
         jumpPressed = false
         jumpHeld = false
         mountPressed = false
+        recallPressed = false
         cameraLook.set(0f, 0f)
         sampled.clear()
     }

@@ -13,7 +13,7 @@ import kotlinx.serialization.Transient
  */
 @Serializable
 class PlayerController(
-    /** What entering water does to this player (GPL-32): nothing, or bail then respawn. */
+    /** What entering water does to this player (GPL-32): nothing, bail then respawn, or swim (GPL-29, with a `SwimComponent`). */
     var waterResponse: WaterResponse = WaterResponse.NONE,
     /** Minimum seconds between a water bail and the respawn (a game's own bail may last longer). */
     @Range(min = 0.0) var respawnDelay: Float = 0f,

@@ -24,7 +24,8 @@ import kotlin.reflect.KClass
  * [PlayerController.waterResponse] is `BAIL` bails (its game state falls, through each [RespawnParticipant]) and counts
  * [PlayerController.respawnIn] down; then the body moves to the first object tagged [PrefabsGenerator.SPAWN_POINT_TAG]
  * (its position and heading), or to where the player was when Play started, stops, and the on-foot and game
- * state reset. A ridden mount follows when [MountSystem] syncs it. Runs before the player's movement of the frame.
+ * state reset. A ridden mount follows when [MountSystem] syncs it; a mount left elsewhere (floating where the player
+ * fell off) stays there until recalled, and a carried one is dropped at the bail (GPL-71). Runs before the player's movement of the frame.
  */
 class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
 
@@ -60,6 +61,8 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
         val character = event.body
         val controller = character.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return
         WaterRespawns.enter(controller) {
+            // GPL-71: a bail drops a carried mount where the player is.
+            MountCarry.drop(character)
             participants.fold(0f) { wait, p -> maxOf(wait, p.bail(character)) }
         }
     }

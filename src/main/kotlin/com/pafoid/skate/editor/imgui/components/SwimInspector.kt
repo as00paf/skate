@@ -1,0 +1,29 @@
+package com.pafoid.skate.editor.imgui.components
+
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.components.SwimComponent
+import imgui.ImGui
+
+private const val SWIM = "component.SwimComponent"
+
+/** Runtime fields of [SwimComponent], shown read-only instead of as editable rows. */
+internal val SWIM_RUNTIME = setOf("state", "time", "velocity", "pitch", "savedGravityScale", "active")
+
+/**
+ * SwimComponent inspector (GPL-67): the generic rows (depths, speeds, the dive, the flow and the animations map), then
+ * the live state read-only: what the swimmer does and its body pitch.
+ */
+fun SwimComponent.imgui(engine: Engine) {
+    val strings = engine.stringManager
+    reflectedImgui(engine, skip = SWIM_RUNTIME)
+
+    sectionHeader(strings.getString("$SWIM.runtime"))
+    Tooltips.showIfPresent(strings, "$SWIM.runtime${Tooltips.SUFFIX}")
+    readOnly(engine, "state", state.name)
+    readOnly(engine, "pitch", "%.0f°".format(pitch))
+}
+
+private fun readOnly(engine: Engine, field: String, value: String) {
+    inspectorRow(engine.stringManager, "swim.$field", "$SWIM.$field") { ImGui.textDisabled(value) }
+}

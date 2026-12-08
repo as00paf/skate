@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
@@ -15,6 +16,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
+import com.pafoid.skate.engine.ecs.systems.SwimSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.mountDistance
@@ -84,7 +86,8 @@ class SkateStateSystem(
     private val inputSample: InputSampleSystem? = null,
 ) : System(priority = ExecutionPriority.DEFAULT), RespawnParticipant {
 
-    override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class)
+    // GPL-67: a swimming skater (WaterResponse.SWIM) is moved by SwimSystem; the skate state waits.
+    override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, SwimSystem::class)
     override val runsBefore: List<KClass<out System>> get() =
         listOf(
             LocomotionSystem::class, CharacterMotionSystem::class, MountSystem::class, CharacterAnimationSystem::class,
@@ -95,6 +98,7 @@ class SkateStateSystem(
     override fun update(dt: Float) {
         if (!scene.isRunning) return
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, _, input ->
+            if (go.getComponent<SwimComponent>()?.active == true) return@forEachSkater
             val motion = skater.advance(input(), dt)
             CharacterInputs.intentOf(go).set(motion)
             characterAnimationOf(go).let { animation ->
