@@ -33,6 +33,9 @@ interface ScriptContext {
 
     /** Number of times this script was hot reloaded; 0 on first creation. Check it in `onCreate`. */
     val reloadCount: Int
+
+    /** Save slots of the running game. */
+    val saves: ScriptSaves get() = NoScriptSaves
 }
 
 interface ScriptTransform {
@@ -63,6 +66,13 @@ interface ScriptRigidBody {
     var mass: Float
     var linearVelocity: Vector3f
     var angularVelocity: Vector3f
+
+    /**
+     * Moves the body to [position] (and [rotation], Euler degrees, when given), stops it and restarts its
+     * interpolation: respawns, checkpoints, level starts. Writing `transform.position` in Play does not move a body.
+     * False (and nothing moves) when an argument is NaN or infinite.
+     */
+    fun teleport(position: Vector3f, rotation: Vector3f? = null): Boolean
 }
 
 /**
@@ -98,6 +108,12 @@ interface ScriptScene {
 
     /** Asks the engine to switch to the open scene called [sceneName]; applied after the current update. False when unknown. */
     fun load(sceneName: String): Boolean
+
+    /**
+     * Removes [entity] and its children from the running scene once every script has run this frame; their own scripts
+     * get `onDestroy` on the next frame. False when [entity] is not in the running scene (already destroyed, or the root).
+     */
+    fun destroy(entity: ScriptEntity): Boolean = false
 }
 
 /** Facade of an entity's audio source (`entity.getComponent<ScriptAudioSource>()`, name "AudioSource"). */
@@ -149,6 +165,13 @@ interface ScriptInput {
      */
     fun pushContext(context: String, priority: Int, blocking: String): Int = -1
 
+    /**
+     * Pushes input context [context] with the priority and blocking set for it in the project's input actions
+     * (Project Settings > Input). A context the project does not define gets priority 0 and "consume".
+     * Returns a handle for [popContext], or -1 when contexts are unsupported.
+     */
+    fun pushContext(context: String): Int = -1
+
     /** Pops a context pushed by this script; false when the handle is unknown or already popped. */
     fun popContext(handle: Int): Boolean = false
 }
@@ -159,11 +182,59 @@ interface ScriptPhysics {
     /** Distance to the closest hit along from->to, or null. */
     fun raycast(from: Vector3f, to: Vector3f): Float?
 
+    /** The closest hit along from->to with the entity it struck, or null. */
+    fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit? = null
+
     /**
      * Entities whose colliders touch a box centred at [center] with [halfExtents], turned [yawDegrees] around world Y.
      * Nearest first, each once; triggers and colliders that belong to no entity (terrain) are left out.
      */
     fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float = 0f): List<ScriptEntity> = emptyList()
+}
+
+/** What [ScriptPhysics.raycastHit] struck. Vectors are copies. */
+interface ScriptRaycastHit {
+    /** The entity owning the hit collider; null for colliders that belong to no entity (terrain). */
+    val entity: ScriptEntity?
+
+    /** World-space hit position. */
+    val point: Vector3f
+
+    /** World-space surface normal at [point]. */
+    val normal: Vector3f
+
+    /** Distance from the ray start to [point]. */
+    val distance: Float
+}
+
+/**
+ * `ctx.saves`: save slots of the running game (terrain state, game clock and every registered save section). Slot names
+ * are 1 to 64 letters, digits, '-' or '_'. Nothing here throws: a failure returns false and is logged in the console.
+ */
+interface ScriptSaves {
+    /** Saves the running scene in [slot], replacing it. False when saving is unavailable or failed. */
+    fun save(slot: String): Boolean
+
+    /** Loads [slot] into the running scene now. False when the slot is empty, from another engine version, or unreadable. */
+    fun load(slot: String): Boolean
+
+    /** True when [slot] holds a save. */
+    fun exists(slot: String): Boolean
+
+    /** Names of the slots that hold a save, sorted. */
+    fun slots(): List<String>
+
+    /** Deletes [slot]; false when it held nothing. */
+    fun delete(slot: String): Boolean
+}
+
+/** Saves when the engine provides none: every call fails quietly. */
+object NoScriptSaves : ScriptSaves {
+    override fun save(slot: String) = false
+    override fun load(slot: String) = false
+    override fun exists(slot: String) = false
+    override fun slots() = emptyList<String>()
+    override fun delete(slot: String) = false
 }
 
 interface ScriptEvents {
