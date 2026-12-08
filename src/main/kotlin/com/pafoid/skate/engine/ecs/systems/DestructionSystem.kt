@@ -5,10 +5,21 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.ecs.components.FractureSource
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.fracture.FractureAssets
+import com.pafoid.skate.engine.physics3d.destruction.DebrisSpawner
+import com.pafoid.skate.engine.physics3d.destruction.FractureData
+import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.events.Collision
+import com.pafoid.skate.engine.events.DamagedEvent
+import com.pafoid.skate.engine.events.DiedEvent
+import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.getComponent
@@ -19,6 +30,7 @@ import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.destruction.explosionFalloff
 import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
@@ -38,10 +50,15 @@ import java.util.IdentityHashMap
  *
  * Breaking sets `broken`, publishes [Fractured] while the prop is still in the scene, then [DestructionMode.REMOVE]
  * destroys it and [DestructionMode.SWAP] puts [prefabs]`(brokenPrefab)` in its place (same parent, sibling index and
- * Transform, or the body's current pose for a simulated prop); the broken version gets the original body's velocities once its own body exists. A swap whose prefab is
- * missing, and [DestructionMode.SHATTER] until slice 29c, break like a removal, and [Fractured.mode] says so.
+ * Transform, or the body's current pose for a simulated prop); the broken version gets the original body's velocities once its own body exists. [DestructionMode.SHATTER]
+ * (slice 29c) hands the prop's `.skfracture` pieces to [debris] (`DebrisSystem`). A swap whose prefab is missing, and a
+ * shatter without debris system, fracture data or mesh parts (or with runtime fracture, slice 29o), break like a
+ * removal, and [Fractured.mode] says so.
  *
- * `HealthComponent` props (§5.3) are slice 29g; until then every destructible uses its own integrity.
+ * A destructible with a `HealthComponent` (§5.3, slice 29g) leaves `integrity` alone: its impact, explosion and script
+ * damage are published as [HitEvent]s (attacker: the other body's object for impacts), `HealthSystem` applies them
+ * with resistances, and the prop breaks on its [DiedEvent]; each [DamagedEvent] is reported as [DestructibleDamaged]
+ * too, for crack sounds. A [HitEvent] from a weapon or script on a destructible without health lowers its integrity.
  *
  * [explode] (slice 29d) finds bodies through [queries] (`PhysicsSystem.queries`), damages destructibles and pushes
  * dynamic bodies and characters.
@@ -51,13 +68,22 @@ class DestructionSystem(
     private val prefabs: (String) -> GameObject? = { null },
     private val warn: (String) -> Unit = {},
     private val queries: () -> ScenePhysicsQueries? = { null },
+    /** Spawns SHATTER pieces (the scene's `DebrisSystem`); null breaks SHATTER props like REMOVE. */
+    private val debris: DebrisSpawner? = null,
+    /** `.skfracture` data by reference. */
+    private val fractures: (String) -> FractureData? = { FractureAssets.get(it) },
+    /** Models by GUID or path, for a fractured model the prop doesn't render itself. */
+    private val models: (String) -> `3dModel`? = { null },
 ) : System(priority = ExecutionPriority.EARLY), DestructionService {
 
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter = listOf(PhysicsSystem::class)
 
     /** The largest impact a prop got during the current physics step ([DestructionRuntime] in §4.2). */
-    private class Impact(var impulse: Float, val point: Vector3f)
+    private class Impact(var impulse: Float, val point: Vector3f, var attacker: GameObject?)
+
+    /** The last hit on a health prop: where its break or crack happens, and the impulse its `Fractured` reports. */
+    private class LastHit(val point: Vector3f, var type: String, var impulse: Float)
 
     private class PendingBreak(val target: GameObject, val point: Vector3f, val impulse: Float)
 
@@ -68,6 +94,10 @@ class DestructionSystem(
     private val queue = ArrayDeque<PendingBreak>()
     private val queued = IdentityHashMap<GameObject, Unit>()
     private val inherited = IdentityHashMap<GameObject, Inherited>()
+    private val lastHits = IdentityHashMap<GameObject, LastHit>()
+
+    /** The prop whose [HitEvent] this system is publishing (its [LastHit] is already recorded). */
+    private var publishingHitOn: GameObject? = null
     private val warnedPrefabs = HashSet<String>()
     private val rotation = Quaternionf()
     private val euler = Vector3f()
@@ -77,6 +107,9 @@ class DestructionSystem(
 
     init {
         eventSystem?.subscribe<Collision> { onCollision(it) }
+        eventSystem?.subscribe<HitEvent> { onHit(it) }
+        eventSystem?.subscribe<DamagedEvent> { onDamaged(it) }
+        eventSystem?.subscribe<DiedEvent> { onDied(it) }
     }
 
     override fun init(scene: Scene) {
@@ -85,6 +118,7 @@ class DestructionSystem(
         queue.clear()
         queued.clear()
         inherited.clear()
+        lastHits.clear()
     }
 
     private fun onCollision(event: Collision) {
@@ -93,10 +127,11 @@ class DestructionSystem(
         if (destructibleOf(self) == null || self in queued) return
         val impact = impacts[self]
         if (impact == null) {
-            impacts[self] = Impact(event.impulse, Vector3f(event.contactPoint))
+            impacts[self] = Impact(event.impulse, Vector3f(event.contactPoint), event.other)
         } else if (event.impulse > impact.impulse) {
             impact.impulse = event.impulse
             impact.point.set(event.contactPoint)
+            impact.attacker = event.other
         }
     }
 
@@ -110,8 +145,9 @@ class DestructionSystem(
             for ((target, impact) in impacts) {
                 val destructible = destructibleOf(target) ?: continue
                 if (target in queued) continue
+                if (healthOf(target)?.dead == true) continue
                 val amount = destructible.impactDamage(impact.impulse)
-                if (amount > 0f) applyDamage(target, destructible, amount, impact.point, DAMAGE_TYPE_IMPACT, impact.impulse)
+                if (amount > 0f) applyDamage(target, destructible, amount, impact.point, DAMAGE_TYPE_IMPACT, impact.impulse, impact.attacker)
             }
             impacts.clear()
         }
@@ -126,7 +162,8 @@ class DestructionSystem(
     override fun damage(target: GameObject, amount: Float, point: Vector3f, type: String): Boolean {
         if (!amount.isFinite() || amount <= 0f || target in queued) return false
         val destructible = destructibleOf(target) ?: return false
-        applyDamage(target, destructible, amount, point, type, impulse = 0f)
+        if (healthOf(target)?.dead == true) return false
+        applyDamage(target, destructible, amount, point, type, impulse = 0f, attacker = null)
         return true
     }
 
@@ -135,8 +172,56 @@ class DestructionSystem(
         val destructible = destructibleOf(target) ?: return false
         destructible.integrity = 0f
         enqueue(target, point, impulse = 0f)
+        // A health prop dies with it, once, so gameplay (score, loot) hears of it like any death
+        healthOf(target)?.takeIf { !it.dead }?.let { health ->
+            health.current = 0f
+            health.dead = true
+            eventSystem?.publish(DiedEvent(target, null))
+        }
         return true
     }
+
+    /** A weapon's or script's hit: lowers a health-less destructible's integrity (health props are `HealthSystem`'s). */
+    private fun onHit(hit: HitEvent) {
+        val target = hit.target
+        if (target in queued) return
+        val destructible = destructibleOf(target) ?: return
+        if (healthOf(target) != null) {
+            if (target === publishingHitOn) return
+            // A weapon's or script's hit: the point of its crack and break (if seen before HealthSystem's death)
+            val last = lastHits.getOrPut(target) { LastHit(Vector3f(hit.point), hit.type, 0f) }
+            last.point.set(hit.point)
+            last.type = hit.type
+            last.impulse = 0f
+            return
+        }
+        if (!hit.amount.isFinite() || hit.amount <= 0f) return
+        applyDamage(target, destructible, hit.amount, hit.point, hit.type, impulse = 0f, attacker = hit.attacker)
+    }
+
+    private fun onDamaged(event: DamagedEvent) {
+        val target = event.target
+        if (destructibleOf(target) == null || healthOf(target) == null) return
+        val last = lastHits[target]
+        eventSystem?.publish(
+            DestructibleDamaged(target, event.applied, event.remaining, Vector3f(last?.point ?: positionOf(target)), last?.type ?: DEFAULT_HIT_TYPE),
+        )
+    }
+
+    private fun onDied(event: DiedEvent) {
+        val target = event.target
+        if (target in queued) return
+        val destructible = destructibleOf(target) ?: return
+        if (healthOf(target) == null) return
+        val last = lastHits.remove(target)
+        destructible.integrity = 0f
+        enqueue(target, last?.point ?: positionOf(target), last?.impulse ?: 0f)
+    }
+
+    private fun healthOf(go: GameObject): HealthComponent? = go.getComponent<HealthComponent>()?.takeIf { it.enabled }
+
+    private fun positionOf(go: GameObject): Vector3f =
+        if (go.getComponent<Transform>() != null) Vector3f(WorldPose.of(go).position) else Vector3f()
 
     override fun explode(
         position: Vector3f,
@@ -176,7 +261,7 @@ class DestructionSystem(
         return when {
             handle != null -> handle.getLocation(out)
             body is CharacterBody3D -> out.set(body.getWorldPosition())
-            else -> go.getComponent<Transform>()?.worldMatrix?.getTranslation(out) ?: out.zero()
+            else -> out.set(positionOf(go))
         }
     }
 
@@ -186,7 +271,30 @@ class DestructionSystem(
         else -> false
     }
 
-    private fun applyDamage(target: GameObject, destructible: DestructibleComponent, amount: Float, point: Vector3f, type: String, impulse: Float) {
+    private fun applyDamage(
+        target: GameObject,
+        destructible: DestructibleComponent,
+        amount: Float,
+        point: Vector3f,
+        type: String,
+        impulse: Float,
+        attacker: GameObject?,
+    ) {
+        val events = eventSystem
+        if (events != null && healthOf(target) != null) {
+            // Health is the only source of truth: HealthSystem applies the hit and the break follows its DiedEvent
+            val last = lastHits.getOrPut(target) { LastHit(Vector3f(point), type, impulse) }
+            last.point.set(point)
+            last.type = type
+            last.impulse = impulse
+            publishingHitOn = target
+            try {
+                events.publish(HitEvent(attacker, target, amount, type, Vector3f(point)))
+            } finally {
+                publishingHitOn = null
+            }
+            return
+        }
         destructible.integrity = (destructible.integrity - amount).coerceAtLeast(0f)
         eventSystem?.publish(DestructibleDamaged(target, amount, destructible.integrity, Vector3f(point), type))
         if (destructible.integrity <= 0f) enqueue(target, point, impulse)
@@ -221,10 +329,18 @@ class DestructionSystem(
         destructible.broken = true
 
         val replacement = if (destructible.mode == DestructionMode.SWAP) instantiateBroken(destructible.brokenPrefab) else null
-        val mode = if (replacement != null) DestructionMode.SWAP else DestructionMode.REMOVE
-        eventSystem?.publish(
-            Fractured(target, pending.point, pending.impulse, destructible.surface, mode, pieces = if (replacement != null) 1 else 0),
-        )
+        val shatter = if (destructible.mode == DestructionMode.SHATTER) shatterRequest(target, parent, destructible, pending.point) else null
+        val mode = when {
+            replacement != null -> DestructionMode.SWAP
+            shatter != null -> DestructionMode.SHATTER
+            else -> DestructionMode.REMOVE
+        }
+        val pieces = when {
+            replacement != null -> 1
+            shatter != null -> shatter.fracture.pieces.size
+            else -> 0
+        }
+        eventSystem?.publish(Fractured(target, pending.point, pending.impulse, destructible.surface, mode, pieces = pieces))
         // A listener may already have removed or replaced it
         if (target.isDead || target.parent !== parent) {
             replacement?.destroy()
@@ -252,6 +368,7 @@ class DestructionSystem(
         }
         parent.removeChild(target)
         target.destroy()
+        if (shatter != null) debris?.shatter(shatter)
         if (replacement != null) {
             parent.addChild(replacement, index)
             if (replacement.getComponent<RigidBody3D>() != null && (linear.lengthSquared() > 0f || angular.lengthSquared() > 0f)) {
@@ -269,6 +386,54 @@ class DestructionSystem(
         val result = runCatching { prefabs(reference) }.getOrNull()
         if (result == null) warnOnce(reference, "Broken prefab '$reference' could not be instantiated; the prop was removed instead")
         return result
+    }
+
+    /**
+     * The pieces [target] shatters into (§5.4), or null to remove it instead: no debris system, runtime fracture (slice
+     * 29o), or a `.skfracture` that is missing, empty or whose mesh parts its model lacks.
+     */
+    private fun shatterRequest(target: GameObject, parent: GameObject, destructible: DestructibleComponent, point: Vector3f): ShatterRequest? {
+        if (debris == null) return null
+        val reference = destructible.fracture
+        if (destructible.fractureSource == FractureSource.RUNTIME || reference.isBlank()) {
+            warnOnce("runtime:${target.name}", "'${target.name}' has no .skfracture and runtime fracture isn't available yet (PHY-29o): it was removed instead of shattering")
+            return null
+        }
+        val fracture = fractures(reference)?.takeIf { it.pieces.isNotEmpty() } ?: run {
+            warnOnce("fracture:$reference", "Fracture '$reference' is missing or has no pieces: '${target.name}' was removed instead of shattering")
+            return null
+        }
+        val render = target.getComponent<RenderComponent>()
+        val model = (if (fracture.model.isNotBlank()) models(fracture.model) else null) ?: render?.model
+        if (model == null || fracture.pieces.any { DebrisSystem.partOf(model, it.meshPart, it.partIndex) == null }) {
+            warnOnce("parts:$reference", "The model of fracture '$reference' lacks some of its pieces' mesh parts: '${target.name}' was removed instead of shattering")
+            return null
+        }
+        val pose = WorldPose.of(target)
+        val body = target.getComponent<RigidBody3D>()
+        // A simulated prop's Transform is last frame's interpolated pose; its body has the current one
+        body?.rawBody?.takeIf { parent === scene }?.let { handle ->
+            handle.getLocation(pose.position)
+            handle.getRotation(pose.rotation)
+        }
+        val simulated = body != null && body.bodyType == BodyType.Dynamic
+        return ShatterRequest(
+            prop = target,
+            parent = parent,
+            fracture = fracture,
+            fractureRef = reference,
+            model = model,
+            render = render,
+            position = Vector3f(pose.position),
+            rotation = Quaternionf(pose.rotation),
+            scale = Vector3f(pose.scale),
+            linearVelocity = Vector3f(if (simulated) body!!.linearVelocity else Vector3f()),
+            angularVelocity = Vector3f(if (simulated) body!!.angularVelocity else Vector3f()),
+            mass = if (simulated) body!!.mass else 0f,
+            point = Vector3f(point),
+            breakImpulse = destructible.breakImpulse,
+            collidesWithCharacters = destructible.debrisCollidesWithCharacters,
+        )
     }
 
     private fun warnOnce(key: String, message: String) {
@@ -293,6 +458,9 @@ class DestructionSystem(
         done.forEach { inherited.remove(it) }
     }
 }
+
+/** Damage type reported for a health prop's damage when the hit that caused it was not seen. */
+private const val DEFAULT_HIT_TYPE = "physical"
 
 /** Breaks run per fixed step (§5.4, §12); the rest wait. */
 const val MAX_BREAKS_PER_STEP = 4
