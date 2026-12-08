@@ -4,6 +4,9 @@
 // Mirrors com.pafoid.skate.engine.render.fog.FogMath; keep the two in sync (FogMathTest covers the math).
 //
 // Distance part by uFogMode: 0 = off, 1 = linear (uFogStart..uFogEnd), 2 = exp, 3 = exp2 (uFogDensity).
+// 4 = under water (REN-29 §6.6, REN-39): exp (uFogDensity = 1 / absorption distance) over the part of the ray below
+// the water plane at y = uFogHeight only, so the sky and what stands above the surface are seen through the water
+// between the camera and the surface, not through the air beyond it.
 // Height part (uFogHeightFalloff > 0): density e^(-falloff * (y - uFogHeight)), averaged along the camera ray
 // analytically and capped at 1, so fog pools below uFogHeight and thins above it.
 
@@ -32,6 +35,12 @@ float fogHeightWeight(vec3 cameraPos, vec3 worldPos) {
 
 float fogAmount(vec3 cameraPos, vec3 worldPos) {
     if (uFogMode == 0) return 0.0;
+    if (uFogMode == 4) {
+        float d = distance(cameraPos, worldPos);
+        if (worldPos.y > uFogHeight && worldPos.y > cameraPos.y)
+            d *= clamp((uFogHeight - cameraPos.y) / (worldPos.y - cameraPos.y), 0.0, 1.0);
+        return 1.0 - exp(-uFogDensity * d);
+    }
     return clamp(fogDistanceAmount(distance(cameraPos, worldPos)) * fogHeightWeight(cameraPos, worldPos), 0.0, 1.0);
 }
 

@@ -3,6 +3,9 @@
 // Water surface (REN-29 §6): Gerstner waves on a chunked grid, refraction of the scene copy, Beer-Lambert absorption,
 // IBL + screen-space reflections (task 8), shore and crest foam, sun and local light speculars, fog.
 // The PICKING variant writes the entity id instead (picking pass).
+// The OCEAN variant (REN-29 §6.7) draws the infinite ocean: camera-following clipmap rings in grid units
+// (OceanMeshBuilder), geomorphed onto the next ring, waves faded by ring quad size and scaled by shoaling, a flat
+// horizon skirt, and fragments discarded over land (OceanMask texture) and inside bounded water that cuts the ocean.
 // Uniforms: frame lighting from SceneFrame (lighting.glsl), waves and surface from WaterRenderer, material params
 // from the "water" schema (WaterSchema).
 // ----------------------------------------------------------------------------
@@ -19,19 +22,64 @@ uniform float uSkirtDepth; // how far skirts hang below the surface
 
 #include "water_waves.glsl"
 
+#ifdef OCEAN
+uniform vec4 uOceanRing;      // origin x, origin z, quad size (m), 1 = horizon skirt
+uniform vec3 uOceanCamera;    // camera world position (geomorph distance)
+uniform float uSeaLevel;
+uniform vec2 uOceanSkirt;     // skirt inner and outer half-size (m), around the ring origin
+uniform sampler2D uOceanMask; // R8: 0 land, 128..255 sea with the shoaling factor (OceanMask.texels)
+uniform vec4 uOceanMaskArea;  // min x, min z, 1 / size x, 1 / size z; z = 0: no mask (sea everywhere)
+
+// Wave amplitude factor from the mask: 1 in deep water and outside the mask, 0 on land
+float oceanShoal(vec2 p)
+{
+    if (uOceanMaskArea.z <= 0.0) return 1.0;
+    vec2 uv = (p - uOceanMaskArea.xy) * uOceanMaskArea.zw;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;
+    float v = textureLod(uOceanMask, uv, 0.0).r * 255.0;
+    return clamp((v - 128.0) / 127.0, 0.0, 1.0);
+}
+#endif
+
 out vec3 fWorldPos;
 out vec3 fWaveNormal;
 out float fJacobian;
 out float fViewDepth;
 out vec2 fRestXZ;
+out float fShoal;
 
 void main()
 {
-    vec4 rest = uWaterModel * vec4(aPos.x, 0.0, aPos.z, 1.0);
     vec3 n;
     float j;
-    vec3 world = rest.xyz + gerstner(rest.xz, uWaveTime, n, j);
+    vec3 world;
+    vec4 rest;
+    fShoal = 1.0;
+#ifdef OCEAN
+    if (uOceanRing.w > 0.5) {
+        // Horizon skirt: flat, from the last ring to the far plane
+        vec2 p = uOceanRing.xy + aPos.xz * (aPos.y > 0.5 ? uOceanSkirt.y : uOceanSkirt.x);
+        rest = vec4(p.x, uSeaLevel, p.y, 1.0);
+        world = rest.xyz;
+        n = vec3(0.0, 1.0, 0.0);
+        j = 1.0;
+    } else {
+        float q = uOceanRing.z;
+        vec2 g = aPos.xz;
+        vec2 d = abs(uOceanRing.xy + g * q - uOceanCamera.xz);
+        // Geomorph onto the next ring's grid (OceanMeshBuilder.morph): odd grid points slide onto even ones
+        float m = clamp((max(d.x, d.y) / (32.0 * q) - 0.4) / 0.4, 0.0, 1.0);
+        g -= mod(g, 2.0) * m;
+        vec2 p = uOceanRing.xy + g * q;
+        rest = vec4(p.x, uSeaLevel, p.y, 1.0);
+        fShoal = oceanShoal(p);
+        world = rest.xyz + gerstnerScaled(p, uWaveTime, q * (1.0 + m), fShoal, n, j);
+    }
+#else
+    rest = uWaterModel * vec4(aPos.x, 0.0, aPos.z, 1.0);
+    world = rest.xyz + gerstner(rest.xz, uWaveTime, n, j);
     world.y += aPos.y * uSkirtDepth;
+#endif
     fWorldPos = world;
     fWaveNormal = n;
     fJacobian = j;
@@ -49,12 +97,44 @@ in vec3 fWaveNormal;
 in float fJacobian;
 in float fViewDepth;
 in vec2 fRestXZ;
+in float fShoal;
+
+#ifdef OCEAN
+uniform sampler2D uOceanMask;
+uniform vec4 uOceanMaskArea;
+uniform int uOceanCutCount;   // bounded water with cutsOcean (up to 8 oriented rectangles)
+uniform vec4 uOceanCutA[8];   // centre x, centre z, half size x, half size z
+uniform vec4 uOceanCutB[8];   // cos(yaw), sin(yaw) of the rectangle's axes
+
+// False over land and dry basins (the linearly filtered mask is under 64 / 255 there) and inside cut-outs
+bool oceanVisible(vec2 p)
+{
+    if (uOceanMaskArea.z > 0.0) {
+        vec2 uv = (p - uOceanMaskArea.xy) * uOceanMaskArea.zw;
+        if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) && texture(uOceanMask, uv).r < 0.25) return false;
+    }
+    for (int i = 0; i < 8; ++i) {
+        if (i >= uOceanCutCount) break;
+        vec2 d = p - uOceanCutA[i].xy;
+        vec2 c = uOceanCutB[i].xy;
+        vec2 local = vec2(d.x * c.x - d.y * c.y, d.x * c.y + d.y * c.x);
+        if (abs(local.x) <= uOceanCutA[i].z && abs(local.y) <= uOceanCutA[i].w) return false;
+    }
+    return true;
+}
+#endif
 
 #ifdef PICKING
 
 uniform float uEntityId;
 out vec3 color;
-void main() { color = vec3(uEntityId, 0.0, 0.0); }
+void main()
+{
+#ifdef OCEAN
+    if (!oceanVisible(fRestXZ)) discard;
+#endif
+    color = vec3(uEntityId, 0.0, 0.0);
+}
 
 #else
 
@@ -178,6 +258,9 @@ vec4 screenSpaceReflection(vec3 worldPos, vec3 R)
 
 void main()
 {
+#ifdef OCEAN
+    if (!oceanVisible(fRestXZ)) discard;
+#endif
     vec3 V = normalize(uCameraPos - fWorldPos);
     vec3 geomN = normalize(fWaveNormal);
     vec2 slope = detailSlope(fRestXZ, uWaveTime);
@@ -186,6 +269,24 @@ void main()
 
     // Scene behind the water
     vec2 uv = gl_FragCoord.xy / uScreenSize;
+
+    // Seen from below (REN-29 §6.6, REN-39): Snell's window. Inside the cone of the 48.6° critical angle the world above
+    // shows through, refracted; outside it the surface totally reflects the water body. The reflected body gets the
+    // underwater fog (fog.glsl mode 4) of the water between the camera and the surface; the world above was already
+    // fogged over that same stretch when it was drawn, so it is not fogged again.
+    if (dot(uCameraPos - fWorldPos, geomN) < 0.0) {
+        vec3 Nb = -N;
+        float window = smoothstep(0.60, 0.72, max(dot(Nb, V), 0.0)); // cos(48.6°) = 0.66
+        vec2 aboveUv = clamp(uv - Nb.xz * uRefractionStrength * 0.5, vec2(0.001), vec2(0.999));
+        vec3 above = iblDecode(texture(uSceneColor, aboveUv).rgb);
+        vec3 Lb = normalize(-uSunDirection);
+        vec3 bodyBelow = uDeepColor * (uAmbientLight + uSunColor * max(Lb.y, 0.0));
+        vec3 throughWindow = above * uShallowColor;
+        vec3 mappedBody = pow(bodyBelow / (bodyBelow + vec3(1.0)), vec3(1.0 / 2.2));
+        vec3 mappedAbove = pow(throughWindow / (throughWindow + vec3(1.0)), vec3(1.0 / 2.2));
+        color = vec4(mix(applyFog(mappedBody, uCameraPos, fWorldPos), mappedAbove, window), 1.0);
+        return;
+    }
     float waterZ = fViewDepth;
     float rawDepth = texture(uSceneDepth, uv).r;
     float thickness = rawDepth >= 1.0 ? uWaterDepth : max(linearDepth(rawDepth) - waterZ, 0.0);
@@ -227,6 +328,9 @@ void main()
     // Foam: shoreline / intersections and steep crests, masked by a scrolling pattern
     float shore = 1.0 - smoothstep(0.0, max(uFoamDistance, 0.001), thickness);
     float crest = 1.0 - smoothstep(0.2, 0.6, fJacobian);
+#ifdef OCEAN
+    crest = max(crest, (1.0 - smoothstep(0.0, 0.35, fShoal)) * 0.6); // waves break in the last third of the shoaling depth
+#endif
     float foamAmount = clamp((shore + crest) * foamPattern(fRestXZ, uWaveTime) * 1.6, 0.0, 1.0);
     surface = mix(surface, uFoamColor * bodyLight, foamAmount);
 
