@@ -215,10 +215,8 @@ class WindowStandardGuardTest {
         val NO_CATEGORY = setOf(
             // Search Anywhere palette: transient popup, opened from Edit > Search, its shortcut and the title-bar search.
             "SearchEverywhereWindow",
-            // New Project modal host: opened from File > New Project, the no-project empty state and Switch Project.
+            // New Project modal host: opened from File > New Project, the no-project empty state and the project menu.
             "ProjectWizardWindow",
-            // Switch Project modal host: opened from the project name button in the menu bar.
-            "ProjectSwitcherDialog",
         )
 
         /** Class names constructed in `val windows ... = listOf(...)` of the registry source, in order. */
