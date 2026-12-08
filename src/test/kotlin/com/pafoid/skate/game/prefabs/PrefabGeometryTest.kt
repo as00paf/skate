@@ -14,7 +14,7 @@ class PrefabGeometryTest {
     fun Prefab_SkateboardPhysicsIsUnscaledAndCentred() {
         val board = Skateboard(`3dModel`())
         val box = board.getComponent<BoxCollider3D>()!!
-        val visual = board.children.single()
+        val visual = board.children.single { it.name == "Skateboard Model" }
 
         // Collider is in world meters on an unscaled root: 0.2 m wide (x), 0.76 m long (z), centred.
         assertEquals(1f, board.getComponent<Transform>()!!.scale.x, 0f)

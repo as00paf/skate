@@ -13,6 +13,12 @@ import org.joml.Vector3f
  * The board's long axis is Z with the nose toward +Z and its top is +Y, as in `Skateboard`.
  */
 object DeckFeet {
+    /**
+     * Names of the board's foot sockets (`IkTarget` children, GPL-39): when the mount has them, the deck lock stands
+     * each foot on its socket instead of the `FootIkComponent` deck fields (ANI-44).
+     */
+    const val FRONT_FOOT_SOCKET = "front foot"
+    const val BACK_FOOT_SOCKET = "back foot"
 
     /**
      * The board's frame as a world rotation: [board]'s rotation, without the trick [spin] (the board's own turn in
@@ -30,6 +36,20 @@ object DeckFeet {
      */
     fun footGoal(board: Matrix4f, frame: Quaternionf, along: Float, deckHeight: Float, ankleHeight: Float, out: Vector3f = Vector3f()): Vector3f =
         frame.transform(Vector3f(0f, deckHeight + ankleHeight, along), out).add(board.getTranslation(Vector3f()))
+
+    /**
+     * World position of a foot bone standing on the socket at world position [socket] (ANI-44): the socket's offset
+     * in the board's own frame (with its trick spin) is placed in [frame] (spin removed unless the feet follow it), so
+     * a shuvit turns the board under the feet as with [footGoal]. The bone sits [ankleHeight] above the socket along
+     * the deck's up axis.
+     */
+    fun socketGoal(board: Matrix4f, frame: Quaternionf, socket: Vector3f, ankleHeight: Float, out: Vector3f = Vector3f()): Vector3f {
+        val origin = board.getTranslation(Vector3f())
+        val boardRotation = board.getUnnormalizedRotation(Quaternionf()).normalize()
+        val local = boardRotation.transformInverse(Vector3f(socket).sub(origin))
+        local.y += ankleHeight
+        return frame.transform(local, out).add(origin)
+    }
 
     /** Height of [bone] above the model origin in the bind pose (0 when the rig has no such bone). */
     fun ankleHeight(skeleton: Skeleton, bone: String): Float {

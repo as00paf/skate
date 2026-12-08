@@ -2,6 +2,9 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.AnimationUpdateGate
 import com.pafoid.skate.engine.animation.AnimationVisibility
+import com.pafoid.skate.engine.animation.RootDelta
+import com.pafoid.skate.engine.animation.RootMotion
+import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.ik.IkDebugDraw
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
@@ -41,6 +44,8 @@ class AnimationSystem(
     private val tmpViewer = Vector3f()
     private val tmpScale = Vector3f()
     private val tmpWorldToModel = Matrix4f()
+    private val tmpRootDelta = RootDelta()
+    private val tmpMove = Vector3f()
 
     override fun invalidateCache() {
         super.invalidateCache()
@@ -165,14 +170,26 @@ class AnimationSystem(
             return
         }
 
+        // Root motion (ANI-45): the root is pinned in place and its movement goes to the Animator for gameplay.
+        val root = if (animator.rootMotion.enabled) animator.rootBone(skeleton)?.takeIf { it.index in pose.localTransforms.indices } else null
+
         val machine = animator.stateMachine
         if (machine != null) {
+            machine.rootMotion = root?.let { it to animator.rootMotion }
             // Paused from the inspector while playing: the controller holds its pose.
-            if (editMode || !animator.controllerPaused) machine.update(dt)
+            val advancing = editMode || !animator.controllerPaused
+            if (advancing) machine.update(dt)
             if (!editMode) publishEvents(ago, machine)
             val result = masked(ago, machine.pose, dt)
             for (i in 0 until minOf(result.boneCount, pose.localTransforms.size)) {
                 result.toMatrix(i, pose.localTransforms[i])
+            }
+            if (root != null) {
+                RootMotion.pin(pose.localTransforms[root.index], root, animator.rootMotion)
+                if (advancing && !editMode) {
+                    animator.addRootMotion(machine.rootDelta)
+                    applyRootMotion(ago)
+                }
             }
             applyIk(ago, sourceFresh = true)
             SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
@@ -186,6 +203,7 @@ class AnimationSystem(
             val animation = animator.currentAnimation
             if (animation != null) {
                 animator.currentTime += dt
+                var blendAlpha = 1f
 
                 if (animator.blendTime > 0f) {
                     // During blending: blend between previous and new animation
@@ -193,6 +211,7 @@ class AnimationSystem(
                     val alpha = 1f - (animator.blendTime / animator.blendDuration)
 
                     animator.previousAnimation?.let { prev ->
+                        blendAlpha = alpha.coerceIn(0f, 1f)
                         // Update previous animation time
                         animator.previousTime += dt
 
@@ -228,6 +247,13 @@ class AnimationSystem(
                         pose.localTransforms[bone.index].set(bone.localTransform)
                     }
                 }
+                if (root != null) {
+                    RootMotion.pin(pose.localTransforms[root.index], root, animator.rootMotion)
+                    if (!editMode) {
+                        animator.gatherClipRootMotion(root, dt, blendAlpha)
+                        applyRootMotion(ago)
+                    }
+                }
                 sourceFresh = true
             }
         }
@@ -238,6 +264,21 @@ class AnimationSystem(
         SkeletonMath.computeGlobalTransforms(skeleton.rootBone, pose.localTransforms, pose.globalTransforms)
         SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
         ago.skeleton.markPaletteDirty()
+    }
+
+    /**
+     * [RootMotionSettings.applyToObject]: moves the object's [Transform] by the gathered root movement, turned into the
+     * direction it faces (its yaw, `rotation.y`; the object is assumed upright) and scaled like it.
+     */
+    private fun applyRootMotion(ago: AnimatedGameObject) {
+        if (!ago.animator.rootMotion.applyToObject) return
+        val transform = ago.skeleton.gameObject?.getComponent<Transform>() ?: return
+        val delta = ago.animator.consumeRootMotion(tmpRootDelta)
+        if (delta.isZero) return
+        val move = tmpMove.set(delta.translation).mul(transform.scale)
+        move.rotateY(Math.toRadians(transform.rotation.y.toDouble()).toFloat())
+        transform.translation.add(move)
+        transform.rotation.y += Math.toDegrees(delta.yaw.toDouble()).toFloat()
     }
 
     /**

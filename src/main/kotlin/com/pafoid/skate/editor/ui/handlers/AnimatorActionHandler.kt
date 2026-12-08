@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.commands.editor.ToggleIkDebugCommand
 import com.pafoid.skate.editor.commands.objects.CreateIkTargetCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorLodCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorMaskCommand
+import com.pafoid.skate.editor.commands.objects.SetAnimatorRootMotionCommand
 import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.EventSystem
@@ -42,6 +43,10 @@ class AnimatorActionHandler(
         }
         eventSystem.subscribe<AnimatorAction.ToggleIkDebug> {
             systemManager?.let { undoRedoManager.executeCommand(ToggleIkDebugCommand(it)) }
+        }
+        eventSystem.subscribe<AnimatorAction.SetRootMotion> { event ->
+            val command = SetAnimatorRootMotionCommand(event.animator, event.settings)
+            if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
         eventSystem.subscribe<AnimatorAction.SetLod> { event ->
             val command = SetAnimatorLodCommand(event.animator, event.lod)

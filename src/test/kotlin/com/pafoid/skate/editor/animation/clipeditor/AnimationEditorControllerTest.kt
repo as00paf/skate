@@ -272,7 +272,9 @@ class AnimationEditorControllerTest {
         listOf("key_bones", "delete_keys", "set_key", "move_keys", "scale_keys", "paste_keys", "move_event", "add_event",
             "rename_event", "delete_event", "set_loop", "set_fps", "retime_clip", "set_duration",
             // ANI-15
-            "set_tangent", "curve_keys", "resample", "reduce_keys", "smooth", "foot_lock", "mirror", "trim_range", "loop_seam").forEach { action ->
+            "set_tangent", "curve_keys", "resample", "reduce_keys", "smooth", "foot_lock", "mirror", "trim_range", "loop_seam",
+            // ANI-32
+            "add_ik_curve", "remove_ik_curve", "rename_ik_curve", "set_ik_smooth", "key_ik_weight", "set_ik_key", "delete_ik_key", "move_ik_key").forEach { action ->
             val command = ClipEditCommand(doc, walk, walk, action)
             assertTrue(strings.hasString(command.displayNameKey), command.displayNameKey)
             assertEquals(strings.getString(command.displayNameKey), CommandNames.displayName(command, strings))
