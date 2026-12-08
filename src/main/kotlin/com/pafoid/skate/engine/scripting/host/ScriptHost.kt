@@ -3,7 +3,17 @@ package com.pafoid.skate.engine.scripting.host
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 
-enum class ScriptLanguage { KOTLIN, TYPESCRIPT, LUA }
+/** The script languages and the source extensions their hosts run (lower case, no dot). */
+enum class ScriptLanguage(val extensions: Set<String>) {
+    KOTLIN(setOf("kts")),
+    TYPESCRIPT(setOf("ts", "js")),
+    LUA(setOf("lua"));
+
+    companion object {
+        /** Every script source extension: exports always pack these files (scripts are loaded by path at run time). */
+        val ALL_EXTENSIONS: Set<String> = entries.flatMapTo(LinkedHashSet()) { it.extensions }
+    }
+}
 
 data class ScriptSource(val path: String, val text: String)
 
