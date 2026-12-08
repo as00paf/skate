@@ -98,6 +98,22 @@ interface IPhysics3D {
 
     /** Removes a body created by [createRigidBody] or [createStaticAnchor] from the world. */
     fun removeRigidBody(handle: IRigidBodyHandle)
+
+    /**
+     * Adds a body built from [desc] that belongs to [owner] without a `RigidBody3D` on it (PHY-19e): rays, shape casts,
+     * overlaps, contacts and triggers report [owner]. Remove it with [removeRigidBody]. Null when the backend cannot.
+     */
+    fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle? = null
+
+    /**
+     * Creates the native character for [owner]'s `CharacterBody3D` (PHY-19e). Null when the backend has none: the
+     * caller then builds a [RigidBodyCharacter] through [addBody]. A native character is moved by [step] (walking,
+     * stairs, sticking to the floor) and removed with [removeCharacter].
+     */
+    fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? = null
+
+    /** Removes a character made by [createCharacter]. */
+    fun removeCharacter(handle: ICharacterHandle) {}
     fun remove(go: GameObject)
     fun addConstraint(constraint: IPhysicsConstraint)
     fun removeConstraint(constraint: IPhysicsConstraint)

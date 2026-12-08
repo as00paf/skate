@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyDescription
+import com.pafoid.skate.engine.physics3d.queryBody
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ShapePart
 import com.pafoid.skate.engine.physics3d.LongSet
@@ -259,7 +260,7 @@ class BulletPhysics3D(
         com.jme3.math.Transform().also { it.translation.set(location.x, location.y, location.z) }
 
     private fun excludedObject(body: IPhysicsBody3D?): PhysicsCollisionObject? =
-        ((body as? RigidBody3D)?.rawBody as? BulletRigidBodyHandle)?.body
+        (body.queryBody() as? BulletRigidBodyHandle)?.body
 
     private fun isQueryable(obj: PhysicsCollisionObject, layerMask: Int, excluded: PhysicsCollisionObject?): Boolean =
         obj !== excluded && obj.isContactResponse && (obj.collisionGroup and layerMask) != 0
@@ -410,7 +411,33 @@ class BulletPhysics3D(
     }
 
     override fun removeRigidBody(handle: IRigidBodyHandle) {
-        (handle as? BulletRigidBodyHandle)?.let { physicsSpace.remove(it.body) }
+        (handle as? BulletRigidBodyHandle)?.let {
+            physicsSpace.remove(it.body)
+            contactBodies.remove(it.body)
+        }
+    }
+
+    /** PHY-19e: a scene body for [owner] without a RigidBody3D (the fallback character capsule), like [add] builds. */
+    override fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle {
+        val shape = bodyShape(desc.parts)
+        applyScale(shape, desc.scale)
+        val body = PhysicsRigidBody(shape, desc.mass)
+        val handle = BulletRigidBodyHandle(body)
+        if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
+        handle.friction = desc.friction
+        handle.restitution = desc.restitution
+        handle.setDamping(desc.linearDamping, desc.angularDamping)
+        handle.collisionLayer = desc.collisionLayer
+        handle.collisionMask = desc.collisionMask
+        handle.isTrigger = desc.isTrigger
+        desc.ccdRadius?.let { handle.setContinuousCollision(it, it) }
+        body.userObject = owner
+        body.setPhysicsLocation(desc.position.toJme())
+        val q = desc.rotation
+        body.setPhysicsRotation(Quaternion(q.x, q.y, q.z, q.w))
+        physicsSpace.add(body)
+        contactBodies.add(body)
+        return handle
     }
 
     override fun createStaticAnchor(location: JomlVector3f): IRigidBodyHandle {
