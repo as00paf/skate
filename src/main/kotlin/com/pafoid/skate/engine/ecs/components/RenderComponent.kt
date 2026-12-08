@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.render.data.RenderMode
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.lwjgl.system.MemoryUtil
 import java.nio.charset.StandardCharsets
 
@@ -22,6 +23,21 @@ data class RenderComponent(
     /** `.skmat` asset [material] comes from (EDT-17); reloaded from that file when the scene loads. */
     var materialPath: String? = null,
 ) : Component() {
+
+    /**
+     * Mesh part names ([com.pafoid.skate.engine.assets.data.models.MeshPart.name]) that no pass draws: geometry,
+     * shadows, picking and the selection outline (GPL-24 §6.3 `hidesParts`, REN-32). Runtime state, rebuilt by the
+     * systems that set it (equipment) when a scene loads, so not saved.
+     */
+    @Transient
+    val hiddenParts: MutableSet<String> = HashSet()
+
+    /**
+     * Materials replacing a part's material by its name ([Material.name]; GPL-24 §6.4, REN-32): a tinted lens, a shirt
+     * colour, a composited skin. Wins over [material]; unnamed materials can't be overridden. Runtime state, not saved.
+     */
+    @Transient
+    val materialOverrides: MutableMap<String, Material> = HashMap()
 
     /**
      * Replaces [material] with the `.skmat` at [materialPath], reading it with [readText] and resolving its texture
