@@ -29,6 +29,7 @@ internal object CharacterInputs {
         camera: CameraComponent,
         inputSample: InputSampleSystem?,
         rider: MountRiderComponent? = null,
+        faceYaw: Float = Float.NaN,
     ): CharacterInput {
         val velocity = CharacterBodies.velocity(body)
         val speed = Vector2f(velocity.x, velocity.z).length()
@@ -50,6 +51,7 @@ internal object CharacterInputs {
             yaw = MotionMath.yawOfRotation(body.getRotation()),
             cameraForward = Vector3f(camera.camForward),
             cameraRight = Vector3f(camera.camRight),
+            faceYaw = faceYaw,
             actions = inputSample?.actionsFor(input) ?: InputSampleSystem.readOnlyActions(input),
         )
     }

@@ -47,7 +47,7 @@ class LocomotionSystem(
             val input = go.getComponent<InputStateComponent>() ?: return@forEach
             val body = CharacterBodies.of(go) ?: return@forEach
 
-            val character = CharacterInputs.build(input, ground, body, cameraManager.camera, inputSample)
+            val character = CharacterInputs.build(input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw)
             // GPL-60: the crouch action crouches a character body (standing up waits while something is overhead).
             (body as? CharacterBody3D)?.crouching = character.crouch
             val motion = step.update(locomotion, character, dt)
