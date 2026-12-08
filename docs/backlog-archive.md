@@ -314,6 +314,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-79** `P2` DebugRenderer: no silent 3,000-line cap
   - Do: (NEEDS from VK-16) DebugRenderer silently drops lines past 3,000; a terrain heightfield collider alone is 8,320 lines, so which bodies draw depends on body order. Grow the buffer (or batch) so all lines draw, or, if a cap must stay, make it large, deterministic and logged once. Coordinate with PHY only if heightfield debug drawing must be culled.
   - Done when: a test draws more than 3,000 lines and all are submitted (or the cap is deterministic and warned); the debug-physics parity view is stable across runs.
+- [x] **REN-65** `P3` Global snow cover: EnvironmentComponent.snowCover, shader weight, surfaceAt, optional trail reset (Q3)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Global snow cover: EnvironmentComponent.snowCover, shader weight, surfaceAt, optional trail reset (Q3).
+  - Done when: tests; ECS reviews the new field.
+  - Deps: REN-60, REN-61
+- [x] **REN-80** `P2` EN/FR labels and tooltips for GerstnerWave fields (OceanComponent.waves)
+  - Do: (NEEDS from GPL-66) add EN/FR labels and tooltips for component.GerstnerWave.amplitude, .directionDeg, .steepness and .wavelength; ReflectedInspectorGuardTest fails without them on branches that merged agents/render. Merge agents/render and agents/editor.
+  - Done when: ReflectedInspectorGuardTest passes with the ocean merged.
+- [x] **REN-81** `P3` Fresh-snowfall trail clear: throttle during a continuous cover ramp; document Play enable = snowfall
+  - Do: (NEEDS from ECS-46) the fresh-snowfall trail clear does a full trail scan per frame on the main thread while snowCover ramps; throttle it (e.g. once per threshold crossing or at a fixed rate) and document in REN-28/REN-65 notes that enabling an Environment in Play counts as a snowfall.
+  - Done when: a test ramps snowCover over many frames and the trail clear runs a bounded number of times; render tests green.
+  - Deps: ECS-46
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -564,6 +575,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-67** `P3` AssimpLoader reads glTF baseColorFactor (REN-38)
   - Do: (NEEDS from REN-38) AssimpLoader reads glTF baseColorFactor into the material colour; the bundled foliage trees render white without it.
   - Done when: a test imports a glTF with a baseColorFactor and gets that colour; asset tests green.
+- [x] **AST-68** `P1` EngineDefaults.BUILT_IN includes FoliageType.DEFAULT_GRASS_ID
+  - Do: (NEEDS from EDT-164) add FoliageType.DEFAULT_GRASS_ID to EngineDefaults.BUILT_IN (engine/assets/defaults/EngineDefaults.kt); the built-in grass is made in code, and ProjectLifecycleEndToEndTest.Lifecycle_9 fails on any branch that has master's FOLIAGE and render's foliage merged. Merge agents/render first.
+  - Done when: ProjectLifecycleEndToEndTest passes with agents/render merged; asset tests green.
+- [x] **AST-69** `P3` Exports pack the swim sounds (SwimSounds.ALL in EngineDefaults.Sounds)
+  - Do: (NEEDS from AUD-23) add SwimSounds.ALL (engine:Sounds/Swim/* and Water/stroke_01..03) to EngineDefaults.Sounds so exported games pack them. Merge agents/audio.
+  - Done when: an export test finds the swim sounds in the pack; asset tests green.
+  - Deps: AUD-23
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -722,6 +740,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-44** `P3` Game runtime sets FoliageSystem.scenePath when it loads a scene (REN-38)
   - Do: (NEEDS from REN-38) when the exported game loads a scene, set FoliageSystem.scenePath so density masks load; merge agents/render.
   - Done when: a test loads a scene in game mode and its foliage masks apply; ECS tests green.
+- [x] **ECS-45** `P3` Register OceanComponent (Add Component) and warn about a second Ocean
+  - Do: (NEEDS from REN-39) register OceanComponent as a component type in Add Component; scene validation warns about a second Ocean, since only the first is used (REN-29 §3.5). Merge agents/render.
+  - Done when: tests add an Ocean through the registry and get a warning for a second one; ECS tests green.
+  - Deps: REN-39
+- [x] **ECS-46** `P3` Review REN-65: EnvironmentComponent.snowCover fields and TerrainSystem fresh-snowfall check
+  - Do: (NEEDS from REN-65) review EnvironmentComponent.snowCover (0..1, @Range), freshSnowResetsTrails and the fresh-snowfall check added to TerrainSystem.update; fix or report issues. Merge agents/render.
+  - Done when: review findings fixed or filed; ECS tests green.
+  - Deps: REN-65
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -951,6 +977,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-39) use OceanComponent.runtime: refresh(ocean, OceanRuntime.findTerrain(root), env) each step, surfaceY(x, z, t) (NaN on land), mask?.depthAt for the floor, awaitMask() on a server's first step; bounded waters with cutsOcean hide the ocean in their rectangle (REN-29 §8.4). Merge agents/render.
   - Done when: tests show a body floats on the ocean, not on land or inside a cutsOcean rectangle, and water enter/exit events fire; physics tests green.
   - Deps: REN-39
+- [x] **PHY-59** `P2` RuntimeBreakTest.CrateUnderAStaticParent_KeepsTheParentSide flaky under parallel load
+  - Do: (reported by ECS-45) the test fails intermittently under parallel load but passes alone; find the shared state or timing and make it deterministic (no longer sleeps).
+  - Done when: the test passes 3 times in a row under build.sh test with the full physics package in parallel; physics tests green.
+- [x] **PHY-60** `P3` GPL-29 p1: Per-body gravity scale
+  - Do: (GPL-29 slice p1, docs/design/GPL-29.md, approved 2026-12-08) Add `gravityScale` (1 = normal, 0 = none) to `RigidBody3D` and `CharacterBody3D`, applied live on Bullet (per-body gravity), Jolt (`GravityFactor`) and Simple; saved, with an EN/FR inspector row (GPL-29 §4.4).
+  - Done when: Tests on each backend: a body at 0 holds its height while a body at 1 falls as before, and changing it at runtime takes effect; physics tests green.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1145,6 +1177,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Source (human, 2026-12-07): Mixamo FBX files in ~/mixamo/parkour/ (16 clips: Braced Hang Drop, Braced Hang Hop Right, Free Hang Hop Left/Right, Freehang Climb, Hanging Idle, Jump To Freehang, JumpDown, Quick Roll To Run, Rope Swinging, Run And Swing, Vault, Vault2, GoodOllieBase, Skateboarding, Skateboarding_pushing). Never commit the raw FBX (Mixamo terms); ship only retargeted .skanim.
   - Second batch (human, 2026-12-07) in ~/mixamo/parkour/: StepUp, Climbing Up Wall, Climbing Down Wall, Climbing Ladder, Sprint To Wall Climb.
   - Deps: ANI-48
+- [x] **ANI-52** `P3` GPL-29 a1: Mixamo swim clips
+  - Do: (GPL-29 slice a1, docs/design/GPL-29.md, approved 2026-12-08) `MixamoSwimClips` spec and `tools/scripts/mixamo_swim.sh` build `swim_tread`, `swim_surface`, `swim_under`, `swim_under_idle` and `swim_dive_in` from the human's `~/mixamo/swim/` (`Swimming.fbx`, `Treading Water.fbx`, `Run To Dive.fbx`) into `engine:Animations/Swim/Mixamo/` (§6.1). Loops in place; the dive-in keeps its root motion. Never commit the FBX; add a `THIRD_PARTY_NOTICES.md` line.
+  - Done when: The build test writes the 5 `.skanim` clips; a test loads each and checks its name, loop flag, duration and in-place hips (the dive-in has root movement); animation tests green.
+- [x] **ANI-53** `P3` GPL-29 a2: Swim states in the controllers
+  - Do: (GPL-29 slice a2, docs/design/GPL-29.md, approved 2026-12-08) Swim states and blends (`swim_tread`↔`swim_surface`, `swim_under_idle`↔`swim_under` by `swimSpeed`; `swim_dive_in`; the surface dive blend at −60°) in `skater.controller.json` and the humanoid controller; `swimPitch` as a hips rotation after the clip; stroke markers on the swim clips for AUD (§6).
+  - Done when: Tests: each swim state name plays its clip; `swimPitch` tilts the hips by the parameter; markers fire once per stroke; foot IK stays off in swim states; animation tests green.
+  - Deps: ANI-52, GPL-67
+- [x] **ANI-54** `P3` GPL-29 a3: Board carry pose
+  - Do: (GPL-29 slice a3, docs/design/GPL-29.md, approved 2026-12-08) The arm holding a carried board: an upper-body pose or hand IK goal on the board's grip so the right arm holds it while walking and swimming, the other arm unchanged (§6B).
+  - Done when: Tests: with a carried mount the right hand reaches the grip within tolerance while walking and swimming, and the left arm keeps the clip's pose; animation tests green.
+  - Deps: GPL-71
+- [x] **ANI-55** `P3` swim_dive_in plays from its apex (clip start offset or dive-only clip)
+  - Do: (NEEDS from GPL-69) 'Run To Dive' includes the run-up; SwimSystem follows the root movement from the apex. Add a clip start offset (controller state or spec) or rebuild swim_dive_in as a dive-only clip, so the animation matches the motion. Merge agents/gameplay.
+  - Done when: a test plays DIVE_IN and the first pose matches the apex frame of the source; animation tests green.
+  - Deps: GPL-69
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1225,6 +1272,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-21** `P3` PHY-29 29e: break and crack sounds per surface
   - Do: (PHY-29.md 29e) play break and crack sounds per surface on DestructibleDamaged and Fractured events.
   - Done when: tests show the right sound per surface on crack and break; audio tests green.
+- [x] **AUD-22** `P3` GPL-29 u1: Underwater listener filter
+  - Do: (GPL-29 slice u1, docs/design/GPL-29.md, approved 2026-12-08) While the listener is below a water surface (`WaterQueries.sample`, the same test as the underwater view), fade every bus except UI to a configurable low-pass and a small reverb send, and fade back on surfacing (§7.1). The settings are in the audio config.
+  - Done when: Tests on the mixer: the listener under water reaches the configured gain on every bus but UI within the fade time, and surfacing restores them; works for bounded water and the ocean; audio tests green.
+- [x] **AUD-23** `P3` GPL-29 u2: Swim sounds
+  - Do: (GPL-29 slice u2, docs/design/GPL-29.md, approved 2026-12-08) Underwater ambience loop; stroke sounds on a2's markers from the water sound set; a breath or gasp on `SwimSurfaced` after the breath warning; a heartbeat below the warning (§6A, §7). CC0 sounds, credited.
+  - Done when: Tests: the ambience plays only while the listener is underwater; one stroke sound per marker; the gasp only after the warning; audio tests green.
+  - Deps: ANI-53, AUD-22, GPL-68, GPL-69
 
 ## Input — `INP` (`skate-input`)
 
@@ -1547,6 +1601,30 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-65** `P3` Equip screen and F interaction act only on the controlled character
   - Do: (NEEDS from TLG-15) InventoryScreenSystem.open (B) and InteractionSystem's pressed handling (F) act only on the character under control, not every character with an inventory.
   - Done when: a test with two characters shows only the controlled one opens its equip screen and interacts; gameplay tests green.
+- [x] **GPL-66** `P3` Skater plays surface particle bursts on landings, sharp turns and bails (REN-64)
+  - Do: (NEEDS from REN-64) play bursts at the contact point with SurfaceParticles.emit(emitter, surface, scale, seed, ground); surface from SurfaceQueries.surfaceAt or surfaceOf(hit); ground colour from SurfaceParticles.macroColorAt(runtime.macro, runtime.layout, localX, localZ, out) when the terrain has a macro map (REN-44 §7). Visible in MainScene. Merge agents/render.
+  - Done when: tests show a landing, a sharp turn and a bail emit the surface's preset at the contact point; gameplay tests green.
+  - Deps: REN-64
+- [x] **GPL-67** `P3` GPL-29 g1: Swim core
+  - Do: (GPL-29 slice g1, docs/design/GPL-29.md, approved 2026-12-08) `SwimState`, `SwimComponent` (tuning, inspector EN/FR), pure `SwimStep`, `SwimSystem` before `LocomotionSystem`; `WaterResponse.SWIM`; `MotionIntent.verticalVelocity`; gravity scale 0 while swimming (restored after); `swimSpeed`/`swimPitch` parameters and animation requests by state; foot IK weight 0. Controls: the stick follows the camera, pitch included; jump rises; crouch dives or sinks; sprint is faster (§3, §4).
+  - Done when: Unit tests without GL: chest-deep entry treads; surface swim is camera-relative; crouch dives; underwater the stick swims where the camera looks (pitch included); jump and crouch rise and sink; the flow carries the swimmer; gravity is 0 while swimming and restored on exit; the `SWIM`/`BAIL`/`NONE` policies; gameplay tests green.
+  - Deps: PHY-60
+- [x] **GPL-68** `P3` GPL-29 g2: Breath and HUD meter
+  - Do: (GPL-29 slice g2, docs/design/GPL-29.md, approved 2026-12-08) Breath on `SwimComponent` (`breathSeconds`, `breathRefillRate`, `breathWarning`; 0 = unlimited): drains while the head is under, refills out; at 0 bail and respawn through `WaterRespawns` (forced); `BreathChanged` events. **GPL draws the meter**: a `Breath` bar in `GameUi` (GUI's existing `UIProgressBarComponent`, no new widget) that `SkateHudSystem` fills for the controlled character; shown below full, warning colour below the threshold (§6A).
+  - Done when: Tests: breath drains with the head under and not at the surface; refills; reaching 0 bails and respawns once; events at 1 % steps and at the warning; the HUD bar shows, warns and hides for the controlled character only; strings EN/FR; gameplay tests green.
+  - Deps: GPL-67
+- [x] **GPL-69** `P3` GPL-29 g3: Into and out of the water
+  - Do: (GPL-29 slice g3, docs/design/GPL-29.md, approved 2026-12-08) Wade out on a rising floor (enter and exit depths apart); climb out at an edge through traversal's mantle (`CLIMB_OUT` → `CLIMB_UP`, 1 m clip); `DIVE_IN` when a running jump from an edge lands in deep water, following `swim_dive_in`'s root motion; `SwimSurfaced`/`SwimDived` events; REN-64 `water_splash` bursts on entering and leaving the water at speed (§3).
+  - Done when: Tests: walking up a slope out of deep water returns to locomotion without flicker; jump at a reachable edge climbs out and at an unreachable one only hops; a running jump into deep water dives in and ends treading or underwater; events and splashes fire once; gameplay tests green.
+  - Deps: ANI-52, GPL-67
+- [x] **GPL-70** `P3` GPL-29 g4: Underwater follow camera
+  - Do: (GPL-29 slice g4, docs/design/GPL-29.md, approved 2026-12-08) `FollowCameraRig`/`FollowCameraComponent`: keep the camera out of a band around the surface (on the side of the target's head), widen the pitch limits while the target swims underwater, a swim pivot height preset (§5); all tunable, EN/FR.
+  - Done when: Tests with a fake water query: the camera never ends within the band (above or below as the head is), the pitch range widens underwater and narrows back, the pivot eases to the swim height; camera tests green.
+  - Deps: GPL-67
+- [x] **GPL-71** `P3` GPL-29 g5: Board recall
+  - Do: (GPL-29 slice g5, docs/design/GPL-29.md, approved 2026-12-08) Engine `mount.recall` action (R, gamepad Y; rebindable, in `ControlHints`); `MountRiderComponent.carried`: the mount goes kinematic on a hand socket (`carrySocket`, offset and rotation editable); recall brings it to the hand at once, in or out of water, with a puff at both ends and `MountRecalled`; the mount toggle from the hand drops it under the feet and mounts; riding into deep water drops the skater off and leaves the board floating (buoyancy AUTO) where it fell; a bail drops a carried board; a respawn leaves a distant board where it is (§6B).
+  - Done when: Tests: a board left in water floats and stays until recall; recall puts it in the hand on land and while swimming; mount from the hand works on the ground; a bail drops it; respawn leaves a distant board; R and Y are free and bound by default; gameplay tests green.
+  - Deps: GPL-67
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2347,6 +2425,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-162** `P2` CityBuilder: upper flat layers cut out of the layers below (no overlapping city surfaces)
   - Do: (NEEDS from VK-16) CityBuilder subtracts upper flat layers (road, path, plaza, grass, water) from those below with JTS difference, so no two flat city surfaces overlap; keep the layer step from EDT-161.
   - Done when: a test builds an OSM tile and finds no overlapping flat polygons between layers; city generation and editor tests green.
+- [x] **EDT-163** `P3` Ocean inspector: wave editor, material picker, mask preview; 4 km far plane (REN-29 task 21)
+  - Do: (NEEDS from REN-39) ocean inspector with a wave editor (then remove the OceanComponent.waves allowlist line), a material picker and a mask preview; adding an Ocean or a streamed terrain sets the active camera far plane to 4000 m if lower, as an undoable command with an inspector note (human decision REN-29 §15.2). Merge agents/render.
+  - Done when: inspector tests edit waves and material and preview the mask; adding an Ocean raises the far plane and undo restores it; editor tests green.
+  - Deps: REN-39
+- [x] **EDT-164** `P3` Audio settings: underwater filter fields (AUD-22)
+  - Do: (NEEDS from AUD-22) add underwater fields (enabled, low-pass, fade, reverb send) to editor/settings/AudioSettings.kt and pass them in toConfig() to AudioConfig.underwater*; EN/FR labels. Merge agents/audio.
+  - Done when: a test edits the fields and toConfig() carries them; editor tests green.
+  - Deps: AUD-22
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -2540,6 +2626,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-51** `P2` Showcase city: ground not coplanar with the plinth top
   - Do: (NEEDS from VK-16) the Showcase city ground at 0.20 m is coplanar with the CITY_PLINTH top at 0.20 m; lift the city slightly above the plinth or drop its ground cap there.
   - Done when: a test checks the city ground sits above the plinth top; showcase tests green.
+- [x] **TLG-52** `P3` Big Island: add the Ocean (REN-39 acceptance)
+  - Do: (NEEDS from REN-39) add an Ocean to Big Island (sea level 0, shore mask Auto), check the shoreline and the dry inland areas, update docs/samples.md. The shore follows the largest terrain in the scene. Merge agents/render.
+  - Done when: Big Island has a sea with a correct shoreline (test checks a coastal point is water and an inland point is dry); sample tests green.
+  - Deps: REN-39
+- [x] **TLG-53** `P3` Feature Showcase: Ocean demo (replace the OCEAN coverage exemption)
+  - Do: (NEEDS from ECS-45) add an Ocean demo to the Feature Showcase (or a final reason) and remove the temporary OCEAN exemption in ShowcaseCoverageTest.
+  - Done when: ShowcaseCoverageTest passes without the OCEAN exemption; showcase tests green.
+  - Deps: TLG-52
+- [x] **TLG-54** `P3` GPL-29 t1: Swimming in the Feature Showcase
+  - Do: (GPL-29 slice t1, docs/design/GPL-29.md, approved 2026-12-08) A deep basin (≥ 3 m; the Nature pool is 1.5 m) with an edge to climb out and a slope to wade out, and a legend for swimming, diving, breath and recall (R / Y).
+  - Done when: A showcase test finds the basin, its depth, the climb-out edge and the legend; tooling tests green.
+  - Deps: GPL-69
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -2633,6 +2731,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-29** `P2` JoltLifecycleTest native memory floor is flaky under parallel test load
   - Do: JoltLifecycle_FiftyWorlds_FreeEverythingTheyOwn failed in a physics3d.* run (floor grew 370 MB, samples swinging 230-656 MB) and passed when rerun alone (job 20261208-061559-physics-8fa5). Make it robust: measure this process's own native allocations (e.g. Jolt's allocator counters or NMT) instead of a floor that other forks disturb, or run it in an isolated fork; record it in docs/bugs.md meanwhile.
   - Done when: the test passes 3 times inside a full physics3d.* run and still fails on a real leak (shown with a deliberate leak in a test).
+- [x] **QA-30** `P3` Test JVM crash 0xC0000409 in a combined gameplay+editor run
+  - Do: (seen in GPL-67, 2026-12-08) one combined build.sh test run over the GPL packages plus environment, physics3d, assets and editor.imgui crashed the test JVM (exit -1073740791 = 0xC0000409, no failure, no hs_err dump); the split runs were green. Try to reproduce on the builder; if it reproduces, find the native caller (Bullet/Jolt/LWJGL) and fix or isolate it; if not after a few runs, record the attempt and close.
+  - Done when: reproduced and fixed/isolated, or 3 combined runs pass and the result is recorded in docs/testing/QA-<id>.md.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -2683,3 +2784,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Vulkan parity for surfaces: deformation field, stamp uploads, trail patch.
   - Done when: GL/VK parity check.
   - Deps: REN-61, REN-63
+- [x] **VK-16** `P2` Fix 3 Showcase GL/VK parity drifts (debug-physics colliders, showcase-nature, showcase-terrain)
+  - Do: (NEEDS from VK-13) the debug-physics view shows different colliders on Vulkan, and showcase-nature and showcase-terrain are just under the 99.9% parity threshold; the SPIR-V >64 KB shader crash hid them until VK-13. Find and fix each cause.
+  - Done when: the three Showcase parity views pass on build.sh gpu --rhi vulkan.
+  - Deps: VK-13
