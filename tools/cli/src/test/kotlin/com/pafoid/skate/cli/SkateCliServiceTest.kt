@@ -87,4 +87,29 @@ class SkateCliServiceTest {
             dir.deleteRecursively()
         }
     }
+
+    /** TLG-40: `skate pack <project> --stats` packs a sample, then prints its pack index stats (AST-32). */
+    @Test
+    fun CliService_PackStats_PrintsTheIndexStatsOfAPackedSample() {
+        val dir = Files.createTempDirectory("skate-cli").toFile()
+        try {
+            val project = SkateCliService(out = {}).createSample("tetris", dir)
+            val printed = mutableListOf<String>()
+            val service = SkateCliService(out = { printed += it })
+            val bin = service.pack(project.path)
+            val stats = service.packStats(bin, runs = 3)
+            assertTrue(stats.entries > 0, "the packed sample has entries")
+            assertEquals(bin.length(), stats.packBytes)
+            assertTrue(stats.atlasBytes in 1 until bin.length(), "the atlas is the head of the pack: ${stats.atlasBytes}")
+            assertTrue(stats.coldDecodeMs >= 0.0 && stats.warmDecodeMs >= 0.0)
+            assertEquals(stats.format(), printed.last())
+            assertTrue(printed.last().startsWith("pack index: ${stats.entries} entries"), printed.last())
+            assertFailsWith<CliException> { service.packStats(File(dir, "missing.bin")) }
+
+            val code = runCli(listOf("pack", project.path, "--stats"))
+            assertEquals(0, code, "the command succeeds")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

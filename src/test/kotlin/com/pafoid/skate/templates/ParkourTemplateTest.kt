@@ -1,0 +1,167 @@
+package com.pafoid.skate.templates
+
+import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.gameplay.traversal.BoxWorld
+import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
+import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
+import com.pafoid.skate.engine.gameplay.traversal.SlidingBody
+import com.pafoid.skate.engine.gameplay.traversal.TraversalBands
+import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
+import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
+import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.BodyType
+import io.mockk.every
+import io.mockk.mockk
+import org.joml.Vector3f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * TLG-41 (ANI-33 §7 i9): the Parkour template's course is playable with the engine's traversal moves. The scene has a
+ * locally driven runner with the traversal, foot IK and follow camera components, and every obstacle is solid. The
+ * engine's own traversal rules ([TraversalStep], GPL-55 / GPL-56) are then run over the template's exact course boxes:
+ * each obstacle is crossed with the move it is built for, and the shimmy wall only lets the runner climb at its open end.
+ */
+class ParkourTemplateTest {
+
+    private val dt = 1f / 60f
+    /** Down the course. */
+    private val forward = Vector3f(0f, 0f, -1f)
+    /** Facing -Z, the runner's right is +X. */
+    private val right = Vector3f(1f, 0f, 0f)
+    private val world = BoxWorld().apply { ParkourTemplate.COURSE.forEach { box(it.name, it.min, it.max) } }
+    private val step = TraversalStep(world)
+    private val tuning = LedgeTuning()
+
+    private fun scene(): Scene {
+        val assets = mockk<AssetsManager>(relaxed = true).also {
+            every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
+            every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
+            every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
+        }
+        val prefabs = PrefabsGenerator(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets })
+        return ParkourTemplate.course(prefabs, "course.kts")
+    }
+
+    private fun input(b: SlidingBody, jump: Boolean = false, move: Vector3f = Vector3f()) =
+        TraversalInput(forward, b.speed, grounded = !b.kinematic && b.position.y < 0.01f, jumpPressed = jump, move = move)
+
+    /** Frames of the traversal rules (and the sliding body) until the move ends or [frames] pass. */
+    private fun play(c: TraversalComponent, b: SlidingBody, frames: Int, jump: Boolean = false, move: Vector3f = Vector3f()): List<TraversalEvent> {
+        val events = ArrayList<TraversalEvent>()
+        repeat(frames) { i ->
+            val e = step.update(c, b, input(b, jump = jump && i == 0, move = move), dt)
+            events += e
+            if (e == TraversalEvent.FINISHED) return events
+            b.integrate(dt)
+        }
+        return events
+    }
+
+    /** Stands 0.4 m in front of the wall whose face is at [faceZ], at [x], jumps, and plays the grab until it hangs. */
+    private fun hang(c: TraversalComponent, faceZ: Float, x: Float): SlidingBody {
+        val b = SlidingBody(Vector3f(x, 0f, faceZ + 0.4f), Vector3f())
+        assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, jump = true), dt), "jump at the wall grabs (${c.lastLedgeRefusal}, ${c.lastReading})")
+        repeat(120) { if (c.state == TraversalState.GRAB) step.update(c, b, input(b), dt) }
+        assertEquals(TraversalState.HANG, c.state)
+        return b
+    }
+
+    @Test
+    fun Scene_HasALocalRunnerWithTraversal_AFollowCamera_AndASolidCourse() {
+        val scene = scene()
+        val runner = scene.children.single { it.name == ParkourTemplate.RUNNER }
+        assertEquals(InputSource.LOCAL, runner.getComponent<InputStateComponent>()!!.source, "the player drives the runner")
+        listOf(PlayerController::class, LocomotionComponent::class, TraversalComponent::class, FootIkComponent::class, BoxCollider3D::class)
+            .forEach { type -> assertTrue(runner.components.any { type.isInstance(it) }, "the runner has ${type.simpleName}") }
+        assertEquals(BodyType.Dynamic, runner.getComponent<RigidBody3D>()!!.bodyType)
+        val traversal = runner.getComponent<TraversalComponent>()!!
+        assertTrue(traversal.vault && traversal.autoVault && traversal.ledge, "vault, auto vault and ledges on")
+        val camera = scene.children.single { it.name == ParkourTemplate.CAMERA }
+        assertEquals(ParkourTemplate.RUNNER, camera.getComponent<FollowCameraComponent>()!!.targetName)
+        ParkourTemplate.COURSE.forEach { box ->
+            val go = scene.children.single { it.name == box.name }
+            assertEquals(BodyType.Static, go.getComponent<RigidBody3D>()!!.bodyType, "${box.name} is solid")
+            assertEquals(box.center, go.getComponent<Transform>()!!.translation)
+        }
+        assertNotNull(scene.children.singleOrNull { it.name == ParkourTemplate.GOAL })
+        assertNotNull(scene.children.singleOrNull { it.name == ParkourTemplate.CONTROLLER })
+    }
+
+    @Test
+    fun Course_BoxesAreVaultedAtARun_AndTheRunnerLandsBeyondEach() {
+        listOf(ParkourTemplate.VAULT_1_Z, ParkourTemplate.VAULT_2_Z).forEach { face ->
+            val c = TraversalComponent()
+            val b = SlidingBody(Vector3f(0f, 0f, face + 4f), Vector3f(0f, 0f, -6f))
+            val events = ArrayList<TraversalEvent>()
+            var frames = 0
+            while (TraversalEvent.FINISHED !in events && frames++ < 600) {
+                events += step.update(c, b, input(b), dt)
+                b.integrate(dt)
+            }
+            assertTrue(TraversalEvent.STARTED in events, "running into the box at $face vaults (${c.lastReading}, ${c.lastRefusal})")
+            assertTrue(TraversalEvent.FINISHED in events)
+            assertTrue(b.position.z < face - ParkourTemplate.VAULT_DEPTH, "lands beyond the box: ${b.position}")
+            assertEquals(0f, b.position.y, 1e-3f, "on the floor")
+        }
+    }
+
+    @Test
+    fun Course_StairsAreSteps_NotVaults() {
+        val bands = TraversalBands()
+        assertTrue(ParkourTemplate.STAIRS_RISER in bands.stepMinHeight..bands.stepMaxHeight, "each riser is a step for foot IK")
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, 0f, ParkourTemplate.STAIRS_Z + 0.4f), Vector3f(0f, 0f, -2f))
+        repeat(10) { step.update(c, b, input(b), dt) }
+        assertEquals(TraversalState.NONE, c.state, "walking at the first step starts no move")
+    }
+
+    @Test
+    fun Course_TheClimbWallIsGrabbedAndClimbed() {
+        val c = TraversalComponent()
+        val b = hang(c, ParkourTemplate.CLIMB_WALL_Z, 0f)
+        val events = play(c, b, 600, move = forward)
+        assertEquals(TraversalEvent.FINISHED, events.last(), "W climbs up")
+        assertEquals(ParkourTemplate.WALL_HEIGHT, b.position.y, 1e-3f, "standing on the wall's top")
+        assertTrue(b.position.z < ParkourTemplate.CLIMB_WALL_Z, "past the edge")
+    }
+
+    @Test
+    fun Course_TheShimmyWall_RefusesTheClimbUnderTheRoof_AndAllowsItAfterShimmyingRight() {
+        val c = TraversalComponent()
+        val b = hang(c, ParkourTemplate.SHIMMY_WALL_Z, 0f)
+        assertEquals(TraversalEvent.REFUSED, play(c, b, 1, jump = true).single(), "no room to stand under the roof")
+        assertEquals(LedgeRefusal.NO_ROOM, c.lastLedgeRefusal)
+        assertEquals(TraversalState.HANG, c.state)
+
+        play(c, b, 600, move = right)
+        val openFrom = ParkourTemplate.HALF_WIDTH - ParkourTemplate.SHIMMY_OPEN_WIDTH
+        assertTrue(b.position.x > openFrom + tuning.bodyRadius, "D shimmies to the open end: ${b.position}")
+        play(c, b, 1)
+        val events = play(c, b, 1, jump = true) + play(c, b, 600)
+        assertEquals(TraversalEvent.FINISHED, events.last(), "Space climbs at the open end (${c.lastLedgeRefusal})")
+        assertEquals(ParkourTemplate.WALL_HEIGHT, b.position.y, 1e-3f, "standing on the wall's top")
+    }
+}

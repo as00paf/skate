@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.imgui.MenuAction
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -38,6 +39,7 @@ class FileMenuBuilder(
             "save_scene" -> MenuAction(scene != null) { scene?.let { eventSystem.publish(SceneAction.SaveRequested(it)) } }
             "save_scene_as" -> MenuAction(scene != null) { scene?.let { eventSystem.publish(SceneAction.SaveAsRequested(it)) } }
             "import_scene" -> MenuAction { eventSystem.publish(SceneAction.ImportRequested) }
+            "import_city" -> MenuAction(hasProject) { eventSystem.publish(WindowAction.Show(CityImportWindow.NAME)) }
             "export" -> MenuAction(hasProject) { eventSystem.publish(WindowAction.Show(ExportWizardWindow.NAME)) }
             "quit" -> MenuAction { eventSystem.publish(EditorEvent.Exit) }
             else -> null

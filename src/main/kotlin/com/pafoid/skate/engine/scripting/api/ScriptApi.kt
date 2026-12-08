@@ -126,6 +126,22 @@ interface ScriptAudioSource {
     fun pause()
 }
 
+/**
+ * Facade of a prefab scatter item (name "ScatterItem", REN-68): an entity the terrain spawned from a scatter rule and
+ * remembers. Destroying it records it as destroyed; [detach] it before moving or keeping it (picked up, carried).
+ */
+interface ScriptScatterItem {
+    /** Id of the scatter rule that placed the item; empty before it spawned. */
+    val ruleId: String
+    /** True while the terrain manages the item and records what happens to it (Play, exported game). */
+    val isRecording: Boolean
+    /**
+     * Takes the item out of the terrain: records it as taken (it does not come back when its chunk reloads), keeps its
+     * world position, makes it an ordinary scene object and removes this component. False when it was not a managed item.
+     */
+    fun detach(): Boolean
+}
+
 /** Facade of an entity's render material (name "Material"). Colors are RGBA in [0, 1]; setters copy their argument. */
 interface ScriptMaterial {
     var color: Vector4f

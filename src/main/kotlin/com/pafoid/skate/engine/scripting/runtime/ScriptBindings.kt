@@ -14,6 +14,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
+import com.pafoid.skate.engine.ecs.components.ScatterItem
 import org.joml.Vector4f
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -124,6 +126,9 @@ object ScriptFacades {
 
         register(ScriptVehicle::class) { go -> vehicleFacadeOf(go) }
         registerName("Vehicle", ScriptVehicle::class)
+
+        register(ScriptScatterItem::class) { go -> go.getComponent<ScatterItem>()?.let { ScatterItemFacade(it) } }
+        registerName("ScatterItem", ScriptScatterItem::class)
     }
 
     fun <T : Any> register(type: KClass<T>, factory: (GameObject) -> T?) {
@@ -207,6 +212,13 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
     override var visible: Boolean
         get() = text.gameObject?.getComponent<UIElementComponent>()?.visible ?: true
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }
+}
+
+/** The same call gameplay code makes (REN-68): `TAKEN` is recorded by [ScatterItem.detach] itself. */
+private class ScatterItemFacade(private val item: ScatterItem) : ScriptScatterItem {
+    override val ruleId: String get() = item.key?.ruleId.orEmpty()
+    override val isRecording: Boolean get() = item.isRecording
+    override fun detach(): Boolean = item.detach()
 }
 
 private class TransformFacade(transform: Transform) : ScriptTransform {

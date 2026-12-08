@@ -183,29 +183,55 @@ class FootIkSystemTest {
         assertEquals(1, footIk.legStates.size)
     }
 
+    /** ANI-50: foot IK stays on while walking (stairs need it), holds its targets while fading, and is off when running. */
     @Test
-    fun Walking_TargetsHoldStillAboveTheThresholdAndIkFadesOut() {
+    fun Walking_KeepsFootIk_RunningFadesItOut_TargetsHoldStillWhileFading() {
+        moving(2.5f) // the skater's walk speed
         leftGround = 0.1f
         frames()
+        assertFalse(footIk.frozen)
+        assertEquals(1f, footIk.appliedWeight, 1e-4f)
+        assertEquals(0.1f, footIk.legStates[0].offset, 1e-5f, "walking: the feet follow the ground")
         val held = footIk.legStates.map { it.offset }
 
-        moving(0.75f) // between activeBelowSpeed (0.5) and fully faded (1.0)
+        moving(3.5f) // between activeBelowSpeed (3) and fully faded (4)
         leftGround = 0.3f
         frames()
         assertTrue(footIk.frozen)
         assertEquals(held, footIk.legStates.map { it.offset }, "targets do not move while speed > threshold")
         assertEquals(0.5f, footIk.appliedWeight, 1e-4f)
 
-        moving(2.5f) // walk speed
+        moving(7.5f) // run speed
         frames()
         assertEquals(held, footIk.legStates.map { it.offset })
         assertEquals(0f, footIk.appliedWeight)
-        assertNear(animated.getValue("LeftFoot"), positions().getValue("LeftFoot"), 1e-4f, "walking plays the clip as authored")
+        assertNear(animated.getValue("LeftFoot"), positions().getValue("LeftFoot"), 1e-4f, "running plays the clip as authored")
 
         moving(0f)
         frames()
         assertFalse(footIk.frozen)
         assertEquals(0.3f, footIk.legStates[0].offset, 1e-5f, "standing again: the targets follow the ground")
+    }
+
+    /** ANI-50: on soft ground (the game sets the sink depth) the feet and the pelvis go down together; mounted, they do not. */
+    @Test
+    fun SoftGround_FeetAndPelvisSinkTogether_NotWhileMounted() {
+        footIk.sinkDepth = 0.12f // snow
+        frames()
+        val now = positions()
+        assertNear(Vector3f(animated.getValue("LeftFoot")).add(0f, -0.12f, 0f), now.getValue("LeftFoot"), 0.01f, "left foot in the snow")
+        assertNear(Vector3f(animated.getValue("RightFoot")).add(0f, -0.12f, 0f), now.getValue("RightFoot"), 0.01f, "right foot in the snow")
+        assertEquals(animated.getValue("Hips").y - 0.12f, now.getValue("Hips").y, 1e-3f, "the body goes down with the feet")
+        assertEquals(0f, footIk.pelvisOffset, 1e-6f, "the ground drop is apart from the sink")
+
+        leftGround = 0.1f // a bump in the snow under the left foot
+        frames()
+        assertNear(Vector3f(animated.getValue("LeftFoot")).add(0f, 0.1f - 0.12f, 0f), positions().getValue("LeftFoot"), 0.01f, "sinks into the bump too")
+
+        character.addComponent(MountRiderComponent().also { it.mounted = true })
+        leftGround = 0f
+        frames(10)
+        assertEquals(0f, footIk.sink, 1e-6f, "riding: the board's hover sink applies instead")
     }
 
     @Test

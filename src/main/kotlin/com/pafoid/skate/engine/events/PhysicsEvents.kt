@@ -66,3 +66,6 @@ data class Fractured(
     val mode: DestructionMode,
     val pieces: Int,
 ) : PhysicsEvent("physics.fractured")
+
+/** A POWERED ragdoll on a backend without joint motors (Simple) stays limp (PHY-19b); published once per ragdoll. */
+data class PoweredRagdollFellBack(val ragdoll: GameObject) : PhysicsEvent("physics.powered_ragdoll_fell_back")

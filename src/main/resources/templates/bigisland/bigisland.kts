@@ -1,0 +1,141 @@
+// Big Island stateful props (TLG-20): break and throw the crates scattered on the plateau, save and load the game.
+// Attach to one entity of the BigIsland scene. It needs the free-fly "Camera", the scattered "BreakableCrate" entities,
+// and the texts "StatusText" (aim help) and "MessageText" (short confirmations).
+// Controls (the camera itself flies with W A S D, E / Q, Shift and the right mouse button):
+//   B  break the crate under the crosshair: it stays gone when its chunk reloads and in saves
+//   T  throw it forward (the way the camera faces): it flies in an arc and lands on the ground, where it stays when its chunk unloads
+//   F6 save the game (not F5: the editor's Play toggle) in slot "bigisland",  F9 load it
+// Throwing moves the crate by script along a ballistic arc: scattered entities live under the terrain, where the
+// physics world does not simulate them.
+
+import org.joml.Vector3f
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+val KEY_B = 66
+val KEY_T = 84
+val KEY_F6 = 295
+val KEY_F9 = 298
+
+val CRATE = "BreakableCrate"
+val SLOT = "bigisland"
+val REACH = 60f          // metres along the view a crate can be aimed at
+val AIM_RADIUS = 1.5f    // metres from the view ray to the crate's centre
+val CRATE_HALF = 0.5f
+val THROW_SPEED = 16f
+val THROW_LIFT = 6f
+val GRAVITY = 9.81f
+val SPIN = 360f          // degrees per second while flying
+val MAX_FLIGHT = 8f      // seconds; a crate thrown off the island stops after this
+val MESSAGE_SECONDS = 2.5f
+
+/** A thrown crate in flight: its entity, velocity and time in the air. */
+class Flight(val crate: ScriptEntity, val velocity: Vector3f, var time: Float = 0f)
+
+val flights = mutableListOf<Flight>()
+var messageTimer = 0f
+var aimed: ScriptEntity? = null
+
+/** The camera's view direction for its Euler rotation in degrees (the free-fly camera's convention). */
+fun forward(rotation: Vector3f): Vector3f {
+    val p = Math.toRadians(rotation.x.toDouble())
+    val y = Math.toRadians(rotation.y.toDouble())
+    return Vector3f((cos(p) * sin(y)).toFloat(), (-sin(p)).toFloat(), (-cos(p) * cos(y)).toFloat())
+}
+
+/** The crate whose centre is closest along the view ray, within [REACH] and [AIM_RADIUS] of it; null when none. */
+fun aim(ctx: ScriptContext, eye: Vector3f, dir: Vector3f): ScriptEntity? {
+    var best: ScriptEntity? = null
+    var bestT = Float.MAX_VALUE
+    val v = Vector3f()
+    for (crate in ctx.scene.findAll(CRATE)) {
+        if (flights.any { it.crate.id == crate.id }) continue
+        crate.transform.position.add(0f, CRATE_HALF, 0f, v).sub(eye)
+        val t = v.dot(dir)
+        if (t <= 0f || t > REACH) continue
+        val off = sqrt((v.lengthSquared() - t * t).coerceAtLeast(0f))
+        if (off <= AIM_RADIUS && t < bestT) { best = crate; bestT = t }
+    }
+    return best
+}
+
+fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)
+
+fun message(ctx: ScriptContext, key: String) {
+    text(ctx, "MessageText")?.let { it.key = key; it.visible = true }
+    messageTimer = MESSAGE_SECONDS
+}
+
+/** Moves each thrown crate along its arc; it lands where the ground ray hits, or stops after [MAX_FLIGHT]. */
+fun fly(ctx: ScriptContext, dt: Float) {
+    val it = flights.iterator()
+    while (it.hasNext()) {
+        val f = it.next()
+        val pos = f.crate.transform.position
+        f.velocity.y -= GRAVITY * dt
+        val step = Vector3f(f.velocity).mul(dt)
+        f.time += dt
+        // Ground under the next position: from the crate's centre down past where the step ends
+        val from = Vector3f(pos).add(0f, CRATE_HALF, 0f)
+        val drop = (-step.y).coerceAtLeast(0f) + CRATE_HALF + 0.05f
+        val ground = if (f.velocity.y < 0f) ctx.physics.raycast(Vector3f(from).add(step.x, 0f, step.z), Vector3f(from).add(step.x, -drop, step.z)) else null
+        if (ground != null) {
+            pos.add(step.x, 0f, step.z).y = from.y - ground
+            f.crate.transform.rotation.x = 0f
+            f.crate.transform.rotation.z = 0f
+            it.remove()
+        } else {
+            pos.add(step)
+            f.crate.transform.rotation.y += SPIN * dt
+            f.crate.transform.rotation.x += SPIN * 0.5f * dt
+            if (f.time > MAX_FLIGHT) it.remove()
+        }
+    }
+}
+
+onCreate { ctx ->
+    flights.clear()
+    messageTimer = 0f
+    aimed = null
+}
+
+onUpdate { ctx, dt ->
+    val camera = ctx.scene.find("Camera") ?: return@onUpdate
+    val eye = Vector3f(camera.transform.position)
+    val dir = forward(camera.transform.rotation)
+
+    fly(ctx, dt)
+    val target = aim(ctx, eye, dir)
+    aimed = target
+    text(ctx, "StatusText")?.let { status ->
+        if (target == null) { status.key = "bigisland.aim.none"; status.args = emptyList() }
+        else {
+            status.key = "bigisland.aim.crate"
+            status.args = listOf(eye.distance(target.transform.position).toInt().toString())
+        }
+    }
+
+    if (target != null && ctx.input.isKeyPressed(KEY_B)) {
+        if (ctx.scene.destroy(target)) message(ctx, "bigisland.broken")
+    } else if (target != null && ctx.input.isKeyPressed(KEY_T)) {
+        // Forward along the ground in the view's heading, with some lift
+        val yaw = Math.toRadians(camera.transform.rotation.y.toDouble())
+        flights += Flight(target, Vector3f(sin(yaw).toFloat() * THROW_SPEED, THROW_LIFT, -cos(yaw).toFloat() * THROW_SPEED))
+        message(ctx, "bigisland.thrown")
+    }
+
+    if (ctx.input.isKeyPressed(KEY_F6)) {
+        if (ctx.saves.save(SLOT)) message(ctx, "bigisland.saved")
+    }
+    if (ctx.input.isKeyPressed(KEY_F9)) {
+        // The loaded state respawns every crate: the ones in flight belong to the old state
+        flights.clear()
+        message(ctx, if (ctx.saves.load(SLOT)) "bigisland.loaded" else "bigisland.nosave")
+    }
+
+    if (messageTimer > 0f) {
+        messageTimer -= dt
+        if (messageTimer <= 0f) text(ctx, "MessageText")?.visible = false
+    }
+}

@@ -302,7 +302,7 @@ class PrefabsGeneratorTest {
     fun `default scenes are the lit MainScene and the feature showcase, built without opening them`() {
         val dir = kotlin.io.path.createTempDirectory("prefabs-default").toFile()
         val scenes = try {
-            PrefabsGenerator(engine).apply { projectAssetsDir = dir.path + File.separator }.createDefaultScenes(Serializer(), dir)
+            PrefabsGenerator(engine).apply { projectAssetsDir = dir.path + File.separator }.createDefaultScenes(Serializer(), File(dir, "Scenes"))
         } finally {
             dir.deleteRecursively()
         }
@@ -327,7 +327,7 @@ class PrefabsGeneratorTest {
 
         val dir = kotlin.io.path.createTempDirectory("prefabs-query").toFile()
         val scenes = try {
-            PrefabsGenerator(engine).apply { projectAssetsDir = dir.path + File.separator }.createDefaultScenes(Serializer(), dir)
+            PrefabsGenerator(engine).apply { projectAssetsDir = dir.path + File.separator }.createDefaultScenes(Serializer(), File(dir, "Scenes"))
         } finally {
             dir.deleteRecursively()
         }

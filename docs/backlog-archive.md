@@ -229,6 +229,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-67** `P2` Built-in terrain streaming stats overlay a scene can switch on
   - Do: (TLG-20 missing feature A, docs/design/TLG-20.md) a runtime debug overlay showing EngineStats.terrain* / TerrainStreamingSystem.statsLines(), switchable per scene, usable by every game.
   - Done when: a test shows the overlay lines with streaming stats when enabled and nothing when off; the Big Island sample can turn it on; render tests green.
+- [x] **REN-62** `P2` SKTR save section and TrailStateService snapshot/restore before spawn prefetch (Q2)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) SKTR save section and TrailStateService snapshot/restore before spawn prefetch (Q2).
+  - Done when: byte-for-byte round-trip; restore after reload.
+  - Deps: REN-61, AST-41
+- [x] **REN-68** `P2` Prefab scatter entities record destroy/take/move in ScatterStateStore (REN-28 §15.10.3 task 24)
+  - Do: (TLG-20 missing feature B) add the ScatterItem component (key, detach(), destroy hook) and make TerrainScatterEntitySystem write and read ScatterStateStore records, so a destroyed, taken or moved scatter entity stays that way when its chunk reloads. ECS reviews the component.
+  - Done when: a test destroys a spawned scatter entity, unloads and reloads its chunk, and it stays gone; render and ECS tests green.
+  - Also (AST-60 report): ScatterStateStore.restore must bump chunk versions instead of resetting them to 1, so loaded chunks rebuild.
+- [x] **REN-69** `P2` macOS: core profile and forward-compat GLFW hints in Window.kt
+  - Do: (NEEDS from AST-30) Window.kt sets GLFW_OPENGL_PROFILE=GLFW_OPENGL_CORE_PROFILE and GLFW_OPENGL_FORWARD_COMPAT=true on macOS so a macOS export can open its window.
+  - Done when: a unit test shows the hints are set when the OS is macOS and unchanged elsewhere; render tests green.
+- [x] **REN-70** `P2` ScatterItem follow-ups from the ECS-37 review
+  - Do: (ECS-37 review of REN-68, points 1, 2, 4) (4, bug) loading a save after moving an item on a loaded chunk: the unload's move record must not overwrite a loaded DESTROYED record; (2) ScatterItem.of uses addComponent; (1) detach() keeps the terrain's full transform or documents the rotation-0 rule where detach is called.
+  - Done when: a test loads a save that destroys a moved item and it stays destroyed; render and ECS tests green.
+  - Deps: REN-68
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -446,6 +461,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-60** `P2` In-game save and load of a running game with terrain sections (API)
   - Do: (TLG-20 missing feature C) a runtime API that saves and loads a running game through SaveGameStore, including TerrainStateSnapshot.snapshot/restore sections, callable from the pause menu and scripts.
   - Done when: a test saves, reloads and gets the same terrain state; asset tests green.
+- [x] **AST-28** `P1` Asset store imports go to their type folder (owner: skate-online)
+  - Do: Per AST-26: Poly Haven, ambientCG and Kenney/Quaternius imports land in `Models`/`Textures`/`Materials`/`Sounds`… instead of `Assets/Store`; undo, re-import in place, the attribution ledger and `.meta` store keys keep working.
+  - Done when: Each provider's import lands in the right type folders and loads textured; tests on fixtures.
+  - Lead 2026-12-07: dep on AST-16 dropped; AST-16 stays open only for slice e (SimReady/USD); this task covers the providers already shipped.
+  - Deps: AST-27
+- [x] **AST-53** `P3` Bundle a small OSM tile with licence attribution for the AST-34 city demo
+  - Do: (follow-up from skate-tooling, round 44, TLG-24) ship a small OpenStreetMap tile in engine assets with its ODbL attribution (credits/licence file) so the Feature Showcase OSM city demo works offline.
+  - Done when: the showcase city demo loads the bundled tile with no network; attribution shown where the licence requires.
+- [x] **AST-61** `P2` PHY-29b: .skfracture asset type
+  - Do: (NEEDS from PHY-29 29b, docs/design/PHY-29.md) add the .skfracture type (FractureData.EXTENSION) to the asset registry, packing and hot reload, loaded with FractureFormat.decode; merge agents/physics.
+  - Done when: a .skfracture loads, packs and hot-reloads in tests; asset tests green.
+- [x] **AST-57** `P3` Later: .sksurface project assets that add or override surfaces (Q4)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Later: .sksurface project assets that add or override surfaces (Q4).
+  - Done when: parked until the built-in surfaces ship.
+  - Deps: REN-60
+- [x] **AST-62** `P3` AssetsPacker comment: .skfracture now has an editor FileType
+  - Do: (NEEDS from EDT-154) fix the comment at AssetsPacker.kt:219 that says .skfracture has no editor FileType; packing stays as engine data.
+  - Done when: the comment matches the code.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -578,6 +611,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-36** `P2` Move SceneManager.openScenes reference resolution off the main thread
   - Do: (NEEDS from EDT-111) move the main-thread cost of SceneManager.openScenes (resolveSceneReferences: component setup, prefab instance refresh, reference resolution) into a background step; main thread keeps GPU uploads and the scene swap. About 57-127 ms warm and 220 ms cold today, on Create Project and Open Project.
   - Done when: a test shows the resolve step runs off the main thread and the opened scene is identical; ECS and ProjectManager tests green.
+- [x] **ECS-37** `P2` Review REN-68 ScatterItem and TerrainScatterEntitySystem changes
+  - Do: (owner review of REN-68 on agents/render) review the ScatterItem component (key, detach(), destroy hook) and TerrainScatterEntitySystem changes against ECS conventions; fix or report.
+  - Done when: the review is in the task result; any fixes committed with tests; ECS tests green.
+  - Deps: REN-68
+- [x] **ECS-38** `P3` PrefabService.diff without side effects so moved scatter crates keep their component state
+  - Do: (NEEDS from REN-68) a side-effect-free PrefabService.diff so a moved scatter entity can record its component overrides, not just its transform.
+  - Done when: a test diffs an edited instance without changing it, and a moved scatter crate keeps its changed component after reload.
+  - Deps: REN-68
+- [x] **ECS-39** `P3` @AssetRef optional file-name filter
+  - Do: (NEEDS from EDT-147) add an optional file-name filter to @AssetRef (e.g. endsWith = ".character.json") and use it on SkateTrickInputComponent.controlsPath so the reflected picker offers only character configs. skate-editor's picker reads the filter if needed (report NEEDS EDT).
+  - Done when: a test shows the annotation carries the filter and the picker's candidate list honours it; ECS tests green.
+- [x] **ECS-40** `P2` Register DestructionSystem in Engine.kt (PHY-29)
+  - Do: (NEEDS from PHY-29 29a/29d) register DestructionSystem in Engine.kt with the prefab resolver and queries = { physicsSystem.queries }; merge agents/physics.
+  - Done when: a test plays a scene where an impact breaks a destructible and an explosion damages one; ECS tests green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -742,6 +789,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from REN-60) own a SurfaceQueries in PhysicsSystem next to waterQueries and call surfaceQueries.refresh(terrains, waterQueries, time) after the water refresh each fixed step, so gameplay and audio can query it.
   - Done when: a unit test shows a body over a terrain layer gets that layer's surface from PhysicsSystem's SurfaceQueries; physics tests green.
   - Deps: REN-60
+- [x] **PHY-34** `P3` Ragdoll profile as data
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): bone-to-body mapping, masses and limits as data with an inspector (today `RagdollBuilder` is Mixamo-only code).
+  - Done when: A ragdoll profile asset drives the builder and is editable; tests.
+- [x] **PHY-48** `P2` Jolt natives: Linux and macOS rows in NativeLibrarySpec.JOLT
+  - Do: (NEEDS from AST-30) add the Linux and macOS rows to NativeLibrarySpec.JOLT so Linux/macOS exports ship Jolt.
+  - Done when: a test lists the Jolt natives for each OS; physics tests green.
+- [x] **PHY-49** `P2` PhysicsSystem builds bodies for child objects, not only top-level ones
+  - Do: (NEEDS from TLG-42) PhysicsSystem queries RigidBody3D with topLevelOnly = true, so static colliders on child objects (generated city Chunk_* children, AST-34 city prefabs) never enter the world. Build bodies for children too, using world transforms; keep parented dynamic bodies sensible (document the rule).
+  - Done when: a test with a static collider on a child object collides in Play; the Feature Showcase City area is solid; physics tests green.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -905,6 +961,37 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-44** `P2` FootIkSystem deck lock reads the board's front foot / back foot sockets
   - Do: (NEEDS from GPL-39, docs/design/GPL-39.md option A, lead 2026-12-07) the deck lock takes its foot spots from the mount's 'front foot' / 'back foot' IkTarget sockets (their position in the board's frame) when the board has them, and falls back to deckFrontFoot / deckBackFoot / deckHeight otherwise. Push step, spin handling, ankle height and foot roll unchanged. Board sockets are on agents/gameplay 62b8e24da.
   - Done when: a unit test moves a socket and the locked foot follows; a board without sockets uses the deck fields; animation tests green.
+- [x] **ANI-45** `P2` Parkour i1: runtime root motion
+  - Do: (ANI-33 §7 i1) pure RootMotion.extract(clip, rootBone, axes); Animator.rootMotion (off by default, saved) and consumeRootMotion(); root bone = humanoid hips slot unless a name is given.
+  - Done when: unit tests: pose plays in place and movement goes to gameplay; with root motion off nothing changes; root-bone override works; animation tests pass.
+- [x] **ANI-46** `P2` Parkour i3: HIPS and CHAIN IK kinds in IkSetup
+  - Do: (ANI-33 §7 i3) add IkChainKind.HIPS and CHAIN wired to the existing solvers; inspector, presets, serialization, EN/FR.
+  - Done when: each kind binds and solves; saved files round-trip; render test checks translated strings.
+- [x] **ANI-47** `P2` Parkour i2: motion warping and the Warp row
+  - Do: (ANI-33 §7 i2) SkWarpWindow in .skanim with validation and round-trip; pure MotionWarp.solve; Animator.setWarpTarget; Warp row and root-path preview in the Animation editor; EN/FR; undo.
+  - Done when: window end reaches the target, no target plays unwarped, chained windows work, solver stays in limits; render test for the row; docs/testing and a showcase entry.
+  - Deps: ANI-45
+- [x] **ANI-48** `P2` Parkour i8: CC0 parkour clips (Quaternius)
+  - Do: (ANI-33 §7 i8, human 2026-12-07: find clips online) verify the Quaternius Universal Animation Library clips (CC0, free edition) in the viewer; import root-motion exports; retarget to the humanoid; author warp windows and IK curves; THIRD_PARTY_NOTICES.md entries; procedural placeholders where clips are missing. No Mixamo files in the repo.
+  - Done when: clips load and play in the showcase; notices list source, licence and author; tests cover clip loading and authored windows.
+  - Also (GPL-55): add a VAULT state and clip to the walker controller with 'plant' and 'land' warp windows, and leftHand/rightHand IK goals in the humanoid IkSetup preset.
+  - Also: ledge clips (ledge_grab, hang, shimmy, climb_up) for slice i8 (NEEDS from GPL-56; the Walker keeps its walk pose during ledge moves until then).
+  - Deps: ANI-47
+- [x] **ANI-49** `P1` Exported games can read .skanim clips (ANI-32 regression)
+  - Do: (NEEDS from GPL-53) ExportedGameModelsTest fails on ShowcaseIkWeights.skanim added by ANI-32: the exported game can't read that clip. Make the export pack and load .skanim clips (coordinate with AST if ProjectExporter needs a change; report NEEDS AST).
+  - Done when: ExportedGameModelsTest passes with the showcase .skanim clip; animation and asset tests green.
+  - Lead 2026-12-07: assigned to skate-assets (export/packing owner) while skate-animation is on the parkour slices; ANI reviews any change in animation code.
+- [x] **ANI-50** `P2` Review GPL-54 stairs foot IK and GPL-49 walking/sink; decide foot IK on stairs and foot sink on sand/snow
+  - Do: (owner review of GPL-54 on agents/gameplay) review FootIk.kt, FootIkSystem.kt and FootIkComponent.kt changes; decide (ANI owns it) whether foot IK stays on at walking speed on stairs so the lookahead and pelvis limit apply while walking, and implement that choice.
+  - Done when: the review and the decision are in the task result; any fixes committed with tests; animation tests green.
+  - Also (GPL-49): review the walking speed scale in LocomotionStep.targetSpeed and the hover sink on MountRiderComponent; decide whether walking feet sink on sand and snow.
+  - Deps: GPL-54
+- [x] **ANI-51** `P3` Parkour clips still missing: vault, hang, shimmy, drop, step-up, ledge_grab
+  - Do: (follow-up of ANI-48) source the clips the free Quaternius editions lack (vault, hang, shimmy, drop, step-up, ledge grab), retarget onto James as .skanim with warp windows and IK curves, add them to tools/scripts/quaternius_parkour.py or the chosen pipeline; replaces the placeholders GPL-55/GPL-56 use.
+  - Done when: each traversal state plays its own clip in the showcase parkour row; golden test updated.
+  - Source (human, 2026-12-07): Mixamo FBX files in ~/mixamo/parkour/ (16 clips: Braced Hang Drop, Braced Hang Hop Right, Free Hang Hop Left/Right, Freehang Climb, Hanging Idle, Jump To Freehang, JumpDown, Quick Roll To Run, Rope Swinging, Run And Swing, Vault, Vault2, GoodOllieBase, Skateboarding, Skateboarding_pushing). Never commit the raw FBX (Mixamo terms); ship only retargeted .skanim.
+  - Second batch (human, 2026-12-07) in ~/mixamo/parkour/: StepUp, Climbing Up Wall, Climbing Down Wall, Climbing Ladder, Sprint To Wall Climb.
+  - Deps: ANI-48
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1230,6 +1317,32 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-53** `P2` Parkour i4: traversal sensor
   - Do: (ANI-33 §7 i4) pure TraversalSensor over the PHY-35 probes: classifies ahead as step, vault, ledge or nothing, with contact points, a short hold and debug drawing.
   - Done when: fake-backend tests: each height band classifies, a short flicker keeps the last result, out-of-band targets are refused.
+- [x] **GPL-35** `P2` Control scheme tuning per project
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): trick and flick thresholds per scheme editable and saved per project (INP reviews the flick part).
+  - Done when: Thresholds are edited and saved per project; tests.
+- [x] **GPL-36** `P2` `.item.json` inspector
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): an inspector for item files (part of or right after GPL-27).
+  - Done when: Items are edited and saved from the inspector; tests.
+  - Deps: GPL-27
+- [x] **GPL-43** `P2` Camera shake and spring arm settings
+  - Do: (QA-20 gap, docs/design/QA-20.md) `gameplay/camera/CameraShake.kt`, spring arm and spot follow have no editor surface: settings on the camera components. Coordinate with GPL-40 (CameraFollowComponent).
+  - Done when: Editable on the camera components; tests.
+  - Deps: GPL-40
+- [x] **GPL-49** `P2` Skater surface response: grip, rolling resistance, no-push surfaces, walking speed, soft landings, sink offset; step off on sand below walking speed (Q7)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Skater surface response: grip, rolling resistance, no-push surfaces, walking speed, soft landings, sink offset; step off on sand below walking speed (Q7).
+  - Done when: GPL tests of REN-44 §10.
+  - Deps: REN-60, PHY-46
+- [x] **GPL-54** `P2` Parkour i7: stairs polish (ANI reviews)
+  - Do: (ANI-33 §7 i7) swing foot looks ahead to where it lands; pelvis drop limited going down. skate-animation reviews.
+  - Done when: tests: swing-foot target is the next tread; pelvis bob stays under its limit; showcase stairs exist.
+- [x] **GPL-55** `P2` Parkour i5: vault
+  - Do: (ANI-33 §7 i5) TraversalComponent (thresholds, move toggles, autoVault on by default) and TraversalSystem for the vault: contextual jump, auto-vault at run speed, kinematic follow of the warped root, hand goals, controller states, start-of-move shape cast.
+  - Done when: tests: jump near a box vaults, auto-vault only at run speed, body ends beyond the box, velocity kept on exit, blocked path refuses; showcase box and docs/testing.
+  - Deps: ANI-45, ANI-47, GPL-53
+- [x] **GPL-56** `P2` Parkour i6: ledge grab, hang, shimmy, climb up, drop
+  - Do: (ANI-33 §7 i6) extend TraversalSystem with those states; feet on the wall; hips against the wall with the HIPS kind.
+  - Done when: tests per transition: shimmy stops at the edge end, climb up stands on top, drop returns to a falling dynamic body; showcase wall and ledge.
+  - Deps: ANI-46, GPL-55
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1328,6 +1441,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-24** `P3` Game options registry editor
   - Do: (QA-20 gap, docs/design/QA-20.md) `ui/GameOptions.kt` and `ui/FrameRate.kt` options registry has no editor: choose which options the pause menu shows.
   - Done when: Editable and saved; tests.
+- [x] **GUI-27** `P2` Pause menu Save and Load entries (GameSaves)
+  - Do: (NEEDS from AST-60) Save/Load entries in the pause menu (PauseMenuActions save/load hooks) calling GameSaves.save/load(slot, currentScene) with SaveGameStore(defaultSaveDirectory(project.name)); EN/FR; works with gamepad.
+  - Done when: a test saves from the pause menu and loads it back; the Feature Showcase pause menu offers Save and Load; game UI tests green.
+  - Deps: AST-60
+- [x] **GUI-28** `P2` Pause menu Save/Load uses the engine's shared GameSaves
+  - Do: (integrator round 51 finding) GUI-27's pause menu builds its own GameSaves; use engine.gameSaves (opened by ProjectManager since EDT-148, SCR-17) so scripts and the pause menu share one save store.
+  - Done when: a test saves from a script and loads it from the pause menu; game UI tests green.
+  - Deps: GUI-27
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -1380,6 +1501,25 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-14** `P2` Script raycast returns the hit entity; scripts can destroy an entity
   - Do: (TLG-20 missing feature D) the script API raycast returns the hit entity (not just a distance), and scripts can destroy an entity.
   - Done when: script API tests cover hit-entity raycast and destroy; scripting tests green.
+- [x] **SCR-10** `P3` `pushContext(id)` with project defaults
+  - Do: (NEEDS from INP-11): an optional `pushContext(id)` overload in the script API that uses the project's context defaults.
+  - Done when: Scripts push project contexts by id; test.
+  - Deps: INP-11
+- [x] **SCR-15** `P3` Expose GameSaves to scripts
+  - Do: (NEEDS from AST-60) script API access to GameSaves.save/load(slot).
+  - Done when: a script API test saves and loads a slot; scripting tests green.
+  - Deps: AST-60
+- [x] **SCR-16** `P2` ScriptRigidBody.teleport(position, rotation?)
+  - Do: (NEEDS from TLG-29, docs/design/TLG-29.md on agents/tooling) a script way to teleport a rigid body: moves it, clears velocities and restarts interpolation like PhysicsSystem.teleport; Kotlin, Lua and TypeScript. skate-physics reviews the physics side.
+  - Done when: script API tests teleport a moving body and it rests at the target with zero velocity; scripting tests green.
+- [x] **SCR-17** `P2` Wire ctx.saves in Engine.kt with the shared GameSaves
+  - Do: (NEEDS from SCR-15; Engine.kt has no domain owner, lead assigns it to SCR) create one GameSaves(SaveGameStore(defaultSaveDirectory(project/game name))) in Engine.kt, the same directory GUI-27's pause menu uses, and pass it as ScriptServices(saves = ...) so ctx.saves works in the editor and exported games. Share the instance with the pause menu if GUI-27 has landed; otherwise expose it for GUI-27 to use.
+  - Done when: an engine test shows scripts get the GameSaves for the project's save folder; scripting and architecture tests green.
+  - Deps: SCR-15
+- [x] **SCR-18** `P3` Script facade for ScatterItem.detach()
+  - Do: (TLG-20 gap F, docs/design/TLG-20.md) scripts can detach a scatter item from its terrain (ScatterItem.detach()) before moving or taking it; Kotlin, Lua and TypeScript.
+  - Done when: a script API test detaches a scatter item and it is recorded the same as a gameplay detach; scripting tests green.
+  - Deps: REN-68
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -1421,6 +1561,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **NET-10** `P3` Network project settings panel
   - Do: (QA-20 gap, docs/design/QA-20.md) lobby, replication rate, interpolation, lag compensation and transport choice (`engine/net`) have no editor surface.
   - Done when: Editable in project settings and saved; tests.
+- [x] **NET-11** `P3` Steam settings
+  - Do: (QA-20 gap, docs/design/QA-20.md) app id, achievements and networking are not clearly configurable (`platform/Steam*`).
+  - Done when: Editable in project settings; tests.
+- [x] **NET-13** `P2` Call PlatformServicesFactory.create() at game and Play start
+  - Do: (NET-11 follow-up, lead assigns the call site to NET) call PlatformServicesFactory.create() at exported-game start and at editor Play start so the project's Steam settings take effect at runtime; list any editor/app files touched for skate-editor's review.
+  - Done when: a test shows Play start and game start create platform services from the project settings; platform and architecture tests green.
+  - Deps: NET-11
+- [x] **NET-14** `P2` Steam during editor Play: app ID without a writable working folder; keep Steam running between Plays
+  - Do: (NEEDS from EDT-146) (1) Play writes steam_appid.txt to the editor's working folder; when it is read-only Steam silently never starts. Choose how dev runs get the app ID and report a clear warning when Steam can't start. (2) Keep Steam running between Play sessions instead of shutting it down and starting it on every Play (SteamAPI init/shutdown more than once per process is unreliable); shut it down at editor exit.
+  - Done when: tests show a second Play reuses the running platform services and a read-only working folder gives a logged warning instead of silence; platform tests green.
+  - Deps: NET-13
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -1862,6 +2013,68 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (owner review of NET-08 on agents/online) review Project.kt, ProjectManager.kt, ProjectEvents.kt, ProjectSettingCommands.kt, ProjectActionHandler.kt, ProjectSettingsWindow.kt, NetworkSettingsPanel.kt and editor/imgui/components/Component.kt changes against editor conventions; fix or report.
   - Done when: the review is in the task result and any fixes are committed with tests.
   - Deps: NET-08
+- [x] **EDT-71** `P2` Map widget and city dialog (AST-17 slice b)
+  - Do: Per `docs/design/AST-17.md` rev 3 §8: generic ImGui map widget (`MapView`, `WebMercator`, `AreaSelection`), the city dialog with link/coords/search and the embedded map, feature overlay.
+  - Done when: An area can be picked on the map and generated; widget maths tested.
+  - API (from AST-34, 2026-11-17): build the dialog on `OsmMapServices` (tiles, attribution, `overpass()`), `OsmLink`, `GeoBox` (square/clamped) and `CityBuilder.stats()`, then call `CityGenerator.generate/regenerate/outdatedCities`. Also: an undoable command adding `PrefabService.instantiate(result.prefab)` to the scene, the Simple-backend note, the `CityGenerator.ATTRIBUTION` line, and Editor Settings fields for `osmTileUrl`/`osmTileAttribution`/`overpassUrl` plus "Clear map cache" (`clearCache()`).
+  - Deps: AST-34
+- [x] **EDT-109** `P2` Add Component menu: translated names, categories and search
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): translated component names, categories, and search on the translated name.
+  - Done when: Every component shows a translated name in a category and is found by search in EN and FR; test.
+- [x] **EDT-110** `P2` Copy and paste component values
+  - Do: (EDT-106 audit, `docs/design/EDT-106.md`; UI written by the owner, reviewed by skate-editor): enable the disabled "Copy component" item; paste as a new component or onto the same type, undoable.
+  - Done when: Copy/paste works for every component type with undo; test.
+- [x] **EDT-112** `P2` New projects get an input actions asset
+  - Do: (NEEDS from INP-11): new projects get `actionsPath` and an empty `Assets/Data/input.actions.json`; skate-editor also reviews INP-11's Key Bindings UI.
+  - Done when: A new project has the actions asset and opens it in Key Bindings; test.
+  - Deps: INP-11
+- [x] **EDT-138** `P2` Editor: surface pickers on layers and materials, debug view toggle, deformation overlay, clear trails
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Editor: surface pickers on layers and materials, debug view toggle, deformation overlay, clear trails.
+  - Done when: pickers with undo; tests.
+  - Deps: REN-60, REN-61
+- [x] **EDT-146** `P2` Review the NET-11 Project Settings › Steam page and NET-13 wiring
+  - Do: (owner review of NET-11/NET-12 on agents/online) review the Steam settings page, project/command wiring and the Play-start call against editor conventions; fix or report.
+  - Done when: the review is in the task result and any fixes are committed with tests.
+  - NET-13 files for review: PlayModeController.kt, PlayModeHandler.kt, GameMain.kt, GameStartup.kt, .gitignore (agents/online).
+  - Deps: NET-11, NET-13
+- [x] **EDT-147** `P3` Review the GPL-35 control scheme flow and the GPL-36 item file inspector
+  - Do: (owner review of GPL-35 on agents/gameplay) review the Properties-window editing of per-scheme trick/flick thresholds and controlsPath on SkateTrickInputComponent against editor conventions; fix or report. Not in scope (rule 8): filling sections into configs of projects created before GPL-35.
+  - Done when: the review is in the task result; any fixes committed with tests.
+  - Also review GPL-36: editor/ui/windows/assets/ItemFileInspector.kt and its WindowRegistry.kt line (agents/gameplay).
+  - Deps: GPL-35
+- [x] **EDT-148** `P1` ProjectManager opens and closes the engine's GameSaves
+  - Do: (NEEDS from SCR-17, agents/scripting) in ProjectManager call engine.openGameSaves(project.name) when a project is opened or created (editor and exported game paths) and engine.closeGameSaves() in closeProject, so ctx.saves and the pause menu share one GameSaves.
+  - Done when: a test opens a project and scripts' ctx.saves saves a slot; closing the project closes it; editor tests green.
+  - Deps: SCR-17
+- [x] **EDT-150** `P2` Deformation overlay and Clear trails button (EDT-138 rest)
+  - Do: (EDT-138 remainder) deformation overlay toggle and a Clear trails button using REN-61's TrailStore/DeformationField (agents/render); EN/FR, undo where it applies.
+  - Done when: tests cover the overlay toggle and Clear trails emptying the TrailStore; editor tests green.
+  - Deps: REN-61
+- [x] **EDT-151** `P2` Review PHY-23 19c edits in editor files
+  - Do: (NEEDS from PHY-23 19c) review skate-physics' edits on agents/physics in WheelGizmo.kt (hub at suspensionMaxLength), VehicleInspector.kt (deep wheel copies, KDoc), the en/fr component strings and VehicleJointInspectorTest; fix or report findings.
+  - Done when: findings fixed or filed; editor tests green.
+- [x] **EDT-83** `P2` Git: "Merge into current" in the branch menu
+  - Do: (EDT-79 design answer, 2026-11-10): merge another branch into the current one from the status-bar branch popup, using EDT-79's Conflicts dialog; needs its own design review (risk of losing work).
+  - Done when: A clean merge and a conflicting merge both work from the popup; tests.
+  - Design docs/design/EDT-83.md approved by the lead 2026-12-07 with the recommended answers: Q1 (a) fast-forward when possible; Q2 (a) clean merges commit by themselves; Q3 (a) no Undo merge in this task; Q4 (a) Abort Merge also for a conflicting Update Project. Slices 1-3.
+  - Deps: EDT-79
+- [x] **EDT-93** `P2` Asset Browser: copy or replace engine assets (AST-26 §8)
+  - Do: (NEEDS from EDT-69): "Copy into project" and "Replace with engine version" as undoable Commands (`EngineAssetCopier.copy` exists), plus the "update available" notification.
+  - Done when: An engine asset can be copied into the project or reset to the engine version with undo; tests.
+  - Deps: EDT-69
+- [x] **EDT-152** `P2` PHY-23 19d: vehicle inspector sections
+  - Do: (PHY-19.md §6/§7, NEEDS from PHY-23 19d) in editor/imgui/components/VehicleInspector.kt: list editors for differentials and antiRollBars, curve editors for WheelConfig.longitudinalFriction/lateralFriction and VehicleEngine.torqueCurve, per-wheel suspension, brake and tyre fields; strings and ranges already exist on agents/physics (merge it). Capsule sections wait for 19e.
+  - Done when: each section edits undoably with tests; the showcase car stays drivable; editor tests green.
+  - Also fix the EDT-151 findings: (1) Remove wheel must renumber differential/anti-roll bar wheel indices; (2) VehicleInspector KDoc and docs/testing/PHY-23-19c.md step 2 wrongly say those lists can't be edited; (3) WheelGizmo test needs a hub check (suspensionMaxLength); (4) two CurvePoint classes share label keys.
+- [x] **EDT-153** `P3` Asset Browser entries for generated cities (EDT-71 remainder)
+  - Do: (AST-17 rev 3 §8, left out of EDT-71) Asset Browser entries for generated city assets: open, regenerate, outdated badge via CityGenerator.outdatedCities.
+  - Done when: a generated city shows in the Asset Browser with regenerate/outdated; editor tests green.
+  - Deps: EDT-71
+- [x] **EDT-154** `P3` Asset Browser: Create fracture data on a model
+  - Do: (NEEDS from PHY-29 29b) Asset Browser action on a model: PrefracturedImport.build(model, guid), save with FractureFormat.encode next to the model, log skipped and approximated parts.
+  - Done when: the action writes a .skfracture beside a model in a test; editor tests green.
+  - Also (NEEDS from AST-61): in editor/systems/ProjectManager.kt set FractureAssets.source = assetRegistry()?.let { FractureAssetSource.forRegistry(it) } ?: FractureAssetSource.NONE in the editor branch, FractureAssetSource.forPack(assetPaths) in the exported-game branch, NONE on project close (next to the TerrainAssets lines); a FileType/icon for .skfracture in the Asset Browser. Merge agents/assets.
+  - Deps: AST-61
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -1976,6 +2189,49 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: The Showcase Terrain area plays in the editor and an export; tests.
   - API (REN-36): place `TerrainComponent.showcaseIsland()` with a ramp on its pad (default local (-18, 10), height 3), and a "Reroll seed" button calling `reroll()`.
   - Deps: REN-36, PHY-26, ECS-17, TLG-17
+- [x] **TLG-19** `P3` CLI export uses `builds/` instead of `Builds/`
+  - Do: (NEEDS from AST-39): `tools/cli/.../SkateCliService.kt:124` (pack) creates and checks `File(projectDir, "builds")` while `AssetsPacker` writes to `ProjectLayout.BUILDS_DIR` (`Builds/`); on a case-sensitive folder the CLI fails with "Packing did not produce …". Use `AssetsPacker.defaultOutputDir(project)`.
+  - Done when: `skate export` works on a case-sensitive folder; test.
+- [x] **TLG-20** `P2` Big Island sample and stateful props check (REN-37 tasks 22, 27)
+  - Do: (NEEDS from REN-37): a 4 km streamed island sample (flattened plateau, free-fly camera, streaming stats overlay from the `EngineStats.terrain*` counters), budget and hitch measurements; and the stateful props check (task 27).
+  - Done when: *Big Island* streams within the budgets; destroyed or taken props stay that way across unload, save and load; tests.
+  - REN-67 done: set EnvironmentComponent(streamingStatsOverlay = true) on the Big Island scene for the overlay.
+  - Deps: REN-67, REN-68, AST-60, SCR-14
+- [x] **TLG-29** `P2` Marble Run template: rework as a platformer with levels
+  - Do: (human 2026-11-29): the Marble Run template is wrong; rebuild it as a platformer where the player controls a marble through game levels (multiple levels, goal, hazards).
+  - Done when: New Marble Run project plays through at least 3 levels with win/lose flow; test.
+  - Deps: SCR-16
+- [x] **TLG-30** `P2` Tetris sample: colourful and fully playable overhaul
+  - Do: (human 2026-11-29): the Tetris example is hardly playable and dull; overhaul it with colourful pieces/background, working controls, line clears, score and game over.
+  - Done when: A full game can be played start to finish with the keyboard; template test.
+- [x] **TLG-41** `P2` Parkour i9: parkour template
+  - Do: (ANI-33 §7 i9) the parkour demo of the TLG-13 template, built on the vault, ledge and stairs work.
+  - Done when: the template creates a playable course; a smoke test passes; docs/testing exists.
+  - Deps: GPL-55, GPL-56, GPL-54
+- [x] **TLG-42** `P3` Feature Showcase City area from the bundled MACBA OSM tile
+  - Do: (NEEDS from AST-53, agents/assets) a Feature Showcase 'City' area that calls CityGenerator(projectDir, serializer).generateSample(OsmSamples.BARCELONA_MACBA, project.physicsBackend) when the template is created, places PrefabService.instantiate(result.prefab) in the area, and shows CityGenerator.ATTRIBUTION on a label beside it.
+  - Done when: the showcase smoke test finds the city prefab and the attribution label; docs/testing entry.
+  - Deps: AST-53
+- [x] **TLG-12** `P3` Android export feasibility spike
+  - Do: Write `docs/design/TLG-12.md`: LWJGL has no official Android support. Compare options (OpenGL ES backend vs. the Vulkan backend, launcher/packaging, input, assets), estimate cost and risk, and recommend go/no-go.
+  - Done when: The human approves the note.
+  - Human decisions 2026-12-07: (Q1) no phone preview / prototype gate; goal = export an APK that runs a showcase scene; GL ES backend, Android window, input and audio are all needed; Play Store integration nice-to-have, last. A new specialised agent for Android is wanted. (Q2) GL ES 3.2 only. (Q3) Kotlin scripts precompiled at export + Lua; no TypeScript. (Q4) Android SDK should already be installed (Android Studio); NDK may be missing; skate-builder gets a dedicated Android lane. (Q5) lead default: gamepad first, touch for UI only.
+  - Approved rev 2 by the human 2026-12-07, on hold: file the 19 slices (docs/design/TLG-12.md §6) once the current backlog is done. skate-android agent created 2026-12-07 (prefix AND). Human installs NDK, CMake, cmdline-tools and platform 36 in Android Studio.
+- [x] **TLG-35** `P3` Showcase Surfaces area: sand pit, snow slope, ice patch beside concrete and skate surfaces, with a board; docs/samples.md
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Showcase Surfaces area: sand pit, snow slope, ice patch beside concrete and skate surfaces, with a board; docs/samples.md.
+  - Done when: area playable in the showcase.
+  - Deps: PHY-46, GPL-49, AUD-19, REN-61
+- [x] **TLG-39** `P3` FeatureShowcaseSmokeTest: audio through FakeAudioBackend with gain asserts
+  - Do: make FeatureShowcaseSmokeTest drive audio through FakeAudioBackend and assert the fake sources' gains (follow-up from TLG-34; the former TODO comment was removed).
+  - Done when: the smoke test asserts the showcase audio sources' gains through the fake backend; tooling tests pass.
+- [x] **TLG-40** `P3` skate pack --stats prints the pack index stats
+  - Do: (NEEDS from AST-32, AST-18 §2) add a 'skate pack --stats <project>' CLI option printing PackIndexStats.measure(...).format() for a project's game.bin.
+  - Done when: a CLI test prints the stats for a packed sample; tools:cli tests green.
+  - Deps: AST-32
+- [x] **TLG-43** `P3` FeatureShowcaseSmokeTest: city colliders are in the physics world (PHY-49)
+  - Do: (NEEDS from PHY-49) update the FeatureShowcaseSmokeTest comment that says the city's colliders are not in the physics world, and assert that a raycast hits the city once the scene plays.
+  - Done when: the smoke test asserts the city is solid; sample tests green.
+  - Deps: PHY-49
 
 ## Quality — `QA` (`skate-qa`)
 

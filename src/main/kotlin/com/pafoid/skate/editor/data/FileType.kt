@@ -20,6 +20,8 @@ enum class FileType(val extensions: List<String>) {
     MATERIAL(listOf("mat", "material", "skmat")),
     TEXT(listOf("txt", "properties")),
     FONT(listOf("ttf", "otf")),
+    /** Pieces of a breakable model (PHY-29 `.skfracture`, AST-61); kept beside its model. */
+    FRACTURE(listOf("skfracture")),
     UNKNOWN(listOf());
 }
 

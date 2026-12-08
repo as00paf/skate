@@ -225,6 +225,8 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         val go2 = h2.gameObject ?: return
         when {
             h1.isTrigger && h2.isTrigger -> return
+            // A character reports its trigger overlaps itself (JoltPhysics3D), whatever the trigger's motion type
+            (h1.isTrigger || h2.isTrigger) && (h1.isCharacterInner || h2.isCharacterInner) -> return
             h1.isTrigger -> queue(EVENT_ENTER, go1, go2)
             h2.isTrigger -> queue(EVENT_ENTER, go2, go1)
             else -> {
@@ -249,6 +251,8 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         val go2 = h2.gameObject ?: return
         when {
             h1.isTrigger && h2.isTrigger -> return
+            // A character reports its trigger overlaps itself (JoltPhysics3D), whatever the trigger's motion type
+            (h1.isTrigger || h2.isTrigger) && (h1.isCharacterInner || h2.isCharacterInner) -> return
             h1.isTrigger -> queue(EVENT_EXIT, go1, go2)
             h2.isTrigger -> queue(EVENT_EXIT, go2, go1)
         }

@@ -22,7 +22,8 @@ object AssetFolders {
         if (file.extension.equals("blend", ignoreCase = true)) return AssetFolder.MODELS
         if (file.extension.lowercase() in MODEL_COMPANIONS) return AssetFolder.MODELS
         return when (FileTypeResolver.resolve(file)) {
-            FileType.MODEL_3D -> AssetFolder.MODELS
+            // A fracture file sits beside the model it breaks (EDT-154)
+            FileType.MODEL_3D, FileType.FRACTURE -> AssetFolder.MODELS
             FileType.ANIMATION -> AssetFolder.ANIMATIONS
             FileType.TEXTURE -> AssetFolder.TEXTURES
             FileType.MATERIAL -> AssetFolder.MATERIALS

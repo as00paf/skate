@@ -115,7 +115,7 @@ class FeatureShowcaseTest {
         val terrain = go.getComponent<TerrainComponent>()!!
         assertEquals(TerrainStreaming.ON, terrain.streaming)
         assertTrue(terrain.collider)
-        val rule = terrain.biomes.single().scatter.single()
+        val rule = terrain.biomes.single().scatter.single { it.id == FeatureShowcase.TERRAIN_ROCK_RULE }
         assertEquals(EngineDefaults.Materials.ROCK, rule.material)
         assertEquals(BiomePresets.ROCK_MODEL, rule.model)
 
@@ -151,7 +151,7 @@ class FeatureShowcaseTest {
         assertNotNull(SceneSun.of(scene), "a Sun entity")
         assertNotNull(scene.getComponent<EnvironmentComponent>(), "ambient light lives in the environment")
         assertNotNull(scene.getComponent<ScenePhysicsComponent>())
-        assertEquals(listOf("Camera", FeatureShowcase.FIRST_PERSON_CAMERA), withComponent<CameraComponent>().map { it.name })
+        assertEquals(listOf("Camera", FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA), withComponent<CameraComponent>().map { it.name })
         assertTrue(withComponent<SpriteRenderer>().isEmpty())
     }
 

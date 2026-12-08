@@ -83,13 +83,15 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
 
         if (on && !ik.frozen) probe(ik, animator, skeletonComponent, world, body, dt)
         else ik.legStates.forEach { it.hasPrevFoot = false; it.swinging = false }
+        // ANI-50: soft ground (sand, snow) takes the feet and the pelvis down together.
+        if (!ik.frozen) ik.sink = FootPlacement.smooth(ik.sink, if (on) ik.sinkDepth.coerceAtLeast(0f) else 0f, dt, ik.smoothing)
 
         var pelvisWeight = 0f
         ik.legStates.forEachIndexed { i, leg ->
             val constraint = binder.legs.getOrNull(i) ?: return@forEachIndexed
             if (!ik.frozen) leg.offset = FootPlacement.smooth(leg.offset, if (leg.valid) leg.targetOffset else 0f, dt, ik.smoothing)
             leg.weight = FootPlacement.weightStep(leg.weight, if (leg.valid) ik.appliedWeight else 0f, dt, ik.rampSeconds)
-            constraint.target.set(0f, leg.offset, 0f)
+            constraint.target.set(0f, leg.offset - ik.sink, 0f)
             if (!ik.frozen) FootPlacement.smoothNormal(leg.normal, if (leg.valid) leg.targetNormal else WORLD_UP, dt, ik.smoothing)
             constraint.endNormal = leg.normal
             constraint.endNormalWeight = ik.footRoll.coerceIn(0f, 1f)
@@ -101,7 +103,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             val drop = FootPlacement.hipDrop(ik.legStates.filter { it.valid && it.resolved != null }.map { it.offset }, ik.hipDrop, ik.maxHipDrop)
             ik.pelvisOffset = FootPlacement.smooth(ik.pelvisOffset, drop, dt, ik.smoothing)
         }
-        binder.pelvis?.let { it.offset.set(0f, ik.pelvisOffset, 0f); it.weight = pelvisWeight }
+        binder.pelvis?.let { it.offset.set(0f, ik.pelvisOffset - ik.sink, 0f); it.weight = pelvisWeight }
         deckLock(go, ik, binder, world, dt)
     }
 
@@ -228,7 +230,8 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             leg.prevFoot.set(foot)
             leg.hasPrevFoot = true
             val ahead = Vector3f()
-            val swinging = FootPlacement.landingPoint(foot, velocity, ik.swingLookahead, ik.maxLookahead, ik.swingSpeed, ahead)
+            // A planted foot of a moving body moves slower than the body; only a faster foot is swinging (ANI-50).
+            val swinging = FootPlacement.landingPoint(foot, velocity, ik.swingLookahead, ik.maxLookahead, FootPlacement.swingThreshold(ik.swingSpeed, ik.speed), ahead)
             FootPlacement.probeSwing(foot, ahead.takeIf { swinging }, floorY, ik.probeUp, ik.probeDown, ik.maxReach, leg) { from, to ->
                 queries.raycast(from, to, body?.collisionMask ?: -1, body)
             }

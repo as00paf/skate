@@ -31,7 +31,7 @@ One builder serves both: `FeatureShowcase` in `src/main/kotlin/com/pafoid/skate/
 
 `FeatureShowcaseSmokeTest` (QA-13, `src/test/kotlin/com/pafoid/skate/game/samples/`) creates a new project, loads this scene from disk and plays 5 s with the real systems, then checks each area's visible effect (particles alive, bodies settled, joints moving, car on its wheels, animation time advancing, audio sources started, every legend button flying the camera). **A new area also adds a `Showcase_<Area>_<Effect>` test there**, so a demo that ships inert fails `gradlew test`.
 
-Layout: a 60 x 54 m grey floor (four rows of areas; the far row, behind the back row, holds `Nature`, `Terrain`, `Items` and `PostFX`). The default camera starts at an overview of every pad, from (0, 32, 55) looking down at the floor centre. Each area has a coloured ground pad named `[Area] Area`, and every object in it is named `[Area] ...`, so the Hierarchy groups them by name and selecting the pad highlights the area. Objects are top-level because physics and animation only drive top-level objects. The UI overlay legend (top-left) has one button per area plus **Overview**. In **Play** (editor or game), clicking one smoothly flies the camera to frame that area's pad from the +Z side, 35 degrees down; **Overview** returns to the start view. Press **Play** for anything that moves.
+Layout: a 60 x 70 m grey floor (five rows of areas; the far row, behind the back row, holds `Nature`, `City`, `Terrain`, `Items` and `PostFX`; the near row, in front of the front row, holds `Surfaces`). The default camera starts at an overview of every pad, from (0, 40, 72) looking down at the floor centre. Each area has a coloured ground pad named `[Area] Area`, and every object in it is named `[Area] ...`, so the Hierarchy groups them by name and selecting the pad highlights the area. Objects are top-level because physics and animation only drive top-level objects. The UI overlay legend (top-left) has one button per area plus **Overview**. In **Play** (editor or game), clicking one smoothly flies the camera to frame that area's pad from the +Z side, 35 degrees down; **Overview** returns to the start view. Press **Play** for anything that moves.
 
 **Free-fly in Play** (`FreeFlyCameraComponent` on `Camera`), like the editor camera: W/S move along the view, A/D strafe, E/Q go up and down, Shift is 4x faster, and right-mouse drag over the game view looks around. Any fly or look input cancels a focus glide, so you can click an area and keep flying from there.
 
@@ -55,8 +55,10 @@ Both components are driven by the engine's `CameraControlSystem`, in editor Play
 | `Terrain` (far row, right of Nature) | TLG-23 (REN-36, REN-37, REN-43, PHY-26). `[Terrain] Hills`: an 8 x 8 m island mound up to 2.5 m high (`TerrainComponent`, `streaming = ON`, 2 x 2 chunks of 4 m), one biome (`Showcase hills`: grass on flat ground, rock on slopes over 30 degrees) with one scatter rule, `rocks`, using the engine's grey rock material (`engine:Materials/rock.skmat`): small grey rocks on the mound, in the editor and in Play. In Play the yellow `[Terrain] Ball` drops onto the mound and rolls off; it carries a `StreamingFocus`, so the heightfield collider (the physics ring) streams around it. Select the ball to try the `@Range` slider on `StreamingFocus.radiusScale` (ECS-29). TLG-18 (REN-28 §11): `[Terrain] Island`, a 96 m procedural island (`showcaseIslandTerrain()`, 0.5 m spacing, every chunk resident) with the three default biomes (sand beach, grass with rocks, rocky peak), centred at (0, 0, -84), just behind the floor's back edge. Its stamp flattens an 8 x 12 m pad 3 m up at local (-18, 10); `[Terrain] Island Ramp` (a light wood kicker) stands on it. Select the island and press **Reroll Seed** in Properties (or edit **Seed Offset**): the ground changes, the pad and ramp stay, and the same value gives the same island back. In Play (editor or export) the overlay's **Reroll island** button (top right, under the input counter; `RerollIsland`, bound through `TerrainComponent.rerollButton`, REN-66) does the same. |
 | `Items` (far row, right of Terrain) | TLG-24 (GPL-27). `[Items] Mannequin`: the bundled character with an `EquipmentComponent` wearing the bundled hat (`HEAD`) and glasses (`EYES`); in Play `AppearanceSystem` shows them on its head. It also has an `InventoryComponent` (4 slots, a spare pair of glasses) and a `HealthComponent` at 65 / 100. `[Items] Chest`: a wooden box whose `InventoryComponent` holds two hats and a pair of glasses. Select each to see the item rows in Properties. Pickups are not demoed: they need a `PlayerController` interactor, and the showcase has no player (the `MainScene` skater has one). |
 | `PostFX` (far row, far right) | TLG-24 (REN-24, REN-45). The scene has a `PostProcessComponent` that overrides two project settings: SSAO on, bloom intensity 0.2 (project default 0.05). Look for contact darkening where `CornerSphere` meets `BackWall`, `SideWall` and the floor (SSAO), a halo around the three `Glow_*` cubes (bloom) and smooth edges on the four thin tilted `Bar_*` (FXAA, on by default). Select the scene (or open the Post-Processing window) and untick an override to compare with the project look; tick it again and the stored value comes back. There is no Play button for this yet, unlike fog and wind. |
+| `City` (far row, between Nature and Terrain) | TLG-42 (AST-34, AST-53). When the project is created, the template generates a city from the engine's bundled OpenStreetMap tile of the MACBA square in Barcelona (`CityGenerator.generateSample(OsmSamples.BARCELONA_MACBA, backend)`, no network): the prefab `Assets/Prefabs/macba_barcelona.prefab`, its chunk models under `Assets/Models/macba_barcelona/`, its materials and the snapshot. `[City] OSM City` is an instance of that prefab standing on `[City] Plinth` at 1:40 (the tile is about 270 x 280 m): streets, squares and buildings around the museum. The overlay's bottom centre shows the map data notice, `City map data (MACBA, Barcelona): © OpenStreetMap contributors, ODbL 1.0` (`CityAttribution`). An export writes the same notice into `CREDITS.txt`. The city's static colliders sit on its `Chunk_*` children; physics builds nested bodies (PHY-49), so the city is solid in Play (`Showcase_City_HoldsTheGeneratedCityPrefabAndShowsItsAttribution` casts rays onto it, TLG-43). |
+| `Surfaces` (near row, in front of Prefabs) | TLG-35 (REN-44: REN-60, PHY-46, GPL-49, AUD-19, REN-61). A row of grounds to ride across, looking down -Z from the start line, left to right: `[Surfaces] Sand pit` and `[Surfaces] Ice patch` (8 x 8 m flat terrains, every layer's **Surface** set to Sand or Ice; the ice has a translucent `[Surfaces] Ice sheen` over it, no collider), `[Surfaces] Snow slope` (a 12 x 12 m snow terrain with a 1.2 m ridge near the start line: walk up, ride down toward -Z), then six 1.5 m lanes `[Surfaces] Lane: concrete`, `park_concrete`, `plywood`, `brick`, `tile` and `carpet` (static boxes whose material names the surface) with a grindable `[Surfaces] Coping ledge` along the park concrete lane. `[Surfaces] Skater` (the Skater prefab) stands at the start line with `[Surfaces] Skateboard` a metre ahead; like the Walker its **Input State** source is None, so in Play set it to **Local**, then press **C** twice to reach `[Surfaces] Camera`, which follows it. Ride onto each ground: sand slows the board hard and the skater steps off below walking pace, ice and snow slide when carving and snow has no push, carpet has no push either, and the board's roll, slide and landing sounds change with the surface (GPL-52). Trails in the sand and snow come with GPL-50 (stamp writers). With **Show Surfaces** (the terrain's Tools) each ground takes its debug colour. `Showcase_Surfaces_*` in `FeatureShowcaseSmokeTest` cast the skater's own ground probe over every ground. |
 | `[Camera] FirstPerson` (on the Animation area) | ECS-21: a secondary 70 degree camera with a `FirstPersonCameraComponent` on `[Animation] Character` (not the default camera). Select it and edit `eyeHeight`, `forwardOffset` or `pitch`: the camera moves on the next frame, in the editor and in Play. |
-| `[Camera] Cycle` (on the Animation area) | EDT-119 (GPL-22, INP-12): a `CameraCycleComponent` that cycles `Camera` and `[Camera] FirstPerson` with the `camera.cycle` action (C, gamepad Back). Select it: its `actionId` shows the input action picker (actions grouped by context, a tooltip per row naming its context and category; pick one, Ctrl+Z restores it). In Play press C: the Game Viewport switches to the first-person camera on `[Animation] Character`; press C again to come back. |
+| `[Camera] Cycle` (on the Animation area) | EDT-119 (GPL-22, INP-12): a `CameraCycleComponent` that cycles `Camera`, `[Camera] FirstPerson` and `[Surfaces] Camera` (TLG-35) with the `camera.cycle` action (C, gamepad Back). Select it: its `actionId` shows the input action picker (actions grouped by context, a tooltip per row naming its context and category; pick one, Ctrl+Z restores it). In Play press C: the Game Viewport switches to the first-person camera on `[Animation] Character`; press C again to come back. |
 | `UI` (screen overlay) | In-game (non-ImGui) canvas: title and hint, top right **Cycle fog**, **Cycle wind** and under them the random seed and five dice rolls from the `showcase.dice` stream (filled in Play by `[UI] SeedController`, script `Assets/Scripts/ShowcaseSeed.kts`; same seed, same rolls on every Play: ECS-14), and under them `InputLabel`, which counts presses of the project action `showcase.ping` (P or gamepad Y; see *Project input actions* below), the area legend (Overview plus one focus button per area), and bottom-right a tinted panel, formatted text ("Formatted text: 42"), a button with solid hover/press backgrounds (GUI-07), a 60% progress bar and a draggable slider. No `!!key!!` text; the layout keeps its corners when the window is resized. In the Hierarchy the canvas `[UI] Canvas` is grouped by screen region (TLG-16): `Header` (title, hint), `LegendPanel` (its title and focus buttons are children of the panel), `Toolbar` (Cycle fog, Cycle wind, seed, input label), `WidgetPanel` (its widgets are children of the panel) and `MapCorner` (minimap, Map button); the full map's canvas `[UI] Map` has `Dim`, `Header`, `FullMap` and `MapClose`. |
 
 Overlay strings are `showcase.*` keys in the bundled `assets/Data/strings/game/showcase` table (EN and FR), which the editor merges too; projects' own `Assets/strings.properties` are not loaded by the engine yet.
@@ -74,6 +76,17 @@ The showcase project declares its own action in `Assets/Data/input.actions.json`
 GameEngine.md rule 9 points here. Every done task with a user-visible feature has a line: **where** it is demoed (Showcase area, `MainScene` per rule 12, another sample), **editor** (an editor feature with no scene demo: how to check it), or **missing** (no demo yet: the follow-up task). Fixes and internal work (refactors, flaky tests, natives packaging, design notes) are not listed. A task that adds a feature adds its line in the same task or names a `TLG` follow-up (rule 9).
 
 Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest` (5 s of Play with the real systems, one `Showcase_<Area>_<Effect>` test per area), `FeatureShowcaseInputTest` (project actions and the input script).
+
+### Round 52 (TLG-35: surfaces)
+
+| Task | Feature | Coverage |
+|------|---------|----------|
+| REN-60 | Surface types, terrain layer and material surfaces, Show Surfaces debug view | **Showcase** `Surfaces`: sand, ice and snow terrains, six skate surface lanes, a coping ledge |
+| PHY-46 | Per-contact friction and rolling resistance on terrain | **Showcase** `Surfaces`: the sand, ice and snow terrains |
+| GPL-49 | Skater response to surfaces (grip, no push, step off on sand, soft landings, sinking, trails) | **Showcase** `Surfaces`: `[Surfaces] Skater` and its board (`Showcase_Surfaces_TheSkatersProbeReadsEachGround_OnFootAndOnTheBoard`) |
+| AUD-19, GPL-52 | Surface sound sets: the board's roll, slide and landing | **Showcase** `Surfaces`: ride across each ground (footsteps need footstep markers on the walk clips: not yet) |
+| REN-61 | Trails in sand and snow | **missing** until GPL-50 (stamp writers) presses them; then **Showcase** `Surfaces`, the sand pit and the snow slope |
+| PHY-23 (19e) | `CharacterBody3D` | **missing**: no showcase demo yet (listed in `ShowcaseCoverageTest`); a TLG follow-up |
 
 ### Round 48 (GPL-40h: characters as ECS components)
 
@@ -113,12 +126,15 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | ANI-45 | Runtime root motion (Animator Root motion section, `consumeRootMotion`) | **Showcase** `Animation`: `[Animation] Root motion (walks on the spot)`, `[Animation] Root motion moves the object (Play: walks forward)` (`Showcase_Animation_RootMotionCharactersLoadTheirSettings`, `RootMotionRealAssetsTest`) |
 | ANI-47 | Motion warping (`.skanim` warp windows, `Animator.setWarpTarget`, Warp Target component, Animation editor Warp row and root path preview) | **Showcase** `Animation`: `[Animation] Motion warp (Play: first step lands on the marker)`, `[Animation] Warp target (the step lands here)`, `Assets/Animations/ShowcaseWarp.skanim` (`Showcase_Animation_WarpCharacterAndMarker`, `AnimationEditorWindowRenderTest`) |
 | ANI-46 | IkSetup HIPS and CHAIN chain kinds, Parkour IK preset | **Showcase** `Animation`: `[Animation] Hips and spine IK (Play: hips back, spine leans forward)`, `[Animation] Hips target`, `[Animation] Spine lean target` (`Showcase_Animation_HipsAndChainCharacterLoadsItsChains`, `IkSetupTest`) |
+| ANI-48 | CC0 parkour clips (Quaternius UAL, free editions) retargeted onto James, with warp windows and IK weight curves | **Showcase** `Animation`: `[Animation] Parkour clip: ClimbUp_1m`, `... Jump_Start`, `... Jump_Loop`, `... Jump_Land`, `... Roll`, `... Idle_Loop`; `engine:Animations/Parkour/*.skanim` (`Showcase_Animation_ParkourClipCharactersPlayTheShippedClips`, `ParkourClipsTest`, `ShowcaseClipsGoldenTest`) |
+| ANI-50 | Foot IK stays on while walking (fades 3-4 m/s), swing only faster than the body, soft-ground sink depth | **Showcase** `Animation`: `[Animation] Stairs: walking up in place (foot IK lookahead)`; the Skater walking up `STAIRS_5` (`FootIkSystemTest`, `StairsFootIkTest`, `SkateAnimationFromDiskTest`) |
+| ANI-51 | Mixamo parkour clips per traversal state (vault, ledge grab, hang, shimmy, climb up) and the skater's push and ollie clips, built by `tools/scripts/mixamo_parkour.sh` | **Showcase** `Animation`: `[Animation] Parkour state: VAULT`, `... GRAB`, `... HANG`, `... SHIMMY`, `... CLIMB_UP`; the Walker's vault and ledge moves; the skater's push and ollie (`MixamoParkourClipsTest`, `Showcase_Animation_EachTraversalStatePlaysItsOwnClip`) |
 | ANI-37 | Animation LOD distances and rates | **Showcase** `Animation`: `[Animation] LOD (back away: choppier)` (`Showcase_Animation_LodCharacterLoadsItsSettings`) |
 | GPL-27 | Items, inventory, health, worn accessories | **Showcase** `Items` (`Showcase_Items_MannequinWearsHatAndGlasses`); pickups stay in **MainScene** only (they need a player) |
 | PHY-09, SCR-12 | Driving the vehicle | **Showcase** `Vehicle`: `ShowcaseVehicle.kts` drives `[Vehicle] Car` through `ScriptVehicle` (`FeatureShowcaseVehicleTest`) |
 | PHY-22, SCR-12 | Scene overlap queries | **Showcase** `Vehicle`: `ctx.physics.overlapBox` ahead of the car; barriers turn red (`FeatureShowcaseVehicleTest`) |
 | PHY-43 | Ragdoll from a scene `RagdollComponent` | **Showcase** `Physics` `[Physics] Ragdoll` (round 45): the bones are built from the skeleton when Play starts and the character goes limp after 2 s (`ragdollAfterSeconds`); `Showcase_Physics_RagdollGoesLimpFromTheSavedScene` |
-| AST-34 | OSM city generator | **missing**: the generator is editor-only (`editor/assetimport/osm`, JTS kept out of the game jar) and needs real OSM data. A demo needs a small OSM snapshot bundled with its ODbL attribution (AST follow-up); the showcase cannot invent one |
+| AST-34, AST-53 | OSM city generator, bundled MACBA tile with its ODbL attribution | **Showcase** `City` (TLG-42; solid in Play since PHY-49, TLG-43) |
 
 ### Round 41e
 
@@ -171,13 +187,13 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | INP-10 | Input contexts, scripts read actions | **Showcase** `InputLabel` script (`wasActionPressed`) |
 | GUI-07, GUI-12, GUI-14, GUI-15, GUI-17, GUI-20 | Widgets, pause menu, window/runtime settings, frame-rate option | **Showcase** UI widget panel; Esc menu in Play and in the exported game |
 | GUI-13 | Map view | **Showcase** minimap and full map |
-| AST-34 | OSM city generator | **missing**: see round 44 |
+| AST-34, AST-53 | OSM city generator, bundled MACBA tile with its ODbL attribution | **Showcase** `City` (TLG-42; solid in Play since PHY-49, TLG-43) |
 | AST-13..AST-29, AST-35, AST-37, AST-39, AST-49, AST-50 | Asset browser, typed folders, export settings, packing fixes | **Editor** / export |
 | EDT-* | Editor features | **Editor**: not scene features; each has its manual steps in `docs/testing/` |
 
 ### Known gaps
 
-- **OSM city**: engine follow-up, see round 44. (Driving the vehicle and overlap queries: SCR-12, `Vehicle` area; scene ragdoll: PHY-43, `Physics` area.)
+- Closed gaps, now demoed: driving the vehicle and overlap queries (SCR-12, `Vehicle` area), the scene ragdoll (PHY-43, `Physics` area) and the OSM city colliders (PHY-49, `City` area, TLG-43).
 - **Area labels in 3D**: there is no world-space text, so areas are labelled by name and by the overlay legend buttons.
 - **CLI sample animation**: the headless CLI cannot load the character's skeleton, so in `skate sample` output the character stays in bind pose; the editor's template project animates.
 - **Post-processing in Play**: the `PostFX` overrides are toggled in the editor; there is no Play cycle button like fog and wind.
@@ -185,17 +201,47 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 
 ## Marble Run (`MarbleRun`)
 
-A physics-heavy sample generated by `MarbleRunProjectBuilder` (`skate sample marble-run --dir <folder>`).
-Open `MarbleRun.skateproject`, scene `Run`, and press Play.
+A marble platformer (TLG-04, rebuilt by TLG-29) generated by `MarbleRunTemplate` (`skate sample marble-run --dir <folder>`).
+Open `MarbleRun.skateproject`, scene `MarbleRun`, and press Play. The rules are the Kotlin script `Assets/Scripts/marble.kts` on `GameController`.
 
-What to look for:
+Controls: W A S D or the arrows roll the marble (W / Up away from the camera), Space jumps (only on the ground), R starts again from level 1.
 
-- Eight marbles (CCD enabled) drop onto three zig-zag ramps; each ramp should drain onto the high end of the next without marbles tunnelling through the ramps or ground.
-- `Pendulum` (hinge joint anchored to the world, limited to about +/-57 degrees) swings when marbles hit it and never leaves its limits.
-- `Pusher` (slider joint anchored to the world, travel +/-2 on X) is shoved along its axis and stays on it; it does not rotate or fall.
-- Marbles end up in the bin between `BinLeft` and `BinRight` or on the ground; none fall through the world.
+| Part | Contents |
+|------|----------|
+| Levels | Three levels side by side, 100 m apart along X, each running from `Start_N` along -Z to the glowing yellow pad `Goal_N`. 1 *Basics*: two gaps to jump and a ramp up to the goal. 2 *Hazards*: a narrow bridge with red `Spikes_2_*` on alternate sides, a red `Crusher_2_1` bar going up and down across it, a gap. 3 *Heights*: three stepping stones climbing over the void, a red `Pusher_3_1` block sliding across the landing, a ramp up to the goal. |
+| `Marble` | Dynamic sphere (radius 0.35 m, CCD on). The script sets its ground velocity (6 m/s top speed) and spin, jumps at 4.5 m/s when a box under it touches ground (`ctx.physics.overlapBox`), and moves it back with `ScriptRigidBody.teleport` (SCR-16). |
+| `Gem_N_k` | Three spinning cyan cubes per level, collected by rolling through them. |
+| `Camera` | Follows the marble from 9 m behind and 4 m above (moved by the script). |
+| `Hud` | Level, lives, gems and time (`LevelText`, `LivesText`, `GemsText`, `TimeText`); `BannerText`, `DetailText` and `HintText` for level complete, game over and the win screen; string keys `marble.*` in `Assets/strings.properties`. |
+| Sounds | Generated tones: `SfxJump`, `SfxGem`, `SfxLose`, `SfxGoal`, `SfxWin`, `SfxOver`. |
 
-Not covered yet: **triggers** (a goal/kill-zone volume), **camera follow** and **restitution** (bounciness) are not exposed as public components, so the scene uses a fixed camera and no goal detection. Revisit when those land.
+Rules: 3 lives. Falling below 8 m under the courses, or touching spikes, the crusher or the pusher, costs a life and puts the marble back at the level's start; with none left it is game over (R plays again). A goal shows *Level N complete!* for 2 seconds, then the next level starts. The level 3 goal shows *YOU WIN!* with the total time and gems.
+
+The hazards are not solid: touching them costs a life, and the script moves them (crusher up and down every 3 s, pusher ±2.2 m every 4 s). The joints of the old sample are gone: a freely swinging hinge pendulum loses its swing and then blocks the path.
+
+Checked by `MarbleRunPlayTest` (root `:test`): with real Bullet physics and the real `ScriptingSystem`, a keyboard-only bot plays the three levels (about 12 s each), collects all 9 gems without losing a life and reaches the win screen; a second run loses lives by falling and on the spikes, reaches game over and restarts with R.
+
+## Parkour (`Parkour`)
+
+An on-foot parkour sample (TLG-41, ANI-33 §7 i9; TLG-13's parkour demo) built by `ParkourTemplate`: **Parkour** in the New Project wizard, or `skate sample parkour --dir <folder>`. Open `Parkour.skateproject`, scene `Parkour`, and press Play.
+
+The runner uses engine components only: `PlayerController`, `LocomotionComponent`, `TraversalComponent` (vault, auto vault and ledges on), `FootIkComponent`, a dynamic body with a box collider, and Input State source **Local**. `Camera` has a `FollowCameraComponent` on `Runner`. The script `Assets/Scripts/course.kts` on `CourseController` only times the run, shows the hints and puts the runner back at the start.
+
+Controls: W A S D move (camera-relative), Shift run, Space jump / vault / grab / climb, Left Ctrl drop, A / D shimmy while hanging, W climb up, S drop, R restart.
+
+| Station (along -Z) | What to do | Engine feature |
+|---|---|---|
+| `Vault_1`, `Vault_2` (z -8, -16) | 1 m high, 0.4 m deep boxes across the whole course: run into them (Shift + W) or jump close to them | GPL-55 vault, auto vault at 5 m/s |
+| `Stairs_*` (from z -22) | 0.15 m risers up to a landing and down again | GPL-54 foot IK on treads |
+| `Climb_Wall` (face at z -32) | 2 m wall, 3 m deep: walk into it, Space to grab, W or Space to climb, walk off the back | GPL-56 grab, hang, climb up |
+| `Shimmy_Wall` + `Shimmy_Roof` (face at z -42) | 2 m wall under a low roof (1.2 m above its top) except its last 1.5 m on the +X side: grab, the climb is refused under the roof, shimmy right (D) to the open end, climb there | GPL-56 shimmy, climb refusal NO_ROOM |
+| `Goal` (z -52) | glowing yellow pad: stops the clock | script |
+
+HUD: `TimeText`, `BestText`, `HintText` (the hint for the station ahead, then *Finished in ...*), and the controls; string keys `parkour.*` in `Assets/strings.properties`. Falling off the course (below -5 m) or R puts the runner back at the start; the best time stays until the game is closed.
+
+There are no vault, hang or climb clips yet (ANI-33 slice i8): the body moves through each move and the pose stays the idle, walk or run pose. Hands and feet do not reach (the runner has no IK Setup).
+
+Checked by `ParkourTemplateTest` (root `:test`: the scene's runner and camera, and the engine's traversal rules run over the course's exact boxes: both boxes vaulted at a run, the stairs are steps, the climb wall grabbed and climbed, the shimmy wall's climb refused under the roof and allowed after shimmying right) and `ParkourSampleTest` (`tools:cli`: the generated project validates and runs headless; the course script's clock, goal, best time, R and fall reset).
 
 ## Big Island (`BigIsland`)
 
@@ -205,17 +251,24 @@ A large-world sample (TLG-20, REN-28 task 22) built by `BigIslandTemplate`: **Bi
 |------|----------|
 | `Island` | `bigIslandTerrain()`: a 4 km procedural island at 2 m spacing, 140 m height scale, the default biomes (grass with rocks, beach, rocky peak), `streaming = ON`. One stamp flattens a 160 x 120 m plateau 12 m up at (0, 400). |
 | `Park_*` | Six prefab library pieces on the plateau: kicker, funbox, grind box, rail, manual pad, quarter pipe. |
+| Crates | Each biome has a `breakableCrates<N>` prefab scatter rule (REN-68): up to 16 `BreakableCrate` entities (`Assets/Prefabs/BreakableCrate.prefab`, a 1 m wooden cube) on flat ground at plateau height, spawned around the camera as the island streams. |
 | `Camera` | Default camera 110 m from the plateau on its +Z side, 28 m above it, looking at the park, with `FreeFlyCameraComponent` (15 m/s, Shift x4 = 60 m/s). In Play: W/S forward and back, A/D strafe, E/Q up and down, hold the right mouse button and drag to look. |
-| Scene | Sky HDRI, `Sun`, `ScenePhysicsComponent`. |
+| `IslandController` | `Assets/Scripts/bigisland.kts`: B breaks the crate under the crosshair (the nearest `BreakableCrate` within 1.5 m of the camera's view line and 60 m away, `ctx.scene.destroy`), T throws it in a scripted arc that lands on the ground (`ctx.physics.raycast`), F6 saves and F9 loads slot `bigisland` (`ctx.saves`). |
+| `Hud` | Crosshair, aim line (`StatusText`), confirmation line (`MessageText`) and the controls; string keys `bigisland.*` in `Assets/strings.properties`. |
+| Scene | Sky HDRI, `Sun`, `ScenePhysicsComponent`; `EnvironmentComponent.streamingStatsOverlay` on (REN-67), so the **Terrain streaming** panel shows in the editor, in Play and in the exported game. |
 
-What to look for: the island streams around the camera. Close ground is detailed, distant ground is the coarser far field, and there are no holes or cracks while flying at full speed (Shift).
+What to look for: the island streams around the camera. Close ground is detailed, distant ground is the coarser far field, and there are no holes or cracks while flying at full speed (Shift). Broken crates stay gone and thrown crates stay where they landed when you fly 2 km away and back, and across a save (F6) and a load (F9), also after quitting an exported game.
 
-Measured headless (`BigIslandStreamingTest`, 2 km at 60 m/s, chunks built on the worker pool): worst main-thread streaming time 5 to 7 ms; peak 3 MB of the 256 MB CPU budget; at most 71 of the 114 chunks the detail ring allows; after the first second the ground under the camera was always detailed; the queue drains within about 30 frames of stopping. GPU upload and drawing time are not included: the human checks the frame time.
+Measured headless (`BigIslandStreamingTest`, 2 km at 60 m/s, chunks built on the worker pool): worst main-thread streaming time 5 to 7 ms; peak 3 MB of the 256 MB CPU budget; at most 71 of the 114 chunks the detail ring allows; after the first second the ground under the camera was always detailed; the queue drains within about 30 frames of stopping. GPU upload and drawing time are not included: the human reads them on the overlay.
 
-Not covered yet (see `docs/design/TLG-20.md`):
+`BigIslandSampleTest` (`tools:cli`) plays the stateful props round trip on the generated project: break (B), throw (T), take (engine call), 2 km away and back, save (F6), a second run from disk, load (F9).
 
-- **Streaming stats overlay**: nothing shows the `EngineStats.terrain*` counters or `TerrainStreamingSystem.statsLines()` in Play or in a game, and scripts cannot read them.
-- **Stateful props (REN-28 task 27)**: prefab scatter entities (breakable crates) do not record being destroyed, taken or moved, so they come back when their chunk reloads; and no in-game save or load writes the terrain state sections. The sample has no crates until both land.
+Limits (see `docs/design/TLG-20.md`):
+
+- Scattered crates are children of the terrain, and the physics world only simulates top-level objects, so the crates have no body: the throw is a scripted arc, not a physics throw.
+- Scripts cannot take (pick up) a crate: there is no script facade for `ScatterItem.detach()`.
+- A throw is recorded when the crate's chunk unloads; a save made before that puts the crate back where it started.
+- Save and load in Play and in the exported game need EDT-148 (the editor opens the game's save folder).
 
 ## Tetris (`Tetris`)
 

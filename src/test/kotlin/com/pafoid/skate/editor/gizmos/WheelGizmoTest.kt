@@ -59,7 +59,7 @@ class WheelGizmoTest {
     private val vehicle = VehicleComponent().apply {
         wheels.clear()
         wheels += WheelConfig(offset = Vector3f(front), steerable = true)
-        wheels += WheelConfig(offset = Vector3f(back), driven = true)
+        wheels += WheelConfig(offset = Vector3f(back), driven = true, suspensionMaxLength = 0.8f)
     }
     private val turn = Quaternionf().rotationY(Math.toRadians(90.0).toFloat())
     private val transform = Transform().apply {
@@ -163,6 +163,11 @@ class WheelGizmoTest {
         // The suspension line starts at each mount
         assertTrue(ends.any { it.distance(world(front)) < 1e-4f }, "front mount among the wheel lines")
         assertTrue(ends.any { it.distance(world(back)) < 1e-4f }, "back mount among the wheel lines")
+        // ... and ends at the hub, the suspension's full extension below it (PHY-19c; EDT-151)
+        vehicle.wheels.forEachIndexed { i, wheel ->
+            val hub = world(if (i == 0) front else back).sub(0f, wheel.suspensionMaxLength, 0f)
+            assertTrue(ends.any { it.distance(hub) < 1e-4f }, "hub of wheel $i at ${wheel.suspensionMaxLength} m below its mount: $ends")
+        }
 
         clearMocks(debug, answers = false)
         scene.isRunning = true

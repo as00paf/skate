@@ -96,6 +96,18 @@ class JointMotorTest {
         assertTrue(angleBetween(relative(r), Quaternionf()) < 0.05f, "$backend: the limp joint did not turn")
     }
 
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
+    fun aReleasedMotor_StopsHoldingTheTarget(backend: PhysicsBackend) {
+        val r = rig(backend, JointMotor())
+        repeat(120) { r.physics.setJointMotorTarget(r.joint, twist45); r.physics.step(dt) }
+        assertTrue(r.physics.releaseJointMotor(r.joint))
+        // A twist push the motor would resist: released, the joint turns away from the target
+        r.bob.angularVelocity = Vector3f(0f, 3f, 0f)
+        repeat(20) { r.physics.step(dt) }
+        assertTrue(angleBetween(relative(r), twist45) > 0.2f, "$backend: ${angleBetween(relative(r), twist45)} rad from the old target")
+    }
+
     @Test
     fun bulletAndJolt_EndWithinTolerance_OfEachOther() {
         for (target in listOf(twist45, mixed)) {
@@ -126,7 +138,8 @@ class JointMotorTest {
     @Test
     fun bullet_BuildsEveryConeTwistAsANew6Dof_WithTheSpansAsLimits_AndLockedTranslation() {
         val limp = rig(PhysicsBackend.BULLET, motor = null).joint.rawJoint as New6Dof
-        val motorised = rig(PhysicsBackend.BULLET, JointMotor(maxTorque = 50f)).joint.rawJoint as New6Dof
+        val motorRig = rig(PhysicsBackend.BULLET, JointMotor(maxTorque = 50f))
+        val motorised = motorRig.joint.rawJoint as New6Dof
         for (joint in listOf(limp, motorised)) {
             assertEquals(-1.2f, joint.getRotationMotor(0).get(MotorParam.LowerLimit), 1e-5f, "twist about X")
             assertEquals(0.5f, joint.getRotationMotor(1).get(MotorParam.UpperLimit), 1e-5f, "swing span 2 about Y")
@@ -134,8 +147,12 @@ class JointMotorTest {
             assertEquals(com.jme3.math.Vector3f.ZERO, joint.getTranslationMotor().get(MotorParam.UpperLimit, null))
         }
         assertFalse(limp.getRotationMotor(0).isMotorEnabled)
+        assertFalse(motorised.getRotationMotor(0).isMotorEnabled, "a motor acts only once it has a target")
+        assertTrue(motorRig.physics.setJointMotorTarget(motorRig.joint, twist45))
         assertTrue((0..2).all { motorised.getRotationMotor(it).let { m -> m.isMotorEnabled && m.isServoEnabled && m.isSpringEnabled } })
         assertEquals(50f, motorised.getRotationMotor(1).get(MotorParam.MaxMotorForce), 1e-3f)
+        assertTrue(motorRig.physics.releaseJointMotor(motorRig.joint))
+        assertTrue((0..2).none { motorised.getRotationMotor(it).isMotorEnabled }, "released: limp again")
     }
 
     @Test

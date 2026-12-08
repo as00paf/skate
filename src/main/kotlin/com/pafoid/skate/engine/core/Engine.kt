@@ -156,7 +156,10 @@ class Engine {
     }
 
     /** Restart/Quit of the pause menu, set by the host (the exported game or the editor). */
-    val pauseActions = PauseMenuActions()
+    val pauseActions = PauseMenuActions().apply {
+        // GUI-28: the pause menu's Save and Load use the same slots as scripts' ctx.saves.
+        useSaves { gameSaves }
+    }
 
     /** Work queued during the frame's system update, run once the frame is done (see [PauseMenuSystem]). */
     private val afterFrame = ArrayDeque<() -> Unit>()
@@ -237,8 +240,7 @@ class Engine {
      * Points [gameSaves] at [gameName]'s save folder; the host calls it when a project opens or is created. Reopening
      * the same game keeps the instance, so its registered participants stay.
      */
-    fun openGameSaves(gameName: String): GameSaves {
-        val directory = defaultSaveDirectory(gameName)
+    fun openGameSaves(gameName: String, directory: java.io.File = defaultSaveDirectory(gameName)): GameSaves {
         gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
         return GameSaves(SaveGameStore(directory)).also { gameSaves = it }
     }
@@ -313,6 +315,14 @@ class Engine {
                 },
             ),
             physicsSystem,
+            // PHY-29 (ECS-40): impacts and explosions damage and break destructible props, right after the physics step.
+            EngineWiring.destruction(
+                eventSystem, physicsSystem,
+                prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+                    logger.logError("Broken prefab '$ref' could not be loaded", e)
+                }::instantiate,
+                warn = { logger.log(it, LogLevel.WARN) },
+            ),
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),

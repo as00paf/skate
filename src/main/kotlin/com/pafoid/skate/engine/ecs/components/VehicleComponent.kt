@@ -9,55 +9,122 @@ import org.joml.Vector3f
 const val WHEEL_RADIUS_MIN = 0.05
 const val WHEEL_RADIUS_MAX = 3.0
 
-/** One wheel of a [VehicleComponent]; [offset] is the suspension mount in chassis space (+Y up, +Z forward, +X right). */
+/**
+ * One wheel of a [VehicleComponent]: [offset] is the suspension mount in chassis space (+Y up, +Z forward; +X is the
+ * chassis's left side, as in a right-handed frame), unscaled by the Transform. The suspension runs straight down from
+ * the mount, between [suspensionMinLength] and [suspensionMaxLength]; the wheel touches the ground [radius] below its
+ * end. Fields follow Jolt's `WheelSettingsWV` (PHY-19c).
+ */
 @Serializable
 data class WheelConfig(
     @Contextual val offset: Vector3f = Vector3f(),
     @field:Range(min = WHEEL_RADIUS_MIN, max = WHEEL_RADIUS_MAX, step = 0.01)
     var radius: Float = 0.35f,
+    /** Turns with the steering input, up to `VehicleComponent.maxSteerAngle`. */
     var steerable: Boolean = false,
+    /**
+     * Driven by the engine. Used only when `VehicleComponent.differentials` is empty: driven wheels are then paired
+     * into differentials by their order (see `VehicleComponent.effectiveDifferentials`).
+     */
     var driven: Boolean = false,
-)
+    /** Width in metres (visuals and debug drawing). */
+    @field:Range(min = 0.01, max = 3.0, step = 0.01)
+    var width: Float = 0.2f,
+    /** Moment of inertia of the wheel, in kg·m² (0.5 × mass × radius² for a solid wheel). */
+    @field:Range(min = 0.01, max = 100.0, step = 0.01)
+    var inertia: Float = 0.9f,
+    /** Angular damping of the wheel (dω/dt = -c·ω), per second. */
+    @field:Range(min = 0.0, max = 10.0, step = 0.01)
+    var angularDamping: Float = 0.2f,
+    /** Brake torque at full brake, in N·m. */
+    @field:Range(min = 0.0, max = 100000.0, step = 10.0)
+    var maxBrakeTorque: Float = 1500f,
+    /** Hand brake torque at full hand brake, in N·m (usually 0 on the front wheels). */
+    @field:Range(min = 0.0, max = 100000.0, step = 10.0)
+    var maxHandBrakeTorque: Float = 4000f,
+    /** Suspension length when fully compressed, in metres. */
+    @field:Range(min = 0.0, max = 5.0, step = 0.01)
+    var suspensionMinLength: Float = 0.3f,
+    /** Suspension length when fully extended (and the spring's rest length), in metres. */
+    @field:Range(min = 0.0, max = 5.0, step = 0.01)
+    var suspensionMaxLength: Float = 0.5f,
+    /** Natural frequency of the suspension spring, in Hz (independent of the vehicle's mass). */
+    @field:Range(min = 0.01, max = 20.0, step = 0.01)
+    var suspensionFrequency: Float = 1.5f,
+    /** Damping ratio of the suspension (0 bounces forever, 1 is critically damped). */
+    @field:Range(min = 0.0, max = 5.0, step = 0.01)
+    var suspensionDampingRatio: Float = 0.5f,
+    /** Grip coefficient against longitudinal slip ratio (|wheel speed − ground speed| / ground speed). */
+    val longitudinalFriction: MutableList<CurvePoint> = defaultLongitudinalFriction(),
+    /** Grip coefficient against slip angle, in degrees. */
+    val lateralFriction: MutableList<CurvePoint> = defaultLateralFriction(),
+) {
+    /** A copy sharing no mutable state with this wheel. */
+    fun deepCopy() = copy(
+        offset = Vector3f(offset),
+        longitudinalFriction = LinearCurves.copyOf(longitudinalFriction),
+        lateralFriction = LinearCurves.copyOf(lateralFriction),
+    )
+}
 
-/** What a wheel did during the last fixed step; read-only, for visuals and audio. */
+/** What a wheel did during the last fixed step; read-only, for visuals, audio and HUDs. */
 class WheelState {
     var grounded = false
+
+    /** How far the suspension is compressed from full extension, in metres. */
     var compression = 0f
+
+    /** Current steering angle in radians; positive steers right (toward the chassis's -X side). */
     var steerAngle = 0f
+
+    /** Force pressing the wheel on the ground, in newtons. */
     var load = 0f
+
+    /** Spin speed in rad/s, positive when rolling forward. */
+    var angularVelocity = 0f
+
+    /** Spin angle in radians, in [0, 2π). */
+    var rotationAngle = 0f
+
+    /** |wheel surface speed − ground speed| / ground speed. */
+    var longitudinalSlip = 0f
+
+    /** Angle between the wheel's heading and its ground velocity, in radians. */
+    var lateralSlip = 0f
 }
 
 /**
- * Raycast vehicle: a [RigidBody3D] chassis held up by spring/damper rays, driven and steered by forces at the wheels.
- * Works with any physics backend (only ray queries and impulses are used). Game code sets [throttle], [steering] and
- * [brake] every frame; `PhysicsSystem` applies the forces each fixed step. Forces are in newtons, angles in radians.
+ * Wheeled vehicle with a full drivetrain (PHY-19c): engine with a torque curve, gearbox and clutch, differentials,
+ * anti-roll bars, and wheels with suspension springs, brakes and tyre friction curves. The model is Jolt's
+ * wheeled-vehicle model: Jolt simulates it natively (`VehicleConstraint`); Bullet and Simple run the same model in
+ * the engine's `RaycastVehicleSolver`. Game code sets [throttle], [steering], [brake] and [handBrake] every frame;
+ * `PhysicsSystem` steps the vehicle each fixed step and fills [wheelStates], [engineRpm] and [currentGear].
  */
 @Serializable
 data class VehicleComponent(
     val wheels: MutableList<WheelConfig> = mutableListOf(
-        WheelConfig(Vector3f(-0.8f, -0.3f, 1.2f), steerable = true),
-        WheelConfig(Vector3f(0.8f, -0.3f, 1.2f), steerable = true),
+        WheelConfig(Vector3f(-0.8f, -0.3f, 1.2f), steerable = true, maxHandBrakeTorque = 0f),
+        WheelConfig(Vector3f(0.8f, -0.3f, 1.2f), steerable = true, maxHandBrakeTorque = 0f),
         WheelConfig(Vector3f(-0.8f, -0.3f, -1.2f), driven = true),
         WheelConfig(Vector3f(0.8f, -0.3f, -1.2f), driven = true),
     ),
-    @field:Range(min = 0.01, max = 5.0, step = 0.01)
-    var suspensionRestLength: Float = 0.4f,
-    @field:Range(min = 0.0, max = 1000000.0, step = 100.0)
-    var springStiffness: Float = 20000f,
-    @field:Range(min = 0.0, max = 100000.0, step = 10.0)
-    var springDamping: Float = 2500f,
-    @field:Range(min = 0.0, max = 1000000.0, step = 100.0)
-    var maxSuspensionForce: Float = 40000f,
-    @field:Range(min = 0.0, max = 1000000.0, step = 100.0)
-    var maxEngineForce: Float = 6000f,
-    @field:Range(min = 0.0, max = 1000000.0, step = 100.0)
-    var maxBrakeForce: Float = 8000f,
+    val engine: VehicleEngine = VehicleEngine(),
+    val transmission: VehicleTransmission = VehicleTransmission(),
+    /** Differentials, each driving one axle; empty: one per pair of driven wheels (see [effectiveDifferentials]). */
+    val differentials: MutableList<VehicleDifferential> = mutableListOf(),
+    /** Faster / slower differential speed ratio at which all torque goes to the slower differential (above 1). */
+    @field:Range(min = 1.01, max = 1000.0, step = 0.01)
+    var differentialLimitedSlipRatio: Float = 1.4f,
+    /** Anti-roll bars, front then rear for the default car. */
+    val antiRollBars: MutableList<VehicleAntiRollBar> = mutableListOf(VehicleAntiRollBar(0, 1), VehicleAntiRollBar(2, 3)),
+    /** Largest angle the steering wheels turn to at full steering, in radians. */
     @field:Range(min = 0.0, max = 1.5, step = 0.01)
     var maxSteerAngle: Float = 0.5f,
-    @field:Range(min = 0.0, max = 10.0, step = 0.01)
-    var tyreFriction: Float = 1.2f,
+    /** Largest pitch or roll the vehicle may reach before it is held up, in radians; π (the default) is off. */
+    @field:Range(min = 0.0, max = 3.1416, step = 0.01)
+    var maxPitchRollAngle: Float = PI_F,
 ) : Component() {
-    /** -1 (reverse) to 1 (full forward). */
+    /** -1 (full reverse) to 1 (full forward); in [TransmissionMode.AUTO] a negative value selects reverse. */
     @Transient
     var throttle = 0f
 
@@ -69,7 +136,63 @@ data class VehicleComponent(
     @Transient
     var brake = 0f
 
+    /** 0 to 1. */
+    @Transient
+    var handBrake = 0f
+
+    /** [TransmissionMode.MANUAL]: set to shift one gear up; cleared when the shift is made. */
+    @Transient
+    var shiftUp = false
+
+    /** [TransmissionMode.MANUAL]: set to shift one gear down (into neutral, then reverse); cleared when made. */
+    @Transient
+    var shiftDown = false
+
     @Transient
     var wheelStates: List<WheelState> = emptyList()
         internal set
+
+    /** Engine speed after the last fixed step, in RPM. */
+    @Transient
+    var engineRpm = 0f
+        internal set
+
+    /** Gear after the last fixed step: negative for reverse gears, 0 neutral, 1 first gear. */
+    @Transient
+    var currentGear = 0
+        internal set
+
+    /** Sizes [wheelStates] to the wheels. */
+    internal fun ensureWheelStates(): List<WheelState> {
+        if (wheelStates.size != wheels.size) wheelStates = wheels.map { WheelState() }
+        return wheelStates
+    }
+
+    /**
+     * The differentials the drivetrain uses: [differentials] when set, else one per pair of driven wheels in wheel
+     * order (a lone driven wheel gets its own), with the engine torque shared evenly.
+     */
+    fun effectiveDifferentials(): List<VehicleDifferential> {
+        if (differentials.isNotEmpty()) return differentials
+        val driven = wheels.indices.filter { wheels[it].driven }
+        val pairs = driven.chunked(2)
+        return pairs.map { pair -> VehicleDifferential(pair[0], pair.getOrElse(1) { -1 }, engineTorqueRatio = 1f / pairs.size) }
+    }
+
+    /** A copy of the saved settings sharing no mutable state (native vehicles compare it to rebuild after edits). */
+    fun settingsSnapshot(): VehicleComponent = VehicleComponent(
+        wheels = wheels.mapTo(ArrayList()) { it.deepCopy() },
+        engine = engine.copy(torqueCurve = LinearCurves.copyOf(engine.torqueCurve)),
+        transmission = transmission.copy(
+            gearRatios = ArrayList(transmission.gearRatios),
+            reverseGearRatios = ArrayList(transmission.reverseGearRatios),
+        ),
+        differentials = differentials.mapTo(ArrayList()) { it.copy() },
+        differentialLimitedSlipRatio = differentialLimitedSlipRatio,
+        antiRollBars = antiRollBars.mapTo(ArrayList()) { it.copy() },
+        maxSteerAngle = maxSteerAngle,
+        maxPitchRollAngle = maxPitchRollAngle,
+    )
 }
+
+private const val PI_F = 3.1415927f

@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -49,6 +50,16 @@ class SceneTabRenameTest {
     private val undo = UndoRedoManager(events, LoggerService())
     private val tabBar = EditorScenesTabBar(events, mockk(relaxed = true))
     private val main = Scene("Main")
+
+    /**
+     * The rename and its undo save the scene into the temp project, and ECS-25 writes scene files on a background
+     * thread: wait for those writes before JUnit deletes the temp folder (a file still being written cannot be
+     * deleted on Windows).
+     */
+    @AfterEach
+    fun waitForSceneWrites() {
+        sceneManager.flushSaves()
+    }
 
     private fun setUp() {
         val projectManager = mockk<ProjectManager>(relaxed = true).also {

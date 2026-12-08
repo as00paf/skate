@@ -34,6 +34,7 @@ object FileTypeResolver {
             ext in FileType.MATERIAL.extensions -> FileType.MATERIAL
             ext in FileType.TEXT.extensions -> FileType.TEXT
             ext in FileType.FONT.extensions -> FileType.FONT
+            ext in FileType.FRACTURE.extensions -> FileType.FRACTURE
             else -> FileType.UNKNOWN
         }
     }
@@ -55,6 +56,7 @@ object FileTypeResolver {
         FileType.SHADER -> Icons.MAGIC
         FileType.MATERIAL -> Icons.PALETTE
         FileType.FONT -> Icons.FILE_FONT
+        FileType.FRACTURE -> Icons.CUBES
         FileType.TEXT -> Icons.FILE_TEXT
         FileType.UNKNOWN -> Icons.FILE_UNKNOWN
     }

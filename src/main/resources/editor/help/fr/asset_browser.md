@@ -25,9 +25,21 @@ Un **préfab** est un objet enregistré avec tous ses composants, que vous pouve
    - **Appliquer à la sélection** utilise la ressource sur l'objet sélectionné.
    - **Ajouter aux favoris** la garde sous la main.
    - **Afficher dans le dossier** ouvre son dossier dans l'explorateur de fichiers.
+   - **Créer les données de fracture** (sur un modèle de l'onglet Modèles) enregistre les morceaux d'un modèle déjà découpé en parties, par exemple avec Cell Fracture dans Blender, dans `<modèle>.skfracture` à côté de lui. Les parties nommées « anchor » restent fixes. La [Console](console.md) liste les parties écartées ou mesurées par leur boîte englobante.
+   - **Ouvrir dans la fenêtre Ville** et **Régénérer la ville** (sur une ville générée de l'onglet Données, voir plus bas).
    - **Ouvrir dans l'éditeur externe** l'ouvre dans un autre programme, comme un logiciel de dessin.
    - **Renommer** et **Supprimer** modifient le fichier lui-même.
 5. Chaque placement s'annule avec **Ctrl+Z**.
+
+### Villes générées
+
+Une ville créée avec [Ville depuis OpenStreetMap](city_import.md) apparaît dans l'onglet **Données** par ses données de carte enregistrées, `<ville>.osm.json`, avec une icône de ville. Ses modèles, matériaux et préfab sont dans leurs propres onglets.
+
+- Double-cliquez dessus, ou clic droit › **Ouvrir dans la fenêtre Ville**, pour ouvrir la fenêtre sur sa zone, son nom et ses options, hors ligne. **Générer** reconstruit alors cette ville ; si vous changez son nom ou sa zone, une nouvelle ville est créée.
+- Clic droit › **Régénérer la ville** la reconstruit pour le moteur physique du projet, avec les options de sa dernière construction. Les scènes qui l'utilisent montrent la ville reconstruite à leur prochaine ouverture.
+- **Obsolète** sous son nom signifie qu'elle a été construite pour un autre moteur physique et que ses collisions ne conviennent plus : régénérez-la.
+
+Faites un clic droit dans un espace vide de l'onglet **Modèles** et choisissez **Importer une ville d'OpenStreetMap...** pour en créer une.
 
 Pour obtenir de nouvelles ressources gratuites, utilisez la [Boutique de ressources](asset_store.md). Pour transformer une vidéo en animation, utilisez [Vidéo vers animation](video_to_animation.md).
 
@@ -35,4 +47,5 @@ Pour obtenir de nouvelles ressources gratuites, utilisez la [Boutique de ressour
 
 - [Projet](project.md) : tous les fichiers du projet.
 - [Boutique de ressources](asset_store.md) : télécharger des modèles, textures et autres gratuitement.
+- [Ville depuis OpenStreetMap](city_import.md) : construire une ville à partir de données de carte.
 - [Propriétés](properties.md) : les champs qui utilisent des ressources.

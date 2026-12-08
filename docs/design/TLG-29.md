@@ -1,7 +1,7 @@
 # TLG-29: Marble Run as a marble platformer with levels
 
-Status (2026-12-07): blocked before code. The win/lose flow needs a way for a script to put the marble back on a
-checkpoint, and the public script API has none (see *Missing engine feature*).
+Status (2026-12-07): done. `ScriptRigidBody.teleport` (SCR-16) unblocked it. Built as planned, with the changes
+listed in *As built*.
 
 ## What the human asked for
 
@@ -37,7 +37,21 @@ Test (`tools:cli` or root, with real Bullet physics, `ScriptingSystem` and fake 
 spots; it checks gems, the goal and the level change for all three levels, then the win screen; a second run rolls
 off an edge and onto a spike and checks lives, respawn and game over, and R restarts at level 1.
 
-## Missing engine feature
+## As built (changes from the plan)
+
+- **Hazards are script-driven markers, not joints.** A hinge pendulum without a motor loses its swing and ends up
+  hanging in the path, and a joint-driven body cannot be timed, so the bot (and the player) could not learn it. The
+  crusher (level 2) and the pusher (level 3) are red boxes the script moves on a fixed cycle; touching them costs a
+  life, like the spikes. They are not solid.
+- **Fixed directions.** W / Up always rolls along -Z (away from the camera), which is where every level runs; the
+  camera never turns, so camera-relative input was not needed.
+- **Ground check** uses `ctx.physics.overlapBox` under the marble (the raycast would start inside the marble's own
+  collider).
+- **No checkpoints inside a level**: a lost life restarts the level. Levels are short (about 12 s for the bot).
+- **Test** in root `:test` (`MarbleRunPlayTest`), like `FeatureShowcaseDrivingTest`; the CLI test checks the
+  generated project's structure and script.
+
+## Missing engine feature (landed: SCR-16)
 
 **Teleport a body from a script (SCR, with PHY).** Respawning on a checkpoint, starting the next level and restarting
 the game all move the marble somewhere else and stop it. Scripts cannot:

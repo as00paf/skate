@@ -4,7 +4,7 @@
 #   tools/herdr/herd.sh [options] [domain ...]
 #
 # Domains: render assets ecs physics animation audio input gameplay gameui
-#          scripting online editor tooling qa vulkan integrator   (default: all)
+#          scripting online editor tooling qa vulkan android integrator   (default: all)
 #
 # Options:
 #   --kind copilot|opencode|claude|kiro|agy  Agent CLI to run (default: copilot)
@@ -20,7 +20,7 @@
 #                            (e.g. -- --allow-all-tools)
 set -euo pipefail
 
-ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scripting online editor tooling qa vulkan integrator)
+ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scripting online editor tooling qa vulkan android integrator)
 kind=copilot
 worktrees=0
 lead=1

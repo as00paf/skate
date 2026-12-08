@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
@@ -45,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
 class TypeScriptHost : ScriptHost {
 
     override val language = ScriptLanguage.TYPESCRIPT
-    override val fileExtensions = setOf("ts", "js")
+    override val fileExtensions = ScriptLanguage.TYPESCRIPT.extensions
 
     private val engine: Engine by lazy {
         Engine.newBuilder().option("engine.WarnInterpreterOnly", "false").build()
@@ -173,7 +174,7 @@ private fun buildHostAccess(): HostAccess {
         .allowAllImplementations(true)
         .allowAccessInheritance(true)
     listOf(
-        ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class,
+        ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptScatterItem::class,
         ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
     ).forEach { type ->

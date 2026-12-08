@@ -7,8 +7,8 @@ Foot IK has two new settings for stairs, on every `FootIkComponent`:
 - **Max Hip Drop** (0.1 m): the pelvis never drops more than this, so walking down stairs does not bob the body by a
   whole step.
 
-Foot IK still fades out above *Active Below Speed* (0.5 m/s), so at full walking speed the feet play the clip as
-authored. The showcase characters walk in place, so the IK stays on.
+ANI-50: foot IK stays on while walking. It fades out between *Active Below Speed* (3 m/s) and 4 m/s, so the skater's
+walk (2.5 m/s) keeps it and the run (7.5 m/s) plays the clip as authored.
 
 ## Steps
 

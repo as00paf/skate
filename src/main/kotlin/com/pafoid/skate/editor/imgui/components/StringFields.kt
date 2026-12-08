@@ -152,10 +152,11 @@ object StringFields {
             return
         }
         if (assetKind != null) {
-            AssetRefPicker.dropTarget(assetKind) { set(engine.eventSystem, component, field, it) }
+            val nameFilter = AssetRefs.nameFilterOf(field)
+            AssetRefPicker.dropTarget(assetKind, nameFilter) { set(engine.eventSystem, component, field, it) }
             Tooltips.text(strings.getString("inspector.asset_ref.drop_hint", assetKind.dirName))
             if (pickerBeside) ImGui.sameLine()
-            AssetRefPicker.combo(engine, "${System.identityHashCode(component)}.${field.name}", current, assetKind) {
+            AssetRefPicker.combo(engine, "${System.identityHashCode(component)}.${field.name}", current, assetKind, nameFilter) {
                 set(engine.eventSystem, component, field, valueFor(current, it.orEmpty()))
             }
             AssetRefPicker.flag(engine, current, assetKind)
