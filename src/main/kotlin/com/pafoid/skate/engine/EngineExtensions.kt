@@ -36,6 +36,7 @@ import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
@@ -136,6 +137,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.PLAYER_CONTROLLER -> getComponent<PlayerController>()
         ComponentType.RAGDOLL -> getComponent<RagdollComponent>()
         ComponentType.VEHICLE -> getComponent<VehicleComponent>()
+        ComponentType.VEHICLE_WHEEL -> getComponent<VehicleWheelComponent>()
         ComponentType.WATER -> getComponent<WaterComponent>()
         ComponentType.TERRAIN -> getComponent<TerrainComponent>()
         ComponentType.FOLIAGE -> getComponent<FoliageComponent>()
