@@ -81,6 +81,10 @@ class ScatterStateTest {
         assertEquals(0, s.expire(2, 3, now = 500f) { 0f }, "0 = never")
         assertEquals(1, s.expire(2, 3, now = 71f) { 60f })
         assertNull(s.record(k)); assertNotNull(s.record(k.copy(ordinal = 2)))
+
+        s.take(k.copy(ordinal = 3), 1f, 1f, time = 10f)
+        assertEquals(0, s.expire(2, 3, now = 1000f) { 60f }, "a taken item never comes back (GPL-57)")
+        assertEquals(ScatterRecordKind.TAKEN, s.record(k.copy(ordinal = 3))!!.kind)
     }
 
     @Test
