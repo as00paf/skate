@@ -393,6 +393,8 @@ class Engine {
             FollowCameraSystem(
                 CameraProbe { from, to, radius, exclude -> physicsSystem.sphereCast(from, to, radius, exclude.getComponent<RigidBody3D>()) },
                 eventSystem,
+                // GPL-70: the camera keeps out of the water's surface band.
+                waterQueries = { physicsSystem.waterQueries },
             ),
             // ANI-28: characters' IK setups become IK constraints after gameplay sets goals, before animation solves.
             IkSetupSystem(),

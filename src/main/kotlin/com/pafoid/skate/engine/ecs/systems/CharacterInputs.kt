@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
@@ -29,7 +30,7 @@ internal object CharacterInputs {
         inputSample: InputSampleSystem?,
         rider: MountRiderComponent? = null,
     ): CharacterInput {
-        val velocity = body.linearVelocity
+        val velocity = CharacterBodies.velocity(body)
         val speed = Vector2f(velocity.x, velocity.z).length()
         return CharacterInput(
             move = Vector2f(input.moveDirection),

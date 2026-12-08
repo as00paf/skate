@@ -53,6 +53,8 @@ object MixamoParkourClips {
         val dir: String = DIR,
         /** The part of the source clip kept (fractions of it): cuts a lead-in or tail. */
         val keep: ClosedFloatingPointRange<Float> = 0f..1f,
+        /** Start at the highest point of the source's hips path instead of [keep]'s start (a dive from its apex, ANI-55). */
+        val fromApex: Boolean = false,
         val windows: List<SkWarpWindow> = emptyList(),
         /** IK chain name (the Parkour preset's) to its weight keys (fraction of the clip, weight). */
         val curves: Map<String, List<SkWeightKey>> = emptyMap(),
@@ -168,13 +170,29 @@ object MixamoParkourClips {
     /** The traversal state name to the clip name it plays (what `TraversalComponent.animations` should hold). */
     val STATE_CLIPS: Map<String, String> = SPECS.filter { it.state != null }.associate { it.state!! to clipName(it) }
 
+    /** When [clip]'s authored hips path is highest (s), sampled every 1/120 s; 0 without a path. */
+    fun apexTime(clip: Animation): Float {
+        val offsets = clip.rootOffsets ?: return 0f
+        val v = org.joml.Vector3f()
+        var best = 0f
+        var bestY = Float.NEGATIVE_INFINITY
+        val steps = kotlin.math.ceil(clip.duration * 120f).toInt().coerceAtLeast(1)
+        for (i in 0..steps) {
+            val t = clip.duration * i / steps
+            offsets.sampleVector3f(t, v)
+            if (v.y > bestY) { bestY = v.y; best = t }
+        }
+        return best
+    }
+
     fun clipName(spec: Spec) = spec.name.ifBlank { spec.file.substringBeforeLast('.') }
 
     /** [clip] (loaded from [spec]'s FBX) as an authored clip for [target]: root movement baked, reduced, windows and curves added. */
     fun author(spec: Spec, clip: Animation, target: Skeleton): SkClip {
         val editable = SkAnimFormat.fromAnimation(clip)
         val baked = if (spec.rootMotion) RootMotionBake.bake(editable, clip, target) else editable
-        val kept = if (spec.keep == 0f..1f) baked else ClipEditing.trim(baked, spec.keep.start * baked.duration, spec.keep.endInclusive * baked.duration)
+        val start = if (spec.fromApex) apexTime(clip) else spec.keep.start * baked.duration
+        val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, spec.keep.endInclusive * baked.duration)
         val base = Reduction.reduce(kept)
         val d = base.duration
         return base.copy(

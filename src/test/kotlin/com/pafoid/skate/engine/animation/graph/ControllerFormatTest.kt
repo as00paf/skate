@@ -44,7 +44,8 @@ class ControllerFormatTest {
         assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty())
         // ANI-51: it brings the Mixamo push and ollie clips; ANI-53 the swim clips.
         assertEquals(listOf("engine:Animations/Skate/skate_push.skanim", "engine:Animations/Skate/skate_ollie.skanim") +
-            listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" }, skater.clips)
+            listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" } +
+            "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim", skater.clips)
         val inferred = ControllerParameters.effective(skater)
         assertTrue(inferred.isNotEmpty())
         // ANI-53: the swim blends read swimSpeed and the hips tilt swimPitch.

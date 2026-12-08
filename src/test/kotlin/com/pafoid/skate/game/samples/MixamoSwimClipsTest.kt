@@ -33,7 +33,7 @@ class MixamoSwimClipsTest {
 
     @Test
     fun EveryClipShips_WithItsNameLoopAndLength() {
-        val lengths = mapOf("swim_tread" to 3f, "swim_surface" to 4.53f, "swim_under" to 4.53f, "swim_under_idle" to 3f, "swim_dive_in" to 1.2f)
+        val lengths = mapOf("swim_tread" to 3f, "swim_surface" to 4.53f, "swim_under" to 4.53f, "swim_under_idle" to 3f, "swim_dive_in" to 0.533f)
         assertEquals(lengths.keys, MixamoSwimClips.SPECS.map(MixamoParkourClips::clipName).toSet())
         for ((name, length) in lengths) {
             assertTrue(file(spec(name)).isFile, "shipped: $name (run tools/scripts/mixamo_swim.sh)")
@@ -54,8 +54,25 @@ class MixamoSwimClipsTest {
             assertTrue(abs(move.x) < 0.05f && abs(move.z) < 0.05f && abs(move.y) < 0.05f, "$name stays put: $move")
         }
         val dive = rootMove("swim_dive_in").translation
-        assertEquals(4.04f, Vector2f(dive.x, dive.z).length(), 0.2f, "the dive runs 4 m: $dive")
-        assertEquals(-1.6f, dive.y, 0.1f, "and drops 1.6 m: $dive")
+        assertEquals(1.78f, Vector2f(dive.x, dive.z).length(), 0.1f, "from the apex the dive goes 1.8 m on: $dive")
+        assertEquals(-1.68f, dive.y, 0.1f, "and drops 1.7 m: $dive")
+    }
+
+    /**
+     * ANI-55: the dive-in starts at the apex of the jump (the run-up and take-off are cut), where gameplay's dive
+     * (GPL-69 [SwimDive]) takes over in the air: its first frame is the clip's highest point, so the dive follows the
+     * clip from its start and lasts the whole clip.
+     */
+    @Test
+    fun DiveIn_StartsAtTheApex_WhereGameplayFollowsIt() {
+        val clip = SkAnimFormat.toAnimation(shipped("swim_dive_in"), "swim_dive_in.skanim")
+        val path = com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource({ listOf(clip) }, { RootBone.resolve(james) }).clip("swim_dive_in", loop = false)!!
+        assertEquals(0f, com.pafoid.skate.engine.gameplay.swim.SwimDive.apexTime(path), 1e-4f, "the apex is the first frame")
+        assertEquals(clip.duration, com.pafoid.skate.engine.gameplay.swim.SwimDive.length(path), 1e-3f, "the dive plays the whole clip")
+        // Falling from the first frame on: no rise left after the cut.
+        val early = path.at(0.1f * clip.duration)
+        assertTrue(early.y < path.at(0f).y, "falling from the start: ${path.at(0f)} -> $early")
+        assertTrue(MixamoSwimClips.SPECS.single { it.file == "swim_dive_in.skanim" }.fromApex)
     }
 
     /** No breaststroke was supplied: the underwater states play the surface clips under their own names. */

@@ -26,6 +26,7 @@ object MixamoClipBuild {
             val clip = AnimationLoader().loadAnimations(fbx.path).single()
             summary.append(describe(spec, clip))
             val authored = MixamoParkourClips.author(spec, clip, james)
+            if (spec.fromApex) checkStartsAtTheApex(spec, clip, authored, james)
             val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(MixamoParkourClips.reference(spec))!!)
             val current = file.takeIf { it.isFile }?.let { runCatching { SkAnimFormat.decode(it.readText()) }.getOrNull() }
             if (current != SkAnimFormat.decode(SkAnimFormat.encode(authored))) {
@@ -36,6 +37,22 @@ object MixamoClipBuild {
         }
         File(source, "summary.txt").writeText(summary.toString())
         return rewritten
+    }
+
+    /** ANI-55: the authored clip's first pose is the source's pose at the apex of its hips path. */
+    private fun checkStartsAtTheApex(spec: MixamoParkourClips.Spec, source: Animation, authored: com.pafoid.skate.engine.animation.edit.SkClip, skeleton: com.pafoid.skate.engine.assets.data.models.animations.Skeleton) {
+        val apex = MixamoParkourClips.apexTime(source)
+        val first = SkAnimFormat.toAnimation(authored, spec.file)
+        fun pose(clip: Animation, t: Float) = run {
+            clip.update(t, skeleton)
+            skeleton.getAllBones().associate { it.name to org.joml.Matrix4f(it.localTransform).getNormalizedRotation(org.joml.Quaternionf()) }
+        }
+        val want = pose(source, apex)
+        val got = pose(first, 0f)
+        for (bone in listOf("Spine", "LeftArm", "RightArm", "LeftUpLeg", "RightLeg", "Head")) {
+            val dot = kotlin.math.abs(want.getValue(bone).dot(got.getValue(bone)))
+            check(dot > 0.999f) { "${spec.file}: $bone at the start is not the apex pose (${source.duration} s source, apex $apex s): $dot" }
+        }
     }
 
     private fun describe(spec: MixamoParkourClips.Spec, clip: Animation): String {

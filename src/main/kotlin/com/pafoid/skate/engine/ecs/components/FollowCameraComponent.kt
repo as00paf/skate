@@ -18,6 +18,10 @@ import org.joml.Vector3f
  * - **Spring arm:** a sphere of [probeRadius] is swept from the pivot to the camera. The arm shortens at once to stay
  *   in front of whatever it hits (never below [minDistance]), then eases back out at [returnSharpness].
  * - **Shake:** [shake] adds trauma. Impacts on the target at or above [impactShakeImpulse] add [impactShake].
+ * - **Water** (GPL-70, GPL-29 §5): the camera stays out of a band of [waterBand] around the water's surface, on the
+ *   side the target's head is on, so it never shows a half-underwater frame. While the target swims the pivot is
+ *   [swimPivotHeight] above it, and while it swims under water the pitch range widens to
+ *   [underwaterMinPitch]..[underwaterMaxPitch] (both blend at [presetSharpness]).
  */
 @Serializable
 class FollowCameraComponent(
@@ -48,6 +52,14 @@ class FollowCameraComponent(
     @Range(min = 0.0, max = 100.0) var shakeFrequency: Float = 15f,
     @Range(min = 0.0) var impactShakeImpulse: Float = 150f,
     @Range(min = 0.0, max = 1.0) var impactShake: Float = 0.5f,
+    /** Half height of the band around the water's surface the camera keeps out of (m); 0 = off. */
+    @Range(min = 0.0, max = 2.0) var waterBand: Float = 0.2f,
+    /** Pivot height above the target while it swims (m): a swimmer's head is lower than a walker's. */
+    @Range(min = 0.0, max = 3.0) var swimPivotHeight: Float = 0.6f,
+    /** Lowest orbit pitch while the target swims under water (degrees). */
+    @Range(min = -89.0, max = 89.0) var underwaterMinPitch: Float = -70f,
+    /** Highest orbit pitch while the target swims under water (degrees). */
+    @Range(min = -89.0, max = 89.0) var underwaterMaxPitch: Float = 70f,
 ) : Component() {
 
     /** Runtime state, rebuilt on each Play (not saved, not shown in the inspector). */
@@ -84,4 +96,9 @@ class FollowCameraState {
     var time = 0f
     /** Seconds since the last look input. */
     var idle = 0f
+    /** Orbit pitch limits in force, eased between the normal and the underwater ones (GPL-70). */
+    var minPitch = 0f
+    var maxPitch = 0f
+    /** Vertical push keeping the camera out of the water's surface band, eased (GPL-70). */
+    var waterLift = 0f
 }

@@ -47,14 +47,14 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     private fun apply(intent: MotionIntent, body: IPhysicsBody3D, ground: GroundStateComponent, rider: MountRiderComponent?, dt: Float) {
         if (intent.hasVelocity) {
-            val velocity = body.linearVelocity
+            val velocity = CharacterBodies.velocity(body)
             velocity.x = intent.velocity.x
             velocity.z = intent.velocity.z
             body.linearVelocity = velocity
         }
         if (!intent.verticalVelocity.isNaN()) {
             // Swimming (GPL-29): the swim sets the whole velocity, no ground following.
-            val velocity = body.linearVelocity
+            val velocity = CharacterBodies.velocity(body)
             velocity.y = intent.verticalVelocity
             body.linearVelocity = velocity
         } else if (!CharacterBodies.isNative(body)) {
@@ -72,7 +72,7 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     /** Follows slopes, climbs steps and snaps to the ground by adjusting vertical velocity. */
     private fun applyGround(intent: MotionIntent, body: IPhysicsBody3D, ground: GroundStateComponent, rider: MountRiderComponent?, dt: Float) {
-        val velocity = body.linearVelocity
+        val velocity = CharacterBodies.velocity(body)
         if (rider != null && rider.mounted && intent.impulse == null) {
             MountMath.hoverVelocity(ground.ground.found, ground.ground.distance, rider.hoverHeight)?.let {
                 velocity.y = it

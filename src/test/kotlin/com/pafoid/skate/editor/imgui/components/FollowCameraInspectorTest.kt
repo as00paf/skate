@@ -60,7 +60,7 @@ class FollowCameraInspectorTest {
         val drawn = FollowCameraSections.fields
         assertEquals(drawn.toSet().size, drawn.size, "a field in two sections is drawn twice")
         assertEquals(savedFields.toSet(), drawn.toSet())
-        assertEquals(listOf("follow", "orbit", "springArm", "shake"), FollowCameraSections.ALL.map { it.key })
+        assertEquals(listOf("follow", "orbit", "springArm", "shake", "water"), FollowCameraSections.ALL.map { it.key })
     }
 
     @Test
