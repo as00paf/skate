@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.ik.CarryArm
+import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
@@ -350,6 +352,14 @@ data class Animator(
     @Transient
     private var clipLoader: ((String) -> Animation?)? = null
 
+    /** How much the carry arm ([CarryArm], ANI-54) holds a carried mount now, 0..1; faded by `AnimationSystem`. */
+    @Transient
+    var carryWeight: Float = 0f
+
+    /** The arm holding the carried mount (kept while [carryWeight] fades out). */
+    @Transient
+    var carrySide: CarrySide = CarrySide.RIGHT
+
     /** The bool parameter set by the last [play] while a controller is active. */
     @Transient
     var requestedState: String? = null
@@ -404,12 +414,18 @@ data class Animator(
         return try {
             val asset = animationControllerFromJson(text)
             controllerClips = loadControllerClips(asset, path, logger, loadClip)
-            val problems = asset.issues((animations + controllerClips).map { it.name }.toSet())
+            val have = (animations + controllerClips).map { it.name }.toSet()
+            // No clip loader yet (an object built before its scene opens): the listed clips, named after their files,
+            // play the rest pose until the scene's resolve loads them (ANI-53). A clip the loader cannot find still fails.
+            val unloaded = if (loadClip != null) emptyList() else asset.clips.map { File(it).nameWithoutExtension }.filter { it !in have && it !in asset.poses }
+            val problems = asset.issues(have + unloaded)
             if (problems.isNotEmpty()) {
                 problems.forEach { logger.log("Controller '$path': $it", LogLevel.ERROR) }
                 false
             } else {
-                useController(asset, skeleton)
+                if (unloaded.isNotEmpty()) logger.log("Controller '$path': clips not loaded, their states play the rest pose: ${unloaded.joinToString()}", LogLevel.WARN)
+                val rest = RestMotion.of(skeleton)
+                useController(asset, skeleton, unloaded.associateWith { rest })
                 true
             }
         } catch (e: Exception) {
@@ -587,6 +603,11 @@ data class Animator(
 
         val lowerName = boneName.lowercase()
         return criticalBonePatterns.any { lowerName.contains(it) }
+    }
+
+    companion object {
+        /** Seconds the carry arm takes to reach or leave the grip. */
+        const val CARRY_FADE_SECONDS = 0.25f
     }
 }
 

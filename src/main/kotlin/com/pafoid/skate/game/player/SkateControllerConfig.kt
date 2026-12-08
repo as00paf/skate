@@ -198,8 +198,24 @@ data class SurfaceResponseTuning(
     var walkSlowPerMetre: Float = 3f,
     /** Slowest walking speed as a share of the normal one. */
     var minWalkScale: Float = 0.4f,
-    /** Multiplier on the surface's sink depth: how far the riding skater and board sit lower (the collider does not). */
+    /** Multiplier on the surface's sink depth: how far the riding skater and board sit lower and the walking feet go in (the collider does not). */
     var sinkScale: Float = 1f,
+    /** GPL-66: landings, sharp turns and bails raise the surface's particles (sand puffs, snow spray, sparks...). */
+    var particles: Boolean = true,
+    /** Slowest landing (impact, m/s) that raises particles. */
+    var landingParticleImpact: Float = 2f,
+    /** Particle amount per m/s of landing impact (1: the surface preset's own amount). */
+    var particleScalePerImpact: Float = 0.25f,
+    /** Most particles a landing raises, as a multiple of the preset's amount. */
+    var maxParticleScale: Float = 2f,
+    /** Sideways acceleration (m/s², speed times turn rate) from which a turn raises particles. */
+    var turnParticleAccel: Float = 8f,
+    /** Seconds between two turn bursts while the turn goes on. */
+    var turnParticleInterval: Float = 0.25f,
+    /** Particle amount of a turn burst, as a multiple of the preset's amount. */
+    var turnParticleScale: Float = 0.4f,
+    /** Particle amount of a bail, as a multiple of the preset's amount. */
+    var bailParticleScale: Float = 1.5f,
 )
 
 @Serializable

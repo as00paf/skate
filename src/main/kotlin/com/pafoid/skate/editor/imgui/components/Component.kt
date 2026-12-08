@@ -6,10 +6,13 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -45,6 +48,7 @@ import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.physics3d.LayerMask
 import imgui.ImGui
@@ -85,6 +89,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is ParticleEmitter -> this.imgui(engine)
         is TerrainComponent -> this.imgui(engine)
         is WaterComponent -> this.imgui(engine)
+        is OceanComponent -> this.imgui(engine)
         is EnvironmentComponent -> this.imgui(engine)
         is PostProcessComponent -> this.imgui(engine)
         is PlayerController -> this.imgui(engine)
@@ -100,10 +105,13 @@ private fun Component.dispatchInspector(engine: Engine) {
         is CameraCycleComponent -> this.imgui(engine)
         is FollowCameraComponent -> this.imgui(engine)
         is TraversalComponent -> this.imgui(engine)
+        is SwimComponent -> this.imgui(engine)
         is MeshCollider3D -> this.imgui(engine)
         is CustomCollider3D -> this.imgui(engine)
         is CompoundHullCollider3D -> this.imgui(engine)
         is RagdollComponent -> this.imgui(engine)
+        is DestructibleComponent -> this.imgui(engine)
+        is FoliageComponent -> this.imgui(engine)
         is HealthComponent -> this.imgui(engine)
         is InventoryComponent -> this.imgui(engine)
         is EquipmentComponent -> this.imgui(engine)
@@ -117,12 +125,12 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     DirectionalLightComponent::class.java, PointLightComponent::class.java, SpotLightComponent::class.java,
     Transform::class.java, RenderComponent::class.java, SpriteRenderer::class.java, CameraComponent::class.java,
     ScriptComponent::class.java, JointComponent::class.java, VehicleComponent::class.java, ReverbZone::class.java, AudioComponent::class.java,
-    Animator::class.java, SkeletonComponent::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java,
+    Animator::class.java, SkeletonComponent::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java, OceanComponent::class.java,
     EnvironmentComponent::class.java, PostProcessComponent::class.java,
     PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java, FootIkComponent::class.java,
     MountRiderComponent::class.java, SkateStateComponent::class.java, PrefabInstance::class.java,
-    InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
-    RagdollComponent::class.java,
+    InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, SwimComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
+    RagdollComponent::class.java, DestructibleComponent::class.java, FoliageComponent::class.java,
     HealthComponent::class.java, InventoryComponent::class.java, EquipmentComponent::class.java,
 )
 

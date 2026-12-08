@@ -94,7 +94,7 @@ fun WaterComponent.imgui(engine: Engine) {
 }
 
 /** The generic inspector rows of [only] (in declaration order), so field rows keep the shared look and edit tracking. */
-private fun Component.reflectedOnly(engine: Engine, only: Set<String>) {
+internal fun Component.reflectedOnly(engine: Engine, only: Set<String>) {
     val skip = getCachedFields(javaClass).map { it.name }.filter { it !in only }.toSet()
     reflectedImgui(engine, skip)
 }

@@ -42,6 +42,7 @@ class EditorActionHandler(
     val transformActionHandler = TransformActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
     val audioActionHandler = AudioActionHandler(engine.eventSystem, projectManager, undoRedoManager, engine.audioEngine)
     val waterActionHandler = WaterActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
+    val oceanActionHandler = OceanActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager) { editorCamera.camera }
     val postProcessActionHandler = PostProcessActionHandler(engine.eventSystem, undoRedoManager)
     val materialActionHandler = MaterialActionHandler(
         engine.eventSystem, undoRedoManager, engine.logger,

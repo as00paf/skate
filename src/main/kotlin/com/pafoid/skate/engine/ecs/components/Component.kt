@@ -105,6 +105,7 @@ abstract class Component {
                 is LocomotionComponent -> ComponentType.LOCOMOTION
                 is LoopbackPredictionComponent -> ComponentType.LOOPBACK_PREDICTION
                 is TraversalComponent -> ComponentType.TRAVERSAL
+                is SwimComponent -> ComponentType.SWIM
                 is TrailWriterComponent -> ComponentType.TRAIL_WRITER
                 is ClimbableComponent -> ComponentType.CLIMBABLE
                 is TakeControlComponent -> ComponentType.TAKE_CONTROL
@@ -128,6 +129,8 @@ abstract class Component {
                 is VehicleComponent -> ComponentType.VEHICLE
                 is WaterComponent -> ComponentType.WATER
                 is TerrainComponent -> ComponentType.TERRAIN
+                is FoliageComponent -> ComponentType.FOLIAGE
+                is OceanComponent -> ComponentType.OCEAN
                 is ScenePhysicsComponent -> SCENE_PHYSICS
                 is ScriptComponent -> ComponentType.SCRIPT
                 is SkeletonComponent -> SKELETON

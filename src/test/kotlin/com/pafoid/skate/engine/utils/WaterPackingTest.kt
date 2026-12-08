@@ -96,7 +96,7 @@ class WaterPackingTest {
 
     @Test
     fun BuiltInMaterials_ResolveInTheGameWithoutAFile() {
-        assertTrue(EngineDefaults.BUILT_IN.containsAll(WaterMaterials.ALL))
+        assertTrue(EngineDefaults.BUILT_IN.containsAll(WaterMaterials.ALL), "water presets are built in")
         WaterMaterials.ALL.forEach { ref ->
             val resolved = WaterMaterial.resolve(ref, readText = { null }, resolveTexture = { null })
             val expected = WaterMaterial.resolve(WaterMaterials.DEFAULT, readText = { null }, resolveTexture = { null })

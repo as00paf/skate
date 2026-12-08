@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -11,7 +13,7 @@ import kotlinx.serialization.Transient
  */
 @Serializable
 class PlayerController(
-    /** What entering water does to this player (GPL-32): nothing, or bail then respawn. */
+    /** What entering water does to this player (GPL-32): nothing, bail then respawn, or swim (GPL-29, with a `SwimComponent`). */
     var waterResponse: WaterResponse = WaterResponse.NONE,
     /** Minimum seconds between a water bail and the respawn (a game's own bail may last longer). */
     @Range(min = 0.0) var respawnDelay: Float = 0f,
@@ -25,3 +27,13 @@ class PlayerController(
         respawnIn = Float.NaN
     }
 }
+
+/**
+ * True when [go] is the character this machine's player drives now (GPL-65): it has a [PlayerController] and its input
+ * is sampled from the local devices ([InputStateComponent.source] `LOCAL`). A character waiting for Take Control
+ * (source `NONE`), driven over the network or by a script is not. A player without an [InputStateComponent] counts as
+ * controlled, like the component's default source: nothing else drives it.
+ */
+fun isControlledCharacter(go: GameObject): Boolean =
+    go.getComponent<PlayerController>() != null &&
+        (go.getComponent<InputStateComponent>()?.source ?: InputSource.LOCAL) == InputSource.LOCAL

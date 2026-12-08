@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.physics3d.fracture
 
+import com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath
+import com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMathTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -9,39 +11,9 @@ import org.junit.jupiter.api.Test
 /** PHY-29l §13: runtime fracture of closed meshes. */
 class RuntimeFractureTest {
 
-    /** A closed surface of unit voxels (faces between filled and empty cells), split per face like exporters do. */
-    private fun voxels(cells: Set<Triple<Int, Int, Int>>, size: Float = 1f, material: Int = 0): FractureMesh {
-        val positions = ArrayList<Float>()
-        val normals = ArrayList<Float>()
-        val uvs = ArrayList<Float>()
-        val indices = ArrayList<Int>()
-        for ((x, y, z) in cells.sortedWith(compareBy({ it.first }, { it.second }, { it.third }))) {
-            val cell = intArrayOf(x, y, z)
-            for (axis in 0 until 3) for (sign in intArrayOf(-1, 1)) {
-                val neighbour = cell.copyOf().also { it[axis] += sign }
-                if (Triple(neighbour[0], neighbour[1], neighbour[2]) in cells) continue
-                // Tangent axes with b × c = +axis
-                val b = (axis + 1) % 3
-                val c = (axis + 2) % 3
-                val corners = listOf(0 to 0, 1 to 0, 1 to 1, 0 to 1).let { if (sign > 0) it else it.reversed() }
-                val first = positions.size / 3
-                for ((u, v) in corners) {
-                    val p = FloatArray(3)
-                    p[axis] = (cell[axis] + if (sign > 0) 1 else 0) * size
-                    p[b] = (cell[b] + u) * size
-                    p[c] = (cell[c] + v) * size
-                    positions += p.toList()
-                    val n = FloatArray(3).also { it[axis] = sign.toFloat() }
-                    normals += n.toList()
-                    uvs += listOf(u.toFloat(), v.toFloat())
-                }
-                indices += listOf(first, first + 1, first + 2, first, first + 2, first + 3)
-            }
-        }
-        return FractureMesh(positions.toFloatArray(), normals.toFloatArray(), uvs.toFloatArray(), indices.toIntArray(), IntArray(indices.size / 3) { material })
-    }
+    private fun voxels(cells: Set<Triple<Int, Int, Int>>, size: Float = 1f) = RuntimeFractureReference.voxels(cells, size)
 
-    private fun block(k: Int, size: Float) = voxels((0 until k).flatMap { x -> (0 until k).flatMap { y -> (0 until k).map { z -> Triple(x, y, z) } } }.toSet(), size)
+    private fun block(k: Int, size: Float) = RuntimeFractureReference.block(k, size)
 
     /** A 2 m cube as one voxel. */
     private val cube = voxels(setOf(Triple(0, 0, 0)), size = 2f)
@@ -126,7 +98,7 @@ class RuntimeFractureTest {
         // A U: two arms on a base; keeping only y ≥ 1.2 leaves the two arm tops
         val u = voxels(setOf(Triple(0, 0, 0), Triple(1, 0, 0), Triple(2, 0, 0), Triple(0, 1, 0), Triple(2, 1, 0)))
         val work = weldForTest(u)
-        val clipped = MeshClipper.clip(work, 0.0, -1.0, 0.0, -1.2, 1e-7, 9)!!
+        val clipped = MeshClipper(work.pool).clip(work, 0.0, -1.0, 0.0, -1.2, 1e-7, 9)!!
         val islands = clipped.islands()
 
         assertEquals(2, islands.size)
@@ -147,10 +119,66 @@ class RuntimeFractureTest {
     }
 
     @Test
+    fun AnotherFractureInBetween_OrAnotherThread_GivesTheSamePieces() {
+        // The working memory is kept per thread between fractures (PHY-50): nothing may carry over
+        val request = RuntimeFracture.Request(block(3, 0.5f), Vector3f(0.3f, 1.2f, 0.7f), pieces = 10, seed = 11L)
+        val first = pieces(request).pieces
+        pieces(RuntimeFracture.Request(block(6, 0.25f), Vector3f(1f, 1f, 0f), pieces = 32, seed = 2L))
+        val again = pieces(request).pieces
+        var elsewhere: List<RuntimeFracture.Piece> = emptyList()
+        Thread { elsewhere = pieces(request).pieces }.apply { start(); join() }
+
+        for (other in listOf(again, elsewhere)) {
+            assertEquals(first.size, other.size)
+            first.zip(other).forEach { (p, q) -> assertTrue(p.mesh.contentEquals(q.mesh)); assertEquals(p.hull, q.hull) }
+        }
+    }
+
+    @Test
+    fun WeldedResult_IsTheResultWelded() {
+        val work = weldForTest(block(4, 0.25f))
+        val clipper = MeshClipper(work.pool)
+        clipper.begin(work)
+        // Three cuts through the voxel grid, one of them at a slant
+        clipper.clip(1.0, 0.0, 0.0, 0.6, 1e-7, 5)
+        clipper.clip(0.0, 0.6, 0.8, 0.5, 1e-7, 5)
+        clipper.clip(0.0, -1.0, 0.0, -0.3, 1e-7, 5)
+        val reference = RuntimeFractureReference.welded(clipper.result(), 1e-5)
+        val fused = clipper.weldedResult(1e-5)
+
+        assertTrue(fused.isClosed())
+        assertEquals(reference.posCount, fused.posCount)
+        for (i in 0 until reference.pos.size) assertEquals(reference.pos[i].toRawBits(), fused.pos[i].toRawBits())
+        assertTrue(reference.tris.toArray().contentEquals(fused.tris.toArray()))
+        assertTrue(reference.corners.toArray().contentEquals(fused.corners.toArray()))
+        assertTrue(reference.mats.toArray().contentEquals(fused.mats.toArray()))
+    }
+
+    @Test
+    fun LongIntMap_ClearForgetsEverything_AndGrowingKeepsEntries() {
+        val map = LongIntMap(4)
+        for (k in 1L..100L) assertEquals(-1, map.putIfAbsent(k * 7919L, k.toInt()))
+        for (k in 1L..100L) assertEquals(k.toInt(), map.get(k * 7919L), "kept through growth")
+        assertEquals(5, map.putIfAbsent(5L * 7919L, 99), "present: the stored value, unchanged")
+        map.clear()
+        for (k in 1L..100L) assertEquals(-1, map.get(k * 7919L))
+        map.put(3L, 4)
+        assertEquals(4, map.get(3L))
+    }
+
+    @Test
+    fun Output_IsBitForBitTheSameAsSlice29l() {
+        // PHY-50 made fracture faster without changing a single output bit: this hash was taken from the 29l code
+        assertEquals(-4356288957192119947L, RuntimeFractureReference.hash())
+    }
+
+    @Test
     fun Benchmark_TwoThousandTrianglesIntoTwelvePieces() {
         val mesh = block(13, 0.1f) // 2028 triangles
         val request = { seed: Long -> RuntimeFracture.Request(mesh, Vector3f(0.2f, 0.6f, 0.65f), pieces = 12, seed = seed) }
-        repeat(10) { RuntimeFracture.fracture(request(it.toLong())) }
+        // Warm until the JIT has compiled the clipper (about 30 fractures; a worker is past that after its first breaks),
+        // so the median measures the steady state the budget is for
+        repeat(100) { RuntimeFracture.fracture(request(it.toLong())) }
         val times = LongArray(40) { i ->
             val start = System.nanoTime()
             val result = pieces(request(100L + i))
@@ -182,5 +210,21 @@ class RuntimeFractureTest {
             work.mats.add(mesh.materials[t])
         }
         return work
+    }
+    /**
+     * PHY-59: a site placed next to the anchor leaves the anchor's cell a sliver under the dust share; it is still the
+     * base (the remains), not dust. This seed did that on the 1 m crate of `RuntimeBreakTest`, supported along −X.
+     */
+    @Test
+    fun TheBase_IsKept_EvenWhenItsCellIsUnderTheDustShare() {
+        val crate = RuntimeBreakMathTest.centred(block(4, 0.25f))
+        val impact = Vector3f(0.5f, 0f, 0f)
+        val anchor = RuntimeBreakMath.anchor(crate.positions, impact, Vector3f(-1f, 0f, 0f))
+        val result = pieces(RuntimeFracture.Request(crate, impact, pieces = 10, seed = 7059959260370150410L, anchor = anchor))
+
+        val base = result.pieces.single { it.isBase }
+        assertTrue(base.volume < result.totalVolume * RuntimeFracture.DUST_VOLUME_SHARE, "a sliver: ${base.volume}")
+        assertTrue(base.center.x < impact.x, "on the support's side of the impact: ${base.center}")
+        assertTrue(RuntimeFracture.isWatertight(base.mesh))
     }
 }

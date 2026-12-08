@@ -61,6 +61,16 @@ object AssetRefPicker {
         ImGui.endDragDropTarget()
     }
 
+    /** EDT-158: a drop target over [payloads] for paths [accept] takes, whatever their asset folder. */
+    fun dropTarget(payloads: List<String>, accept: (String) -> Boolean, onPick: (String) -> Unit) {
+        if (!ImGui.beginDragDropTarget()) return
+        for (payload in payloads) {
+            val path = ImGui.acceptDragDropPayload<String>(payload) ?: continue
+            path.takeIf(accept)?.let(onPick)
+        }
+        ImGui.endDragDropTarget()
+    }
+
     /** The orange flag under a field whose [current] file is missing or of another type. */
     fun flag(engine: Engine, current: String?, kind: AssetFolder) {
         if (current.isNullOrEmpty()) return

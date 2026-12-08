@@ -209,8 +209,9 @@ object EngineDefaults {
 
     /**
      * `engine:` references that resolve in code and have no file (AST-37): the water material presets
-     * (`WaterMaterials.ALL`, read from `WaterSchema.BUILT_IN`) and the built-in grass ([FoliageType.DEFAULT_GRASS_ID]).
-     * Nothing is packed for them and the exported game resolves them the same way.
+     * (`WaterMaterials.ALL`, read from `WaterSchema.BUILT_IN`) and the built-in grass
+     * ([FoliageType.DEFAULT_GRASS_ID], REN-38). Nothing is packed for them and the exported game resolves them the
+     * same way.
      */
     val BUILT_IN: Set<String> = WaterMaterials.ALL.toSet() + FoliageType.DEFAULT_GRASS_ID
 

@@ -1,0 +1,272 @@
+{
+  "name": "humanoid",
+  "defaultState": "idle",
+  "states": [
+    {
+      "name": "idle",
+      "motion": "idle_0",
+      "loop": true
+    },
+    {
+      "name": "walking",
+      "motion": "walking",
+      "loop": true
+    },
+    {
+      "name": "running",
+      "motion": "running",
+      "loop": true
+    },
+    {
+      "name": "jump",
+      "motion": "jump",
+      "loop": false
+    },
+    {
+      "name": "falling idle",
+      "motion": "falling idle",
+      "loop": true
+    },
+    {
+      "name": "swim_tread",
+      "motion": "swim_at_surface",
+      "loop": true,
+      "ik": {
+        "Left foot": 0.0,
+        "Right foot": 0.0
+      }
+    },
+    {
+      "name": "swim_surface",
+      "motion": "swim_at_surface",
+      "loop": true,
+      "events": [
+        {
+          "time": 0.25,
+          "name": "swim_stroke"
+        },
+        {
+          "time": 0.75,
+          "name": "swim_stroke"
+        }
+      ],
+      "ik": {
+        "Left foot": 0.0,
+        "Right foot": 0.0
+      }
+    },
+    {
+      "name": "swim_under_idle",
+      "motion": "swim_underwater",
+      "speed": 0.6,
+      "loop": true,
+      "ik": {
+        "Left foot": 0.0,
+        "Right foot": 0.0
+      }
+    },
+    {
+      "name": "swim_under",
+      "motion": "swim_underwater",
+      "loop": true,
+      "events": [
+        {
+          "time": 0.25,
+          "name": "swim_stroke"
+        },
+        {
+          "time": 0.75,
+          "name": "swim_stroke"
+        }
+      ],
+      "ik": {
+        "Left foot": 0.0,
+        "Right foot": 0.0
+      }
+    },
+    {
+      "name": "swim_dive_in",
+      "motion": "swim_dive_in",
+      "loop": false,
+      "ik": {
+        "Left foot": 0.0,
+        "Right foot": 0.0
+      }
+    }
+  ],
+  "transitions": [
+    {
+      "from": null,
+      "to": "idle",
+      "conditions": [
+        {
+          "parameter": "idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "walking",
+      "conditions": [
+        {
+          "parameter": "walking",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "running",
+      "conditions": [
+        {
+          "parameter": "running",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "jump",
+      "conditions": [
+        {
+          "parameter": "jump",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    },
+    {
+      "from": null,
+      "to": "falling idle",
+      "conditions": [
+        {
+          "parameter": "falling idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "swim_tread",
+      "conditions": [
+        {
+          "parameter": "swim_tread",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.3
+    },
+    {
+      "from": null,
+      "to": "swim_surface",
+      "conditions": [
+        {
+          "parameter": "swim_surface",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.3
+    },
+    {
+      "from": null,
+      "to": "swim_under_idle",
+      "conditions": [
+        {
+          "parameter": "swim_under_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.3
+    },
+    {
+      "from": null,
+      "to": "swim_under",
+      "conditions": [
+        {
+          "parameter": "swim_under",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.6
+    },
+    {
+      "from": null,
+      "to": "swim_dive_in",
+      "conditions": [
+        {
+          "parameter": "swim_dive_in",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.1
+    }
+  ],
+  "motions": {
+    "swim_at_surface": {
+      "type": "blend1d",
+      "parameter": "swimSpeed",
+      "children": [
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "swim_tread"
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "swim_surface"
+          }
+        }
+      ]
+    },
+    "swim_underwater": {
+      "type": "blend1d",
+      "parameter": "swimSpeed",
+      "children": [
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "swim_under_idle"
+          }
+        },
+        {
+          "threshold": 1.0,
+          "motion": {
+            "type": "clip",
+            "clip": "swim_under"
+          }
+        }
+      ]
+    }
+  },
+  "clips": [
+    "engine:Animations/Swim/Mixamo/swim_tread.skanim",
+    "engine:Animations/Swim/Mixamo/swim_surface.skanim",
+    "engine:Animations/Swim/Mixamo/swim_under_idle.skanim",
+    "engine:Animations/Swim/Mixamo/swim_under.skanim",
+    "engine:Animations/Swim/Mixamo/swim_dive_in.skanim"
+  ],
+  "tilts": [
+    {
+      "bone": "Hips",
+      "parameter": "swimPitch",
+      "axis": "X",
+      "degreesPerUnit": 1.0,
+      "states": [
+        "swim_tread",
+        "swim_surface",
+        "swim_under_idle",
+        "swim_under"
+      ]
+    }
+  ]
+}

@@ -75,6 +75,18 @@ class AnimationStateMachine(
         return def.ikWeight(chain) * curve
     }
 
+    /**
+     * The share of [names] in the pose now: 1 while one of them plays, 0 while none does, and ramping linearly over a
+     * crossfade between one of them and another state. Empty [names]: 1 (every state).
+     */
+    fun stateWeight(names: Collection<String>): Float {
+        if (names.isEmpty()) return 1f
+        val from = if (currentState in names) 1f else 0f
+        val ns = nextState ?: return from
+        val t = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
+        return from + ((if (ns in names) 1f else 0f) - from) * t
+    }
+
     /** The motion [state] plays (for tools and tests). */
     fun motionOf(state: String): Motion = motions.getValue(states.getValue(state).motion)
 

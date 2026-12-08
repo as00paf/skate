@@ -19,12 +19,27 @@ import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.lwjgl.system.MemoryUtil
+import java.nio.FloatBuffer
+import java.util.logging.Logger
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val MAX_LINES = 3000
-private const val MAX_TRIANGLES = 1000
+/** Initial buffer capacities; both grow (doubling) to whatever a frame queues, up to the hard limits below. */
+private const val INITIAL_LINES = 3000
+private const val INITIAL_TRIANGLES = 1000
+
+/**
+ * REN-79: guards against a caller that leaks long-lived primitives (48 MB of line vertices, 18 MB of triangles).
+ * Past these, further additions are dropped in add order and one warning is logged; nothing real comes close (a
+ * terrain heightfield collider is about 8,000 lines).
+ */
+internal const val MAX_DEBUG_LINES = 1 shl 20
+internal const val MAX_DEBUG_TRIANGLES = 1 shl 18
+
+private const val FLOATS_PER_VERTEX = 6
+private val log: Logger = Logger.getLogger("skate.render.debug")
 private const val CAMERA_POS_UNIFORM = "uCameraPos"
 private const val PIXEL_ANGLE_UNIFORM = "uPixelAngle"
 private const val GROUND_UNIFORM = "uGround"
@@ -32,6 +47,9 @@ private const val GROUND_UNIFORM = "uGround"
 class DebugRenderer(
     private val shader: Shader,
     private val cameraManager: CameraManager,
+    /** Hard limits (REN-79); tests lower them. */
+    private val maxLines: Int = MAX_DEBUG_LINES,
+    private val maxTriangles: Int = MAX_DEBUG_TRIANGLES,
 ) {
 
     private val lines = mutableListOf<Line3D>()
@@ -39,8 +57,18 @@ class DebugRenderer(
     private val groundTriangles = mutableListOf<Triangle3D>()
     private val triangles = mutableListOf<Triangle3D>()
     
-    private val lineVertexData = FloatArray(MAX_LINES * 6 * 2)
-    private val triangleVertexData = FloatArray(MAX_TRIANGLES * 6 * 3)
+    /** Vertex staging (direct, so neither backend copies it again); sized for [lineCapacity] / [triangleCapacity]. */
+    private var lineVertexData: FloatBuffer? = null
+    private var triangleVertexData: FloatBuffer? = null
+
+    /** Lines / triangles the GPU buffers hold now; grown by [ensureLines] / [ensureTriangles]. */
+    internal var lineCapacity = INITIAL_LINES
+        private set
+    internal var triangleCapacity = INITIAL_TRIANGLES
+        private set
+
+    private var warnedLines = false
+    private var warnedTriangles = false
 
     private var vao: RhiVertexInput? = null
     private var vbo: RhiBuffer? = null
@@ -55,6 +83,9 @@ class DebugRenderer(
     fun destroy() {
         listOf(vao, vbo, triangleVao, triangleVbo).forEach { it?.close() }
         vao = null; vbo = null; triangleVao = null; triangleVbo = null
+        lineVertexData?.let(MemoryUtil::memFree); lineVertexData = null
+        triangleVertexData?.let(MemoryUtil::memFree); triangleVertexData = null
+        lineCapacity = INITIAL_LINES; triangleCapacity = INITIAL_TRIANGLES
         linePipelines.close()
         trianglePipelines.close()
         started = false
@@ -67,10 +98,12 @@ class DebugRenderer(
 
         val device = RhiContext.require()
         val layout = device.createVertexLayout(VertexLayouts.DEBUG)
-        val lineBuffer = device.createBuffer(BufferDesc(BufferUsage.VERTEX, lineVertexData.size.toLong() * Float.SIZE_BYTES, BufferUpdate.DYNAMIC))
+        lineVertexData = MemoryUtil.memAllocFloat(lineCapacity * 2 * FLOATS_PER_VERTEX)
+        triangleVertexData = MemoryUtil.memAllocFloat(triangleCapacity * 3 * FLOATS_PER_VERTEX)
+        val lineBuffer = device.createBuffer(BufferDesc(BufferUsage.VERTEX, lineBytes(lineCapacity), BufferUpdate.DYNAMIC))
         vbo = lineBuffer
         vao = device.createVertexInput(layout, listOf(lineBuffer))
-        val triangleBuffer = device.createBuffer(BufferDesc(BufferUsage.VERTEX, triangleVertexData.size.toLong() * Float.SIZE_BYTES, BufferUpdate.DYNAMIC))
+        val triangleBuffer = device.createBuffer(BufferDesc(BufferUsage.VERTEX, triangleBytes(triangleCapacity), BufferUpdate.DYNAMIC))
         triangleVbo = triangleBuffer
         triangleVao = device.createVertexInput(layout, listOf(triangleBuffer))
     }
@@ -110,18 +143,13 @@ class DebugRenderer(
     /** Ground triangles then the others, uploaded once and drawn as two ranges (ground pull on, then off). */
     private fun drawTriangles(cmd: RhiCommandList) {
         if (groundTriangles.isEmpty() && triangles.isEmpty()) return
-        var index = 0
+        val data = ensureTriangles(groundTriangles.size + triangles.size)
+        data.clear()
         for (batch in arrayOf(groundTriangles, triangles)) for (tri in batch) {
-            for (p in arrayOf(tri.v1, tri.v2, tri.v3)) {
-                triangleVertexData[index++] = p.x
-                triangleVertexData[index++] = p.y
-                triangleVertexData[index++] = p.z
-                triangleVertexData[index++] = tri.color.x
-                triangleVertexData[index++] = tri.color.y
-                triangleVertexData[index++] = tri.color.z
-            }
+            vertex(data, tri.v1, tri.color); vertex(data, tri.v2, tri.color); vertex(data, tri.v3, tri.color)
         }
-        triangleVbo?.update(0, triangleVertexData)
+        data.flip()
+        triangleVbo?.update(0, data)
         val input = triangleVao ?: return
         cmd.setPipeline(trianglePipelines.get(shader, input.layout) ?: return)
         cmd.setVertexInput(input)
@@ -138,18 +166,13 @@ class DebugRenderer(
     /** Ground lines then the others, uploaded once into one buffer and drawn as two ranges (ground pull on, then off). */
     private fun drawLines(cmd: RhiCommandList) {
         if (groundLines.isEmpty() && lines.isEmpty()) return
-        var index = 0
+        val data = ensureLines(groundLines.size + lines.size)
+        data.clear()
         for (batch in arrayOf(groundLines, lines)) for (line in batch) {
-            for (p in arrayOf(line.from, line.to)) {
-                lineVertexData[index++] = p.x
-                lineVertexData[index++] = p.y
-                lineVertexData[index++] = p.z
-                lineVertexData[index++] = line.color.x
-                lineVertexData[index++] = line.color.y
-                lineVertexData[index++] = line.color.z
-            }
+            vertex(data, line.from, line.color); vertex(data, line.to, line.color)
         }
-        vbo?.update(0, lineVertexData)
+        data.flip()
+        vbo?.update(0, data)
         val input = vao ?: return
         cmd.setPipeline(linePipelines.get(shader, input.layout) ?: return)
         cmd.setVertexInput(input)
@@ -163,6 +186,57 @@ class DebugRenderer(
         }
     }
 
+    private fun vertex(data: FloatBuffer, p: Vector3f, color: Vector3f) {
+        data.put(p.x).put(p.y).put(p.z).put(color.x).put(color.y).put(color.z)
+    }
+
+    private fun lineBytes(lines: Int) = lines.toLong() * 2 * FLOATS_PER_VERTEX * Float.SIZE_BYTES
+    private fun triangleBytes(triangles: Int) = triangles.toLong() * 3 * FLOATS_PER_VERTEX * Float.SIZE_BYTES
+
+    /** The line staging, with the GPU buffer grown (doubling) to hold [count] lines. */
+    private fun ensureLines(count: Int): FloatBuffer {
+        if (count > lineCapacity) {
+            var capacity = lineCapacity
+            while (capacity < count) capacity *= 2
+            lineCapacity = capacity
+            lineVertexData?.let(MemoryUtil::memFree)
+            lineVertexData = MemoryUtil.memAllocFloat(capacity * 2 * FLOATS_PER_VERTEX)
+            vbo?.resize(lineBytes(capacity))
+        }
+        return lineVertexData!!
+    }
+
+    /** The triangle staging, with the GPU buffer grown (doubling) to hold [count] triangles. */
+    private fun ensureTriangles(count: Int): FloatBuffer {
+        if (count > triangleCapacity) {
+            var capacity = triangleCapacity
+            while (capacity < count) capacity *= 2
+            triangleCapacity = capacity
+            triangleVertexData?.let(MemoryUtil::memFree)
+            triangleVertexData = MemoryUtil.memAllocFloat(capacity * 3 * FLOATS_PER_VERTEX)
+            triangleVbo?.resize(triangleBytes(capacity))
+        }
+        return triangleVertexData!!
+    }
+
+    /** False (and one warning) once [maxLines] lines are queued. */
+    private fun roomForLine(): Boolean {
+        if (lines.size + groundLines.size < maxLines) return true
+        if (!warnedLines) { warnedLines = true; log.warning("DebugRenderer: over $maxLines lines queued; further lines are dropped") }
+        return false
+    }
+
+    /** False (and one warning) when [n] more triangles would pass [maxTriangles]. */
+    private fun roomForTriangles(n: Int): Boolean {
+        if (triangles.size + groundTriangles.size + n <= maxTriangles) return true
+        if (!warnedTriangles) { warnedTriangles = true; log.warning("DebugRenderer: over $maxTriangles triangles queued; further triangles are dropped") }
+        return false
+    }
+
+    /** Lines and triangles queued for the next [draw] (tests). */
+    internal val queuedLines: Int get() = lines.size + groundLines.size
+    internal val queuedTriangles: Int get() = triangles.size + groundTriangles.size
+
     /** Vertices of the ground ribbons queued this frame (tests: they must lie on the floor plane). */
     internal fun groundTriangleVertices(): List<Vector3f> = groundTriangles.flatMap { listOf(it.v1, it.v2, it.v3) }
 
@@ -171,12 +245,12 @@ class DebugRenderer(
      * ([GroundDepthPull]) so it does not z-fight with the floor far away.
      */
     fun addGroundLine3D(from: Vector3f, to: Vector3f, color: Vector3f, lifetime: Int = 1) {
-        if (lines.size + groundLines.size >= MAX_LINES) return
+        if (!roomForLine()) return
         groundLines.add(Line3D(Vector3f(from), Vector3f(to), Vector3f(color), lifetime))
     }
 
     fun addLine3D(from: Vector3f, to: Vector3f, color: Vector3f = Vector3f(0f, 1f, 0f), lifetime: Int = 1) {
-        if (lines.size + groundLines.size >= MAX_LINES) return
+        if (!roomForLine()) return
         lines.add(Line3D(Vector3f(from), Vector3f(to), Vector3f(color), lifetime))
     }
 
@@ -189,7 +263,7 @@ class DebugRenderer(
         /** True for a ribbon lying on a horizontal floor (the grid's X/Z axes): it gets the ground depth pull. */
         ground: Boolean = false,
     ) {
-        if (triangles.size + groundTriangles.size >= MAX_TRIANGLES - 2) return
+        if (!roomForTriangles(2)) return
         
         val direction = Vector3f(to).sub(from)
         val lineLength = direction.length()
@@ -221,7 +295,7 @@ class DebugRenderer(
     }
 
     fun addTriangle3D(v1: Vector3f, v2: Vector3f, v3: Vector3f, color: Vector3f, lifetime: Int = 1) {
-        if (triangles.size + groundTriangles.size >= MAX_TRIANGLES) return
+        if (!roomForTriangles(1)) return
         triangles.add(Triangle3D(Vector3f(v1), Vector3f(v2), Vector3f(v3), Vector3f(color), lifetime))
     }
 

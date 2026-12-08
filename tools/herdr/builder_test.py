@@ -31,7 +31,7 @@ FAKE_GRADLE = textwrap.dedent(r'''
     start = time.time()
     def record():
         with open(state / "calls.jsonl", "a") as f:
-            env = {k: os.environ[k] for k in ("SKATE_RHI", "CI", "JAVA_TOOL_OPTIONS", "WSLENV") if k in os.environ}
+            env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV") if k in os.environ}
             f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action,
                                 "env": env}) + "\n")
     def xml(fail):
@@ -84,11 +84,13 @@ class BuilderTest(unittest.TestCase):
             "SKATE_BUILDER_HOME": str(self.spool), "SKATE_BUILDER_GRADLE": f"{sys.executable} {fake}",
             "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "SKATE_BUILDER_POLL": "0.05",
             "SKATE_BUILDER_CLIENT_POLL": "0.05", "SKATE_BUILDER_RETRY_DELAY": "0.2", "SKATE_BUILDER_SLOTS": "3",
+            # The host's Vulkan layers must not change the other tests: the TLG-49 tests set it themselves.
+            "SKATE_BUILDER_VK_LAYER": "1",
         }
         self.saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
-        for k in ("SKATE_RHI", "CI", "JAVA_TOOL_OPTIONS", "WSLENV"):
+        for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -208,6 +210,55 @@ class BuilderTest(unittest.TestCase):
             builder.build_request("test", wt, rhi="metal")
         with self.assertRaises(ValueError):
             builder.build_request("compile", wt, ci=True)
+
+    # ---- Vulkan validation layer (TLG-49)
+    def test_vulkan_job_without_the_validation_layer_runs_with_validation_off(self):
+        os.environ["SKATE_BUILDER_VK_LAYER"] = "0"
+        res, = self.run_all(self.submit("tooling", "gpu", plan=["pass"], rhi="vulkan", tests=["a.VulkanPresentGpuTest"]))
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual(("vulkan", "0"), (env["SKATE_RHI"], env["SKATE_VK_VALIDATION"]))
+        self.assertEqual({"SKATE_RHI", "SKATE_VK_VALIDATION"}, set(env["WSLENV"].split(":")), "it reaches Windows Gradle")
+        self.assertEqual({"SKATE_RHI": "vulkan", "SKATE_VK_VALIDATION": "0"}, res["env"])
+        self.assertIn("test environment: SKATE_RHI=vulkan SKATE_VK_VALIDATION=0", builder.format_result(res))
+
+    def test_vulkan_job_with_the_validation_layer_keeps_validation_on(self):
+        res, = self.run_all(self.submit("tooling", "gpu", plan=["pass"], rhi="vulkan"))
+        self.assertNotIn("SKATE_VK_VALIDATION", self.calls("tooling")[0]["env"])
+        self.assertEqual({"SKATE_RHI": "vulkan"}, res["env"])
+
+    def test_only_vulkan_jobs_get_the_validation_switch(self):
+        os.environ["SKATE_BUILDER_VK_LAYER"] = "0"
+        self.run_all(self.submit("tooling", "gpu", plan=["pass"], rhi="gl"), self.submit("ecs", "gpu", plan=["pass"]))
+        self.assertNotIn("SKATE_VK_VALIDATION", self.calls("tooling")[0]["env"])
+        self.assertEqual({}, self.calls("ecs")[0]["env"])
+
+    def test_vk_validation_env_keeps_an_explicit_value_and_asks_only_for_vulkan(self):
+        asked = []
+        def missing():
+            asked.append(1)
+            return False
+        self.assertEqual({}, builder.vk_validation_env({"env": {"SKATE_RHI": "vulkan", "SKATE_VK_VALIDATION": "1"}}, missing))
+        self.assertEqual({}, builder.vk_validation_env({"env": {"SKATE_RHI": "opengl"}}, missing))
+        self.assertEqual({}, builder.vk_validation_env({}, missing))
+        self.assertEqual([], asked)
+        self.assertEqual({"SKATE_VK_VALIDATION": "0"}, builder.vk_validation_env({"env": {"SKATE_RHI": "vulkan"}}, missing))
+        self.assertEqual({}, builder.vk_validation_env({"env": {"SKATE_RHI": "vulkan"}}, lambda: True))
+
+    def test_validation_layer_detection_reads_the_registry_layer_paths_and_the_override(self):
+        registered = "\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Khronos\\Vulkan\\ExplicitLayers\r\n" \
+                     "    C:\\VulkanSDK\\1.4.304.0\\Bin\\VkLayer_khronos_validation.json    REG_DWORD    0x0\r\n"
+        other = "    C:\\Steam\\SteamOverlayVulkanLayer64.json    REG_DWORD    0x0\r\n"
+        keys = []
+        def query(key):
+            keys.append(key)
+            return registered if key.startswith("HKCU") else ""
+        self.assertTrue(builder.vk_validation_layer_installed({}, query))
+        self.assertEqual(list(builder.VK_LAYER_KEYS), keys, "HKLM, then HKCU")
+        self.assertFalse(builder.vk_validation_layer_installed({}, lambda k: other))
+        self.assertFalse(builder.vk_validation_layer_installed({}, lambda k: ""), "no key, or no reg.exe")
+        self.assertTrue(builder.vk_validation_layer_installed({"VK_ADD_LAYER_PATH": "C:\\layers"}, lambda k: ""))
+        self.assertFalse(builder.vk_validation_layer_installed({"SKATE_BUILDER_VK_LAYER": "0"}, lambda k: registered))
+        self.assertTrue(builder.vk_validation_layer_installed({"SKATE_BUILDER_VK_LAYER": "1"}, lambda k: ""))
 
     def test_existing_wslenv_entries_are_kept(self):
         env = builder.job_env({"env": {"SKATE_RHI": "vulkan"}}, base={"WSLENV": "USERPROFILE/p:SKATE_RHI/l"})

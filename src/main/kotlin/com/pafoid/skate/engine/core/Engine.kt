@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
+import com.pafoid.skate.engine.ecs.systems.SceneCheckSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
@@ -57,6 +58,7 @@ import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
+import com.pafoid.skate.engine.ecs.systems.SwimSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
 import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -74,6 +76,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
+import com.pafoid.skate.engine.assets.save.SaveParticipant
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
@@ -81,6 +84,7 @@ import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
+import com.pafoid.skate.engine.ui.ContainerScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
@@ -246,12 +250,32 @@ class Engine {
      */
     fun openGameSaves(gameName: String, directory: java.io.File = defaultSaveDirectory(gameName)): GameSaves {
         gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
-        return GameSaves(SaveGameStore(directory)).also { gameSaves = it }
+        closeGameSaves()
+        return GameSaves(SaveGameStore(directory)).also { saves ->
+            saveParticipants.forEach(saves::register)
+            gameSaves = saves
+        }
     }
 
-    /** No project open: scripts' saves fail with a warning until [openGameSaves]. */
+    /** No project open: scripts' saves fail with a warning until [openGameSaves]. Unregisters the engine's participants. */
     fun closeGameSaves() {
+        gameSaves?.let { saves -> saveParticipants.forEach(saves::unregister) }
         gameSaves = null
+    }
+
+    /**
+     * Places foliage patches' cells (REN-38). The host that loads a scene sets its `scenePath`, so the scene's density
+     * masks load: the exported game in `GameStartup.useScenePath` (ECS-44), the editor on scene open (EDT-160).
+     */
+    lateinit var foliageSystem: FoliageSystem
+        private set
+
+    /** Engine systems whose state goes into every save game (ECS-42: the destruction system's broken props). */
+    private val saveParticipants = CopyOnWriteArrayList<SaveParticipant>()
+
+    /** Registers [participant] with the open [gameSaves] now and with every one [openGameSaves] opens later. */
+    fun addSaveParticipant(participant: SaveParticipant) {
+        if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
 
     /**
@@ -290,15 +314,29 @@ class Engine {
         EngineWiring.registerInteraction() // GPL-27: the interact action, every game
         ActionPresets.applyTo(inputSystem.actionMap)
         // GPL-40b: the one writer of InputStateComponent, from the code and project (INP-11) actions.
+        // REN-73 dust on breaks; GPL-71 also puffs it where a recalled mount leaves and arrives.
+        val destructionDust = DestructionDustSystem(eventSystem)
+        val respawnSystem = EngineWiring.connectWater(RespawnSystem(), eventSystem)
         val inputSampleSystem = InputSampleSystem(
             inputSystem.reader,
             contexts = inputSystem.contexts,
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
         )
+        val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
+        val destructionSystem = EngineWiring.destruction(
+            eventSystem, physicsSystem,
+            prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+                logger.logError("Broken prefab '$ref' could not be loaded", e)
+            }::instantiate,
+            warn = { logger.log(it, LogLevel.WARN) },
+            debris = debrisSystem,
+            models = assetsManager::resolveModel,
+        ).also(::addSaveParticipant) // ECS-42: the pause menu's Save and Load keep broken props
         val engineSystems = listOf(
             gameObjectManager, // Core
             TransformSystem(),
+            SceneCheckSystem { logger.log(it, LogLevel.WARN) }, // ECS-45: setup mistakes such as a second Ocean, in the Console
             cameraManager,
             inputSystem,
             inputSampleSystem,
@@ -307,7 +345,7 @@ class Engine {
             EnvironmentSystem(),
             EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
-            FoliageSystem(physicsQueries = { physicsSystem.queries }, assetPaths = { assetsManager.paths }), // places foliage patches' cells before rendering reads them (REN-29 §4.4)
+            FoliageSystem(physicsQueries = { physicsSystem.queries }, assetPaths = { assetsManager.paths }).also { foliageSystem = it }, // places foliage patches' cells before rendering reads them (REN-29 §4.4)
             TerrainStreamingSystem(
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
                 source = ::storedChunks,
@@ -320,14 +358,10 @@ class Engine {
                 },
             ),
             physicsSystem,
-            // PHY-29 (ECS-40): impacts and explosions damage and break destructible props, right after the physics step.
-            EngineWiring.destruction(
-                eventSystem, physicsSystem,
-                prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
-                    logger.logError("Broken prefab '$ref' could not be loaded", e)
-                }::instantiate,
-                warn = { logger.log(it, LogLevel.WARN) },
-            ),
+            // PHY-29 (ECS-40, ECS-41): impacts and explosions damage and break destructible props, right after the
+            // physics step; shattered props become debris pieces within the graphics quality's budget.
+            destructionSystem,
+            debrisSystem,
             // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
             EngineWiring.combat(eventSystem, physicsSystem),
             GroundProbeSystem(physicsSystem.groundQueries),
@@ -337,16 +371,21 @@ class Engine {
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
             // GPL-40d: water bails and respawns, before the players move.
-            EngineWiring.connectWater(RespawnSystem(), eventSystem),
+            respawnSystem,
             // GPL-55: parkour moves (the vault) start before on-foot movement and place the body while they play.
             TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries),
+            // GPL-67: swimming takes over from walking in deep water (WaterResponse.SWIM).
+            // GPL-69: entering and leaving the water fast bursts REN-64's water_splash.
+            SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }, events = eventSystem,
+                outOfBreath = { respawnSystem.forceBail(it) },
+                splash = { point -> destructionDust.burst(point, SwimSystem.splashPreset()) }),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
             CharacterAnimationSystem(),
             CharacterMotionSystem(),
             // GPL-40d: riders step onto their mount, and a ridden mount is carried.
-            MountSystem(),
+            MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
             // GPL-46: flicks (a camera's step while walking) on top of the poses the systems above and the cameras set.
             FlickRestoreSystem(),
@@ -367,7 +406,7 @@ class Engine {
             },
             RagdollSystem(),
             // REN-73 (PHY-29 §8): a dust burst per surface where a destructible prop breaks
-            DestructionDustSystem(eventSystem),
+            destructionDust,
             ParticleSystem(),
             // ECS-20 (GPL-27): inventory, appearance, attachments, health and interaction share one item database.
             *EngineWiring.itemSystems(
@@ -451,6 +490,12 @@ class Engine {
                 slotsOf = { owner -> systemManager.getSystem<InventorySystem>()?.slotsOf?.invoke(owner) },
                 openPressed = { inputSystem.reader.wasActionPressed(InventoryScreen.ACTION) },
                 setFrozen = ::setPaused,
+                inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
+                nameOf = { gameStrings.getString(it) },
+            ),
+            // GUI-29: a container's inventory next to the player's, opened by ContainerOpened (GPL-64).
+            ContainerScreenSystem(
+                eventSystem, items,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
                 nameOf = { gameStrings.getString(it) },
             ),

@@ -26,6 +26,7 @@ enum class ComponentType {
     EQUIPMENT,
     FIRST_PERSON_CAMERA,
     FLICK,
+    FOLIAGE,
     FOLLOW_CAMERA,
     FREE_FLY_CAMERA,
     FOOT_IK,
@@ -43,6 +44,7 @@ enum class ComponentType {
     LOCOMOTION,
     LOOPBACK_PREDICTION,
     TRAVERSAL,
+    SWIM,
     TRAIL_WRITER,
     CLIMBABLE,
     TAKE_CONTROL,
@@ -55,6 +57,7 @@ enum class ComponentType {
     NETWORK_IDENTITY,
     NET_STATE,
     NON_PICKABLE,
+    OCEAN,
     PARTICLE_EMITTER,
     PICKUP,
     PLAYER_CONTROLLER,
@@ -114,6 +117,7 @@ enum class ComponentType {
             FOLLOW_CAMERA -> FollowCameraComponent()
             FREE_FLY_CAMERA -> FreeFlyCameraComponent()
             FLICK -> FlickComponent()
+            FOLIAGE -> FoliageComponent()
             FOOT_IK -> FootIkComponent()
             GRID_LINES -> GridLines()
             GROUND_STATE -> GroundStateComponent()
@@ -126,6 +130,7 @@ enum class ComponentType {
             LOCOMOTION -> LocomotionComponent()
             LOOPBACK_PREDICTION -> LoopbackPredictionComponent()
             TRAVERSAL -> TraversalComponent()
+            SWIM -> SwimComponent()
             TRAIL_WRITER -> TrailWriterComponent()
             CLIMBABLE -> ClimbableComponent()
             TAKE_CONTROL -> TakeControlComponent()
@@ -138,6 +143,7 @@ enum class ComponentType {
             NETWORK_IDENTITY -> NetworkIdentity()
             NET_STATE -> NetState()
             NON_PICKABLE -> NonPickable()
+            OCEAN -> OceanComponent()
             PARTICLE_EMITTER -> ParticleEmitter()
             PLAYER_CONTROLLER -> PlayerController()
             POINT_LIGHT -> PointLightComponent()

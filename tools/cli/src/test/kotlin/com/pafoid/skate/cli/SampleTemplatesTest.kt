@@ -3,9 +3,12 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.game.samples.FeatureShowcase
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
+import com.pafoid.skate.engine.ecs.components.OceanComponent
+import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.templates.BigIslandTemplate
@@ -87,6 +90,11 @@ class SampleTemplatesTest {
             val fly = scene.children.single { it.name == BigIslandTemplate.CAMERA }.components.filterIsInstance<FreeFlyCameraComponent>().single()
             assertEquals(BigIslandTemplate.FLY_SPEED_FAST, fly.speed * fly.fastMultiplier)
             assertEquals(BigIslandTemplate.PARK.size, scene.children.count { it.name.startsWith("Park_") })
+            val ocean = scene.children.single { it.name == BigIslandTemplate.OCEAN }.components.filterIsInstance<OceanComponent>().single()
+            assertEquals(BigIslandTemplate.SEA_LEVEL, ocean.seaLevel, "TLG-52: the sea is saved at level 0")
+            assertEquals(ShoreMask.AUTO, ocean.shoreMask, "TLG-52: its shore follows the island")
+            val camera = scene.children.single { it.name == BigIslandTemplate.CAMERA }.components.filterIsInstance<CameraComponent>().single()
+            assertEquals(BigIslandTemplate.FAR_PLANE, camera.farPlane, "TLG-52: the camera sees the sea to 4 km")
             service.run(project.path, null, 2, 0.016f)
         } finally {
             dir.deleteRecursively()

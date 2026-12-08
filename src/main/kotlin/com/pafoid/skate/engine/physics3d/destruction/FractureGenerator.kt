@@ -1,0 +1,142 @@
+package com.pafoid.skate.engine.physics3d.destruction
+
+import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
+import com.pafoid.skate.engine.physics3d.fracture.RuntimeFracture
+import org.joml.Vector3f
+import java.util.Locale
+
+/**
+ * The editor's fracture generator (PHY-29 §6.2, slice 29h): runs [RuntimeFracture], the same code as a runtime break,
+ * offline on a model's mesh and turns its pieces into a model file (Wavefront OBJ, one object per piece) and the
+ * [FractureData] of a `.skfracture`. Pure: the editor reads the mesh, writes the files and fills in [FractureData.model]
+ * once the OBJ has its GUID.
+ *
+ * Each piece is an OBJ object named `<name>_piece_<i>`; its faces are grouped by material (`usemtl` with the source
+ * model's material names, and [Settings.interiorMaterial] for the cut faces), so an importer that splits meshes by
+ * material gives a piece several mesh parts of that name (`DebrisSystem` draws them all). Positions stay in the
+ * model's frame, as the `.skfracture` hulls and centres are.
+ */
+object FractureGenerator {
+    const val DEFAULT_PIECES = 12
+    const val MIN_PIECES = 2
+    const val MAX_PIECES = RuntimeFracture.MAX_SITES
+
+    class Settings(
+        /** Voronoi sites, [MIN_PIECES]..[MAX_PIECES]; small cells can give fewer pieces, concave meshes more. */
+        val pieces: Int = DEFAULT_PIECES,
+        val seed: Long = 1L,
+        /** Where the break is centred (pieces are smaller there), in the model's frame; null for its bounds' centre. */
+        val impact: Vector3f? = null,
+        /** Material name of the cut faces; blank for each cell's first triangle's material. */
+        val interiorMaterial: String = "",
+        /** Keep a base piece at the bottom, anchored (it stays as the remains, §6.4.5). */
+        val keepBase: Boolean = false,
+    )
+
+    sealed class Result {
+        class Generated(
+            /** The pieces; [FractureData.model] is blank until the caller knows the OBJ's reference. */
+            val data: FractureData,
+            /** The pieces as an OBJ file. */
+            val obj: String,
+            /** Cells dropped as dust (too small) and their volume share. */
+            val dustPieces: Int,
+            val dustShare: Float,
+        ) : Result() {
+            val smallestShare: Float get() = share { it.minOrNull() }
+            val largestShare: Float get() = share { it.maxOrNull() }
+
+            private fun share(pick: (List<Float>) -> Float?): Float {
+                val total = data.totalVolume
+                return if (total > 0f) (pick(data.pieces.map { it.volume }) ?: 0f) / total else 0f
+            }
+        }
+
+        /** The mesh can't be cut ([RuntimeFracture.Rejection]: empty, too many triangles, not closed). */
+        class Rejected(val reason: RuntimeFracture.Rejection) : Result()
+    }
+
+    /** Cuts [mesh] (material slots named by [materials]) with [settings]; [name] names the pieces. */
+    fun generate(mesh: FractureMesh, materials: List<String>, settings: Settings, name: String): Result {
+        val slots = materials.toMutableList()
+        val interior = settings.interiorMaterial.takeIf { it.isNotBlank() }?.let { wanted ->
+            slots.indexOf(wanted).takeIf { it >= 0 } ?: slots.size.also { slots += wanted }
+        } ?: -1
+        val impact = settings.impact?.let(::Vector3f) ?: boundsCentre(mesh.positions)
+        val anchor = if (settings.keepBase) RuntimeBreakMath.anchor(mesh.positions, impact, Vector3f(0f, -1f, 0f)) else null
+        val request = RuntimeFracture.Request(
+            mesh, impact, settings.pieces.coerceIn(MIN_PIECES, MAX_PIECES), settings.seed, interior, anchor,
+        )
+        val result = when (val r = RuntimeFracture.fracture(request)) {
+            is RuntimeFracture.Result.Rejected -> return Result.Rejected(r.reason)
+            is RuntimeFracture.Result.Pieces -> r
+        }
+        val base = sanitize(name)
+        val names = result.pieces.indices.map { "${base}_piece_$it" }
+        val pieces = result.pieces.mapIndexed { i, p ->
+            FracturePiece(names[i], i, p.hull.map(::Vector3f), Vector3f(p.center), p.volume, anchored = p.isBase && anchor != null)
+        }
+        val total = result.totalVolume.takeIf { it > 0f } ?: 1f
+        return Result.Generated(
+            FractureData(interiorMaterial = settings.interiorMaterial.trim(), pieces = pieces),
+            toObj(name, result.pieces.map { it.mesh }, names, slots),
+            result.dustPieces,
+            result.dustVolume / total,
+        )
+    }
+
+    /** The pieces as OBJ text: per piece an `o` object, its `v`/`vt`/`vn`, and its faces grouped by `usemtl`. */
+    fun toObj(title: String, meshes: List<FractureMesh>, names: List<String>, materials: List<String>): String {
+        val sb = StringBuilder()
+        sb.append("# ").append(title).append(" fractured into ").append(meshes.size).append(" pieces (generated by the Skate fracture generator)\n")
+        var offset = 1
+        meshes.forEachIndexed { index, mesh ->
+            sb.append("o ").append(names[index]).append('\n')
+            val count = mesh.positions.size / 3
+            for (v in 0 until count) {
+                sb.append("v ").append(f(mesh.positions[v * 3])).append(' ').append(f(mesh.positions[v * 3 + 1])).append(' ')
+                    .append(f(mesh.positions[v * 3 + 2])).append('\n')
+            }
+            // Model loaders flip V on import (the render path's convention, which the CPU mesh already has): unflip
+            for (v in 0 until count) sb.append("vt ").append(f(mesh.uvs[v * 2])).append(' ').append(f(1f - mesh.uvs[v * 2 + 1])).append('\n')
+            for (v in 0 until count) {
+                sb.append("vn ").append(f(mesh.normals[v * 3])).append(' ').append(f(mesh.normals[v * 3 + 1])).append(' ')
+                    .append(f(mesh.normals[v * 3 + 2])).append('\n')
+            }
+            val triangles = mesh.indices.size / 3
+            for (slot in (0 until triangles).map { mesh.materials[it] }.distinct().sorted()) {
+                sb.append("usemtl ").append(sanitize(materials.getOrNull(slot) ?: "material_$slot")).append('\n')
+                for (t in 0 until triangles) {
+                    if (mesh.materials[t] != slot) continue
+                    sb.append('f')
+                    for (k in 0 until 3) {
+                        val i = mesh.indices[t * 3 + k] + offset
+                        sb.append(' ').append(i).append('/').append(i).append('/').append(i)
+                    }
+                    sb.append('\n')
+                }
+            }
+            offset += count
+        }
+        return sb.toString()
+    }
+
+    private fun boundsCentre(positions: FloatArray): Vector3f {
+        if (positions.isEmpty()) return Vector3f()
+        val min = Vector3f(Float.MAX_VALUE)
+        val max = Vector3f(-Float.MAX_VALUE)
+        for (i in positions.indices step 3) {
+            min.min(positions[i], positions[i + 1], positions[i + 2])
+            max.max(positions[i], positions[i + 1], positions[i + 2])
+        }
+        return min.add(max).mul(0.5f)
+    }
+
+    private fun Vector3f.min(x: Float, y: Float, z: Float) = set(minOf(this.x, x), minOf(this.y, y), minOf(this.z, z))
+    private fun Vector3f.max(x: Float, y: Float, z: Float) = set(maxOf(this.x, x), maxOf(this.y, y), maxOf(this.z, z))
+
+    /** OBJ names can't hold spaces. */
+    private fun sanitize(name: String) = name.trim().replace(Regex("\\s+"), "_").ifEmpty { "model" }
+
+    private fun f(v: Float) = String.format(Locale.ROOT, "%.6f", v)
+}

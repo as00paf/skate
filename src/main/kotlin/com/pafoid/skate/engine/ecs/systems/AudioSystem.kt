@@ -6,6 +6,9 @@ import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ClipPicker
+import com.pafoid.skate.engine.audio.DestructionAudioConfig
+import com.pafoid.skate.engine.audio.DestructionSoundKind
+import com.pafoid.skate.engine.audio.DestructionSounds
 import com.pafoid.skate.engine.audio.ReverbZoneResolver
 import com.pafoid.skate.engine.audio.PcmDecoders
 import com.pafoid.skate.engine.audio.SoundImportSettings
@@ -21,6 +24,11 @@ import com.pafoid.skate.engine.audio.SurfaceAudioConfig
 import com.pafoid.skate.engine.audio.SurfaceLoopMix
 import com.pafoid.skate.engine.audio.SurfaceSoundKind
 import com.pafoid.skate.engine.audio.SurfaceSounds
+import com.pafoid.skate.engine.audio.SwimAudioConfig
+import com.pafoid.skate.engine.audio.SwimBreath
+import com.pafoid.skate.engine.audio.SwimSounds
+import com.pafoid.skate.engine.audio.UnderwaterFilter
+import com.pafoid.skate.engine.audio.UnderwaterProbe
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.core.EventSystem
@@ -28,13 +36,19 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.AudioListener
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.events.BreathChanged
+import com.pafoid.skate.engine.events.DestructibleDamaged
+import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.events.SurfaceContact
 import com.pafoid.skate.engine.events.SurfaceLanded
+import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
@@ -60,7 +74,10 @@ import kotlin.math.atan2
  * and a looping ambience from the nearest edge of each `WaterComponent` within reach of the listener; and the surface
  * sounds ([surfaceAudio], AUD-19): footsteps on [AnimationEvent] `footstep` markers, landings on [SurfaceLanded], and a
  * roll and a slide loop per body from [SurfaceContact], each from the sound set of the surface under it
- * ([surfaceQueries]).
+ * ([surfaceQueries]); and the destruction sounds ([destructionAudio], AUD-21): a break on [Fractured] and a crack on a
+ * [DestructibleDamaged] that does not break the prop, from the set of the prop's surface; and the swim sounds
+ * ([swimAudio], AUD-23): strokes on `swim_stroke` markers, an underwater ambience while the listener is under water,
+ * a gasp on [SwimSurfaced] after a [BreathChanged] warning, and a heartbeat on a swimmer below its breath warning.
  */
 class AudioSystem(
     val audioEngine: AudioEngine,
@@ -147,18 +164,62 @@ class AudioSystem(
     private val surfaceBlend = SurfaceBlend()
     private var nextSurfaceKey = -2
 
+    /** Break and crack sounds of destructible props; applied from the next frame. */
+    var destructionAudio = DestructionAudioConfig()
+
+    /** A break or crack waiting for the next frame: where, the prop's surface key, how hard, which prop. */
+    private class DestructionHit(
+        val position: Vector3f, val surface: String, val kind: DestructionSoundKind, val strength: Float, val target: Int,
+    )
+
+    private val pendingDestruction = ConcurrentLinkedQueue<DestructionHit>()
+    private val crackCooldown = SplashCooldown()
+
+    /** Strokes, the underwater ambience, gasps and heartbeats of swimmers; applied from the next frame. */
+    var swimAudio = SwimAudioConfig()
+
+    /** A swim event waiting for the next frame, in the order it came. */
+    private sealed class SwimEvent {
+        class Stroke(val position: Vector3f) : SwimEvent()
+        class Breath(val body: GameObject, val fraction: Float, val warning: Boolean) : SwimEvent()
+        class Surfaced(val body: GameObject) : SwimEvent()
+    }
+
+    private val pendingSwim = ConcurrentLinkedQueue<SwimEvent>()
+    private val swimBreaths = mutableMapOf<Int, SwimBreath>()
+    private val swimBodies = mutableMapOf<Int, GameObject>()
+
+    /** Heartbeat voice keys by swimmer id. */
+    private val heartbeats = mutableMapOf<Int, Int>()
+    private var underwaterAmbienceKey = 0
+    private val swimPicker = ClipPicker()
+
     init {
         // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type, gameplay's included.
         eventSystem?.subscribe<WaterEntered> { pendingSplashes.add(it) }
         eventSystem?.subscribe<AnimationEvent> { e ->
-            if (!SurfaceSounds.isFootstep(e.name)) return@subscribe
+            val footstep = SurfaceSounds.isFootstep(e.name)
+            if (!footstep && !SwimSounds.isStroke(e.name)) return@subscribe
             val m = e.gameObject.getComponent<Transform>()?.worldMatrix ?: return@subscribe
-            pendingSurfaceHits.add(SurfaceHit(Vector3f(m.m30(), m.m31(), m.m32()), null, SurfaceSoundKind.FOOTSTEP, 1f))
+            val at = Vector3f(m.m30(), m.m31(), m.m32())
+            if (footstep) pendingSurfaceHits.add(SurfaceHit(at, null, SurfaceSoundKind.FOOTSTEP, 1f))
+            else pendingSwim.add(SwimEvent.Stroke(at))
         }
+        eventSystem?.subscribe<BreathChanged> { pendingSwim.add(SwimEvent.Breath(it.body, it.fraction, it.warning)) }
+        eventSystem?.subscribe<SwimSurfaced> { pendingSwim.add(SwimEvent.Surfaced(it.body)) }
         eventSystem?.subscribe<SurfaceLanded> { e ->
             pendingSurfaceHits.add(SurfaceHit(Vector3f(e.point), e.surface, SurfaceSoundKind.LAND, e.speed))
         }
         eventSystem?.subscribe<SurfaceContact> { pendingContacts.add(it) }
+        eventSystem?.subscribe<Fractured> { e ->
+            pendingDestruction.add(DestructionHit(Vector3f(e.point), e.surface, DestructionSoundKind.BREAK, e.impulse, e.target.uId))
+        }
+        eventSystem?.subscribe<DestructibleDamaged> { e ->
+            // The hit that breaks the prop is heard as its break (Fractured follows).
+            if (e.remaining <= 0f) return@subscribe
+            val surface = e.target.getComponent<DestructibleComponent>()?.surface ?: DestructionSounds.DEFAULT
+            pendingDestruction.add(DestructionHit(Vector3f(e.point), surface, DestructionSoundKind.CRACK, e.amount, e.target.uId))
+        }
     }
 
     /** Runs while paused to hold and later continue the playing voices. */
@@ -205,6 +266,7 @@ class AudioSystem(
         if (paused) return
 
         updateListener()
+        updateUnderwater(dt)
         updateReverbZone()
         updateAudioSources(running)
         clock += dt
@@ -312,7 +374,22 @@ class AudioSystem(
         val active = ReverbZoneResolver.resolve(listenerPos, zones)
         zoneSend = active?.sendLevel ?: 0f
         zoneLowPass = active?.lowPassGainHF ?: 1f
-        audioEngine.effects.setReverb(active?.params)
+        // Under water without a zone: the underwater reverb, for the buses' underwater send
+        audioEngine.effects.setReverb(active?.params ?: UnderwaterFilter.REVERB.takeIf { audioEngine.mixer.underwater > 0f })
+    }
+
+    private val underwaterProbe = UnderwaterProbe()
+
+    /** Whether the listener was under water at the last frame (AUD-22). */
+    var listenerUnderwater = false
+        private set
+
+    /** Fades every bus but UI to the underwater low-pass while the listener is under water (GPL-29 §7.1). */
+    private fun updateUnderwater(dt: Float) {
+        val environment = scene.getComponent<EnvironmentComponent>()
+        val t = environment?.runtime?.renderTime() ?: 0f
+        listenerUnderwater = underwaterProbe.isUnderwater(scene, listenerPos.x, listenerPos.y, listenerPos.z, t, environment)
+        audioEngine.mixer.updateUnderwater(listenerUnderwater, dt)
     }
 
     private class Playback(val clip: String, val source: SoundSource, val stream: StreamingPlayer?) : AutoCloseable {
@@ -354,7 +431,7 @@ class AudioSystem(
         audioEngine.effects.applySource(
             pb.source.sourceId,
             bus.effectiveLowPassGainHF * zoneLowPass,
-            bus.reverbSend * zoneSend
+            audioEngine.mixer.reverbSend(ac.bus, zoneSend)
         )
     }
 
@@ -519,8 +596,11 @@ class AudioSystem(
     /** A stolen voice: an entity's ([AudioComponent]) or an engine water or surface sound's (negative key). */
     private fun releaseVoice(key: Int) = if (key >= 0) releasePlayback(key) else releaseEngineSound(key)
 
-    private enum class EngineSoundKind(val oneShot: Boolean, val water: Boolean) {
-        SPLASH(true, true), AMBIENCE(false, true), SURFACE_ONE_SHOT(true, false), SURFACE_LOOP(false, false),
+    private enum class EngineSoundKind(val oneShot: Boolean, val water: Boolean, val surface: Boolean = false) {
+        SPLASH(true, true), AMBIENCE(false, true), SURFACE_ONE_SHOT(true, false, true), SURFACE_LOOP(false, false, true),
+        DESTRUCTION(true, false), SWIM(true, false), SWIM_LOOP(false, false);
+
+        val swim: Boolean get() = this == SWIM || this == SWIM_LOOP
     }
 
     /**
@@ -543,6 +623,8 @@ class AudioSystem(
     private fun updateEngineSounds(running: Boolean) {
         updateWater(running)
         updateSurfaces(running)
+        updateDestruction(running)
+        updateSwim(running)
         // One-shots stay where they started; the listener moves, so their gain is refreshed every frame.
         engineSounds.entries.filter { it.value.kind.oneShot }.forEach { (key, ws) ->
             if (!ws.playback.source.isPlaying()) {
@@ -659,7 +741,7 @@ class AudioSystem(
         source.setPosition(ws.position.x, ws.position.y, ws.position.z)
         source.setVolume(gain)
         val bus = audioEngine.mixer.bus(BusId.SFX)
-        audioEngine.effects.applySource(source.sourceId, bus.effectiveLowPassGainHF * zoneLowPass, bus.reverbSend * zoneSend)
+        audioEngine.effects.applySource(source.sourceId, bus.effectiveLowPassGainHF * zoneLowPass, audioEngine.mixer.reverbSend(BusId.SFX, zoneSend))
         audioEngine.voices.updateAudibility(key, gain)
     }
 
@@ -703,7 +785,7 @@ class AudioSystem(
     private fun updateSurfaces(running: Boolean) {
         val config = surfaceAudio
         if (!running || !config.enabled) {
-            if (surfaceBodies.isNotEmpty() || engineSounds.values.any { !it.kind.water }) releaseSurfaces()
+            if (surfaceBodies.isNotEmpty() || engineSounds.values.any { it.kind.surface }) releaseSurfaces()
             pendingSurfaceHits.clear()
             pendingContacts.clear()
             return
@@ -817,9 +899,155 @@ class AudioSystem(
         }
     }
 
+    /** Breaks and cracks queued since the last frame, capped per frame; cracks also once per prop per cooldown. */
+    private fun updateDestruction(running: Boolean) {
+        val config = destructionAudio
+        if (!running || !config.enabled) {
+            pendingDestruction.clear()
+            if (engineSounds.values.any { it.kind == EngineSoundKind.DESTRUCTION }) releaseDestruction()
+            return
+        }
+        var breaks = 0
+        var cracks = 0
+        while (true) {
+            val hit = pendingDestruction.poll() ?: break
+            val volume = when (hit.kind) {
+                DestructionSoundKind.BREAK -> {
+                    if (breaks >= config.maxBreaksPerFrame) continue
+                    config.breakVolume * DestructionSounds.breakGain(hit.strength, config.fullBreakImpulse)
+                }
+                DestructionSoundKind.CRACK -> {
+                    if (cracks >= config.maxCracksPerFrame || hit.strength < config.crackMinDamage) continue
+                    if (!crackCooldown.tryStart(hit.target, clock, config.crackCooldown)) continue
+                    config.crackVolume * DestructionSounds.crackGain(hit.strength, config.fullCrackDamage)
+                }
+            }
+            val clips = config.clips(hit.surface, hit.kind)
+            if (clips.isEmpty()) continue
+            val clip = surfacePicker.pick(DestructionSounds.setName(hit.surface, hit.kind).hashCode(), "", clips)
+            val key = takeSurfaceKey()
+            val gain = splashGain(hit.position, volume, config.minDistance, config.maxDistance)
+            val priority = if (hit.kind == DestructionSoundKind.BREAK) config.breakPriority else config.crackPriority
+            val sound = startEngineSound(key, clip, looping = false, priority, gain) ?: continue
+            EngineSound(sound, hit.position, volume, EngineSoundKind.DESTRUCTION, clip, config.minDistance, config.maxDistance).also {
+                engineSounds[key] = it
+                applyEngineSound(key, it, gain)
+            }
+            sound.source.play()
+            if (hit.kind == DestructionSoundKind.BREAK) breaks++ else cracks++
+        }
+    }
+
+    /** Swim events queued since the last frame, then the underwater ambience and the heartbeats. */
+    private fun updateSwim(running: Boolean) {
+        val config = swimAudio
+        if (!running || !config.enabled) {
+            if (pendingSwim.isNotEmpty() || swimBreaths.isNotEmpty() || engineSounds.values.any { it.kind.swim }) releaseSwim()
+            return
+        }
+        while (true) {
+            when (val event = pendingSwim.poll() ?: break) {
+                is SwimEvent.Stroke -> playSwimOneShot(event.position, config.strokeClips, config.strokeVolume,
+                    config.strokeMinDistance, config.strokeMaxDistance, config.strokePriority)
+                is SwimEvent.Breath -> {
+                    swimBodies[event.body.uId] = event.body
+                    swimBreaths.getOrPut(event.body.uId) { SwimBreath() }.breathChanged(event.fraction, event.warning)
+                }
+                is SwimEvent.Surfaced -> {
+                    val gasp = swimBreaths[event.body.uId]?.surfaced() == true
+                    val position = event.body.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
+                    if (gasp && position != null) playSwimOneShot(position, config.gaspClips, config.gaspVolume,
+                        config.breathMinDistance, config.breathMaxDistance, config.gaspPriority)
+                }
+            }
+        }
+        updateHeartbeats(config)
+        updateUnderwaterAmbience(config)
+    }
+
+    private fun playSwimOneShot(position: Vector3f, clips: List<String>, volume: Float, minDistance: Float, maxDistance: Float, priority: Int) {
+        if (clips.isEmpty()) return
+        val clip = swimPicker.pick(clips.hashCode(), "", clips)
+        val key = takeSurfaceKey()
+        val gain = splashGain(position, volume, minDistance, maxDistance)
+        val sound = startEngineSound(key, clip, looping = false, priority, gain) ?: return
+        EngineSound(sound, position, volume, EngineSoundKind.SWIM, clip, minDistance, maxDistance).also {
+            engineSounds[key] = it
+            applyEngineSound(key, it, gain)
+        }
+        sound.source.play()
+    }
+
+    /** A heartbeat loop on each swimmer whose breath is below its warning, following it; released when it is not. */
+    private fun updateHeartbeats(config: SwimAudioConfig) {
+        val gone = swimBodies.filterValues { it.parent == null && it !is Scene }.keys
+        gone.forEach { swimBodies.remove(it); swimBreaths.remove(it) }
+        for ((id, breath) in swimBreaths) {
+            val position = swimBodies[id]?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
+            var key = heartbeats[id]
+            if (!breath.heartbeat || position == null || config.heartbeatClip.isBlank()) {
+                key?.let { releaseEngineSound(it); heartbeats.remove(id) }
+                continue
+            }
+            val gain = splashGain(position, config.heartbeatVolume, config.breathMinDistance, config.breathMaxDistance)
+            val existing = key?.let { engineSounds[it] }
+            if (existing == null) {
+                key = takeSurfaceKey()
+                val sound = startEngineSound(key, config.heartbeatClip, looping = true, config.heartbeatPriority, gain) ?: continue
+                EngineSound(
+                    sound, position, config.heartbeatVolume, EngineSoundKind.SWIM_LOOP, config.heartbeatClip,
+                    config.breathMinDistance, config.breathMaxDistance,
+                ).also { engineSounds[key] = it; heartbeats[id] = key; applyEngineSound(key, it, gain) }
+                sound.source.play()
+            } else {
+                existing.position.set(position)
+                applyEngineSound(key!!, existing, gain)
+            }
+        }
+        heartbeats.keys.filter { it !in swimBreaths }.forEach { id -> heartbeats.remove(id)?.let { releaseEngineSound(it) } }
+    }
+
+    /** At the listener, as loud as the underwater filter has faded in (AUD-22); released once it has faded out. */
+    private fun updateUnderwaterAmbience(config: SwimAudioConfig) {
+        val mixer = audioEngine.mixer
+        val amount = if (mixer.underwaterEnabled) mixer.underwater else if (listenerUnderwater) 1f else 0f
+        var existing = engineSounds[underwaterAmbienceKey]
+        if (existing != null && (amount <= 0f || existing.clip != config.underwaterAmbienceClip)) {
+            releaseEngineSound(underwaterAmbienceKey)
+            existing = null
+        }
+        if (amount <= 0f || config.underwaterAmbienceClip.isBlank()) return
+        val gain = mixer.sourceGain(BusId.SFX, config.underwaterAmbienceVolume * amount)
+        if (existing == null) {
+            val key = takeSurfaceKey().also { underwaterAmbienceKey = it }
+            val sound = startEngineSound(key, config.underwaterAmbienceClip, looping = true, config.underwaterAmbiencePriority, gain) ?: return
+            existing = EngineSound(
+                sound, Vector3f(listenerPos), config.underwaterAmbienceVolume, EngineSoundKind.SWIM_LOOP,
+                config.underwaterAmbienceClip, 0f, 0f,
+            ).also { engineSounds[key] = it }
+            sound.source.play()
+        }
+        existing.position.set(listenerPos)
+        applyEngineSound(underwaterAmbienceKey, existing, gain)
+    }
+
+    private fun releaseSwim() {
+        engineSounds.filterValues { it.kind.swim }.keys.forEach { releaseEngineSound(it) }
+        pendingSwim.clear()
+        swimBreaths.clear()
+        swimBodies.clear()
+        heartbeats.clear()
+    }
+
+    private fun releaseDestruction() {
+        engineSounds.filterValues { it.kind == EngineSoundKind.DESTRUCTION }.keys.forEach { releaseEngineSound(it) }
+        pendingDestruction.clear()
+        crackCooldown.clear()
+    }
+
     /** Every surface voice and body; queued footsteps and contacts too. */
     private fun releaseSurfaces() {
-        engineSounds.filterValues { !it.kind.water }.keys.forEach { releaseEngineSound(it) }
+        engineSounds.filterValues { it.kind.surface }.keys.forEach { releaseEngineSound(it) }
         surfaceBodies.clear()
         pendingSurfaceHits.clear()
         pendingContacts.clear()
@@ -848,6 +1076,8 @@ class AudioSystem(
         pendingSplashes.clear()
         splashCooldown.clear()
         releaseSurfaces()
+        releaseDestruction()
+        releaseSwim()
     }
 
     override fun destroy() {
@@ -862,7 +1092,7 @@ class AudioSystem(
 private const val SPLASH_PICKER_OWNER = -1
 
 /**
- * Negative voice keys of engine sounds, never colliding: ambiences are multiples of -4, splashes odd, surface sounds
- * -2 modulo 4 ([nextSurfaceKey]); entities use their (positive) ids.
+ * Negative voice keys of engine sounds, never colliding: ambiences are multiples of -4, splashes odd, surface and
+ * destruction sounds -2 modulo 4 ([nextSurfaceKey]); entities use their (positive) ids.
  */
 private fun ambienceKey(waterId: Int) = -4 * (waterId + 1)

@@ -264,6 +264,56 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-74** `P2` Review QA-28 reachability fences in the GL RHI
   - Do: (NEEDS from QA-28, BUG-028) review QA-28's Reference.reachabilityFence additions in GlTexture/GlBuffer/OpenGlDevice (agents/qa) and decide whether VkResources uploads that memCopy from caller buffers need the same; fix or note.
   - Done when: the review is in the result; render tests green.
+- [x] **REN-38** `P3` World phase E: vegetation (`docs/design/REN-28.md` §12, `docs/design/REN-29.md` §12)
+  - Do: REN-29 tasks 4, 5, 6, 18 (PHY: edit-mode physics queries), 17 (foliage on meshes), 10b (EDT), 11, 13b (TLG), 14b (VK).
+  - Done when: Grass, trees and bushes on flat areas, terrain and meshes, streamed with the terrain; tests per task.
+  - 38a, 38b done 2026-12-08 (c9045c792, 542a3da6c). Lead: start 38c now, assuming edit-mode colliders already answer raycasts (prove it in a test; NEEDS PHY if not). 38d waits for AST-65 (bake hook). Follow-ups: ECS-43, TLG-48, EDT-158, AST-65, PHY-57, VK-15 (parked).
+  - AST-65 done 2026-12-08 (6330ccf2a); its NEEDS REN go into 38c/38d: (1) VegetationRenderer loadType via FoliageAssets.get(it, assetsManager.paths), rebuild on FoliageAssets.version(ref); (2) shader_3d_default.glsl multiplies albedo by fColor (line 177): use white tint under WIND+TREE so bark doesn't render black; (3) 38d sets FoliageImpostors.baker; (4) FoliagePlacer reads masks with FoliageMasks.read(paths, FoliageMasks.maskPath(scenePath, entityGuid, layer)).
+  - 38c done 2026-12-08 (foliage on static meshes; edit-mode raycasts proven, no PHY work).
+  - Deps: AST-65
+- [x] **REN-39** `P3` World phase F: infinite ocean and underwater (`docs/design/REN-28.md` §12, `docs/design/REN-29.md` §12)
+  - Do: REN-29 tasks 19, 20 (PHY), 21 (EDT + TLG + VK), 12 (underwater view, no caustics); ocean floods only areas connected to the sea; draw distance auto-set to 4 km with an ocean or streamed terrain.
+  - Done when: *Big Island* has a sea with a correct shoreline; floating and underwater views work; tests per task.
+  - Lead (from REN-75): register OceanComponent in the Serializer polymorphic module; ComponentRegistrationGuardTest fails on agents/render without it.
+  - Deps: REN-37
+- [x] **REN-40** `P3` REN-29 design note: buoyancy drag formula (PHY-16)
+  - Do: (NEEDS from PHY-16): update `docs/design/REN-29.md` §8.2 so drag reads −linearDrag · ρ · V_submerged · (v + ω × r − flow), applied per sample, instead of −linearDrag · m · f · (v − flow) (reasons in the `BuoyancySystem` KDoc).
+  - Done when: The note matches the implementation.
+  - Deps: PHY-16
+- [x] **REN-41** `P3` WaterPass honours `useFbo`
+  - Do: (NEEDS from VK-08): `WaterPass` always calls `beginPass(frameBuffer.target)`, so with `useFbo = false` the water would draw into a target that is never presented. Latent: nothing passes `useFbo = false` today.
+  - Done when: Water draws to the right target in both modes; test.
+  - Deps: REN-35
+- [x] **REN-53** `P3` Mesh LOD bias and thresholds in the editor
+  - Do: (QA-20 gap, docs/design/QA-20.md) `render/lod/ScreenErrorLod.kt` has no editor surface: LOD bias and thresholds in render settings and per model.
+  - Done when: Editable and saved; tests.
+  - Lead decision 2026-12-08 on docs/design/REN-53.md Q1: (a) drop 'per model' (no mesh LODs; foliage has per-type LOD sizes). REN-53 = the project-wide bias and threshold for terrain and water, editor side, after REN-76.
+  - REN-76 done: edit LodSettings.pixelErrorScale and LodSettings.bias in the render settings (empty = quality tier value), saved with the project's graphics settings; merge agents/render.
+  - Deps: REN-76
+- [x] **REN-54** `P3` Confirm and complete wind settings
+  - Do: (QA-20 gap, docs/design/QA-20.md) verify every `environment/Wind*` parameter is editable.
+  - Done when: Every wind parameter is editable with keys EN+FR; tests.
+- [x] **REN-64** `P3` Surface particle presets (sand puff, snow spray, dirt kick, splash, grind sparks, dust)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Surface particle presets (sand puff, snow spray, dirt kick, splash, grind sparks, dust).
+  - Done when: presets load and tint by macro colour; tests.
+  - Deps: REN-60
+- [x] **REN-75** `P3` GameSaves.capture records resident scatter item changes (PHY-55)
+  - Do: (NEEDS from PHY-55) GameSaves.capture records resident scatter items' changes (or exposes record CHANGED now), so a broken scatter item still on screen at save time keeps its state.
+  - Done when: a test breaks a resident scatter item, saves, loads and finds it broken; tests green.
+- [x] **REN-76** `P3` Runtime LodSettings read by TerrainLod and WaterLod (REN-53)
+  - Do: (NEEDS from REN-53, docs/design/REN-53.md) a runtime LOD setting in engine/render/lod (e.g. LodSettings { pixelErrorScale = 1f; bias = 0 }) that TerrainLod and WaterLod read instead of their constants, with quality-tier defaults.
+  - Done when: tests show the setting changes terrain and water LOD choice; render tests green.
+- [x] **REN-77** `P3` Review ScatterStateStore.expire change; REN-28 docs: taken items never respawn
+  - Do: (NEEDS from GPL-57) review GPL-57's change to ScatterStateStore.expire (TAKEN records never expire; lead decision) and update docs/design/REN-28.md §17 and §15.10, which still say taken items respawn; merge agents/gameplay.
+  - Done when: the design note matches the code and scatter tests are green.
+  - Deps: GPL-57
+- [x] **REN-78** `P3` docs/testing/REN-53.md: exported game now applies LOD settings (GPL-63)
+  - Do: (NEEDS from GPL-63) merge agents/gameplay and replace the 'Exported game: the game does not apply these values yet' paragraph in docs/testing/REN-53.md with steps to check an exported game uses the project's LOD values.
+  - Done when: the testing doc matches GPL-63.
+  - Deps: GPL-63
+- [x] **REN-79** `P2` DebugRenderer: no silent 3,000-line cap
+  - Do: (NEEDS from VK-16) DebugRenderer silently drops lines past 3,000; a terrain heightfield collider alone is 8,320 lines, so which bodies draw depends on body order. Grow the buffer (or batch) so all lines draw, or, if a cap must stay, make it large, deterministic and logged once. Coordinate with PHY only if heightfield debug drawing must be culled.
+  - Done when: a test draws more than 3,000 lines and all are submitted (or the cap is deterministic and warned); the debug-physics parity view is stable across runs.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -502,6 +552,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-63** `P2` PHY-29 29m: ModelCpuMeshes
   - Do: (PHY-29.md 29m) ModelCpuMeshes.get(ref): CPU positions, normals, UVs and material slots of a model, cached, with a watertight flag.
   - Done when: tests read a model's CPU mesh and its watertight flag; asset tests green.
+- [x] **AST-64** `P2` CpuMeshSource.forRegistry accepts absolute paths inside the project (TLG-46)
+  - Do: (NEEDS from TLG-46) CpuMeshSource.forRegistry resolves absolute model paths inside the project, e.g. registry.resolve(AssetPaths.relativize(it, registry.root)); loaded scenes store absolute paths, so today nothing made from a project model shatters at runtime in the editor.
+  - Done when: a test reads the CPU mesh of a model given by its absolute project path; asset tests green.
+- [x] **AST-65** `P3` Foliage assets: .skfoliage, mask sidecars, CC0 trees and bush, impostor bake hook (REN-38 task 5)
+  - Do: (NEEDS from REN-38, docs/design/REN-28.md §12) the .skfoliage asset type, mask sidecars, CC0 tree and bush models, and a bake hook render can use for impostors (38d).
+  - Done when: a .skfoliage loads and packs, the CC0 models import, and the bake hook is callable in a test; asset tests green.
+- [x] **AST-66** `P3` Split james.glb into named body parts (GPL-28)
+  - Do: (NEEDS from GPL-28) split the default skater james.glb into named body-part meshes (at least torso and arms, ideally legs, hands, feet, head) so clothing can hide what it covers; today its three mesh parts are each the full body. Keep the skeleton and skinning unchanged.
+  - Done when: the model imports with named parts and a test hides the torso; asset tests green.
+- [x] **AST-67** `P3` AssimpLoader reads glTF baseColorFactor (REN-38)
+  - Do: (NEEDS from REN-38) AssimpLoader reads glTF baseColorFactor into the material colour; the bundled foliage trees render white without it.
+  - Done when: a test imports a glTF with a baseColorFactor and gets that colour; asset tests green.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -651,6 +713,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-41** `P2` Register DebrisSystem and pass it to DestructionSystem (PHY-51)
   - Do: (NEEDS from PHY-51) in Engine.kt register DebrisSystem (cameraPosition from cameraManager.camera, maxActiveDebris from graphics quality: Low 96 / Medium 192 / High 256) and pass debris = debrisSystem plus an asset-manager models lookup to DestructionSystem; merge agents/physics.
   - Done when: a test plays a scene where a SHATTER prop breaks into debris within the budget; ECS tests green.
+- [x] **ECS-42** `P2` Register DestructionSystem as a save participant (PHY-55)
+  - Do: (NEEDS from PHY-55) register DestructionSystem as a save participant with Engine.gameSaves each time it is opened or replaced (openGameSaves), unregister on close, so the pause menu's Save and Load keep broken props; merge agents/physics.
+  - Done when: a test saves after a break and loads with the prop still broken; ECS tests green.
+- [x] **ECS-43** `P3` FOLIAGE in ComponentType for Add Component (REN-38 38a)
+  - Do: (NEEDS from REN-38) add FOLIAGE to ComponentType so Foliage appears in Add Component; merge agents/render.
+  - Done when: Add Component lists Foliage; ECS tests green.
+- [x] **ECS-44** `P3` Game runtime sets FoliageSystem.scenePath when it loads a scene (REN-38)
+  - Do: (NEEDS from REN-38) when the exported game loads a scene, set FoliageSystem.scenePath so density masks load; merge agents/render.
+  - Done when: a test loads a scene in game mode and its foliage masks apply; ECS tests green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -834,6 +905,52 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (PHY-29.md 29f) Destructible and .skfracture inspectors with a Break now preview; EDT reviews.
   - Done when: the inspectors edit undoably and Break now previews in the editor; tests.
   - Deps: PHY-51
+- [x] **PHY-23** `P3` Jolt ragdolls, vehicle drivetrain and character body (PHY-19 slices a–g)
+  - Do: Per `docs/design/PHY-19.md` rev 3 §8: 19a joint motors (all backends; Bullet on New6Dof always), 19b POWERED ragdoll, then the bind-pose ragdoll frames task, 19c vehicle drivetrain on all backends (no migration of old fields), 19d inspector sections (EDT), 19e `CharacterBody3D` with inner body, 19f gameplay on the character body (GPL), 19g showcase walker with "Take control" only (TLG). Each project uses only its own backend.
+  - Done when: Each slice's tests pass; cross-backend vehicle tests within the note's tolerances.
+  - 19a done 2026-12-07 (joint motors on Bullet and Jolt; Simple reports unsupported).
+  - 19b done 2026-12-07 (POWERED ragdoll on Bullet and Jolt; Simple stays limp).
+  - Ragdoll frames slice done 2026-12-07 (capsule sizes from bone lengths; frames/pivots were already done by PHY-43). Next: 19c vehicle drivetrain.
+  - 19c done 2026-12-07 (7105b8628): drivetrain on Jolt, Bullet, Simple. 19d next: differential and anti-roll-bar list editors, curve editors, per-wheel suspension/brake/tyre fields. Showcase toyCar() retuned.
+  - 19d vehicle sections moved to EDT (new task); 19e dispatched to physics 2026-12-07.
+  - 19e done 2026-12-07 (CharacterBody3D, Jolt character + inner body, Bullet/Simple capsule). 19f filed as a GPL task.
+  - 19d done via EDT-152 (2026-12-07).
+  - 19f done via GPL-60 (2026-12-08); skater stays RigidBody3D per PHY-19 decision 6. 19g is TLG-44.
+  - 19g done via TLG-44 (2026-12-08). Take control is GPL-62/TLG-45.
+  - Deps: PHY-19
+- [x] **PHY-29** `P2` Destruction system design
+  - Do: (human, Discord 2026-11-17): plan a destruction system (fractured meshes, pre-fractured vs runtime, debris pooling and lifetime, damage thresholds, effects and audio hooks, network and save-state concerns with REN-37's remembered props). Design note `docs/design/PHY-29.md` with sliced tasks; ask for approval before code.
+  - Done when: The note is approved and its slices are in the backlog.
+  - Decisions (human, 2026-11-18): runtime fracture is IN SCOPE (changed from the recommendation), alongside pre-fractured pieces; debris is cosmetic, expires and is never saved (`persistent` pieces for gameplay); each client simulates its own debris; budgets 256 pieces High / 96 Low, 10 s, 4 breaks per step; any body's impact can break a prop (`impactThreshold`); structural destruction later; HealthComponent (GPL-24) where present, `integrity` otherwise. The note gets a rev 2 for runtime fracture.
+  - Runtime-fracture decisions (human, 2026-11-18, rev 2 §16.2): Q9 pieces computed on a worker (1–3 steps late, remove with effects after 100 ms); Q10 CHANGED: runtime fracture keeps an anchored base piece; Q11 CHANGED: pieces may break again (re-fracture allowed, needs depth and budget limits); Q12 unsuitable meshes fall back to remove with effects, logged once per model.
+  - 29b done 2026-12-07 (dafaa24ba): FractureData, FractureFormat, PrefracturedImport (PHY half).
+  - 29d done 2026-12-07 (adebd2f20): DestructionService.explode.
+  - 29l done 2026-12-07 (04e82b633): RuntimeFracture; lead decision: accept the measured cost on the worker for now, speed pass filed as a P3 task.
+  - 29g done 2026-12-08 (735ca8c21): HealthComponent bridge.
+  - Remaining slices filed 2026-12-08: 29c PHY-51, 29e AUD-21/REN-73, 29f PHY-52, 29h PHY-53, 29i PHY-55, 29j NET-15, 29k TLG-46, 29m AST-63, 29n REN-72, 29o PHY-54. PHY-50 (speed pass) done: median 2.7-3.4 ms.
+  - All slices done 2026-12-08 (29a-29o, plus PHY-50, PHY-56).
+- [x] **PHY-53** `P3` PHY-29 29h: editor fracture generator
+  - Do: (PHY-29.md 29h) editor fracture generator: runs RuntimeFracture offline (piece count, seed, interior material, preview) and writes OBJ + .skfracture; EDT reviews.
+  - Done when: the generator writes a loadable .skfracture for a model; tests.
+- [x] **PHY-54** `P2` PHY-29 29o: runtime break path
+  - Do: (PHY-29.md 29o) runtime break path in DestructionSystem/DebrisSystem: fractureSource, worker jobs, 100 ms fallback, result cache, seeds from ECS-14, anchored base piece rebuilt on load, re-fracture with depth and budget limits.
+  - Done when: a runtime-fractured prop breaks in Play on every backend; physics tests green.
+  - Deps: PHY-51, AST-63, REN-72, EDT-156
+- [x] **PHY-55** `P3` PHY-29 29i: destruction in saves
+  - Do: (PHY-29.md 29i) saves: remains on load; scatter DESTROYED/CHANGED through the ScatterItem hook (REN/AST parts as NEEDS).
+  - Done when: a save/load test keeps broken props broken; tests green.
+  - Also (NEEDS from NET-15): a DestructionService way to show a broken prop's remains without debris or effects (late joiners and loads), and breakNow impulse + seed arguments so remote breaks report the server's impulse; then NET uses it for late joiners.
+  - Deps: PHY-51
+- [x] **PHY-56** `P2` Explode on break: explosion fields on DestructibleComponent (TLG-46)
+  - Do: (NEEDS from TLG-46, PHY-29) explosion settings on DestructibleComponent (radius, damage, impulse) that call DestructionService.explode when the prop breaks; expose explode to scripts if cheap, otherwise NEEDS SCR.
+  - Done when: a test breaks an explosive prop and nearby destructibles take damage and bodies get pushed; physics tests green.
+- [x] **PHY-57** `P3` ScatterCollider3D reads a foliage type's collider (REN-38)
+  - Do: (NEEDS from REN-38) ScatterCollider3D reads the foliage type's collider instead of rule.model; confirm edit-mode static colliders answer raycasts (REN-38 task 18) with a test.
+  - Done when: tests show both; physics tests green.
+- [x] **PHY-58** `P3` Ocean in WaterQueries, buoyancy and water events (REN-29 task 20)
+  - Do: (NEEDS from REN-39) use OceanComponent.runtime: refresh(ocean, OceanRuntime.findTerrain(root), env) each step, surfaceY(x, z, t) (NaN on land), mask?.depthAt for the floor, awaitMask() on a server's first step; bounded waters with cutsOcean hide the ocean in their rectangle (REN-29 §8.4). Merge agents/render.
+  - Done when: tests show a body floats on the ocean, not on land or inside a cutsOcean rectangle, and water enter/exit events fire; physics tests green.
+  - Deps: REN-39
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1398,6 +1515,38 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-62** `P3` Take control: switch a character between no input and local input with its follow camera (PHY-19 §5.5)
   - Do: (NEEDS from TLG-44, PHY-19 §5.5) a component or script call that switches a character's Input State source between None and Local, gives it WASD and its follow camera, and gives the free camera back when released.
   - Done when: a test takes and releases control of a character; gameplay tests green.
+- [x] **GPL-28** `P3` Combat, clothes and tattoos (GPL-24 slices c, f, g)
+  - Do: Per (`docs/design/GPL-24.md` §8): 24c `CombatSystem` through the PHY-22 query interface; 24f appearance, skinned clothes (same skeleton required, joint remap by bone name), covered body parts hidden by name; 24g tattoos baked into a per-character texture when the list changes.
+  - Done when: Combat works in the Feature Showcase; a jacket and a tattoo apply on the skater; tests.
+  - Deps: GPL-27, PHY-22, REN-32, ANI-19, AST-33
+- [x] **GPL-42** `P2` Health, inventory and equipment inspector
+  - Do: (QA-20 gap, docs/design/QA-20.md) `HealthComponent.resistances`, `InventoryComponent.slots`, `EquipmentComponent.equipped` are not drawn: map and list editors with item pickers.
+  - Done when: every listed field is shown, editable with the right widget and range, tooltipped and translated (EN+FR); its entries leave `src/test/resources/architecture/component-inspector-allowlist.txt`; tests.
+  - Deps: ECS-29, GPL-45
+- [x] **GPL-45** `P2` Item definition and damage-type editors
+  - Do: (QA-20 gap, docs/design/QA-20.md) no editor for `gameplay/items` item definitions or `combat` damage types.
+  - Done when: Items and damage types are created and edited in the editor; tests.
+- [x] **GPL-57** `P3` Picked-up scatter items are TAKEN, and gameplay reparents through detach()
+  - Do: (ECS-37 review points 3 and 5; lead decision: an item the player picked up is TAKEN, it does not respawn) the pickup system records picked-up scatter items as TAKEN, and gameplay code that reparents a scatter item calls ScatterItem.detach() first.
+  - Done when: a test picks up a scatter item, reloads its chunk past the respawn time, and it stays gone; gameplay tests green.
+  - Deps: REN-68
+- [x] **GPL-58** `P3` controlsPath picker offers only .character.json files
+  - Do: (NEEDS from ECS-39) after round 51 is on master, annotate SkateTrickInputComponent.controlsPath with @AssetRef(AssetFolder.DATA, endsWith = ".character.json"); merge agents/ecs for the filter (58339e9d4).
+  - Done when: a test shows the picker for controlsPath lists only character configs; gameplay tests green.
+  - Deps: ECS-39
+- [x] **GPL-59** `P3` Walking feet sink on soft ground (ANI-50)
+  - Do: (NEEDS from ANI-50) in SkateCharacter.advance set footIk.sinkDepth = if (!mounted) SkateSurfaceResponse.sink(surface, tuning) else 0f so walking feet sink in sand, snow and mud.
+  - Done when: a test shows walking feet sink on sand and not on concrete or while mounted; gameplay tests green.
+- [x] **GPL-63** `P3` Exported game applies the project's LOD settings (REN-53)
+  - Do: (NEEDS from REN-53) in game/GameMain.kt applyGameGraphicsSettings set LodSettings.pixelErrorScale = project?.lodErrorScale and LodSettings.bias = project?.lodBias; merge agents/editor.
+  - Done when: a test shows a game started with a project that has LOD values uses them, and the quality tier values otherwise; gameplay tests green.
+  - Deps: REN-53
+- [x] **GPL-64** `P3` Open action for containers: move items between a container's and the player's inventory
+  - Do: (NEEDS from TLG-15) an 'open' interaction for containers (chest) that shows both inventories and moves items between the container's inventory and the player's; if the two-inventory view needs runtime UI work outside your paths, report NEEDS GUI.
+  - Done when: a test opens a container, moves an item each way, and both inventories update; gameplay tests green.
+- [x] **GPL-65** `P3` Equip screen and F interaction act only on the controlled character
+  - Do: (NEEDS from TLG-15) InventoryScreenSystem.open (B) and InteractionSystem's pressed handling (F) act only on the character under control, not every character with an inventory.
+  - Done when: a test with two characters shows only the controlled one opens its equip screen and interacts; gameplay tests green.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1504,6 +1653,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (integrator round 51 finding) GUI-27's pause menu builds its own GameSaves; use engine.gameSaves (opened by ProjectManager since EDT-148, SCR-17) so scripts and the pause menu share one save store.
   - Done when: a test saves from a script and loads it from the pause menu; game UI tests green.
   - Deps: GUI-27
+- [x] **GUI-29** `P3` Container screen: two inventories, transfers, closes out of range
+  - Do: (NEEDS from GPL-64) a runtime UI container screen that opens on ContainerOpened(opener, container), shows both inventories, moves items with InventoryRequest.Transfer(from, slot, to, count) (results and refusals are already published) and closes when the opener leaves the container's Interactable radius; gamepad navigable; EN+FR strings. Merge agents/gameplay.
+  - Done when: a test opens the screen on ContainerOpened, transfers an item each way, and the screen closes out of range; GUI tests green.
+  - Deps: GPL-64
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -1631,6 +1784,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (PHY-29.md 29j) NetReplicated destructible state, FracturedMessage, each client simulates its own cosmetic debris.
   - Done when: a two-peer test breaks a prop on both; net tests green.
   - Deps: PHY-51
+- [x] **NET-16** `P3` Late joiners see broken props' remains (PHY-55 showBroken)
+  - Do: (NET-15 follow-up) use PHY-55's DestructionService.showBroken for late joiners and pass the server's impulse and seed to breakNow on clients; merge agents/physics.
+  - Done when: a late-join test shows the remains, not an empty spot; net tests green.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -2173,6 +2329,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-156** `P2` Wire ModelCpuMeshes.source in ProjectManager (AST-63)
   - Do: (NEEDS from AST-63) in editor/systems/ProjectManager.kt set ModelCpuMeshes.source next to CollisionMeshes.source: assetRegistry()?.let { CpuMeshSource.forRegistry(it) } ?: CpuMeshSource.NONE in the editor branch, CpuMeshSource.forPack(assetPaths) in the exported-game branch, NONE on close; merge agents/assets.
   - Done when: a test opens a project and reads a model's CPU mesh; editor tests green.
+- [x] **EDT-157** `P3` Review PHY-52 destructible and .skfracture inspectors
+  - Do: (PHY-29.md 29f: EDT reviews) review skate-physics' editor-side code in PHY-52 (c6c05904d on agents/physics): Destructible inspector, .skfracture inspector, HullWire, BreakPreview; fix what's in your paths.
+  - Done when: the review and any fixes are in the result; editor tests green.
+- [x] **EDT-158** `P3` Foliage inspector: layers list and foliageType in scatter rules (REN-38 task 10b)
+  - Do: (NEEDS from REN-38) the full Foliage inspector for the layers list, and a foliageType row in TerrainSettingsInspector's scatter-rule section; merge agents/render.
+  - Done when: layers and foliageType edit undoably; editor tests green.
+- [x] **EDT-159** `P3` Review PHY-53 editor fracture generator UI
+  - Do: (PHY-29.md 29h: EDT reviews) review skate-physics' editor code in PHY-53 (08b7916fb on agents/physics): Generate Fracture… in the Asset Browser, its dialog, handler and command; fix what's in your paths.
+  - Done when: the review and fixes are in the result; editor tests green.
+- [x] **EDT-160** `P3` FoliageSystem.scenePath on scene open/save and invalidateMasks after paint (REN-38)
+  - Do: (NEEDS from REN-38) set FoliageSystem.scenePath (systemManager.getSystem<FoliageSystem>()) to the open scene's path on open and save, and call invalidateMasks() after a paint stroke; merge agents/render.
+  - Done when: a test opens a scene and FoliageSystem reads its masks; editor tests green.
+- [x] **EDT-161** `P2` OSM city generation: scale-aware layer gap (CityOptions)
+  - Do: (NEEDS from TLG-50) add a CityOptions field (layerStep in metres per step, or worldScale) used by CityGeometry.layerOffset / CityBuilder.y() instead of the fixed 0.02/0.04/0.06; defaults unchanged.
+  - Done when: a test builds a city with a custom layer step and the layer offsets follow it; default output unchanged; editor tests green.
+- [x] **EDT-162** `P2` CityBuilder: upper flat layers cut out of the layers below (no overlapping city surfaces)
+  - Do: (NEEDS from VK-16) CityBuilder subtracts upper flat layers (road, path, plaza, grass, water) from those below with JTS difference, so no two flat city surfaces overlap; keep the layer step from EDT-161.
+  - Done when: a test builds an OSM tile and finds no overlapping flat polygons between layers; city generation and editor tests green.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -2339,6 +2513,33 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the toggle takes and releases control in a smoke test; docs/testing updated.
   - Done inside GPL-62 (0e3d2fb4a): the showcase Walker and the Surfaces skater got Take Control.
   - Deps: GPL-62
+- [x] **TLG-15** `P3` Feature Showcase: items, chest, damage target, equip screen (GPL-24)
+  - Do: Per (`docs/design/GPL-24.md` §8): a showcase area with pickups, a chest, a damage target and the equip screen.
+  - Done when: The area plays end to end in the editor and an export.
+  - Blocked on GPL-64 (container open action).
+  - Deps: GPL-28, GUI-18
+- [x] **TLG-46** `P3` PHY-29 29k: Feature Showcase Destruction corner
+  - Do: (PHY-29.md 29k) Destruction corner: crates of three strengths, a glass pane, a fence, an explosive barrel, a runtime-fractured statue.
+  - Done when: smoke test breaks each; docs/testing exists.
+  - Deps: PHY-51, AUD-21, REN-73, PHY-54
+- [x] **TLG-47** `P3` Destruction corner: explosive barrel and drop the smoke-test path workaround
+  - Do: (TLG-46 follow-up) give the showcase barrel the PHY-56 explosion settings; remove the smoke test's relative-path workaround once AST-64 lands; update docs/testing/TLG-46.md.
+  - Done when: the barrel explodes in the smoke test and the workaround is gone; sample tests green.
+  - Deps: AST-64, PHY-56
+- [x] **TLG-48** `P3` ShowcaseCoverageTest covers or exempts Foliage
+  - Do: (NEEDS from REN-38) once FOLIAGE is a ComponentType, place a Foliage example in the Feature Showcase or exempt it in ShowcaseCoverageTest with a reason.
+  - Done when: ShowcaseCoverageTest green with Foliage covered.
+  - Deps: ECS-43
+- [x] **TLG-49** `P2` Builder: run Vulkan GPU jobs with SKATE_VK_VALIDATION=0 when the validation layer is missing
+  - Do: (NEEDS from VK-13) build.sh gpu --rhi vulkan passes SKATE_VK_VALIDATION=0 (or a --no-validation flag) when the Khronos validation layer is not installed, so VulkanPresentGpuTest does not fail; validation stays on when the layer exists.
+  - Done when: build.sh gpu --rhi vulkan --tests VulkanPresentGpuTest passes on this machine, and a builder test covers the env passing.
+  - Lead: live check (VulkanPresentGpuTest through the builder) after the merge to master and a builder restart.
+- [x] **TLG-50** `P2` Showcase city: layered surfaces z-fight at CITY_SCALE 1/40
+  - Do: (NEEDS from VK-16) CityGeometry.layerOffset gaps of 0.02-0.06 m become 0.5-1.5 mm at CITY_SCALE 1/40, so roads, paths, plazas, grass and water z-fight (showcase-nature and showcase-terrain parity views). Give the offsets a world-space minimum or scale-aware generation options; if CityBuilder/CityGeometry is editor-owned, report NEEDS EDT.
+  - Done when: the Showcase city layers render without z-fighting on GL (a test checks the world-space gap at CITY_SCALE), and showcase-nature/terrain parity views pass on Vulkan.
+- [x] **TLG-51** `P2` Showcase city: ground not coplanar with the plinth top
+  - Do: (NEEDS from VK-16) the Showcase city ground at 0.20 m is coplanar with the CITY_PLINTH top at 0.20 m; lift the city slightly above the plinth or drop its ground cap there.
+  - Done when: a test checks the city ground sits above the plinth top; showcase tests green.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -2429,6 +2630,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-28** `P2` docs/bugs.md: ShowcaseTerrainGpuTest Intel driver crash in glTexImage2D
   - Do: (NEEDS from REN-32) ShowcaseTerrainGpuTest intermittently crashes in the Intel driver in glTexImage2D (SdfFont upload) when the whole render GPU lane runs, on master too. Record it in docs/bugs.md with how to reproduce, and find whether a test-isolation change (fresh context, upload order) avoids it.
   - Done when: the bug is recorded; either a fix with the full render GPU lane passing 3 times in a row, or a documented reason it is driver-only.
+- [x] **QA-29** `P2` JoltLifecycleTest native memory floor is flaky under parallel test load
+  - Do: JoltLifecycle_FiftyWorlds_FreeEverythingTheyOwn failed in a physics3d.* run (floor grew 370 MB, samples swinging 230-656 MB) and passed when rerun alone (job 20261208-061559-physics-8fa5). Make it robust: measure this process's own native allocations (e.g. Jolt's allocator counters or NMT) instead of a floor that other forks disturb, or run it in an isolated fork; record it in docs/bugs.md meanwhile.
+  - Done when: the test passes 3 times inside a full physics3d.* run and still fails on a real leak (shown with a deliberate leak in a test).
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -2475,3 +2679,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **VK-12** `P2` CQ: companion objects and fully qualified names in engine/render/rhi/vulkan
   - Do: (code-quality round 49, human Discord 2026-12-05; GameEngine.md rule 14) convert the clear companion-object cases in engine/render/rhi/vulkan (constants-only or stateless companions become top-level consts/functions or an object; shared Json/config is passed in) and replace fully qualified com.pafoid names with imports; delete unnecessary comments in the files you touch (rule 13).
   - Done when: no clear companion case and no fully qualified com.pafoid name left in engine/render/rhi/vulkan; domain tests green.
+- [x] **VK-13** `P2` Vulkan parity for surfaces: deformation field, stamp uploads, trail patch
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Vulkan parity for surfaces: deformation field, stamp uploads, trail patch.
+  - Done when: GL/VK parity check.
+  - Deps: REN-61, REN-63
