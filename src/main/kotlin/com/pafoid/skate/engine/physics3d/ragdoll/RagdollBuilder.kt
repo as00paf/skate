@@ -8,7 +8,9 @@ import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.engine.physics3d.constraints.JointMotor
 import com.pafoid.skate.engine.utils.WORLD_UP
+import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -24,8 +26,9 @@ import kotlin.math.PI
  * - each joint pivots at the child bone's origin, with its frames matching at rest so the ragdoll starts unstrained;
  * - the bones of a ragdoll never collide with each other ([BONE_LAYER]); they still collide with the world.
  *
- * Mixamo rigs (bone names with or without a `mixamorig:` style prefix) get the humanoid layout; any other rig one body
- * per bone that has children (a one-bone rig: one body), jointed to the nearest ancestor with a body.
+ * The layout comes from a [RagdollProfile] (PHY-34): the component's own when it has bodies, else [autoProfile] (the
+ * Mixamo humanoid for Mixamo rigs, bone names with or without a `mixamorig:` style prefix; for any other rig one body
+ * per bone that has children, a one-bone rig one body, jointed to the nearest ancestor with a body).
  */
 object RagdollBuilder {
 
@@ -34,34 +37,18 @@ object RagdollBuilder {
 
     private const val MIN_SEGMENT = 1e-4f
 
-    /** A humanoid body: its share of the total mass, capsule radius, and the bone its capsule reaches. */
-    private class Part(val mass: Float, val radius: Float, val end: String)
+    /**
+     * Torque limit of each joint motor at `motorStrength` 1, in N·m (PHY-19b): enough for the spine to hold a 35 kg
+     * upper body about 0.3 m out. The motor itself is a 20 Hz, critically damped spring ([JointMotor] defaults); it
+     * only acts while the ragdoll is POWERED.
+     */
+    const val DEFAULT_MOTOR_TORQUE = 150f
 
-    private val MIXAMO_PARTS = linkedMapOf(
-        "Hips" to Part(0.15f, 0.12f, "Spine"),
-        "Spine" to Part(0.10f, 0.11f, "Spine1"),
-        "Spine1" to Part(0.10f, 0.11f, "Spine2"),
-        "Spine2" to Part(0.10f, 0.12f, "Neck"),
-        "Head" to Part(0.05f, 0.10f, "HeadTop_End"),
+    /** Upper plus lower leg of Mixamo's standard humanoid (james.glb), in metres: the size the Mixamo radii are for. */
+    const val MIXAMO_REFERENCE_LEG = 0.765f
 
-        "LeftUpLeg" to Part(0.10f, 0.07f, "LeftLeg"),
-        "LeftLeg" to Part(0.05f, 0.055f, "LeftFoot"),
-        "RightUpLeg" to Part(0.10f, 0.07f, "RightLeg"),
-        "RightLeg" to Part(0.05f, 0.055f, "RightFoot"),
-
-        "LeftArm" to Part(0.05f, 0.045f, "LeftForeArm"),
-        "LeftForeArm" to Part(0.05f, 0.04f, "LeftHand"),
-        "RightArm" to Part(0.05f, 0.045f, "RightForeArm"),
-        "RightForeArm" to Part(0.05f, 0.04f, "RightHand"),
-    )
-
-    private val MIXAMO_JOINTS = listOf(
-        "Hips" to "Spine", "Spine" to "Spine1", "Spine1" to "Spine2", "Spine2" to "Head",
-        "Hips" to "LeftUpLeg", "LeftUpLeg" to "LeftLeg",
-        "Hips" to "RightUpLeg", "RightUpLeg" to "RightLeg",
-        "Spine2" to "LeftArm", "LeftArm" to "LeftForeArm",
-        "Spine2" to "RightArm", "RightArm" to "RightForeArm",
-    )
+    /** Hips to Neck of the same humanoid, in metres, for rigs without legs. */
+    const val MIXAMO_REFERENCE_SPINE = 0.588f
 
     /** Joint frame in the child body: its X (the cone-twist axis) along the body's Y (the bone). */
     private val TWIST_ALONG_BONE: Matrix3f = Matrix3f().rotationZ((PI / 2).toFloat())
@@ -83,31 +70,17 @@ object RagdollBuilder {
      */
     fun buildInto(
         physics: IPhysics3D, skeleton: Skeleton, ragdoll: RagdollComponent, totalMass: Float = DEFAULT_RAGDOLL_MASS,
-        objectWorld: Matrix4f = Matrix4f(),
+        objectWorld: Matrix4f = Matrix4f(), profile: RagdollProfile = ragdoll.profile,
     ): Boolean {
         val bones = skeleton.getAllBones().filter { it.index >= 0 }
         if (bones.isEmpty()) return false
-        val byBase = bones.associateBy { baseName(it.name) }
-
-        // Which bones get a body, and where each capsule ends
-        class Plan(val bone: Bone, val mass: Float, val radius: Float?, val end: Bone?)
-        val plans: List<Plan>
-        val joints: List<Pair<Bone, Bone>>
-        if (byBase.containsKey("Hips") && byBase.containsKey("Spine")) {
-            plans = MIXAMO_PARTS.mapNotNull { (base, part) ->
-                byBase[base]?.let { Plan(it, part.mass, part.radius, byBase[part.end] ?: mainChild(it)) }
-            }
-            val bodied = plans.map { it.bone }.toSet()
-            joints = MIXAMO_JOINTS.mapNotNull { (a, b) ->
-                val pa = byBase[a]; val pb = byBase[b]
-                if (pa in bodied && pb in bodied) pa!! to pb!! else null
-            }
-        } else {
-            val bodied = bones.filter { it.children.isNotEmpty() }.ifEmpty { listOf(bones.first()) }
-            plans = bodied.map { Plan(it, 1f / bodied.size, null, mainChild(it)) }
-            val set = bodied.toSet()
-            joints = ArrayList<Pair<Bone, Bone>>().also { genericJoints(skeleton.rootBone, null, set, it) }
-        }
+        val (plans, joints) = plan(bones, profile.takeUnless { it.isEmpty } ?: autoProfile(skeleton))
+            .takeIf { it.first.isNotEmpty() }
+            ?: plan(bones, autoProfile(skeleton)) // a profile naming none of this rig's bones
+        val shares = plans.sumOf { it.share.toDouble() }.toFloat()
+        // Profile radii are in the rig's own units: a scaled character scales its capsules with its bones
+        val objectScale = objectWorld.getScale(Vector3f()).let { (it.x + it.y + it.z) / 3f }
+        val parents = parentsOf(skeleton)
 
         // Bodies along their bones, at the bind pose
         val bodyWorld = HashMap<Bone, Matrix4f>()
@@ -115,16 +88,18 @@ object RagdollBuilder {
         for (plan in plans) {
             bindWorld(plan.bone, objectWorld, boneWorld)
             val start = boneWorld.getTranslation(Vector3f())
-            val end = plan.end?.let { bindWorld(it, objectWorld, Matrix4f()).getTranslation(Vector3f()) } ?: Vector3f(start)
+            val end = plan.end?.let { bindWorld(it, objectWorld, Matrix4f()).getTranslation(Vector3f()) }
+                ?: leafEnd(plan.bone, start, parents, objectWorld)
             val rotation = boneWorld.getUnnormalizedRotation(Quaternionf()).normalize()
             val segment = Vector3f(end).sub(start)
             val length = segment.length()
             val local = Vector3f(segment).rotate(Quaternionf(rotation).conjugate())
             val offset = Matrix4f().translate(Vector3f(local).mul(0.5f))
             if (length > MIN_SEGMENT) offset.rotate(Quaternionf().rotationTo(WORLD_UP, local))
-            val radius = plan.radius ?: (length * 0.2f).coerceIn(0.02f, 0.1f)
+            val radius = plan.radius?.let { it * objectScale } ?: autoRadius(length)
             val shape = ColliderShape.Capsule(radius, (length - 2f * radius).coerceAtLeast(0.01f), 1)
-            val body = physics.createRigidBody(shape, totalMass * plan.mass)
+            val mass = if (shares > 0f) totalMass * plan.share / shares else totalMass / plans.size
+            val body = physics.createRigidBody(shape, mass)
             body.isKinematic = true
             body.collisionLayer = BONE_LAYER
             body.collisionMask = ALL_LAYERS and BONE_LAYER.inv()
@@ -137,7 +112,7 @@ object RagdollBuilder {
         }
 
         // Joints at the child's origin, frames matching at rest
-        for ((parent, child) in joints) {
+        for ((parent, child, limits) in joints) {
             val worldA = bodyWorld[parent] ?: continue
             val worldB = bodyWorld[child] ?: continue
             val pivot = bindWorld(child, objectWorld, Matrix4f()).getTranslation(Vector3f())
@@ -151,11 +126,102 @@ object RagdollBuilder {
                 bodyA = ragdoll.boneBodies.getValue(parent.name),
                 bodyB = ragdoll.boneBodies.getValue(child.name),
                 pivotA = pivotA, pivotB = pivotB, rotA = frameA, rotB = frameB,
-                swingSpan1 = 0.6f, swingSpan2 = 0.6f, twistSpan = 0.3f,
+                swingSpan1 = limits.swing1.toRadiansF(), swingSpan2 = limits.swing2.toRadiansF(), twistSpan = limits.twist.toRadiansF(),
+                motor = JointMotor(maxTorque = DEFAULT_MOTOR_TORQUE * ragdoll.motorStrength.coerceAtLeast(0f)),
             ))
         }
         return true
     }
+
+    /** A body to build: its bone, mass share, radius (null: from its length) and the bone its capsule reaches. */
+    private class Plan(val bone: Bone, val share: Float, val radius: Float?, val end: Bone?)
+
+    private data class JointPlan(val parent: Bone, val child: Bone, val limits: RagdollJoint)
+
+    /** [profile] resolved against [bones]: entries naming bones the rig lacks are skipped. */
+    private fun plan(bones: List<Bone>, profile: RagdollProfile): Pair<List<Plan>, List<JointPlan>> {
+        val find = boneFinder(bones)
+        val plans = profile.bodies.mapNotNull { body ->
+            find(body.bone)?.let { bone ->
+                Plan(bone, body.mass.coerceAtLeast(0f), body.radius.takeIf { it > 0f }, find(body.end)?.takeIf { it !== bone } ?: mainChild(bone))
+            }
+        }.distinctBy { it.bone }
+        val bodied = plans.map { it.bone }.toSet()
+        val joints = profile.joints.mapNotNull { j ->
+            val a = find(j.parent); val b = find(j.child)
+            if (a != null && b != null && a !== b && a in bodied && b in bodied) JointPlan(a, b, j) else null
+        }
+        return plans to joints
+    }
+
+    /** Looks a bone up by its full name, else by its name without a rig prefix. */
+    private fun boneFinder(bones: List<Bone>): (String) -> Bone? {
+        val byName = bones.associateBy { it.name }
+        val byBase = bones.associateBy { baseName(it.name) }
+        return { name -> if (name.isBlank()) null else byName[name] ?: byBase[baseName(name)] }
+    }
+
+    /**
+     * The profile used when a ragdoll has none of its own: [RagdollProfile.MIXAMO] (only the bodies and joints whose
+     * bones the rig has, radii scaled to the rig's proportions) for a rig with `Hips` and `Spine`, else one body per bone with children (equal shares, radius
+     * from the length), each jointed to its nearest ancestor with a body. The inspector copies it as a starting point.
+     */
+    fun autoProfile(skeleton: Skeleton): RagdollProfile {
+        val bones = skeleton.getAllBones().filter { it.index >= 0 }
+        if (bones.isEmpty()) return RagdollProfile()
+        val find = boneFinder(bones)
+        if (find("Hips") != null && find("Spine") != null) {
+            val mixamo = RagdollProfile.MIXAMO
+            val scale = mixamoScale(find)
+            val bodies = mixamo.bodies.filter { find(it.bone) != null }.onEach { it.radius *= scale }
+            val names = bodies.map { it.bone }.toSet()
+            return RagdollProfile(bodies.toMutableList(), mixamo.joints.filterTo(ArrayList()) { it.parent in names && it.child in names })
+        }
+        val bodied = bones.filter { it.children.isNotEmpty() }.ifEmpty { listOf(bones.first()) }
+        val joints = ArrayList<Pair<Bone, Bone>>().also { genericJoints(skeleton.rootBone, null, bodied.toSet(), it) }
+        return RagdollProfile(
+            bodied.mapTo(ArrayList()) { RagdollBody(it.name, mainChild(it)?.name.orEmpty(), 1f, 0f) },
+            joints.mapTo(ArrayList()) { (a, b) -> RagdollJoint(a.name, b.name) },
+        )
+    }
+
+    /** Radius of a capsule whose profile gives none: a fifth of its length, between 2 and 10 cm. */
+    private fun autoRadius(length: Float) = (length * 0.2f).coerceIn(0.02f, 0.1f)
+
+    /**
+     * Where the capsule of a bone without an end bone (a leaf, such as a head without a `HeadTop_End`) ends: half its
+     * parent bone's length further along the parent's direction, so it gets a size from the bones instead of a stub.
+     * A root without children stays a sphere at its origin.
+     */
+    private fun leafEnd(bone: Bone, start: Vector3f, parents: Map<Bone, Bone>, objectWorld: Matrix4f): Vector3f {
+        val parent = parents[bone]?.takeIf { it.index >= 0 } ?: return Vector3f(start)
+        val from = bindWorld(parent, objectWorld, Matrix4f()).getTranslation(Vector3f())
+        return Vector3f(start).sub(from).mul(0.5f).add(start)
+    }
+
+    private fun parentsOf(skeleton: Skeleton): Map<Bone, Bone> = HashMap<Bone, Bone>().also { addChildren(skeleton.rootBone, it) }
+
+    private fun addChildren(bone: Bone, parents: HashMap<Bone, Bone>) {
+        bone.children.forEach { parents[it] = bone; addChildren(it, parents) }
+    }
+
+    /**
+     * The Mixamo humanoid's capsule radii suit its standard proportions, an upper plus lower leg of
+     * [MIXAMO_REFERENCE_LEG] (Mixamo's standard 1.8 m character, the showcase's james.glb). Another rig scales them by
+     * its own leg length, or by its spine (Hips to Neck, [MIXAMO_REFERENCE_SPINE]) when it has no legs.
+     */
+    private fun mixamoScale(find: (String) -> Bone?): Float {
+        fun length(vararg chain: String): Float? {
+            val bones = chain.map { find(it) ?: return null }
+            return bones.zipWithNext { a, b -> bindPosition(a).distance(bindPosition(b)) }.sum()
+        }
+        val legs = listOfNotNull(length("LeftUpLeg", "LeftLeg", "LeftFoot"), length("RightUpLeg", "RightLeg", "RightFoot"))
+        val scale = if (legs.isNotEmpty()) legs.average().toFloat() / MIXAMO_REFERENCE_LEG
+        else length("Hips", "Spine", "Spine1", "Spine2", "Neck")?.div(MIXAMO_REFERENCE_SPINE)
+        return scale?.takeIf { it.isFinite() && it > 1e-3f } ?: 1f
+    }
+
+    private fun bindPosition(bone: Bone): Vector3f = Matrix4f(bone.inverseBindMatrix).invert().getTranslation(Vector3f())
 
     /** The bone's bind pose in world space: [objectWorld] times the inverse of its inverse bind matrix. */
     private fun bindWorld(bone: Bone, objectWorld: Matrix4f, out: Matrix4f): Matrix4f =

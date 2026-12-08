@@ -3,6 +3,9 @@ package com.pafoid.skate.engine.physics3d.jolt
 import com.github.stephengold.joltjni.Body
 import com.github.stephengold.joltjni.CollideShapeResult
 import com.github.stephengold.joltjni.ContactManifold
+import com.github.stephengold.joltjni.ContactSettings
+import com.pafoid.skate.engine.physics3d.ContactSurface
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
 import com.github.stephengold.joltjni.CustomContactListener
 import com.github.stephengold.joltjni.enumerate.ValidateResult
 import com.pafoid.skate.engine.ecs.GameObject
@@ -54,13 +57,60 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
             guarded {
                 val body1 = Body(body1Va)
                 val body2 = Body(body2Va)
+                surfaceContact(body1, body2, settingsVa)
                 val normal = ContactManifold(manifoldVa).worldSpaceNormal
                 record(KIND_ADDED, body1.id, body2.id, normal.x, normal.y, normal.z, impulseEstimate(body1, body2, normal.x, normal.y, normal.z))
             }
         }
 
         override fun onContactPersisted(body1Va: Long, body2Va: Long, manifoldVa: Long, settingsVa: Long) {
-            guarded { record(KIND_SEEN, Body(body1Va).id, Body(body2Va).id) }
+            guarded {
+                val body1 = Body(body1Va)
+                val body2 = Body(body2Va)
+                surfaceContact(body1, body2, settingsVa)
+                record(KIND_SEEN, body1.id, body2.id)
+            }
+        }
+    }
+
+    // --- per-contact surfaces (PHY-46), worker-thread side ---
+
+    /** Set by the world; read on worker threads. */
+    @Volatile
+    var surfaces: ContactSurfaces? = null
+
+    private val surfaceLock = Any()
+    private val surface = ContactSurface()
+    private val rolling = HashMap<Int, Float>()
+
+    /**
+     * A contact between a surface body and a dynamic one takes its friction from [surfaces]. Jolt 6.2 gives the
+     * manifold no contact points here, so the surface is looked up under the dynamic body's centre of mass.
+     */
+    private fun surfaceContact(body1: Body, body2: Body, settingsVa: Long) {
+        val lookup = surfaces ?: return
+        val s1 = handleOf(body1.id)?.usesContactSurfaces == true
+        if (s1 == (handleOf(body2.id)?.usesContactSurfaces == true)) return
+        val other = if (s1) body2 else body1
+        if (!other.isDynamic) return
+        val at = other.centerOfMassPosition
+        val friction: Float
+        val resistance: Float
+        synchronized(surfaceLock) {
+            if (!lookup.lookup(at.x(), at.y(), at.z(), surface)) return
+            friction = surface.friction
+            resistance = surface.rollingResistance
+            val id = other.id
+            if (resistance > (rolling[id] ?: 0f)) rolling[id] = resistance
+        }
+        ContactSettings(settingsVa).setCombinedFriction(other.friction * friction)
+    }
+
+    /** Calls [drag] once per dynamic body that touched a surface during the step, with its highest rolling resistance. */
+    fun drainRolling(drag: (Int, Float) -> Unit) {
+        synchronized(surfaceLock) {
+            for ((id, r) in rolling) drag(id, r)
+            rolling.clear()
         }
     }
 
@@ -175,6 +225,8 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         val go2 = h2.gameObject ?: return
         when {
             h1.isTrigger && h2.isTrigger -> return
+            // A character reports its trigger overlaps itself (JoltPhysics3D), whatever the trigger's motion type
+            (h1.isTrigger || h2.isTrigger) && (h1.isCharacterInner || h2.isCharacterInner) -> return
             h1.isTrigger -> queue(EVENT_ENTER, go1, go2)
             h2.isTrigger -> queue(EVENT_ENTER, go2, go1)
             else -> {
@@ -199,6 +251,8 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         val go2 = h2.gameObject ?: return
         when {
             h1.isTrigger && h2.isTrigger -> return
+            // A character reports its trigger overlaps itself (JoltPhysics3D), whatever the trigger's motion type
+            (h1.isTrigger || h2.isTrigger) && (h1.isCharacterInner || h2.isCharacterInner) -> return
             h1.isTrigger -> queue(EVENT_EXIT, go1, go2)
             h2.isTrigger -> queue(EVENT_EXIT, go2, go1)
         }

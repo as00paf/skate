@@ -12,6 +12,7 @@ enum class ComponentType {
     CAMERA_CYCLE,
     CAPSULE_COLLIDER,
     CHARACTER_ANIMATION,
+    CHARACTER_BODY_3D,
     COMPOUND_HULL_COLLIDER,
     CUSTOM_COLLIDER,
     CYLINDER_COLLIDER,
@@ -86,6 +87,7 @@ enum class ComponentType {
             EQUIPMENT -> EquipmentComponent()
             CAPSULE_COLLIDER -> CapsuleCollider3D()
             CHARACTER_ANIMATION -> CharacterAnimationComponent()
+            CHARACTER_BODY_3D -> CharacterBody3D()
             COMPOUND_HULL_COLLIDER -> CompoundHullCollider3D()
             CUSTOM_COLLIDER -> CustomCollider3D()
             CYLINDER_COLLIDER -> CylinderCollider3D()

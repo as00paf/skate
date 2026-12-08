@@ -37,6 +37,33 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
   - Open: registering `DestructionSystem` in `Engine.kt` with the prefab resolver (ECS); physics events are not yet
     bridged to scripts (SCR).
 
+- **29b, PHY half (done, 2026-12-07):** `physics3d/destruction/FractureData.kt` (the §6.1 schema: `model`, `interiorMaterial`,
+  pieces with `meshPart`, `partIndex`, `hull` ≤ 64 points, `center`, `volume`, `anchored`; `massOf` by volume share),
+  `FractureFormat` (JSON encode/decode, refuses a newer `version`), `PrefracturedImport.build(model, reference)` (one piece per
+  mesh part; `PrefracturedImportTest`). Choices made while building it:
+  - Mesh part names were already kept (`MeshPart.name`, node transforms baked into the vertices), so no AST import change.
+  - `partIndex` is stored next to `meshPart` for models whose parts are unnamed.
+  - Volume and centre come from the closed surface (vertices welded at seams first); an open part falls back to its
+    bounding box and is listed in `Result.approximated`; a part with fewer than 4 distinct points is skipped (`Result.skipped`).
+  - Anchored pieces: by default a part whose name contains "anchor"; the caller can pass its own rule (the 29f inspector
+    can toggle it).
+  - Open (AST): the `.skfracture` file type in the registry, packing and hot reload, loading through `FractureFormat`;
+    (EDT/AST) an asset-browser action "Create fracture data" on a model that calls `PrefracturedImport` and saves the file.
+
+- **29d (done, 2026-12-07):** `DestructionService.explode(position, radius, damage, impulse, type, layerMask)` on
+  `DestructionSystem`, through `PhysicsSystem.queries` (new constructor argument `queries`); `explosionFalloff`;
+  `DestructionExplosionTest` (Bullet and Jolt), `ExplosionFalloffTest`. Choices made while building it:
+  - The query sphere is a capsule with no straight part (there is no sphere `ColliderShape`; every backend accepts it).
+  - Falloff is measured to each object's origin (its body's current position): a large object whose origin is outside
+    the radius takes nothing, even when the sphere touches it.
+  - Pushed: dynamic, non-trigger rigid bodies and characters, away from the centre (straight up at the centre). Damaged:
+    destructibles, through `damage` (so `DestructibleDamaged` with type `explosion`, and the usual break queue).
+    Static and kinematic bodies are neither pushed nor reported unless they are destructible.
+  - The result lists the objects pushed or damaged, nearest first.
+  - Open (ECS): pass `queries = { physicsSystem.queries }` when registering `DestructionSystem` in `Engine.kt`.
+  - 29c (SHATTER, `DebrisSystem`) waits on REN-32 per-part visibility (or a one-model-per-piece fallback in
+    `FractureData`) and on AST-61 for loading `.skfracture` files.
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |

@@ -16,7 +16,8 @@ data class GameJarSearch(val jar: File?, val searched: List<File>, val stale: Bo
  * 2. [configuredPath] (editor settings), a jar file or a folder.
  * 3. The [SYSTEM_PROPERTY] system property (`-Dskate.gameJar=...`), a jar file or a folder.
  *
- * In a folder, `skate-game.jar` wins, else the newest `*-game.jar`. [editorBuildTime] is when the editor was built
+ * In a folder, `skate-game.jar` wins, else the newest `*-game.jar`; a Linux or macOS export looks for its own jar
+ * ([LINUX_NAME], [MACOS_NAME]), also next to a configured jar file. [editorBuildTime] is when the editor was built
  * (its jar, or its class files in a dev run); a jar older than that is [GameJarSearch.stale].
  */
 class GameJarLocator(
@@ -25,14 +26,14 @@ class GameJarLocator(
     private val systemProperty: () -> String? = { System.getProperty(SYSTEM_PROPERTY) },
     private val editorBuildTime: () -> Long? = { buildTimeOf(GameJarLocator::class.java) },
 ) {
-    fun locate(): GameJarSearch {
+    fun locate(name: String = PREFERRED_NAME): GameJarSearch {
         val candidates = buildList {
             editorCodeSource?.let { add(besideEditor(it)) }
             configuredPath()?.trim()?.takeIf { it.isNotEmpty() }?.let { add(File(it)) }
             systemProperty()?.trim()?.takeIf { it.isNotEmpty() }?.let { add(File(it)) }
         }.map { it.absoluteFile.normalize() }.distinct()
 
-        val jar = candidates.firstNotNullOfOrNull(::jarIn)
+        val jar = candidates.firstNotNullOfOrNull { jarIn(it, name) }
         val built = editorBuildTime()
         val stale = jar != null && built != null && jar.lastModified() + TOLERANCE_MS < built
         return GameJarSearch(jar, candidates, stale)
@@ -41,6 +42,9 @@ class GameJarLocator(
     companion object {
         const val SYSTEM_PROPERTY = "skate.gameJar"
         const val PREFERRED_NAME = "skate-game.jar"
+        const val LINUX_NAME = "skate-game-linux.jar"
+        const val MACOS_NAME = "skate-game-macos.jar"
+        private val PLATFORM_NAMES = setOf(LINUX_NAME, MACOS_NAME)
         private const val SUFFIX = "-game.jar"
         /** File systems and copies blur timestamps a little; only clearly older jars are stale. */
         private const val TOLERANCE_MS = 2_000L
@@ -53,10 +57,17 @@ class GameJarLocator(
             return File(build ?: codeSource.absoluteFile, "libs")
         }
 
-        /** [candidate] itself when it is a game jar file, else the best game jar inside the folder [candidate]. */
-        fun jarIn(candidate: File): File? {
+        /**
+         * The Windows game jar: [candidate] itself when it is a jar file, else the best game jar inside the folder
+         * [candidate]. For another platform's jar [name], the jar of that name in [candidate] (or beside it).
+         */
+        fun jarIn(candidate: File, name: String = PREFERRED_NAME): File? {
+            if (name != PREFERRED_NAME) {
+                val folder = if (candidate.isFile) candidate.absoluteFile.parentFile else candidate
+                return File(folder, name).takeIf { it.isFile }
+            }
             if (candidate.isFile) return candidate.takeIf { it.extension.equals("jar", ignoreCase = true) }
-            val jars = candidate.listFiles { f -> f.isFile && f.name.endsWith(SUFFIX) }.orEmpty()
+            val jars = candidate.listFiles { f -> f.isFile && f.name.endsWith(SUFFIX) && f.name !in PLATFORM_NAMES }.orEmpty()
             return jars.firstOrNull { it.name == PREFERRED_NAME } ?: jars.maxByOrNull { it.lastModified() }
         }
 

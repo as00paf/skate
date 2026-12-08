@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.physics3d.CharacterDescription
+import com.pafoid.skate.engine.physics3d.CharacterScenes
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -49,6 +51,9 @@ class JoltLifecycleTest {
         val a = w.createRigidBody(ColliderShape.Box(Vector3f(0.2f)), 1f).also { it.setLocation(Vector3f(-5f, 3f, 0f)) }
         val b = w.createRigidBody(ColliderShape.Box(Vector3f(0.2f)), 1f).also { it.setLocation(Vector3f(-5f, 2.5f, 0f)) }
         w.addConstraint(HingeConstraint3D(a, b, Vector3f(0f, -0.25f, 0f), Vector3f(0f, 0.25f, 0f), Vector3f(1f, 0f, 0f), Vector3f(1f, 0f, 0f)))
+        // A walking character (PHY-19e): its CharacterVirtual, shapes, filters and inner body must be freed too
+        val walker = CharacterScenes.characterObject(Vector3f(-8f, 0f, -8f))
+        w.createCharacter(CharacterDescription.of(walker)!!, walker)!!.linearVelocity = Vector3f(1f, 0f, 0.5f)
         return bodies
     }
 
@@ -72,7 +77,7 @@ class JoltLifecycleTest {
         repeat(50) { n ->
             val w = PhysicsBackends.create(PhysicsBackend.JOLT) as JoltPhysics3D
             populate(w)
-            assertEquals(67, w.rigidBodyCount)
+            assertEquals(68, w.rigidBodyCount)
             repeat(30) { w.step(1f / 60f) }
             val owned = w.ownedNativeObjects()
 

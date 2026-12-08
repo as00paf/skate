@@ -7,7 +7,8 @@ import org.joml.Vector3f
 
 @Serializable
 data class CustomCollider3D(
-    val hullPoints: List<@Contextual Vector3f> = listOf(
+    // A mutable list of its own: undo and redo refill it in place (ComponentValues.write)
+    val hullPoints: List<@Contextual Vector3f> = arrayListOf(
         Vector3f(-0.1f, -0.1f, -0.1f),
         Vector3f(0.1f, -0.1f, -0.1f),
         Vector3f(0.1f, 0.1f, -0.1f),

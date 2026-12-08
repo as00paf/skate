@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -10,6 +11,14 @@ interface IPhysics3D {
     fun getGravity(): Vector3f
     fun setGravity(gravity: Vector3f)
     var contactListener: PhysicsContactListener?
+
+    /**
+     * Surface lookup for contacts with bodies that have [IRigidBodyHandle.usesContactSurfaces] (PHY-46): per-contact
+     * friction and rolling resistance. Null keeps every body's own friction. Backends without support ignore it.
+     */
+    var contactSurfaces: ContactSurfaces?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
 
     /**
      * Constraint solver iterations per step (PHY-40): more iterations make stacks, joints and ragdolls stiffer and
@@ -89,9 +98,57 @@ interface IPhysics3D {
 
     /** Removes a body created by [createRigidBody] or [createStaticAnchor] from the world. */
     fun removeRigidBody(handle: IRigidBodyHandle)
+
+    /**
+     * Adds a body built from [desc] that belongs to [owner] without a `RigidBody3D` on it (PHY-19e): rays, shape casts,
+     * overlaps, contacts and triggers report [owner]. Remove it with [removeRigidBody]. Null when the backend cannot.
+     */
+    fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle? = null
+
+    /**
+     * Creates the native character for [owner]'s `CharacterBody3D` (PHY-19e). Null when the backend has none: the
+     * caller then builds a [RigidBodyCharacter] through [addBody]. A native character is moved by [step] (walking,
+     * stairs, sticking to the floor) and removed with [removeCharacter].
+     */
+    fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? = null
+
+    /** Removes a character made by [createCharacter]. */
+    fun removeCharacter(handle: ICharacterHandle) {}
     fun remove(go: GameObject)
     fun addConstraint(constraint: IPhysicsConstraint)
     fun removeConstraint(constraint: IPhysicsConstraint)
+
+    /** Whether [setJointMotorTarget] drives joints on this backend (PHY-19a). */
+    val supportsJointMotors: Boolean get() = false
+
+    /**
+     * Drives the motor of [constraint] (a [com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D] with a
+     * motor, added to this world) toward [targetInConstraintSpace]: the rotation of body B's joint frame relative to
+     * body A's. Returns false when the backend, the joint type or a missing motor does not allow it.
+     */
+    fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: Quaternionf): Boolean = false
+
+    /** Turns [constraint]'s motor off until the next [setJointMotorTarget]: the joint is limp again (PHY-19b). */
+    fun releaseJointMotor(constraint: IPhysicsConstraint): Boolean = false
+
+    /**
+     * Whether this backend simulates [VehicleComponent]s itself (PHY-19c: Jolt's `VehicleConstraint`). Otherwise
+     * `PhysicsSystem` runs the same model in `RaycastVehicleSolver`.
+     */
+    val supportsNativeVehicles: Boolean get() = false
+
+    /**
+     * Before [step]: builds the native vehicle of [vehicle] on [go]'s chassis body (rebuilt when its settings or body
+     * changed) and passes this step's inputs. Returns false when unsupported or the chassis has no body yet.
+     */
+    fun driveVehicle(go: GameObject, vehicle: VehicleComponent): Boolean = false
+
+    /** After [step]: fills [vehicle]'s read-back (wheel states, engine RPM, gear) from [go]'s native vehicle. */
+    fun readVehicle(go: GameObject, vehicle: VehicleComponent) {}
+
+    /** Removes [go]'s native vehicle; the chassis body stays. */
+    fun removeVehicle(go: GameObject) {}
+
     /** Advances the simulation by exactly one fixed step of [fixedDt] seconds. */
     fun step(fixedDt: Float)
     fun debugDraw(dt: Float)

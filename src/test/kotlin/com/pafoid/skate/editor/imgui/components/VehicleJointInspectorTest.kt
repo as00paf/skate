@@ -41,12 +41,11 @@ class VehicleJointInspectorTest {
 
     @Test
     fun vehicleFields_HaveRanges() {
-        for (f in listOf("suspensionRestLength", "springStiffness", "springDamping", "maxSuspensionForce", "maxEngineForce",
-            "maxBrakeForce", "maxSteerAngle", "tyreFriction")) {
+        for (f in listOf("differentialLimitedSlipRatio", "maxSteerAngle", "maxPitchRollAngle")) {
             assertTrue(range(f).bounded, f)
             assertTrue(range(f).clamp(-1f) >= 0f, "$f is never negative")
         }
-        assertEquals(0.01f, range("suspensionRestLength").clamp(0f))
+        assertEquals(1.01f, range("differentialLimitedSlipRatio").clamp(0f))
         assertEquals(1.5f, range("maxSteerAngle").clamp(10f))
         assertEquals(0.05f, VehicleWheels.radiusRange.clamp(0f))
         assertEquals(3f, VehicleWheels.radiusRange.clamp(9f))
@@ -59,6 +58,8 @@ class VehicleJointInspectorTest {
         assertEquals(3f, edited[1].radius)
         assertEquals(0.35f, wheels[1].radius, "the component's list is untouched")
         assertNotSame(wheels[0].offset, edited[0].offset)
+        assertNotSame(wheels[0].longitudinalFriction, edited[0].longitudinalFriction, "undo states share no curve")
+        assertNotSame(wheels[0].lateralFriction, edited[0].lateralFriction)
         assertEquals(wheels[0], edited[0])
     }
 
@@ -135,8 +136,8 @@ class VehicleJointInspectorTest {
     fun fieldsAndWheelRows_HaveTranslatedLabelsAndTooltips() {
         val en = strings("en")
         val fr = strings("fr")
-        val keys = listOf("suspensionRestLength", "springStiffness", "springDamping", "maxSuspensionForce", "maxEngineForce",
-            "maxBrakeForce", "maxSteerAngle", "tyreFriction", "wheels", "wheel.offset", "wheel.radius", "wheel.steerable",
+        val keys = listOf("engine", "transmission", "differentials", "differentialLimitedSlipRatio", "antiRollBars",
+            "maxSteerAngle", "maxPitchRollAngle", "wheels", "wheel.offset", "wheel.radius", "wheel.steerable",
             "wheel.driven", "wheel.add", "wheel.remove").map { "component.VehicleComponent.$it" } +
             "component.JointComponent.connectedBodyGuid"
         for (k in keys) for (suffix in listOf("", ".tooltip")) {
