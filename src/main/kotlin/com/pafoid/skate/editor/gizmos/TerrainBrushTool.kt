@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder
 import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.terrain.TerrainPins
 import com.pafoid.skate.editor.terrain.TerrainStampHandles
 import com.pafoid.skate.editor.terrain.TerrainStampHandles.Handle
 import com.pafoid.skate.editor.terrain.TerrainTool
@@ -127,7 +128,11 @@ class TerrainBrushTool(
         } else {
             TerrainBrush.sculpt(runtime, strokeTool, ground.x, ground.z, state.radius, state.strength, dt, flattenTo, r)
         }
-        if (changed > 0) runtime.markEdited()
+        if (changed > 0) {
+            // EDT-95: the touched chunks stay loaded until the asset is saved (end of stroke)
+            TerrainPins.pin(runtime, r.before.keys)
+            runtime.markEdited()
+        }
     }
 
     private fun beginStroke(terrain: TerrainComponent, ground: Vector3f) {

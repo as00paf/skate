@@ -251,7 +251,11 @@ object TerrainBrush {
             chunk.dirty = true
             written++
         }
-        if (written > 0) runtime.markEdited()
+        if (written > 0) {
+            // EDT-95: pinned until the command saves the asset
+            TerrainPins.pin(runtime, state.keys)
+            runtime.markEdited()
+        }
         return written
     }
 }

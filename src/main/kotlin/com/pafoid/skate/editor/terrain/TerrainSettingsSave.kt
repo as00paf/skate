@@ -18,7 +18,7 @@ import com.pafoid.skate.engine.getComponent
  */
 class TerrainSettingsSave(
     private val stored: (String) -> TerrainDocument? = TerrainAssets::document,
-    private val save: (TerrainComponent) -> Unit = { TerrainAssets.save(it) },
+    private val save: (TerrainComponent) -> Unit = { if (TerrainAssets.save(it) != null) TerrainPins.unpin(it.runtime) },
 ) {
     /** Saves the asset of every terrain under [root] whose settings changed; returns the terrains saved. */
     fun saveChanged(root: GameObject): List<TerrainComponent> =

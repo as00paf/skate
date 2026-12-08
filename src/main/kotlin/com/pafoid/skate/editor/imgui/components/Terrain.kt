@@ -6,7 +6,10 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.EditorModal
+import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.terrain.TerrainInspectorEdits
+import com.pafoid.skate.editor.terrain.TerrainPins
 import com.pafoid.skate.editor.terrain.TerrainRanges
 import com.pafoid.skate.editor.terrain.TerrainTool
 import com.pafoid.skate.editor.terrain.TerrainToolState
@@ -16,6 +19,9 @@ import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
+import com.pafoid.skate.engine.ecs.systems.estimateChunkBytes
+import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import com.pafoid.skate.engine.render.terrain.SurfaceDebugView
 import com.pafoid.skate.engine.render.terrain.TerrainDebug
 import com.pafoid.skate.engine.terrain.StampFootprint
@@ -49,9 +55,14 @@ fun TerrainComponent.imgui(engine: Engine) {
     }
     // EDT-163 (REN-29 §15.2): a streamed terrain wants a 4 km draw distance, as the ocean does
     if (isStreamed()) drawDistanceNote(engine, engine.sceneManager.currentScene)
+    memoryNote(engine)
     presetRow(engine)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("component.TerrainComponent.reroll")))
-    if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.reroll")), "component.TerrainComponent.reroll")) reroll()
+    if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.reroll")), "component.TerrainComponent.reroll")) {
+        // EDT-95 (REN-28 §5.1): edited chunks keep their heights on the new ground, so warn and offer to discard them
+        if (runtime.hasEdits) TerrainRerollModal.of(engine).ask(this) else reroll()
+    }
+    TerrainRerollModal.of(engine).render()
 
     val settings = TerrainSettingsInspector(engine)
     settings.recipeSection(this)
@@ -64,6 +75,75 @@ fun TerrainComponent.imgui(engine: Engine) {
         trailsRows(engine)
     }
     if (sectionHeader(strings, "component.TerrainComponent.stamps")) stampsSection(engine, state)
+}
+
+/**
+ * EDT-95 (REN-28 §15.4, §15.7): on a streamed terrain, says when the detail radius was reduced to fit the memory
+ * budget and how many edited chunks are kept loaded until the terrain is saved, with a Save button.
+ */
+private fun TerrainComponent.memoryNote(engine: Engine) {
+    val strings = engine.stringManager
+    val system = engine.systemManager.getSystem<TerrainStreamingSystem>()
+    val layout = runtime.layout ?: return
+    val bytesPerChunk = runtime.chunks.firstOrNull()?.approxBytes() ?: estimateChunkBytes(layout.chunkQuads)
+    val note = TerrainPins.note(
+        runtime, system?.rings ?: TerrainStreamingSettings.rings, system?.cpuBudgetBytes ?: DEFAULT_TERRAIN_BUDGET, bytesPerChunk,
+    ) ?: return
+    if (note.detailReduced) {
+        MImGui.wrappedText(strings.getString("component.TerrainComponent.detailReduced", note.requestedDetail, note.fittedDetail, note.budgetBytes / MB))
+        Tooltips.show(strings, "component.TerrainComponent.detailReduced.tooltip")
+    }
+    if (note.suggestSave) {
+        MImGui.wrappedText(strings.getString("component.TerrainComponent.pinned", note.pinnedChunks, note.pinnedBytes.toFloat() / MB))
+        Tooltips.show(strings, "component.TerrainComponent.pinned.tooltip")
+        if (asset.isNotBlank() && strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.pinned.save")), "component.TerrainComponent.pinned.save")) {
+            engine.eventSystem.publish(TerrainAction.SaveAsset(this))
+        }
+    }
+}
+
+private const val MB = 1024L * 1024L
+
+/** TerrainStreamingSystem's default CPU budget, when the system is not running. */
+private const val DEFAULT_TERRAIN_BUDGET = 256L * 1024L * 1024L
+
+/**
+ * EDT-95: the warning before rerolling a terrain with sculpted or painted chunks (REN-28 §5.1). Keep rerolls and keeps
+ * the edits (seams at their borders); Discard drops them, saved records included, and regenerates everything.
+ */
+internal class TerrainRerollModal(private val engine: Engine) : EditorModal(engine.stringManager) {
+    override val titleKey = "dialog.terrain_reroll.title"
+    var terrain: TerrainComponent? = null
+        private set
+
+    fun ask(target: TerrainComponent) {
+        terrain = target
+        open()
+    }
+
+    override fun content() {
+        ImGui.pushTextWrapPos(ImGui.getCursorPosX() + 420f)
+        ImGui.textWrapped(strings.getString("dialog.terrain_reroll.message"))
+        ImGui.popTextWrapPos()
+    }
+
+    override fun buttons(): List<FooterButton> = listOf(
+        FooterButton("dialog.terrain_reroll.discard", FooterButton.Role.SECONDARY) { choose(discard = true) },
+        FooterButton("btn.cancel", FooterButton.Role.CANCEL) { terrain = null },
+        FooterButton("dialog.terrain_reroll.keep", FooterButton.Role.PRIMARY) { choose(discard = false) },
+    )
+
+    private fun choose(discard: Boolean) {
+        terrain?.let { engine.eventSystem.publish(TerrainAction.Reroll(it, discardEdits = discard)) }
+        terrain = null
+    }
+
+    companion object {
+        private var shared: TerrainRerollModal? = null
+
+        fun of(engine: Engine): TerrainRerollModal =
+            shared?.takeIf { it.engine === engine } ?: TerrainRerollModal(engine).also { shared = it }
+    }
 }
 
 private fun sectionHeader(strings: StringManager, labelKey: String): Boolean {

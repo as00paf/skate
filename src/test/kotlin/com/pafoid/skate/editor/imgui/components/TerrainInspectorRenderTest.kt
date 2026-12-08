@@ -181,4 +181,28 @@ class TerrainInspectorRenderTest {
             "component.TerrainComponent.stamps",
         )
     }
+
+    /** EDT-95: a streamed terrain with unsaved edits shows the memory note and Save; the reroll warning draws. */
+    @Test
+    fun StreamedTerrainWithPinnedChunks_ShowsTheNote_AndTheRerollWarningDraws() {
+        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
+        MImGui.strings = strings
+        every { engine.systemManager } returns com.pafoid.skate.engine.ecs.systems.SystemManager()
+        val t = terrain()
+        t.runtime.ensureBuilt(t.key(1L).copy(streamed = true), parallel = false)
+        t.asset = "0123456789abcdef"
+        com.pafoid.skate.editor.terrain.TerrainPins.pin(t.runtime, listOf(0 to 0, 1 to 0))
+
+        draw(t)
+        assertTrue("component.TerrainComponent.pinned" in requested, "pinned note")
+        assertTrue("component.TerrainComponent.pinned.save" in requested, "save button")
+        assertTrue(asserts.isEmpty(), "$asserts")
+
+        requested.clear()
+        TerrainRerollModal.of(engine).ask(t)
+        draw(t)
+        assertTrue("dialog.terrain_reroll.message" in requested, "the warning")
+        assertTrue("dialog.terrain_reroll.discard" in requested && "dialog.terrain_reroll.keep" in requested)
+        assertTrue(asserts.isEmpty(), "$asserts")
+    }
 }
