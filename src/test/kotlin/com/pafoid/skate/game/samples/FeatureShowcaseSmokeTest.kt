@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.BoneAttachment
@@ -652,6 +653,28 @@ class FeatureShowcaseSmokeTest {
         val warp = File(dir, "Smoke/Assets/Animations/${FeatureShowcase.WARP_CLIP}")
         assertEquals(listOf(FeatureShowcase.WARP_WINDOW), com.pafoid.skate.engine.animation.edit.SkAnimFormat.decode(warp.readText()).warpWindows.map { it.name })
         assertEquals(warp.canonicalFile, File(obj(FeatureShowcase.WARP_CHARACTER).getComponent<Animator>()!!.currentAnimation!!.path).canonicalFile)
+    }
+
+    /**
+     * ANI-51: one character per traversal state plays that state's Mixamo clip, and the Walker finds each state's clip
+     * by the name its TraversalComponent asks for (the Animator matches the first clip whose name holds it).
+     */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_EachTraversalStatePlaysItsOwnClip() {
+        val states = MixamoParkourClips.SPECS.filter { it.state != null }
+        assertEquals(TraversalComponent.DEFAULT_ANIMATIONS.keys, states.map { it.state }.toSet(), "every traversal state has a clip")
+        val walker = obj(FeatureShowcase.WALKER)
+        val requests = walker.getComponent<TraversalComponent>()!!.animations
+        val clips = walker.getComponent<Animator>()!!.animations
+        for (spec in states) {
+            val path = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + spec.state).getComponent<Animator>()!!.currentAnimation!!.path.replace('\\', '/')
+            assertTrue(path.endsWith("Parkour/Mixamo/${spec.file}"), "${spec.state}: $path")
+            // This test's loader names every clip "clip"; the real one names a .skanim after its file's clip name.
+            val found = clips.find { File(it.path).nameWithoutExtension.contains(requests.getValue(spec.state!!), ignoreCase = true) }
+            assertTrue(found != null && found.path.replace('\\', '/').endsWith(spec.file), "the Walker plays ${spec.file} for ${spec.state}: ${found?.path}")
+        }
+        assertTrue(walker.getComponent<Animator>()!!.rootMotion.let { it.enabled && it.vertical && !it.applyToObject }, "the move places the body, the clip stays pinned")
     }
 
     /** The LOD demo character keeps its short-range LOD settings through the saved scene. */

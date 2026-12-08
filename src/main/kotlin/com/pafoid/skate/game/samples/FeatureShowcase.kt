@@ -310,6 +310,10 @@ object FeatureShowcase {
 
     /** ANI-48: one character per CC0 parkour clip ([ParkourClips]), named this plus the clip's source name. */
     const val PARKOUR_PREFIX = "[Animation] Parkour clip: "
+    /** ANI-51: one character per traversal state, playing the Mixamo clip that state plays: prefix + state name. */
+    const val PARKOUR_STATE_PREFIX = "[Animation] Parkour state: "
+    /** ANI-51: the row of [PARKOUR_STATE_PREFIX] characters, between the first characters and the IK row. */
+    const val PARKOUR_STATE_Z = 1.25f
 
     /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
     fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
@@ -1152,8 +1156,12 @@ object FeatureShowcase {
         }
 
         private fun walker() {
-            val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
+            // ANI-51: and the traversal states' clips (their names hold the state names TraversalComponent asks for).
+            val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE) +
+                MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference)
             add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
+                // The move places the body (kinematic): the clips' own hips movement is pinned so it does not add to it.
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                 addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
                 addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
                 addComponent(InputStateComponent(source = InputSource.NONE))
@@ -1205,6 +1213,7 @@ object FeatureShowcase {
             rootMotionExample()
             warpExample()
             parkourExample()
+            parkourStateExample()
             hipsChainExample()
         }
 
@@ -1228,6 +1237,18 @@ object FeatureShowcase {
             animations.clear()
             animations += clip
             currentAnimation = clip
+        }
+
+        // ANI-51: each traversal state's Mixamo clip, playing in place (root pinned), in a row from x 0 to 3.2.
+        private fun parkourStateExample() {
+            MixamoParkourClips.SPECS.filter { it.state != null }.forEachIndexed { i, spec ->
+                add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, at("animation", 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Animator>()?.let { animator ->
+                        animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))
+                        animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                    }
+                })
+            }
         }
 
         // ANI-48: the CC0 parkour clips (Quaternius), retargeted onto James, playing in place: two rows of three right of

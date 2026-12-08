@@ -41,7 +41,9 @@ class ControllerFormatTest {
     fun OldFiles_LoadUnchanged_AndInferTheirParameters() {
         val skater = animationControllerFromJson(skaterJson())
         assertEquals(1, skater.version, "files without a version read as 1")
-        assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty() && skater.clips.isEmpty())
+        assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty())
+        // ANI-51: it brings the Mixamo push and ollie clips.
+        assertEquals(listOf("engine:Animations/Skate/skate_push.skanim", "engine:Animations/Skate/skate_ollie.skanim"), skater.clips)
         val inferred = ControllerParameters.effective(skater)
         assertTrue(inferred.isNotEmpty())
         assertTrue(inferred.all { it.type == ParameterType.BOOL }, "every skater condition is '<state> TRUE'")

@@ -567,5 +567,9 @@
     "skate riding": {
       "groundFeet": true
     }
-  }
+  },
+  "clips": [
+    "engine:Animations/Skate/skate_push.skanim",
+    "engine:Animations/Skate/skate_ollie.skanim"
+  ]
 }
