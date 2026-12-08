@@ -365,8 +365,10 @@ class Engine {
             // GPL-55: parkour moves (the vault) start before on-foot movement and place the body while they play.
             TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries),
             // GPL-67: swimming takes over from walking in deep water (WaterResponse.SWIM).
+            // GPL-69: entering and leaving the water fast bursts REN-64's water_splash.
             SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }, events = eventSystem,
-                outOfBreath = { respawnSystem.forceBail(it) }),
+                outOfBreath = { respawnSystem.forceBail(it) },
+                splash = { point -> destructionDust.burst(point, SwimSystem.splashPreset()) }),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.

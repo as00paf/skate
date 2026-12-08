@@ -219,6 +219,36 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         return TraversalEvent.STARTED
     }
 
+    /**
+     * Climbing out of water at an edge (GPL-69, GPL-29 §3 `CLIMB_OUT`): a swimmer at the surface pressed jump. An edge
+     * ahead whose top is from [minHeight] to [maxHeight] above the feet, with room to stand on it, starts the ledge
+     * CLIMB_UP from where the swimmer is (no grab or hang); STARTED. No such edge: NONE; an edge in reach but refused
+     * (too short, blocked, no room on the top): REFUSED. Either way the caller hops instead.
+     */
+    fun climbOut(c: TraversalComponent, body: TraversalBody, input: TraversalInput, minHeight: Float, maxHeight: Float): TraversalEvent {
+        if (!c.ledge || c.active) return TraversalEvent.NONE
+        val bands = c.bands.sanitized().copy().also { it.ledgeMaxHeight = maxOf(it.ledgeMaxHeight, maxHeight) }
+        val reading = TraversalSensor(probes, bands).sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
+            ?: return TraversalEvent.NONE
+        if (reading.move != TraversalMove.LEDGE && reading.move != TraversalMove.VAULT) return TraversalEvent.NONE
+        if (reading.height < minHeight || reading.height > maxHeight) return TraversalEvent.NONE
+        val grab = LedgePlanner.grab(body.feet, reading, c.ledgeTuning, queries, input.layerMask, input.exclude)
+        c.lastLedgeRefusal = grab.refusal
+        val hold = grab.hold ?: return TraversalEvent.REFUSED
+        val path = LedgePlanner.climb(hold, c.ledgeTuning, queries, input.layerMask, input.exclude)
+        if (path == null) {
+            c.lastLedgeRefusal = LedgeRefusal.NO_ROOM
+            return TraversalEvent.REFUSED
+        }
+        c.hold = hold
+        c.path = path
+        c.state = TraversalState.CLIMB_UP
+        c.time = 0f
+        body.kinematic = true
+        body.face(hold.yaw)
+        return TraversalEvent.STARTED
+    }
+
     /** Whether the character asks for the vault: a jump press, or running into it fast enough with auto-vault on. */
     fun wants(c: TraversalComponent, input: TraversalInput): Boolean =
         input.jumpPressed || (c.autoVault && input.speed >= c.autoVaultSpeed)

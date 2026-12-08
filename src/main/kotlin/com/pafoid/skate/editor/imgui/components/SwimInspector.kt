@@ -8,7 +8,8 @@ import imgui.ImGui
 private const val SWIM = "component.SwimComponent"
 
 /** Runtime fields of [SwimComponent], shown read-only instead of as editable rows. */
-internal val SWIM_RUNTIME = setOf("state", "time", "velocity", "pitch", "savedGravityScale", "active", "breath", "publishedBreath", "breathFraction")
+internal val SWIM_RUNTIME = setOf("state", "time", "velocity", "pitch", "savedGravityScale", "active", "breath", "publishedBreath", "breathFraction",
+    "hopLeft", "diveYaw", "diveClip", "climbOutMinHeight", "climbOutMaxHeight")
 
 /**
  * SwimComponent inspector (GPL-67): the generic rows (depths, speeds, the dive, the flow, the breath and the animations
