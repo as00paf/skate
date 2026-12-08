@@ -206,6 +206,28 @@ The hazards are not solid: touching them costs a life, and the script moves them
 
 Checked by `MarbleRunPlayTest` (root `:test`): with real Bullet physics and the real `ScriptingSystem`, a keyboard-only bot plays the three levels (about 12 s each), collects all 9 gems without losing a life and reaches the win screen; a second run loses lives by falling and on the spikes, reaches game over and restarts with R.
 
+## Parkour (`Parkour`)
+
+An on-foot parkour sample (TLG-41, ANI-33 §7 i9; TLG-13's parkour demo) built by `ParkourTemplate`: **Parkour** in the New Project wizard, or `skate sample parkour --dir <folder>`. Open `Parkour.skateproject`, scene `Parkour`, and press Play.
+
+The runner uses engine components only: `PlayerController`, `LocomotionComponent`, `TraversalComponent` (vault, auto vault and ledges on), `FootIkComponent`, a dynamic body with a box collider, and Input State source **Local**. `Camera` has a `FollowCameraComponent` on `Runner`. The script `Assets/Scripts/course.kts` on `CourseController` only times the run, shows the hints and puts the runner back at the start.
+
+Controls: W A S D move (camera-relative), Shift run, Space jump / vault / grab / climb, Left Ctrl drop, A / D shimmy while hanging, W climb up, S drop, R restart.
+
+| Station (along -Z) | What to do | Engine feature |
+|---|---|---|
+| `Vault_1`, `Vault_2` (z -8, -16) | 1 m high, 0.4 m deep boxes across the whole course: run into them (Shift + W) or jump close to them | GPL-55 vault, auto vault at 5 m/s |
+| `Stairs_*` (from z -22) | 0.15 m risers up to a landing and down again | GPL-54 foot IK on treads |
+| `Climb_Wall` (face at z -32) | 2 m wall, 3 m deep: walk into it, Space to grab, W or Space to climb, walk off the back | GPL-56 grab, hang, climb up |
+| `Shimmy_Wall` + `Shimmy_Roof` (face at z -42) | 2 m wall under a low roof (1.2 m above its top) except its last 1.5 m on the +X side: grab, the climb is refused under the roof, shimmy right (D) to the open end, climb there | GPL-56 shimmy, climb refusal NO_ROOM |
+| `Goal` (z -52) | glowing yellow pad: stops the clock | script |
+
+HUD: `TimeText`, `BestText`, `HintText` (the hint for the station ahead, then *Finished in ...*), and the controls; string keys `parkour.*` in `Assets/strings.properties`. Falling off the course (below -5 m) or R puts the runner back at the start; the best time stays until the game is closed.
+
+There are no vault, hang or climb clips yet (ANI-33 slice i8): the body moves through each move and the pose stays the idle, walk or run pose. Hands and feet do not reach (the runner has no IK Setup).
+
+Checked by `ParkourTemplateTest` (root `:test`: the scene's runner and camera, and the engine's traversal rules run over the course's exact boxes: both boxes vaulted at a run, the stairs are steps, the climb wall grabbed and climbed, the shimmy wall's climb refused under the roof and allowed after shimmying right) and `ParkourSampleTest` (`tools:cli`: the generated project validates and runs headless; the course script's clock, goal, best time, R and fall reset).
+
 ## Big Island (`BigIsland`)
 
 A large-world sample (TLG-20, REN-28 task 22) built by `BigIslandTemplate`: **Big Island** in the New Project wizard, or `skate sample big-island --dir <folder>`. Open `BigIsland.skateproject`, scene `BigIsland`, and press Play.
