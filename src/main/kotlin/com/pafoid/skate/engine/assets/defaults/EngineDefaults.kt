@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
@@ -112,6 +113,17 @@ object EngineDefaults {
     }
 
     /**
+     * The bundled tattoo (GPL-28): a star on the James skater's cheek (`Ch06_body` UVs), with its texture
+     * (`tools/scripts/tattoo_star.py`). Engine files, packed whenever a scene has an Appearance component (AST-42).
+     */
+    object Tattoos {
+        const val STAR = "engine:Data/Tattoos/star.tattoo.json"
+        const val STAR_TEXTURE = "engine:Textures/tattoo_star.png"
+
+        val ALL = listOf(STAR, STAR_TEXTURE)
+    }
+
+    /**
      * Bundled OpenStreetMap snapshots for the city generator (AST-53), under ODbL (`assets/Data/Osm/LICENSE.txt`).
      * Not in [CATALOG]: they are read from the engine, never copied into projects or packed.
      */
@@ -191,6 +203,7 @@ object EngineDefaults {
         WaterComponent::class.qualifiedName!! to Sounds.WATER,
         EquipmentComponent::class.qualifiedName!! to Items.ALL,
         InventoryComponent::class.qualifiedName!! to Items.ALL,
+        AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,
     )
 
     /**

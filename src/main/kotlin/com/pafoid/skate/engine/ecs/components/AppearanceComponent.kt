@@ -15,4 +15,9 @@ class AppearanceComponent(
     var skinMaterial: String = "",
     /** Multiplied into the skin material's base colour (skin tone); white keeps the model's own. */
     @Contextual val skinTint: Vector4f = Vector4f(1f),
+    /**
+     * Tattoo files (`*.tattoo.json`, GPL-28), in order: a later one is drawn over an earlier one. They are baked into
+     * a texture for this character whenever the list changes.
+     */
+    val tattoos: MutableList<String> = mutableListOf(),
 ) : Component()

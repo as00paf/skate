@@ -99,7 +99,7 @@ object EngineWiring {
         clothing: ClothingMeshes = ClothingMeshes.CPU_ONLY,
     ): List<System> = listOf(
         InventorySystem(eventSystem, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, projectRoot(), packed = packedItems()) }),
-        AppearanceSystem(eventSystem, items, loadTexture, clothing, loadModel),
+        AppearanceSystem(eventSystem, items, loadTexture, clothing, loadModel = loadModel),
         BoneAttachmentSystem(),
         HealthSystem(eventSystem, items),
         InteractionSystem(eventSystem, pressed = interactPressed),

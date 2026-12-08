@@ -54,6 +54,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
@@ -799,6 +800,12 @@ class FeatureShowcaseSmokeTest {
         assertEquals(setOf("HEAD", "EYES", "TORSO"), wearer.getComponent<EquipmentComponent>()!!.equipped.keys)
         val worn = wearer.children.map { it.name }
         assertTrue(listOf("HEAD", "EYES", "TORSO").all { APPEARANCE_PREFIX + it in worn }, "not shown: $worn")
+        val look = wearer.getComponent<AppearanceComponent>()!!
+        assertEquals(FeatureShowcase.SKIN_MATERIAL, look.skinMaterial)
+        assertEquals(listOf(EngineDefaults.Tattoos.STAR), look.tattoos, "the star tattoo survives the save")
+        val rider = obj(FeatureShowcase.SURFACES_SKATER)
+        assertEquals(SkateItems.JACKET, rider.getComponent<EquipmentComponent>()!!.equipped["TORSO"]!!.itemId)
+        assertEquals(listOf(EngineDefaults.Tattoos.STAR), rider.getComponent<AppearanceComponent>()!!.tattoos)
         assertEquals(65f, wearer.getComponent<HealthComponent>()!!.current)
         val chest = obj(FeatureShowcase.ITEMS_CHEST).getComponent<InventoryComponent>()!!.slots.filterNotNull()
         assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })

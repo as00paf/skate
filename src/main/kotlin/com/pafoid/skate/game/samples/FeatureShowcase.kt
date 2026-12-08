@@ -730,7 +730,8 @@ object FeatureShowcase {
 
     /**
      * GPL-28 (GPL-24f): the Mannequin and [SURFACES_SKATER] wear the bundled skinned jacket (orange through its
-     * material override); the Mannequin's [SKIN_MATERIAL] is tinted by its Appearance.
+     * material override); the Mannequin's [SKIN_MATERIAL] is tinted by its Appearance. GPL-24g: both have the bundled
+     * star tattoo on the left cheek.
      */
     const val SKIN_MATERIAL = "Ch06_body"
     val WEARER_SKIN_TINT: Vector4f get() = Vector4f(0.8f, 0.68f, 0.6f, 1f)
@@ -1727,6 +1728,7 @@ object FeatureShowcase {
                 getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
                 // GPL-28: the skinned jacket over the hoodie, beside the bundled hat and glasses.
                 getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
+                addComponent(AppearanceComponent(SKIN_MATERIAL, tattoos = mutableListOf(EngineDefaults.Tattoos.STAR)))
             })
             add(GameObject(SURFACES_CAMERA)
                 .addComponent(CameraComponent())
@@ -1740,7 +1742,7 @@ object FeatureShowcase {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
                 .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1),
                     "TORSO" to ItemStack(SkateItems.JACKET, 1))))
-                .addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(WEARER_SKIN_TINT)))
+                .addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(WEARER_SKIN_TINT), mutableListOf(EngineDefaults.Tattoos.STAR)))
                 .addComponent(InventoryComponent(capacity = 4).apply { inventory.put(ItemStack(SkateItems.GLASSES, 1)) })
                 .addComponent(HealthComponent(max = 100f, current = 65f)))
             add(mesh(ITEMS_CHEST, EngineDefaults.Models.CUBE, at("items", 1.5f, 0.35f, 0f), Vector3f(0.6f, 0.35f, 0.4f),

@@ -76,7 +76,7 @@ class AppearanceClothesTest {
         override fun delete(part: MeshPart) { deleted += part }
     }
     private val texture = mockk<Texture>()
-    private val appearance = AppearanceSystem(events, items, { if (it == "print.png") texture else null }, meshes, models::get)
+    private val appearance = AppearanceSystem(events, items, { if (it == "print.png") texture else null }, meshes, loadModel = models::get)
     private val scene = Scene("s")
 
     private val body = `3dModel`("body.glb", listOf(
