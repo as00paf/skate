@@ -19,9 +19,12 @@ object SkAnimFormat {
 
     fun isSkAnim(path: String) = path.substringAfterLast('.', "").equals(SKANIM_EXTENSION, ignoreCase = true)
 
-    fun encode(clip: SkClip): String {
+    /** Compact output (no indentation) for large shipped clips (ANI-48); the editor saves indented files. */
+    private val compactJson = Json(json) { prettyPrint = false }
+
+    fun encode(clip: SkClip, compact: Boolean = false): String {
         validate(clip)
-        return json.encodeToString(SkClip.serializer(), clip)
+        return (if (compact) compactJson else json).encodeToString(SkClip.serializer(), clip)
     }
 
     /** Parses and validates a `*.skanim` document; throws [IllegalArgumentException] with the reason when invalid. */

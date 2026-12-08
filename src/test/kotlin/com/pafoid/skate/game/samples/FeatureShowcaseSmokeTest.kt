@@ -625,6 +625,21 @@ class FeatureShowcaseSmokeTest {
         chains.forEach { obj(it.target).getComponent<com.pafoid.skate.engine.ecs.components.IkTarget>()!! }
     }
 
+    /** ANI-48: one character per CC0 parkour clip, each playing its shipped engine clip; the warp walk is the shipped copy too. */
+    @Test
+    @Order(13)
+    fun Showcase_Animation_ParkourClipCharactersPlayTheShippedClips() {
+        for (spec in ParkourClips.SPECS) {
+            val animator = obj(FeatureShowcase.PARKOUR_PREFIX + spec.source).getComponent<Animator>()!!
+            val path = animator.currentAnimation!!.path.replace('\\', '/')
+            assertTrue(path.endsWith("Animations/Parkour/${spec.file}"), "the engine clip (a reference, or the file it resolves to): $path")
+            assertTrue(animator.currentAnimation!!.duration > 0f, "loaded: $path")
+        }
+        val warp = File(dir, "Smoke/Assets/Animations/${FeatureShowcase.WARP_CLIP}")
+        assertEquals(listOf(FeatureShowcase.WARP_WINDOW), com.pafoid.skate.engine.animation.edit.SkAnimFormat.decode(warp.readText()).warpWindows.map { it.name })
+        assertEquals(warp.canonicalFile, File(obj(FeatureShowcase.WARP_CHARACTER).getComponent<Animator>()!!.currentAnimation!!.path).canonicalFile)
+    }
+
     /** The LOD demo character keeps its short-range LOD settings through the saved scene. */
     @Test
     @Order(13)
