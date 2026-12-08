@@ -75,7 +75,7 @@ class TerrainScatterRenderer(
         val byRule = visible.groupBy { it.rule }
         val built = byRule.mapNotNull { (ruleIndex, items) ->
             val rule = rules.getOrNull(ruleIndex)?.rule ?: return@mapNotNull null
-            if (rule.model.isBlank()) return@mapNotNull null
+            if (rule.model.isBlank() || rule.foliageType.isNotBlank()) return@mapNotNull null // vegetation: VegetationPass
             val model = models.getOrPut(rule.model) { runCatching { loadModel(rule.model) }.getOrNull() } ?: return@mapNotNull null
             val override = rule.material.takeIf { it.isNotBlank() }?.let { m -> materials.getOrPut(m) { runCatching { loadMaterial(m) }.getOrNull() } }
             val sorted = items.sortedBy { it.random }

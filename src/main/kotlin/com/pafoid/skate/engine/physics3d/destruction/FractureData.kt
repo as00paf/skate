@@ -51,6 +51,11 @@ data class FracturePiece(
     val volume: Float,
     /** Stays static where it is when the prop breaks (a fence post's stump, a statue's base), the prop's remains. */
     val anchored: Boolean = false,
+    /**
+     * Never pooled, expired, culled or evicted (§7.2: a door that falls off, a puzzle piece); collides with characters.
+     * Additive field: older readers ignore it. Not saved with the scene yet (§9, and per-part visibility, REN-32).
+     */
+    val persistent: Boolean = false,
 ) {
     companion object {
         /** Hull points kept per piece (§6.1). */

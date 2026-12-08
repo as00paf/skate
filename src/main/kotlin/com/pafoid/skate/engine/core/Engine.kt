@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
+import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
@@ -17,6 +18,7 @@ import com.pafoid.skate.engine.ecs.systems.IkSetupSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
+import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentClockSystem
@@ -72,6 +74,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
+import com.pafoid.skate.engine.assets.save.SaveParticipant
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
@@ -244,12 +247,25 @@ class Engine {
      */
     fun openGameSaves(gameName: String, directory: java.io.File = defaultSaveDirectory(gameName)): GameSaves {
         gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
-        return GameSaves(SaveGameStore(directory)).also { gameSaves = it }
+        closeGameSaves()
+        return GameSaves(SaveGameStore(directory)).also { saves ->
+            saveParticipants.forEach(saves::register)
+            gameSaves = saves
+        }
     }
 
-    /** No project open: scripts' saves fail with a warning until [openGameSaves]. */
+    /** No project open: scripts' saves fail with a warning until [openGameSaves]. Unregisters the engine's participants. */
     fun closeGameSaves() {
+        gameSaves?.let { saves -> saveParticipants.forEach(saves::unregister) }
         gameSaves = null
+    }
+
+    /** Engine systems whose state goes into every save game (ECS-42: the destruction system's broken props). */
+    private val saveParticipants = CopyOnWriteArrayList<SaveParticipant>()
+
+    /** Registers [participant] with the open [gameSaves] now and with every one [openGameSaves] opens later. */
+    fun addSaveParticipant(participant: SaveParticipant) {
+        if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
 
     /**
@@ -294,6 +310,16 @@ class Engine {
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
         )
+        val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
+        val destructionSystem = EngineWiring.destruction(
+            eventSystem, physicsSystem,
+            prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+                logger.logError("Broken prefab '$ref' could not be loaded", e)
+            }::instantiate,
+            warn = { logger.log(it, LogLevel.WARN) },
+            debris = debrisSystem,
+            models = assetsManager::resolveModel,
+        ).also(::addSaveParticipant) // ECS-42: the pause menu's Save and Load keep broken props
         val engineSystems = listOf(
             gameObjectManager, // Core
             TransformSystem(),
@@ -305,6 +331,7 @@ class Engine {
             EnvironmentSystem(),
             EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
+            FoliageSystem(), // places foliage patches' cells before rendering reads them (REN-29 §4.4)
             TerrainStreamingSystem(
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
                 source = ::storedChunks,
@@ -317,14 +344,10 @@ class Engine {
                 },
             ),
             physicsSystem,
-            // PHY-29 (ECS-40): impacts and explosions damage and break destructible props, right after the physics step.
-            EngineWiring.destruction(
-                eventSystem, physicsSystem,
-                prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
-                    logger.logError("Broken prefab '$ref' could not be loaded", e)
-                }::instantiate,
-                warn = { logger.log(it, LogLevel.WARN) },
-            ),
+            // PHY-29 (ECS-40, ECS-41): impacts and explosions damage and break destructible props, right after the
+            // physics step; shattered props become debris pieces within the graphics quality's budget.
+            destructionSystem,
+            debrisSystem,
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
@@ -361,6 +384,8 @@ class Engine {
                 it.debugSink = IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) }
             },
             RagdollSystem(),
+            // REN-73 (PHY-29 §8): a dust burst per surface where a destructible prop breaks
+            DestructionDustSystem(eventSystem),
             ParticleSystem(),
             // ECS-20 (GPL-27): inventory, appearance, attachments, health and interaction share one item database.
             *EngineWiring.itemSystems(
