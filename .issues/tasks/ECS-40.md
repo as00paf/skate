@@ -1,6 +1,6 @@
 id: ECS-40
 title: Register DestructionSystem in Engine.kt (PHY-29)
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 

@@ -16,3 +16,4 @@ updated: 2026-12-07
 - 19c done 2026-12-07 (7105b8628): drivetrain on Jolt, Bullet, Simple. 19d next: differential and anti-roll-bar list editors, curve editors, per-wheel suspension/brake/tyre fields. Showcase toyCar() retuned.
 - 19d vehicle sections moved to EDT (new task); 19e dispatched to physics 2026-12-07.
 - 19e done 2026-12-07 (CharacterBody3D, Jolt character + inner body, Bullet/Simple capsule). 19f filed as a GPL task.
+- 19d done via EDT-152 (2026-12-07).
