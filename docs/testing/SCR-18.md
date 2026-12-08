@@ -1,37 +1,31 @@
 # SCR-18: detach a scatter item from a script
 
-`getComponent("ScatterItem")` (Kotlin `getComponent<ScriptScatterItem>()`) on an entity that a prefab scatter rule
-spawned (REN-68): `ruleId`, `isRecording`, `detach()`. Detaching records the item as taken, exactly like gameplay code
-calling `ScatterItem.detach()`.
+Scripts reach a prefab scatter item (REN-68) through `getComponent("ScatterItem")` (Kotlin:
+`getComponent<ScriptScatterItem>()`). It has `ruleId`, `isRecording` and `detach()`. Detaching records the item as
+taken, exactly like gameplay code calling `ScatterItem.detach()`.
 
-You need a terrain with a prefab scatter rule. Big Island's `breakableCrates` rule (TLG-20) is one. Otherwise, add a
-scatter rule with a prefab (say `Crate`, with a collider) to any terrain.
+The demo is in the **Feature Showcase** scene, in the Terrain area. The small `[Terrain] Hills` mound scatters brown
+crates (prefab `Assets/Prefabs/ShowcaseScatterCrate.prefab`, rule `crates`), and `[Terrain] Crate Picker (T: take crates)`
+runs `Assets/Scripts/ShowcasePicker.lua`.
 
-1. Add an empty entity `Picker` and give it a Script component that points at a new file `Picker.lua`:
-   ```lua
-   function onUpdate(ctx, dt)
-     if ctx.input.isKeyPressed(84) then -- T: take every crate in range and lift it 3 m
-       for _, crate in ipairs(ctx.scene.findAll("Crate")) do
-         local item = crate.getComponent("ScatterItem")
-         if item ~= nil then
-           ctx.log.info(item.ruleId .. " recording " .. tostring(item.isRecording) .. " detached " .. tostring(item.detach()))
-           local p = crate.transform.position
-           p.y = p.y + 3
-         end
-       end
-     end
-   end
-   ```
-   Use your prefab's root name in place of `Crate`.
-2. Press Play and stand where crates are visible. Press T.
-   - Expected: the console Engine tab shows one line per crate, such as `breakableCrates0 recording true detached true`.
-     Every crate without a rigid body rises 3 m. A dynamic body stays put, because physics owns its position; move it with `teleport`.
-   - Expected: in the Hierarchy the crates now sit directly under the scene, not under the terrain.
-3. Press T again.
-   - Expected: no new line for the crates already taken: they no longer have a ScatterItem. Only crates that streamed in since then are listed.
-4. Fly far enough away that the chunk unloads (more than the detail ring, about 600 m), then come back.
-   - Expected: no crate reappears at the spots the taken crates came from. The taken crates are still where they ended up.
+1. Create a new project from the **Feature Showcase** template and open its scene. An older showcase project lacks
+   the crate prefab and the script, because they are written when the project is generated.
+   - Expected: in the Hierarchy, `[Terrain] Crate Picker (T: take crates)` is next to `[Terrain] Hills`. Select it: its
+     Script component points at `ShowcasePicker.lua`.
+2. Click the **Terrain** entry in the overlay's area legend (or double-click `[Terrain] Hills`), then press Play.
+   - Expected: a few small brown crates (0.4 m) sit on the mound among the grey rocks. Expand `[Terrain] Hills` in the
+     Hierarchy: the crates (`ScatterCrate`) are its children.
+3. Press T (click the Game Viewport first so it has the keyboard).
+   - Expected: every crate jumps 2 m up and stays in the air (crates have no rigid body).
+   - Expected: the console Engine tab shows one line per crate, `crates recording true detached true`, then
+     `took N crates` with N the number of crates.
+   - Expected: in the Hierarchy the crates are now directly under the scene, no longer under `[Terrain] Hills`, and a
+     selected crate has no ScatterItem component.
+4. Press T again.
+   - Expected: `took 0 crates`. Taken crates are no longer scatter items, so nothing is detached twice.
 5. Stop Play.
-   - Expected: the scene is as it was before Play. Records are only written while the scene runs.
+   - Expected: the scene is back to how it was before Play, with the crates on the mound under `[Terrain] Hills`.
 
-Automated: `ScriptScatterItemTest` (Kotlin, Lua and TypeScript; the record is compared with a gameplay detach).
+Automated: `ScriptScatterItemTest` (Kotlin, Lua and TypeScript; compares the record with a gameplay detach) and
+`FeatureShowcaseCratePickerTest` (the generated project: crates spawn from the real prefab, and the real
+`ShowcasePicker.lua` takes all of them and lifts them 2 m).
