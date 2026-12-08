@@ -62,6 +62,7 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -175,6 +176,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(StreamingFocus::class)
             subclass(ScatterItem::class)
             subclass(VehicleComponent::class)
+            subclass(VehicleWheelComponent::class)
             subclass(LoopbackPredictionComponent::class)
 
             // Light components

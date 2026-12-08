@@ -135,8 +135,23 @@ class ScriptVehiclePhysicsTest {
         facade.throttle = Float.NaN
         assertEquals(0f, vehicle.throttle)
 
+        facade.handBrake = 2f
+        assertEquals(1f, vehicle.handBrake)
+        facade.handBrake = Float.NEGATIVE_INFINITY
+        assertEquals(0f, vehicle.handBrake)
+
         assertEquals(0, facade.groundedWheels)
         assertEquals(0f, facade.speed)
+        // PHY-61: one entry per wheel, zero before the first step, then a copy of each state
+        assertEquals(4, facade.wheels.size)
+        assertTrue(facade.wheels.none { it.grounded || it.compression != 0f })
+        vehicle.wheelStates = vehicle.wheels.map { WheelState() }
+        vehicle.wheelStates[1].apply { grounded = true; compression = 0.12f; steerAngle = 0.3f; angularVelocity = 5f; rotationAngle = 1f; load = 2500f; longitudinalSlip = 0.1f; lateralSlip = 0.05f }
+        val wheel = facade.wheels[1]
+        vehicle.wheelStates[1].compression = 0f
+        assertTrue(wheel.grounded)
+        assertEquals(listOf(0.12f, 0.3f, 5f, 1f, 2500f, 0.1f, 0.05f),
+            listOf(wheel.compression, wheel.steerAngle, wheel.angularVelocity, wheel.rotationAngle, wheel.load, wheel.longitudinalSlip, wheel.lateralSlip))
         assertNull(ScriptEntityImpl(GameObject("NoVehicle").addComponent(Transform())).getComponent<ScriptVehicle>())
     }
 
@@ -152,7 +167,7 @@ class ScriptVehiclePhysicsTest {
     @Test
     fun LuaScript_DrivesTheVehicleAndRunsAnOverlapQuery() {
         val (go, vehicle) = car()
-        vehicle.wheelStates = listOf(WheelState().apply { grounded = true }, WheelState())
+        vehicle.wheelStates = listOf(WheelState().apply { grounded = true; compression = 0.25f }, WheelState(), WheelState(), WheelState())
         val component = ScriptComponent("drive.lua").also { go.addComponent(it) }
         val queries = FakeQueries(listOf(GameObject("Wall")))
         val errors = mutableListOf<ScriptError>()
@@ -163,6 +178,8 @@ class ScriptVehiclePhysicsTest {
               car.throttle = 0.5
               car.steering = -0.25
               car.brake = 2
+              car.handBrake = car.wheels[1].grounded and 0.75 or 0
+              ctx.log.info("wheels " .. #car.wheels .. " " .. car.wheels[1].compression .. " " .. tostring(car.wheels[2].grounded))
               local hits = ctx.physics.overlapBox({x = 0, y = 0, z = 2}, {x = 1, y = 0.5, z = 1}, 45)
               ctx.log.info(hits[1].name .. " " .. car.groundedWheels .. " " .. tostring(car.forward.z > 0.9))
             end
@@ -182,6 +199,8 @@ class ScriptVehiclePhysicsTest {
         assertEquals(0.5f, vehicle.throttle)
         assertEquals(-0.25f, vehicle.steering)
         assertEquals(1f, vehicle.brake)
+        assertEquals(0.75f, vehicle.handBrake, "set from the first wheel's state (PHY-61)")
+        assertTrue(logs.any { it.endsWith("wheels 4 0.25 false") }, logs.toString())
         assertEquals(Vector3f(0f, 0f, 2f), queries.position)
         assertTrue(logs.any { it.endsWith("Wall 1 true") }, logs.toString())
     }

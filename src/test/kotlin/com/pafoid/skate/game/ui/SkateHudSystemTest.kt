@@ -177,6 +177,24 @@ class SkateHudSystemTest {
     }
 
     @Test
+    fun hints_WhileSwimming_NameTheSwimControls_AtTheSurfaceAndUnderwater() {
+        val skater = scene.findFirstByName("Skater")!!
+        val swim = com.pafoid.skate.engine.ecs.components.SwimComponent()
+        skater.addComponent(swim)
+        rider.mounted = false
+        val padHud = SkateHudSystem(events, showSec = 0.5f, device = { InputScheme.GAMEPAD }).also { it.init(scene) }
+        swim.state = com.pafoid.skate.engine.gameplay.swim.SwimState.TREAD
+        padHud.update(dt)
+        assertEquals("hint.swim.gamepad", padHud.hintKey)
+        swim.state = com.pafoid.skate.engine.gameplay.swim.SwimState.UNDER_SWIM
+        padHud.update(dt)
+        assertEquals("hint.underwater.gamepad", padHud.hintKey)
+        swim.state = com.pafoid.skate.engine.gameplay.swim.SwimState.NONE
+        padHud.update(dt)
+        assertEquals("hint.foot.gamepad", padHud.hintKey, "out of the water: on foot again")
+    }
+
+    @Test
     fun theBalanceMeter_ShowsOnlyDuringAManual() {
         val meter = scene.findFirstByName(GameUi.BALANCE_NAME)!!.getComponent<UIElementComponent>()!!
         frame()

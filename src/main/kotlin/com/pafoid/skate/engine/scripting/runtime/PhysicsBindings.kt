@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WheelState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -11,6 +12,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -72,6 +74,9 @@ internal class VehicleFacade(
     override var brake: Float
         get() = vehicle.brake
         set(value) { vehicle.brake = clamp(value, 0f, 1f) }
+    override var handBrake: Float
+        get() = vehicle.handBrake
+        set(value) { vehicle.handBrake = clamp(value, 0f, 1f) }
 
     override val forward: Vector3f
         get() {
@@ -86,7 +91,22 @@ internal class VehicleFacade(
 
     override val groundedWheels: Int get() = vehicle.wheelStates.count { it.grounded }
 
+    override val wheels: List<ScriptWheel>
+        get() = vehicle.wheels.indices.map { i -> WheelSnapshot(vehicle.wheelStates.getOrNull(i)) }
+
     private fun clamp(v: Float, min: Float, max: Float) = if (v.isFinite()) v.coerceIn(min, max) else 0f
+}
+
+/** A copy of one [WheelState] (zero without one), so a script cannot see it change under it. */
+private class WheelSnapshot(state: WheelState?) : ScriptWheel {
+    override val grounded = state?.grounded ?: false
+    override val compression = state?.compression ?: 0f
+    override val steerAngle = state?.steerAngle ?: 0f
+    override val angularVelocity = state?.angularVelocity ?: 0f
+    override val rotationAngle = state?.rotationAngle ?: 0f
+    override val load = state?.load ?: 0f
+    override val longitudinalSlip = state?.longitudinalSlip ?: 0f
+    override val lateralSlip = state?.lateralSlip ?: 0f
 }
 
 internal fun vehicleFacadeOf(go: GameObject): VehicleFacade? =

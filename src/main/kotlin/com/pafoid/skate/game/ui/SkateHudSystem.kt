@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.isControlledCharacter
 import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.events.TrickCompleted
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
@@ -132,7 +133,8 @@ class SkateHudSystem(
         }
         updateTrick(behavior, dt)
         updateCombo(behavior, dt)
-        hintKey = ControlHints.key(SkateControls.scheme, ControlHints.situation(behavior), device())
+        val swim = riders.entities.firstOrNull { SkateCharacter.of(it) != null }?.getComponent<SwimComponent>()?.takeIf { it.enabled }?.state
+        hintKey = ControlHints.key(SkateControls.scheme, ControlHints.situation(behavior, swim), device())
         balanceFill = behavior.manualBalance?.let { (it + 1f) / 2f }
         writeTexts()
     }

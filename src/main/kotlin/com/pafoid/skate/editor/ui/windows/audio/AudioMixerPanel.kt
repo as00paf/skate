@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 /**
- * Per-bus volume, mute, low-pass and reverb-send controls. Edits are committed as one command on release; while a
+ * Per-bus volume, mute, low-pass and reverb-send controls, then the underwater filter (EDT-164, AUD-22). Edits are committed as one command on release; while a
  * slider is held, [preview] applies the draft to the live mixer so the change is heard at once (EDT-14).
  */
 class AudioMixerPanel(
@@ -31,17 +31,19 @@ class AudioMixerPanel(
         var changed = false
         var commit = false
 
-        fun slider(label: String, tooltip: String, value: Float, apply: (Float) -> AudioSettings) {
+        fun slider(label: String, tooltip: String, value: Float, max: Float = 1f, format: String = "%.3f", apply: (Float) -> AudioSettings) {
             val a = floatArrayOf(value)
-            if (ImGui.sliderFloat(label, a, 0f, 1f)) { settings = apply(a[0]); changed = true }
+            if (ImGui.sliderFloat(label, a, 0f, max, format)) { settings = apply(a[0].coerceIn(0f, max)); changed = true }
             if (ImGui.isItemDeactivatedAfterEdit()) commit = true
             Tooltips.always(strings.getString(tooltip))
         }
 
-        fun mute(label: String, value: Boolean, apply: (Boolean) -> AudioSettings) {
+        fun toggle(label: String, tooltip: String, value: Boolean, apply: (Boolean) -> AudioSettings) {
             if (ImGui.checkbox(label, value)) { settings = apply(!value); changed = true; commit = true }
-            Tooltips.text(strings.getString("lbl.audio.mute.tooltip"))
+            Tooltips.text(strings.getString(tooltip))
         }
+
+        fun mute(label: String, value: Boolean, apply: (Boolean) -> AudioSettings) = toggle(label, "lbl.audio.mute.tooltip", value, apply)
 
         fun header(key: String) { ImGui.separator(); ImGui.text(strings.getString(key)) }
 
@@ -65,6 +67,20 @@ class AudioMixerPanel(
         mute("${strings.getString("lbl.audio.mute")}##ui", s0.uiMuted) { settings.copy(uiMuted = it) }
         slider("${strings.getString("lbl.audio.low_pass")}##ui", "tooltip.audio.bus.low_pass", s0.uiLowPass) { settings.copy(uiLowPass = it) }
         slider("${strings.getString("lbl.audio.reverb_send")}##ui", "tooltip.audio.bus.reverb_send", s0.uiReverbSend) { settings.copy(uiReverbSend = it) }
+        header("lbl.audio.underwater")
+        toggle("${strings.getString("lbl.audio.underwater.enabled")}##underwater", "tooltip.audio.underwater.enabled", s0.underwaterEnabled) {
+            settings.copy(underwaterEnabled = it)
+        }
+        slider("${strings.getString("lbl.audio.low_pass")}##underwater", "tooltip.audio.underwater.low_pass", s0.underwaterLowPass) {
+            settings.copy(underwaterLowPass = it)
+        }
+        slider(
+            "${strings.getString("lbl.audio.underwater.fade")}##underwater", "tooltip.audio.underwater.fade", s0.underwaterFade,
+            max = AudioSettings.MAX_UNDERWATER_FADE, format = strings.getString("lbl.audio.underwater.fade.format"),
+        ) { settings.copy(underwaterFade = it) }
+        slider("${strings.getString("lbl.audio.reverb_send")}##underwater", "tooltip.audio.underwater.reverb_send", s0.underwaterReverbSend) {
+            settings.copy(underwaterReverbSend = it)
+        }
 
         if (commit) {
             draft = null

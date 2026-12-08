@@ -257,6 +257,8 @@ object ShaderConst {
         val TERRAIN_BIOME_COLORS = Array(8) { "uBiomeColor$it" }
         /** Surface debug view (REN-60): 1 tints the terrain by the surface of each layer's colour. */
         const val TERRAIN_SURFACE_DEBUG = "uSurfaceDebug"
+        /** Global snow cover (REN-65): cover 0..1, the terrain's height scale (m), its snow layer (-1: none), 0. */
+        const val TERRAIN_SNOW = "uSnowCover"
         val TERRAIN_SURFACE_COLORS = Array(8) { "uSurfaceColor$it" }
         /** REN-61: trail depth field (R8, repeating) and its window (min x, min z, side m, max depth m; side 0 = none). */
         const val TERRAIN_TRAIL_FIELD = "uTrailField"

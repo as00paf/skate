@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.animation.graph
 
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
+import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -101,6 +102,9 @@ class AnimationStateMachine(
      * playing state's, crossfaded with the next state's by the fade weight). Null (the default) leaves it at zero.
      */
     var rootMotion: Pair<RootBone, RootMotionSettings>? = null
+
+    /** The root bone [StateDef.pinRoot] states hold in place (set by the animation system); null: they are not pinned. */
+    var pinRoot: RootBone? = null
 
     /** The root's movement during the last [update]; zero without [rootMotion]. */
     val rootDelta = RootDelta()
@@ -247,12 +251,23 @@ class AnimationStateMachine(
     private fun evaluate() {
         val ns = nextState
         if (ns == null) {
-            motions.getValue(states.getValue(currentState).motion).evaluate(parameters, normalizedTime, pose)
+            evaluateState(currentState, normalizedTime, pose)
             return
         }
         if (fadeFromFrozen) fromPose.set(frozen)
-        else motions.getValue(states.getValue(currentState).motion).evaluate(parameters, normalizedTime, fromPose)
-        motions.getValue(states.getValue(ns).motion).evaluate(parameters, nextTime, toPose)
+        else evaluateState(currentState, normalizedTime, fromPose)
+        evaluateState(ns, nextTime, toPose)
         blendPoses(fromPose, toPose, fadeElapsed / fadeDuration, pose)
+    }
+
+    private fun evaluateState(state: String, time: Float, out: Pose) {
+        val def = states.getValue(state)
+        motions.getValue(def.motion).evaluate(parameters, time, out)
+        if (def.pinRoot) pinRoot?.let { RootMotion.pin(out, it, PINNED) }
+    }
+
+    private companion object {
+        /** A [StateDef.pinRoot] state: the hips held on every axis but the heading. */
+        val PINNED = RootMotionSettings(enabled = true, vertical = true, yaw = false)
     }
 }

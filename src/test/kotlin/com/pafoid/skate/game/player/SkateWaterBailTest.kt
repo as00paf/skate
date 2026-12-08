@@ -176,12 +176,13 @@ class SkateWaterBailTest {
     }
 
     @Test
-    fun WaterBail_SkaterPrefabBailsInWater() {
+    fun WaterResponse_TheSkaterPrefabSwims_GPL72() {
         val model = com.pafoid.skate.engine.assets.data.models.`3dModel`(
             skeleton = com.pafoid.skate.engine.assets.data.models.animations.Skeleton(
                 com.pafoid.skate.engine.assets.data.models.animations.Bone(0, "root"), 1,
             ),
         )
-        assertEquals(WaterResponse.BAIL, Skater("Skater", model).getComponent<PlayerController>()!!.waterResponse)
+        // GPL-72 (GPL-29 Q4): the skater swims by default; Bail stays a choice (the tests above set it).
+        assertEquals(WaterResponse.SWIM, Skater("Skater", model).getComponent<PlayerController>()!!.waterResponse)
     }
 }

@@ -61,6 +61,8 @@ class TraversalComponent(
     var climb: Boolean = true,
     /** How step-ups, wall runs and climbing move the body. */
     var climbTuning: ClimbTuning = ClimbTuning(),
+    /** A swimmer climbs out of the water at an edge with a jump at the surface (GPL-69); works with [ledge] off. */
+    var climbOut: Boolean = true,
     /**
      * Animation clip (controller state request) per move state name, and per variant: SHIMMY_LEFT (shimmying left),
      * WALL_CLIMB_DOWN (climbing a wall down).

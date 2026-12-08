@@ -354,7 +354,9 @@ class ProjectManager(
         eventSystem.publish(ProjectEvent.Closing(project))
 
         try {
-            val scenesDir = File(project.getProjectDirectory(), "Scenes\\${project.defaultScene}")
+            // EDT-165: the folder the editor saves scenes to (as SaveSceneCommand). defaultScene is a file path, so joining it
+            // here wrote to "Scenes/<absolute path>/MainScene.scene", which Windows rejects.
+            val scenesDir = File(project.getProjectDirectory(), ProjectLayout.SCENES_DIR)
             val openScenesCopy = sceneManager.openScenes.toList()
             openScenesCopy.forEach { scene ->
                 if (scene.isDirty) {

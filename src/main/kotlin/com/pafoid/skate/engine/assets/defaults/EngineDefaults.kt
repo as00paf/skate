@@ -3,12 +3,15 @@ package com.pafoid.skate.engine.assets.defaults
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.audio.SurfaceSounds
+import com.pafoid.skate.engine.audio.SwimSounds
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
+import com.pafoid.skate.engine.render.vegetation.FoliageType
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
@@ -203,15 +206,19 @@ object EngineDefaults {
         /** Placeholder footstep, roll, land and slide clips of the built-in surfaces (AUD-19, REN-44 §6). */
         val SURFACES: List<String> = SurfaceSounds.ALL_PLACEHOLDERS
 
-        val ALL = listOf(MUSIC) + WATER + SURFACES
+        /** Swim strokes, underwater ambience, gasps and heartbeat (AUD-23), played for every `SwimComponent`. */
+        val SWIM: List<String> = SwimSounds.ALL
+
+        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM
     }
 
     /**
      * `engine:` references that resolve in code and have no file (AST-37): the water material presets
-     * (`WaterMaterials.ALL`, read from `WaterSchema.BUILT_IN`). Nothing is packed for them and the exported game
-     * resolves them the same way.
+     * (`WaterMaterials.ALL`, read from `WaterSchema.BUILT_IN`) and the built-in grass
+     * ([FoliageType.DEFAULT_GRASS_ID], REN-38). Nothing is packed for them and the exported game resolves them the
+     * same way.
      */
-    val BUILT_IN: Set<String> = WaterMaterials.ALL.toSet()
+    val BUILT_IN: Set<String> = WaterMaterials.ALL.toSet() + FoliageType.DEFAULT_GRASS_ID
 
     fun isBuiltIn(reference: String): Boolean = reference in BUILT_IN
 
@@ -221,6 +228,7 @@ object EngineDefaults {
      */
     val IMPLIED_BY_COMPONENT: Map<String, List<String>> = mapOf(
         WaterComponent::class.qualifiedName!! to Sounds.WATER,
+        SwimComponent::class.qualifiedName!! to Sounds.SWIM,
         EquipmentComponent::class.qualifiedName!! to Items.ALL,
         InventoryComponent::class.qualifiedName!! to Items.ALL,
         AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,

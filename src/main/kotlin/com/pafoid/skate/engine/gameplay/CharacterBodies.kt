@@ -48,6 +48,13 @@ object CharacterBodies {
     fun isNative(body: IPhysicsBody3D): Boolean =
         body is CharacterBody3D && body.rawCharacter.let { it != null && it !is RigidBodyCharacter }
 
+    /**
+     * [body]'s velocity, zero while it is a kinematic rigid body (placed by a move, GPL-72): Bullet reports no velocity
+     * for one (libbulletjme asserts the body is dynamic).
+     */
+    fun velocity(body: IPhysicsBody3D): Vector3f =
+        if (body is RigidBody3D && body.rawBody?.isKinematic == true) Vector3f() else body.linearVelocity
+
     /** The feet of [body]: a character's position, or a rigid body's origin minus [footOffset]. */
     fun feet(body: IPhysicsBody3D, footOffset: Float, out: Vector3f = Vector3f()): Vector3f {
         out.set(body.getWorldPosition())
