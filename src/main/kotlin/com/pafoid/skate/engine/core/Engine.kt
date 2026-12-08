@@ -291,6 +291,7 @@ class Engine {
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
         )
+        val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val engineSystems = listOf(
             gameObjectManager, // Core
             TransformSystem(),
@@ -314,14 +315,18 @@ class Engine {
                 },
             ),
             physicsSystem,
-            // PHY-29 (ECS-40): impacts and explosions damage and break destructible props, right after the physics step.
+            // PHY-29 (ECS-40, ECS-41): impacts and explosions damage and break destructible props, right after the
+            // physics step; shattered props become debris pieces within the graphics quality's budget.
             EngineWiring.destruction(
                 eventSystem, physicsSystem,
                 prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                     logger.logError("Broken prefab '$ref' could not be loaded", e)
                 }::instantiate,
                 warn = { logger.log(it, LogLevel.WARN) },
+                debris = debrisSystem,
+                models = assetsManager::resolveModel,
             ),
+            debrisSystem,
             GroundProbeSystem(physicsSystem.groundQueries),
             PhysicsFrameSystem(physicsSystem),
             DayNightCycleSystem(),
