@@ -20,7 +20,7 @@ import java.io.File
 class ReferenceCollector(
     private val projectDir: File,
     private val registry: AssetRegistry? = null,
-    private val scanExtensions: Set<String> = setOf("scene", "prefab", "json", "mat", "material", "skmat", "skateproject"),
+    private val scanExtensions: Set<String> = setOf("scene", "prefab", "json", "mat", "material", "skmat", "skfracture", "skateproject"),
     private val engineDefaults: EngineDefaultResolver? = null,
 ) {
     private val root = projectDir.canonicalFile
