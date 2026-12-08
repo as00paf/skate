@@ -7,6 +7,9 @@ import kotlin.math.abs
 
 const val CONTROLLER_FORMAT_VERSION = 1
 
+/** The generic humanoid controller (GPL-29): the on-foot states (`idle`, `walking`, `running`, `jump`, `falling idle`) and the swim states. */
+const val HUMANOID_CONTROLLER = "engine:Animations/humanoid.controller.json"
+
 /** [AnimationControllerAsset.layout] key of the Any State box. */
 const val ANY_STATE_NODE = "@any"
 
@@ -115,6 +118,8 @@ data class AnimationControllerAsset(
      * Animator loads them by name; a clip with the same name already on the Animator wins.
      */
     val clips: List<String> = emptyList(),
+    /** Bone rotations driven by parameters, added after the clip (GPL-29: `swimPitch` on the hips), see [BoneTiltDef]. */
+    val tilts: List<BoneTiltDef> = emptyList(),
 ) {
     init {
         require(states.any { it.name == defaultState }) { "Unknown default state '$defaultState'" }
@@ -141,6 +146,7 @@ data class AnimationControllerAsset(
             if (state.motion.isNotEmpty() && state.motion !in motions && state.motion !in clips) problems += "State '${state.name}' uses unknown motion '${state.motion}'"
             state.events.filter { it.time !in 0f..1f }.forEach { problems += "State '${state.name}' event '${it.name}' time ${it.time} is outside 0..1" }
         }
+        tilts.flatMap { it.states }.filter { it !in states.map { s -> s.name } }.forEach { problems += "Tilt uses unknown state '$it'" }
         return problems
     }
 

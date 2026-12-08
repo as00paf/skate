@@ -112,7 +112,8 @@ class MixamoParkourClipsTest {
             SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
         })
         assertTrue(ok)
-        assertEquals(MixamoParkourClips.SKATE_SPECS.filter { it.name != "skate ride" }.map(MixamoParkourClips::reference).toSet(), loaded.toSet())
+        assertEquals(MixamoParkourClips.SKATE_SPECS.filter { it.name != "skate ride" }.map(MixamoParkourClips::reference).toSet() +
+            MixamoSwimClips.SPECS.map(MixamoParkourClips::reference), loaded.toSet())
         val machine = animator.stateMachine!!
         for (state in listOf("push", "ollie")) {
             val motion = machine.motionOf(state)

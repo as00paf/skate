@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.animation.ik.IkDebugDraw
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
+import com.pafoid.skate.engine.animation.graph.BoneTilts
 import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.animation.graph.blendPosesMasked
 import com.pafoid.skate.engine.core.EventSystem
@@ -194,6 +195,10 @@ class AnimationSystem(
                     animator.addRootMotion(warpedMachineMotion(ago, machine, root) ?: machine.rootDelta)
                     applyRootMotion(ago)
                 }
+            }
+            // GPL-29: parameter-driven tilts (swimPitch) turn the pinned pose, before IK.
+            machine.controller.tilts.takeIf { it.isNotEmpty() }?.let { tilts ->
+                BoneTilts.apply(tilts, machine.parameters, skeleton, pose.localTransforms) { machine.stateWeight(it.states) }
             }
             applyIk(ago, sourceFresh = true)
             SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
