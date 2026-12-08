@@ -1,6 +1,6 @@
 id: ANI-48
 title: Parkour i8: CC0 parkour clips (Quaternius)
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-47
