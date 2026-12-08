@@ -34,6 +34,7 @@ import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.destruction.DAMAGE_TYPE_EXPLOSION
 import com.pafoid.skate.engine.physics3d.destruction.DAMAGE_TYPE_IMPACT
 import com.pafoid.skate.engine.physics3d.destruction.DestructionService
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -72,7 +73,8 @@ import java.util.IdentityHashMap
  * too, for crack sounds. A [HitEvent] from a weapon or script on a destructible without health lowers its integrity.
  *
  * [explode] (slice 29d) finds bodies through [queries] (`PhysicsSystem.queries`), damages destructibles and pushes
- * dynamic bodies and characters.
+ * dynamic bodies and characters. A prop with an explosion (`explosionRadius` and damage or impulse, PHY-56) calls it
+ * from its centre as it breaks; [showBroken] and loads never do.
  *
  * Broken state (§9, PHY-55): a destructible that is `broken` but was not broken by this system (a loaded scene or
  * save, a scatter item streamed back in with its recorded state, [showBroken]) is shown broken at the next running
@@ -517,9 +519,26 @@ class DestructionSystem(
         destructible.broken = true
         shown[destructible] = target
         remember(target, destructible)
+        // An explosive prop goes off from where it was, whatever is left of it (PHY-56)
+        val center = if (destructible.explodes) originOf(target, target.getComponent<RigidBody3D>(), Vector3f()) else null
+        breakApart(pending, target, destructible, parent)
+        center?.let { explodeOnBreak(it, destructible) }
+        return true
+    }
+
+    /**
+     * The explosion of an explosive prop that just broke (PHY-56): [explode] at its [center]. Neighbours it breaks
+     * are queued like any break, so a chain of barrels goes off a few per step.
+     */
+    private fun explodeOnBreak(center: Vector3f, d: DestructibleComponent) {
+        explode(center, d.explosionRadius, d.explosionDamage.coerceAtLeast(0f), d.explosionImpulse.coerceAtLeast(0f), DAMAGE_TYPE_EXPLOSION)
+    }
+
+    /** Removes, swaps or shatters [target], which has just been marked broken. */
+    private fun breakApart(pending: PendingBreak, target: GameObject, destructible: DestructibleComponent, parent: GameObject) {
         if (breaker.handles(target, destructible)) {
             breaker.start(target, parent, destructible, pending.point, pending.impulse, pending.excess, maxIntegrityOf(destructible), pending.seed)
-            return true
+            return
         }
 
         val replacement = if (destructible.mode == DestructionMode.SWAP) instantiateBroken(destructible.brokenPrefab) else null
@@ -538,7 +557,7 @@ class DestructionSystem(
         // A listener may already have removed or replaced it
         if (target.isDead || target.parent !== parent) {
             replacement?.destroy()
-            return true
+            return
         }
 
         val index = parent.children.indexOf(target)
@@ -552,12 +571,11 @@ class DestructionSystem(
             if (replacement.getComponent<RigidBody3D>() != null && (linear.lengthSquared() > 0f || angular.lengthSquared() > 0f)) {
                 inherited[replacement] = Inherited(linear, angular, INHERIT_STEPS)
             }
-            return true
+            return
         }
         // A shatter with remains keeps the prop as a marker of its saved break state (§9); the rest go
         if (shatter != null && shatter.fracture.pieces.any { it.anchored }) RuntimeBreaker.makeMarker(target) else removeTarget(target)
         if (shatter != null) debris?.shatter(shatter)
-        return true
     }
 
     private fun instantiateBroken(reference: String): GameObject? {

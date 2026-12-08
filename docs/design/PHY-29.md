@@ -226,6 +226,16 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
   - Fixed on the way: a break of a static or kinematic prop read its body's velocities, which libbulletjme asserts
     against.
 
+- **Explode on break, PHY-56 (done, 2026-12-08; asked by TLG-46 for the showcase's explosive barrel):**
+  `DestructibleComponent` has `explosionRadius` (0 = none), `explosionDamage` and `explosionImpulse`. When such a prop
+  breaks (impact, damage, `breakNow`, a health prop's death), `DestructionSystem` calls `explode` from its centre (its
+  body's position, else its world position), taken before the prop is removed or swapped. The damage type is
+  `explosion`. The prop itself is already broken, so it takes nothing. Neighbours brought to 0 are queued like any
+  break, so a row of barrels goes off within a few steps (at most 4 breaks per step). `showBroken`, loads and late joins
+  never explode. Network: only the server should run it (NET-01 authority); a client replaying a break with `breakNow`
+  would explode too, so NET must skip the explosion's damage on clients or replicate its results. Script access to
+  `explode` lives in SCR's `ScriptApi`.
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |
