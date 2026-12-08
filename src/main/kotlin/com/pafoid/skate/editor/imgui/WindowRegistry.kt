@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.ui.windows.audio.AudioInspectorWindow
 import com.pafoid.skate.editor.ui.windows.assets.BlenderImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.ConfigFileInspector
 import com.pafoid.skate.editor.ui.windows.assets.MaterialFileInspector
+import com.pafoid.skate.editor.ui.windows.assets.ItemFileInspector
 import com.pafoid.skate.editor.ui.windows.assets.FontImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.SoundImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.ModelImportPanel
@@ -20,6 +21,8 @@ import com.pafoid.skate.editor.commands.project.SaveTextureImportSettingsCommand
 import com.pafoid.skate.editor.ui.windows.debug.CommandHistoryWindow
 import com.pafoid.skate.editor.ui.windows.debug.ConsoleWindow
 import com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow
+import com.pafoid.skate.editor.assetimport.osm.map.OsmMapServices
+import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.editor.ui.windows.animation.VideoToAnimationWindow
 import com.pafoid.skate.editor.events.WindowAction
@@ -54,17 +57,20 @@ class WindowRegistry(
     editor: Editor,
     projectManager: ProjectManager,
 ) {
+    /** The map back end of City from OpenStreetMap (EDT-71), shared with Editor Settings' Clear map cache. */
+    private val osmMap = OsmMapServices({ editor.settingsManager.editorSettings })
+
     /** The Git confirmations (EDT-79), shared by the branch button, the Commit dialog and the Git log. */
     private val vcsModals = VcsModals(engine.stringManager, engine.eventSystem, editor.vcsSession)
 
     val windows: List<EditorWindow> = listOf(
         SceneHierarchyWindow(engine, editor.clipboardService, projectManager::hasProject),
-        PropertiesWindow(engine, projectManager::hasProject, listOf(BlenderImportPanel(engine.stringManager, editor.blenderSync), ConfigFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand), MaterialFileInspector(engine, editor.undoRedoManager::executeCommand), SoundImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveSoundImportSettingsCommand(file, value, projectManager.assetRegistry()) }, TextureImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveTextureImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportTexture) }, ModelImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveModelImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportModel) }, FontImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveFontImportSettingsCommand(file, value, projectManager.assetRegistry()) })),
+        PropertiesWindow(engine, projectManager::hasProject, listOf(BlenderImportPanel(engine.stringManager, editor.blenderSync), ConfigFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand), MaterialFileInspector(engine, editor.undoRedoManager::executeCommand), ItemFileInspector(engine, editor.undoRedoManager::executeCommand), SoundImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveSoundImportSettingsCommand(file, value, projectManager.assetRegistry()) }, TextureImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveTextureImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportTexture) }, ModelImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveModelImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportModel) }, FontImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveFontImportSettingsCommand(file, value, projectManager.assetRegistry()) })),
         GameViewWindow(engine, editor, projectManager::hasProject, projectManager::getProjectDirectory),
         AssetBrowserWindow(engine, editor.undoRedoManager),
         ProfilerWindow(engine.stringManager),
         ConsoleWindow(engine),
-        EditorSettingsWindow(editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test) { engine.eventSystem.publish(WindowAction.Show("window.keybindings")) },
+        EditorSettingsWindow(editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test, clearMapCache = osmMap::clearCache) { engine.eventSystem.publish(WindowAction.Show("window.keybindings")) },
         ProjectSettingsWindow(engine, editor.settingsManager, projectManager),
         KeyBindingsWindow(engine, editor.settingsManager, engine.stringManager, projectManager),
         CommandHistoryWindow(engine, editor.undoRedoManager),
@@ -81,6 +87,7 @@ class WindowRegistry(
         CommitDialog(engine, editor.vcsSession, vcsModals, projectManager::hasProject),
         ConflictsDialog(engine, editor.vcsSession),
         ExportWizardWindow(engine, projectManager, editor.settingsManager),
+        CityImportWindow(engine, projectManager, osmMap),
         AssetStoreWindow(engine, projectManager, blenderPath = { editor.settingsManager.editorSettings.blenderPath }),
         VideoToAnimationWindow(engine, editor, projectManager),
         AnimationEditorWindow(engine, editor, projectManager),

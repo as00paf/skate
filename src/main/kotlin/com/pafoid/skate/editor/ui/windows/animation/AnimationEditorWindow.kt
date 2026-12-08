@@ -16,6 +16,7 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.edit.KeyRef
 import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 import com.pafoid.skate.engine.animation.edit.SkClip
+import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.animation.edit.eulerDegToQuat
 import com.pafoid.skate.engine.animation.edit.quatToEulerDeg
 import com.pafoid.skate.engine.assets.Assets
@@ -58,6 +59,7 @@ class AnimationEditorWindow(
     private val strings = engine.stringManager
     private val clipTimeline = ClipTimeline(controller)
     private val curveEditor = AnimationCurveEditor(controller, strings, clipTimeline)
+    private val ikCurveEditor = AnimationIkCurveEditor(controller, strings, clipTimeline)
     private val cleanup = AnimationCleanupTools(controller, strings)
     private val posePreview = AnimationPosePreview(engine, controller, strings)
     private val filter = ImString(128)
@@ -71,12 +73,23 @@ class AnimationEditorWindow(
     private var boxStart: FloatArray? = null
     private var keyDragStartX = 0f
     private var eventDragging = false
+    private var warpDragging = false
+    private var warpPressX = 0f
+    private val warpName = ImString(64)
+    private val warpStartField = ImInt(0)
+    private val warpEndField = ImInt(0)
+    private var editedWarp: SkWarpWindow? = null
 
-    /** Tab to bring to front on the next frame: true for Curves, false for the dope sheet. */
-    private var requestedTab: Boolean? = null
+    private enum class SheetTab { DOPE, CURVES, IK }
+
+    /** Tab to bring to front on the next frame. */
+    private var requestedTab: SheetTab? = null
 
     /** Brings the Curves tab (or the dope sheet) to front. */
-    fun showCurves(curves: Boolean = true) { requestedTab = curves }
+    fun showCurves(curves: Boolean = true) { requestedTab = if (curves) SheetTab.CURVES else SheetTab.DOPE }
+
+    /** Brings the IK weights tab to front (ANI-32). */
+    fun showIkWeights() { requestedTab = SheetTab.IK }
 
     override fun imgui() {
         if (beginWindow(strings, ImGuiWindowFlags.NoScrollbar)) {
@@ -97,10 +110,10 @@ class AnimationEditorWindow(
                     if (ImGui.beginTabBar("##anim_sheet_tabs")) {
                         val pick = requestedTab
                         requestedTab = null
-                        val dopeFlags = if (pick == false) ImGuiTabItemFlags.SetSelected else 0
-                        val curveFlags = if (pick == true) ImGuiTabItemFlags.SetSelected else 0
-                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_dope"), dopeFlags)) { dopeSheet(clip); ImGui.endTabItem() }
-                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_curves"), curveFlags)) { curveEditor.render(clip); ImGui.endTabItem() }
+                        fun flags(tab: SheetTab) = if (pick == tab) ImGuiTabItemFlags.SetSelected else 0
+                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_dope"), flags(SheetTab.DOPE))) { dopeSheet(clip); ImGui.endTabItem() }
+                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_curves"), flags(SheetTab.CURVES))) { curveEditor.render(clip); ImGui.endTabItem() }
+                        if (ImGui.beginTabItem(strings.label("lbl.animation_editor.tab_ik"), flags(SheetTab.IK))) { ikCurveEditor.render(clip); ImGui.endTabItem() }
                         ImGui.endTabBar()
                     }
                 }
@@ -249,8 +262,10 @@ class AnimationEditorWindow(
             else { controller.endDrag(); eventDragging = false }
         }
 
+        warpRow(clip, x0, evY + ROW_H, width, keysX, keysW, mouseX)
+
         // Track rows in a scrolling child.
-        val tracksY = evY + ROW_H
+        val tracksY = evY + 2 * ROW_H
         ImGui.setCursorScreenPos(x0, tracksY)
         val rows = rows(clip)
         if (ImGui.beginChild("##anim_tracks", width, 0f, false)) {
@@ -304,6 +319,61 @@ class AnimationEditorWindow(
     }
 
 
+    /**
+     * Warp row (ANI-47): each warp window is a bar. Drag along empty space to add one, drag a bar to move it, drag
+     * one of its edges to resize it; click selects it for the inspector.
+     */
+    private fun warpRow(clip: SkClip, x0: Float, y: Float, width: Float, keysX: Float, keysW: Float, mouseX: Float) {
+        val draw = ImGui.getWindowDrawList()
+        val timeline = clipTimeline.timeline
+        draw.addRectFilled(x0, y, x0 + width, y + ROW_H, ImGui.getColorU32(0.12f, 0.14f, 0.16f, 1f))
+        draw.addText(x0 + 4f, y + 2f, ImGui.getColorU32(0.55f, 0.85f, 0.95f, 1f), strings.getString("lbl.animation_editor.warps"))
+        ImGui.setCursorScreenPos(keysX, y)
+        ImGui.invisibleButton("##anim_warps", keysW, ROW_H)
+        val hovered = ImGui.isItemHovered()
+        var hit: Pair<SkWarpWindow, AnimationEditorController.WarpDragMode>? = null
+        for (w in clip.warpWindows) {
+            val xa = timeline.timeToX(w.start, keysX)
+            val xb = timeline.timeToX(w.end, keysX)
+            val selected = controller.selectedWarp == w.name
+            val fill = if (selected) ImGui.getColorU32(0.3f, 0.75f, 0.95f, 0.75f) else ImGui.getColorU32(0.25f, 0.55f, 0.75f, 0.55f)
+            draw.addRectFilled(xa, y + 3f, xb, y + ROW_H - 3f, fill, 3f)
+            if (selected) draw.addRect(xa, y + 3f, xb, y + ROW_H - 3f, ImGui.getColorU32(1f, 0.85f, 0.25f, 1f), 3f)
+            draw.pushClipRect(xa, y, xb, y + ROW_H, true)
+            draw.addText(xa + 4f, y + 2f, ImGui.getColorU32(1f, 1f, 1f, 1f), w.name)
+            draw.popClipRect()
+            if (hovered && hit == null && mouseX >= xa - EDGE && mouseX <= xb + EDGE) {
+                hit = w to when {
+                    abs(mouseX - xa) <= EDGE -> AnimationEditorController.WarpDragMode.START
+                    abs(mouseX - xb) <= EDGE -> AnimationEditorController.WarpDragMode.END
+                    else -> AnimationEditorController.WarpDragMode.MOVE
+                }
+            }
+        }
+        hit?.let { (w, _) ->
+            Tooltips.always(strings.getString("lbl.animation_editor.warp_tooltip", w.name, Math.round(w.start * clip.fps), Math.round(w.end * clip.fps)))
+        }
+        if (hovered && hit == null) Tooltips.always(strings.getString("lbl.animation_editor.warps.tooltip"))
+        if (ImGui.isItemActivated()) {
+            val t = timeline.xToTime(mouseX, keysX)
+            val (w, mode) = hit ?: (null to AnimationEditorController.WarpDragMode.CREATE)
+            controller.beginWarpDrag(mode, t, w?.name)
+            warpDragging = true
+            warpPressX = mouseX
+        }
+        if (warpDragging) {
+            if (ImGui.isMouseDown(ImGuiMouseButton.Left)) controller.dragWarpTo(timeline.xToTime(mouseX, keysX))
+            else {
+                val click = abs(mouseX - warpPressX) < 3f
+                val created = controller.selectedWarp
+                controller.endDrag()
+                warpDragging = false
+                // A click on empty space moves the playhead there, like the dope sheet.
+                if (click && created == null) controller.seek(timeline.xToTime(mouseX, keysX))
+            }
+        }
+    }
+
     private fun interactRows(
         clip: SkClip, rows: List<Row>, hovered: Boolean, hitKey: KeyRef?, hitRow: Int, top: Float, keysX: Float,
         mouseX: Float, mouseY: Float, ctrl: Boolean, shift: Boolean,
@@ -320,7 +390,7 @@ class AnimationEditorWindow(
                 else -> boxStart = floatArrayOf(mouseX, mouseY)
             }
         }
-        if (controller.dragging && !eventDragging) {
+        if (controller.dragging && !eventDragging && !warpDragging) {
             if (ImGui.isMouseDown(ImGuiMouseButton.Left)) controller.dragKeys((mouseX - keyDragStartX) / clipTimeline.timeline.pxPerSecond)
             else controller.endDrag()
         }
@@ -345,7 +415,11 @@ class AnimationEditorWindow(
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || ImGui.getIO().wantTextInput) return
         val ctrl = ImGui.getIO().keyCtrl
         when {
-            ImGui.isKeyPressed(ImGuiKey.Delete) -> if (controller.selectedEvent != null) controller.deleteEvent(controller.selectedEvent!!) else controller.deleteSelectedKeys()
+            ImGui.isKeyPressed(ImGuiKey.Delete) -> when {
+                controller.selectedWarp != null -> controller.removeWarpWindow(controller.selectedWarp!!)
+                controller.selectedEvent != null -> controller.deleteEvent(controller.selectedEvent!!)
+                else -> controller.deleteSelectedKeys()
+            }
             ctrl && ImGui.isKeyPressed(ImGuiKey.C) -> controller.copySelection()
             ctrl && ImGui.isKeyPressed(ImGuiKey.X) -> controller.cutSelection()
             ctrl && ImGui.isKeyPressed(ImGuiKey.V) -> controller.paste()
@@ -383,6 +457,8 @@ class AnimationEditorWindow(
         ImGui.endDisabled()
         ImGui.separator()
         eventInspector(clip)
+        ImGui.separator()
+        warpInspector(clip)
         ImGui.separator()
         clipInspector(clip)
         cleanup.render(clip)
@@ -434,6 +510,54 @@ class AnimationEditorWindow(
         }
     }
 
+    /** The selected warp window (ANI-47): name, frames, axes, delete, and the preview target the preview bends to. */
+    private fun warpInspector(clip: SkClip) {
+        val w = controller.selectedWarpWindow()
+        if (w == null) {
+            if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.warp.add")), "btn.animation_editor.warp.add")) controller.addWarpWindow()
+            MImGui.textDisabled(strings.getString("lbl.animation_editor.warp.none"))
+            return
+        }
+        if (editedWarp != w || !ImGui.isAnyItemActive()) {
+            editedWarp = w
+            warpName.set(w.name)
+            warpStartField.set(Math.round(w.start * clip.fps))
+            warpEndField.set(Math.round(w.end * clip.fps))
+        }
+        ImGui.text(strings.getString("lbl.animation_editor.warp.title", w.name))
+        ImGui.setNextItemWidth(120f)
+        ImGui.inputText("##anim_warp_name", warpName)
+        Tooltips.always(strings.getString("lbl.animation_editor.warp.name.tooltip"))
+        ImGui.sameLine()
+        if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.warp.rename")), "btn.animation_editor.warp.rename")) controller.renameWarpWindow(w.name, warpName.get())
+        ImGui.sameLine()
+        if (strings.tippedWith(ImGui.button("${Icons.TRASH}##anim_warp_delete"), "btn.animation_editor.warp.delete.tooltip")) { controller.removeWarpWindow(w.name); return }
+        ImGui.setNextItemWidth(100f)
+        ImGui.inputInt(strings.label("lbl.animation_editor.warp.start"), warpStartField)
+        Tooltips.always(strings.getString("lbl.animation_editor.warp.start.tooltip"))
+        if (ImGui.isItemDeactivatedAfterEdit()) controller.setWarpRange(w.name, warpStartField.get() / clip.fps, w.end)
+        ImGui.setNextItemWidth(100f)
+        ImGui.inputInt(strings.label("lbl.animation_editor.warp.end"), warpEndField)
+        Tooltips.always(strings.getString("lbl.animation_editor.warp.end.tooltip"))
+        if (ImGui.isItemDeactivatedAfterEdit()) controller.setWarpRange(w.name, w.start, warpEndField.get() / clip.fps)
+        fun axis(key: String, value: Boolean, next: (Boolean) -> Unit) {
+            if (ImGui.checkbox(strings.label("lbl.animation_editor.warp.$key"), value)) next(!value)
+            Tooltips.always(strings.getString("lbl.animation_editor.warp.$key.tooltip"))
+        }
+        axis("horizontal", w.horizontal) { controller.setWarpAxes(w.name, it, w.vertical, w.yaw) }
+        axis("vertical", w.vertical) { controller.setWarpAxes(w.name, w.horizontal, it, w.yaw) }
+        axis("yaw", w.yaw) { controller.setWarpAxes(w.name, w.horizontal, w.vertical, it) }
+        val offset = floatArrayOf(controller.warpPreviewOffset.x, controller.warpPreviewOffset.y, controller.warpPreviewOffset.z)
+        ImGui.setNextItemWidth(-1f)
+        if (ImGui.dragFloat3(strings.label("lbl.animation_editor.warp.preview"), offset, 0.01f, -3f, 3f, "%.2f")) controller.warpPreviewOffset.set(offset[0], offset[1], offset[2])
+        Tooltips.always(strings.getString("lbl.animation_editor.warp.preview.tooltip"))
+        val turn = floatArrayOf(controller.warpPreviewTurn)
+        ImGui.setNextItemWidth(120f)
+        if (ImGui.sliderFloat(strings.label("lbl.animation_editor.warp.turn"), turn, -90f, 90f, "%.0f")) controller.warpPreviewTurn = turn[0]
+        Tooltips.always(strings.getString("lbl.animation_editor.warp.turn.tooltip"))
+        if (controller.warpPath()?.moves == false) MImGui.warningText(strings.getString("lbl.animation_editor.warp.no_root_motion"))
+    }
+
     private fun clipInspector(clip: SkClip) {
         if (!ImGui.isAnyItemActive()) { durationField.set(clip.duration); fpsField.set(clip.fps) }
         ImGui.setNextItemWidth(100f)
@@ -471,5 +595,7 @@ class AnimationEditorWindow(
 
     private companion object {
         const val ROW_H = 20f
+        /** Grab distance of a warp window's edge, in pixels. */
+        const val EDGE = 5f
     }
 }

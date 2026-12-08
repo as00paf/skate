@@ -8,6 +8,8 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.events.EngineAction
 
 /**
@@ -25,7 +27,15 @@ class PlayModeHandler(
     private val sceneManager = engine.sceneManager
     private val pending = ArrayDeque<PlayModeAction>()
 
-    val controller = PlayModeController(EngineHost())
+    /** Steam (or the no-op fallback) for each Play session, from the project's Steam settings (NET-13). */
+    private val platform = PlatformRuntime(
+        addSystem = { engine.systemManager.addSystem(it) },
+        removeSystem = { engine.systemManager.removeSystem(it) },
+        onFallback = { engine.logger.logGame("Play runs without Steam: $it", LoggerService.LogLevel.INFO) },
+        onWarning = { engine.logger.logGame(it, LoggerService.LogLevel.WARN) },
+    )
+
+    val controller = PlayModeController(EngineHost(), platform)
 
     fun init() {
         eventSystem.subscribe<PlayModeAction.Play> { pending.addLast(it) }
@@ -63,6 +73,8 @@ class PlayModeHandler(
     fun shutdown() {
         pending.clear()
         controller.stop(restore = false)
+        // NET-14: Steam stays up between Plays; it is shut down once, here.
+        platform.shutdown()
     }
 
     private inner class EngineHost : PlayModeController.Host {

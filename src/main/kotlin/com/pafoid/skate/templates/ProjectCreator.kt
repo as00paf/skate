@@ -12,6 +12,8 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.random.newSeed
+import com.pafoid.skate.engine.input.InputMappings
+import com.pafoid.skate.engine.input.ProjectActionSet
 import org.joml.Vector2i
 import java.io.File
 
@@ -33,6 +35,22 @@ class ProjectCreator(
         const val FIRST_COMMIT_MESSAGE = "Create project from the %s template"
 
         fun projectFile(projectDir: File, name: String): File = File(projectDir, "$name.skateproject")
+
+        /**
+         * EDT-112 (INP-11): every new project has an input actions asset, so Key Bindings edits a file from the start
+         * and the game loads it. A template that set [InputMappings.actionsPath] (the Feature Showcase) keeps its path
+         * and its file; otherwise the project points at [ProjectActionSet.DEFAULT_PATH], written empty if missing.
+         */
+        fun ensureInputActions(projectDir: File, project: Project) {
+            val mappings = project.gameplaySettings.inputMappings
+            val path = mappings.actionsPath?.takeIf { it.isNotBlank() }
+                ?: ProjectActionSet.DEFAULT_PATH.also { mappings.actionsPath = it }
+            val file = File(projectDir, path)
+            if (!file.exists()) {
+                file.parentFile?.mkdirs()
+                file.writeText(ProjectActionSet().toJson())
+            }
+        }
 
         /** The OS user, like the VCS panel's fallback when Git has no `user.name` (EDT-60). */
         fun defaultAuthor(): VcsAuthor {
@@ -111,6 +129,7 @@ class ProjectCreator(
                 randomSeed = newSeed(),
             )
             template.configure(project)
+            ensureInputActions(ctx.projectDir, project)
             files.writeProject(project)
             if (settings.versionControl) {
                 vcsFor(ctx.projectDir).init(author(), FIRST_COMMIT_MESSAGE.format(template.id))

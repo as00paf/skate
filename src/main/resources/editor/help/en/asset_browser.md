@@ -25,9 +25,21 @@ A **prefab** is a saved object, with all its components, that you can place agai
    - **Apply to Selected** uses the asset on the selected object.
    - **Add to Favorites** keeps it at hand.
    - **Show in Folder** opens its folder in your file explorer.
+   - **Create Fracture Data** (on a model in the Models tab) saves the pieces of a model already cut into parts, such as one from Blender's Cell Fracture, as `<model>.skfracture` beside it. Parts named "anchor" stay fixed. The [Console](console.md) lists parts it left out or measured from their bounding box.
+   - **Open in City Dialog** and **Regenerate City** (on a generated city in the Data tab, see below).
    - **Open in External Editor** opens it in another program, such as a paint program.
    - **Rename** and **Delete** change the file itself.
 5. Every placement can be undone with **Ctrl+Z**.
+
+### Generated cities
+
+A city made with [City from OpenStreetMap](city_import.md) is listed in the **Data** tab by its saved map data, `<city>.osm.json`, with a city icon. Its models, materials and prefab are in their own tabs.
+
+- Double-click it, or right-click › **Open in City Dialog**, to open the dialog on its area, name and options, offline. **Generate** then rebuilds that city; change its name or area and it makes a new city instead.
+- Right-click › **Regenerate City** rebuilds it for the project's physics backend with the options it was last built with. Scenes that use it show the rebuilt city when they are next opened.
+- **Outdated** under its name means it was built for another physics backend, so its colliders do not fit: regenerate it.
+
+Right-click empty space in the **Models** tab and choose **Import City from OpenStreetMap...** to make a new one.
 
 To get new free assets, use the [Asset Store](asset_store.md). To turn a video into an animation, use [Video to Animation](video_to_animation.md).
 
@@ -35,4 +47,5 @@ To get new free assets, use the [Asset Store](asset_store.md). To turn a video i
 
 - [Project](project.md): every file of the project.
 - [Asset Store](asset_store.md): download free models, textures and more.
+- [City from OpenStreetMap](city_import.md): build a city from map data.
 - [Properties](properties.md): the fields that use assets.

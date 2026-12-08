@@ -15,20 +15,26 @@ import com.pafoid.skate.engine.animation.edit.CurveTangent
 import com.pafoid.skate.engine.animation.edit.Filters
 import com.pafoid.skate.engine.animation.edit.FootLock
 import com.pafoid.skate.engine.animation.edit.HandleSide
+import com.pafoid.skate.engine.animation.edit.IkCurveEditing
 import com.pafoid.skate.engine.animation.edit.KeyEditing
 import com.pafoid.skate.engine.animation.edit.KeyRef
 import com.pafoid.skate.engine.animation.edit.LegChain
 import com.pafoid.skate.engine.animation.edit.LoopSeam
 import com.pafoid.skate.engine.animation.edit.Reduction
 import com.pafoid.skate.engine.animation.edit.ReductionTolerance
+import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
+import com.pafoid.skate.engine.animation.edit.SkWarpWindow
+import com.pafoid.skate.engine.animation.edit.WarpEditing
 import com.pafoid.skate.engine.animation.edit.SkEvent
+import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkTrack
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
+import org.joml.Vector3f
 import java.io.File
 import kotlin.math.abs
 
@@ -171,11 +177,11 @@ class AnimationEditorController(
 
     // ---- selection -------------------------------------------------------------------------------------------
 
-    fun clearSelection() { selection = emptySet(); selectedBones = emptySet(); selectedEvent = null }
+    fun clearSelection() { selection = emptySet(); selectedBones = emptySet(); selectedEvent = null; selectedWarp = null }
 
     fun selectKey(ref: KeyRef, additive: Boolean = false) {
         selection = if (additive) (if (ref in selection) selection - ref else selection + ref) else setOf(ref)
-        selectedEvent = null
+        selectedEvent = null; selectedWarp = null
     }
 
     /** Box selection over the given track rows between two times. */
@@ -183,13 +189,13 @@ class AnimationEditorController(
         val c = clip ?: return
         val hit = ClipEditing.keysIn(c, tracks, t0, t1)
         selection = if (additive) selection + hit else hit
-        selectedEvent = null
+        selectedEvent = null; selectedWarp = null
     }
 
     /** Selects [refs] (a box in the curve editor). */
     fun selectKeys(refs: Set<KeyRef>, additive: Boolean = false) {
         selection = if (additive) selection + refs else refs
-        selectedEvent = null
+        selectedEvent = null; selectedWarp = null
     }
 
     fun selectAllKeys() { clip?.let { selection = ClipEditing.refsOf(it).toSet() } }
@@ -200,10 +206,10 @@ class AnimationEditorController(
         selectedBones = if (additive) (if (bone in selectedBones) selectedBones - bone else selectedBones + bone) else setOf(bone)
         val refs = c.tracks.filter { it.bone == bone }.flatMap { t -> t.keys.map { KeyRef(t.bone, t.path, it.time) } }
         selection = if (additive) selection + refs else refs.toSet()
-        selectedEvent = null
+        selectedEvent = null; selectedWarp = null
     }
 
-    fun selectEvent(index: Int?) { selectedEvent = index; if (index != null) selection = emptySet() }
+    fun selectEvent(index: Int?) { selectedEvent = index; if (index != null) selectedWarp = null; if (index != null) selection = emptySet() }
 
     /** The selected key when exactly one is selected (the key inspector). */
     val singleKey: KeyRef? get() = selection.singleOrNull()?.takeIf { ref -> clip?.let { c -> ClipEditing.resolve(c, setOf(ref)).isNotEmpty() } == true }
@@ -271,7 +277,7 @@ class AnimationEditorController(
     fun beginKeyDrag() {
         val c = clip ?: return
         if (selection.isEmpty()) return
-        dragBase = c; dragSelection = selection; dragEvent = -1; dragCurve = null
+        dragBase = c; dragSelection = selection; dragEvent = -1; dragCurve = null; dragIk = null
     }
 
     /** Moves the dragged keys [dt] seconds from where the drag started. */
@@ -287,7 +293,7 @@ class AnimationEditorController(
     fun beginEventDrag(index: Int) {
         val c = clip ?: return
         if (index !in c.events.indices) return
-        dragBase = c; dragEvent = index; selectedEvent = index; selection = emptySet(); dragCurve = null
+        dragBase = c; dragEvent = index; selectedEvent = index; selection = emptySet(); dragCurve = null; dragIk = null; selectedWarp = null
     }
 
     fun dragEventTo(t: Float) {
@@ -307,12 +313,16 @@ class AnimationEditorController(
         val doc = document ?: return
         dragBase = null
         val action = when {
+            dragWarp != null -> if (dragWarp!!.mode == WarpDragMode.CREATE) "add_warp" else "move_warp"
+            dragIk != null -> "move_ik_key"
             dragEvent >= 0 -> "move_event"
             dragCurve?.handle != null -> "set_tangent"
             dragCurve != null -> "curve_keys"
             else -> "move_keys"
         }
         dragCurve = null
+        dragIk = null
+        dragWarp = null
         val result = doc.clip
         if (result == base) return
         doc.replace(base)
@@ -323,6 +333,10 @@ class AnimationEditorController(
         val base = dragBase ?: return
         dragBase = null
         dragCurve = null
+        dragIk?.let { ikKeyTime = it.second }
+        dragIk = null
+        dragWarp?.let { if (it.mode == WarpDragMode.CREATE) selectedWarp = null }
+        dragWarp = null
         document?.replace(base)
         selection = dragSelection
     }
@@ -466,6 +480,216 @@ class AnimationEditorController(
         val side = drag.handle ?: return
         val track = base.track(drag.bone, drag.path) ?: return
         doc.replace(base.withTrack(CurveEditing.setHandle(track, drag.keyIndex, drag.component, side, slope)))
+    }
+
+    // ---- IK weight curves (ANI-32) ---------------------------------------------------------------------------
+
+    /** The chain whose IK weight curve the IK weights tab shows; null picks the clip's first curve. */
+    var ikCurveChain: String? = null
+
+    /** Time of the selected key on the shown IK curve, or null. */
+    var ikKeyTime: Float? = null; private set
+
+    /** The IK curve shown in the IK weights tab, or null when the clip has none. */
+    fun shownIkCurve(): SkIkCurve? {
+        val c = clip ?: return null
+        return ikCurveChain?.let(c::ikCurve) ?: c.ikCurves.firstOrNull()
+    }
+
+    /** The selected key's index on [shownIkCurve], or null (also when it no longer exists). */
+    val selectedIkKey: Int? get() {
+        val t = ikKeyTime ?: return null
+        return shownIkCurve()?.keys?.indexOfFirst { abs(it.time - t) <= KeyEditing.TIME_EPSILON }?.takeIf { it >= 0 }
+    }
+
+    /** Chain names to offer for a new curve: the IK presets' chains the clip has no curve for yet. */
+    fun ikChainSuggestions(): List<String> {
+        val c = clip ?: return emptyList()
+        return IkPreset.entries.flatMap { p -> p.chains.map { it.name } }.distinct().filter { c.ikCurve(it) == null }
+    }
+
+    /** Adds a curve for [chain] (one key of weight 1 at the playhead) and shows it. */
+    fun addIkCurve(chain: String) {
+        val c = clip ?: return
+        val next = IkCurveEditing.addCurve(c, chain, snapped(time))
+        if (next == c) return
+        commit(c, next, "add_ik_curve")
+        ikCurveChain = chain.trim()
+        ikKeyTime = next.ikCurve(chain.trim())?.keys?.firstOrNull()?.time
+    }
+
+    fun removeIkCurve(chain: String) {
+        val c = clip ?: return
+        commit(c, IkCurveEditing.removeCurve(c, chain), "remove_ik_curve")
+        if (ikCurveChain == chain) ikCurveChain = null
+        ikKeyTime = null
+    }
+
+    /** Whether [renameIkCurve] would rename [from] to [to]: not blank, not unchanged, not another curve's name. */
+    fun canRenameIkCurve(from: String, to: String): Boolean {
+        val c = clip ?: return false
+        return IkCurveEditing.renameCurve(c, from, to) != c
+    }
+
+    fun renameIkCurve(from: String, to: String) {
+        val c = clip ?: return
+        val next = IkCurveEditing.renameCurve(c, from, to)
+        if (next == c) return
+        commit(c, next, "rename_ik_curve")
+        ikCurveChain = to.trim()
+    }
+
+    fun setIkCurveSmooth(chain: String, smooth: Boolean) {
+        val c = clip ?: return
+        commit(c, IkCurveEditing.setSmooth(c, chain, smooth), "set_ik_smooth")
+    }
+
+    /** Keys [chain] at the playhead with [weight] (default: what the curve plays there) and selects the key. */
+    fun keyIkWeight(chain: String, weight: Float? = null) {
+        val c = clip ?: return
+        val curve = c.ikCurve(chain) ?: return
+        val t = snapped(time).coerceIn(0f, c.duration)
+        commit(c, IkCurveEditing.setKey(c, chain, t, weight ?: curve.sample(t)), "key_ik_weight")
+        ikKeyTime = t
+    }
+
+    fun selectIkKey(time: Float?) { ikKeyTime = time }
+
+    /** Sets the key at [from] on [chain] to [time] (snapped) and [weight]. */
+    fun setIkKey(chain: String, from: Float, time: Float, weight: Float) {
+        val c = clip ?: return
+        val t = snapped(time).coerceIn(0f, c.duration)
+        commit(c, IkCurveEditing.moveKey(c, chain, from, t, weight), "set_ik_key")
+        if (c.ikCurve(chain)?.keys?.any { abs(it.time - from) <= KeyEditing.TIME_EPSILON } == true) ikKeyTime = t
+    }
+
+    fun deleteIkKey(chain: String, time: Float) {
+        val c = clip ?: return
+        commit(c, IkCurveEditing.removeKey(c, chain, time), "delete_ik_key")
+        ikKeyTime = null
+    }
+
+    // Chain and start time of the IK key being dragged.
+    private var dragIk: Pair<String, Float>? = null
+
+    /** Starts dragging the key at [time] on [chain]: [dragIkKeyTo] moves it, [endDrag] makes it one undo step. */
+    fun beginIkKeyDrag(chain: String, time: Float) {
+        val c = clip ?: return
+        if (c.ikCurve(chain)?.keys?.none { abs(it.time - time) <= KeyEditing.TIME_EPSILON } != false) return
+        dragBase = c; dragSelection = selection; dragEvent = -1; dragCurve = null
+        dragIk = chain to time
+        ikKeyTime = time
+    }
+
+    /** Moves the dragged IK key to [time] (snapped, clamped to the clip) and [weight] (clamped to 0..1). */
+    fun dragIkKeyTo(time: Float, weight: Float) {
+        val base = dragBase ?: return
+        val doc = document ?: return
+        val (chain, from) = dragIk ?: return
+        val t = snapped(time).coerceIn(0f, base.duration)
+        doc.replace(IkCurveEditing.moveKey(base, chain, from, t, weight))
+        ikKeyTime = t
+    }
+
+    // ---- warp windows (ANI-47) -------------------------------------------------------------------------------
+
+    /** The selected warp window's name, or null. */
+    var selectedWarp: String? = null; private set
+
+    /** Preview target of the selected window: metres from its authored landing (x side, y up, z forward). Not saved. */
+    val warpPreviewOffset = Vector3f(0f, 0f, 0.3f)
+
+    /** Preview turn of the selected window's target, in degrees. Not saved. */
+    var warpPreviewTurn = 0f
+
+    fun selectWarp(name: String?) {
+        selectedWarp = name
+        if (name != null) { selection = emptySet(); selectedEvent = null }
+    }
+
+    fun selectedWarpWindow(): SkWarpWindow? = selectedWarp?.let { clip?.warpWindow(it) }
+
+    /** Adds a window over [start]..[end] (default: from the playhead, a quarter of the clip) with a free name. */
+    fun addWarpWindow(start: Float = time, end: Float = time + (clip?.duration ?: 0f) / 4f, name: String = "") {
+        val c = clip ?: return
+        val n = if (name.isBlank()) WarpEditing.freeName(c) else name.trim()
+        val next = WarpEditing.add(c, n, snapped(start), snapped(end))
+        if (next === c) return
+        commit(c, next, "add_warp")
+        selectWarp(n)
+    }
+
+    fun removeWarpWindow(name: String) {
+        val c = clip ?: return
+        commit(c, WarpEditing.remove(c, name), "remove_warp")
+        if (selectedWarp == name) selectedWarp = null
+    }
+
+    fun renameWarpWindow(from: String, to: String) {
+        val c = clip ?: return
+        val next = WarpEditing.rename(c, from, to)
+        if (next === c) return
+        // Before the commit, which drops a selection the clip no longer has.
+        if (selectedWarp == from) selectedWarp = to.trim()
+        commit(c, next, "rename_warp")
+    }
+
+    /** Sets the window's ends in seconds (snapped, ordered, clamped). */
+    fun setWarpRange(name: String, start: Float, end: Float) {
+        val c = clip ?: return
+        commit(c, WarpEditing.setRange(c, name, snapped(start), snapped(end)), "set_warp_range")
+    }
+
+    fun setWarpAxes(name: String, horizontal: Boolean, vertical: Boolean, yaw: Boolean) {
+        val c = clip ?: return
+        commit(c, WarpEditing.setAxes(c, name, horizontal, vertical, yaw), "set_warp_axes")
+    }
+
+    enum class WarpDragMode { CREATE, MOVE, START, END }
+    private data class WarpDrag(val name: String, val mode: WarpDragMode, val anchor: Float)
+    private var dragWarp: WarpDrag? = null
+
+    /**
+     * Starts a gesture on the Warp row at [time]: [WarpDragMode.CREATE] drags out a new window, the others move the
+     * window [name] or one of its ends. [dragWarpTo] follows the mouse; [endDrag] makes it one undo step.
+     */
+    fun beginWarpDrag(mode: WarpDragMode, time: Float, name: String? = null) {
+        val c = clip ?: return
+        val n = if (mode == WarpDragMode.CREATE) WarpEditing.freeName(c) else (name?.takeIf { c.warpWindow(it) != null } ?: return)
+        dragBase = c; dragSelection = selection; dragEvent = -1; dragCurve = null; dragIk = null
+        dragWarp = WarpDrag(n, mode, snapped(time).coerceIn(0f, c.duration))
+        selectWarp(if (mode == WarpDragMode.CREATE) null else n)
+    }
+
+    fun dragWarpTo(time: Float) {
+        val base = dragBase ?: return
+        val doc = document ?: return
+        val drag = dragWarp ?: return
+        val t = snapped(time).coerceIn(0f, base.duration)
+        val w = base.warpWindow(drag.name)
+        val next = when (drag.mode) {
+            WarpDragMode.CREATE -> if (abs(t - drag.anchor) < WarpEditing.MIN_LENGTH) base else WarpEditing.add(base, drag.name, drag.anchor, t)
+            WarpDragMode.MOVE -> w?.let {
+                val shift = (t - drag.anchor).coerceIn(-it.start, base.duration - it.end)
+                WarpEditing.setRange(base, drag.name, it.start + shift, it.end + shift)
+            } ?: base
+            WarpDragMode.START -> w?.let { WarpEditing.setRange(base, drag.name, minOf(t, it.end - WarpEditing.MIN_LENGTH), it.end) } ?: base
+            WarpDragMode.END -> w?.let { WarpEditing.setRange(base, drag.name, it.start, maxOf(t, it.start + WarpEditing.MIN_LENGTH)) } ?: base
+        }
+        doc.replace(next)
+        if (drag.mode == WarpDragMode.CREATE) selectedWarp = drag.name.takeIf { next.warpWindow(it) != null }
+    }
+
+    private var pathCache: Pair<List<Any?>, RootPathPreview?>? = null
+
+    /** The root path for the preview while a window is selected (cached until the clip, rig or preview target change). */
+    fun warpPath(): RootPathPreview? {
+        val doc = document ?: return null
+        val w = selectedWarpWindow() ?: return null
+        val skeleton = runCatching { rigFor(rig) }.getOrNull() ?: return null
+        val key = listOf(doc, doc.revision, skeleton, w, Vector3f(warpPreviewOffset), warpPreviewTurn)
+        pathCache?.let { (k, v) -> if (k == key) return v }
+        return WarpPreviewPath.compute(doc.clip, skeleton, w, warpPreviewOffset, warpPreviewTurn).also { pathCache = key to it }
     }
 
     // ---- cleanup tools (ANI-15) ------------------------------------------------------------------------------
@@ -655,6 +879,9 @@ class AnimationEditorController(
             selection = selection.mapNotNull { r -> valid.firstOrNull { it.bone == r.bone && it.path == r.path && abs(it.time - r.time) <= 1e-4f } }.toSet()
         }
         if (selectedEvent != null && selectedEvent !in c.events.indices) selectedEvent = null
+        if (!dragging && selectedWarp != null && c.warpWindow(selectedWarp!!) == null) selectedWarp = null
+        if (ikCurveChain != null && c.ikCurve(ikCurveChain!!) == null) ikCurveChain = null
+        if (!dragging && selectedIkKey == null) ikKeyTime = null
         time = time.coerceIn(0f, c.duration)
         range?.let { if (it.endInclusive > c.duration) range = null }
     }

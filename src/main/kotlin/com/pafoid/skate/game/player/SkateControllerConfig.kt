@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
 import com.pafoid.skate.game.skateboard.PreferredStance
+import com.pafoid.skate.game.input.ControlTuning
+import com.pafoid.skate.game.input.TrickInputSettings
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
@@ -36,7 +38,8 @@ val DEFAULT_SKATE_BLEND_TIMES: Map<String, Float> = mapOf(
 /**
  * All skate tuning as a `*.character.json` preset (GPL-40e): the skater's components start from it (riding:
  * [SkateStateComponent.of], combo: [SkateComboComponent.of], on foot: `locomotionOf`, mount: [mountRider]);
- * the game reads the components at runtime, never this file. The network prediction model also loads it.
+ * the game reads the components at runtime, not this file, except the `controls` section (GPL-35), which
+ * `SkateTrickInputComponent` reads when the game starts. The network prediction model also loads it.
  */
 @Serializable
 data class SkateControllerConfig(
@@ -70,6 +73,13 @@ data class SkateControllerConfig(
      * replaces the controller's own transition durations; states not listed keep them.
      */
     val blendTimes: Map<String, Float> = DEFAULT_SKATE_BLEND_TIMES,
+    /**
+     * Trick and flick thresholds per control scheme id (GPL-35), read by `SkateTrickInputComponent` when the game
+     * starts: the project's copy of this file tunes its schemes.
+     */
+    val controls: Map<String, TrickInputSettings> = ControlTuning.defaults(),
+    /** How the ground's surface (sand, snow, ice...) changes riding and walking (GPL-49, REN-44 §5). */
+    val surfaceResponse: SurfaceResponseTuning = SurfaceResponseTuning(),
 )
 
 @Serializable
@@ -160,6 +170,36 @@ data class PredictionTuning(
     var mass: Float = 180f,
     var gravity: Float = 9.81f,
     var groundY: Float = 0f,
+)
+
+/**
+ * How the surface under the skater changes its riding and walking (GPL-49, REN-44 §5): the surface's own values
+ * (`SurfaceType` rolling resistance, grip, pushable, sink depth) scaled by these.
+ */
+@Serializable
+data class SurfaceResponseTuning(
+    /** Off: every surface rides like concrete. */
+    var enabled: Boolean = true,
+    /** Multiplier on the surface's rolling resistance (fraction of speed lost per second). */
+    var rollingResistanceScale: Float = 1f,
+    /** Grip (`SurfaceType.skateGrip`) at or above which the board goes exactly where it points; below, carving slides. */
+    var fullGrip: Float = 0.8f,
+    /** At [fullGrip], how fast (1/s) the travel turns toward the board's heading when it slides; scaled by the grip. */
+    var slideRecovery: Float = 20f,
+    /** Below this speed (m/s, about walking) the skater steps off on a slow surface (human Q7: no bail). */
+    var stepOffSpeed: Float = 1.2f,
+    /** Rolling resistance from which a surface is slow enough to step off on (sand 0.35, mud, carpet). */
+    var stepOffResistance: Float = 0.3f,
+    /** Share of the landing impact absorbed per metre of sink depth (soft landings on sand and snow). */
+    var impactAbsorbPerMetre: Float = 5f,
+    /** Most of a landing impact a surface can absorb (0..1). */
+    var maxImpactAbsorb: Float = 0.5f,
+    /** Walking speed lost per metre of sink depth (deep snow 0.12 m: x0.64). */
+    var walkSlowPerMetre: Float = 3f,
+    /** Slowest walking speed as a share of the normal one. */
+    var minWalkScale: Float = 0.4f,
+    /** Multiplier on the surface's sink depth: how far the riding skater and board sit lower (the collider does not). */
+    var sinkScale: Float = 1f,
 )
 
 @Serializable

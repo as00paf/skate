@@ -28,7 +28,7 @@ open class StoreImporterTest {
 
     private lateinit var registry: AssetRegistry
     private lateinit var importer: StoreImporter
-    private val folder = "Assets/Store/polyhaven/woodentable_01"
+    private val folder = "Assets/Models/woodentable_01"
 
     @BeforeEach
     fun setUp() {
@@ -56,7 +56,7 @@ open class StoreImporterTest {
     }
 
     @Test
-    fun Import_CopiesIntoAssetsStoreWithSidecarsAndLedger() {
+    fun Import_ModelCopiesIntoModelsFolderWithSidecarsAndLedger() {
         val outcome = importer.import(request())
         assertEquals(File(project, folder).canonicalFile, outcome.targetDir.canonicalFile)
         listOf("a.gltf", "a.bin", "textures/t.jpg").forEach { rel ->
@@ -69,7 +69,7 @@ open class StoreImporterTest {
             assertEquals(meta.guid, registry.idOf("$folder/$rel"))
         }
         val entry = AttributionLedger.load(project).find("polyhaven", "WoodenTable_01")!!
-        assertEquals(folder, entry.folder)
+        assertEquals(listOf(folder), entry.folders)
         assertEquals("gltf-1k", entry.variant)
         assertEquals("CC0-1.0", entry.license.spdx)
         assertEquals(listOf("Ethan Place"), entry.authors.map { it.name })
@@ -84,7 +84,7 @@ open class StoreImporterTest {
         assertFalse(File(project, folder).exists())
         assertNull(registry.idOf("$folder/a.gltf"))
         assertTrue(AttributionLedger.load(project).entries.isEmpty())
-        assertTrue(File(project, "Assets/Store").walkTopDown().none { it.isFile })
+        assertTrue(File(project, "Assets/Models").walkTopDown().none { it.isFile })
     }
 
     @Test
@@ -122,12 +122,15 @@ open class StoreImporterTest {
             MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS to "rock_wall_08_arm_1k.jpg",
         ))
         val outcome = importer.import(request(files, "jpg-1k", details, material))
-        val skmat = File(project, "Assets/Store/polyhaven/rock_wall_08/rock_wall_08.skmat")
+        val skmat = File(project, "Assets/Materials/rock_wall_08.skmat")
         assertTrue(skmat.canonicalFile in outcome.files.map { it.canonicalFile })
         val asset = MaterialAsset.load(skmat)
-        assertEquals("Assets/Store/polyhaven/rock_wall_08/rock_wall_08_diff_1k.jpg", asset.textures[MaterialSchema.Companion.Tex.BASE_COLOR])
-        assertNotNull(registry.idOf("Assets/Store/polyhaven/rock_wall_08/rock_wall_08.skmat"))
-        assertEquals(4, AttributionLedger.load(project).entries.single().assetIds.size)
+        assertEquals("Assets/Textures/rock_wall_08/rock_wall_08_diff_1k.jpg", asset.textures[MaterialSchema.Companion.Tex.BASE_COLOR])
+        asset.textures.values.forEach { assertTrue(File(project, it).isFile, it) }
+        assertNotNull(registry.idOf("Assets/Materials/rock_wall_08.skmat"))
+        val entry = AttributionLedger.load(project).entries.single()
+        assertEquals(4, entry.assetIds.size)
+        assertEquals(listOf("Assets/Textures/rock_wall_08", "Assets/Materials/rock_wall_08.skmat"), entry.folders)
     }
 
     @Test
@@ -171,9 +174,9 @@ open class StoreImporterTest {
     fun Reimport_LedgerFolderOutsideStore_IsNotTrusted() {
         val outside = File(project, "Scenes/keep.png").apply { parentFile.mkdirs(); writeText("keep") }
         val evil = File(project.parentFile, "evil-${project.name}/x.png").apply { parentFile.mkdirs(); writeText("x") }
-        listOf("../evil-${project.name}", "Scenes", "Assets", "Assets/Store/../../Scenes").forEach { folder ->
+        listOf("../evil-${project.name}", "Scenes", "Assets", "Assets/Models", "Assets/Models/../../Scenes").forEach { folder ->
             AttributionLedger.save(project, AttributionLedger().upsert(LedgerEntry(listOf("1"), "polyhaven", "WoodenTable_01",
-                title = "t", sourceUrl = "u", license = LedgerLicense("CC0-1.0"), retrievedAt = "r", folder = folder)))
+                title = "t", sourceUrl = "u", license = LedgerLicense("CC0-1.0"), retrievedAt = "r", folders = listOf(folder))))
             val outcome = importer.import(request())
             assertEquals(File(project, folder("woodentable_01")).canonicalFile, outcome.targetDir.canonicalFile, folder)
             importer.revert(outcome, cc0Details().summary.ref)
@@ -183,7 +186,7 @@ open class StoreImporterTest {
         evil.parentFile.deleteRecursively()
     }
 
-    private fun folder(slug: String) = "Assets/Store/polyhaven/$slug"
+    private fun folder(slug: String) = "Assets/Models/$slug"
 
     @Test
     fun Import_StagingOutsideProject_IsRejected() {

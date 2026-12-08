@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.loadFonts
@@ -88,6 +91,19 @@ class AddComponentMenuTest {
     }
 
     @Test
+    fun Menu_DoesNotOfferCodeOnlyComponents() {
+        // ECS-24 (EDT-106 Q2): a native script's callbacks are code and the input state is written by the input system.
+        val obj = GameObject("Box").addComponent(Transform())
+        val offered = AddableComponents.menu(obj, "", strings::getString).map { it.first.type } +
+            AddableComponents.menu(Scene("s"), "", strings::getString).map { it.first.type }
+        assertFalse(NativeScriptComponent::class in offered)
+        assertFalse(InputStateComponent::class in offered)
+        assertTrue(AddableComponents.menu(obj, "NativeScript", strings::getString).isEmpty())
+        assertTrue(AddableComponents.all().none { it.type == NativeScriptComponent::class || it.type == InputStateComponent::class })
+        assertFalse(ComponentType.NATIVE_SCRIPT.addable)
+    }
+
+    @Test
     fun Menu_OffersTheMapAndMapMarker_OnAUiObject_AndCreatesThem() {
         val ui = GameObject("Panel").addComponent(Transform()).addComponent(UIElementComponent())
         val rows = AddableComponents.menu(ui, "", strings::getString).associate { it.first.type to it.second }
@@ -99,6 +115,61 @@ class AddComponentMenuTest {
         strings.setLocale("fr")
         assertEquals("Carte d'interface", strings.getString(AddableComponent.nameKey(UIMapComponent::class)))
         strings.setLocale("en")
+    }
+
+    // --- EDT-109: groups and search in both languages ---
+
+    private fun targetFor(entry: AddableComponent): GameObject = if (AddableComponents.fits(entry.type, Scene("s"))) Scene("s") else GameObject("o")
+
+    @Test
+    fun EveryEntry_IsInATranslatedGroup_AndIsFoundByItsTranslatedName_InEnglishAndFrench() {
+        val entries = AddableComponents.all()
+        try {
+            for (locale in listOf("en", "fr")) {
+                strings.setLocale(locale)
+                val unnamedGroups = ComponentCategory.entries.map { it.nameKey }.filterNot { strings.hasString(it) }
+                assertEquals(emptyList<String>(), unnamedGroups, "group names missing in $locale")
+                for (entry in entries) {
+                    val name = strings.getString(entry.nameKey)
+                    val groups = AddableComponents.grouped(targetFor(entry), name, strings::getString)
+                    val group = groups.firstOrNull { (_, rows) -> rows.any { it.first.type == entry.type } }
+                    assertNotNull(group, "$locale: searching \"$name\" finds ${entry.type.java.simpleName}")
+                    assertEquals(strings.getString(entry.category.nameKey), group!!.first, "$locale: ${entry.type.java.simpleName} under its group")
+                }
+            }
+        } finally {
+            strings.setLocale("en")
+        }
+    }
+
+    @Test
+    fun EngineComponents_HaveTheirOwnGroups_GameComponentsGoInGame() {
+        val byType = AddableComponents.all().associateBy { it.type }
+        assertEquals(ComponentCategory.PHYSICS, byType.getValue(RigidBody3D::class).category)
+        assertEquals(ComponentCategory.GENERAL, byType.getValue(Transform::class).category)
+        assertEquals(ComponentCategory.UI, byType.getValue(UIMapComponent::class).category)
+        assertEquals(ComponentCategory.SCENE, byType.getValue(EnvironmentComponent::class).category)
+        assertEquals(ComponentCategory.GAME, byType.getValue(SkateStateComponent::class).category)
+        assertTrue(AddableComponents.all().filter { it.category == ComponentCategory.GAME }.all { GameComponents.isRegistered(it.type) },
+            "only registered game components are in Game")
+    }
+
+    @Test
+    fun Menu_IsInGroupOrder_AndSearchIgnoresAccents_AndMatchesTheGroup() {
+        val rows = AddableComponents.menu(GameObject("o"), "", strings::getString)
+        assertEquals(rows.map { it.first.category.ordinal }.sorted(), rows.map { it.first.category.ordinal }, "grouped in menu order")
+        val groups = AddableComponents.grouped(GameObject("o"), "", strings::getString).map { it.first }
+        assertEquals(groups.distinct(), groups, "each group once")
+
+        strings.setLocale("fr")
+        try {
+            assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(GameObject("o"), "etat du skate", strings::getString).map { it.first.type }, "accents ignored")
+            val physics = AddableComponents.menu(GameObject("o"), "physique", strings::getString).map { it.first.type }
+            assertTrue(RigidBody3D::class in physics, "the group's name finds its components: $physics")
+            assertTrue(AddableComponents.grouped(GameObject("o"), "zzz no such thing", strings::getString).isEmpty())
+        } finally {
+            strings.setLocale("en")
+        }
     }
 
     // --- the human's path: select the skater, open Add Component, click Skate State, undo ---
@@ -157,6 +228,11 @@ class AddComponentMenuTest {
             assertNotNull(add, "the Add Component button is drawn")
             click(add!!)
             frame()
+            // EDT-109: the components are in group submenus; the skater's state is under Game.
+            val game = window.lastAddGroups["Game"]
+            assertNotNull(game, "the open menu lists its groups: ${window.lastAddGroups.keys}")
+            io.addMousePosEvent((game!!.rect[0] + game.rect[2]) / 2f, (game.rect[1] + game.rect[3]) / 2f)
+            repeat(30) { frame() }
             val row = window.lastAddMenu["SkateStateComponent"]
             assertNotNull(row, "the open menu lists the skater's state: ${window.lastAddMenu.keys}")
             assertEquals("Skate State", row!!.name, "by its translated name")

@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
+import com.pafoid.skate.engine.render.material.DEFAULT_MATERIAL_SURFACE
+import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
@@ -32,6 +34,8 @@ data class MaterialState(
     val emissiveTexture: Texture? = null,
     /** Custom colour-pass shader reference (REN-31, EDT-80); null uses the schema's shader. */
     val shader: String? = null,
+    /** Surface type id (REN-44, EDT-138): grip, sounds and trails of what is drawn with this material. */
+    val surface: String = DEFAULT_MATERIAL_SURFACE,
 ) {
     /** Clamps to the ranges the PBR shader expects. */
     fun validated() = copy(
@@ -61,6 +65,7 @@ data class MaterialState(
         m.aoTexture = aoTexture
         m.emissiveTexture = emissiveTexture
         m.shader = shader
+        m.surface = surface
     }
 
     /** A new, independent material with these values. */
@@ -71,7 +76,7 @@ data class MaterialState(
             Vector4f(m.baseColor), m.baseColorFactor, m.metallicFactor, m.roughnessFactor, Vector3f(m.emissiveFactor),
             m.doubleSided, m.alphaMode, m.alphaCutoff,
             m.baseColorTexture, m.normalMap, m.metallicRoughnessTexture, m.aoTexture, m.emissiveTexture,
-            m.shader,
+            m.shader, m.surface,
         )
     }
 }
@@ -98,11 +103,14 @@ class EditMaterialCommand(
  * override, loading an asset, linking a freshly saved asset and unlinking.
  */
 class AssignMaterialCommand(
-    private val component: RenderComponent,
+    component: RenderComponent,
     private val material: Material?,
     private val materialPath: String?,
     private val kind: Kind = Kind.ASSIGN,
 ) : Command, KeyedCommand {
+    private val componentRef = ComponentRef(component)
+    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    private val component: RenderComponent get() = componentRef.get()
     /** Which inspector action this is; shown translated in Command History (`command.AssignMaterialCommand.<kind>`). */
     enum class Kind(val englishName: String) {
         ASSIGN("Assign Material"),

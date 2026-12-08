@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ProjectActionProblem
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.RawInput
@@ -72,6 +73,22 @@ object ActionBindingsModel {
             ProjectActionProblem.UNKNOWN_CONTEXT -> "msg.keybindings.id_invalid"
         }
 
+    /**
+     * EDT-112: one line per entry of the project's actions file that did not load: "Action 'x': <reason>". [s] gives
+     * the text of a string key.
+     */
+    fun issueLines(issues: List<ProjectActionIssue>, s: (String) -> String): List<String> = issues.map { issue ->
+        val reason = s(
+            when (issue.problem) {
+                ProjectActionProblem.INVALID_ID -> "msg.keybindings.id_invalid"
+                ProjectActionProblem.CODE_ID -> "msg.keybindings.id_code"
+                ProjectActionProblem.DUPLICATE_ID -> "msg.keybindings.id_taken"
+                ProjectActionProblem.UNKNOWN_CONTEXT -> "msg.keybindings.context_unknown"
+            },
+        )
+        s(if (issue.isContext) "lbl.keybindings.skipped.context" else "lbl.keybindings.skipped.action").format(issue.id, reason)
+    }
+
     /** Contexts an action can use: built in, then those of code actions, then the project's own. */
     fun contextChoices(map: ActionMap, set: ProjectActionSet): List<String> =
         (ProjectActionSet.BUILT_IN_CONTEXTS.sortedBy { InputContext(it).displayOrder } +
@@ -108,16 +125,20 @@ object ActionBindingsModel {
         }
     }
 
-    /** Groups the actions by context then category, keeping only rows that match [query] (name, id, category or binding). */
+    /**
+     * Groups the actions by context then category, keeping only rows that match [query] (name, id, category or binding)
+     * and that [include] keeps (the preset filter, INP-18).
+     */
     fun groups(
         map: ActionMap,
         query: String,
         nameOf: (ActionDefinition) -> String,
         categoryOf: (ActionDefinition) -> String,
         bindingLabel: (ActionBinding) -> String = ::label,
+        include: (ActionDefinition) -> Boolean = { true },
     ): List<ActionGroup> {
         val q = query.trim().lowercase()
-        val rows = map.definitions().map { d ->
+        val rows = map.definitions().filter(include).map { d ->
             ActionRow(d, nameOf(d), map.bindings(d.id), map.isCustomized(d.id))
         }.filter { row ->
             q.isEmpty() || row.name.lowercase().contains(q) || row.definition.id.lowercase().contains(q) ||

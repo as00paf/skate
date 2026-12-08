@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.ProvidesSkeletonConfig
 import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
+import com.pafoid.skate.engine.terrain.surface.SurfaceTracker
+import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.game.input.SkateIntent
 import com.pafoid.skate.game.skateboard.PreferredStance
 import kotlinx.serialization.Serializable
@@ -38,6 +40,8 @@ class SkateStateComponent(
     var spotCamera: SpotCameraTuning = SpotCameraTuning(),
     /** Kinematic network step (GPL-17, [com.pafoid.skate.game.net.SkaterPredictionStep]). */
     var prediction: PredictionTuning = PredictionTuning(),
+    /** How sand, snow, ice... change riding and walking (GPL-49). */
+    var surfaceResponse: SurfaceResponseTuning = SurfaceResponseTuning(),
     /** `*.skeleton.json` (in `Assets/Data/`) with the skater's sockets and equip slots; blank = built-in humanoid. */
     override var skeletonConfig: String = "",
     /** Animation clip (controller state request) per [SkateState] name. */
@@ -92,6 +96,13 @@ class SkateStateComponent(
     @Transient var trickTime: Float = 0f
     /** The board's pop flick (GPL-46, [TrickTuning.popFlick]), started at the pop. */
     @Transient val popFlick: FlickPlayback = FlickPlayback()
+    /** Surface under the skater (the board while riding), written by `SkateSurfaceSystem`; null: unknown (rides as concrete). */
+    @Transient var groundSurface: SurfaceType? = null
+    /** Border hysteresis of [groundSurface] (REN-44 §3.2). */
+    @Transient val surfaceTracker: SurfaceTracker = SurfaceTracker()
+
+    /** The surface the response rules use: [groundSurface], or null when unknown or [SurfaceResponseTuning.enabled] is off. */
+    val responseSurface: SurfaceType? get() = groundSurface?.takeIf { surfaceResponse.enabled }
 
     /** Landing error counting a backward (fakie) landing as straight: 0..90 degrees. */
     val straightErrorDeg: Float get() = minOf(landingErrorDeg, 180f - landingErrorDeg)
@@ -102,6 +113,9 @@ class SkateStateComponent(
 
     /** The board can lock onto the grindable edge under it now (falling or rolling onto it fast enough). */
     val canLockGrind: Boolean get() = nearGrindable && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
+
+    /** The fall speed left once the surface under the board absorbed part of it (GPL-49: soft landings on sand and snow). */
+    val softenedImpact: Float get() = SkateSurfaceResponse.landingImpact(fallSpeed, responseSurface, surfaceResponse)
 
     /** The board has not finished [trick] yet: touching down now is a bail. */
     val trickUnfinished: Boolean get() = trick?.let { trickTime < tricks.duration(it) } ?: false
@@ -116,7 +130,7 @@ class SkateStateComponent(
         input = input.copy(), push = push.copy(), ride = ride.copy(), air = air.copy(), grind = grind.copy(),
         manual = manual.copy(), bail = bail.copy(), tricks = tricks.deepCopy(), preferredStance = preferredStance,
         spotCamera = spotCamera.copy(), prediction = prediction.copy(), skeletonConfig = skeletonConfig,
-        animations = animations,
+        animations = animations, surfaceResponse = surfaceResponse.copy(),
     )
 
     override fun reset() {
@@ -149,6 +163,8 @@ class SkateStateComponent(
         trick = null
         trickTime = 0f
         popFlick.stop()
+        groundSurface = null
+        surfaceTracker.reset()
     }
 
     companion object {
@@ -175,6 +191,7 @@ class SkateStateComponent(
             tricks = config.tricks.deepCopy(), preferredStance = config.preferredStance,
             spotCamera = config.spotCamera.copy(), prediction = config.prediction.copy(),
             skeletonConfig = config.skeletonConfig, animations = config.animations,
+            surfaceResponse = config.surfaceResponse.copy(),
         )
     }
 }

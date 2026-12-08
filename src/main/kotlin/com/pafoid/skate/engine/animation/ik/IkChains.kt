@@ -17,8 +17,14 @@ sealed interface ResolvedChain {
 
 /** Finds the bones of [IkChainDef]s on a skeleton by humanoid slot, with a bone-name override. Pure. */
 object IkChains {
-    /** Bones the kind needs: LIMB exactly 3, LOOK at least 1. */
-    fun bonesNeeded(kind: IkChainKind) = if (kind == IkChainKind.LIMB) 3 else 1
+    /** Bones the kind needs: LIMB exactly 3, HIPS exactly 1, CHAIN at least 2 (start and end), LOOK at least 1. */
+    fun bonesNeeded(kind: IkChainKind) = when (kind) {
+        IkChainKind.LIMB -> 3
+        IkChainKind.CHAIN -> 2
+        IkChainKind.LOOK, IkChainKind.HIPS -> 1
+    }
+
+    private fun exact(kind: IkChainKind) = kind == IkChainKind.LIMB || kind == IkChainKind.HIPS
 
     fun resolve(def: IkChainDef, skeleton: Skeleton): ResolvedChain {
         val names = if (def.boneNames.isNotEmpty()) def.boneNames else {
@@ -27,16 +33,32 @@ object IkChains {
             def.slots.map { slot -> all.firstOrNull { HumanoidBone.fromName(it) == slot } ?: return ResolvedChain.Problem("'${def.name}': no ${slot.name} bone on this rig") }
         }
         val needed = bonesNeeded(def.kind)
-        if (def.kind == IkChainKind.LIMB && names.size != needed || names.size < needed) {
-            return ResolvedChain.Problem("'${def.name}': a ${def.kind.name} chain needs ${if (def.kind == IkChainKind.LIMB) "3" else "1 or more"} bones, has ${names.size}")
+        if (exact(def.kind) && names.size != needed || names.size < needed) {
+            return ResolvedChain.Problem("'${def.name}': a ${def.kind.name} chain needs ${if (exact(def.kind)) "$needed" else "$needed or more"} bones, has ${names.size}")
         }
         names.firstOrNull { skeleton.getBoneByName(it) == null }?.let { return ResolvedChain.Problem("'${def.name}': no bone named '$it'") }
+        if (def.kind == IkChainKind.CHAIN) return fillChain(def, names, skeleton)
         if (def.kind == IkChainKind.LIMB) {
             val parents = IkPass.parentsOf(skeleton)
             val (root, mid, end) = names.map { skeleton.getBoneByName(it)!!.index }
             if (parents[mid] != root || parents[end] != mid) return ResolvedChain.Problem("'${def.name}': ${names.joinToString(" > ")} is not a parent-child chain")
         }
         return ResolvedChain.Bones(names)
+    }
+
+    /** [names] with the bones between each pair added, root first; a problem when one is not under the one before. */
+    private fun fillChain(def: IkChainDef, names: List<String>, skeleton: Skeleton): ResolvedChain {
+        val parents = IkPass.parentsOf(skeleton)
+        val indices = names.map { skeleton.getBoneByName(it)!!.index }
+        val out = arrayListOf(indices.first())
+        for ((from, to) in indices.zipWithNext()) {
+            val between = ArrayList<Int>()
+            var b = to
+            while (b >= 0 && b != from) { between += b; b = parents[b] }
+            if (b != from) return ResolvedChain.Problem("'${def.name}': ${skeleton.bones[to]?.name} is not under ${skeleton.bones[from]?.name}")
+            out += between.asReversed()
+        }
+        return ResolvedChain.Bones(out.map { skeleton.bones[it]!!.name })
     }
 }
 
@@ -46,7 +68,13 @@ object IkChains {
  * ramps its weight. Pure: the caller resolves target names to world matrices.
  */
 class IkSetupBinder {
-    private class Bound(val def: IkChainDef, val limb: TwoBoneIkConstraint?, val look: LookAtConstraint?) {
+    private class Bound(
+        val def: IkChainDef,
+        val limb: TwoBoneIkConstraint? = null,
+        val look: LookAtConstraint? = null,
+        val hips: BoneOffsetConstraint? = null,
+        val chain: ChainIkConstraint? = null,
+    ) {
         var weight = 0f
         var hasTarget = false
     }
@@ -56,8 +84,8 @@ class IkSetupBinder {
 
     /**
      * Updates [rig] from [setup] on [skeleton]. [targets] gives the world matrix of an object by name (null when there
-     * is none). [stateWeight] gives the animation state's IK weight of a chain by name (already ramped over the
-     * controller's transitions, so it multiplies after this chain's own ramp). Returns the chains' problems (also
+     * is none). [stateWeight] gives the animation's IK weight of a chain by name: state weight times clip curve (ANI-32), ramped over the
+     * controller's transitions, so it multiplies after this chain's own ramp. Returns the chains' problems (also
      * stored in [IkSetup.problems]).
      */
     fun update(
@@ -93,19 +121,28 @@ class IkSetupBinder {
                     c.pole = def.pole.takeIf { it.isNotBlank() }?.let(targets)?.getTranslation(Vector3f())
                 }
                 b.look?.target?.set(position)
+                b.hips?.target?.set(position)
+                b.chain?.target?.set(position)
             }
             val wanted = if (setup.enabled && def.enabled && found && b.hasTarget) def.weight * (goal?.weight ?: 1f) else 0f
             b.weight = ramp(b.weight, wanted.coerceIn(0f, 1f), dt, def.rampSeconds)
             val applied = b.weight * stateWeight(def.name).coerceIn(0f, 1f)
             b.limb?.weight = applied
             b.look?.weight = applied
+            b.hips?.weight = applied
+            b.chain?.weight = applied
         }
         return setup.problems
     }
 
     /** Removes this binder's constraints from [rig] (the setup was removed). */
     fun detach(rig: IkRig) {
-        bound.forEach { b -> b.limb?.let(rig.twoBone::remove); b.look?.let(rig.lookAt::remove) }
+        bound.forEach { b ->
+            b.limb?.let(rig.twoBone::remove)
+            b.look?.let(rig.lookAt::remove)
+            b.hips?.let(rig.boneOffsets::remove)
+            b.chain?.let(rig.chains::remove)
+        }
         bound.clear()
         builtFor = null
     }
@@ -119,8 +156,10 @@ class IkSetupBinder {
             when (val r = IkChains.resolve(def, skeleton)) {
                 is ResolvedChain.Problem -> problems += r.reason
                 is ResolvedChain.Bones -> bound += when (def.kind) {
-                    IkChainKind.LIMB -> Bound(def, rig.addTwoBone(TwoBoneIkConstraint(r.names[0], r.names[1], r.names[2], space = IkSpace.WORLD)), null)
-                    IkChainKind.LOOK -> Bound(def, null, rig.addLookAt(LookAtConstraint(r.names.last(), space = IkSpace.WORLD, axis = Vector3f(def.axis), maxAngleDegrees = def.maxAngleDegrees)))
+                    IkChainKind.LIMB -> Bound(def, limb = rig.addTwoBone(TwoBoneIkConstraint(r.names[0], r.names[1], r.names[2], space = IkSpace.WORLD)))
+                    IkChainKind.LOOK -> Bound(def, look = rig.addLookAt(LookAtConstraint(r.names.last(), space = IkSpace.WORLD, axis = Vector3f(def.axis), maxAngleDegrees = def.maxAngleDegrees)))
+                    IkChainKind.HIPS -> Bound(def, hips = rig.addBoneOffset(BoneOffsetConstraint(r.names.single(), space = IkSpace.WORLD, target = Vector3f(), maxDistance = def.maxReach)))
+                    IkChainKind.CHAIN -> Bound(def, chain = rig.addChain(ChainIkConstraint(r.names, space = IkSpace.WORLD, maxBendDegrees = def.maxBendDegrees)))
                 }.also { it.weight = previous[def.name] ?: 0f }
             }
         }

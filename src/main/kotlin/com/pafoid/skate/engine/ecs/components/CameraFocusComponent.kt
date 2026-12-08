@@ -29,7 +29,7 @@ class CameraFocusTarget(
 class CameraFocusComponent(
     val targets: MutableList<CameraFocusTarget> = mutableListOf(),
     /** Higher is faster; about 4.6 / sharpness seconds to cover 99% of the way. */
-    var sharpness: Float = 4f,
+    @Range(min = 0.0) var sharpness: Float = 4f,
 ) : Component() {
 
     /** The viewpoint being approached, or null when the camera is left alone. */

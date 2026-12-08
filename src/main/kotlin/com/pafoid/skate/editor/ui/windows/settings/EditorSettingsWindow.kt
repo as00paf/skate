@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.settings
 
+import com.pafoid.skate.editor.assetimport.osm.OverpassClient
+import com.pafoid.skate.editor.assetimport.osm.map.MapSettings
 import com.pafoid.skate.editor.imgui.MaximizeMode
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.label
@@ -38,6 +40,8 @@ class EditorSettingsWindow(
     private val stringManager: StringManager,
     /** Looks for Blender with the typed path (EDT-66; `BlenderSync.test`); the result arrives on the main thread. */
     private val testBlender: (String?, (BlenderTestResult) -> Unit) -> Unit = { _, _ -> },
+    /** Empties the map tile cache of City from OpenStreetMap (EDT-71, `OsmMapServices.clearCache`). */
+    private val clearMapCache: () -> Unit = {},
     private val openKeyBindings: () -> Unit = {},
 ) : EditorDialog("window.editor_settings", stringManager, 760f, 550f) {
 
@@ -74,6 +78,10 @@ class EditorSettingsWindow(
     private var tempBlenderTimeout = 120
     private var tempBlenderImportOnOpen = true
     private var blenderTest: BlenderTestResult? = null
+    private val tempOsmTileUrl = ImString("", 512)
+    private val tempOsmAttribution = ImString("", 256)
+    private val tempOverpassUrl = ImString("", 512)
+    private var mapCacheCleared = false
     private var blenderTesting = false
 
     private val tempShowOverlayBool = ImBoolean(true)
@@ -89,6 +97,7 @@ class EditorSettingsWindow(
             SettingsCategory("autosave", "settings.editor.autosave", listOf("auto", "save", "autosave", "interval")) { renderAutoSave() },
             SettingsCategory("script_editor", "settings.editor.script_editor", listOf("script", "completion", "popup", "delay", "autocomplete")) { renderScriptEditor() },
             SettingsCategory("blender", "settings.editor.blender", listOf("blender", "blend", "import", "model", "path", "timeout")) { renderBlender() },
+            SettingsCategory("map", "settings.editor.map", listOf("map", "tile", "osm", "openstreetmap", "city", "overpass", "cache", "attribution")) { renderMap() },
         )
     }
 
@@ -149,6 +158,9 @@ class EditorSettingsWindow(
             tempProjectsPath.set(editor.defaultProjectsPath.orEmpty())
             tempBlenderTimeout = editor.blenderTimeoutSeconds
             tempBlenderImportOnOpen = editor.blenderImportOnOpen
+            tempOsmTileUrl.set(editor.osmTileUrl.orEmpty())
+            tempOsmAttribution.set(editor.osmTileAttribution.orEmpty())
+            tempOverpassUrl.set(editor.overpassUrl)
         }
     }
 
@@ -535,6 +547,36 @@ class EditorSettingsWindow(
         boolRow("settings.editor.blender.import_on_open", tempBlenderImportOnOpen, default = true) { tempBlenderImportOnOpen = it }
     }
 
+    /**
+     * City from OpenStreetMap's map (AST-17 §3.1, EDT-71): an optional raster tile template replacing OpenFreeMap, with
+     * its mandatory attribution, the Overpass endpoint, and Clear map cache. An invalid template is not saved.
+     */
+    private fun renderMap() {
+        fun textRow(key: String, buffer: ImString, onReset: () -> Unit) {
+            MImGui.propertyRow(
+                label = stringManager.getString(key),
+                helpTooltip = stringManager.getString("$key.desc"),
+                onReset = { onReset(); hasPendingChanges = true },
+            ) {
+                if (ImGui.inputTextWithHint("##$key", stringManager.getString("$key.hint"), buffer)) hasPendingChanges = true
+            }
+        }
+        textRow("settings.editor.map.tile_url", tempOsmTileUrl) { tempOsmTileUrl.set("") }
+        textRow("settings.editor.map.tile_attribution", tempOsmAttribution) { tempOsmAttribution.set("") }
+        mapProblemKey(tempOsmTileUrl.get(), tempOsmAttribution.get())?.let { MImGui.warningText("${Icons.INFO} " + stringManager.getString(it)) }
+            ?: MImGui.textDisabled(stringManager.getString(if (tempOsmTileUrl.get().isBlank()) "settings.editor.map.source_default" else "settings.editor.map.source_custom"))
+        textRow("settings.editor.map.overpass_url", tempOverpassUrl) { tempOverpassUrl.set(OverpassClient.DEFAULT_ENDPOINT) }
+        ImGui.spacing()
+        if (stringManager.tipped(button(stringManager.label("btn.settings.map.clear_cache")), "btn.settings.map.clear_cache")) {
+            clearMapCache()
+            mapCacheCleared = true
+        }
+        if (mapCacheCleared) {
+            sameLine()
+            MImGui.textDisabled(stringManager.getString("settings.editor.map.cache_cleared"))
+        }
+    }
+
     private fun browseBlender() {
         val chooser = javax.swing.JFileChooser(tempBlenderPath.get().takeIf { it.isNotBlank() }?.let { java.io.File(it).parentFile })
         chooser.fileSelectionMode = javax.swing.JFileChooser.FILES_ONLY
@@ -573,9 +615,24 @@ class EditorSettingsWindow(
                 defaultProjectsPath = tempProjectsPath.get().trim().ifBlank { null },
                 blenderTimeoutSeconds = tempBlenderTimeout,
                 blenderImportOnOpen = tempBlenderImportOnOpen,
-            )
+                overpassUrl = tempOverpassUrl.get().trim().ifBlank { OverpassClient.DEFAULT_ENDPOINT },
+            ).let { s ->
+                // An invalid tile template keeps the saved one (the page says why)
+                if (mapProblemKey(tempOsmTileUrl.get(), tempOsmAttribution.get()) != null) s
+                else s.copy(osmTileUrl = tempOsmTileUrl.get().trim().ifBlank { null }, osmTileAttribution = tempOsmAttribution.get().trim().ifBlank { null })
+            }
         }
         clearPreviews()
         hasPendingChanges = false
     }
+}
+
+/** String key of why the map tile settings cannot be saved ([MapSettings.validate]), or null when they can. */
+internal fun mapProblemKey(template: String, attribution: String): String? {
+    val t = template.trim()
+    if (t.isEmpty()) return null
+    if (!(t.startsWith("https://") || t.startsWith("http://"))) return "settings.editor.map.error.scheme"
+    if (listOf("{z}", "{x}", "{y}").any { it !in t }) return "settings.editor.map.error.placeholders"
+    if (attribution.isBlank()) return "settings.editor.map.error.attribution"
+    return MapSettings.validate(template, attribution)?.let { "settings.editor.map.error.attribution" }
 }

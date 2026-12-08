@@ -1,0 +1,126 @@
+package com.pafoid.skate.engine.platform
+
+import com.pafoid.skate.engine.ecs.systems.System
+import org.junit.jupiter.api.AfterEach
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** NET-13, NET-14: platform services for each run, created from the project's Steam settings, Steam kept between runs. */
+class PlatformRuntimeTest {
+    private val systems = ArrayList<System>()
+    private val created = ArrayList<SteamSettings>()
+    private val shutdowns = ArrayList<PlatformServices>()
+    private val warnings = ArrayList<String>()
+
+    /** Services as Steam ([steam] true) or the no-op fallback; records shutdowns. */
+    private fun services(steam: Boolean) = object : PlatformServices by NoOpPlatformServices("fake") {
+        override val isPlatformAvailable = steam
+        override fun shutdown() { shutdowns += this }
+    }
+
+    private fun runtime(steam: (SteamSettings) -> Boolean = { it.startsSteam }) =
+        PlatformRuntime({ systems += it }, { systems -= it }, onWarning = { warnings += it }) { settings -> created += settings; services(steam(settings)) }
+
+    @AfterEach
+    fun reset() {
+        PlatformSettings.steam = SteamSettings()
+        Platform.services = NoOpPlatformServices()
+    }
+
+    @Test
+    fun Start_CreatesFromTheSettings_RegistersThePumpAndPublishesTheServices() {
+        val settings = SteamSettings(enabled = true, appId = 480)
+        val runtime = runtime()
+        val services = runtime.start(settings)
+
+        assertEquals(listOf(settings), created)
+        assertSame(services, assertIs<PlatformSystem>(systems.single()).services)
+        assertSame(services, Platform.services)
+        assertSame(services, runtime.services)
+    }
+
+    @Test
+    fun Start_DefaultsToTheOpenProjectsSettings() {
+        PlatformSettings.steam = SteamSettings(enabled = true, appId = 12345)
+        runtime().start()
+        assertEquals(listOf(PlatformSettings.steam), created)
+    }
+
+    @Test
+    fun SecondRun_ReusesRunningSteam_StopKeepsIt_ShutdownReleasesItOnce() {
+        val steam = SteamSettings(enabled = true, appId = 480)
+        val runtime = runtime()
+        val first = runtime.start(steam)
+        runtime.stop()
+        assertTrue(systems.isEmpty())
+        assertFalse(runtime.isRunning)
+        assertTrue(shutdowns.isEmpty(), "Stop leaves Steam running")
+
+        val second = runtime.start(steam)
+        assertSame(first, second)
+        assertEquals(1, created.size, "Steam is initialized once per process")
+        assertEquals(1, systems.size)
+
+        runtime.shutdown()
+        runtime.shutdown()
+        assertEquals(listOf(first), shutdowns)
+        assertTrue(systems.isEmpty())
+        assertNull(runtime.services)
+        assertEquals("None", Platform.services.name)
+    }
+
+    @Test
+    fun ChangedSteamSettingsWhileSteamRuns_KeepSteamAndWarn() {
+        val runtime = runtime()
+        val first = runtime.start(SteamSettings(enabled = true, appId = 480))
+        runtime.stop()
+        assertSame(first, runtime.start(SteamSettings(enabled = true, appId = 999)))
+        assertEquals(1, warnings.size)
+        // Achievement names alone do not matter: compared with the settings Steam started with.
+        runtime.stop()
+        runtime.start(SteamSettings(enabled = true, appId = 480, achievements = listOf(SteamAchievement("A"))))
+        assertEquals(1, warnings.size)
+    }
+
+    @Test
+    fun WithoutSteam_EachRunRetries() {
+        var steamUp = false
+        val runtime = runtime { steamUp }
+        val settings = SteamSettings(enabled = true, appId = 480)
+        val fallback = runtime.start(settings)
+        runtime.stop()
+        steamUp = true // the Steam client was started between two Plays
+        val steam = runtime.start(settings)
+        assertEquals(2, created.size)
+        assertEquals(listOf(fallback), shutdowns)
+        assertTrue(steam.isPlatformAvailable)
+    }
+
+    @Test
+    fun RealFactory_SteamOffInTheProject_FallsBackWithAReason() {
+        val reasons = ArrayList<String>()
+        val runtime = PlatformRuntime({ systems += it }, { systems -= it }, onFallback = { reasons += it })
+        val services = runtime.start(SteamSettings())
+        assertFalse(services.isPlatformAvailable)
+        assertEquals(listOf("Steam off in the project settings"), reasons)
+        runtime.shutdown()
+    }
+
+    /** NET-14: the runtime passes the factory's app ID file warning on, instead of staying silent. */
+    @Test
+    fun RealFactory_ReadOnlyWorkingFolder_IsAWarning() {
+        val warned = ArrayList<String>()
+        val factoryWarning = "Steam: could not write steam_appid.txt"
+        val runtime = PlatformRuntime({ systems += it }, { systems -= it }, onWarning = { warned += it }) { settings ->
+            PlatformServicesFactory.create(settings, steamEnabled = true, steam = { null }, writeAppIdFile = { factoryWarning }, onWarning = { warned += it })
+        }
+        runtime.start(SteamSettings(enabled = true, appId = 480))
+        assertEquals(listOf(factoryWarning), warned)
+        runtime.shutdown()
+    }
+}

@@ -31,7 +31,7 @@ class HamburgerMenuModelTest {
         assertEquals(
             listOf(
                 "new_project", "open_project", "recent>", "save_project", "save_project_as", "close_project", "-",
-                "new_scene", "save_scene", "save_scene_as", "import_scene", "-", "export", "-", "quit",
+                "new_scene", "save_scene", "save_scene_as", "import_scene", "import_city", "-", "export", "-", "quit",
             ),
             shape(HamburgerMenuModel.FILE.entries),
         )

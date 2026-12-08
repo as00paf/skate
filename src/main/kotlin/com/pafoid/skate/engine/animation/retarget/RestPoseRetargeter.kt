@@ -96,7 +96,7 @@ object RestPoseRetargeter {
                 AnimationChannel(AnimationSampler(floatArrayOf(0f), floatArrayOf(1f, 1f, 1f), InterpolationType.LINEAR, 3), name, AnimationPath.SCALE),
             )
         }
-        return Animation(animation.name, channels, animation.duration, animation.path)
+        return Animation(animation.name, channels, animation.duration, animation.path, animation.ikWeights, warpWindows = animation.warpWindows)
     }
 
     /** Source rest rotations (model space) with each mapped segment swung to point like its target segment. */

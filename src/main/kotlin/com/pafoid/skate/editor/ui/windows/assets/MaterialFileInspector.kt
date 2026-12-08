@@ -76,6 +76,7 @@ class MaterialFileDraft {
             alphaMode = values.alphaMode,
             alphaCutoff = values.alphaCutoff,
             shader = values.shader,
+            surface = values.surface,
             version = MaterialAsset.CURRENT_VERSION,
         ).toJson()
     }

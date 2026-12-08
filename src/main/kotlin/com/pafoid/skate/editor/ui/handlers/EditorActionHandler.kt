@@ -1,16 +1,19 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.assetimport.osm.CityGenerator
+import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.StepExecutor
-import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.editor.ui.handlers.environment.EnvironmentActionHandler
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
 
 class EditorActionHandler(
     engine: Engine,
@@ -50,6 +53,28 @@ class EditorActionHandler(
     val assetStoreActionHandler = AssetStoreActionHandler(engine.eventSystem, engine.jobSystem, projectManager, undoRedoManager)
     val terrainActionHandler = TerrainActionHandler(
         engine.eventSystem, undoRedoManager, projectManager, engine.sceneManager, stringManager, engine.logger,
+    )
+    val cityImportActionHandler = CityImportActionHandler(
+        engine.eventSystem, undoRedoManager, engine.serializer, engine.gameObjectManager,
+        scene = { engine.sceneManager.currentScene?.takeIf { it.prefabSource == null } },
+        register = { file -> projectManager.assetRegistry()?.register(file) },
+        resolve = engine.sceneManager::resolveReferences,
+        generator = {
+            projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.let { CityGenerator(it.absoluteFile, engine.serializer) }
+        },
+        backend = { projectManager.currentProject?.physicsBackend ?: PhysicsBackend.BULLET },
+        io = { job -> engine.jobSystem.runIO { job() } },
+        main = { job -> engine.jobSystem.runOnMain { job() } },
+        report = { key, args, error ->
+            engine.logger.logEditor(engine.stringManager.getString(key, *args.toTypedArray()), if (error) LogLevel.ERROR else LogLevel.INFO)
+        },
+    )
+    val fractureActionHandler = FractureActionHandler(
+        engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
+        loadModel = { file -> engine.assetsManager.loadModelResult(file.absolutePath) },
+        reference = { file -> projectManager.assetRegistry()?.register(file)?.value ?: file.path },
+        register = { file -> projectManager.assetRegistry()?.register(file) },
+        delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
     )
     val keyBindingsActionHandler = KeyBindingsActionHandler(
         engine.eventSystem, projectManager, undoRedoManager,

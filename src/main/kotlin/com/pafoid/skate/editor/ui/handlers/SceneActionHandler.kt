@@ -109,6 +109,10 @@ class SceneActionHandler(
         eventSystem.subscribe<OpenCancelled> {
             handleOpenCancelled()
         }
+        // ECS-25: scene files are written in the background; a failed write comes back here, on the main thread.
+        eventSystem.subscribe<SceneAction.SaveFailed> { event ->
+            eventSystem.publish(EditorError("error.save_scene.title", event.reason))
+        }
         eventSystem.subscribe<OpenFailed> { event ->
             handleOpenFailed(event.reason)
         }

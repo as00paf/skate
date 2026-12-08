@@ -9,8 +9,10 @@ import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
+import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
@@ -31,6 +33,7 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -45,6 +48,9 @@ import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ui.*
+import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import kotlin.reflect.KClass
 import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
@@ -59,6 +65,7 @@ import com.pafoid.skate.engine.ecs.components.InputContextComponent
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
@@ -82,6 +89,8 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.FLICK -> getComponent<FlickComponent>()
         ComponentType.FOOT_IK -> getComponent<FootIkComponent>()
         ComponentType.CAMERA_CYCLE -> getComponent<CameraCycleComponent>()
+        ComponentType.CAMERA_FOCUS -> getComponent<CameraFocusComponent>()
+        ComponentType.FREE_FLY_CAMERA -> getComponent<FreeFlyCameraComponent>()
         ComponentType.INVENTORY -> getComponent<InventoryComponent>()
         ComponentType.EQUIPMENT -> getComponent<EquipmentComponent>()
         ComponentType.BONE_ATTACHMENT -> getComponent<BoneAttachment>()
@@ -92,16 +101,21 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.GROUND_STATE -> getComponent<GroundStateComponent>()
         ComponentType.IK_SETUP -> getComponent<IkSetup>()
         ComponentType.IK_TARGET -> getComponent<IkTarget>()
+        ComponentType.WARP_TARGET -> getComponent<WarpTarget>()
         ComponentType.INPUT_CONTEXT -> getComponent<InputContextComponent>()
         ComponentType.INPUT_STATE -> getComponent<InputStateComponent>()
         ComponentType.JOINT -> getComponent<JointComponent>()
         ComponentType.LOCOMOTION -> getComponent<LocomotionComponent>()
+        ComponentType.LOOPBACK_PREDICTION -> getComponent<LoopbackPredictionComponent>()
+        ComponentType.TRAVERSAL -> getComponent<TraversalComponent>()
         ComponentType.CHARACTER_ANIMATION -> getComponent<CharacterAnimationComponent>()
         ComponentType.MOTION_INTENT -> getComponent<MotionIntent>()
         ComponentType.MOUNT_RIDER -> getComponent<MountRiderComponent>()
         ComponentType.MESH_COLLIDER -> getComponent<MeshCollider3D>()
         ComponentType.POINT_LIGHT -> getComponent<PointLightComponent>()
         ComponentType.NATIVE_SCRIPT -> getComponent<NativeScriptComponent>()
+        ComponentType.NETWORK_IDENTITY -> getComponent<NetworkIdentity>()
+        ComponentType.NET_STATE -> getComponent<NetState>()
         ComponentType.SCRIPT -> getComponent<ScriptComponent>()
         ComponentType.NON_PICKABLE -> getComponent<NonPickable>()
         ComponentType.PARTICLE_EMITTER -> getComponent<ParticleEmitter>()

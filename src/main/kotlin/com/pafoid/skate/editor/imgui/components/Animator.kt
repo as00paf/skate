@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.animation.controllereditor.OpenAnimatorController
 import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.core.Engine
@@ -40,6 +41,7 @@ fun Animator.imgui(engine: Engine) {
     controllerSection(engine)
     maskSection(engine, skeletonComponent)
     lodSection(engine)
+    rootMotionSection(engine, skeletonComponent)
     ImGui.separator()
 
     ImGui.beginGroup()
@@ -206,6 +208,41 @@ private fun Animator.maskSection(engine: Engine, skeletonComponent: SkeletonComp
         }
         Tooltips.showIfPresent(strings, "lbl.animator.mask_bone.tooltip")
     }
+}
+
+/** Root motion (ANI-45): on/off, the root bone (default: the hips), the axes, and whether the object moves itself. */
+private fun Animator.rootMotionSection(engine: Engine, skeletonComponent: SkeletonComponent?) {
+    val strings = engine.stringManager
+    val open = ImGui.collapsingHeader("${strings.getString("lbl.animator.rootMotion")}###animator_root_motion")
+    Tooltips.showIfPresent(strings, "lbl.animator.rootMotion.tooltip")
+    if (!open) return
+    val settings = rootMotion
+    fun set(next: RootMotionSettings) = engine.eventSystem.publish(AnimatorAction.SetRootMotion(this, next))
+    fun box(key: String, value: Boolean, apply: (Boolean) -> RootMotionSettings) {
+        if (MImGui.checkbox(strings.getString("lbl.animator.rootMotion.$key"), value, "lbl.animator.rootMotion.$key")) set(apply(!value))
+    }
+    box("enabled", settings.enabled) { settings.copy(enabled = it) }
+    ImGui.beginDisabled(!settings.enabled)
+    val skeleton = skeletonComponent?.pose?.skeleton
+    val auto = strings.getString("lbl.animator.rootMotion.bone_auto")
+    MImGui.row(strings.getString("lbl.animator.rootMotion.bone"), "lbl.animator.rootMotion.bone") {
+        if (ImGui.beginCombo("##value", settings.rootBone.ifBlank { auto })) {
+            if (ImGui.selectable("$auto###root_bone:auto", settings.rootBone.isBlank())) set(settings.copy(rootBone = ""))
+            for (bone in skeleton?.getAllBones()?.map { it.name }.orEmpty()) {
+                if (ImGui.selectable("$bone###root_bone:$bone", bone == settings.rootBone)) set(settings.copy(rootBone = bone))
+            }
+            ImGui.endCombo()
+        }
+        Tooltips.showIfPresent(strings, "lbl.animator.rootMotion.bone.tooltip")
+    }
+    if (settings.enabled && skeleton != null && rootBone(skeleton) == null) {
+        MImGui.warningText(strings.getString("lbl.animator.rootMotion.no_bone"))
+    }
+    box("horizontal", settings.horizontal) { settings.copy(horizontal = it) }
+    box("vertical", settings.vertical) { settings.copy(vertical = it) }
+    box("yaw", settings.yaw) { settings.copy(yaw = it) }
+    box("apply", settings.applyToObject) { settings.copy(applyToObject = it) }
+    ImGui.endDisabled()
 }
 
 /** Distance and visibility update rates; a drag is one undoable edit, committed on release. */

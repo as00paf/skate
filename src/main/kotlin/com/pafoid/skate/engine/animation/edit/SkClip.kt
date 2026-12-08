@@ -29,6 +29,10 @@ data class SkClip(
     val mirrored: Boolean = false,
     val tracks: List<SkTrack> = emptyList(),
     val events: List<SkEvent> = emptyList(),
+    /** IK weight curves by `IkSetup` chain name (ANI-32): the clip hands limbs to IK over chosen windows. */
+    val ikCurves: List<SkIkCurve> = emptyList(),
+    /** Warp windows (ANI-47): spans whose root motion bends to land on a target gameplay sets. */
+    val warpWindows: List<SkWarpWindow> = emptyList(),
 ) {
     fun track(bone: String, path: AnimationPath): SkTrack? = tracks.firstOrNull { it.bone == bone && it.path == path }
 
@@ -39,6 +43,18 @@ data class SkClip(
     }
 
     fun mapTracks(transform: (SkTrack) -> SkTrack): SkClip = copy(tracks = tracks.map(transform))
+
+    fun ikCurve(chain: String): SkIkCurve? = ikCurves.firstOrNull { it.chain == chain }
+
+    /** Returns a copy with the curve of [chain] transformed (unchanged when the clip has no such curve). */
+    fun mapIkCurve(chain: String, transform: (SkIkCurve) -> SkIkCurve): SkClip =
+        copy(ikCurves = ikCurves.map { if (it.chain == chain) transform(it) else it })
+
+    fun warpWindow(name: String): SkWarpWindow? = warpWindows.firstOrNull { it.name == name }
+
+    /** Returns a copy with the window [name] transformed (unchanged when the clip has no such window). */
+    fun mapWarpWindow(name: String, transform: (SkWarpWindow) -> SkWarpWindow): SkClip =
+        copy(warpWindows = warpWindows.map { if (it.name == name) transform(it) else it })
 }
 
 /** One animated property of one bone. Keys are kept sorted by time. */

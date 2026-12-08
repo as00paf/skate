@@ -1,7 +1,13 @@
 package com.pafoid.skate.engine.animation.graph
 
+import com.pafoid.skate.engine.animation.RootBone
+import com.pafoid.skate.engine.animation.RootDelta
+import com.pafoid.skate.engine.animation.RootMotionSettings
 import kotlin.math.ceil
 import kotlin.math.floor
+
+/** A state's normalized span over one update: [from] to [to], unrolled when [loop]. */
+data class LeadSpan(val state: String, val motion: Motion, val from: Float, val to: Float, val loop: Boolean)
 
 /** An [AnimEventDef] that was crossed; [state] is the state that owns it. */
 data class FiredEvent(val state: String, val name: String)
@@ -37,7 +43,8 @@ class AnimationStateMachine(
     private var fadeFromFrozen = false
     // IK weights on screen when a fade was interrupted, by chain; null when the fade starts from a state.
     private var frozenIk: Map<String, Float>? = null
-    private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys }
+    private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys } +
+        asset.states.flatMap { this.motions[it.motion]?.ikCurveChains.orEmpty() }
 
     // Unwrapped progress of the transition source this update, so exit times still fire when a loop wraps.
     private var sourceProgress = 0f
@@ -51,15 +58,21 @@ class AnimationStateMachine(
     val controller: AnimationControllerAsset get() = asset
 
     /**
-     * IK weight of [chain] now: the current state's ([StateDef.ikWeight]), crossfaded linearly toward the next
-     * state's over the transition, so it ramps over the transition's duration like the pose. An interrupted fade
-     * starts from the weight that was on screen.
+     * IK weight of [chain] now: the current state's ([StateDef.ikWeight]) times its clip's IK weight curve at the
+     * state's time (ANI-32), crossfaded linearly toward the next state's over the transition, so it ramps over the
+     * transition's duration like the pose. An interrupted fade starts from the weight that was on screen.
      */
     fun ikWeight(chain: String): Float {
-        val ns = nextState ?: return states.getValue(currentState).ikWeight(chain)
-        val from = frozenIk?.let { it[chain] ?: 1f } ?: states.getValue(currentState).ikWeight(chain)
+        val ns = nextState ?: return weightIn(currentState, chain, normalizedTime)
+        val from = frozenIk?.let { it[chain] ?: 1f } ?: weightIn(currentState, chain, normalizedTime)
         val t = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
-        return from + (states.getValue(ns).ikWeight(chain) - from) * t
+        return from + (weightIn(ns, chain, nextTime) - from) * t
+    }
+
+    private fun weightIn(state: String, chain: String, time: Float): Float {
+        val def = states.getValue(state)
+        val curve = motions.getValue(def.motion).ikWeight(chain, parameters, time) ?: 1f
+        return def.ikWeight(chain) * curve
     }
 
     /** The motion [state] plays (for tools and tests). */
@@ -70,6 +83,27 @@ class AnimationStateMachine(
      * fills it from its character config so blend times are tuned there; states not listed keep the asset's.
      */
     val blendOverrides: MutableMap<String, Float> = HashMap()
+
+    /**
+     * Root motion (ANI-45): when set, every [update] puts the root's movement over that update in [rootDelta] (the
+     * playing state's, crossfaded with the next state's by the fade weight). Null (the default) leaves it at zero.
+     */
+    var rootMotion: Pair<RootBone, RootMotionSettings>? = null
+
+    /** The root's movement during the last [update]; zero without [rootMotion]. */
+    val rootDelta = RootDelta()
+
+    /**
+     * The state that leads the last [update] (the next state during a fade, else the current one) and the normalized
+     * span it played, unrolled when it loops (ANI-47: its clip's warp windows bend the root motion). Null before any
+     * update or without [rootMotion].
+     */
+    var leadSpan: LeadSpan? = null
+        private set
+    private val rootPart = RootDelta()
+
+    // Unrolled time the last advance() reached (loops not wrapped, one-shots clamped).
+    private var advancedTo = 0f
 
     /** Events fired during the last [update], in firing order. */
     val firedEvents = mutableListOf<FiredEvent>()
@@ -92,17 +126,35 @@ class AnimationStateMachine(
         frozenIk = null
         sourceProgress = 0f
         firedEvents.clear()
+        rootDelta.clear()
         evaluate()
     }
 
     fun update(dt: Float) {
         firedEvents.clear()
+        rootDelta.clear()
+        leadSpan = null
+        val root = rootMotion
+        val fromState = currentState
+        val fromTime = normalizedTime
+        val frozenSource = fadeFromFrozen
         normalizedTime = advance(states.getValue(currentState), normalizedTime, dt)
+        val fromReached = advancedTo
 
         nextState?.let { ns ->
+            val nextFrom = nextTime
             nextTime = advance(states.getValue(ns), nextTime, dt)
             fadeElapsed += dt
+            if (root != null) {
+                leadSpan = LeadSpan(ns, motionOf(ns), nextFrom, advancedTo, states.getValue(ns).loop)
+                val w = if (fadeDuration <= 0f) 1f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
+                if (!frozenSource) rootDelta.addScaled(stateRoot(fromState, fromTime, fromReached, root), 1f - w)
+                rootDelta.addScaled(stateRoot(ns, nextFrom, advancedTo, root), w)
+            }
             if (fadeElapsed >= fadeDuration) completeTransition()
+        } ?: root?.let {
+            rootDelta.set(stateRoot(fromState, fromTime, fromReached, it))
+            leadSpan = LeadSpan(fromState, motionOf(fromState), fromTime, fromReached, states.getValue(fromState).loop)
         }
 
         findTransition()?.let { startTransition(it) }
@@ -111,11 +163,18 @@ class AnimationStateMachine(
 
     private fun advance(state: StateDef, t: Float, dt: Float): Float {
         val dur = motions.getValue(state.motion).duration(parameters)
+        advancedTo = t
         if (dur <= 0f) return t
         val raw = t + dt * state.speed / dur
         sourceProgress = raw
         fire(state, t, raw)
+        advancedTo = if (state.loop) raw else raw.coerceIn(0f, 1f)
         return if (state.loop) raw - floor(raw) else raw.coerceIn(0f, 1f)
+    }
+
+    private fun stateRoot(state: String, from: Float, to: Float, root: Pair<RootBone, RootMotionSettings>): RootDelta {
+        val def = states.getValue(state)
+        return motions.getValue(def.motion).rootMotion(parameters, from, to, def.loop, root.first, root.second, rootPart)
     }
 
     // Events repeat every cycle when looping; the unrolled range [from, to) may span several cycles.

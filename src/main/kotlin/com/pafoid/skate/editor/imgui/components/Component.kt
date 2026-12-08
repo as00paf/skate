@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -20,6 +22,8 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -89,6 +93,10 @@ private fun Component.dispatchInspector(engine: Engine) {
         is PrefabInstance -> this.imgui(engine)
         is InputStateComponent -> this.imgui(engine)
         is IkSetup -> this.imgui(engine)
+        is CameraFocusComponent -> this.imgui(engine)
+        is CameraCycleComponent -> this.imgui(engine)
+        is FollowCameraComponent -> this.imgui(engine)
+        is TraversalComponent -> this.imgui(engine)
         is MeshCollider3D -> this.imgui(engine)
         is CustomCollider3D -> this.imgui(engine)
         is CompoundHullCollider3D -> this.imgui(engine)
@@ -107,7 +115,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     EnvironmentComponent::class.java, PostProcessComponent::class.java,
     PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java, FootIkComponent::class.java,
     MountRiderComponent::class.java, SkateStateComponent::class.java, PrefabInstance::class.java,
-    InputStateComponent::class.java, IkSetup::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
+    InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
     RagdollComponent::class.java,
 )
 
@@ -138,7 +146,10 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
             if (Readouts.isReadout(field)) {
                 // NET-09: runtime state (server-assigned ids, live measurements) is shown, never written.
                 MImGui.row(localizedName, name) {
+                    // Arrays (NetState) can be longer than a narrow dock: wrap instead of widening the window.
+                    ImGui.pushTextWrapPos(0f)
                     ImGui.textDisabled(Readouts.format(value))
+                    ImGui.popTextWrapPos()
                     Tooltips.showIfPresent(engine.stringManager, "inspector.readout.readonly")
                 }
                 Tooltips.showIfPresent(engine.stringManager, "component.${this.javaClass.simpleName}.$name${Tooltips.SUFFIX}")

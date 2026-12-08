@@ -2,10 +2,12 @@ package com.pafoid.skate.editor.animation
 
 import com.pafoid.skate.editor.commands.objects.SetAnimatorControllerCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorMaskCommand
+import com.pafoid.skate.editor.commands.objects.SetAnimatorRootMotionCommand
 import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.AnimatorActionHandler
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.ConditionOp
@@ -90,6 +92,34 @@ class AnimatorInspectorTest {
         assertEquals(AnimatorMaskDef(), animator.mask)
         undo.redo()
         assertEquals(upper, animator.mask)
+    }
+
+    /** ANI-45: the Root motion section's edits are undoable, and its strings exist in English and French. */
+    @Test
+    fun `AnimatorRootMotion_UndoRedoThroughHandler_StringsTranslated`() {
+        val events = EventSystem()
+        val undo = UndoRedoManager(events, logger)
+        AnimatorActionHandler(events, undo, logger)
+        val animator = animator()
+        val on = RootMotionSettings(enabled = true, rootBone = " root ")
+
+        events.publish(AnimatorAction.SetRootMotion(animator, on))
+        assertEquals(on.copy(rootBone = "root"), animator.rootMotion, "the bone name is trimmed")
+        undo.undo()
+        assertEquals(RootMotionSettings(), animator.rootMotion)
+        undo.redo()
+        assertTrue(animator.rootMotion.enabled)
+        assertTrue(SetAnimatorRootMotionCommand(animator, animator.rootMotion).isNoOp)
+
+        val keys = listOf("", ".tooltip", ".enabled", ".enabled.tooltip", ".bone", ".bone.tooltip", ".bone_auto", ".no_bone",
+            ".horizontal", ".horizontal.tooltip", ".vertical", ".vertical.tooltip", ".yaw", ".yaw.tooltip", ".apply", ".apply.tooltip")
+            .map { "lbl.animator.rootMotion$it" } + "command.SetAnimatorRootMotionCommand"
+        for (file in listOf("animation.properties", "animation_fr.properties")) {
+            val props = java.util.Properties().apply {
+                AnimatorInspectorTest::class.java.getResourceAsStream("/editor/strings/$file")!!.reader(Charsets.UTF_8).use { load(it) }
+            }
+            for (key in keys) assertTrue(!props.getProperty(key).isNullOrBlank(), "$file: $key")
+        }
     }
 
     @Test

@@ -59,6 +59,15 @@ class KeyBindingsWindow(
         { engine.systemManager.getSystem<InputSystem>()?.projectActions.takeIf { projectManager.hasProject() } },
     )
 
+    /** Re-reads the project's actions file when it changes outside the editor (EDT-112). */
+    private val actionsWatch = ProjectActionsWatch(
+        file = {
+            val path = projectManager.currentProject?.gameplaySettings?.inputMappings?.actionsPath?.takeIf { it.isNotBlank() }
+            path?.let { p -> projectManager.getProjectDirectory()?.let { File(it, p) } }
+        },
+        reload = { engine.systemManager.getSystem<InputSystem>()?.reloadProjectActions() },
+    )
+
     /** Key Bindings › Test: devices, contexts and the event log with its Action column (EDT-52I). */
     private val testPanel = InputTestPanel(
         stringManager,
@@ -67,6 +76,7 @@ class KeyBindingsWindow(
         { engine.systemManager.getSystem<InputSystem>()?.actionMap },
         { engine.systemManager.getSystem<InputSystem>()?.contexts },
         { engine.systemManager.getSystem<InputSystem>()?.rumble },
+        { projectManager.currentProject?.gameplaySettings?.inputMappings?.rumbleProfiles },
     )
 
     /** Read live: settings load after start-up and replace the object. */
@@ -120,7 +130,10 @@ class KeyBindingsWindow(
         separator()
 
         when (keyBindingTab) {
-            TAB_ACTIONS -> actionPanel.render()
+            TAB_ACTIONS -> {
+                actionsWatch.poll()
+                actionPanel.render()
+            }
             TAB_EDITOR -> renderGroup(ShortcutGroup.EDITOR)
             TAB_CAMERA -> {
                 renderGroup(ShortcutGroup.CAMERA)

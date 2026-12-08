@@ -11,6 +11,8 @@ import org.joml.Quaternionf
 import org.lwjgl.assimp.AIAnimation
 import org.lwjgl.assimp.AINodeAnim
 import org.lwjgl.assimp.AIScene
+import org.lwjgl.assimp.Assimp.AI_DOUBLE
+import org.lwjgl.assimp.Assimp.AI_FLOAT
 import org.lwjgl.assimp.Assimp.aiGetErrorString
 import org.lwjgl.assimp.Assimp.aiImportFile
 import org.lwjgl.assimp.Assimp.aiProcess_JoinIdenticalVertices
@@ -19,6 +21,7 @@ import org.lwjgl.assimp.Assimp.aiProcess_Triangulate
 import org.lwjgl.assimp.Assimp.aiReleaseImport
 import java.io.File
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** Assimp flags for animation files (memory and disk). */
 const val ANIMATION_IMPORT_FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices or aiProcess_LimitBoneWeights
@@ -65,9 +68,10 @@ class AnimationLoader {
         val aiAnimInfo =
             getAnimInfo(AIAnimation.create(sceneAnimations.get(0)))
 
+        val metres = metresPerUnit(scene, path)
         for (i in 0 until scene.mNumAnimations()) {
             val aiAnim = AIAnimation.create(sceneAnimations.get(i))
-            animations.add(processAnimation(path, name, aiAnim, aiAnimInfo))
+            animations.add(processAnimation(path, name, aiAnim, aiAnimInfo, metres))
         }
 
         aiReleaseImport(scene)
@@ -80,7 +84,8 @@ class AnimationLoader {
         var aiChannel: AINodeAnim? = null
         while (!isRoot && i < aiAnim.mNumChannels()) {
             val animationChannels = aiAnim.mChannels() ?: continue
-            aiChannel = AINodeAnim.create(animationChannels.get(1))
+            // Every channel in turn until the hips (this read only channel 1, so clips listing the hips elsewhere failed: ANI-48).
+            aiChannel = AINodeAnim.create(animationChannels.get(i))
             val originalName = aiChannel.mNodeName().dataString()
             val nodeName = BoneNameMapper.map(originalName)
             isRoot = nodeName.equals("Hips", ignoreCase = true)
@@ -108,12 +113,16 @@ class AnimationLoader {
         name: String,
         aiAnim: AIAnimation,
         info: AiAnimationInfo,
+        /** Metres per file unit, for the root motion offsets. */
+        metresPerUnit: Float = 1f,
     ): Animation {
         val duration = aiAnim.mDuration().toFloat()
         val ticksPerSecond = if (aiAnim.mTicksPerSecond() != 0.0) aiAnim.mTicksPerSecond().toFloat() else 60f
         val durationInSeconds = duration / ticksPerSecond
 
         val channels = mutableListOf<AnimationChannel>()
+        var rootOffsets: AnimationSampler? = null
+        var rootOffsetsBone = ""
         for (i in 0 until aiAnim.mNumChannels()) {
             val animationChannels = aiAnim.mChannels() ?: continue
             val aiChannel = AINodeAnim.create(animationChannels.get(i))
@@ -135,6 +144,8 @@ class AnimationLoader {
                         if (isRoot) (key.mValue().y() * info.scale) - (info.hipsOffset * info.scale) else 0f
                     values[k * 3 + 2] = if (isRoot) 0f else key.mValue().z() * info.scale
                 }
+                // The authored hips movement, kept aside for root motion (ANI-45) while the pose stays in place.
+                if (isRoot) rootOffsets(aiChannel, ticksPerSecond, metresPerUnit)?.let { rootOffsets = it; rootOffsetsBone = nodeName }
 
                 channels.add(
                     AnimationChannel(
@@ -184,6 +195,49 @@ class AnimationLoader {
             }
         }
 
-        return Animation(name, channels, durationInSeconds, filePath)
+        return Animation(name, channels, durationInSeconds, filePath, rootOffsets = rootOffsets, rootOffsetsBone = rootOffsetsBone)
+    }
+
+    /**
+     * Metres per file unit: the FBX `UnitScaleFactor` (centimetres per unit) over 100. Without it, FBX files are taken
+     * as centimetres (Mixamo) and other formats as metres.
+     */
+    private fun metresPerUnit(scene: AIScene, path: String): Float {
+        val fallback = if (path.endsWith(".fbx", ignoreCase = true)) 0.01f else 1f
+        val meta = scene.mMetaData() ?: return fallback
+        val keys = meta.mKeys()
+        val values = meta.mValues()
+        for (i in 0 until meta.mNumProperties()) {
+            if (keys.get(i).dataString() != "UnitScaleFactor") continue
+            val entry = values.get(i)
+            val factor = when (entry.mType()) {
+                AI_FLOAT -> entry.mData(4)?.order(ByteOrder.nativeOrder())?.getFloat(0)
+                AI_DOUBLE -> entry.mData(8)?.order(ByteOrder.nativeOrder())?.getDouble(0)?.toFloat()
+                else -> null
+            }
+            return factor?.takeIf { it > 0f && it.isFinite() }?.let { it / 100f } ?: fallback
+        }
+        return fallback
+    }
+
+    /** [channel]'s position keys minus the first one, in metres ([metres] per file unit); null when it never moves. */
+    private fun rootOffsets(channel: AINodeAnim, ticksPerSecond: Float, metres: Float): AnimationSampler? {
+        val count = channel.mNumPositionKeys()
+        val keys = channel.mPositionKeys() ?: return null
+        if (count < 2) return null
+        val first = keys.get(0).mValue()
+        val x0 = first.x(); val y0 = first.y(); val z0 = first.z()
+        val times = FloatArray(count)
+        val values = FloatArray(count * 3)
+        var moves = false
+        for (k in 0 until count) {
+            val key = keys.get(k)
+            times[k] = key.mTime().toFloat() / ticksPerSecond
+            values[k * 3] = (key.mValue().x() - x0) * metres
+            values[k * 3 + 1] = (key.mValue().y() - y0) * metres
+            values[k * 3 + 2] = (key.mValue().z() - z0) * metres
+            if (values[k * 3] != 0f || values[k * 3 + 1] != 0f || values[k * 3 + 2] != 0f) moves = true
+        }
+        return if (moves) AnimationSampler(times, values, InterpolationType.LINEAR, 3) else null
     }
 }

@@ -6,11 +6,14 @@ import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
+import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import kotlin.reflect.KClass
@@ -52,8 +55,8 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
 }
 
 private val API: List<KClass<*>> = listOf(
-    ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class,
-    ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptEvents::class,
+    ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptScatterItem::class,
+    ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
 )
 
@@ -143,8 +146,10 @@ internal object Docs {
         "ScriptRigidBody.mass" to "Mass in kilograms.",
         "ScriptRigidBody.linearVelocity" to "Linear velocity in m/s.",
         "ScriptRigidBody.angularVelocity" to "Angular velocity in rad/s.",
+        "ScriptRigidBody.teleport" to "Moves the body to a position (and Euler rotation in degrees), stopped; false for NaN or infinite input.",
         "ScriptScene.find" to "First entity with the given name, or null.",
         "ScriptScene.findAll" to "All entities with the given name.",
+        "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",
         "ScriptInput.isKeyDown" to "True while the key (GLFW key code) is held.",
         "ScriptInput.isKeyPressed" to "True on the frame the key was pressed.",
         "ScriptInput.isKeyReleased" to "True on the frame the key was released.",
@@ -152,11 +157,19 @@ internal object Docs {
         "ScriptInput.action" to "Value of a named input action in [-1, 1]; 0 when unknown.",
         "ScriptInput.isActionDown" to "True while the named action is held.",
         "ScriptInput.wasActionPressed" to "True on the frame the named action was pressed.",
-        "ScriptInput.pushContext" to "Pushes an input context (id, priority, \"none\"|\"consume\"|\"all\"); returns a handle. Popped when the script is destroyed or reloaded.",
+        "ScriptInput.pushContext" to "Pushes an input context: (id) with the project's priority and blocking, or (id, priority, \"none\"|\"consume\"|\"all\"); returns a handle. Popped when the script is destroyed or reloaded.",
         "ScriptInput.popContext" to "Pops a context pushed by this script; false when already popped.",
         "ScriptPhysics.gravity" to "World gravity vector.",
         "ScriptPhysics.raycast" to "Distance to the closest hit along from->to, or null.",
+        "ScriptPhysics.raycastHit" to "Closest hit along from->to (entity, point, normal, distance), or null.",
+        "ScriptRaycastHit.entity" to "The entity that was hit; null for colliders without one (terrain).",
+        "ScriptRaycastHit.point" to "World-space hit position.",
+        "ScriptRaycastHit.normal" to "World-space surface normal at the hit.",
+        "ScriptRaycastHit.distance" to "Distance from the ray start to the hit.",
         "ScriptPhysics.overlapBox" to "Entities touching a box (center, halfExtents, yaw degrees), nearest first.",
+        "ScriptScatterItem.ruleId" to "Id of the scatter rule that placed the item.",
+        "ScriptScatterItem.isRecording" to "True while the terrain remembers what happens to the item (Play, exported game).",
+        "ScriptScatterItem.detach" to "Takes the item out of the terrain before moving or keeping it; recorded as taken.",
         "ScriptVehicle.throttle" to "-1 (reverse) to 1 (forward); set every frame.",
         "ScriptVehicle.steering" to "-1 (left) to 1 (right).",
         "ScriptVehicle.brake" to "0 (off) to 1 (full brake).",
@@ -180,6 +193,12 @@ internal object Docs {
         "ScriptRandom.seed" to "The game's random seed (project setting unless overridden).",
         "ScriptRandom.stream" to "The named stream shared by every script using that name.",
         "ScriptRandom.reseed" to "Switches the game to a new seed and rewinds every stream.",
+        "ScriptContext.saves" to "Save slots of the running game: save, load, exists, slots, delete.",
+        "ScriptSaves.save" to "Saves the running scene in the slot (letters, digits, '-', '_'); false on failure.",
+        "ScriptSaves.load" to "Loads the slot into the running scene; false when empty, from another engine version, or unreadable.",
+        "ScriptSaves.exists" to "True when the slot holds a save.",
+        "ScriptSaves.slots" to "Names of the slots that hold a save, sorted.",
+        "ScriptSaves.delete" to "Deletes the slot; false when it held nothing.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",

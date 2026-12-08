@@ -41,6 +41,9 @@ class FakeRhiDevice : RhiDevice {
         var mipsGenerated = false
         var closed = false
         override fun upload(level: Int, layer: Int, data: ByteBuffer?) { uploads += level to layer }
+        /** Region uploads as (x, y, width, height). */
+        val regions = ArrayList<IntArray>()
+        override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) { regions += intArrayOf(x, y, width, height) }
         override fun generateMips() { mipsGenerated = true }
         override fun setSampler(sampler: SamplerDesc) { this.sampler = sampler }
         override fun close() { closed = true; events += "close tex$nativeHandle" }

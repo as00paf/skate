@@ -22,6 +22,9 @@ import com.pafoid.skate.engine.ecs.components.ComponentType.SCENE_PHYSICS
 import com.pafoid.skate.engine.ecs.components.ComponentType.SKELETON
 import com.pafoid.skate.engine.ecs.components.ComponentType.SPRITE_RENDERER
 import com.pafoid.skate.engine.ecs.components.ComponentType.TRANSFORM
+import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -52,7 +55,7 @@ abstract class Component {
     open fun init(gameObject: GameObject) {
         this.gameObject = gameObject
         if (uId == -1) {
-            uId = COMPONENT_ID_COUNTER++
+            uId = COMPONENT_ID_COUNTER.getAndIncrement()
         }
     }
 
@@ -61,7 +64,7 @@ abstract class Component {
     open fun update(dt: Float) {}
 
     fun generateId() {
-        if (uId == -1) uId = COMPONENT_ID_COUNTER++
+        if (uId == -1) uId = COMPONENT_ID_COUNTER.getAndIncrement()
     }
 
     open fun destroy() {}
@@ -86,6 +89,8 @@ abstract class Component {
                 is FlickComponent -> ComponentType.FLICK
                 is FootIkComponent -> ComponentType.FOOT_IK
                 is CameraCycleComponent -> ComponentType.CAMERA_CYCLE
+                is CameraFocusComponent -> ComponentType.CAMERA_FOCUS
+                is FreeFlyCameraComponent -> ComponentType.FREE_FLY_CAMERA
                 is InventoryComponent -> ComponentType.INVENTORY
                 is EquipmentComponent -> ComponentType.EQUIPMENT
                 is BoneAttachment -> ComponentType.BONE_ATTACHMENT
@@ -98,12 +103,16 @@ abstract class Component {
                 is InputStateComponent -> INPUT_STATE
                 is JointComponent -> JOINT
                 is LocomotionComponent -> ComponentType.LOCOMOTION
+                is LoopbackPredictionComponent -> ComponentType.LOOPBACK_PREDICTION
+                is TraversalComponent -> ComponentType.TRAVERSAL
                 is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
                 is MotionIntent -> ComponentType.MOTION_INTENT
                 is MountRiderComponent -> ComponentType.MOUNT_RIDER
                 is MeshCollider3D -> ComponentType.MESH_COLLIDER
                 is PointLightComponent -> POINT_LIGHT
                 is NonPickable -> NON_PICKABLE
+                is NetworkIdentity -> ComponentType.NETWORK_IDENTITY
+                is NetState -> ComponentType.NET_STATE
                 is ParticleEmitter -> ComponentType.PARTICLE_EMITTER
                 is PlayerController -> PLAYER_CONTROLLER
                 is RenderComponent -> RENDER
@@ -138,13 +147,14 @@ abstract class Component {
 @Polymorphic
 abstract class SceneComponent : Component()
 
-private var COMPONENT_ID_COUNTER: Int = 0
+/** Atomic: components are initialised on loader threads while the main thread creates others (ECS-36). */
+private val COMPONENT_ID_COUNTER = java.util.concurrent.atomic.AtomicInteger(0)
 
 fun initComponentIdCounter(maxId: Int) {
-    COMPONENT_ID_COUNTER = maxId
+    COMPONENT_ID_COUNTER.set(maxId)
 }
 
-fun componentIdCounter(): Int = COMPONENT_ID_COUNTER
+fun componentIdCounter(): Int = COMPONENT_ID_COUNTER.get()
 
 /** Cache for reflection results — avoids expensive Class.getDeclaredFields() per frame */
 private val fieldCache = mutableMapOf<Class<*>, Array<java.lang.reflect.Field>>()

@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.animation.clipeditor.OpenAnimationClip
 import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.DeleteFileRequested
@@ -103,6 +104,12 @@ class ProjectWindow(
 
     private val reveal = ProjectReveal()
 
+    /** EDT-142: Reduce mesh on model files; written copies show up after a rescan. */
+    private val reduceMesh = ReduceMeshModal(stringManager, StepExecutor.Jobs(engine.jobSystem)) { files ->
+        needsRefresh = true
+        files.forEach { logger.logEditor("Wrote ${it.path}") }
+    }
+
     // Expanded state: absolute path -> isExpanded
     private val expandedPaths = mutableSetOf<String>()
 
@@ -166,6 +173,7 @@ class ProjectWindow(
             reveal.done()
         }
         end()
+        reduceMesh.render()
     }
 
     /** Header strip tools (EDT-51 §2.2): the filter box, then Refresh; `?` is drawn after them. */
@@ -187,8 +195,8 @@ class ProjectWindow(
             EmptySpaceItem.REFRESH -> needsRefresh = true
             EmptySpaceItem.SHOW_FOLDER -> openInExplorer(root)
             EmptySpaceItem.COPY_FOLDER_PATH -> copyPathToClipboard(root.absolutePath)
-            // Offered by the Asset Browser only (EDT-80); not in this window's menu
-            EmptySpaceItem.NEW_SHADER -> Unit
+            // Offered by the Asset Browser only (EDT-80, EDT-153); not in this window's menu
+            EmptySpaceItem.NEW_SHADER, EmptySpaceItem.CITY_FROM_OSM -> Unit
         }
     }
 
@@ -419,6 +427,12 @@ class ProjectWindow(
                         if (target.assetGuid != null) {
                             if (stringManager.tipped(menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.project.reimport")}"), "context.project.reimport")) {
                                 reimportAsset(target)
+                            }
+                            separator()
+                        }
+                        if (target.type == FileType.MODEL_3D) {
+                            if (stringManager.tipped(menuItem("${Icons.CUBE} ${stringManager.getString("context.project.reduce_mesh")}"), "context.project.reduce_mesh")) {
+                                reduceMesh.show(target.file)
                             }
                             separator()
                         }

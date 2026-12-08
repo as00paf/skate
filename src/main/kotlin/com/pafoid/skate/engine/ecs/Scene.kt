@@ -93,6 +93,19 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
     /** In Play but paused (pause menu); set by [com.pafoid.skate.engine.ecs.systems.SystemManager.paused]. */
     @Transient
     var isPaused: Boolean = false
+    /**
+     * Set while [SceneManager.prepareScene] sets up this scene before it opens, possibly on a loader thread (ECS-36).
+     * Nothing else sees the scene then, so mutating it off the main thread is allowed.
+     */
+    @Transient
+    @Volatile
+    internal var isPreparing: Boolean = false
+
+    /** True once [SceneManager.prepareScene] ran: opening the scene skips that part (ECS-36). */
+    @Transient
+    @Volatile
+    internal var isPrepared: Boolean = false
+
     /** Unsaved changes. Editor state, never saved: a file must not differ by whether it was dirty when saved. */
     @Transient
     var isDirty: Boolean = false
