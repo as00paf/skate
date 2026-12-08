@@ -13,6 +13,7 @@ import com.github.stephengold.joltjni.RotatedTranslatedShapeSettings
 import com.github.stephengold.joltjni.ScaledShapeSettings
 import com.github.stephengold.joltjni.ShapeRefC
 import com.github.stephengold.joltjni.ShapeSettings
+import com.github.stephengold.joltjni.SphereShapeSettings
 import com.github.stephengold.joltjni.StaticCompoundShapeSettings
 import com.github.stephengold.joltjni.Vec3
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -26,6 +27,9 @@ import kotlin.math.abs
  */
 internal object JoltShapes {
     private val IDENTITY = Quat(0f, 0f, 0f, 1f)
+
+    /** A capsule at most this share of its radius tall is built as a sphere (at most 2.5 % of the radius off at its ends). */
+    const val BALL_CAPSULE_SHARE = 0.05f
 
     /** The shape for a whole body: a lone centred part as is, otherwise a static compound; no part gives a unit box. */
     fun body(parts: List<ShapePart>, scale: Vector3f): ShapeRefC {
@@ -50,7 +54,10 @@ internal object JoltShapes {
         is ColliderShape.Box -> build(
             BoxShapeSettings(vec(shape.halfExtents), JoltConversions.boxConvexRadius(shape.margin, shape.halfExtents))
         )
-        is ColliderShape.Capsule -> alongAxis(build(CapsuleShapeSettings(shape.height / 2f, shape.radius)), shape.axis)
+        // A near-flat capsule is a ball (PHY-17): Jolt loses the ground contact of a capsule whose segment is a tiny
+        // share of its radius while it tumbles, and the showcase's balls (radius 0.7, height 0.01) sank into the floor
+        is ColliderShape.Capsule -> if (shape.height <= shape.radius * BALL_CAPSULE_SHARE) build(SphereShapeSettings(shape.radius))
+            else alongAxis(build(CapsuleShapeSettings(shape.height / 2f, shape.radius)), shape.axis)
         is ColliderShape.Cylinder -> {
             val halfHeight = shape.height / 2f
             val convexRadius = JoltConversions.cylinderConvexRadius(shape.margin, shape.radius, halfHeight)

@@ -1,7 +1,10 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
+import com.pafoid.skate.editor.assetstore.convert.ConversionResult
+import com.pafoid.skate.editor.assetstore.convert.UsdConverter
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
+import com.pafoid.skate.editor.assetstore.providers.simready.SimReadyProvider
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
@@ -188,6 +191,51 @@ class StoreTypedFoldersTest {
     }
 
     // --- helpers ---
+
+    // --- SimReady (AST-16e) ---
+
+    @Test
+    fun SimReady_ConvertedModel_GoesToModelsUnderThePackageName_AndLoadsTextured() {
+        // Stands in for Blender: writes the glTF, its .bin and a texture the way skate_usd_to_gltf.py lays them out
+        val converter = object : UsdConverter {
+            override val id = "Blender"
+            override fun isAvailable() = true
+            override fun run(input: File, outDir: File, name: String, cancel: CancelToken): ConversionResult {
+                val files = mapOf(
+                    "$name.gltf" to gltf("$name.bin", "textures/t_barSoap_teal_d01_alb.png"),
+                    "$name.bin" to triangleBin(),
+                    "textures/t_barSoap_teal_d01_alb.png" to png(),
+                )
+                files.forEach { (path, bytes) -> File(outDir, path).apply { parentFile.mkdirs(); writeBytes(bytes) } }
+                return ConversionResult.Converted("$name.gltf", files.keys.sorted(), emptyList(), "Blender 4.2.3")
+            }
+        }
+        val provider = SimReadyProvider(SimReadyFixtures.http(), converter)
+        val details = provider.details(StoreAssetRef(SimReadyProvider.ID, SimReadyFixtures.SOURCE_ID, SimReadyFixtures.SHA))
+        val variant = details.variants.single()
+        val usd = "simready_usd/sm_cleaning_barsoap_d01_01.usd"
+        val downloaded = mapOf(usd to "#usda 1.0".toByteArray(), "simready_usd/Textures/t_barSoap_teal_d01_alb.png" to png())
+        val dir = stage(SimReadyProvider.ID, SimReadyFixtures.SOURCE_ID, variant.id, downloaded)
+        val prepared = provider.prepare(details, variant, dir, downloaded.keys.toList(), CancelToken())
+        val plan = provider.importPlan(details, variant, prepared.staged)
+
+        val outcome = importer.import(StoreImportRequest(details, variant, dir, plan, prepared.modifications))
+
+        val folder = File(project, "Assets/Models/cleaning_barsoap_d01")
+        assertEquals(folder.canonicalFile, outcome.targetDir.canonicalFile, "the package name, not the dataset path")
+        val model = File(folder, "cleaning_barsoap_d01.gltf")
+        assertTrue(File(folder, "cleaning_barsoap_d01.bin").isFile)
+        assertFalse(folder.walkTopDown().any { UsdConverter.isUsd(it.name) }, "no USD in the project")
+        val entry = ledger(SimReadyProvider.ID, SimReadyFixtures.SOURCE_ID)
+        assertEquals(listOf("Assets/Models/cleaning_barsoap_d01"), entry.folders)
+        assertEquals(listOf("converted USD -> glTF via Blender"), entry.modifications)
+        assertEquals("simready", AssetMeta.read(model)!!.settings[StoreImporter.SETTING_PROVIDER])
+        assertLoadsTextured(model, File(folder, "textures/t_barSoap_teal_d01_alb.png"))
+
+        importer.revert(outcome, details.summary.ref)
+        assertFalse(folder.exists())
+        assertTrue(File(project, "Assets/Models").isDirectory)
+    }
 
     private fun ledger(provider: String, sourceId: String) = AttributionLedger.load(project).find(provider, sourceId)!!
 

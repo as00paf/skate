@@ -42,5 +42,22 @@ Needs an internet connection. Poly Haven is CC0 and needs no login.
 29. With Mini Skate selected, pick a different Kenney zip (e.g. the Car Kit): an error says the zip looks like `car-kit`. With nothing selected, the toolbar's **Import downloaded pack...** recognises the Car Kit zip from its name.
 30. Source **Quaternius**: open **Downtown City MegaKit**, download it from its page, import it: glTF models land in `Assets\Store\quaternius\downtowncitymegakit\`. A pack with only FBX/Blend files is refused with "no glTF, GLB or OBJ models".
 
-Automated (recorded Poly Haven and ambientCG fixtures in `src/test/resources/assetstore/`, generated zips, no sockets):
+## Slice e: NVIDIA SimReady (USD converted with Blender)
+
+Needs Blender 4.2 or newer installed. The first search lists the dataset once (a few seconds); the download is about 0.9 MB.
+
+31. **Settings > Editor Settings > Blender**: leave **Blender executable** empty or point it at `blender.exe`. The line under it says "Blender 4.x found: …".
+32. In the Asset Store, Source **NVIDIA SimReady**. The credit line reads "SimReady assets by NVIDIA, from Hugging Face (CC-BY-4.0: credit NVIDIA). USD is converted to glTF with Blender 4.2+ on import." Search `soap`: **cleaning barSoap d01** and **cleaning barSoap a01** are listed.
+33. Open **cleaning barSoap d01**: author NVIDIA, the **CC BY 4.0** badge, the description `nvidia/simready-assets · simready_usd/sm_cleaning_barsoap_d01_01.usd`, one **USD** variant (under 1 MB), a thumbnail of the soap, and **Import** enabled.
+34. Click **Import**. The status shows "Downloading…", then "Converting cleaning barSoap d01 to glTF with Blender...", then "Imported cleaning barSoap d01 into the project's Assets folders". Warnings about materials imported with default PBR values may appear: SimReady materials that have only MDL (OmniPBR) shading are expected to fall back.
+35. In the Asset Browser, **Models** has `cleaning_barsoap_d01/` with `cleaning_barsoap_d01.gltf`, its `.bin` and the textures. There is no `.usd` file and no `Assets/Store` folder.
+36. Drag the `.gltf` into the scene next to a default 1 m cube:
+    - the soap is a few centimetres long, the size of a real bar of soap, not 100 times too big: SimReady files are in centimetres;
+    - it lies flat on its wide side, not tipped on its edge: SimReady files are Z-up;
+    - it shows its teal colour, not plain grey.
+37. **Attribution** tab: cleaning barSoap d01 / simready / CC-BY-4.0 / NVIDIA. In `<project>\.skate\attribution.json` its entry has `"modifications": ["converted USD -> glTF via Blender"]` and `"folders": ["Assets/Models/cleaning_barsoap_d01"]`.
+38. **Edit > Undo**: the `cleaning_barsoap_d01` folder is gone. **Redo** brings it back.
+39. On a machine without Blender 4.2+ (the editor also finds Blender through PATH, the `.blend` file association and Program Files, so a wrong path in the setting is not enough), open the soap: the details say "Cannot import: Blender 4.2+ is needed to convert USD; set its path in Editor Settings", and **Import** is disabled.
+
+Automated (SimReady: `SimReadyProviderTest` on the recorded Hub responses in `src/test/resources/assetstore/simready/`, `UsdConverterTest` with a fake Blender process, and the SimReady case of `StoreTypedFoldersTest`; recorded Poly Haven and ambientCG fixtures in `src/test/resources/assetstore/`, generated zips, no sockets):
 `.\gradlew.bat :test --tests "com.pafoid.skate.editor.assetstore.*"`.
