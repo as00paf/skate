@@ -92,6 +92,7 @@ import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.InputContextComponent
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 
 /**
  * JSON for scenes, prefabs and projects. [assetPaths] makes asset references in versioned files project-relative
@@ -166,6 +167,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(RagdollComponent::class)
             subclass(ParticleEmitter::class)
             subclass(WaterComponent::class)
+            subclass(OceanComponent::class)
             subclass(TerrainComponent::class)
             subclass(FoliageComponent::class)
             subclass(StreamingFocus::class)
