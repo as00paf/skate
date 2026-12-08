@@ -76,7 +76,13 @@ class ImGuiLayer(
 
     private val tempVec2 = ImVec2()
 
-    var isViewportMaximized = false
+    /** F12 full screen (EDT-89: view state, not an undoable command). */
+    val fullScreen = ViewportFullScreen()
+    var isViewportMaximized: Boolean
+        get() = fullScreen.on
+        set(value) {
+            fullScreen.on = value
+        }
 
     private var layoutInitialized = false
     private var forceLayoutRebuild = false
