@@ -19,6 +19,8 @@ layout (location=12) in vec4 aInstanceRow2;
 layout (location=13) in vec4 aInstanceParams; // tint, random, wind phase, LOD fade
 // A function, not a #define: GlslToVulkan hoists every #define above the #ifdefs
 mat4 modelMatrix() { return transpose(mat4(aInstanceRow0, aInstanceRow1, aInstanceRow2, vec4(0.0, 0.0, 0.0, 1.0))); }
+// Vegetation (REN-29 §4.2): the same grass density falloff as the colour pass, so thinned-out grass isn't clicked
+uniform vec2 uFoliageFade;
 #else
 mat4 modelMatrix() { return transformationMatrix; }
 #endif
@@ -58,6 +60,14 @@ void main()
     vec4 worldPos = modelMatrix() * skinMatrix * vec4(aPos, 1.0);
 #ifdef WIND
     worldPos.xyz += windDisplacement(worldPos.xyz, modelMatrix()[3].xyz, aPos.y, aColor);
+#endif
+#ifdef INSTANCED
+    if (uFoliageFade.y > 0.0) {
+        vec3 cameraPos = -transpose(mat3(viewMatrix)) * viewMatrix[3].xyz;
+        vec3 root = modelMatrix()[3].xyz;
+        float density = 1.0 - smoothstep(uFoliageFade.x, uFoliageFade.y, distance(root, cameraPos));
+        if (aInstanceParams.y >= density) worldPos.xyz = root;
+    }
 #endif
 
     // Transform to clip space

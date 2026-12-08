@@ -83,6 +83,7 @@ class Renderer(
         renderResources.renderPasses.geometry.destroy()
         renderResources.renderPasses.water.destroy()
         renderResources.renderPasses.terrain.destroy()
+        renderResources.renderPasses.vegetation.destroy()
         renderResources.renderPasses.particles.destroy()
         renderResources.renderPasses.debug.destroy()
         renderResources.renderPasses.selectionOutline.destroy()
