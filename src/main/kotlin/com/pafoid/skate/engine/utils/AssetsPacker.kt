@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.utils
 
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.editor.data.FileType
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.systems.FileTypeResolver
@@ -109,7 +110,7 @@ class AssetsPacker(
         val excluded = excludedScenes.map { File(it).canonicalFile }.toSet() - File(project.defaultScene).canonicalFile
         val all = projectFiles(project, outputDir).filter { it.canonicalFile !in excluded }
 
-        val roots = (if (onlyReferenced) all.filter { FileTypeResolver.resolve(it) in alwaysPacked } else all).toMutableList()
+        val roots = (if (onlyReferenced) all.filter { FileTypeResolver.resolve(it) in alwaysPacked || isScriptSource(it) } else all).toMutableList()
         // The icon and splash ship even with "only referenced" (AST-29); engine ones are packed under their reference.
         val art = art(project)
         val artPaths = listOf(art.iconPath, art.splashPath).filter { it.isNotBlank() }
@@ -207,9 +208,12 @@ class AssetsPacker(
         return projectDir.walkTopDown()
             .onEnter { (it == projectDir || !it.name.startsWith(".")) && it.canonicalFile != skipped }
             .filter { it.isFile && !it.name.startsWith(".") && !AssetMeta.isSidecar(it) && !isRawOsmSnapshot(it) }
-            .filter { FileTypeResolver.resolve(it) in packable || isModelCompanion(it) }
+            .filter { FileTypeResolver.resolve(it) in packable || isModelCompanion(it) || isScriptSource(it) }
             .toList()
     }
+
+    /** A source file of a script host (Kotlin, Lua, TypeScript/JavaScript): always packed, like `.kts` scripts. */
+    private fun isScriptSource(file: File): Boolean = file.extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS
 
     /** `.mtl` / glTF `.bin` files load with their model; they have no [FileType] of their own. */
     private fun isModelCompanion(file: File): Boolean =
