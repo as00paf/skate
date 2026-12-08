@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
+import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.FlickRestoreSystem
@@ -330,6 +331,7 @@ class Engine {
             EnvironmentSystem(),
             EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
+            FoliageSystem(), // places foliage patches' cells before rendering reads them (REN-29 §4.4)
             TerrainStreamingSystem(
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
                 source = ::storedChunks,

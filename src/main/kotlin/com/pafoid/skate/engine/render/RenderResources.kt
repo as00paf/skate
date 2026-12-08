@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
 import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
+import com.pafoid.skate.engine.render.renderer.passes.VegetationPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
 import com.pafoid.skate.engine.render.renderer.passes.RenderPass
 
@@ -77,6 +78,7 @@ data class Renderers(
  * @param picking Renders object IDs for mouse selection
  * @param geometry Renders opaque meshes, sprites and the sky with PBR shading
  * @param terrain Draws terrain chunks after opaque geometry (REN-28 §4)
+ * @param vegetation Draws foliage patches (grass, bushes, trees) after terrain, before water (REN-29 §4.2)
  * @param water Draws water surfaces after opaque geometry, before transparent meshes (REN-29 §6.2)
  * @param transparent Draws the blended meshes after opaque geometry and water (REN-29 task 1)
  * @param sceneFrame Lights, shadows and IBL of the frame, shared by the lit colour passes (REN-29 task 1)
@@ -91,6 +93,7 @@ data class RenderPasses(
     val picking: PickingPass,
     val geometry: GeometryPass,
     val terrain: TerrainPass,
+    val vegetation: VegetationPass,
     val water: WaterPass,
     val transparent: TransparentPass,
     val sceneFrame: SceneFrame,
@@ -107,7 +110,7 @@ data class RenderPasses(
      * under the debug visuals (gizmos, colliders); the runtime UI is last so post effects and debug lines never touch it.
      */
     fun inExecutionOrder(): List<RenderPass> =
-        listOf(shadow, picking, geometry, terrain, water, transparent, particles, postProcess, selectionOutline, debug, ui)
+        listOf(shadow, picking, geometry, terrain, vegetation, water, transparent, particles, postProcess, selectionOutline, debug, ui)
 }
 
 /**
