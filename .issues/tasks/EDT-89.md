@@ -1,6 +1,6 @@
 id: EDT-89
 title: F12 viewport full screen becomes view state, not an undoable Command
-status: doing
+status: done
 priority: P3
 assignee: skate-editor
 deps: EDT-88
