@@ -69,6 +69,14 @@ class CityImportModel(
         private set
     var overlay: MapOverlay? = null
         private set
+
+    /**
+     * The generated city's snapshot opened from the Asset Browser (EDT-153), with the name it was saved under. While
+     * the area and name are unchanged, Generate rebuilds that city with the chosen options instead of making a new one.
+     */
+    var opened: File? = null
+        private set
+    private var openedName: String = ""
     var sample: OsmSample? = null
         private set
 
@@ -161,6 +169,7 @@ class CityImportModel(
         state = State.FETCHING
         message = CityMessage("city.msg.fetching")
         sample = null
+        opened = null
         io {
             val outcome = runCatching { fetchSnapshot(box, token).let { it to OsmParser.parse(it) } }
             main {
@@ -188,7 +197,37 @@ class CityImportModel(
         name = sample.name
         fetched(sample.box, text, OsmParser.parse(text))
         this.sample = sample
+        opened = null
     }
+
+    /**
+     * Opens a generated city's saved snapshot (Asset Browser, EDT-153): its area, name and last options, with the data
+     * as if fetched, offline. False (with a message) when the file or its `.meta` area cannot be read.
+     */
+    fun openSnapshot(file: File, width: Double, height: Double): Boolean {
+        if (isBusy) return false
+        val area = CityGenerator.savedArea(file)
+        val text = runCatching { file.readText() }.getOrNull()
+        val parsed = text?.let { runCatching { OsmParser.parse(it) }.getOrNull() }
+        if (area == null || text == null || parsed == null) {
+            message = CityMessage("city.msg.open_failed", listOf(file.name), error = true)
+            return false
+        }
+        val (box, placeName) = area
+        selection.set(box)
+        view.fitBounds(box, width, height)
+        name = placeName.orEmpty()
+        generator()?.lastOptions(file)?.let { options = it }
+        sample = null
+        fetched(box, text, parsed)
+        opened = file
+        openedName = name
+        message = CityMessage("city.msg.opened", listOf(file.name.removeSuffix(CityGenerator.SNAPSHOT_SUFFIX)))
+        return true
+    }
+
+    /** True while Generate rebuilds the [opened] city (its area and name unchanged). */
+    val rebuildsOpened: Boolean get() = opened != null && fetchedBox == selection.box && name.trim() == openedName.trim()
 
     private fun fetched(box: GeoBox, text: String, parsed: OsmData) {
         snapshot = text
@@ -229,8 +268,10 @@ class CityImportModel(
         val physics = backend()
         val fromSample = sample?.takeIf { it.box == box }
         val placeName = name.trim().ifBlank { null }
+        val rebuild = opened?.takeIf { rebuildsOpened }
         state = State.GENERATING
         message = CityMessage("city.msg.generating")
+        if (rebuild != null) return regenerateOn(gen, rebuild, chosen, physics)
         io {
             val outcome = runCatching {
                 if (fromSample != null) gen.generateSample(fromSample, physics, chosen)
@@ -255,11 +296,15 @@ class CityImportModel(
     fun regenerate(snapshotFile: File) {
         val gen = generator() ?: return
         if (isBusy) return
-        val physics = backend()
         state = State.GENERATING
         message = CityMessage("city.msg.generating")
+        regenerateOn(gen, snapshotFile, null, backend())
+    }
+
+    /** Rebuilds [snapshotFile]'s city on a worker; [chosen] null keeps the options it was last built with. */
+    private fun regenerateOn(gen: CityGenerator, snapshotFile: File, chosen: CityOptions?, physics: PhysicsBackend) {
         io {
-            val outcome = runCatching { gen.regenerate(snapshotFile, null, physics) }
+            val outcome = runCatching { gen.regenerate(snapshotFile, chosen, physics) }
             main {
                 state = if (fetchedBox != null) State.FETCHED else State.IDLE
                 outcome.onSuccess { message = CityMessage("city.msg.regenerated", listOf(it.prefab.id)) }

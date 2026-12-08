@@ -25,9 +25,11 @@ Moving the map: drag it, use the mouse wheel to zoom, double-click to zoom in, o
 
 An area is at most 4 km². When the project uses the Simple physics backend, colliders are boxes and collisions are approximate. If you change the physics backend later, the dialog lists the cities to **Regenerate**: this works offline from their saved data.
 
+A generated city stays in the [Asset Browser](asset_browser.md)'s **Data** tab. **Open in City Dialog** there brings back its area, name and options: **Generate** then rebuilds it, without adding it to the scene again. The Asset Browser also shows **Outdated** on a city built for another physics backend, with **Regenerate City** in its menu.
+
 The map tiles come from OpenFreeMap. You can use your own tile provider, change the Overpass server or clear the map cache in [Editor Settings](editor_settings.md) under **Map**.
 
 ## Related windows
 
-- [Asset Browser](asset_browser.md): the generated models, materials and prefab.
+- [Asset Browser](asset_browser.md): the generated models, materials and prefab, and each city's saved data to open or regenerate.
 - [Editor Settings](editor_settings.md): map tiles, Overpass server, map cache.

@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.assets.ProjectShaders
+import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.EditorWindow
@@ -18,8 +19,10 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.PrefabsTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.SoundsTab
 import com.pafoid.skate.editor.ui.windows.assetBrowser.TexturesTab
+import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import imgui.ImGui
 import imgui.type.ImString
 
@@ -53,6 +56,7 @@ class AssetBrowserWindow(
             it.onNewShader = newShader
             it.requestRefresh = scan::request
         }
+        tabs[AssetFolder.MODELS]?.onCityImport = { engine.eventSystem.publish(WindowAction.Show(CityImportWindow.NAME)) }
         refreshAssets()
         AssetBrowserRefresh.subscribe(engine.eventSystem, ::refreshAssets)
     }
@@ -90,7 +94,11 @@ class AssetBrowserWindow(
                     AssetFolder.TEXTURES -> TexturesTab(engine.stringManager, engine, undoRedoManager)
                     AssetFolder.SOUNDS -> SoundsTab(engine, engine.stringManager)
                     AssetFolder.PREFABS -> PrefabsTab(engine, engine.stringManager)
-                    else -> FileListTab(folder, engine.assetsManager, engine.stringManager, engine.eventSystem)
+                    else -> FileListTab(
+                        folder, engine.assetsManager, engine.stringManager, engine.eventSystem,
+                        // A project's physics backend is the factory's default while it is open (EDT-153: outdated cities)
+                        cities = CityEntries { if (engine.assetsManager.paths.projectRoot != null) Physics3DFactory.defaultBackend else null },
+                    )
                 }
             }
     }
