@@ -6,7 +6,7 @@ package com.pafoid.skate.engine.render.shader
  * matrix comes from the per-instance stream (`VertexLayouts.INSTANCE_TRANSFORM`, REN-29 §4.1); DEPTH_ONLY: a colour
  * shader's shadow-caster form (terrain, REN-28 §4.2).
  */
-enum class ShaderFeature { SKINNED, SHADOWED, FOG, ALPHA_TEST, SDF, WIND, PICKING, INSTANCED, DEPTH_ONLY, IMPOSTOR }
+enum class ShaderFeature { SKINNED, SHADOWED, FOG, ALPHA_TEST, SDF, WIND, PICKING, INSTANCED, DEPTH_ONLY, IMPOSTOR, OCEAN }
 
 class ShaderPreprocessException(message: String) : RuntimeException(message)
 

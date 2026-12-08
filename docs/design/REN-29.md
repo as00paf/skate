@@ -150,7 +150,7 @@ patches.
 | `material` | bundled `water_default.skmat` | Schema `"water"` (§6.5), registered through `MaterialSchemas.register` (`engine/render/material/MaterialSchema.kt`). |
 | `quadSize` | 0.5 m | Surface grid resolution near the camera (§6.1). |
 | `density` | 1000 kg/m³ | Buoyancy (§8). |
-| `linearDrag` / `angularDrag` | 1.0 / 0.5 | Per second, scaled by submerged fraction (§8). |
+| `linearDrag` / `angularDrag` | 1.0 / 0.5 | Per second, scaled by the displaced water (§8.2). |
 | `receiveShadows` | true | Water never casts. |
 
 | `cutsOcean` | true | When the rectangle lies over an ocean (§6.7), the ocean is not drawn and not queried inside it, so a harbour pool or a lagoon at another level stays separate. |
@@ -510,6 +510,47 @@ shares the scene copy, SSR, IBL, foam, fog and lighting with bounded water, and 
 - **Precision:** within REN-28's ±8 km cap, ring origins are world floats and vertices are ring-local, so precision
   is fine.
 
+### 6.8 As built: ocean and underwater (REN-39)
+
+Where the implementation differs from §6.6 and §6.7, and why:
+
+- **Where the code lives:**
+  - `OceanMask` and the ocean's runtime state (`OceanRuntime`, on `OceanComponent.runtime`) are in
+    `engine/environment`, not `engine/render/water`. Physics (task 20), the underwater view and a dedicated server
+    read them without the renderer.
+  - `OceanRuntime.surfaceY(x, z, t)` gives the full-wave surface, or NaN where the mask says land.
+    `awaitMask()` waits for the mask, for a server's first step.
+- **Shore terrain:** the mask follows the **largest** built terrain in the scene. Other terrains are not in it: the sea
+  floods under them, and their ground hides it by depth only.
+- **Mask texture:**
+  - One R8 texture: 0 on land and dry basins; on sea, `128 + 127 × saturate(depth / shoalingDepth)`.
+  - Linear filtering puts the shoreline at 64, which gives a smooth coast without dithering. The same texel carries
+    the shoaling factor, so the overview's R16 texture is not needed.
+  - It is uploaded again only when the mask or `shoalingDepth` changes.
+- **Clipmap rings:**
+  - Rings 1–7 have a hole of ±15 of their own quads, one quad smaller than the ring inside them (±16). The snapping
+    offset (at most one quad) therefore never opens a crack, and rings overlap a little instead.
+  - The geomorph runs from 40 % to 80 % of a ring's half-size, measured from the camera, so the overlap is always fully
+    morphed onto the next ring's grid.
+  - The first ring drawn is the full patch, so skipping rings for a high camera leaves no hole.
+- **Shoaling foam:** crest foam grows only in the shallowest third of `shoalingDepth`.
+- **Underwater fog without a post effect:**
+  - There is no `PostEffect.UNDERWATER`. While the camera is under water, `SceneFrame.begin` sets
+    `FogUniforms.underwater`, and every scene shader (meshes, terrain, sky, particles, water) gets `fog.glsl` mode 4
+    for that frame.
+  - Mode 4 is exp with density 1 / `absorptionDistance` over the part of each view ray below the water plane. It is
+    Beer–Lambert, as seen from above, and the sky and what stands above the surface are fogged only through the water
+    in between.
+  - Why: the post stack is skipped without the scene FBO (exported games), and it would have needed depth and a new
+    authored toggle in the post-process settings and the editor.
+  - The renderer clears the override after each frame, so previews never inherit it.
+- **The surface from below:**
+  - Inside Snell's window (the cone of the 48.6° critical angle), the refracted scene copy shows through.
+  - Outside it, total internal reflection shows the lit deep colour, with the underwater fog.
+  - The window part is not fogged again, because it was fogged when drawn.
+- **Detection:** bounded waters first, with the same rectangle and waves as `WaterQueries`. A bounded water with
+  `cutsOcean` hides the ocean in its rectangle. Then the ocean, below its full-wave surface where the mask says sea.
+
 ## 7. Performance budget (dev machine, measured with the REN-22 per-pass GPU timers)
 
 | Item | Budget |
@@ -543,18 +584,28 @@ shares the scene copy, SSR, IBL, foam, fog and lighting with bounded water, and 
     - Capsule and cylinder: spheres along the axis.
     - Hull, compound and mesh: an AABB grid scaled to the shape's volume estimate.
   - Samples are built once per body and rebuilt when the shape or scale changes.
-- **Per fixed step**, for each sample at world position `p`:
-  - `h = WaterWaves.heightAt(p.x, p.z, t)`, with the same clock (§5.3);
-  - submerged fraction `f = sphereCapFraction(h − p.y, r)`;
-  - buoyancy `F = ρ g V_s f`, upward, applied with `IRigidBodyHandle.applyForce(force, relPos)`. Off-centre samples
-    give the righting torque, so boxes settle flat and logs roll.
-- **Drag:**
-  - linear `−linearDrag × mass × f_total × (v − flow)`, where `flow` is the water's `flowVelocity`, so rivers carry
-    things;
-  - angular `−angularDrag × f_total × ω`, through `applyTorqueImpulse`.
+- **Per fixed step**, for each sample *i* at world position `p` (offset `r_i` from the body's centre):
+  - `h = WaterWaves.heightAt(p.x, p.z, t)`, with the same clock (§5.3). A sample entirely below the volume's floor is
+    skipped;
+  - submerged fraction `f_i = sphereCapFraction(h − p.y, r)`, and displaced volume `V_s,i = V_i · f_i` (`V_i` is the
+    sample's share of the shape's volume);
+  - buoyancy `F_i = ρ g V_s,i`, upward, applied at `r_i` with `IRigidBodyHandle.applyForce(force, relPos)`.
+    Off-centre samples give the righting torque, so boxes settle flat and logs roll.
+- **Drag** (PHY-16):
+  - **Linear, per sample:** `−linearDrag · ρ · V_s,i · (v + ω × r_i − flow)`, added to that sample's force, where
+    `flow` is the water's `flowVelocity`, so rivers carry things.
+    - For a body that only translates, the sum is `−linearDrag · ρ · V_s · (v − flow)`. Taken at each sample's own
+      velocity, it also damps rocking.
+    - **It scales with the displaced water, not the body mass.** The earlier form, `−linearDrag · m · f · (v − flow)`,
+      agrees for a body floating at rest, but it leaves light bodies (a quarter under) bobbing for tens of seconds.
+    - **Stability:** the drag is scaled by `min(1, m / (Σ linearDrag · ρ · V_s,i · dt))`, so one step never reverses
+      the velocity relative to the water.
+  - **Angular:** each step the angular velocity is multiplied by `1 − dt · Σ(angularDrag · V_s,i) / V`, clamped to
+    0..1 (`V`: the body's sample volume). That is `angularDrag · f_total` for one water. It goes through the
+    angular-velocity setter, not `applyTorqueImpulse`.
 - **Floating:** bodies float when mass / shape volume < ρ, which uses the real `RigidBody3D` mass.
-- **Backends:** only uses `applyForce` and `applyTorqueImpulse`, so Bullet, Jolt and `SimplePhysics3D` behave the same.
-  Jolt's native buoyancy is not used, to keep backend parity and determinism.
+- **Backends:** only uses `applyForce`, `applyCentralForce` and the velocity setters, so Bullet, Jolt and
+  `SimplePhysics3D` behave the same. Jolt's native buoyancy is not used, to keep backend parity and determinism.
 
 ### 8.3 Characters: bail now, swimming later (human, §14)
 

@@ -20,7 +20,9 @@ vec4 waveB(int i) { return i == 0 ? uWaveB0 : i == 1 ? uWaveB1 : i == 2 ? uWaveB
 
 // Displacement of grid point p (world XZ) at time t; also the surface normal and the horizontal Jacobian
 // (1 on flat water, towards 0 where crests pinch: crest foam).
-vec3 gerstner(vec2 p, float t, out vec3 normal, out float jacobian)
+// The ocean (REN-29 §6.7) fades each wave whose wavelength is under 4 x fadeQuad (gone at 4x, full at 8x) so coarse
+// rings don't alias, and scales every amplitude by ampScale (shoaling). Physics (WaterWaves.heightAt) never fades.
+vec3 gerstnerScaled(vec2 p, float t, float fadeQuad, float ampScale, out vec3 normal, out float jacobian)
 {
     vec3 d = vec3(0.0);
     vec3 n = vec3(0.0, 1.0, 0.0);
@@ -30,7 +32,9 @@ vec3 gerstner(vec2 p, float t, out vec3 normal, out float jacobian)
         vec4 a = waveA(i);
         vec4 b = waveB(i);
         vec2 dir = a.xy;
-        float k = a.z, amp = a.w, q = b.x, omega = b.y;
+        float k = a.z, q = b.x, omega = b.y;
+        float amp = a.w * ampScale;
+        if (fadeQuad > 0.0) amp *= clamp(6.2831853 / max(k, 1e-6) / (4.0 * fadeQuad) - 1.0, 0.0, 1.0);
         float th = k * dot(dir, p) - omega * t;
         float c = cos(th), s = sin(th);
         d.xz += q * amp * dir * c;
@@ -45,4 +49,9 @@ vec3 gerstner(vec2 p, float t, out vec3 normal, out float jacobian)
     normal = normalize(n);
     jacobian = jxx * jzz - jxz * jxz;
     return d;
+}
+
+vec3 gerstner(vec2 p, float t, out vec3 normal, out float jacobian)
+{
+    return gerstnerScaled(p, t, 0.0, 1.0, normal, jacobian);
 }
