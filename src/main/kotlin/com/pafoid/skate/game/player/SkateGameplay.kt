@@ -51,6 +51,8 @@ object SkateGameplay {
         if (physics != null && systems.getSystem<SkateSurfaceSystem>() == null) {
             systems.addSystem(SkateSurfaceSystem(physics.groundQueries, physics.surfaceQueries))
         }
+        // GPL-50: a bail presses a crater into the sand or snow under the skater.
+        if (systems.getSystem<SkateBailCraterSystem>() == null) systems.addSystem(SkateBailCraterSystem())
         // Once per engine: a second HUD would report every trick twice (GPL-25).
         if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(
             SpotCameraSystem(SkateStateComponent::class) { it.getComponent<SkateStateComponent>()?.spotCamera },
