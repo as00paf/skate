@@ -26,6 +26,7 @@ enum class ComponentType {
     EQUIPMENT,
     FIRST_PERSON_CAMERA,
     FLICK,
+    FOLIAGE,
     FOLLOW_CAMERA,
     FREE_FLY_CAMERA,
     FOOT_IK,
@@ -114,6 +115,7 @@ enum class ComponentType {
             FOLLOW_CAMERA -> FollowCameraComponent()
             FREE_FLY_CAMERA -> FreeFlyCameraComponent()
             FLICK -> FlickComponent()
+            FOLIAGE -> FoliageComponent()
             FOOT_IK -> FootIkComponent()
             GRID_LINES -> GridLines()
             GROUND_STATE -> GroundStateComponent()

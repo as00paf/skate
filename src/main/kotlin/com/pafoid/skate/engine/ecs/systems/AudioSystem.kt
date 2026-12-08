@@ -6,6 +6,9 @@ import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ClipPicker
+import com.pafoid.skate.engine.audio.DestructionAudioConfig
+import com.pafoid.skate.engine.audio.DestructionSoundKind
+import com.pafoid.skate.engine.audio.DestructionSounds
 import com.pafoid.skate.engine.audio.ReverbZoneResolver
 import com.pafoid.skate.engine.audio.PcmDecoders
 import com.pafoid.skate.engine.audio.SoundImportSettings
@@ -28,11 +31,14 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.AudioListener
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.events.DestructibleDamaged
+import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.events.SurfaceContact
 import com.pafoid.skate.engine.events.SurfaceLanded
 import com.pafoid.skate.engine.events.WaterEntered
@@ -60,7 +66,8 @@ import kotlin.math.atan2
  * and a looping ambience from the nearest edge of each `WaterComponent` within reach of the listener; and the surface
  * sounds ([surfaceAudio], AUD-19): footsteps on [AnimationEvent] `footstep` markers, landings on [SurfaceLanded], and a
  * roll and a slide loop per body from [SurfaceContact], each from the sound set of the surface under it
- * ([surfaceQueries]).
+ * ([surfaceQueries]); and the destruction sounds ([destructionAudio], AUD-21): a break on [Fractured] and a crack on a
+ * [DestructibleDamaged] that does not break the prop, from the set of the prop's surface.
  */
 class AudioSystem(
     val audioEngine: AudioEngine,
@@ -147,6 +154,17 @@ class AudioSystem(
     private val surfaceBlend = SurfaceBlend()
     private var nextSurfaceKey = -2
 
+    /** Break and crack sounds of destructible props; applied from the next frame. */
+    var destructionAudio = DestructionAudioConfig()
+
+    /** A break or crack waiting for the next frame: where, the prop's surface key, how hard, which prop. */
+    private class DestructionHit(
+        val position: Vector3f, val surface: String, val kind: DestructionSoundKind, val strength: Float, val target: Int,
+    )
+
+    private val pendingDestruction = ConcurrentLinkedQueue<DestructionHit>()
+    private val crackCooldown = SplashCooldown()
+
     init {
         // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type, gameplay's included.
         eventSystem?.subscribe<WaterEntered> { pendingSplashes.add(it) }
@@ -159,6 +177,15 @@ class AudioSystem(
             pendingSurfaceHits.add(SurfaceHit(Vector3f(e.point), e.surface, SurfaceSoundKind.LAND, e.speed))
         }
         eventSystem?.subscribe<SurfaceContact> { pendingContacts.add(it) }
+        eventSystem?.subscribe<Fractured> { e ->
+            pendingDestruction.add(DestructionHit(Vector3f(e.point), e.surface, DestructionSoundKind.BREAK, e.impulse, e.target.uId))
+        }
+        eventSystem?.subscribe<DestructibleDamaged> { e ->
+            // The hit that breaks the prop is heard as its break (Fractured follows).
+            if (e.remaining <= 0f) return@subscribe
+            val surface = e.target.getComponent<DestructibleComponent>()?.surface ?: DestructionSounds.DEFAULT
+            pendingDestruction.add(DestructionHit(Vector3f(e.point), surface, DestructionSoundKind.CRACK, e.amount, e.target.uId))
+        }
     }
 
     /** Runs while paused to hold and later continue the playing voices. */
@@ -519,8 +546,9 @@ class AudioSystem(
     /** A stolen voice: an entity's ([AudioComponent]) or an engine water or surface sound's (negative key). */
     private fun releaseVoice(key: Int) = if (key >= 0) releasePlayback(key) else releaseEngineSound(key)
 
-    private enum class EngineSoundKind(val oneShot: Boolean, val water: Boolean) {
-        SPLASH(true, true), AMBIENCE(false, true), SURFACE_ONE_SHOT(true, false), SURFACE_LOOP(false, false),
+    private enum class EngineSoundKind(val oneShot: Boolean, val water: Boolean, val surface: Boolean = false) {
+        SPLASH(true, true), AMBIENCE(false, true), SURFACE_ONE_SHOT(true, false, true), SURFACE_LOOP(false, false, true),
+        DESTRUCTION(true, false),
     }
 
     /**
@@ -543,6 +571,7 @@ class AudioSystem(
     private fun updateEngineSounds(running: Boolean) {
         updateWater(running)
         updateSurfaces(running)
+        updateDestruction(running)
         // One-shots stay where they started; the listener moves, so their gain is refreshed every frame.
         engineSounds.entries.filter { it.value.kind.oneShot }.forEach { (key, ws) ->
             if (!ws.playback.source.isPlaying()) {
@@ -703,7 +732,7 @@ class AudioSystem(
     private fun updateSurfaces(running: Boolean) {
         val config = surfaceAudio
         if (!running || !config.enabled) {
-            if (surfaceBodies.isNotEmpty() || engineSounds.values.any { !it.kind.water }) releaseSurfaces()
+            if (surfaceBodies.isNotEmpty() || engineSounds.values.any { it.kind.surface }) releaseSurfaces()
             pendingSurfaceHits.clear()
             pendingContacts.clear()
             return
@@ -817,9 +846,54 @@ class AudioSystem(
         }
     }
 
+    /** Breaks and cracks queued since the last frame, capped per frame; cracks also once per prop per cooldown. */
+    private fun updateDestruction(running: Boolean) {
+        val config = destructionAudio
+        if (!running || !config.enabled) {
+            pendingDestruction.clear()
+            if (engineSounds.values.any { it.kind == EngineSoundKind.DESTRUCTION }) releaseDestruction()
+            return
+        }
+        var breaks = 0
+        var cracks = 0
+        while (true) {
+            val hit = pendingDestruction.poll() ?: break
+            val volume = when (hit.kind) {
+                DestructionSoundKind.BREAK -> {
+                    if (breaks >= config.maxBreaksPerFrame) continue
+                    config.breakVolume * DestructionSounds.breakGain(hit.strength, config.fullBreakImpulse)
+                }
+                DestructionSoundKind.CRACK -> {
+                    if (cracks >= config.maxCracksPerFrame || hit.strength < config.crackMinDamage) continue
+                    if (!crackCooldown.tryStart(hit.target, clock, config.crackCooldown)) continue
+                    config.crackVolume * DestructionSounds.crackGain(hit.strength, config.fullCrackDamage)
+                }
+            }
+            val clips = config.clips(hit.surface, hit.kind)
+            if (clips.isEmpty()) continue
+            val clip = surfacePicker.pick(DestructionSounds.setName(hit.surface, hit.kind).hashCode(), "", clips)
+            val key = takeSurfaceKey()
+            val gain = splashGain(hit.position, volume, config.minDistance, config.maxDistance)
+            val priority = if (hit.kind == DestructionSoundKind.BREAK) config.breakPriority else config.crackPriority
+            val sound = startEngineSound(key, clip, looping = false, priority, gain) ?: continue
+            EngineSound(sound, hit.position, volume, EngineSoundKind.DESTRUCTION, clip, config.minDistance, config.maxDistance).also {
+                engineSounds[key] = it
+                applyEngineSound(key, it, gain)
+            }
+            sound.source.play()
+            if (hit.kind == DestructionSoundKind.BREAK) breaks++ else cracks++
+        }
+    }
+
+    private fun releaseDestruction() {
+        engineSounds.filterValues { it.kind == EngineSoundKind.DESTRUCTION }.keys.forEach { releaseEngineSound(it) }
+        pendingDestruction.clear()
+        crackCooldown.clear()
+    }
+
     /** Every surface voice and body; queued footsteps and contacts too. */
     private fun releaseSurfaces() {
-        engineSounds.filterValues { !it.kind.water }.keys.forEach { releaseEngineSound(it) }
+        engineSounds.filterValues { it.kind.surface }.keys.forEach { releaseEngineSound(it) }
         surfaceBodies.clear()
         pendingSurfaceHits.clear()
         pendingContacts.clear()
@@ -848,6 +922,7 @@ class AudioSystem(
         pendingSplashes.clear()
         splashCooldown.clear()
         releaseSurfaces()
+        releaseDestruction()
     }
 
     override fun destroy() {
@@ -862,7 +937,7 @@ class AudioSystem(
 private const val SPLASH_PICKER_OWNER = -1
 
 /**
- * Negative voice keys of engine sounds, never colliding: ambiences are multiples of -4, splashes odd, surface sounds
- * -2 modulo 4 ([nextSurfaceKey]); entities use their (positive) ids.
+ * Negative voice keys of engine sounds, never colliding: ambiences are multiples of -4, splashes odd, surface and
+ * destruction sounds -2 modulo 4 ([nextSurfaceKey]); entities use their (positive) ids.
  */
 private fun ambienceKey(waterId: Int) = -4 * (waterId + 1)
