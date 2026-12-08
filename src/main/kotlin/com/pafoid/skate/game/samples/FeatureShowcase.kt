@@ -515,6 +515,13 @@ object FeatureShowcase {
     const val VAULT_BOX_DISTANCE = 2.6f
     /** Half extents of the vault box: 1.2 m wide, 1 m high, 0.4 m deep. */
     val VAULT_BOX_HALF: Vector3f get() = Vector3f(0.6f, 0.5f, 0.2f)
+    /** GPL-56: the wall whose top edge the Walker grabs, hangs from, shimmies along, climbs onto or drops from. */
+    const val LEDGE_WALL = "[Animation] Ledge wall (jump near it: hang, shimmy, climb up, drop)"
+    /** The ledge wall's face, this far toward -X from the Walker (it faces +X), and its centre along Z. */
+    const val LEDGE_WALL_DISTANCE = 0.9f
+    const val LEDGE_WALL_Z = 2.5f
+    /** Half extents of the ledge wall: 0.8 m deep, 2 m high, 3 m long. */
+    val LEDGE_WALL_HALF: Vector3f get() = Vector3f(0.4f, 1f, 1.5f)
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -1211,6 +1218,7 @@ object FeatureShowcase {
                 addComponent(TraversalComponent())
             })
             vaultBox()
+            ledgeWall()
         }
 
         /**
@@ -1220,6 +1228,15 @@ object FeatureShowcase {
         private fun vaultBox() {
             val center = at("animation", WALKER_X, VAULT_BOX_HALF.y, WALKER_Z - VAULT_BOX_DISTANCE - VAULT_BOX_HALF.z)
             add(staticBox(VAULT_BOX, center, Vector3f(VAULT_BOX_HALF), Vector4f(0.75f, 0.45f, 0.2f, 1f)))
+        }
+
+        /**
+         * GPL-56 (ANI-33 §7 i6): a 2 m wall [LEDGE_WALL_DISTANCE] m to the Walker's left (toward -X), 3 m long and 0.8 m
+         * deep: jump near its face to grab the top edge, shimmy along it to either end, climb onto it or drop.
+         */
+        private fun ledgeWall() {
+            val center = at("animation", WALKER_X - LEDGE_WALL_DISTANCE - LEDGE_WALL_HALF.x, LEDGE_WALL_HALF.y, LEDGE_WALL_Z)
+            add(staticBox(LEDGE_WALL, center, Vector3f(LEDGE_WALL_HALF), Vector4f(0.35f, 0.55f, 0.7f, 1f)))
         }
 
         // An IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.
