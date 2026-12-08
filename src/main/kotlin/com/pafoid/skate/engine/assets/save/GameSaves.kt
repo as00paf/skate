@@ -45,6 +45,8 @@ class GameSaves(val store: SaveGameStore) {
             val runtime = terrain.runtime
             val key = runtime.key ?: continue
             val id = terrainId(terrain)
+            // Items changed but still on screen are recorded now, not only when their chunk unloads (REN-75)
+            runtime.captureScatter()
             val section = TerrainStateService.snapshot(listOf(TerrainStateService.Terrain(id, key.projectSeed, ScatterFingerprint.ofWorld(key), runtime.scatterState)))
             into.put(SaveSections.terrain(id), section.getValue(id))
             into.put(SaveSections.terrainTime(id), ByteBuffer.allocate(Float.SIZE_BYTES).putFloat(runtime.stateTime).array())
