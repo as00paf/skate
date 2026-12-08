@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.RuntimeMeshPool
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
 import com.pafoid.skate.engine.render.lighting.LightBuffer
 import com.pafoid.skate.engine.render.lighting.LightCulling
@@ -72,6 +73,7 @@ class SceneFrame(
      */
     fun begin(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f, environment: EnvironmentComponent?) {
         textureCompositor?.process()
+        RuntimeMeshPool.shared.beginFrame() // REN-72: runtime mesh uploads get a fresh per-frame budget
         environmentProbe?.update(environment, scene.getComponent<DayNightCycleComponent>())
         this.camera = camera
         this.cameraPosition.set(cameraPosition)
@@ -127,5 +129,6 @@ class SceneFrame(
         lightBuffer.destroy()
         environmentProbe?.destroy()
         textureCompositor?.destroy()
+        RuntimeMeshPool.shared.clear()
     }
 }
