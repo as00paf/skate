@@ -1,8 +1,8 @@
 id: ANI-50
 title: Review GPL-54 stairs foot IK and GPL-49 walking/sink; decide foot IK on stairs and foot sink on sand/snow
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: GPL-54
 note: 
 created: 2026-12-07
