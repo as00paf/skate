@@ -8,7 +8,8 @@ import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
-import com.pafoid.skate.engine.ecs.components.FoliageLayer
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.VAOLoader
@@ -59,8 +60,12 @@ class VegetationRenderer(
         val isGrass: Boolean get() = type.kind == FoliageKind.GRASS
     }
 
-    /** A patch being drawn this frame. */
-    class Draw(val go: GameObject, val foliage: FoliageComponent)
+    /**
+     * A patch being drawn this frame: a [FoliageComponent]'s cells, or one terrain chunk's foliage scatter. [key]
+     * identifies its cached batches, [go] is what a click selects, [layerTypes] holds the cell layers' `.skfoliage`
+     * (null: the layer is not vegetation), and a new [version] rebuilds the batches.
+     */
+    class Draw(val key: Any, val go: GameObject, val cells: List<FoliageCell>, val layerTypes: List<String?>, val version: Int)
 
     private class CellState(val cell: FoliageCell, layerCount: Int) {
         /** Grass layers: static batches, one per part. */
@@ -76,9 +81,8 @@ class VegetationRenderer(
 
     private class PatchState(
         val version: Int,
-        val layerTypes: List<String>,
+        val layerTypes: List<String?>,
         val prepared: List<Prepared?>,
-        val layers: List<FoliageLayer>,
         val cells: List<CellState>,
     ) {
         /** Mesh layers: per LOD, one batch per part (colour pass) ... */
@@ -98,7 +102,12 @@ class VegetationRenderer(
         }
     }
 
-    private val patches = IdentityHashMap<FoliageComponent, PatchState>()
+    private val patches = IdentityHashMap<Any, PatchState>()
+    private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
+    private val position = Vector3f()
+
+    /** Foliage scatter rules of terrains, as one patch per resident chunk (REN-29 §4.5). */
+    val terrainFoliage = TerrainFoliage()
     private val types = HashMap<String, Prepared?>()
     private val grassMeshes = HashMap<GrassParams, MeshPart>()
     private val frustum = FrustumIntersection()
@@ -119,25 +128,34 @@ class VegetationRenderer(
     var drawsIssued = 0
         private set
 
-    /** Every rendered, enabled patch under [root] with placed cells. */
+    /** Every rendered, enabled patch under [root] with placed cells, and the foliage of every terrain's resident chunks. */
     fun collect(root: GameObject): List<Draw> {
         draws.clear()
+        terrainFoliage.beginCollect()
         RenderTraversal.forEachRendered(root) { go ->
-            val foliage = go.getComponent<FoliageComponent>()?.takeIf { it.enabled } ?: return@forEachRendered
-            if (foliage.runtime.cells.isEmpty()) return@forEachRendered
-            draws += Draw(go, foliage)
+            go.getComponent<FoliageComponent>()?.takeIf { it.enabled }?.let { foliage ->
+                val runtime = foliage.runtime
+                if (runtime.cells.isNotEmpty()) draws += Draw(foliage, go, runtime.cells, foliage.effectiveLayers().map { it.foliageType }, runtime.version)
+            }
+            go.getComponent<TerrainComponent>()?.takeIf { it.enabled && it.runtime.layout != null }?.let { terrain ->
+                val transform = go.getComponent<Transform>()?.takeIf { it.enabled } ?: return@let
+                terrainFoliage.collect(go, terrain, transform.worldMatrix.getTranslation(position), draws)
+            }
         }
+        terrainFoliage.endCollect()
         // Patches gone or emptied free their batches
+        seen.clear()
+        for (d in draws) seen += d.key
         val it = patches.entries.iterator()
         while (it.hasNext()) {
             val e = it.next()
-            if (draws.none { d -> d.foliage === e.key }) { e.value.close(); it.remove() }
+            if (e.key !in seen) { e.value.close(); it.remove() }
         }
         return draws
     }
 
-    /** The type of a layer: the built-in grass for a blank id, otherwise loaded and cached (null when missing). */
-    fun prepared(id: String): Prepared? = types.getOrPut(id.ifBlank { FoliageType.DEFAULT_GRASS_ID }) {
+    /** The type of a layer: the built-in grass for a blank id, otherwise loaded and cached (null when missing or no type). */
+    fun prepared(id: String?): Prepared? = if (id == null) null else types.getOrPut(id.ifBlank { FoliageType.DEFAULT_GRASS_ID }) {
         val type = if (id.isBlank() || id == FoliageType.DEFAULT_GRASS_ID) FoliageType.DEFAULT_GRASS else runCatching { loadType(id) }.getOrNull()
         type?.let(::prepare)
     }
@@ -186,16 +204,13 @@ class VegetationRenderer(
 
     /** [draw]'s batches, rebuilt when its cells or layer types changed. */
     private fun sync(draw: Draw): PatchState {
-        val foliage = draw.foliage
-        val runtime = foliage.runtime
-        val layers = foliage.effectiveLayers()
-        val ids = layers.map { it.foliageType }
-        val existing = patches[foliage]
-        if (existing != null && existing.version == runtime.version && existing.layerTypes == ids) return existing
+        val ids = draw.layerTypes
+        val existing = patches[draw.key]
+        if (existing != null && existing.version == draw.version && existing.layerTypes == ids) return existing
         existing?.close()
         val prepared = ids.map(::prepared)
-        val cells = runtime.cells.map { cell -> buildCell(cell, prepared) }
-        val state = PatchState(runtime.version, ids, prepared, layers.map { it.copy() }, cells)
+        val cells = draw.cells.map { cell -> buildCell(cell, prepared) }
+        val state = PatchState(draw.version, ids.toList(), prepared, cells)
         for ((i, p) in prepared.withIndex()) {
             if (p == null || p.isGrass) continue
             state.colour[i] = p.lods.map { parts -> parts.map { (part, material) -> InstanceBatch(part, material) } }
@@ -205,7 +220,7 @@ class VegetationRenderer(
         val min = Vector3f(Float.MAX_VALUE); val max = Vector3f(-Float.MAX_VALUE)
         for (c in cells) { min.min(c.min); max.max(c.max) }
         if (cells.isNotEmpty()) { state.centre.set(min).add(max).mul(0.5f); state.radius = state.centre.distance(max) }
-        patches[foliage] = state
+        patches[draw.key] = state
         return state
     }
 
@@ -299,7 +314,7 @@ class VegetationRenderer(
     fun drawColour(program: Shader, camera: Vector3f, selectLights: (Vector3f, Float) -> Unit) {
         instancesDrawn = 0; drawsIssued = 0
         for (draw in draws) {
-            val state = patches[draw.foliage] ?: continue
+            val state = patches[draw.key] ?: continue
             for ((i, p) in state.prepared.withIndex()) {
                 p ?: continue
                 if (p.isGrass) {
@@ -326,7 +341,7 @@ class VegetationRenderer(
     fun drawPicking(program: Shader, camera: Vector3f, include: (GameObject) -> Boolean = { true }, entityId: (GameObject) -> Unit) {
         for (draw in draws) {
             if (!include(draw.go)) continue
-            val state = patches[draw.foliage] ?: continue
+            val state = patches[draw.key] ?: continue
             entityId(draw.go)
             for ((i, p) in state.prepared.withIndex()) {
                 p ?: continue
@@ -345,7 +360,7 @@ class VegetationRenderer(
     /** Shadow casters into the bound layer with [program] (INSTANCED shadow shader, light matrix uploaded). */
     fun drawShadow(program: Shader, wind: Boolean) {
         for (draw in draws) {
-            val state = patches[draw.foliage] ?: continue
+            val state = patches[draw.key] ?: continue
             for ((i, p) in state.prepared.withIndex()) {
                 val buckets = state.shadow[i] ?: continue
                 p ?: continue
@@ -359,16 +374,16 @@ class VegetationRenderer(
     fun shadowSignature(seed: Long): Long {
         var h = seed
         for (draw in draws) {
-            val state = patches[draw.foliage] ?: continue
+            val state = patches[draw.key] ?: continue
             if (state.shadow.all { it == null }) continue
-            h = ShadowSignature.mix(h, System.identityHashCode(draw.foliage))
+            h = ShadowSignature.mix(h, System.identityHashCode(draw.key))
             h = ShadowSignature.mix(h, state.shadowHash)
         }
         return h
     }
 
     /** Whether any collected patch has shadow casters. */
-    fun hasShadowCasters(): Boolean = draws.any { d -> patches[d.foliage]?.shadow?.any { it != null } == true }
+    fun hasShadowCasters(): Boolean = draws.any { d -> patches[d.key]?.shadow?.any { it != null } == true }
 
     private fun draw(batch: InstanceBatch, program: Shader, simple: Boolean) {
         if (batch.count == 0) return
@@ -399,6 +414,7 @@ class VegetationRenderer(
         grassMeshes.clear()
         types.clear()
         draws.clear()
+        terrainFoliage.clear()
     }
 
     companion object {
