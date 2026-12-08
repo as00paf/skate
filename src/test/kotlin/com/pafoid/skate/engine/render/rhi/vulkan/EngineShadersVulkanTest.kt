@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.lwjgl.system.MemoryUtil
 import java.io.File
 
 /**
@@ -65,6 +66,40 @@ class EngineShadersVulkanTest {
                 val d = (vertex.descriptors + fragment.descriptors).firstOrNull { it.binding == binding }
                 assertTrue(d == null || d.name == sampler, "$name: binding $binding is ${d?.name}, expected $sampler")
             }
+        }
+    }
+
+    /**
+     * VK-13 (REN-44 §4.3): the terrain's trail depth field is read by both stages, the fragment for shading-only depth
+     * and the vertex for LOD 0 sinking and the trail patch, so its descriptor must be visible to both, as one sampler.
+     */
+    @Test
+    fun TerrainTrailField_IsVisibleToBothStages() {
+        assumeTrue(shaderc(), "shaderc native library unavailable")
+        val device = FakeRhiDevice()
+        ShaderLoader(device = { device }).loadShader("/shaders/terrain.glsl")
+        val shader = device.shaders.single()
+        val converted = GlslToVulkan.convert(shader.desc.vertexSource, shader.desc.fragmentSource)
+        val vertex = SpirvReflection.of(ShadercCompiler.compile(converted.vertex, vertex = true, "terrain"))
+        val fragment = SpirvReflection.of(ShadercCompiler.compile(converted.fragment, vertex = false, "terrain"))
+        val binding = checkNotNull(converted.samplers["uTrailField"]) { "uTrailField has no binding: ${converted.samplers}" }
+        val merged = DescriptorLayouts.merge(vertex.descriptors, fragment.descriptors).single { it.binding == binding }
+        assertEquals("uTrailField", merged.descriptor.name)
+        assertEquals(SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER, merged.kind)
+        assertEquals(STAGE_VERTEX or STAGE_FRAGMENT, merged.stages, "the trail field is sampled in both stages")
+    }
+
+    /** VK-13: shader module code larger than LWJGL's 64 KB thread stack (the terrain program) is built on the heap. */
+    @Test
+    fun SpirvCode_LargerThanTheMemoryStack_KeepsEveryWordLittleEndian() {
+        val words = IntArray(40_000) { it * 31 + 0x07230203 }
+        val code = spirvCode(words)
+        try {
+            assertEquals(words.size * 4, code.remaining())
+            assertEquals(0x03, code.get(0).toInt() and 255, "little-endian: the magic's low byte first")
+            for (i in words.indices) assertEquals(words[i], code.getInt(i * 4), "word $i")
+        } finally {
+            MemoryUtil.memFree(code)
         }
     }
 }

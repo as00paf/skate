@@ -42,6 +42,8 @@ data class GraphicsSettings(
         PostProcessConfig.shared.quality = postProcessQuality
         // GUI-19: Low and Medium stream smaller terrain rings; Play's loading screen prefetches the same rings.
         TerrainStreamingSettings.applyQuality(quality.name)
+        // ECS-41: shattered props keep fewer live debris pieces on Low and Medium (PHY-29 §7.1).
+        DebrisSettings.applyQuality(quality.name)
         // REN-53 / REN-76: terrain and water LOD; null keeps the quality tier's value.
         LodSettings.pixelErrorScale = lodErrorScale?.let(::sanitizeLodScale)
         LodSettings.bias = lodBias?.let(::sanitizeLodBias)
