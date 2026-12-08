@@ -35,6 +35,10 @@ import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.game.samples.MixamoParkourClips
+import com.pafoid.skate.game.samples.MixamoSwimClips
 import org.joml.Vector3f
 
 class Skater(
@@ -56,7 +60,8 @@ class Skater(
     val animator = Animator()
     /** Null for a path-only model (scene generation, GPL-37): the skeleton is built when the scene loads the model. */
     val skeletonComponent: SkeletonComponent? = model.skeleton?.let { SkeletonComponent(SkeletonPose(it)) }
-    val playerController = PlayerController(waterResponse = WaterResponse.BAIL)
+    /** GPL-72 (GPL-29 Q4): the skater swims in deep water; Bail stays a choice in the inspector. */
+    val playerController = PlayerController(waterResponse = WaterResponse.SWIM)
 
     init {
         SkateGameplay.register()
@@ -88,6 +93,9 @@ class Skater(
         addComponent(locomotionOf(config.onFoot))
         addComponent(config.mountRider())
         addComponent(playerController)
+        // GPL-72: swimming (GPL-29), sized to the James model, and climbing out at an edge; no on-foot parkour.
+        addComponent(swimComponent(hitBoxSize))
+        addComponent(climbOutOnly())
         addComponent(SkateStateComponent.of(config))
         addComponent(SkateComboComponent.of(config))
         addComponent(SkateTrickInputComponent())
@@ -112,6 +120,17 @@ class Skater(
     }
 
     companion object {
+        /** The skater's swim tuning (GPL-72): its body for the submersion test; the rest is the engine's default. */
+        fun swimComponent(hitBoxSize: Vector3f = Vector3f(0.2f, 0.91f, 0.2f)) = SwimComponent(
+            bodyHeight = 2f * hitBoxSize.y,
+            bodyRadius = maxOf(hitBoxSize.x, hitBoxSize.z) + 0.05f,
+        )
+
+        /** Traversal for climbing out of the water only: the skater does no parkour on foot (GPL-72). */
+        fun climbOutOnly() = TraversalComponent(
+            vault = false, autoVault = false, ledge = false, stepUp = false, wallRun = false, climb = false, climbOut = true,
+        )
+
         /** The Skater preset's chains, minus the feet (the deck lock drives them while riding, GPL-39). */
         fun skaterIkSetup(): IkSetup = IkSetup(
             IkPreset.SKATER.chains.map { if (it.kind == IkChainKind.LIMB && it.target.isNotEmpty()) it.copy(enabled = false) else it }
@@ -122,6 +141,12 @@ class Skater(
         const val CONFIG_PATH = Assets.Configs.SKATER_CHARACTER
         /** Animation controller; the `SkateStateComponent.animations` names (from [CONFIG_PATH]) are its state requests. */
         const val CONTROLLER_PATH = Assets.Configs.SKATER_CONTROLLER
+
+        /** The swim clips (ANI-52) the controller's swim states play (ANI-53). */
+        val SWIM_ANIMATIONS: List<String> = MixamoSwimClips.SPECS.map(MixamoParkourClips::reference)
+
+        /** The climb-up clip: the root movement of a climb out of the water (GPL-69), from the hang onto the top. */
+        val CLIMB_OUT_ANIMATIONS: List<String> = MixamoParkourClips.SPECS.filter { it.state == "CLIMB_UP" }.map(MixamoParkourClips::reference)
 
         val DEFAULT_ANIMATIONS = listOf(
             EngineDefaults.Animations.IDLE_0,
@@ -139,6 +164,6 @@ class Skater(
             EngineDefaults.Animations.RIGHT_STRAFE,
             EngineDefaults.Animations.RIGHT_STRAFE_WALKING,
             EngineDefaults.Animations.SKATE_RIDING,
-        )
+        ) + SWIM_ANIMATIONS + CLIMB_OUT_ANIMATIONS
     }
 }

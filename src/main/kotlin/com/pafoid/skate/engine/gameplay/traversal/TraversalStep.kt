@@ -226,7 +226,7 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
      * (too short, blocked, no room on the top): REFUSED. Either way the caller hops instead.
      */
     fun climbOut(c: TraversalComponent, body: TraversalBody, input: TraversalInput, minHeight: Float, maxHeight: Float): TraversalEvent {
-        if (!c.ledge || c.active) return TraversalEvent.NONE
+        if (!c.climbOut || c.active) return TraversalEvent.NONE
         val bands = c.bands.sanitized().copy().also { it.ledgeMaxHeight = maxOf(it.ledgeMaxHeight, maxHeight) }
         val reading = TraversalSensor(probes, bands).sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
             ?: return TraversalEvent.NONE

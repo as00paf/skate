@@ -12,8 +12,8 @@ import com.pafoid.skate.game.samples.MixamoParkourClips.Spec
  *
  * The loops play in place (hips height kept): the swim gameplay moves the body. No breaststroke was supplied, so the
  * underwater states reuse the surface clips under their own names (`swim_under` is pitched by `swimPitch`,
- * `swim_under_idle` plays slower). The dive-in keeps its root movement (the run-up and the dive arc) for gameplay to
- * follow.
+ * `swim_under_idle` plays slower). The dive-in keeps its root movement (the dive arc) for gameplay to
+ * follow, from the jump's apex (ANI-55).
  */
 object MixamoSwimClips {
     /** Where the authored clips are (engine files). */
@@ -29,6 +29,8 @@ object MixamoSwimClips {
         loop("Swimming.fbx", "swim_surface"),
         loop("Swimming.fbx", "swim_under"),
         loop("Treading Water.fbx", "swim_under_idle"),
-        Spec("Run To Dive.fbx", "swim_dive_in.skanim", name = "swim_dive_in", dir = DIR),
+        // ANI-55: the dive only, from the apex of the jump to the end: gameplay takes over in the air (SwimDive follows
+        // the root movement from the clip's highest point, here its first frame), so the run-up is cut.
+        Spec("Run To Dive.fbx", "swim_dive_in.skanim", name = "swim_dive_in", dir = DIR, fromApex = true),
     )
 }

@@ -59,8 +59,8 @@ import kotlin.reflect.KClass
  *   [SwimSurfaced] and [SwimDived] are published once per change, and entering or leaving at `splashSpeed` or more
  *   bursts a [splash] at the surface. Climbing out at an edge is [TraversalSystem]'s (a jump at the surface).
  *
- * A character in a parkour move does not swim. A rider that rides into water deep enough to swim is dropped off its
- * mount (`MountRiderComponent.mounted` cleared), which floats where it fell until recalled (GPL-71).
+ * A character in a parkour move does not swim. A rider whose feet touch water deep enough to swim in (GPL-72: a board
+ * floats, so its rider is never chest deep) is dropped off its mount (`MountRiderComponent.mounted` cleared), which floats where it fell until recalled (GPL-71).
  */
 class SwimSystem(
     private val cameraManager: CameraManager?,
@@ -104,8 +104,10 @@ class SwimSystem(
                 go.getComponent<TraversalComponent>()?.active != true
             if (swims && rider?.mounted == true) {
                 // GPL-71 (GPL-29 §6B): riding into deep water drops the rider off; the mount floats where it fell.
-                measure(queries, body, ground.footOffset, c, t)
-                if (water.present && water.fraction >= c.enterFraction) rider.mounted = false
+                CharacterBodies.feet(body, ground.footOffset, feet)
+                if (queries != null && queries.sample(feet.x, feet.z, t, sample) &&
+                    SwimStep.ridesIntoDeepWater(c, feet.y - sample.surfaceY, sample.surfaceY - sample.floorY)
+                ) rider.mounted = false
             }
             val allowed = swims && rider?.mounted != true
             if (!allowed && !c.active) {
@@ -127,7 +129,7 @@ class SwimSystem(
                 cameraForward = character?.cameraForward ?: Vector3f(0f, 0f, -1f),
                 cameraRight = character?.cameraRight ?: Vector3f(1f, 0f, 0f),
                 allowed = allowed,
-                bodyVelocity = Vector3f(body.linearVelocity),
+                bodyVelocity = CharacterBodies.velocity(body),
             )
             val before = c.state
             val speed = maxOf(c.velocity.length(), swimInput.bodyVelocity.length())

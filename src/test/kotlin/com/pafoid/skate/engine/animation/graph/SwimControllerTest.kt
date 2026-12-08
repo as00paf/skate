@@ -78,6 +78,27 @@ class SwimControllerTest {
         }
     }
 
+    /**
+     * ANI-55: DIVE_IN starts on the apex of the jump: the first pose the state shows is the clip's first frame, the
+     * highest point of its hips path (the run-up was cut, `MixamoSwimClips`).
+     */
+    @ParameterizedTest
+    @ValueSource(strings = [EngineDefaults.Animations.SKATER_CONTROLLER, HUMANOID_CONTROLLER])
+    fun DiveIn_FirstPose_IsTheApexFrame(controller: String) {
+        val (animator, machine) = machine(controller)
+        machine.blendOverrides["swim_dive_in"] = 0f
+        animator.play("swim_dive_in")
+        machine.update(0f)
+        assertEquals("swim_dive_in", machine.currentState)
+        assertEquals(0f, machine.normalizedTime)
+        assertSamePose(clipPose("swim_dive_in", 0f), machine.pose, "$controller first frame")
+        val clip = swimClip("swim_dive_in")
+        val hips = clip.channels.first { it.targetNodeName.endsWith("Hips") && it.path == com.pafoid.skate.engine.assets.data.models.animations.AnimationPath.TRANSLATION }
+        val y = { t: Float -> Vector3f().also { hips.sampler.sampleVector3f(t, it) }.y }
+        val start = y(0f)
+        for (i in 1..10) assertTrue(y(clip.duration * i / 10f) <= start + 1e-4f, "the hips never rise above the first frame")
+    }
+
     /** Treading and swimming blend by swimSpeed: halfway, the pose sits between the two clips. */
     @Test
     fun SwimSpeed_BlendsTreadingIntoSwimming() {

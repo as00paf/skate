@@ -55,6 +55,15 @@ import com.pafoid.skate.game.prefabs.Skateboard
 import com.pafoid.skate.game.prefabs.Skater
 import com.pafoid.skate.game.prefabs.SkateparkShapes
 import org.joml.Vector3f
+import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.audio.WaterAudioConfig
+import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.components.WaterMaterials
+import com.pafoid.skate.engine.ecs.components.WaterPreset
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import org.joml.Vector4f
 import java.io.File
 
@@ -299,7 +308,8 @@ class PrefabsGenerator(
             .addComponent(Transform(Vector3f(5f, 3.5f, 7f)).apply { lookAt(Vector3f(0f, 0.8f, 0f)) })
         val skater = spawnSkater()
         val skate = spawnSkateboard()
-        return listOf(camera, firstPerson, spotCamera, skate, skater) + spawnSkatepark() + spawnTrailPatches() + spawnCameraSpots() + spawnHud()
+        return listOf(camera, firstPerson, spotCamera, skate, skater) + spawnSkatepark() + spawnTrailPatches() + spawnSwimBasin() +
+            spawnCameraSpots() + spawnHud()
     }
 
     /**
@@ -372,6 +382,56 @@ class PrefabsGenerator(
         trailPatch(SNOW_PATCH, SurfaceTypes.SNOW.id, layer = 3, Vector3f(-PARK_SIZE / 2f - TRAIL_PATCH_SIZE / 2f, 0f, TRAIL_PATCH_SIZE / 2f)),
     )
 
+    /**
+     * GPL-72 (GPL-29): a deep swim basin off the park floor's south edge, west of the bowl: [BASIN_DEPTH] m of calm
+     * water whose surface is [BASIN_SURFACE_Y] below the floor. Ride or walk off the floor into it; climb out onto the
+     * north coping (a jump at the surface facing it), or wade out up the ramp along its east side back onto the floor.
+     */
+    fun spawnSwimBasin(): List<GameObject> {
+        val west = BASIN_X - BASIN_HALF_X
+        val east = BASIN_X + BASIN_HALF_X
+        val south = BASIN_NORTH_Z - BASIN_LENGTH
+        val centerZ = BASIN_NORTH_Z - BASIN_LENGTH / 2f
+        val bottom = BASIN_SURFACE_Y - BASIN_DEPTH
+        val wallHalfY = -bottom / 2f
+        val wall = BASIN_WALL / 2f
+        val rampRise = -bottom
+        val rampAngle = atan2(rampRise, BASIN_LENGTH)
+        val rampHalfLength = sqrt(rampRise * rampRise + BASIN_LENGTH * BASIN_LENGTH) / 2f
+        val rampHalfThickness = 0.2f
+        // The top face's middle, moved down along the face's normal by half the thickness.
+        val rampCenter = Vector3f(east - BASIN_RAMP_WIDTH / 2f, bottom + rampRise / 2f, centerZ)
+            .sub(0f, cos(rampAngle) * rampHalfThickness, -sin(rampAngle) * rampHalfThickness)
+        return listOf(
+            GameObject(SWIM_BASIN).addComponent(Transform(Vector3f(BASIN_X, BASIN_SURFACE_Y, centerZ))).addComponent(WaterComponent(
+                sizeX = 2f * BASIN_HALF_X, sizeZ = BASIN_LENGTH, depth = BASIN_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
+                windDrivenWaves = true, material = WaterMaterials.POOL,
+                ambienceClip = WaterAudio.DEFAULT_AMBIENCE, ambienceVolume = WaterAudioConfig().ambienceVolume,
+                splashClips = WaterAudio.DEFAULT_SPLASHES,
+            )),
+            basinSlab("${SWIM_BASIN}_Floor", Vector3f(BASIN_X, bottom - 0.5f, centerZ), Vector3f(BASIN_HALF_X + BASIN_WALL, 0.5f, BASIN_LENGTH / 2f + BASIN_WALL)),
+            basinSlab(BASIN_COPING, Vector3f(BASIN_X, -wallHalfY, BASIN_NORTH_Z + wall), Vector3f(BASIN_HALF_X + BASIN_WALL, wallHalfY, wall)),
+            basinSlab("${SWIM_BASIN}_SouthWall", Vector3f(BASIN_X, -wallHalfY, south - wall), Vector3f(BASIN_HALF_X + BASIN_WALL, wallHalfY, wall)),
+            basinSlab("${SWIM_BASIN}_WestWall", Vector3f(west - wall, -wallHalfY, centerZ), Vector3f(wall, wallHalfY, BASIN_LENGTH / 2f)),
+            basinSlab("${SWIM_BASIN}_EastWall", Vector3f(east + wall, -wallHalfY, centerZ), Vector3f(wall, wallHalfY, BASIN_LENGTH / 2f)),
+            // Rising toward +Z (north), from the bottom to the coping's top: turned down about X.
+            basinSlab(BASIN_RAMP, rampCenter, Vector3f(BASIN_RAMP_WIDTH / 2f, rampHalfThickness, rampHalfLength),
+                pitch = -Math.toDegrees(rampAngle.toDouble()).toFloat()),
+        )
+    }
+
+    /** A static concrete box of [half] extents at [center], tipped by [pitch] degrees about X. */
+    private fun basinSlab(name: String, center: Vector3f, half: Vector3f, pitch: Float = 0f): GameObject {
+        val modelPath = EngineDefaults.Models.CUBE
+        val concrete = MaterialType.CONCRETE
+        val material = Material(texture(concrete.texturePath)).apply { surface = concrete.surface }
+        return GameObject(name)
+            .addComponent(Transform(center, Vector3f(half), Vector3f(pitch, 0f, 0f)))
+            .addComponent(RenderComponent(model = `3dModel`(path = modelPath, mesh = model(modelPath).mesh), material = material, receiveShadow = true))
+            .addComponent(RigidBody3D(0f, bodyType = BodyType.Static))
+            .addComponent(BoxCollider3D(Vector3f(1f, 1f, 1f)))
+    }
+
     /** A flat [TRAIL_PATCH_SIZE] m terrain at [center], painted with default [layer] (its colour) given [surface]. */
     private fun trailPatch(name: String, surface: String, layer: Int, center: Vector3f): GameObject {
         val terrain = TerrainComponent(
@@ -427,6 +487,21 @@ class PrefabsGenerator(
 
         /** Side of the MainScene skatepark floor in metres (GPL-23). */
         const val PARK_SIZE = 40
+
+        /** MainScene's swim basin (GPL-72): the water, its north coping to climb out onto and its wade-out ramp. */
+        const val SWIM_BASIN = "Swim basin"
+        const val BASIN_COPING = "Swim basin_Coping"
+        const val BASIN_RAMP = "Swim basin_Ramp"
+        const val BASIN_X = -6f
+        const val BASIN_HALF_X = 5f
+        /** Inner face of the north coping; the park floor's south edge is 0.3 m north of it. */
+        const val BASIN_NORTH_Z = -PARK_SIZE / 2f - 0.3f
+        const val BASIN_LENGTH = 10f
+        /** The water's surface, under the floor's top (y = 0), so the coping is a climbable edge. */
+        const val BASIN_SURFACE_Y = -0.4f
+        const val BASIN_DEPTH = 3.2f
+        const val BASIN_WALL = 0.3f
+        const val BASIN_RAMP_WIDTH = 3f
 
         /** MainScene cameras, in the order the [CameraCycle.ACTION] input cycles them (GPL-22). */
         const val CAMERA_THIRD_PERSON = "Camera"

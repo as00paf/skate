@@ -59,4 +59,40 @@ class CharacterBodiesTest {
         assertFalse(CharacterBodies.isNative(rigid))
         assertNull(CharacterBodies.of(GameObject("Prop")))
     }
+
+    @Test
+    fun AKinematicRigidBody_ReadsAsStill_WithoutAskingTheBackend() {
+        val handle = object : com.pafoid.skate.engine.physics3d.IRigidBodyHandle {
+            override val mass = 70f
+            override val linearDamping = 0f
+            override val angularDamping = 0f
+            override var friction = 0f
+            override var restitution = 0f
+            override var collisionLayer = 1
+            override var collisionMask = -1
+            override var isTrigger = false
+            override var isKinematic = true
+            private val v = Vector3f(1f, 2f, 3f)
+            override var linearVelocity: Vector3f
+                get() = if (isKinematic) throw AssertionError("not dynamic") else Vector3f(v)
+                set(value) { v.set(value) }
+            override var angularVelocity = Vector3f()
+            override var gravityScale = 1f
+            override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {}
+            override fun setDamping(linear: Float, angular: Float) {}
+            override fun setAngularFactor(factor: Vector3f) {}
+            override fun applyCentralForce(force: Vector3f) {}
+            override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) {}
+            override fun applyTorqueImpulse(torque: Vector3f) {}
+            override fun applyForce(force: Vector3f, relPos: Vector3f) {}
+            override fun getLocation(out: Vector3f): Vector3f = out
+            override fun setLocation(location: Vector3f) {}
+            override fun getRotation(out: org.joml.Quaternionf): org.joml.Quaternionf = out
+            override fun setRotation(rotation: org.joml.Quaternionf) {}
+        }
+        val body = RigidBody3D(70f).apply { rawBody = handle }
+        assertEquals(Vector3f(), CharacterBodies.velocity(body), "placed by a move: still")
+        handle.isKinematic = false
+        assertEquals(Vector3f(1f, 2f, 3f), CharacterBodies.velocity(body))
+    }
 }
