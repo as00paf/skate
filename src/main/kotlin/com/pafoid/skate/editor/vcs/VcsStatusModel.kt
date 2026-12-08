@@ -87,6 +87,13 @@ object VcsStatusModel {
         else -> null
     }
 
+    /**
+     * EDT-83: the Commit dialog's message for a merge, from Git's prepared one ([VcsMerge.message]): Git's `#`
+     * comment lines (the conflict list) are left out.
+     */
+    fun mergeCommitMessage(prepared: String): String =
+        prepared.lines().filterNot { it.trimStart().startsWith("#") }.joinToString("\n").trim()
+
     /** True when rewriting [paths] on disk needs the project reloaded (scenes, prefabs and project files). */
     fun needsReload(paths: List<String>): Boolean = paths.any { p ->
         val ext = p.substringAfterLast('.', "").lowercase()

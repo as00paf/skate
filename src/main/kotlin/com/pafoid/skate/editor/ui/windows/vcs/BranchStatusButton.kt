@@ -127,6 +127,8 @@ class BranchStatusButton(
             ImGui.setNextItemWidth(-1f)
             val enter = ImGui.inputTextWithHint("##vcs_branch_search", "${Icons.SEARCH} " + strings.getString("vcs.popup.search_hint"), search, ImGuiInputTextFlags.EnterReturnsTrue)
             if (enter) BranchPopupModel.enterTarget(rows)?.let { checkout(it) }
+            // EDT-83: a merge in progress is named at the top, above Resolve and Abort
+            state.merging?.let { textColored(ThemeColors.warning, "${Icons.CODE_MERGE} " + strings.getString("vcs.popup.merging", it.theirs, BranchButtonModel.branchName(state))) }
             ImGui.separator()
         }
         BranchPopupModel.actions(state, playing()).forEach { entry -> actionRow(entry) }
@@ -184,6 +186,16 @@ class BranchStatusButton(
                 checkout(row.name)
             }
             refusal?.let { Tooltips.always(strings.getString(it)) }
+            // EDT-83: Merge into current; the confirmation previews it and re-checks the refusal every frame
+            val current = BranchButtonModel.branchName(state)
+            val mergeRefusal = BranchPopupModel.mergeRefusal(state, row.name, playing(), unsavedScenes())
+            val mergeLabel = "${Icons.CODE_MERGE} " + strings.getString("vcs.popup.merge_into", current)
+            if (strings.tippedWith(ImGui.menuItem("$mergeLabel##vcs_merge_into", null, false, mergeRefusal == null), "vcs.popup.merge_into.tooltip")) {
+                val branch = row.name
+                modals.confirmMerge(branch) { BranchPopupModel.mergeRefusal(session.state, branch, playing(), unsavedScenes()) }
+                ImGui.closeCurrentPopup()
+            }
+            mergeRefusal?.let { Tooltips.always(strings.getString(it)) }
         }
         val newRefusal = if (state.busy) "vcs.busy" else null
         val fromLabel = "${Icons.PLUS} " + strings.getString("vcs.popup.new_from", row.name)

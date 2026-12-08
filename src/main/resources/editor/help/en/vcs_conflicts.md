@@ -16,6 +16,8 @@ Scenes with conflicts do not open in the editor until they are resolved.
 2. Tick one or more files (or click one), then click **Keep mine** or **Take theirs**.
 3. When the last conflict is gone, click **Commit...** to commit the merge in the [Commit](vcs_commit.md) dialog.
 
+During a merge, the top line names it ("Merging feature into main"). **Abort Merge...** at the bottom gives up the merge: the branch and its files go back to how they were before it, and the choices made here are dropped.
+
 ## Related windows
 
 - [Commit Changes](vcs_commit.md): commit the merge.
