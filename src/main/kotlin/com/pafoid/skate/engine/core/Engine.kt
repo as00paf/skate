@@ -53,6 +53,7 @@ import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
+import com.pafoid.skate.engine.ecs.systems.TraversalSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
@@ -154,7 +155,10 @@ class Engine {
     }
 
     /** Restart/Quit of the pause menu, set by the host (the exported game or the editor). */
-    val pauseActions = PauseMenuActions()
+    val pauseActions = PauseMenuActions().apply {
+        // GUI-28: the pause menu's Save and Load use the same slots as scripts' ctx.saves.
+        useSaves { gameSaves }
+    }
 
     /** Work queued during the frame's system update, run once the frame is done (see [PauseMenuSystem]). */
     private val afterFrame = ArrayDeque<() -> Unit>()
@@ -235,8 +239,7 @@ class Engine {
      * Points [gameSaves] at [gameName]'s save folder; the host calls it when a project opens or is created. Reopening
      * the same game keeps the instance, so its registered participants stay.
      */
-    fun openGameSaves(gameName: String): GameSaves {
-        val directory = defaultSaveDirectory(gameName)
+    fun openGameSaves(gameName: String, directory: java.io.File = defaultSaveDirectory(gameName)): GameSaves {
         gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
         return GameSaves(SaveGameStore(directory)).also { gameSaves = it }
     }
@@ -311,12 +314,22 @@ class Engine {
                 },
             ),
             physicsSystem,
+            // PHY-29 (ECS-40): impacts and explosions damage and break destructible props, right after the physics step.
+            EngineWiring.destruction(
+                eventSystem, physicsSystem,
+                prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+                    logger.logError("Broken prefab '$ref' could not be loaded", e)
+                }::instantiate,
+                warn = { logger.log(it, LogLevel.WARN) },
+            ),
             GroundProbeSystem(physicsSystem.groundQueries),
             PhysicsFrameSystem(physicsSystem),
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
             // GPL-40d: water bails and respawns, before the players move.
             EngineWiring.connectWater(RespawnSystem(), eventSystem),
+            // GPL-55: parkour moves (the vault) start before on-foot movement and place the body while they play.
+            TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.

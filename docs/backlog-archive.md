@@ -472,6 +472,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-61** `P2` PHY-29b: .skfracture asset type
   - Do: (NEEDS from PHY-29 29b, docs/design/PHY-29.md) add the .skfracture type (FractureData.EXTENSION) to the asset registry, packing and hot reload, loaded with FractureFormat.decode; merge agents/physics.
   - Done when: a .skfracture loads, packs and hot-reloads in tests; asset tests green.
+- [x] **AST-57** `P3` Later: .sksurface project assets that add or override surfaces (Q4)
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Later: .sksurface project assets that add or override surfaces (Q4).
+  - Done when: parked until the built-in surfaces ship.
+  - Deps: REN-60
+- [x] **AST-62** `P3` AssetsPacker comment: .skfracture now has an editor FileType
+  - Do: (NEEDS from EDT-154) fix the comment at AssetsPacker.kt:219 that says .skfracture has no editor FileType; packing stays as engine data.
+  - Done when: the comment matches the code.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -615,6 +622,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-39** `P3` @AssetRef optional file-name filter
   - Do: (NEEDS from EDT-147) add an optional file-name filter to @AssetRef (e.g. endsWith = ".character.json") and use it on SkateTrickInputComponent.controlsPath so the reflected picker offers only character configs. skate-editor's picker reads the filter if needed (report NEEDS EDT).
   - Done when: a test shows the annotation carries the filter and the picker's candidate list honours it; ECS tests green.
+- [x] **ECS-40** `P2` Register DestructionSystem in Engine.kt (PHY-29)
+  - Do: (NEEDS from PHY-29 29a/29d) register DestructionSystem in Engine.kt with the prefab resolver and queries = { physicsSystem.queries }; merge agents/physics.
+  - Done when: a test plays a scene where an impact breaks a destructible and an explosion damages one; ECS tests green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -976,6 +986,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the review and the decision are in the task result; any fixes committed with tests; animation tests green.
   - Also (GPL-49): review the walking speed scale in LocomotionStep.targetSpeed and the hover sink on MountRiderComponent; decide whether walking feet sink on sand and snow.
   - Deps: GPL-54
+- [x] **ANI-51** `P3` Parkour clips still missing: vault, hang, shimmy, drop, step-up, ledge_grab
+  - Do: (follow-up of ANI-48) source the clips the free Quaternius editions lack (vault, hang, shimmy, drop, step-up, ledge grab), retarget onto James as .skanim with warp windows and IK curves, add them to tools/scripts/quaternius_parkour.py or the chosen pipeline; replaces the placeholders GPL-55/GPL-56 use.
+  - Done when: each traversal state plays its own clip in the showcase parkour row; golden test updated.
+  - Source (human, 2026-12-07): Mixamo FBX files in ~/mixamo/parkour/ (16 clips: Braced Hang Drop, Braced Hang Hop Right, Free Hang Hop Left/Right, Freehang Climb, Hanging Idle, Jump To Freehang, JumpDown, Quick Roll To Run, Rope Swinging, Run And Swing, Vault, Vault2, GoodOllieBase, Skateboarding, Skateboarding_pushing). Never commit the raw FBX (Mixamo terms); ship only retargeted .skanim.
+  - Second batch (human, 2026-12-07) in ~/mixamo/parkour/: StepUp, Climbing Up Wall, Climbing Down Wall, Climbing Ladder, Sprint To Wall Climb.
+  - Deps: ANI-48
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2037,6 +2053,28 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-151** `P2` Review PHY-23 19c edits in editor files
   - Do: (NEEDS from PHY-23 19c) review skate-physics' edits on agents/physics in WheelGizmo.kt (hub at suspensionMaxLength), VehicleInspector.kt (deep wheel copies, KDoc), the en/fr component strings and VehicleJointInspectorTest; fix or report findings.
   - Done when: findings fixed or filed; editor tests green.
+- [x] **EDT-83** `P2` Git: "Merge into current" in the branch menu
+  - Do: (EDT-79 design answer, 2026-11-10): merge another branch into the current one from the status-bar branch popup, using EDT-79's Conflicts dialog; needs its own design review (risk of losing work).
+  - Done when: A clean merge and a conflicting merge both work from the popup; tests.
+  - Design docs/design/EDT-83.md approved by the lead 2026-12-07 with the recommended answers: Q1 (a) fast-forward when possible; Q2 (a) clean merges commit by themselves; Q3 (a) no Undo merge in this task; Q4 (a) Abort Merge also for a conflicting Update Project. Slices 1-3.
+  - Deps: EDT-79
+- [x] **EDT-93** `P2` Asset Browser: copy or replace engine assets (AST-26 §8)
+  - Do: (NEEDS from EDT-69): "Copy into project" and "Replace with engine version" as undoable Commands (`EngineAssetCopier.copy` exists), plus the "update available" notification.
+  - Done when: An engine asset can be copied into the project or reset to the engine version with undo; tests.
+  - Deps: EDT-69
+- [x] **EDT-152** `P2` PHY-23 19d: vehicle inspector sections
+  - Do: (PHY-19.md §6/§7, NEEDS from PHY-23 19d) in editor/imgui/components/VehicleInspector.kt: list editors for differentials and antiRollBars, curve editors for WheelConfig.longitudinalFriction/lateralFriction and VehicleEngine.torqueCurve, per-wheel suspension, brake and tyre fields; strings and ranges already exist on agents/physics (merge it). Capsule sections wait for 19e.
+  - Done when: each section edits undoably with tests; the showcase car stays drivable; editor tests green.
+  - Also fix the EDT-151 findings: (1) Remove wheel must renumber differential/anti-roll bar wheel indices; (2) VehicleInspector KDoc and docs/testing/PHY-23-19c.md step 2 wrongly say those lists can't be edited; (3) WheelGizmo test needs a hub check (suspensionMaxLength); (4) two CurvePoint classes share label keys.
+- [x] **EDT-153** `P3` Asset Browser entries for generated cities (EDT-71 remainder)
+  - Do: (AST-17 rev 3 §8, left out of EDT-71) Asset Browser entries for generated city assets: open, regenerate, outdated badge via CityGenerator.outdatedCities.
+  - Done when: a generated city shows in the Asset Browser with regenerate/outdated; editor tests green.
+  - Deps: EDT-71
+- [x] **EDT-154** `P3` Asset Browser: Create fracture data on a model
+  - Do: (NEEDS from PHY-29 29b) Asset Browser action on a model: PrefracturedImport.build(model, guid), save with FractureFormat.encode next to the model, log skipped and approximated parts.
+  - Done when: the action writes a .skfracture beside a model in a test; editor tests green.
+  - Also (NEEDS from AST-61): in editor/systems/ProjectManager.kt set FractureAssets.source = assetRegistry()?.let { FractureAssetSource.forRegistry(it) } ?: FractureAssetSource.NONE in the editor branch, FractureAssetSource.forPack(assetPaths) in the exported-game branch, NONE on project close (next to the TerrainAssets lines); a FileType/icon for .skfracture in the Asset Browser. Merge agents/assets.
+  - Deps: AST-61
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -2174,6 +2212,26 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from AST-53, agents/assets) a Feature Showcase 'City' area that calls CityGenerator(projectDir, serializer).generateSample(OsmSamples.BARCELONA_MACBA, project.physicsBackend) when the template is created, places PrefabService.instantiate(result.prefab) in the area, and shows CityGenerator.ATTRIBUTION on a label beside it.
   - Done when: the showcase smoke test finds the city prefab and the attribution label; docs/testing entry.
   - Deps: AST-53
+- [x] **TLG-12** `P3` Android export feasibility spike
+  - Do: Write `docs/design/TLG-12.md`: LWJGL has no official Android support. Compare options (OpenGL ES backend vs. the Vulkan backend, launcher/packaging, input, assets), estimate cost and risk, and recommend go/no-go.
+  - Done when: The human approves the note.
+  - Human decisions 2026-12-07: (Q1) no phone preview / prototype gate; goal = export an APK that runs a showcase scene; GL ES backend, Android window, input and audio are all needed; Play Store integration nice-to-have, last. A new specialised agent for Android is wanted. (Q2) GL ES 3.2 only. (Q3) Kotlin scripts precompiled at export + Lua; no TypeScript. (Q4) Android SDK should already be installed (Android Studio); NDK may be missing; skate-builder gets a dedicated Android lane. (Q5) lead default: gamepad first, touch for UI only.
+  - Approved rev 2 by the human 2026-12-07, on hold: file the 19 slices (docs/design/TLG-12.md §6) once the current backlog is done. skate-android agent created 2026-12-07 (prefix AND). Human installs NDK, CMake, cmdline-tools and platform 36 in Android Studio.
+- [x] **TLG-35** `P3` Showcase Surfaces area: sand pit, snow slope, ice patch beside concrete and skate surfaces, with a board; docs/samples.md
+  - Do: (REN-44 design note docs/design/REN-44.md §11/§14, approved; human decisions §13) Showcase Surfaces area: sand pit, snow slope, ice patch beside concrete and skate surfaces, with a board; docs/samples.md.
+  - Done when: area playable in the showcase.
+  - Deps: PHY-46, GPL-49, AUD-19, REN-61
+- [x] **TLG-39** `P3` FeatureShowcaseSmokeTest: audio through FakeAudioBackend with gain asserts
+  - Do: make FeatureShowcaseSmokeTest drive audio through FakeAudioBackend and assert the fake sources' gains (follow-up from TLG-34; the former TODO comment was removed).
+  - Done when: the smoke test asserts the showcase audio sources' gains through the fake backend; tooling tests pass.
+- [x] **TLG-40** `P3` skate pack --stats prints the pack index stats
+  - Do: (NEEDS from AST-32, AST-18 §2) add a 'skate pack --stats <project>' CLI option printing PackIndexStats.measure(...).format() for a project's game.bin.
+  - Done when: a CLI test prints the stats for a packed sample; tools:cli tests green.
+  - Deps: AST-32
+- [x] **TLG-43** `P3` FeatureShowcaseSmokeTest: city colliders are in the physics world (PHY-49)
+  - Do: (NEEDS from PHY-49) update the FeatureShowcaseSmokeTest comment that says the city's colliders are not in the physics world, and assert that a raycast hits the city once the scene plays.
+  - Done when: the smoke test asserts the city is solid; sample tests green.
+  - Deps: PHY-49
 
 ## Quality — `QA` (`skate-qa`)
 

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.components.AssetRef
+import com.pafoid.skate.engine.ecs.components.acceptsName
 import java.io.File
 import java.lang.reflect.Field
 
@@ -15,6 +16,12 @@ object AssetRefs {
     val DROP_PAYLOADS = listOf("ASSET_PATH", "FILE_PATH", "TEXTURE", "SOUND")
 
     fun kindOf(field: Field): AssetFolder? = field.getAnnotation(AssetRef::class.java)?.kind
+
+    /** The file-name test of [field]'s [AssetRef.endsWith] (ECS-39); takes everything when there is none. */
+    fun nameFilterOf(field: Field): (String) -> Boolean {
+        val ref = field.getAnnotation(AssetRef::class.java) ?: return { true }
+        return ref::acceptsName
+    }
 
     /** True when [path] is a file of type [kind] (by extension, like the Asset Browser tabs). */
     fun accepts(kind: AssetFolder, path: String): Boolean {
@@ -34,8 +41,8 @@ object AssetRefs {
     fun dropValue(kind: AssetFolder, payload: String?): String? = payload?.takeIf { accepts(kind, it) }
 
     /** Picker entries for [kind]: project files, then engine defaults not copied; paths as the Asset Browser drags them. */
-    fun candidates(listing: AssetBrowserListing, projectRoot: File?, kind: AssetFolder): List<String> =
-        listing.build(projectRoot)[kind].orEmpty().filter { !it.modelTexture }.map { it.path }
+    fun candidates(listing: AssetBrowserListing, projectRoot: File?, kind: AssetFolder, accept: (String) -> Boolean = { true }): List<String> =
+        listing.build(projectRoot)[kind].orEmpty().filter { !it.modelTexture }.map { it.path }.filter(accept)
 
     /** Entries of [paths] containing [filter] (case-insensitive), by display name. */
     fun filter(paths: List<String>, filter: String): List<String> =

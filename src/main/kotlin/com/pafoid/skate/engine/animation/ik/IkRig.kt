@@ -38,12 +38,18 @@ class TwoBoneIkConstraint(
 /**
  * Moves [bone] (with everything under it) by [offset] before the chains solve: the pelvis drop of foot IK, so the leg
  * reaching for the lower ground does not over-stretch (GPL-40g). Applied before every [TwoBoneIkConstraint].
+ * With a [target] (ANI-46: the HIPS chain kind), the offset is instead the way from the animated bone to [target], at
+ * most [maxDistance] long.
  */
 class BoneOffsetConstraint(
     val bone: String,
     val offset: Vector3f = Vector3f(),
     var weight: Float = 0f,
     var space: IkSpace = IkSpace.WORLD,
+    /** Where the bone goes, in [space]; null moves it by [offset]. */
+    var target: Vector3f? = null,
+    /** Furthest a [target] pulls the bone, in metres (model space). */
+    var maxDistance: Float = Float.POSITIVE_INFINITY,
 )
 
 /** Turns [bone] so its local [axis] faces [target]. */

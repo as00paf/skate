@@ -39,4 +39,6 @@ function onUpdate(ctx, dt) ctx.entity.transform.position.x = ctx.entity.transfor
 
 Components: Kotlin `ctx.entity.getComponent<ScriptRigidBody>()`; TypeScript/Lua `ctx.entity.getComponent("RigidBody")`.
 
+Scatter items (SCR-18): `getComponent<ScriptScatterItem>()` / `getComponent("ScatterItem")` on an entity a prefab scatter rule spawned (REN-68). Read `ruleId` and `isRecording`; call `detach()` before you move or keep the item (picked up, carried, thrown). It is recorded as taken, exactly like a gameplay `ScatterItem.detach()`: it keeps its world position, becomes an ordinary scene object and does not come back when its chunk reloads. Returns false (and changes nothing) when the entity is not a managed scatter item. Destroying the entity (`scene.destroy`) records it as destroyed instead.
+
 Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right) and `brake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. Example: the Feature Showcase's `ShowcaseVehicle.kts`.

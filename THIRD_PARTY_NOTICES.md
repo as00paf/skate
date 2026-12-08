@@ -1,7 +1,7 @@
 # Third-party notices
 
-Source code vendored into this repository. Dependencies pulled by Gradle carry their own licences and are not listed
-here.
+Source code and assets vendored into this repository. Dependencies pulled by Gradle carry their own licences and are
+not listed here.
 
 ## FastNoiseLite 1.1.1
 
@@ -36,3 +36,44 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Universal Animation Library 1 and 2 (Quaternius), parkour clips
+
+- **Credit:** Parkour animations: Universal Animation Library by Quaternius (quaternius.com), CC0 1.0.
+- **Author:** Quaternius (https://quaternius.com, https://www.patreon.com/quaternius).
+- **Upstream:** the free "Standard" editions, downloaded 2026-12-07:
+  - https://quaternius.itch.io/universal-animation-library, `Universal Animation Library[Standard].zip`
+    (SHA-256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`), file
+    `Unreal-Godot/UAL1_Standard_RM.glb`;
+  - https://quaternius.itch.io/universal-animation-library-2, `Universal Animation Library 2[Standard].zip`
+    (SHA-256 `4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68`), file
+    `Unreal-Godot/UAL2_Standard_RM.glb`.
+- **Where:** `assets/Animations/Parkour/QuaterniusParkour.glb` (the mannequin and the clips ClimbUp_1m, Jump_Start,
+  Jump_Loop, Jump_Land, Roll and Idle_Loop, built by `tools/scripts/quaternius_parkour.py`: bones renamed, root
+  movement moved to the hips) and the `.skanim` clips retargeted from it in `assets/Animations/Parkour/` (ANI-48).
+- **Used by:** the Feature Showcase's parkour clip characters and the parkour moves (ANI-33).
+- **Licence:** CC0 1.0 Universal (public domain dedication), as stated in each zip's `License.txt`. No attribution
+  is required; it is given above anyway.
+
+```
+License:
+CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+```
+
+## Mixamo (Adobe), parkour and skate clips
+
+- **Source:** Mixamo (https://www.mixamo.com), downloaded by the project owner on 2026-12-07 as "FBX Binary",
+  "Without Skin": Vault, Vault2, Jump To Freehang, Hanging Idle, Free Hang Hop Left, Free Hang Hop Right, Freehang
+  Climb, Braced Hang Hop Right, Braced Hang Drop, JumpDown, Quick Roll To Run, Rope Swinging, Run And Swing,
+  GoodOllieBase, Skateboarding, Skateboarding_pushing, StepUp, Climbing Up Wall, Climbing Down Wall, Climbing Ladder,
+  Sprint To Wall Climb.
+- **Where:** only the authored clips derived from them: `assets/Animations/Parkour/Mixamo/*.skanim` and
+  `assets/Animations/Skate/*.skanim` (ANI-51), built by `tools/scripts/mixamo_parkour.sh` and `MixamoParkourClips`.
+  The downloaded FBX files are not in the repository.
+- **Used by:** the parkour moves (`TraversalComponent` states), the Feature Showcase, and the skater controller's
+  `push` and `ollie` states.
+- **Terms:** the Adobe General Terms of Use and the Mixamo FAQ. Characters and animations may be used royalty free
+  in personal, commercial and non-profit projects (games included). The raw files may not be redistributed on their
+  own (for example as an asset pack). This is why only the derived clips ship, never the downloads.

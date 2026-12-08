@@ -57,7 +57,7 @@ class ProjectGameSavesTest {
         every { it.eventSystem } returns EventSystem()
         every { it.sceneManager } returns sceneManager
         every { it.serializer } returns serializer
-        every { it.openGameSaves(any()) } answers {
+        every { it.openGameSaves(any(), any()) } answers {
             val name = firstArg<String>()
             opened += name
             val folder = File(dir, "saves/$name")

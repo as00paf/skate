@@ -15,7 +15,7 @@ sealed interface CliCommand {
         val settings: NewProjectSettings = NewProjectSettings(EmptyTemplate.ID),
     ) : CliCommand
     data class Validate(val project: String) : CliCommand
-    data class Pack(val project: String) : CliCommand
+    data class Pack(val project: String, val stats: Boolean = false) : CliCommand
     data class Export(val project: String, val output: String) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
     data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float) : CliCommand
@@ -39,7 +39,8 @@ object CliArguments {
                                                     Create a new project (default folder: current directory,
                                                     default template: empty). Templates: ${TemplateRegistry.ids().joinToString()}
           validate <project>                        Validate a project file and the assets it references
-          pack <project>                            Pack project assets into Builds/game.bin
+          pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
+                                                    pack index's size, entries and decode time (AST-32)
           export <project> --out <folder>           Pack and copy the build output into <folder>
           run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
                                                     Run a scene headless and print engine stats
@@ -58,7 +59,7 @@ object CliArguments {
             "help", "--help", "-h" -> CliCommand.Help
             "create" -> parseCreate(rest)
             "validate" -> CliCommand.Validate(parseArgs(name, rest, emptySet()).positional())
-            "pack" -> CliCommand.Pack(parseArgs(name, rest, emptySet()).positional())
+            "pack" -> parseArgs(name, rest, emptySet(), flags = setOf("--stats")).let { CliCommand.Pack(it.positional(), "--stats" in it.flags) }
             "export" -> parseArgs(name, rest, setOf("--out")).let {
                 CliCommand.Export(it.positional(), it.required("--out"))
             }

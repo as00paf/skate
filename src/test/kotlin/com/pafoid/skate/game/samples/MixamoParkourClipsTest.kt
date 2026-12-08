@@ -1,0 +1,138 @@
+package com.pafoid.skate.game.samples
+
+import com.pafoid.skate.engine.animation.RootBone
+import com.pafoid.skate.engine.animation.RootDelta
+import com.pafoid.skate.engine.animation.RootMotion
+import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.RootTrack
+import com.pafoid.skate.engine.animation.edit.SkAnimFormat
+import com.pafoid.skate.engine.animation.edit.sampleWeight
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.animation.graph.ClipMotion
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.game.prefabs.Skater
+import io.mockk.mockk
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.joml.Vector2f
+import org.junit.jupiter.api.Test
+import java.io.File
+
+/** ANI-51: the shipped Mixamo parkour clips (built from downloads that are not in the repo) and their wiring. */
+class MixamoParkourClipsTest {
+    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+
+    private fun file(spec: MixamoParkourClips.Spec) = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(MixamoParkourClips.reference(spec))!!)
+    private fun shipped(spec: MixamoParkourClips.Spec) = SkAnimFormat.decode(file(spec).readText())
+    private fun spec(source: String) = MixamoParkourClips.SPECS.first { it.source == source }
+
+    private fun rootMove(spec: MixamoParkourClips.Spec): RootDelta {
+        val clip = SkAnimFormat.toAnimation(shipped(spec), spec.file)
+        val root = RootBone.resolve(james)!!
+        return RootMotion.extract(RootTrack.of(clip, root.name)!!, root, RootMotionSettings(enabled = true, vertical = true), 0f, clip.duration, false, RootDelta())
+    }
+
+    @Test
+    fun EveryClipShips_WithItsWindowsCurvesAndLoop() {
+        for (spec in MixamoParkourClips.ALL) {
+            assertTrue(file(spec).isFile, "shipped: ${spec.file} (run tools/scripts/mixamo_parkour.sh)")
+            val clip = shipped(spec)
+            assertTrue(clip.duration > 0.5f, spec.file)
+            assertEquals(spec.loop, clip.loop, spec.file)
+            assertEquals(MixamoParkourClips.clipName(spec), clip.name, spec.file)
+            assertEquals(spec.windows.map { it.name }, clip.warpWindows.map { it.name }, spec.file)
+            for ((w, s) in clip.warpWindows.zip(spec.windows)) {
+                assertEquals(s.start * clip.duration, w.start, 1e-4f)
+                assertEquals(s.end * clip.duration, w.end, 1e-4f)
+                assertEquals(s.vertical, w.vertical)
+            }
+            assertEquals(spec.curves.keys, clip.ikCurves.map { it.chain }.toSet(), spec.file)
+            assertTrue(clip.tracks.any { HumanoidBone.fromName(it.bone) == HumanoidBone.LEFT_FOOT }, "a humanoid clip: ${spec.file}")
+        }
+    }
+
+    @Test
+    fun Clips_KeepTheirAuthoredMovement() {
+        val climb = rootMove(spec("Freehang Climb.fbx"))
+        assertEquals(1.96f, climb.translation.y, 0.1f, "the climb rises 2 m: ${climb.translation}")
+        val vault = rootMove(spec("Vault.fbx"))
+        assertEquals(5.8f, Vector2f(vault.translation.x, vault.translation.z).length(), 0.2f, "the vault runs 5.8 m: ${vault.translation}")
+        val right = rootMove(spec("Free Hang Hop Right.fbx"))
+        val left = rootMove(spec("Free Hang Hop Left.fbx"))
+        assertTrue(right.translation.x < -0.6f && left.translation.x > 0.6f, "right hops toward -X, left toward +X: $right / $left")
+        val step = rootMove(spec("StepUp.fbx"))
+        assertEquals(0.56f, step.translation.y, 0.05f, "a 0.56 m step: ${step.translation}")
+        val wall = rootMove(spec("Climbing Up Wall.fbx"))
+        assertEquals(1.15f, wall.translation.y, 0.05f, "a wall-climb cycle: ${wall.translation}")
+        assertEquals(-1.15f, rootMove(spec("Climbing Down Wall.fbx")).translation.y, 0.05f)
+        val hang = rootMove(spec("Hanging Idle.fbx"))
+        assertTrue(hang.translation.length() < 0.05f, "the hang stays put: ${hang.translation}")
+    }
+
+    @Test
+    fun HangingClips_HoldTheLedge_GrabCatchesIt_ClimbLetsGo() {
+        fun weight(source: String, chain: String, fraction: Float): Float {
+            val clip = shipped(spec(source))
+            return sampleWeight(SkAnimFormat.toAnimation(clip, "c.skanim").ikWeights.getValue(chain), fraction * clip.duration)
+        }
+        assertEquals(1f, weight("Hanging Idle.fbx", "Left hand", 0.5f), 1e-4f)
+        assertEquals(0f, weight("Hanging Idle.fbx", "Left foot", 0.5f), 1e-4f, "a free hang: the feet hang loose")
+        assertEquals(0f, weight("Jump To Freehang.fbx", "Right hand", 0.2f), 1e-4f, "in the air")
+        assertEquals(1f, weight("Jump To Freehang.fbx", "Right hand", 0.8f), 1e-4f, "caught")
+        assertEquals(1f, weight("Freehang Climb.fbx", "Left hand", 0.3f), 1e-4f)
+        assertEquals(0f, weight("Freehang Climb.fbx", "Left hand", 0.9f), 1e-4f, "pushed off")
+    }
+
+    /** The skate clips play in place (the board carries the body); the ollie keeps only its pop to touchdown. */
+    @Test
+    fun SkateClips_PlayInPlace_TheOllieIsTrimmedToThePop() {
+        for (spec in MixamoParkourClips.SKATE_SPECS) {
+            val move = rootMove(spec)
+            assertTrue(kotlin.math.abs(move.translation.x) < 0.05f && kotlin.math.abs(move.translation.z) < 0.05f, "${spec.file} stays put: ${move.translation}")
+        }
+        assertEquals(0.35f * 2.167f, shipped(MixamoParkourClips.SKATE_SPECS.first { it.name == "ollie" }).duration, 0.05f)
+    }
+
+    /** ANI-51: the skater's controller brings the push and ollie clips, which win over its procedural poses of the same name. */
+    @Test
+    fun SkaterController_PlaysTheShippedPushAndOllieClips_InsteadOfThePoses() {
+        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val animator = Animator(animations = onFoot.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()).apply {
+            controllerPath = Skater.CONTROLLER_PATH
+        }
+        val loaded = ArrayList<String>()
+        val ok = animator.resolveController(LoggerService(), james, loadClip = { path ->
+            loaded += path
+            val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path)!!)
+            SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
+        })
+        assertTrue(ok)
+        assertEquals(MixamoParkourClips.SKATE_SPECS.filter { it.name != "skate ride" }.map(MixamoParkourClips::reference).toSet(), loaded.toSet())
+        val machine = animator.stateMachine!!
+        for (state in listOf("push", "ollie")) {
+            val motion = machine.motionOf(state)
+            assertTrue(motion is ClipMotion && motion.name == state, "$state plays the clip: $motion")
+        }
+    }
+
+    /**
+     * The Animator plays the first clip whose name holds the request: listed in [MixamoParkourClips.SPECS] order (the
+     * Walker's order), each state's request finds its own clip first.
+     */
+    @Test
+    fun EachTraversalState_FindsItsOwnClipByName() {
+        assertEquals(TraversalComponent.DEFAULT_ANIMATIONS.keys, MixamoParkourClips.STATE_CLIPS.keys)
+        val names = MixamoParkourClips.SPECS.map(MixamoParkourClips::clipName) + ParkourClips.SPECS.map { it.file.substringBeforeLast('.') } +
+            listOf("walking", "idle_0", "running", "jump", "falling idle")
+        // A STEP_UP state (not in gameplay yet, GPL) would ask for "step_up".
+        assertEquals("parkour_step_up", names.single { it.contains("step_up") })
+        for ((state, request) in TraversalComponent.DEFAULT_ANIMATIONS) {
+            assertEquals(MixamoParkourClips.STATE_CLIPS.getValue(state), names.first { it.contains(request, ignoreCase = true) }, "$state asks for \"$request\"")
+        }
+    }
+}

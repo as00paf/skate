@@ -18,8 +18,10 @@
 3. Press Play. Expected: the bottom centre of the screen reads
    `City map data (MACBA, Barcelona): © OpenStreetMap contributors, ODbL 1.0`. The legend has a **City** button; it
    flies the camera to the plinth. The map (the Map button) shows a City pad.
-4. Known gap: a ball or the car does not collide with the city's buildings yet (its colliders are on child objects,
-   which physics does not build in Play). Nothing to check here.
+4. Solid city (TLG-43, after PHY-49): before Play, select `[Terrain] Ball` (the yellow ball on the Terrain pad) and
+   set its Transform position to X -3.9, Y 3, Z -27 (above the middle of the city). Press Play: the ball drops and
+   stops on a roof or in a street of the city, never sinking into the buildings or through to the plinth. Stop, then
+   Ctrl+Z (or don't save) to put the ball back.
 
 ## Manual (export)
 1. Export the project and run the game. Expected: the city and the notice show as in step 3, and the export folder's

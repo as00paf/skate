@@ -3,6 +3,8 @@ package com.pafoid.skate.engine.core
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
+import com.pafoid.skate.engine.ecs.systems.DestructionSystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.HealthSystem
 import com.pafoid.skate.engine.ecs.systems.InteractionSystem
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
@@ -34,6 +36,18 @@ object EngineWiring {
     /** Water reactions (PHY-16 `WaterEntered`) for every game: the player's water response (GPL-32, GPL-40d). */
     fun connectWater(respawns: RespawnSystem, eventSystem: EventSystem): RespawnSystem =
         respawns.also { it.listenTo(eventSystem) }
+
+    /**
+     * Breakable props for every game (PHY-29, ECS-40): impacts from [physicsSystem]'s contacts and explosions found
+     * through its queries damage [com.pafoid.skate.engine.ecs.components.DestructibleComponent]s. [prefabs] makes a
+     * SWAP prop's broken version from its `brokenPrefab` path; [warn] reports a missing one once.
+     */
+    fun destruction(
+        eventSystem: EventSystem,
+        physicsSystem: PhysicsSystem,
+        prefabs: (String) -> GameObject?,
+        warn: (String) -> Unit,
+    ): DestructionSystem = DestructionSystem(eventSystem, prefabs, warn, queries = { physicsSystem.queries })
 
     /** The interact action preset (F, D-pad up) for every game, applied with the other presets (GPL-27, ECS-20). */
     fun registerInteraction() {

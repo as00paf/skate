@@ -150,6 +150,13 @@ object FootPlacement {
     }
 
     /**
+     * The speed above which a foot counts as swinging (ANI-50): [swingSpeed], or the body's [bodySpeed] when faster.
+     * A walking character's planted foot moves at most as fast as the body (exactly 0 when the clip's stride matches
+     * the body speed, slower otherwise); its swinging foot moves faster.
+     */
+    fun swingThreshold(swingSpeed: Float, bodySpeed: Float): Float = maxOf(swingSpeed, bodySpeed)
+
+    /**
      * Probes a foot like [probe], and for a swinging one also the ground where it lands ([landing]): the foot goes to
      * the higher of the two, so on stairs going up it rises to the next tread before it gets there and does not catch
      * the step's nose; going down it keeps the tread it is over until it passes the edge.

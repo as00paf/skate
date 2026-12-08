@@ -45,6 +45,21 @@ class IkSetupInspectorTest {
         assertEquals(listOf("a", "", ""), back.boneNames)
     }
 
+    /** ANI-46: HIPS shows one bone (the hips by default), CHAIN its start and end (spine to neck by default). */
+    @Test
+    fun IkSetupInspector_HipsAndChainKinds_GetTheirBones() {
+        val look = IkChainDef("Look", IkChainKind.LOOK, listOf(HumanoidBone.HEAD))
+        assertEquals(1, IkChainEditing.boneCount(IkChainKind.HIPS))
+        assertEquals(2, IkChainEditing.boneCount(IkChainKind.CHAIN))
+        val chain = IkChainEditing.withKind(look, IkChainKind.CHAIN)
+        assertEquals(listOf(HumanoidBone.HEAD, HumanoidBone.NECK), chain.slots, "keeps what fits, the default fills the rest")
+        val hips = IkChainEditing.withKind(IkChainDef("H", IkChainKind.CHAIN, emptyList()), IkChainKind.HIPS)
+        assertEquals(listOf(HumanoidBone.HIPS), hips.slots)
+        assertEquals("component.IkChainDef.bone.chain.1", IkChainEditing.boneRoleKey(IkChainKind.CHAIN, 1))
+        assertEquals(2f, IkChainEditing.range("maxReach").clamp(9f))
+        assertEquals(180f, IkChainEditing.range("maxBendDegrees").clamp(400f))
+    }
+
     @Test
     fun IkSetupInspector_BoneOverridesPadToTheKindAndClearBackToSlots() {
         val chain = IkChainDef("Leg", slots = listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT))
@@ -76,7 +91,7 @@ class IkSetupInspectorTest {
 
     @Test
     fun IkSetupInspector_EveryChainFieldAndEnumIsLabelledAndTooltippedInEnglishAndFrench() {
-        val fields = listOf("name", "kind", "slots", "boneNames", "target", "pole", "goal", "weight", "rampSeconds", "alignRotation", "maxAngleDegrees", "axis", "enabled")
+        val fields = listOf("name", "kind", "slots", "boneNames", "target", "pole", "goal", "weight", "rampSeconds", "alignRotation", "maxAngleDegrees", "axis", "maxReach", "maxBendDegrees", "enabled")
         for (file in listOf("animation.properties", "animation_fr.properties")) {
             val keys = table(file)
             for (f in fields) {
@@ -94,7 +109,7 @@ class IkSetupInspectorTest {
     fun IkSetupInspector_PresetsPreviewAndCreateTargetAreTranslated() {
         val keys = listOf(
             "component.IkSetup.preset", "component.IkSetup.preset.tooltip", "component.IkSetup.preset.custom",
-            "enum.IkPreset.HUMANOID_WALKER", "enum.IkPreset.SKATER",
+            "enum.IkPreset.HUMANOID_WALKER", "enum.IkPreset.SKATER", "enum.IkPreset.PARKOUR",
             "component.IkSetup.preview", "component.IkSetup.preview.tooltip",
             "component.IkSetup.createTarget", "component.IkSetup.createTarget.tooltip",
             "command.CreateIkTargetCommand", "command.ToggleIkDebugCommand",

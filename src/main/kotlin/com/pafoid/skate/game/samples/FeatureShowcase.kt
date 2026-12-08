@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ReverbPreset
@@ -34,10 +35,13 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.edit.Reduction
+import com.pafoid.skate.engine.animation.edit.RootMotionBake
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkWeightKey
+import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -66,6 +70,7 @@ import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
@@ -83,9 +88,12 @@ import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.ecs.components.defaultTerrainLayers
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -106,6 +114,7 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleEngine
 import com.pafoid.skate.engine.ecs.components.VehicleTransmission
 import com.pafoid.skate.engine.ecs.components.WheelConfig
+import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
@@ -125,7 +134,10 @@ import com.pafoid.skate.engine.terrain.BiomeClimate
 import com.pafoid.skate.engine.terrain.BiomePresets
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.ScatterRule
+import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.engine.terrain.TerrainStamp
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.MapBounds
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -186,6 +198,8 @@ object FeatureShowcase {
     private const val FRONT = 14.5f
     /** The row behind the back row, where the floor was extended. */
     private const val FAR = -27f
+    /** The row in front of the front row (TLG-35), where the floor was extended toward the overview camera. */
+    private const val NEAR = 28.5f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -206,6 +220,7 @@ object FeatureShowcase {
         Area("postfx", "PostFX", Vector3f(25.5f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.2f, 0.2f, 0.25f, 1f)),
         // TLG-42: between the pool's east wall (x = -8.8) and the Terrain pad (x = 0)
         Area("city", "City", Vector3f(-3.9f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.35f, 0.32f, 0.3f, 1f)),
+        Area("surfaces", "Surfaces", Vector3f(0f, 0f, NEAR), Vector3f(20f, 0f, 7f), Vector4f(0.42f, 0.42f, 0.4f, 1f)),
     )
 
     /**
@@ -225,9 +240,9 @@ object FeatureShowcase {
     /** The bundled MACBA tile is about 270 x 280 m: at 1:40 it fits the 7 x 8 m pad. */
     const val CITY_SCALE = 1f / 40f
 
-    /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 20. */
-    val FLOOR_CENTER = Vector3f(0f, -0.5f, -7f)
-    val FLOOR_HALF = Vector3f(30f, 0.5f, 27f)
+    /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 36 (in front of the Surfaces row). */
+    val FLOOR_CENTER = Vector3f(0f, -0.5f, 1f)
+    val FLOOR_HALF = Vector3f(30f, 0.5f, 35f)
 
     /**
      * The Nature area's pool, a raised basin whose floor is the showcase floor. The water is
@@ -286,6 +301,8 @@ object FeatureShowcase {
     const val STAIRS_START_X = -2.2f
     const val STAIRS_Z = -2.8f
     const val IK_CURVE_CLIP = "ShowcaseIkWeights.skanim"
+    /** The engine copy of [IK_CURVE_CLIP] (built by [ikCurveClip], kept current by `ShowcaseClipsGoldenTest`). */
+    const val IK_CURVE_CLIP_SOURCE = "engine:Animations/Showcase/$IK_CURVE_CLIP"
     const val IK_CURVE_CHAIN = "Left foot"
 
     /** ANI-45: the walk with root motion on: it plays on the spot, its movement goes to gameplay. */
@@ -293,9 +310,52 @@ object FeatureShowcase {
     /** ANI-45: root motion with "Move the object": the walk moves the object itself (Play: walks forward). */
     const val ROOT_MOTION_APPLIED = "[Animation] Root motion moves the object (Play: walks forward)"
 
+    /**
+     * ANI-47: walks [WARP_CLIP] (the walk with its root movement baked in and a [WARP_WINDOW] warp window from 20 % to
+     * 80 % of the step) with root motion moving the object; in Play its first step bends to land on [WARP_TARGET],
+     * facing the marker's direction, then it walks on.
+     */
+    const val WARP_CHARACTER = "[Animation] Motion warp (Play: first step lands on the marker)"
+    const val WARP_TARGET = "[Animation] Warp target (the step lands here)"
+    const val WARP_CLIP = "ShowcaseWarp.skanim"
+    /** The engine copy of [WARP_CLIP] (built by [warpClip] on James, kept current by `ShowcaseClipsGoldenTest`). */
+    const val WARP_CLIP_SOURCE = "engine:Animations/Showcase/$WARP_CLIP"
+    /** Where the walk's hips are, from their start, when the [WARP_WINDOW] window ends (80 % of the cycle). */
+    val WARP_LANDING = Vector3f(0.003f, 0f, 1.295f)
+    const val WARP_WINDOW = "land"
+
+    /** Where [WARP_TARGET] stands, from where the step lands on its own: 0.2 m to the side, 0.1 m further, turned 25 degrees. */
+    val WARP_TARGET_SHIFT = Vector3f(0.2f, 0f, 0.1f)
+    const val WARP_TARGET_TURN = 25f
+
+    /**
+     * ANI-46: an idle character with a HIPS chain (its hips pulled to [HIPS_TARGET], 0.25 m back and 0.15 m down, as
+     * against a wall) and a CHAIN chain (its spine, SPINE to NECK, leaning to [LEAN_TARGET], forward and down, as over
+     * a vault). Visible in Play or with IK preview on.
+     */
+    const val HIPS_CHAIN_CHARACTER = "[Animation] Hips and spine IK (Play: hips back, spine leans forward)"
+    const val HIPS_TARGET = "[Animation] Hips target"
+    const val LEAN_TARGET = "[Animation] Spine lean target"
+    const val HIPS_CHAIN = "Hips"
+    const val LEAN_CHAIN = "Spine"
+
+    /** ANI-48: one character per CC0 parkour clip ([ParkourClips]), named this plus the clip's source name. */
+    const val PARKOUR_PREFIX = "[Animation] Parkour clip: "
+    /** ANI-51: one character per traversal state, playing the Mixamo clip that state plays: prefix + state name. */
+    const val PARKOUR_STATE_PREFIX = "[Animation] Parkour state: "
+    /** ANI-51: the row of [PARKOUR_STATE_PREFIX] characters, between the first characters and the IK row. */
+    const val PARKOUR_STATE_Z = 1.25f
+
+    /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
+    fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
+        val base = Reduction.reduce(RootMotionBake.bake(SkAnimFormat.fromAnimation(walk), walk, skeleton))
+        val d = base.duration
+        return base.copy(name = WARP_CLIP.substringBeforeLast('.'), warpWindows = listOf(SkWarpWindow(WARP_WINDOW, 0.2f * d, 0.8f * d)))
+    }
+
     /** The walk [walk] with a smooth [IK_CURVE_CHAIN] weight curve: 0, rising to 1 from 30 to 45 %, back to 0 at 70 %. */
     fun ikCurveClip(walk: Animation): SkClip {
-        val base = SkAnimFormat.fromAnimation(walk)
+        val base = Reduction.reduce(SkAnimFormat.fromAnimation(walk))
         val d = base.duration
         val curve = SkIkCurve(IK_CURVE_CHAIN, smooth = true, keys = listOf(
             SkWeightKey(0f, 0f), SkWeightKey(0.3f * d, 0f), SkWeightKey(0.45f * d, 1f), SkWeightKey(0.55f * d, 1f), SkWeightKey(0.7f * d, 0f),
@@ -363,6 +423,26 @@ object FeatureShowcase {
     /** Linear and angular damping of [TERRAIN_BALL]: it stops within a few metres of the mound. */
     const val TERRAIN_BALL_DAMPING = 0.6f
     const val TERRAIN_ROCK_RULE = "rocks"
+
+    /**
+     * SCR-18: [TERRAIN] also scatters [TERRAIN_CRATE] prefab entities ([TERRAIN_CRATE_PREFAB_FILE] under `Assets/`,
+     * rule [TERRAIN_CRATE_RULE]). [CRATE_PICKER] runs [PICKER_SCRIPT]: in Play, T detaches every crate still on the
+     * mound through the script API (recorded as taken) and lifts it 2 m.
+     */
+    const val TERRAIN_CRATE_RULE = "crates"
+    const val TERRAIN_CRATE = "ScatterCrate"
+    const val TERRAIN_CRATE_PREFAB_ID = "showcase.scatterCrate"
+    const val TERRAIN_CRATE_PREFAB_FILE = "Prefabs/ShowcaseScatterCrate.prefab"
+    const val TERRAIN_CRATE_HALF = 0.2f
+    const val CRATE_PICKER = "[Terrain] Crate Picker (T: take crates)"
+    const val PICKER_SCRIPT = "ShowcasePicker.lua"
+
+    /** The crate prefab's root: its origin is the ground point, a 0.4 m brown box sits on it. */
+    fun terrainCrate(): GameObject = GameObject(TERRAIN_CRATE).addComponent(Transform()).also { root ->
+        root.addChild(GameObject("Box")
+            .addComponent(Transform(Vector3f(0f, TERRAIN_CRATE_HALF, 0f), Vector3f(TERRAIN_CRATE_HALF)))
+            .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), Material(baseColor = Vector4f(0.6f, 0.4f, 0.2f, 1f)))))
+    }
     /** Above the area pad, so the pad does not show through the low ground. */
     private const val TERRAIN_LIFT = 0.03f
 
@@ -387,12 +467,16 @@ object FeatureShowcase {
             id = TERRAIN_ROCK_RULE, model = BiomePresets.ROCK_MODEL, material = BiomePresets.ROCK_MATERIAL,
             densityPer100m2 = 30f, minSpacing = 1.2f, minHeight = 0.1f, scaleMin = 0.25f, scaleMax = 0.45f,
         )
+        val crates = ScatterRule(
+            id = TERRAIN_CRATE_RULE, prefab = "Assets/$TERRAIN_CRATE_PREFAB_FILE", densityPer100m2 = 20f, minSpacing = 1.5f,
+            minHeight = 0.1f, maxSlope = 45f, scaleMin = 1f, scaleMax = 1f, maxEntities = 8,
+        )
         val hills = Biome(
             name = "Showcase hills",
             debugColor = listOf(0.4f, 0.6f, 0.3f),
             // Default layers: 0 sand, 1 grass, 2 rock, 3 snow.
             layerRules = listOf(LayerRule(1, maxSlope = 30f, blendSlope = 8f), LayerRule(2, minSlope = 30f, blendSlope = 8f)),
-            scatter = listOf(rocks),
+            scatter = listOf(rocks, crates),
         )
         return TerrainComponent(
             sizeMetres = TERRAIN_SIZE, sampleSpacing = 0.5f, heightScaleMetres = TERRAIN_HEIGHT, chunkQuads = 8,
@@ -406,6 +490,75 @@ object FeatureShowcase {
     }
 
     /**
+     * TLG-35 (REN-44 §11 task 11): the Surfaces area, a row of grounds to ride across. From left to right (looking
+     * down -Z from the start line): a sand pit, an ice patch and a snow slope (small terrains whose every layer is
+     * that surface: per-contact grip, trails and the skater's response read terrain layers), then one lane per skate
+     * surface ([SURFACE_LANES], static boxes whose material names the surface) with a coping ledge on the park lane.
+     * [SURFACES_SKATER] stands at the start line beside [SURFACES_BOARD]; like the Walker its input source is None, so
+     * set it to Local in Play, and press C to cycle to [SURFACES_CAMERA], which follows it.
+     */
+    const val SURFACES_SKATER = "[Surfaces] Skater"
+    const val SURFACES_BOARD = "[Surfaces] Skateboard"
+    const val SURFACES_CAMERA = "[Surfaces] Camera"
+    const val SAND_PIT = "[Surfaces] Sand pit"
+    const val ICE_PATCH = "[Surfaces] Ice patch"
+    /** A translucent glossy sheet over [ICE_PATCH] (no collider): the terrain's own layers have no ice texture. */
+    const val ICE_SHEEN = "[Surfaces] Ice sheen"
+    const val SNOW_SLOPE = "[Surfaces] Snow slope"
+    const val COPING_LEDGE = "[Surfaces] Coping ledge"
+    /** The snow slope's ridge, this high (m) above its terrain, near the start line; it runs down toward -Z. */
+    const val SNOW_RIDGE_HEIGHT = 1.2f
+    /** The ridge's centre, terrain-local Z (toward the start line). */
+    const val SNOW_RIDGE_Z = 1.5f
+    /**
+     * Size (m) of the sand pit and the ice patch (the smallest terrain), and of the snow slope. Terrains build whole
+     * 4 m chunks (8 quads at 0.5 m), so both are multiples of 4: a 10 m terrain would cover 12 m.
+     */
+    const val SURFACE_PATCH_SIZE = 8f
+    const val SNOW_SLOPE_SIZE = 12f
+    /** Terrains and lanes stand this high, above the area pad (which would hide them). */
+    const val SURFACE_LIFT = 0.03f
+    /** The skate surface lanes, left to right; each is named [surfaceLane]. */
+    val SURFACE_LANES = listOf(
+        SurfaceTypes.CONCRETE, SurfaceTypes.PARK_CONCRETE, SurfaceTypes.PLYWOOD,
+        SurfaceTypes.BRICK, SurfaceTypes.TILE, SurfaceTypes.CARPET,
+    ).map { it.id }
+    fun surfaceLane(surface: String) = "[Surfaces] Lane: $surface"
+    /** Area-local X of the terrains' centres and of the first lane's left edge; lanes are [SURFACE_LANE_WIDTH] wide. */
+    const val SAND_PIT_X = -15.5f
+    const val ICE_PATCH_X = -7f
+    const val SNOW_SLOPE_X = 3.5f
+    const val SURFACE_LANES_X = 10f
+    const val SURFACE_LANE_WIDTH = 1.5f
+    /** Area-local Z: the terrains' and lanes' far ends are at [SURFACE_FAR_Z]; the skater starts at [SURFACE_START_Z]. */
+    const val SURFACE_FAR_Z = -6.5f
+    const val SURFACE_START_Z = 5f
+
+    /**
+     * A flat terrain of [size] m whose every layer is [surface], shaded with default layer [layer] (0 sand, 3 snow),
+     * plus [stamps]. One biome with no scatter, so nothing grows on it.
+     */
+    fun surfaceTerrain(surface: String, layer: Int, size: Float, stamps: List<TerrainStamp> = emptyList()) = TerrainComponent(
+        sizeMetres = size, sampleSpacing = 0.5f, heightScaleMetres = 1f, chunkQuads = 8,
+        recipe = TerrainPreset.FLAT.recipe(),
+        stamps = stamps.toMutableList(),
+        layers = defaultTerrainLayers().map { it.copy(surface = surface) }.toMutableList(),
+        biomes = mutableListOf(Biome(name = "Showcase $surface", layerRules = listOf(LayerRule(layer)))),
+        climate = BiomeClimate(grid = List(9) { 0 }),
+        streaming = TerrainStreaming.OFF,
+        seedName = "terrain/showcase-$surface",
+    )
+
+    /**
+     * The snow slope: a ridge [SNOW_RIDGE_HEIGHT] m high across the whole terrain, just on the start line's side of its
+     * middle. Walk up from the start line, get on the board on the ridge and ride down toward -Z.
+     */
+    fun snowSlope(): TerrainComponent = surfaceTerrain(SurfaceTypes.SNOW.id, 3, SNOW_SLOPE_SIZE, listOf(
+        // Terrain-local: the ridge spans z 0.75..2.25, so its back fades out just inside the +Z edge (z = 6)
+        TerrainStamp(z = SNOW_RIDGE_Z, y = SNOW_RIDGE_HEIGHT, width = SNOW_SLOPE_SIZE + 2f, depth = 1.5f, mode = StampMode.RAISE_TO, falloff = 4f),
+    ))
+
+    /**
      * A secondary first-person camera on `[Animation] Character`. Select it while playing and edit
      * its `FirstPersonCameraComponent`: the Game Viewport follows on the next frame.
      */
@@ -417,7 +570,7 @@ object FeatureShowcase {
      * `camera.cycle` action (C, gamepad Back). Select it to see the input action picker on its `actionId`.
      */
     const val CAMERA_CYCLE = "[Camera] Cycle"
-    val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA)
+    val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA, SURFACES_CAMERA)
 
     /**
      * A character whose controller ([blendController], written to
@@ -436,6 +589,21 @@ object FeatureShowcase {
      * input source is None so it stands still while the free-fly camera uses WASD; set it to Local in Play to walk it.
      */
     const val WALKER = "[Gameplay] Walker (engine components only)"
+    /** GPL-55: the box the Walker vaults (Traversal component). */
+    const val VAULT_BOX = "[Animation] Vault box (run into it, or jump near it)"
+    /** The Walker's spot in the Animation area, and the vault box's near face this far from it toward -Z (m). */
+    const val WALKER_X = -1.8f
+    const val WALKER_Z = 2.5f
+    const val VAULT_BOX_DISTANCE = 2.6f
+    /** Half extents of the vault box: 1.2 m wide, 1 m high, 0.4 m deep. */
+    val VAULT_BOX_HALF: Vector3f get() = Vector3f(0.6f, 0.5f, 0.2f)
+    /** GPL-56: the wall whose top edge the Walker grabs, hangs from, shimmies along, climbs onto or drops from. */
+    const val LEDGE_WALL = "[Animation] Ledge wall (jump near it: hang, shimmy, climb up, drop)"
+    /** The ledge wall's face, this far toward -X from the Walker (it faces +X), and its centre along Z. */
+    const val LEDGE_WALL_DISTANCE = 0.9f
+    const val LEDGE_WALL_Z = 2.5f
+    /** Half extents of the ledge wall: 0.8 m deep, 2 m high, 3 m long. */
+    val LEDGE_WALL_HALF: Vector3f get() = Vector3f(0.4f, 1f, 1.5f)
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
     const val BLEND_STATE = "locomotion"
@@ -624,7 +792,7 @@ object FeatureShowcase {
     /** Writes the showcase's scripts into [assetsDir]`/Scripts`. */
     fun writeScripts(assetsDir: File) {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT).forEach { name ->
+        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT).forEach { name ->
             val resource = "/samples/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
@@ -644,7 +812,7 @@ object FeatureShowcase {
     /** The map follows the scene camera (the showcase has no player character; the camera is "you"). */
     const val MAP_TARGET = "Camera"
     /** The floor ([FLOOR_HALF]) with a 2 m margin: what the full map shows. */
-    val MAP_WORLD = MapBounds(-32f, -36f, 32f, 22f)
+    val MAP_WORLD = MapBounds(-32f, -36f, 32f, 38f)
     const val MINIMAP_VIEW = 36f
     const val MINIMAP_SIZE = 240f
 
@@ -680,10 +848,10 @@ object FeatureShowcase {
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
-    /** Height of a legend row; 18 rows (overview + 17 areas) stay above the minimap at 1080p. */
-    const val LEGEND_ROW = 33f
-    private val OVERVIEW_EYE = Vector3f(0f, 32f, 55f)
-    private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, -2f)
+    /** Height of a legend row; 19 rows (overview + 18 areas) stay above the minimap at 1080p. */
+    const val LEGEND_ROW = 31f
+    private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
+    private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
     /** Focus views look down at this angle (degrees) from the +Z side, the same side as the overview. */
     const val FOCUS_PITCH = 35f
@@ -746,7 +914,7 @@ object FeatureShowcase {
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
-            nature(); terrainArea(); items(); postFx(); cityArea(); ui()
+            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); ui()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1120,8 +1288,12 @@ object FeatureShowcase {
         }
 
         private fun walker() {
-            val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
-            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", -1.8f, 0.05f, 2.5f), EngineDefaults.Animations.WALKING, clips).apply {
+            // ANI-51: and the traversal states' clips (their names hold the state names TraversalComponent asks for).
+            val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE) +
+                MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference)
+            add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
+                // The move places the body (kinematic): the clips' own hips movement is pinned so it does not add to it.
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                 addComponent(RigidBody3D(WALKER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
                 addComponent(BoxCollider3D(Vector3f(WALKER_HALF_EXTENTS), Vector3f(0f, WALKER_HALF_EXTENTS.y, 0f), 0.01f))
                 addComponent(InputStateComponent(source = InputSource.NONE))
@@ -1129,7 +1301,28 @@ object FeatureShowcase {
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
+                addComponent(TraversalComponent())
             })
+            vaultBox()
+            ledgeWall()
+        }
+
+        /**
+         * GPL-55 (ANI-33 §7 i5): a waist-high box on the Walker's line, [VAULT_BOX_DISTANCE] m ahead of it toward -Z, to
+         * vault by jumping near it or running into it (Auto Vault).
+         */
+        private fun vaultBox() {
+            val center = at("animation", WALKER_X, VAULT_BOX_HALF.y, WALKER_Z - VAULT_BOX_DISTANCE - VAULT_BOX_HALF.z)
+            add(staticBox(VAULT_BOX, center, Vector3f(VAULT_BOX_HALF), Vector4f(0.75f, 0.45f, 0.2f, 1f)))
+        }
+
+        /**
+         * GPL-56 (ANI-33 §7 i6): a 2 m wall [LEDGE_WALL_DISTANCE] m to the Walker's left (toward -X), 3 m long and 0.8 m
+         * deep: jump near its face to grab the top edge, shimmy along it to either end, climb onto it or drop.
+         */
+        private fun ledgeWall() {
+            val center = at("animation", WALKER_X - LEDGE_WALL_DISTANCE - LEDGE_WALL_HALF.x, LEDGE_WALL_HALF.y, LEDGE_WALL_Z)
+            add(staticBox(LEDGE_WALL, center, Vector3f(LEDGE_WALL_HALF), Vector4f(0.35f, 0.55f, 0.7f, 1f)))
         }
 
         // An IkSetup with three chains (two feet, one look-at), so its chains editor is easy to find in the inspector.
@@ -1150,6 +1343,82 @@ object FeatureShowcase {
             })
             ikCurveExample()
             rootMotionExample()
+            warpExample()
+            parkourExample()
+            parkourStateExample()
+            hipsChainExample()
+        }
+
+        /**
+         * A clip reference for [source] (an engine `.skanim`): copied into the project's `Assets/Animations/` as [file]
+         * when there is a project, so the Animation editor opens and saves it there; else the engine file itself.
+         * Scene generation loads no asset (GPL-37): the Animator loads the clip when the scene opens.
+         */
+        private fun projectClip(source: String, file: String): Animation {
+            val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
+            val text = EngineDefaultResolver().resolve(source)?.takeIf { it.isFile }?.readText()
+            val path = if (text != null && dir != null && (dir.isDirectory || dir.mkdirs())) {
+                File(dir, file).writeText(text)
+                assets + "Animations/" + file
+            } else source
+            return Animation(file.substringBeforeLast('.'), emptyList(), 0f, path)
+        }
+
+        /** Plays [clip] alone. */
+        private fun Animator.playOnly(clip: Animation) {
+            animations.clear()
+            animations += clip
+            currentAnimation = clip
+        }
+
+        // ANI-51: each traversal state's Mixamo clip, playing in place (root pinned), in a row from x 0 to 3.2.
+        private fun parkourStateExample() {
+            MixamoParkourClips.SPECS.filter { it.state != null }.forEachIndexed { i, spec ->
+                add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, at("animation", 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Animator>()?.let { animator ->
+                        animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))
+                        animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                    }
+                })
+            }
+        }
+
+        // ANI-48: the CC0 parkour clips (Quaternius), retargeted onto James, playing in place: two rows of three right of
+        // the stairs (ANI-50: the first row stood on them).
+        private fun parkourExample() {
+            ParkourClips.SPECS.forEachIndexed { i, spec ->
+                val name = PARKOUR_PREFIX + spec.source
+                add(prefabs.spawnAnimatedCharacter(name, at("animation", 0.6f + 1.2f * (i % 3), 0f, -1.6f - 1.6f * (i / 3)), EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Animator>()?.playOnly(Animation(spec.file.substringBeforeLast('.'), emptyList(), 0f, ParkourClips.reference(spec)))
+                })
+            }
+        }
+
+        // ANI-47: a warp window bends the walk's first step onto a marker.
+        private fun warpExample() {
+            val base = at("animation", 9f, 0f, 2.5f)
+            add(prefabs.spawnAnimatedCharacter(WARP_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
+                val animator = getComponent<Animator>() ?: return@apply
+                animator.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
+                animator.playOnly(projectClip(WARP_CLIP_SOURCE, WARP_CLIP))
+            })
+            val marker = Vector3f(base).add(WARP_LANDING.x, 0f, WARP_LANDING.z).add(WARP_TARGET_SHIFT)
+            add(node(WARP_TARGET, marker).addComponent(WarpTarget(WARP_WINDOW, WARP_CHARACTER)).apply {
+                getComponent<Transform>()?.rotation?.y = WARP_TARGET_TURN
+            })
+        }
+
+        // ANI-46: the HIPS and CHAIN IK kinds.
+        private fun hipsChainExample() {
+            val base = at("animation", 10.8f, 0f, 2.5f)
+            add(prefabs.spawnAnimatedCharacter(HIPS_CHAIN_CHARACTER, base, EngineDefaults.Animations.IDLE_0).apply {
+                addComponent(IkSetup(mutableListOf(
+                    IkChainDef(HIPS_CHAIN, IkChainKind.HIPS, listOf(HumanoidBone.HIPS), target = HIPS_TARGET, maxReach = 0.4f),
+                    IkChainDef(LEAN_CHAIN, IkChainKind.CHAIN, listOf(HumanoidBone.SPINE, HumanoidBone.NECK), target = LEAN_TARGET),
+                )))
+            })
+            add(node(HIPS_TARGET, Vector3f(base).add(0f, 0.85f, -0.25f)).addComponent(IkTarget(HIPS_CHAIN)))
+            add(node(LEAN_TARGET, Vector3f(base).add(0f, 1.2f, 0.5f)).addComponent(IkTarget(LEAN_CHAIN)))
         }
 
         // ANI-45: root motion, kept for gameplay (on the spot) and applied to the object (walks forward).
@@ -1166,20 +1435,7 @@ object FeatureShowcase {
         private fun ikCurveExample() {
             val base = at("animation", 3.6f, 0f, 2.5f)
             add(prefabs.spawnAnimatedCharacter(IK_CURVE_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
-                getComponent<Animator>()?.let { animator ->
-                    val walk = animator.currentAnimation ?: return@let
-                    val clip = ikCurveClip(walk)
-                    // Saved into the project so the scene reloads it and the Animation editor opens it (tests build without one).
-                    val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
-                    val path = if (dir != null && (dir.isDirectory || dir.mkdirs())) {
-                        File(dir, IK_CURVE_CLIP).apply { writeText(SkAnimFormat.encode(clip)) }
-                        assets + "Animations/" + IK_CURVE_CLIP
-                    } else IK_CURVE_CLIP
-                    val played = SkAnimFormat.toAnimation(clip, path)
-                    animator.animations.clear()
-                    animator.animations += played
-                    animator.currentAnimation = played
-                }
+                getComponent<Animator>()?.playOnly(projectClip(IK_CURVE_CLIP_SOURCE, IK_CURVE_CLIP))
                 addComponent(IkSetup(mutableListOf(
                     IkChainDef(IK_CURVE_CHAIN, IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = IK_CURVE_TARGET),
                 )))
@@ -1275,10 +1531,69 @@ object FeatureShowcase {
                 .addComponent(RigidBody3D(1f).apply { linearDamping = TERRAIN_BALL_DAMPING; angularDamping = TERRAIN_BALL_DAMPING })
                 .addComponent(CapsuleCollider3D(0.7f, 0.01f))
                 .addComponent(StreamingFocus()))
+            // Without a project folder (tests) the prefab file is not written; the rule then spawns nothing.
+            if (assets.isNotBlank() && File(assets).isDirectory) {
+                val serializer = Serializer()
+                PrefabStore(serializer).save(PrefabService(serializer).createAsset(TERRAIN_CRATE_PREFAB_ID, terrainCrate()),
+                    File(assets, TERRAIN_CRATE_PREFAB_FILE).also { it.parentFile.mkdirs() })
+            }
+            add(node(CRATE_PICKER, at("terrain", -2.5f, 0f, 2.5f)).addComponent(ScriptComponent(assets + "Scripts/" + PICKER_SCRIPT)))
             add(node(ISLAND, Vector3f(ISLAND_CENTER)).addComponent(island()))
             add(prefabs.spawn(PrefabType.KICKER, Vector3f(ISLAND_CENTER).add(ISLAND_PAD_X, ISLAND_PAD_HEIGHT, ISLAND_PAD_Z), MaterialType.WOOD_LIGHT)
                 .apply { name = ISLAND_RAMP })
         }
+
+        /** TLG-35: sand, ice and snow terrains, the skate surface lanes, and a skater with a board (see [SURFACES_SKATER]). */
+        private fun surfacesArea() {
+            val patchZ = SURFACE_FAR_Z + SURFACE_PATCH_SIZE / 2f
+            add(node(SAND_PIT, at("surfaces", SAND_PIT_X, SURFACE_LIFT, patchZ))
+                .addComponent(surfaceTerrain(SurfaceTypes.SAND.id, 0, SURFACE_PATCH_SIZE)))
+            add(node(ICE_PATCH, at("surfaces", ICE_PATCH_X, SURFACE_LIFT, patchZ))
+                .addComponent(surfaceTerrain(SurfaceTypes.ICE.id, 3, SURFACE_PATCH_SIZE)))
+            add(mesh(ICE_SHEEN, EngineDefaults.Models.CUBE, at("surfaces", ICE_PATCH_X, SURFACE_LIFT + 0.012f, patchZ),
+                Vector3f(SURFACE_PATCH_SIZE / 2f, 0.005f, SURFACE_PATCH_SIZE / 2f),
+                Material(baseColor = Vector4f(0.6f, 0.85f, 1f, 0.45f), roughnessFactor = 0.05f, alphaMode = AlphaMode.BLEND), castShadow = false))
+            add(node(SNOW_SLOPE, at("surfaces", SNOW_SLOPE_X, SURFACE_LIFT, SURFACE_FAR_Z + SNOW_SLOPE_SIZE / 2f)).addComponent(snowSlope()))
+
+            val laneHalfZ = (SURFACE_START_Z - 3f - SURFACE_FAR_Z) / 2f
+            val laneZ = SURFACE_FAR_Z + laneHalfZ
+            val colors = mapOf(
+                SurfaceTypes.CONCRETE.id to Vector4f(0.62f, 0.62f, 0.6f, 1f),
+                SurfaceTypes.PARK_CONCRETE.id to Vector4f(0.82f, 0.82f, 0.78f, 1f),
+                SurfaceTypes.PLYWOOD.id to Vector4f(0.85f, 0.7f, 0.45f, 1f),
+                SurfaceTypes.BRICK.id to Vector4f(0.6f, 0.25f, 0.18f, 1f),
+                SurfaceTypes.TILE.id to Vector4f(0.88f, 0.88f, 0.92f, 1f),
+                SurfaceTypes.CARPET.id to Vector4f(0.55f, 0.12f, 0.2f, 1f),
+            )
+            SURFACE_LANES.forEachIndexed { i, surface ->
+                val x = SURFACE_LANES_X + (i + 0.5f) * SURFACE_LANE_WIDTH
+                add(surfaced(staticBox(surfaceLane(surface), at("surfaces", x, SURFACE_LIFT / 2f, laneZ),
+                    Vector3f(SURFACE_LANE_WIDTH / 2f, SURFACE_LIFT / 2f, laneHalfZ), colors.getValue(surface)), surface))
+            }
+            // Along the park concrete lane's right edge; tagged like the prefab ledges so the board can lock onto it
+            val copingX = SURFACE_LANES_X + 2f * SURFACE_LANE_WIDTH - 0.15f
+            add(surfaced(staticBox(COPING_LEDGE, at("surfaces", copingX, SURFACE_LIFT + 0.15f, laneZ), Vector3f(0.1f, 0.15f, 2.5f),
+                Vector4f(0.55f, 0.58f, 0.62f, 1f)), SurfaceTypes.COPING.id).apply { tag = PrefabsGenerator.GRINDABLE_TAG })
+
+            // The rider: in front of the lanes, facing -Z, the board a metre ahead (within mount range).
+            val startX = SURFACE_LANES_X + SURFACE_LANES.size * SURFACE_LANE_WIDTH / 2f
+            add(prefabs.spawn(PrefabType.SKATEBOARD, at("surfaces", startX, 0.06f, SURFACE_START_Z - 1f)).apply {
+                name = SURFACES_BOARD
+                getComponent<Transform>()!!.rotation.y = 180f
+            })
+            add(prefabs.spawn(PrefabType.SKATER, at("surfaces", startX, 0.15f, SURFACE_START_Z)).apply {
+                name = SURFACES_SKATER
+                getComponent<Transform>()!!.rotation.y = 180f
+                getComponent<InputStateComponent>()!!.source = InputSource.NONE
+                getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
+            })
+            add(GameObject(SURFACES_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("surfaces", startX, 2.2f, SURFACE_START_Z + 3.9f)))
+                .addComponent(FollowCameraComponent(targetName = SURFACES_SKATER)))
+        }
+
+        private fun surfaced(go: GameObject, surface: String) = go.apply { getComponent<RenderComponent>()!!.material!!.surface = surface }
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)

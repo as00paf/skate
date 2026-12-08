@@ -70,6 +70,7 @@ Engine stabilization comes before any new feature: no new P2/P3 feature work and
 |--------|--------|-------|---------------|
 | `REN` | Rendering (renderer, RHI, materials, lighting, shadows, post-fx, particles, fog, textures) | `skate-render` | `engine/render/**`, `assets/Shaders/**` |
 | `VK` | Vulkan RHI backend for exported games (swapchain, frames in flight, descriptors, SPIR-V, pass parity) | `skate-vulkan` | `engine/render/rhi/vulkan/**` |
+| `AND` | Android export (GL ES 3.2 backend, Android player app, Android input/audio, APK assembly, Play Store) | `skate-android` | `engine/render/rhi/gles/**`, `engine/export/android/**`, `android/**` (repo root) |
 | `AST` | Asset management, serialization, export & packing | `skate-assets` | `engine/assets/**`, `engine/utils/Assets*.kt`, `engine/utils/ProjectExporter.kt` |
 | `ECS` | Entity-component-system core | `skate-ecs` | `engine/ecs/**` (except physics/animation/audio/input systems) |
 | `PHY` | Physics | `skate-physics` | `engine/physics3d/**`, `engine/ecs/systems/PhysicsSystem.kt`, `RagdollSystem.kt`, collider/rigid-body components |
@@ -95,6 +96,7 @@ Paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start at t
 |--------|-------|
 | `REN` | Round 27+ (human, 2026-11-06): post-processing quality, render-graph clarity, an industry-standard grid, environment lighting and reflections, then terrain, vegetation and water. |
 | `VK` | Full Vulkan support for **exported games**, chosen per project at creation (OpenGL stays the default; the editor always uses OpenGL); builds on the REN-12 RHI and the REN-13 spike. **Deferred indefinitely** (human, 2026-11-09): no LunarG SDK; VK-07 parked as P3; no agent works on VK until the human reopens it. `skate-render` helps with explicitly assigned VK tasks. |
+| `AND` | Export any Skate game as an Android APK (TLG-12, approved 2026-12-07): GL ES 3.2 only, arm64; precompiled Kotlin scripts + Lua (no TypeScript); gamepad first, touch for UI; the FeatureShowcase APK installs and runs on the emulator and a GL ES 3.2 phone; desktop stays pixel-identical; Play Store last. **On hold** (human, 2026-12-07): the 19 TLG-12 slices are filed after the current backlog is done. |
 | `AST` | The Asset Browser shows every asset type, one assets folder, export settings, an asset store, OSM city import, Blender support, and protobuf where it fits. |
 | `ECS` | Deterministic seeds for games and procedural generation. |
 | `PHY` | A Jolt backend selectable per project, a terrain heightfield collider, and water. |
