@@ -16,7 +16,7 @@ class TemplateRegistryTest {
 
     @Test
     fun TemplateRegistry_ListsTheSixTemplatesInDisplayOrder() {
-        assertEquals(listOf("empty", "skate-game", "feature-showcase", "tetris", "marble-run", "big-island"), TemplateRegistry.ids())
+        assertEquals(listOf("empty", "skate-game", "feature-showcase", "tetris", "marble-run", "big-island", "parkour"), TemplateRegistry.ids())
         assertEquals(TemplateRegistry.ids().toSet().size, TemplateRegistry.ids().size, "ids are unique")
     }
 
@@ -34,7 +34,7 @@ class TemplateRegistryTest {
 
     @Test
     fun TemplateRegistry_SamplesAreSampleTemplates() {
-        assertEquals(listOf("feature-showcase", "marble-run", "tetris", "big-island"), TemplateRegistry.sampleNames.keys.toList())
+        assertEquals(listOf("feature-showcase", "marble-run", "tetris", "big-island", "parkour"), TemplateRegistry.sampleNames.keys.toList())
         TemplateRegistry.sampleNames.keys.forEach { assertEquals(TemplateCategory.SAMPLE, TemplateRegistry.require(it).category) }
     }
 
