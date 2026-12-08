@@ -1,8 +1,8 @@
 id: PHY-54
 title: PHY-29 29o: runtime break path
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: PHY-51, AST-63, REN-72, EDT-156
 note: 
 created: 2026-12-08
