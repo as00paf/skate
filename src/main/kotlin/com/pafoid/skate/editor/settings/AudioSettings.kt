@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.settings
 
 import com.pafoid.skate.engine.audio.AudioConfig
+import com.pafoid.skate.engine.audio.UnderwaterFilter
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -20,7 +21,15 @@ data class AudioSettings(
     val musicReverbSend: Float = 0f,
     val sfxReverbSend: Float = 1f,
     val uiReverbSend: Float = 0f,
-    val outputDevice: String = ""
+    val outputDevice: String = "",
+    /** Muffle every bus but UI while the listener is under water (EDT-164, AUD-22). */
+    val underwaterEnabled: Boolean = true,
+    /** Low-pass every bus but UI reaches under water: 1 = off, lower = duller. */
+    val underwaterLowPass: Float = UnderwaterFilter.DEFAULT_LOW_PASS,
+    /** Seconds the filter takes to fade in on diving and out on surfacing. */
+    val underwaterFade: Float = UnderwaterFilter.DEFAULT_FADE,
+    /** Extra reverb send of every bus but UI under water. */
+    val underwaterReverbSend: Float = UnderwaterFilter.DEFAULT_REVERB_SEND,
 ) {
     fun validate(): AudioSettings {
         return copy(
@@ -34,7 +43,10 @@ data class AudioSettings(
             uiLowPass = uiLowPass.coerceIn(0f, 1f),
             musicReverbSend = musicReverbSend.coerceIn(0f, 1f),
             sfxReverbSend = sfxReverbSend.coerceIn(0f, 1f),
-            uiReverbSend = uiReverbSend.coerceIn(0f, 1f)
+            uiReverbSend = uiReverbSend.coerceIn(0f, 1f),
+            underwaterLowPass = if (underwaterLowPass.isNaN()) 1f else underwaterLowPass.coerceIn(0f, 1f),
+            underwaterFade = if (underwaterFade.isNaN()) 0f else underwaterFade.coerceIn(0f, MAX_UNDERWATER_FADE),
+            underwaterReverbSend = if (underwaterReverbSend.isNaN()) 0f else underwaterReverbSend.coerceIn(0f, 1f),
         )
     }
 
@@ -54,7 +66,16 @@ data class AudioSettings(
             uiLowPass = it.uiLowPass,
             musicReverbSend = it.musicReverbSend,
             sfxReverbSend = it.sfxReverbSend,
-            uiReverbSend = it.uiReverbSend
+            uiReverbSend = it.uiReverbSend,
+            underwaterEnabled = it.underwaterEnabled,
+            underwaterLowPass = it.underwaterLowPass,
+            underwaterFade = it.underwaterFade,
+            underwaterReverbSend = it.underwaterReverbSend,
         )
+    }
+
+    companion object {
+        /** Longest underwater fade the mixer panel offers, in seconds. */
+        const val MAX_UNDERWATER_FADE = 5f
     }
 }
