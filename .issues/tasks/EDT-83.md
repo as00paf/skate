@@ -1,6 +1,6 @@
 id: EDT-83
 title: Git: "Merge into current" in the branch menu
-status: doing
+status: done
 priority: P2
 assignee: skate-editor
 deps: EDT-79
