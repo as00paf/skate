@@ -105,7 +105,10 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleEngine
+import com.pafoid.skate.engine.ecs.components.VehicleTransmission
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -1023,22 +1026,29 @@ object FeatureShowcase {
             add(staticBox(VEHICLE_BARRIER_BACK, at("vehicle", 0f, 0.5f, -VEHICLE_BARRIER_Z), half, barrier))
         }
 
-        /** Wheels at the chassis corners; springs sized for 120 kg (about 5 cm of sag), enough engine for 6 m/s². */
+        /**
+         * Wheels at the chassis corners on 20 cm of suspension travel, all four driven, the front pair steering. The
+         * drivetrain (PHY-19c) is scaled down to the 120 kg toy: a 25 N·m engine with a light flywheel, a quick
+         * clutch, light wheels and small brakes, so it reaches a few metres per second within a second and stops
+         * within one.
+         */
         private fun toyCar() = VehicleComponent(
             wheels = mutableListOf(
-                WheelConfig(Vector3f(-0.4f, -0.1f, 0.55f), radius = 0.2f, steerable = true),
-                WheelConfig(Vector3f(0.4f, -0.1f, 0.55f), radius = 0.2f, steerable = true),
-                WheelConfig(Vector3f(-0.4f, -0.1f, -0.55f), radius = 0.2f, driven = true),
-                WheelConfig(Vector3f(0.4f, -0.1f, -0.55f), radius = 0.2f, driven = true),
+                toyWheel(Vector3f(-0.4f, -0.1f, 0.55f), front = true),
+                toyWheel(Vector3f(0.4f, -0.1f, 0.55f), front = true),
+                toyWheel(Vector3f(-0.4f, -0.1f, -0.55f), front = false),
+                toyWheel(Vector3f(0.4f, -0.1f, -0.55f), front = false),
             ),
-            suspensionRestLength = 0.25f,
-            springStiffness = 6000f,
-            springDamping = 700f,
-            maxSuspensionForce = 5000f,
-            maxEngineForce = 900f,
-            maxBrakeForce = 1500f,
+            engine = VehicleEngine(maxTorque = 25f, inertia = 0.02f),
+            transmission = VehicleTransmission(clutchReleaseTime = 0.1f, switchTime = 0.2f, switchLatency = 0.3f),
+            antiRollBars = mutableListOf(VehicleAntiRollBar(0, 1, 300f), VehicleAntiRollBar(2, 3, 300f)),
             maxSteerAngle = 0.6f,
-            tyreFriction = 1.2f,
+        )
+
+        private fun toyWheel(offset: Vector3f, front: Boolean) = WheelConfig(
+            offset, radius = 0.2f, steerable = front, driven = true, width = 0.1f, inertia = 0.05f,
+            maxBrakeTorque = 60f, maxHandBrakeTorque = if (front) 0f else 120f,
+            suspensionMinLength = 0.1f, suspensionMaxLength = 0.3f, suspensionFrequency = 2f,
         )
 
         private fun audio() {

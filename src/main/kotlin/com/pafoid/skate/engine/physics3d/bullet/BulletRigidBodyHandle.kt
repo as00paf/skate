@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.physics3d.bullet
 
 import com.jme3.bullet.objects.PhysicsRigidBody
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -62,6 +63,17 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody) : IRigidBodyHandle {
     override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) {
         body.activate()
         body.applyImpulse(impulse.toJme(), relPos.toJme())
+    }
+
+    override fun getInverseInertiaWorld(out: Matrix3f): Matrix3f {
+        if (body.mass <= 0f || body.isKinematic) return out.zero()
+        val m = body.getInverseInertiaWorld(null)
+        // jme's get takes (row, column); JOML's set takes columns
+        return out.set(
+            m.get(0, 0), m.get(1, 0), m.get(2, 0),
+            m.get(0, 1), m.get(1, 1), m.get(2, 1),
+            m.get(0, 2), m.get(1, 2), m.get(2, 2),
+        )
     }
 
     override fun applyTorqueImpulse(torque: Vector3f) {
