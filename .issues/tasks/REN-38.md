@@ -12,3 +12,4 @@ updated: 2026-12-08
 - Done when: Grass, trees and bushes on flat areas, terrain and meshes, streamed with the terrain; tests per task.
 - 38a, 38b done 2026-12-08 (c9045c792, 542a3da6c). Lead: start 38c now, assuming edit-mode colliders already answer raycasts (prove it in a test; NEEDS PHY if not). 38d waits for AST-65 (bake hook). Follow-ups: ECS-43, TLG-48, EDT-158, AST-65, PHY-57, VK-15 (parked).
 - AST-65 done 2026-12-08 (6330ccf2a); its NEEDS REN go into 38c/38d: (1) VegetationRenderer loadType via FoliageAssets.get(it, assetsManager.paths), rebuild on FoliageAssets.version(ref); (2) shader_3d_default.glsl multiplies albedo by fColor (line 177): use white tint under WIND+TREE so bark doesn't render black; (3) 38d sets FoliageImpostors.baker; (4) FoliagePlacer reads masks with FoliageMasks.read(paths, FoliageMasks.maskPath(scenePath, entityGuid, layer)).
+- 38c done 2026-12-08 (foliage on static meshes; edit-mode raycasts proven, no PHY work).
