@@ -25,6 +25,7 @@ import java.nio.file.Files
 private val EXCLUDED = mapOf(
     ComponentType.MOTION_INTENT to "runtime only: the character systems add and consume it, nothing is saved",
     ComponentType.NATIVE_SCRIPT to "Kotlin lambdas set from code, not saved data; scenes use ScriptComponent (.kts)",
+    ComponentType.FOLIAGE to "vegetation (REN-38): its showcase demo or final reason is TLG-48",
     ComponentType.SPRITE_RENDERER to "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet (docs/samples.md, missing)",
 ).keys
 
