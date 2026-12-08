@@ -1,6 +1,6 @@
 id: AST-64
 title: CpuMeshSource.forRegistry accepts absolute paths inside the project (TLG-46)
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 
