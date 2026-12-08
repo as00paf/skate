@@ -114,8 +114,11 @@ data class FracturedMessage(
             if (pose.scale.x != 0f) local.x /= pose.scale.x
             if (pose.scale.y != 0f) local.y /= pose.scale.y
             if (pose.scale.z != 0f) local.z /= pose.scale.z
-            return intArrayOf(mm(local.x), mm(local.y), mm(local.z))
+            return mm(local)
         }
+
+        /** [local] in millimetres. */
+        fun mm(local: Vector3f): IntArray = intArrayOf(mm(local.x), mm(local.y), mm(local.z))
 
         /** [local] (in [prop]'s frame) in world space, with [prop]'s pose on this peer. */
         fun worldPoint(prop: GameObject, local: Vector3f): Vector3f {
@@ -152,11 +155,15 @@ class DestructionReplicationServer(private val server: ReplicationServer, events
         val netId = identity.netId
         if (netId == 0 || server.gameObject(netId) !== prop) return
         val destructible = prop.getComponent<DestructibleComponent>()
+        val seed = event.seed.takeIf { it != 0L } ?: destructible?.fractureSeed ?: 0L
+        // A runtime break (Fractured.seed set) keeps the prop-local point it cut at; send that one so late joiners
+        // rebuild the same base. A pre-fractured, SWAP or REMOVE break never sets it.
+        val cutPoint = destructible?.takeIf { event.seed != 0L && it.fractureSeed == event.seed }?.fracturePoint
         val message = FracturedMessage(
             netId = netId,
-            pointMm = FracturedMessage.localPointMm(prop, event.point),
-            impulse = if (event.impulse.isFinite()) event.impulse else 0f,
-            seed = destructible?.fractureSeed ?: 0L,
+            pointMm = cutPoint?.let { FracturedMessage.mm(it) } ?: FracturedMessage.localPointMm(prop, event.point),
+            impulse = if (event.impulse.isFinite()) event.impulse.coerceAtLeast(0f) else 0f,
+            seed = seed,
         )
         server.sendEvent(NetEventType.FRACTURED, message.encode())
         broken[netId] = message.copy(late = true, ownerClientId = identity.ownerClientId, prefabId = identity.prefabId)
@@ -165,10 +172,11 @@ class DestructionReplicationServer(private val server: ReplicationServer, events
 }
 
 /**
- * Client half of replicated destruction (PHY-29 §10, NET-15): a [FracturedMessage] breaks the local copy of the prop
- * through the client's own [destruction] service, which spawns its debris locally (each client simulates its own
- * cosmetic pieces). The prop's runtime fracture seed and point are set first. A replay for a late joiner shows the
- * remains: the prop is marked broken and [removeRemains] takes it out, without debris or effects.
+ * Client half of replicated destruction (PHY-29 §10, NET-15, NET-16): a [FracturedMessage] breaks the local copy of
+ * the prop through the client's own [destruction] service with the server's impulse and runtime seed, so it spawns the
+ * same pieces locally (each client simulates its own cosmetic debris). A replay for a late joiner shows the remains
+ * through [DestructionService.showBroken] (anchored pieces, broken prefab or a rebuilt runtime base), without debris
+ * or effects.
  *
  * The client's `DestructionSystem` must not break props on its own: build it on [clientDestructionEvents], so it never
  * hears local collisions.
@@ -176,7 +184,7 @@ class DestructionReplicationServer(private val server: ReplicationServer, events
 class DestructionReplicationClient(
     private val client: ReplicationClient,
     private val destruction: DestructionService,
-    /** Takes a broken prop out of the scene when it can't break locally, and for late-join remains. */
+    /** Takes a broken prop out of the scene when the destruction service can't break or show it (not destructible here). */
     private val removeRemains: (GameObject) -> Unit = ::removeFromScene,
 ) {
     /** Breaks received live, and late-join replays applied (tests, stats). */
@@ -192,26 +200,20 @@ class DestructionReplicationClient(
     private fun onFractured(message: FracturedMessage) {
         if (message.late) return applyLate(message)
         val prop = client.release(message.netId) ?: return
-        val local = message.localPoint()
-        prop.getComponent<DestructibleComponent>()?.let { remember(it, message, local) }
         liveBreaks++
-        if (!destruction.breakNow(prop, FracturedMessage.worldPoint(prop, local))) removeRemains(prop)
+        val world = FracturedMessage.worldPoint(prop, message.localPoint())
+        if (!destruction.breakNow(prop, world, message.impulse, message.seed.takeIf { it != 0L })) removeRemains(prop)
     }
 
     private fun applyLate(message: FracturedMessage) {
         val prop = client.resolve(message.netId, message.ownerClientId, message.prefabId) ?: return
         client.release(message.netId)
-        prop.getComponent<DestructibleComponent>()?.let {
-            remember(it, message, message.localPoint())
-            it.broken = true
-        }
         lateRemains++
-        removeRemains(prop)
-    }
-
-    private fun remember(destructible: DestructibleComponent, message: FracturedMessage, local: Vector3f) {
-        destructible.fractureSeed = message.seed
-        destructible.fracturePoint.set(local)
+        val seed = message.seed.takeIf { it != 0L }
+        if (!destruction.showBroken(prop, seed, if (seed != null) message.localPoint() else null)) {
+            prop.getComponent<DestructibleComponent>()?.broken = true
+            removeRemains(prop)
+        }
     }
 }
 

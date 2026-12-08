@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.destruction.DebrisSpawner
+import com.pafoid.skate.engine.physics3d.destruction.DestructionService
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
 import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
@@ -35,7 +36,7 @@ class DestructionReplicationTest {
         model = "",
         pieces = listOf(-0.25f, 0.25f).mapIndexed { i, x ->
             val hull = listOf(-0.2f, 0.2f).flatMap { dx -> listOf(-0.2f, 0.2f).flatMap { dy -> listOf(-0.2f, 0.2f).map { dz -> Vector3f(x + dx, dy, dz) } } }
-            FracturePiece("shard$i", i, hull, Vector3f(x, 0f, 0f), volume = 0.064f)
+            FracturePiece("shard$i", i, hull, Vector3f(x, 0f, 0f), volume = 0.064f, anchored = i == 0)
         },
     )
 
@@ -47,7 +48,10 @@ class DestructionReplicationTest {
         val fractured = ArrayList<Fractured>()
         val destruction = DestructionSystem(
             if (client) clientDestructionEvents(events) else events,
-            debris = DebrisSpawner { shattered += it; it.fracture.pieces.size },
+            prefabs = { ref -> if (ref == "crate_broken") GameObject("Crate (broken)").also { it.addComponent(Transform()) } else null },
+            debris = object : DebrisSpawner {
+                override fun shatter(request: ShatterRequest): Int { shattered += request; return request.fracture.pieces.size }
+            },
             fractures = { fracture },
         )
 
@@ -57,10 +61,10 @@ class DestructionReplicationTest {
             scene.start()
         }
 
-        fun crate(): GameObject = GameObject("Crate").apply {
+        fun crate(mode: DestructionMode = DestructionMode.SHATTER): GameObject = GameObject("Crate").apply {
             addComponent(Transform(Vector3f(2f, 1f, -3f), rotation = Vector3f(0f, 90f, 0f)))
             addComponent(RenderComponent(model = `3dModel`("crate.glb", listOf(MeshPart(name = "shard0"), MeshPart(name = "shard1")))))
-            addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, fracture = "crate.skfracture"))
+            addComponent(DestructibleComponent(mode = mode, fracture = "crate.skfracture", brokenPrefab = "crate_broken"))
         }.also { scene.addChild(it) }
     }
 
@@ -68,12 +72,12 @@ class DestructionReplicationTest {
     private val server = ReplicationServer(net.createTransport(), schema, NetConfig())
     private val hostReplication = DestructionReplicationServer(server, host.events)
 
-    private inner class Remote(name: String) {
+    private inner class Remote(name: String, mode: DestructionMode = DestructionMode.SHATTER) {
         val peer = Peer(client = true)
         val spawned = HashMap<Int, GameObject>()
 
         /** The scene's own crate, as a game's spawner finds a hand-placed prop by its key. */
-        val sceneCrate = peer.crate()
+        val sceneCrate = peer.crate(mode)
         val client = ReplicationClient(net.createTransport(), schema, NetConfig(), spawner = { id, _, prefab ->
             (if (prefab == "crate") sceneCrate else null)?.also { spawned[id] = it }
         }, despawner = { it.parent?.removeChild(it); it.destroy() })
@@ -108,24 +112,23 @@ class DestructionReplicationTest {
         assertTrue(remote.client.gameObject(netId) === remote.sceneCrate)
 
         val hitPoint = Vector3f(2.3f, 1.2f, -3.1f)
-        assertTrue(host.destruction.damage(crate, 1000f, hitPoint))
+        assertTrue(host.destruction.breakNow(crate, hitPoint, impulse = 420f))
         run(5, remote)
 
-        assertTrue(crate.isDead, "the server's crate broke")
+        assertTrue(crate.isDead || !crate.isVisible, "the server's crate broke (an anchored piece leaves a hidden marker)")
         assertEquals(1, host.shattered.size)
         assertEquals(1, remote.replication.liveBreaks)
-        assertTrue(remote.sceneCrate.isDead, "the client's crate broke too")
+        assertTrue(remote.sceneCrate.isDead || !remote.sceneCrate.isVisible, "the client's crate broke too")
         val local = remote.peer.shattered.single()
         assertTrue(local.prop === remote.sceneCrate, "the client spawned its own debris for its crate")
         assertTrue(local.point.distance(hitPoint) < 0.002f, "same break point within 1 mm: ${local.point}")
         val event = remote.peer.fractured.single()
         assertEquals(DestructionMode.SHATTER, event.mode)
         assertEquals(2, event.pieces)
-        val destructible = remote.sceneCrate.getComponent<DestructibleComponent>()!!
-        assertTrue(destructible.broken)
-        assertEquals(42L, destructible.fractureSeed)
+        assertEquals(420f, event.impulse, "the client's break reports the server's impulse")
+        assertTrue(remote.sceneCrate.getComponent<DestructibleComponent>()!!.broken)
         assertNull(remote.client.gameObject(netId), "a broken prop is no longer replicated")
-        assertEquals(0, remote.spawned.values.count { !it.isDead }, "the despawn after the break did not remove anything else")
+        assertTrue(remote.sceneCrate.isDead || remote.sceneCrate.parent === remote.peer.scene, "the despawn after the break did not take the marker away")
     }
 
     @Test
@@ -147,29 +150,90 @@ class DestructionReplicationTest {
         assertFalse(remote.sceneCrate.isDead)
     }
 
-    @Test
-    fun LateJoiner_SeesTheRemains_WithoutDebris() {
+    /** Breaks a networked crate before [late] joins, with [early] watching; returns its net id. */
+    private fun breakBeforeJoin(mode: DestructionMode, early: Remote, late: () -> Remote): Pair<Int, Remote> {
         server.start(40000)
-        val crate = host.crate()
+        val crate = host.crate(mode)
         val netId = server.spawn(crate, "crate")
-        val early = Remote("early")
         run(5, early)
-        assertTrue(host.destruction.breakNow(crate, Vector3f(2f, 1f, -3f)))
+        assertTrue(host.destruction.breakNow(crate, Vector3f(2f, 1f, -3f), impulse = 300f))
         run(5, early)
         assertEquals(1, hostReplication.brokenCount)
+        val joiner = late()
+        run(10, early, joiner)
+        assertEquals(ReplicationClient.State.CONNECTED, joiner.client.state)
+        assertEquals(1, joiner.replication.lateRemains)
+        assertEquals(0, joiner.replication.liveBreaks)
+        assertTrue(joiner.peer.fractured.isEmpty(), "no break effects for a break the client did not see")
+        assertNull(joiner.client.gameObject(netId))
+        return netId to joiner
+    }
 
-        val late = Remote("late")
-        run(10, early, late)
+    @Test
+    fun LateJoiner_SeesTheAnchoredRemains_NotAnEmptySpot_AndNoDebris() {
+        val early = Remote("early")
+        val (_, late) = breakBeforeJoin(DestructionMode.SHATTER, early) { Remote("late") }
 
-        assertEquals(ReplicationClient.State.CONNECTED, late.client.state)
-        assertEquals(1, late.replication.lateRemains)
-        assertEquals(0, late.replication.liveBreaks)
-        assertTrue(late.sceneCrate.isDead, "the late joiner's crate is gone")
+        val remains = late.peer.shattered.single()
+        assertTrue(remains.anchoredOnly, "only the anchored pieces: the remains, no debris")
+        assertTrue(remains.prop === late.sceneCrate)
         assertTrue(late.sceneCrate.getComponent<DestructibleComponent>()!!.broken)
-        assertTrue(late.peer.shattered.isEmpty(), "no debris for a break the client did not see")
-        assertTrue(late.peer.fractured.isEmpty(), "no break effects either")
-        assertNull(late.client.gameObject(netId))
+        assertFalse(late.sceneCrate.isVisible, "the intact crate is hidden behind its remains")
+        assertFalse(early.peer.shattered.single().anchoredOnly, "the early client saw the full break")
         assertEquals(1, early.peer.shattered.size, "the replay went to the late joiner only")
+    }
+
+    @Test
+    fun LateJoiner_SwapProp_ShowsItsBrokenPrefab() {
+        val early = Remote("early", DestructionMode.SWAP)
+        val (_, late) = breakBeforeJoin(DestructionMode.SWAP, early) { Remote("late", DestructionMode.SWAP) }
+
+        assertTrue(late.sceneCrate.isDead, "the intact crate is replaced")
+        assertTrue(late.peer.scene.children.any { it.name == "Crate (broken)" }, "its broken prefab stands in its place")
+        assertTrue(late.peer.shattered.isEmpty())
+    }
+
+    /** Records what the client asks of its destruction service. */
+    private class RecordingService : DestructionService {
+        val breaks = ArrayList<List<Any?>>()
+        val shown = ArrayList<List<Any?>>()
+        override fun damage(target: GameObject, amount: Float, point: Vector3f, type: String) = false
+        override fun breakNow(target: GameObject, point: Vector3f, impulse: Float, seed: Long?): Boolean {
+            breaks += listOf(target, Vector3f(point), impulse, seed); return true
+        }
+        override fun showBroken(target: GameObject, seed: Long?, localPoint: Vector3f?): Boolean {
+            shown += listOf(target, seed, localPoint?.let(::Vector3f)); return true
+        }
+        override fun explode(position: Vector3f, radius: Float, damage: Float, impulse: Float, type: String, layerMask: Int) = emptyList<GameObject>()
+    }
+
+    @Test
+    fun Client_PassesTheServersImpulseSeedAndPoint_ToBreakNowAndShowBroken() {
+        server.start(40000)
+        val prop = GameObject("Prop").apply { addComponent(Transform(Vector3f(1f, 0f, 0f))) }
+        val ghost = GameObject("Ghost").apply { addComponent(Transform(Vector3f(1f, 0f, 0f))) }
+        val service = RecordingService()
+        val client = ReplicationClient(net.createTransport(), schema, NetConfig(), spawner = { _, _, key -> if (key == "prop") prop else ghost })
+        DestructionReplicationClient(client, service)
+        client.connect("local", 40000, "a")
+        val netId = server.spawn(GameObject("Prop").apply { addComponent(Transform(Vector3f(1f, 0f, 0f))) }, "prop")
+        repeat(5) { net.nowMs += 16; server.poll(net.nowMs); server.tick(); client.poll(net.nowMs) }
+
+        val live = FracturedMessage(netId, intArrayOf(250, -100, 0), 380f, seed = 0x1234_5678_9AL)
+        server.sendEvent(NetEventType.FRACTURED, live.encode())
+        val replay = FracturedMessage(99, intArrayOf(0, 500, 0), 10f, seed = 77L, late = true, prefabId = "ghost")
+        server.sendEvent(NetEventType.FRACTURED, replay.encode())
+        repeat(3) { net.nowMs += 16; server.poll(net.nowMs); server.tick(); client.poll(net.nowMs) }
+
+        val (target, point, impulse, seed) = service.breaks.single()
+        assertTrue(target === prop)
+        assertTrue((point as Vector3f).distance(Vector3f(1.25f, -0.1f, 0f)) < 1e-4f, "world point: $point")
+        assertEquals(380f, impulse)
+        assertEquals(0x1234_5678_9AL, seed)
+        val (shownTarget, shownSeed, shownPoint) = service.shown.single()
+        assertTrue(shownTarget === ghost)
+        assertEquals(77L, shownSeed)
+        assertEquals(Vector3f(0f, 0.5f, 0f), shownPoint, "the prop-local cut point, as the server sent it")
     }
 
     @Test
