@@ -118,6 +118,103 @@ class CityGeometryTest {
         assertTrue(road.all { m -> (0 until m.vertexCount).all { m.positions[it * 3 + 1] == CityGeometry.layerOffset(CityMaterial.ROAD).toFloat() } })
     }
 
+    /** The heights of [material]'s render vertices over every chunk. */
+    private fun heights(chunks: List<CityChunk>, material: CityMaterial): Set<Float> =
+        chunks.mapNotNull { it.parts[material] }.flatMap { m -> (0 until m.vertexCount).map { m.positions[it * 3 + 1] } }.toSet()
+
+    @Test
+    fun LayerOffsets_DefaultsUnchanged() {
+        assertEquals(0.0, CityGeometry.layerOffset(CityMaterial.GROUND))
+        assertEquals(0.02, CityGeometry.layerOffset(CityMaterial.GRASS), 1e-12)
+        assertEquals(0.02, CityGeometry.layerOffset(CityMaterial.WATER), 1e-12)
+        assertEquals(0.02, CityGeometry.layerOffset(CityMaterial.PLAZA), 1e-12)
+        assertEquals(0.04, CityGeometry.layerOffset(CityMaterial.PATH), 1e-12)
+        assertEquals(0.06, CityGeometry.layerOffset(CityMaterial.ROAD), 1e-12)
+        assertEquals(0.0, CityGeometry.layerOffset(CityMaterial.ROOF))
+        assertEquals(CityGeometry.DEFAULT_LAYER_STEP, CityOptions().layerStep)
+        val chunks = build()
+        assertEquals(setOf(0.06f), heights(chunks, CityMaterial.ROAD))
+        assertEquals(setOf(0.04f), heights(chunks, CityMaterial.PATH))
+        assertEquals(setOf(0f), heights(chunks, CityMaterial.GROUND))
+    }
+
+    @Test
+    fun CustomLayerStep_MovesEveryLayer_AndNotBuildingsOrColliders() {
+        // EDT-161 / TLG-50: a city shown at 1/40 keeps a 2 cm world gap with 0.8 m per step.
+        val default = build()
+        val scaled = build(CityOptions(layerStep = 0.8))
+        assertEquals(setOf(2.4f), heights(scaled, CityMaterial.ROAD))
+        assertEquals(setOf(1.6f), heights(scaled, CityMaterial.PATH))
+        assertTrue(heights(scaled, CityMaterial.GRASS).all { it == 0.8f } && heights(scaled, CityMaterial.GRASS).isNotEmpty())
+        assertEquals(setOf(0f), heights(scaled, CityMaterial.GROUND))
+        assertEquals(0.02, 2.4 / 3 / 40, 1e-9, "one step in the world at CITY_SCALE 1/40")
+
+        assertEquals(heights(default, CityMaterial.ROOF), heights(scaled, CityMaterial.ROOF), "buildings don't move")
+        val collision = { c: List<CityChunk> -> c.map { it.collision!!.positions.toList() } }
+        assertEquals(collision(default), collision(scaled), "the collision mesh has no layer offsets")
+    }
+
+    @Test
+    fun LayerStep_InvalidFallsBackToTheDefault_AndOlderSavedOptionsRead() {
+        assertEquals(CityGeometry.DEFAULT_LAYER_STEP, CityOptions(layerStep = Double.NaN).effectiveLayerStep)
+        assertEquals(CityGeometry.DEFAULT_LAYER_STEP, CityOptions(layerStep = -1.0).effectiveLayerStep)
+        assertEquals(0.0, CityOptions(layerStep = 0.0).effectiveLayerStep, "0 turns the offsets off")
+        assertEquals(setOf(0.06f), heights(build(CityOptions(layerStep = Double.POSITIVE_INFINITY)), CityMaterial.ROAD))
+
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val older = json.decodeFromString(CityOptions.serializer(), "{\"buildings\":false}")
+        assertEquals(CityGeometry.DEFAULT_LAYER_STEP, older.layerStep, "options saved before EDT-161 read the default step")
+        assertEquals(0.8, json.decodeFromString(CityOptions.serializer(), json.encodeToString(CityOptions.serializer(), CityOptions(layerStep = 0.8))).layerStep)
+    }
+
+    private val flatMaterials = listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS, CityMaterial.GROUND)
+
+    /** Area on the ground plane (X/Z) of [mesh]'s triangles. */
+    private fun xzArea(mesh: GlbMesh): Double {
+        var area = 0.0
+        val p = mesh.positions
+        for (t in 0 until mesh.indices.size / 3) {
+            val a = mesh.indices[t * 3] * 3; val b = mesh.indices[t * 3 + 1] * 3; val c = mesh.indices[t * 3 + 2] * 3
+            val ux = (p[b] - p[a]).toDouble(); val uz = (p[b + 2] - p[a + 2]).toDouble()
+            val vx = (p[c] - p[a]).toDouble(); val vz = (p[c + 2] - p[a + 2]).toDouble()
+            area += abs(ux * vz - uz * vx) / 2
+        }
+        return area
+    }
+
+    @Test
+    fun Stack_CutsEachFlatLayerOutOfTheOnesBelow() {
+        fun rect(x0: Double, z0: Double, x1: Double, z1: Double) = CityGeometry.square(org.locationtech.jts.geom.Envelope(x0, x1, z0, z1))
+        val grass = rect(0.0, 0.0, 100.0, 100.0)
+        val pond = rect(20.0, 20.0, 40.0, 40.0)
+        val road = rect(-10.0, 45.0, 110.0, 55.0)
+        val stack = CityGeometry.stack(mapOf(CityMaterial.GRASS to grass, CityMaterial.WATER to pond, CityMaterial.ROAD to road))
+        val layers = stack.layers
+        assertEquals(120.0 * 10.0, layers.getValue(CityMaterial.ROAD).area, 1e-6, "the road is whole")
+        assertEquals(400.0, layers.getValue(CityMaterial.WATER).area, 1e-6, "the pond is under no road")
+        assertEquals(100.0 * 100.0 - 100.0 * 10.0 - 400.0, layers.getValue(CityMaterial.GRASS).area, 1e-6, "grass loses the road and the pond")
+        for ((a, ga) in layers) for ((b, gb) in layers) if (a != b) {
+            assertEquals(0.0, ga.intersection(gb).area, 1e-6, "$a overlaps $b")
+        }
+        assertEquals(100.0 * 100.0 + 20.0 * 10.0, stack.covered.area, 1e-6, "together they cover the same ground as before")
+    }
+
+    @Test
+    fun Builder_NoTwoFlatSurfacesOverlap_TheyTileEachChunk() {
+        // EDT-162: flat layers and the ground tile each chunk exactly: overlapping layers would add up to more.
+        for (options in listOf(CityOptions(), CityOptions(simplify = SimplifyLevel.NONE), CityOptions(layerStep = 0.8))) {
+            val chunks = build(options)
+            assertTrue(chunks.any { c -> listOf(CityMaterial.ROAD, CityMaterial.GRASS, CityMaterial.WATER).count { it in c.parts } >= 2 }, "the tile stacks layers")
+            for (chunk in chunks) {
+                val flat = flatMaterials.sumOf { m -> chunk.parts[m]?.let(::xzArea) ?: 0.0 }
+                val area = chunk.bounds.area
+                assertEquals(area, flat, area * 1e-4, "${chunk.name} (${options.simplify}, step ${options.layerStep}): flat area ${flat} vs chunk ${area}")
+            }
+        }
+        // The layer step from EDT-161 still lifts each layer.
+        assertEquals(setOf(0.06f), heights(build(), CityMaterial.ROAD))
+    }
+
     @Test
     fun Builder_SimplifyLevelsDropSmallFeatures() {
         val none = build(CityOptions(simplify = SimplifyLevel.NONE))
