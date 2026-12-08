@@ -1,8 +1,8 @@
 id: NET-15
 title: PHY-29 29j: replicated destruction
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-online
 deps: PHY-51
 note: 
 created: 2026-12-08
