@@ -38,6 +38,7 @@ import com.github.stephengold.joltjni.enumerate.EOverrideMassProperties
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyDescription
@@ -59,6 +60,7 @@ import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.IdentityHashMap
 
 /**
  * Jolt Physics backend, created only by `Physics3DFactory` after [JoltRuntime.ensureLoaded].
@@ -87,6 +89,10 @@ class JoltPhysics3D internal constructor(
         get() = contacts.surfaces
         set(value) { contacts.surfaces = value }
     private val joints = LinkedHashSet<JoltJoint>()
+
+    /** Native vehicles by chassis object (PHY-19c). */
+    private val vehicles = IdentityHashMap<GameObject, JoltVehicle>()
+    private var lastStepDt = 1f / 60f
 
     // Bullet combines friction and restitution as a product; match it so material values mean the same
     private val combineFriction = CombineFunction.product(true)
@@ -308,6 +314,8 @@ class JoltPhysics3D internal constructor(
     /** With [report], a body leaving a trigger makes it report an exit (as Bullet does on removal). */
     private fun destroyBody(handle: JoltRigidBodyHandle, report: Boolean = true) {
         if (!handles.containsKey(handle.id)) return
+        // A vehicle goes before its chassis body (it is rebuilt on the next drive if the body is re-added)
+        vehicles.entries.filter { it.value.chassis === handle }.forEach { detachVehicle(it.key, it.value) }
         // Jolt would keep a dangling body in its joints: drop them first (the descriptor can be re-added later)
         joints.filter { it.bodyA === handle || it.bodyB === handle }.forEach { detach(it) }
         contacts.forget(handle, if (report) contactListener else null)
@@ -371,6 +379,53 @@ class JoltPhysics3D internal constructor(
         return true
     }
 
+    // --- vehicles (PHY-19c) ---
+
+    override val supportsNativeVehicles: Boolean get() = true
+
+    override fun driveVehicle(go: GameObject, vehicle: VehicleComponent): Boolean {
+        if (destroyed) return false
+        val chassis = (go.getComponent<RigidBody3D>()?.rawBody as? JoltRigidBodyHandle)?.takeIf { handles[it.id] === it }
+        if (chassis == null || vehicle.wheels.isEmpty() || chassis.motionType != BodyType.Dynamic) {
+            removeVehicle(go)
+            return false
+        }
+        var native = vehicles[go]
+        if (native != null && (native.chassis !== chassis || native.settings != vehicle)) {
+            detachVehicle(go, native)
+            native = null
+        }
+        if (native == null) {
+            native = JoltVehicle.create(chassis, vehicle, layers.objectLayer(chassis.collisionLayer, chassis.collisionMask, true))
+            system.addConstraint(native.ref)
+            system.addStepListener(native.listener)
+            native.added = true
+            vehicles[go] = native
+        }
+        native.drive(vehicle)
+        // A sleeping car does not react to its controls: wake it while it is driven
+        if (vehicle.throttle != 0f || vehicle.brake != 0f || vehicle.steering != 0f || vehicle.handBrake != 0f) bodies.activateBody(chassis.id)
+        return true
+    }
+
+    override fun readVehicle(go: GameObject, vehicle: VehicleComponent) {
+        vehicles[go]?.read(vehicle, lastStepDt)
+    }
+
+    override fun removeVehicle(go: GameObject) {
+        vehicles[go]?.let { detachVehicle(go, it) }
+    }
+
+    private fun detachVehicle(go: GameObject, native: JoltVehicle) {
+        vehicles.remove(go)
+        if (native.added) {
+            system.removeStepListener(native.listener)
+            system.removeConstraint(native.constraint)
+            native.added = false
+        }
+        native.close()
+    }
+
     private fun isLive(joint: JoltJoint) = handles[joint.bodyA.id] === joint.bodyA && handles[joint.bodyB.id] === joint.bodyB
 
     /** Removes the joint from the system and frees it. */
@@ -390,6 +445,7 @@ class JoltPhysics3D internal constructor(
     override fun step(fixedDt: Float) {
         if (destroyed || !fixedDt.isFinite() || fixedDt <= 0f) return
         val start = System.nanoTime()
+        lastStepDt = fixedDt
         system.update(fixedDt, 1, tempAllocator, jobSystem)
         contacts.drainRolling { id, r ->
             val handle = handles[id] ?: return@drainRolling
@@ -556,6 +612,7 @@ class JoltPhysics3D internal constructor(
     override fun destroy() {
         if (destroyed) return
         destroyed = true
+        vehicles.entries.toList().forEach { detachVehicle(it.key, it.value) }
         joints.toList().forEach { detach(it) }
         handles.values.toList().forEach { destroyBody(it, report = false) }
         system.close()
@@ -575,7 +632,7 @@ class JoltPhysics3D internal constructor(
         layers.pairFilter, layers.broadPhaseLayers, layers.objectVsBroadPhase,
         rayCollector, shapeCollector, raySettings, shapeCastSettings, overlapCollector, overlapSettings,
         broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter,
-    ) + joints.map { it.ref }
+    ) + joints.map { it.ref } + vehicles.values.flatMap { it.ownedNativeObjects }
 
     private fun motionTypeOf(type: BodyType) = when (type) {
         BodyType.Static -> EMotionType.Static

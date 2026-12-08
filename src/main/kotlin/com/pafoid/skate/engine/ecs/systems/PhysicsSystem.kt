@@ -97,6 +97,9 @@ class PhysicsSystem(
     private val ragdolls = query(RagdollComponent::class, topLevelOnly = true, includeDisabled = true)
     private val vehicles = query(VehicleComponent::class, RigidBody3D::class, topLevelOnly = true)
     private var vehicleSolver = RaycastVehicleSolver(world)
+
+    /** Chassis objects whose vehicle the backend simulates natively (PHY-19c), for read-back and removal. */
+    private val nativeVehicles = LinkedHashSet<GameObject>()
     private val activeRagdolls: MutableSet<RagdollComponent> = Collections.newSetFromMap(IdentityHashMap())
     private val waters = query(WaterComponent::class, Transform::class)
     private val buoyancy = BuoyancySystem(eventSystem)
@@ -298,6 +301,35 @@ class PhysicsSystem(
         }
     }
 
+    /**
+     * Vehicles (PHY-19c): a backend with native vehicles (Jolt) gets each vehicle's inputs before the step; on the
+     * others [RaycastVehicleSolver] runs the same model and applies its impulses before the step.
+     */
+    private fun stepVehicles(fixedDt: Float) {
+        val native = world.supportsNativeVehicles
+        val driven = HashSet<GameObject>()
+        vehicles.forEach { go ->
+            val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
+            val body = go.getComponent<RigidBody3D>() ?: return@forEach
+            if (native) {
+                if (world.driveVehicle(go, vehicle)) driven += go
+            } else {
+                vehicleSolver.step(vehicle, body, fixedDt)
+            }
+        }
+        if (native) {
+            nativeVehicles.filter { it !in driven }.forEach { world.removeVehicle(it) }
+            nativeVehicles.clear()
+            nativeVehicles += driven
+        } else {
+            vehicleSolver.endStep()
+        }
+    }
+
+    private fun readNativeVehicles() {
+        for (go in nativeVehicles) go.getComponent<VehicleComponent>()?.let { world.readVehicle(go, it) }
+    }
+
     /** False until the first fixed step after the scene starts running. */
     private var simulating = false
 
@@ -360,6 +392,7 @@ class PhysicsSystem(
         world = fresh
         worldBackend = backend
         vehicleSolver = RaycastVehicleSolver(fresh)
+        nativeVehicles.clear()
         simulating = false
     }
 
@@ -506,15 +539,12 @@ class PhysicsSystem(
             syncEditedTransforms()
             simulating = true
         }
-        vehicles.forEach { go ->
-            val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
-            val body = go.getComponent<RigidBody3D>() ?: return@forEach
-            vehicleSolver.step(vehicle, body, fixedDt)
-        }
+        stepVehicles(fixedDt)
         syncTerrainColliders(waitForStableEdits = false)
         updateFreezes()
         stepWater(fixedDt)
         world.step(fixedDt)
+        readNativeVehicles()
 
         scene.getComponent<ScenePhysicsComponent>()?.let { component ->
             if (appliedGravity != component.gravity) {
