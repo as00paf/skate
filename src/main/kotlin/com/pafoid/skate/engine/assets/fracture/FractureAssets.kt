@@ -103,7 +103,7 @@ object FractureAssets {
     /** Checks the watched files for changes (editor hot reload); returns the references invalidated. */
     fun poll(): List<String> {
         val now = clock()
-        if (lastPoll != Long.MIN_VALUE && now - lastPoll < pollIntervalMs) return emptyList()
+        if (!AssetReloader.isPollDue(lastPoll, now, pollIntervalMs)) return emptyList()
         lastPoll = now
         return synchronized(reloader) { reloader.poll() }
     }
