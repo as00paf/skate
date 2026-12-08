@@ -11,10 +11,14 @@ object WaterRespawns {
 
     /**
      * Bails [controller] if its policy says so and it is not bailing already; true when a respawn is now pending.
-     * The wait is the longer of [PlayerController.respawnDelay] and [bail] (the game's bail time, 0 = none).
+     * The wait is the longer of [PlayerController.respawnDelay] and [bail] (the game's bail time, 0 = none). [force]
+     * bails whatever the policy (a swimmer out of breath, GPL-29 §6A).
      */
-    fun enter(controller: PlayerController, bail: () -> Float = { 0f }): Boolean {
-        if (controller.waterResponse != WaterResponse.BAIL || isPending(controller)) return false
+    fun enter(controller: PlayerController, bail: () -> Float = { 0f }): Boolean = enter(controller, false, bail)
+
+    /** [enter], bailing whatever the policy when [force]. */
+    fun enter(controller: PlayerController, force: Boolean, bail: () -> Float = { 0f }): Boolean {
+        if ((!force && controller.waterResponse != WaterResponse.BAIL) || isPending(controller)) return false
         controller.respawnIn = maxOf(controller.respawnDelay, bail()).coerceAtLeast(0f)
         return true
     }

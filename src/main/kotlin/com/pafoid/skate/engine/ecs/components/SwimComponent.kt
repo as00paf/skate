@@ -55,6 +55,12 @@ class SwimComponent(
     @Range(min = 0.1) var bodyHeight: Float = 1.8f,
     /** Radius of the swimming body for the submersion test (m). */
     @Range(min = 0.05) var bodyRadius: Float = 0.3f,
+    /** Breath held underwater, in seconds (GPL-29 §6A); 0 = unlimited. At 0 left the swimmer bails and respawns. */
+    @Range(min = 0.0) var breathSeconds: Float = 20f,
+    /** Seconds of breath regained per second with the head out of the water. */
+    @Range(min = 0.0) var breathRefillRate: Float = 5f,
+    /** Share of the breath (0..1) below which the HUD meter warns. */
+    @Range(min = 0.0, max = 1.0, step = 0.01) var breathWarning: Float = 0.3f,
     /** Animation clip (controller state request) per swim state name. */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -70,6 +76,17 @@ class SwimComponent(
     /** The body's gravity scale before swimming, restored after; NaN while not swimming. */
     @Transient var savedGravityScale: Float = Float.NaN
 
+    /** Breath left in seconds (NaN: full, the start of Play). */
+    @Transient var breath: Float = Float.NaN
+    /** The breath share last published in a `BreathChanged` (NaN: none yet). */
+    @Transient var publishedBreath: Float = Float.NaN
+
+    /** Breath left as a share (0..1); 1 when unlimited. */
+    val breathFraction: Float get() = when {
+        breathSeconds <= 0f || breath.isNaN() -> 1f
+        else -> (breath / breathSeconds).coerceIn(0f, 1f)
+    }
+
     /** Swimming now: the swim moves the body, walking waits. */
     val active: Boolean get() = state != SwimState.NONE
 
@@ -82,6 +99,8 @@ class SwimComponent(
         velocity.zero()
         pitch = 0f
         savedGravityScale = Float.NaN
+        breath = Float.NaN
+        publishedBreath = Float.NaN
     }
 
     companion object {

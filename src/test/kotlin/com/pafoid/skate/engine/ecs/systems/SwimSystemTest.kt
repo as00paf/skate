@@ -178,6 +178,48 @@ class SwimSystemTest {
     }
 
     @Test
+    fun OutOfBreath_BailsAndRespawnsOnce_WithBreathEvents_AndBreathRefills() {
+        val events = com.pafoid.skate.engine.core.EventSystem()
+        val breaths = mutableListOf<com.pafoid.skate.engine.events.BreathChanged>()
+        events.subscribe<com.pafoid.skate.engine.events.BreathChanged> { breaths += it }
+        val respawns = RespawnSystem()
+        var bails = 0
+        respawns.addParticipant(object : com.pafoid.skate.engine.gameplay.RespawnParticipant {
+            override fun bail(character: GameObject): Float { bails++; return 0f }
+            override fun respawned(character: GameObject) {}
+        })
+        val breathing = SwimSystem(cameras, null, { queries }, { 0f }, events) { respawns.forceBail(it) }
+        val spawn = GameObject("Spawn").addComponent(Transform(Vector3f(0f, 5f, 0f)).also { it.worldMatrix.translation(0f, 5f, 0f) })
+        spawn.tag = com.pafoid.skate.engine.assets.prefab.PrefabsGenerator.SPAWN_POINT_TAG
+        scene.addChild(spawn)
+        val (go, handle) = swimmer(feetY = -3f) // head under
+        go.getComponent<PlayerController>()!!.respawnDelay = 0.5f
+        val c = go.getComponent<SwimComponent>()!!.apply { breathSeconds = 1f; breathWarning = 0.3f }
+        val chain = listOf(respawns, breathing, LocomotionSystem(cameras, null), CharacterMotionSystem())
+        chain.forEach { it.init(scene) }
+
+        repeat(30) { chain.forEach { it.update(dt) } }
+        assertEquals(0.5f, c.breathFraction, 0.02f, "drains with the head under")
+        assertEquals(0, bails)
+        repeat(40) { chain.forEach { it.update(dt) } }
+        assertEquals(1, bails, "out of breath: one bail, though the breath stays empty")
+        assertEquals(0f, breaths.last { it.fraction < 1f }.fraction, "the empty event")
+
+        val steps = breaths.map { it.fraction }.takeWhile { it > 0f }
+        assertTrue(steps.size >= 55, "an event every frame, each at least 1 %: ${steps.size}")
+        assertTrue(steps.zipWithNext().all { (a, b) -> a - b in 0.0099f..0.03f }, "1 % steps")
+        assertFalse(breaths.first { it.fraction < 0.3f }.fraction < 0.25f, "the warning comes right below 30 %")
+        assertTrue(breaths.first { it.fraction < 0.3f }.warning)
+        assertFalse(breaths.first().warning)
+
+        repeat(40) { chain.forEach { it.update(dt) } }
+        assertEquals(5f, handle.location.y, 1e-4f, "respawned at the spawn point")
+        assertEquals(1, bails, "once")
+        assertEquals(1f, c.breathFraction, "breath refilled on respawn")
+        assertEquals(1f, breaths.last().fraction, "the HUD hears it is full again")
+    }
+
+    @Test
     fun SwimComponent_IsRegisteredAndSerializable() {
         assertTrue(ComponentType.SWIM.instantiate() is SwimComponent)
         assertEquals(ComponentType.SWIM, SwimComponent().type)

@@ -14,4 +14,8 @@ object GameUi {
     const val BALANCE_NAME = "BalanceMeter"
     /** Interaction prompt (GPL-24d), e.g. "Pick up", shown while the player faces something usable. */
     const val PROMPT_NAME = "PromptText"
+    /** Breath meter (GPL-68, GPL-29 §6A): a progress bar shown while the controlled swimmer's breath is below full. */
+    const val BREATH_NAME = "BreathMeter"
+    /** The breath meter's label ("Breath"), shown and hidden with it. */
+    const val BREATH_LABEL_NAME = "BreathLabel"
 }
