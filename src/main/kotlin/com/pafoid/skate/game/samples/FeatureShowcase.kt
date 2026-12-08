@@ -1,6 +1,8 @@
 package com.pafoid.skate.game.samples
 
 import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
@@ -726,6 +728,20 @@ object FeatureShowcase {
     val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
 
     /** Writes the project's copy of the hat item under [assetsDir] (kept when it is already there: it holds the user's edits). */
+    /**
+     * GPL-44: the built-in humanoid skeleton config (sockets and equip slots), as a file to open in the Properties
+     * window. Characters use the built-in one unless their config names a file; this copy is there to edit and name.
+     */
+    val SKELETON_CONFIG_FILE: String get() = AssetFolder.DATA.dirName + "/" + "humanoid.skeleton.json"
+
+    /** Writes [SKELETON_CONFIG_FILE] under [assetsDir], unless the project already has one. */
+    fun writeSkeletonConfig(assetsDir: File) {
+        val file = File(assetsDir, SKELETON_CONFIG_FILE)
+        if (file.isFile) return
+        file.parentFile.mkdirs()
+        file.writeText(engineJson.encodeToString(SkeletonConfig.serializer(), SkeletonConfig.HUMANOID))
+    }
+
     fun writeItems(assetsDir: File) {
         val file = File(assetsDir, ITEMS_HAT_FILE)
         if (file.isFile) return
@@ -960,6 +976,7 @@ object FeatureShowcase {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
                 writeItems(File(assets))
+                writeSkeletonConfig(File(assets))
                 writeImportedModel(File(assets))
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
