@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.locomotionOf
@@ -24,7 +25,7 @@ import org.joml.Vector3f
 
 /**
  * One skater as its components (GPL-40e): riding state [skate], combo [comboState], trick reader [trickInput], mount
- * [rider] and on-foot [locomotion]. A view that holds no state of its own, so the systems make one per frame
+ * [rider] and on-foot [locomotion], with its [footIk] when it has one. A view that holds no state of its own, so the systems make one per frame
  * ([of]). [readIntent] is `SkateIntentSystem`'s work and [advance] `SkateStateSystem`'s; [update] runs both in that
  * order (tests and tools). While not [mounted] the skater walks with the engine's [LocomotionStep] on its
  * [locomotion]; mounted, it rides with [SkateStep].
@@ -35,6 +36,8 @@ class SkateCharacter(
     val trickInput: SkateTrickInputComponent,
     val rider: MountRiderComponent,
     val locomotion: LocomotionComponent,
+    /** The feet planted on the ground while walking (optional): sinks them into a soft ground (GPL-59, ANI-50). */
+    val footIk: FootIkComponent? = null,
 ) {
     /** The combo chain (GPL-23): tricks, grinds and manuals between two flat-ground landings. */
     val combo = ComboTracker(comboState)
@@ -162,7 +165,10 @@ class SkateCharacter(
         }
         // GPL-49: deep snow slows walking; a soft ground lets the riding skater and its board sit lower.
         locomotion.speedScale = SkateSurfaceResponse.walkScale(surface, tuning)
-        rider.sinkDepth = if (mounted) SkateSurfaceResponse.sink(surface, tuning) else 0f
+        val sink = SkateSurfaceResponse.sink(surface, tuning)
+        rider.sinkDepth = if (mounted) sink else 0f
+        // GPL-59: on foot the feet go into sand, snow and mud; on the board the deck lock holds them.
+        footIk?.sinkDepth = if (mounted) 0f else sink
         val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
         if (skate.ollie) skate.popFlick.play(skate.tricks.popFlick) else skate.popFlick.advance(dt)
         if (!mounted) skate.popFlick.stop()
@@ -236,13 +242,14 @@ class SkateCharacter(
                 go.getComponent<SkateTrickInputComponent>() ?: return null,
                 go.getComponent<MountRiderComponent>() ?: return null,
                 go.getComponent<LocomotionComponent>() ?: return null,
+                go.getComponent<FootIkComponent>(),
             )
         }
 
         /** A skater made of fresh components filled from [config] (tests, tools). */
         fun standalone(config: SkateControllerConfig = SkateControllerConfig()) = SkateCharacter(
             SkateStateComponent.of(config), SkateComboComponent.of(config), SkateTrickInputComponent(),
-            config.mountRider(), locomotionOf(config.onFoot),
+            config.mountRider(), locomotionOf(config.onFoot), FootIkComponent(),
         )
 
         /**

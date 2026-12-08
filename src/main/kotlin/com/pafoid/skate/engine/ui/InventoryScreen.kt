@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.isControlledCharacter
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
@@ -231,7 +232,8 @@ object InventoryScreen {
 }
 
 /**
- * Runs the [InventoryScreen] for the player (the first object with a [PlayerController] and an [InventoryComponent])
+ * Runs the [InventoryScreen] for the player (the character under control with an [InventoryComponent], GPL-65: with
+ * several characters, never one waiting for Take Control)
  * while the scene plays, in editor Play and in the exported game alike. The `inventory` action opens it; cancel (Esc /
  * gamepad B) lets go of a held item, else closes it, as does Close. While open the game is frozen and the UI input
  * context blocks gameplay input, as for the pause menu.
@@ -281,8 +283,8 @@ class InventoryScreenSystem(
 
     private fun button(name: String) = InventoryScreen.find(screen, name)!!.getComponent<UIButtonComponent>()!!
 
-    /** Opens the screen on [who] (by default the player) and freezes the game; ignored when not playing or no owner. */
-    fun open(who: GameObject? = players.entities.firstOrNull()) {
+    /** Opens the screen on [who] (by default the controlled character) and freezes the game; ignored when not playing or no owner. */
+    fun open(who: GameObject? = players.entities.firstOrNull(::isControlledCharacter)) {
         if (isOpen || !scene.isRunning || who?.getComponent<InventoryComponent>() == null) return
         owner = who
         model.cancel()

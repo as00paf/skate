@@ -1,6 +1,14 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.systems.DebrisSystem
+import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_BUDGET_LOW
+import com.pafoid.skate.engine.physics3d.destruction.FractureData
+import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
+import org.junit.jupiter.api.AfterEach
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
@@ -60,6 +68,12 @@ class DestructionWiringTest {
         return "Prefabs/crate_broken.prefab"
     }
 
+    private val fractures = HashMap<String, FractureData>()
+    private var debris: DebrisSystem? = null
+
+    @AfterEach
+    fun resetQuality() = DebrisSettings.applyQuality("HIGH")
+
     private fun play(): DestructionSystem {
         NativeLibraryLoader().loadNativeLibrary()
         scene.addComponent(ScenePhysicsComponent().apply { gravity.set(0f, -9.81f, 0f) })
@@ -67,9 +81,13 @@ class DestructionWiringTest {
         events.subscribe<Fractured> { fractured += it }
         val physics = PhysicsSystem(mockk(relaxed = true), events)
         val resolver = PrefabFileResolver(Serializer(), { File(project, it).path })
-        val destruction = EngineWiring.destruction(events, physics, resolver::instantiate) { warnings += it }
+        val debris = EngineWiring.debris { null }.also { debris = it }
+        val destruction = EngineWiring.destruction(
+            events, physics, resolver::instantiate, { warnings += it }, debris = debris, fractures = { fractures[it] },
+        )
         manager.addSystem(physics)
         manager.addSystem(destruction)
+        manager.addSystem(debris)
         manager.loadScene(scene)
         manager.start()
         scene.start()
@@ -103,5 +121,40 @@ class DestructionWiringTest {
         assertEquals(60f, damaged.last { it.target === barrel }.amount, 1f)
         assertEquals(40f, barrel.getComponent<DestructibleComponent>()!!.integrity, 1f)
         assertTrue(barrel in scene.children)
+    }
+
+    /** [count] cube pieces in a row along X, as a `.skfracture` would hold them. */
+    private fun shards(count: Int) = FractureData(
+        model = "",
+        pieces = (0 until count).map { i ->
+            val x = (i - (count - 1) / 2f) * 0.3f
+            val hull = listOf(-0.1f, 0.1f).flatMap { dx -> listOf(-0.1f, 0.1f).flatMap { dy -> listOf(-0.1f, 0.1f).map { dz -> Vector3f(x + dx, dy, dz) } } }
+            FracturePiece("shard$i", i, hull, Vector3f(x, 0f, 0f), volume = 0.008f)
+        },
+    )
+
+    @Test
+    fun PlayedScene_AShatterPropBreaksIntoDebris_WithinTheQualityBudget() {
+        DebrisSettings.applyQuality("LOW")
+        fractures["crate.skfracture"] = shards(6)
+        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).getComponent<Transform>()!!.scale.set(40f, 1f, 40f)
+        val crate = box("Crate", Vector3f(0f, 5.5f, 0f), 0.5f, 10f)
+        crate.addComponent(RenderComponent(model = `3dModel`("crate.glb", (0 until 6).map { MeshPart(name = "shard$it") })))
+        crate.addComponent(DestructibleComponent(
+            mode = DestructionMode.SHATTER, fracture = "crate.skfracture", integrity = 50f, impactThreshold = 20f, impactDamagePerNs = 1f,
+        ))
+        play()
+
+        repeat(120) { manager.update(dt) }
+
+        assertEquals(DestructionMode.SHATTER, fractured.single().mode, "the drop shattered the crate: $warnings")
+        assertFalse(crate in scene.children)
+        val system = debris!!
+        assertEquals(DEBRIS_BUDGET_LOW, system.maxActiveDebris, "Low quality's budget")
+        assertEquals(6, system.activeCount)
+        assertEquals(6, scene.children.count { it.name.startsWith("Crate piece") })
+
+        DebrisSettings.applyQuality("MEDIUM")
+        assertEquals(DebrisSettings.budgetFor("MEDIUM"), system.maxActiveDebris, "follows a quality change at once")
     }
 }
