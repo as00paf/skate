@@ -203,7 +203,7 @@ class ProjectWindow(
             EmptySpaceItem.SHOW_FOLDER -> openInExplorer(root)
             EmptySpaceItem.COPY_FOLDER_PATH -> copyPathToClipboard(root.absolutePath)
             // Offered by the Asset Browser only (EDT-80, EDT-153); not in this window's menu
-            EmptySpaceItem.NEW_SHADER, EmptySpaceItem.CITY_FROM_OSM -> Unit
+            EmptySpaceItem.NEW_SHADER, EmptySpaceItem.CITY_FROM_OSM, EmptySpaceItem.NEW_ITEM, EmptySpaceItem.NEW_DAMAGE_TYPES -> Unit
         }
     }
 

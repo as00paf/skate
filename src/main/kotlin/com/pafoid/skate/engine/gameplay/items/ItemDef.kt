@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.items
 
 import com.pafoid.skate.engine.assets.serialization.Vector3fSerializer
+import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
@@ -32,7 +33,9 @@ data class ItemDef(
 /**
  * How an item is worn (GPL-24 §6.3). [slot] is a slot id from the character's skeleton config. A rigid item sits on
  * the slot's socket, adjusted by [offset] (metres), [rotationDeg] (Euler XYZ) and [scale] so one socket fits a cap
- * and a helmet alike. Skinned clothes, hidden body parts and material overrides come with GPL-24f.
+ * and a helmet alike. A [skinned] item (a jacket exported on the body's rig) is skinned by the wearer's skeleton,
+ * its joints remapped by bone name; the wearer's mesh parts named in [hidesParts] are hidden while it is worn.
+ * [materialOverrides] change the item's own materials by name (GPL-24f).
  */
 @Serializable
 data class EquipDef(
@@ -44,6 +47,7 @@ data class EquipDef(
     val offset: @Serializable(with = Vector3fSerializer::class) Vector3f = Vector3f(),
     val rotationDeg: @Serializable(with = Vector3fSerializer::class) Vector3f = Vector3f(),
     val scale: @Serializable(with = Vector3fSerializer::class) Vector3f = Vector3f(1f, 1f, 1f),
+    val materialOverrides: Map<String, MaterialOverride> = emptyMap(),
 )
 
 /** A pile of one item in a slot. [durability] is null for items that never wear out. */

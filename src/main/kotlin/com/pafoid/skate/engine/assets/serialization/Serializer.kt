@@ -47,6 +47,8 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
+import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -90,6 +92,7 @@ import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.InputContextComponent
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 
 /**
  * JSON for scenes, prefabs and projects. [assetPaths] makes asset references in versioned files project-relative
@@ -149,6 +152,8 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(TrailWriterComponent::class)
             subclass(ClimbableComponent::class)
             subclass(TakeControlComponent::class)
+            subclass(AttackComponent::class)
+            subclass(AppearanceComponent::class)
             subclass(CharacterAnimationComponent::class)
             subclass(FlickComponent::class)
             subclass(FootIkComponent::class)
@@ -162,6 +167,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(RagdollComponent::class)
             subclass(ParticleEmitter::class)
             subclass(WaterComponent::class)
+            subclass(OceanComponent::class)
             subclass(TerrainComponent::class)
             subclass(FoliageComponent::class)
             subclass(StreamingFocus::class)

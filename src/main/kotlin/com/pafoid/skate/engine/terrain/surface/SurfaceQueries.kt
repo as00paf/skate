@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.terrain.surface
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
@@ -43,11 +44,16 @@ class SurfaceQueries {
         var z = 0f
         val surfaces = Array(TerrainWeights.LAYERS) { SurfaceTypes.DEFAULT }
         var biomeWeights = FloatArray(0)
+        /** The surface snow cover lays on this terrain: its snow layer's, else the built-in snow. */
+        var snow: SurfaceType = SurfaceTypes.SNOW
+        var heightScale = 0f
 
         fun set(runtime: TerrainRuntime, layers: List<TerrainLayer>, x: Float, y: Float, z: Float) {
             this.runtime = runtime
             this.x = x; this.y = y; this.z = z
             for (l in 0 until TerrainWeights.LAYERS) surfaces[l] = layers.getOrNull(l)?.surfaceType(l) ?: SurfaceTypes.forLayerRole(l)
+            snow = surfaces.firstOrNull { it.id == SurfaceTypes.SNOW.id } ?: SurfaceTypes[SurfaceTypes.SNOW.id]
+            heightScale = runtime.key?.heightScale ?: 0f
             val biomes = runtime.generator?.biomes?.size ?: 0
             if (biomeWeights.size != biomes) biomeWeights = FloatArray(biomes)
         }
@@ -69,12 +75,20 @@ class SurfaceQueries {
     val terrainCount: Int get() = count
 
     /**
+     * The scene's global snow cover (REN-65, `EnvironmentComponent.snowCover`), read by [refresh] from the scene the
+     * terrains are in; set it after [refresh] or [addTerrain] to override. 0: no snow.
+     */
+    var snowCover = 0f
+
+    /**
      * Rebuilds the terrain list from [terrains] (entities with an enabled [TerrainComponent] and a [Transform]) and
      * remembers [water] (already refreshed) and the time [t] for its waves.
      */
     fun refresh(terrains: Iterable<GameObject>, water: WaterQueries?, t: Float) {
         clear(water, t)
+        var envRead = false
         for (go in terrains) {
+            if (!envRead) { envRead = true; snowCover = sceneSnowCover(go) }
             val terrain = go.getComponent<TerrainComponent>()?.takeIf { it.enabled } ?: continue
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled } ?: continue
             val m = transform.worldMatrix
@@ -85,6 +99,7 @@ class SurfaceQueries {
     /** Forgets every terrain; [water] and [t] as in [refresh]. */
     fun clear(water: WaterQueries? = null, t: Float = 0f) {
         count = 0
+        snowCover = 0f
         this.water = water
         time = t
     }
@@ -102,8 +117,21 @@ class SurfaceQueries {
         if (src == null) return if (waterAbove(x, z, -Float.MAX_VALUE)) SurfaceTypes[SurfaceTypes.WATER.id] else SurfaceTypes.DEFAULT
         val lx = x - src.x
         val lz = z - src.z
-        if (waterAbove(x, z, groundY(src, lx, lz))) return SurfaceTypes[SurfaceTypes.WATER.id]
+        val ground = groundY(src, lx, lz)
+        if (waterAbove(x, z, ground)) return SurfaceTypes[SurfaceTypes.WATER.id]
+        if (snowAt(src, lx, lz, ground) >= SnowCover.SURFACE_THRESHOLD) return src.snow
         return src.surfaces[dominantLayer(src, lx, lz)]
+    }
+
+    /** The snow cover's weight at local ([lx], [lz]) of [src], whose ground there is at world [ground]. */
+    private fun snowAt(src: TerrainSource, lx: Float, lz: Float, ground: Float): Float {
+        if (!(snowCover > 0f)) return 0f
+        val runtime = src.runtime!!
+        val e = chunkAt(runtime, lx, lz)?.spacing ?: runtime.overview?.spacing ?: runtime.layout!!.spacing
+        val dx = groundY(src, lx + e, lz) - groundY(src, lx - e, lz)
+        val dz = groundY(src, lx, lz + e) - groundY(src, lx, lz - e)
+        val ny = 2f * e / sqrt(dx * dx + 4f * e * e + dz * dz)
+        return SnowCover.weight(snowCover, ground - src.y, src.heightScale, ny)
     }
 
     /**
@@ -132,9 +160,12 @@ class SurfaceQueries {
             return out
         }
         weightsAt(src, x - src.x, z - src.z, layerWeights)
+        // Snow cover lies over the layers: they keep (1 - snow) of their weight
+        val snow = snowAt(src, x - src.x, z - src.z, ground)
         var n = 0
+        if (snow > 0f) { blendSurfaces[0] = src.snow; blendWeights[0] = snow; n = 1 }
         for (l in 0 until TerrainWeights.LAYERS) {
-            val w = layerWeights[l]
+            val w = layerWeights[l] * (1f - snow)
             if (w <= 0f) continue
             val s = src.surfaces[l]
             var k = 0
@@ -283,6 +314,13 @@ class SurfaceQueries {
     }
 
     companion object {
+        /** The snow cover of the scene [go] is in (its root's enabled [EnvironmentComponent]), else 0. */
+        fun sceneSnowCover(go: GameObject): Float {
+            var root = go
+            while (true) root = root.parent ?: break
+            return root.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }?.snowCover ?: 0f
+        }
+
         /** The surface of a mesh entity: its override material, else its model's first part material, else the default. */
         fun surfaceOfMesh(go: GameObject): SurfaceType {
             val render = go.getComponent<RenderComponent>() ?: return SurfaceTypes.DEFAULT

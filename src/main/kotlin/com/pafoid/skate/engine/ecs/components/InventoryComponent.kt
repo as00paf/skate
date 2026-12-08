@@ -11,7 +11,7 @@ import kotlinx.serialization.Transient
  */
 @Serializable
 class InventoryComponent(
-    var capacity: Int = DEFAULT_INVENTORY_CAPACITY,
+    @Range(min = 0.0, max = 256.0) var capacity: Int = DEFAULT_INVENTORY_CAPACITY,
     val slots: MutableList<ItemStack?> = MutableList(capacity) { null },
 ) : Component() {
 

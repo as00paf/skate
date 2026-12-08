@@ -2,7 +2,5 @@
 # Format: Type.field  # task that closes the gap (see docs/design/QA-20.md). Remove the line when the gap is fixed;
 # ComponentInspectorCoverageGuardTest fails on stale lines. Do not add new lines without a task.
 
-EquipmentComponent.equipped  # GPL-42
-HealthComponent.resistances  # GPL-42
-InventoryComponent.slots  # GPL-42
 FoliageComponent.layers  # REN-38 (REN-29 task 10b: EDT foliage inspector)
+OceanComponent.waves  # REN-39 (REN-29 task 21: EDT ocean inspector, wave editor as on Water)

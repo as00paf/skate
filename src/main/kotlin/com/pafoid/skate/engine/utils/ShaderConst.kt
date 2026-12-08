@@ -194,6 +194,7 @@ object ShaderConst {
         /** Vegetation (REN-29 §4.2, INSTANCED variants): grass density falloff (start, end m) and tint variation. */
         const val FOLIAGE_FADE = "uFoliageFade"
         const val FOLIAGE_TINT = "uFoliageTint"
+        const val IMPOSTOR_FRAME = "uImpostorFrame"
 
         /**
          * Water (REN-29 §6, `water.glsl`/`water_waves.glsl`): up to 4 Gerstner waves as separate uniforms (no arrays,
@@ -216,6 +217,17 @@ object ShaderConst {
         const val WATER_NORMAL_A = "normalA"
         const val WATER_NORMAL_B = "normalB"
         const val WATER_FOAM = "foam"
+
+        /** The infinite ocean (REN-29 §6.7, `water.glsl` with OCEAN). */
+        const val OCEAN_RING = "uOceanRing"
+        const val OCEAN_CAMERA = "uOceanCamera"
+        const val OCEAN_SEA_LEVEL = "uSeaLevel"
+        const val OCEAN_SKIRT = "uOceanSkirt"
+        const val OCEAN_MASK = "uOceanMask"
+        const val OCEAN_MASK_AREA = "uOceanMaskArea"
+        const val OCEAN_CUT_COUNT = "uOceanCutCount"
+        val OCEAN_CUT_A = Array(8) { "uOceanCutA[$it]" }
+        val OCEAN_CUT_B = Array(8) { "uOceanCutB[$it]" }
 
         /** Terrain chunks (REN-28 §4, `terrain.glsl`): chunk corner (world), sample spacing, skirt drop, base height. */
         const val TERRAIN_CORNER = "uTerrainCorner"
@@ -245,6 +257,8 @@ object ShaderConst {
         val TERRAIN_BIOME_COLORS = Array(8) { "uBiomeColor$it" }
         /** Surface debug view (REN-60): 1 tints the terrain by the surface of each layer's colour. */
         const val TERRAIN_SURFACE_DEBUG = "uSurfaceDebug"
+        /** Global snow cover (REN-65): cover 0..1, the terrain's height scale (m), its snow layer (-1: none), 0. */
+        const val TERRAIN_SNOW = "uSnowCover"
         val TERRAIN_SURFACE_COLORS = Array(8) { "uSurfaceColor$it" }
         /** REN-61: trail depth field (R8, repeating) and its window (min x, min z, side m, max depth m; side 0 = none). */
         const val TERRAIN_TRAIL_FIELD = "uTrailField"
@@ -261,5 +275,6 @@ object ShaderConst {
         const val WATER_NORMAL_A_UNIT = 12
         const val WATER_NORMAL_B_UNIT = 13
         const val WATER_FOAM_UNIT = 14
+        const val OCEAN_MASK_UNIT = 15
     }
 }

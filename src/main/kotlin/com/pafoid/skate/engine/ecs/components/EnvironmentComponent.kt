@@ -51,21 +51,28 @@ data class EnvironmentComponent(
     /** Name of a runtime UI button that cycles the fog demo steps ([FogCycle]) when clicked in Play; empty = none. */
     @GameObjectRef var fogCycleButton: String = "",
     /** Wind (REN-29 §3.1): yaw in degrees the wind blows towards (0° = +Z, 90° = +X). */
-    var windDirection: Float = DEFAULT_WIND_DIRECTION,
+    @Range(min = 0.0, max = 360.0, step = 1.0) var windDirection: Float = DEFAULT_WIND_DIRECTION,
     /** Wind speed in m/s; 0 disables wind. Presets: calm 0.5, breeze 3, strong 8, storm 16 ([WindField]). */
-    var windSpeed: Float = DEFAULT_WIND_SPEED,
-    /** Gust amplitude relative to [windSpeed]. */
-    var windGustStrength: Float = DEFAULT_WIND_GUST_STRENGTH,
-    /** Gust front wavelength in metres; gusts travel along the wind at [windSpeed]. */
-    var windGustScale: Float = DEFAULT_WIND_GUST_SCALE,
+    @Range(min = 0.0, max = WindField.MAX_SPEED_D, step = 0.1) var windSpeed: Float = DEFAULT_WIND_SPEED,
+    /** Gust amplitude relative to [windSpeed], 0..1 (above 1 a gust would reverse the wind). */
+    @Range(min = 0.0, max = 1.0, step = 0.01) var windGustStrength: Float = DEFAULT_WIND_GUST_STRENGTH,
+    /** Gust front wavelength in metres (0 = no gusts); gusts travel along the wind at [windSpeed]. */
+    @Range(min = 0.0, max = WindField.MAX_GUST_SCALE_D, step = 0.5) var windGustScale: Float = DEFAULT_WIND_GUST_SCALE,
     /** High-frequency flutter weight (leaves, grass tips). */
-    var windTurbulence: Float = DEFAULT_WIND_TURBULENCE,
+    @Range(min = 0.0, max = 1.0, step = 0.01) var windTurbulence: Float = DEFAULT_WIND_TURBULENCE,
     /** Wind and waves move in edit mode (preview); off freezes them at time 0. */
     var animateInEditor: Boolean = true,
     /** Name of a runtime UI button that cycles the wind presets (calm, breeze, storm) when clicked in Play; empty = none. */
     @GameObjectRef var windCycleButton: String = "",
     /** How trails and footprints fade (REN-44 §4.2): by surface (sand fills in, snow stays), never, or fast. */
     var trailDecay: TrailDecay = TrailDecay.SURFACE,
+    /**
+     * Global snow cover (REN-44 §7, REN-65): 0 none, 1 snowed in. Snow settles on high, flat terrain first and comes
+     * down to the terrain's origin height as the cover rises; physics and audio feel it too.
+     */
+    @Range(min = 0.0, max = 1.0, step = 0.01) var snowCover: Float = 0f,
+    /** Raising [snowCover] in Play clears the trails in snow (fresh snowfall). */
+    var freshSnowResetsTrails: Boolean = false,
     /** Shows the terrain streaming stats overlay (REN-67) in the editor, in Play and in the exported game. */
     var streamingStatsOverlay: Boolean = false,
 ) : SceneComponent() {
@@ -105,6 +112,8 @@ data class EnvironmentComponent(
         windTurbulence = DEFAULT_WIND_TURBULENCE
         animateInEditor = true
         trailDecay = TrailDecay.SURFACE
+        snowCover = 0f
+        freshSnowResetsTrails = false
         streamingStatsOverlay = false
         runtime.reset()
     }

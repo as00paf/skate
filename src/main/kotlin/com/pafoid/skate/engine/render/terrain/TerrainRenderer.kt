@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.terrain
 
+import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -283,6 +284,10 @@ class TerrainRenderer(
      * Binds [draw]'s material textures (splat atlas, layer arrays) on units 0–4, points uMacro at [UNIT_MACRO] and uploads the per-terrain material
      * uniforms (tilings, triplanar flags, biome colours, debug view) to [shader] (bound, colour pass).
      */
+    /** The scene's global snow cover (REN-65, `EnvironmentComponent.snowCover`), set by the pass each frame. */
+    var snowCover = 0f
+    private val snowUniform = Vector4f()
+
     fun bindMaterials(shader: Shader, draw: Draw) {
         val resident = terrains[draw.terrain] ?: return
         val layers = resident.layers ?: return
@@ -311,6 +316,10 @@ class TerrainRenderer(
         cmd.setTexture(UNIT_TRAIL, trails.texture)
         shader.uploadInt(Uniforms.TERRAIN_TRAIL_FIELD, UNIT_TRAIL)
         shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_WINDOW, vec4.set(trails.minX, trails.minZ, trails.sideMetres, TrailFieldTexture.MAX_DEPTH))
+        // Global snow cover (REN-65): SnowCover.weight in the shader, the terrain's snow layer if it has one
+        val heightScale = draw.terrain.runtime.key?.heightScale ?: draw.terrain.heightScaleMetres
+        val snowLayer = if (snowCover > 0f) l.indices.firstOrNull { i -> i < TerrainWeights.LAYERS && l[i].surfaceType(i).id == SurfaceTypes.SNOW.id } ?: -1 else -1
+        shader.uploadVec4f(Uniforms.TERRAIN_SNOW, snowUniform.set(snowCover, heightScale, snowLayer.toFloat(), 0f))
         // Surface debug view (REN-60): each layer's surface colour; the shader tints by the dominant layer
         val surfaces = SurfaceDebugView.enabled
         shader.uploadInt(Uniforms.TERRAIN_SURFACE_DEBUG, if (surfaces) 1 else 0)
@@ -367,14 +376,15 @@ class TerrainRenderer(
         val geometry = colour && TerrainDebug.trailGeometry
         val patch = if (geometry) updatePatch(resident, draw, camera) else null
         if (colour) shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 0)
+        val lodSettings = LodSettings.current() // REN-76: project-wide error scale and bias
         for (c in chunks) {
             if (!frustum.testAab(c.min.x, c.min.y - SKIRT_MARGIN, c.min.z, c.max.x, c.max.y, c.max.z)) { chunksCulled++; continue }
             val lod = when {
                 fixedLod >= 0 -> fixedLod
                 else -> {
-                    val selected = TerrainLod.select(c.errors, distanceTo(c, camera), projectionScale, c.lod)
+                    val selected = TerrainLod.select(c.errors, distanceTo(c, camera), projectionScale, c.lod, lodSettings.pixelErrorScale)
                     if (!shadow) c.lod = selected
-                    selected + lodBias
+                    selected + lodBias + lodSettings.bias
                 }
             }.coerceIn(0, pool.mesh.lodCount - 1)
             shader.uploadVec3f(Uniforms.TERRAIN_CORNER, corner.set(c.min.x, draw.position.y, c.min.z))

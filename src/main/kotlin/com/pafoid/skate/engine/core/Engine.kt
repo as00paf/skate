@@ -307,7 +307,7 @@ class Engine {
             EnvironmentSystem(),
             EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
-            FoliageSystem(), // places foliage patches' cells before rendering reads them (REN-29 §4.4)
+            FoliageSystem(physicsQueries = { physicsSystem.queries }, assetPaths = { assetsManager.paths }), // places foliage patches' cells before rendering reads them (REN-29 §4.4)
             TerrainStreamingSystem(
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
                 source = ::storedChunks,
@@ -328,6 +328,8 @@ class Engine {
                 }::instantiate,
                 warn = { logger.log(it, LogLevel.WARN) },
             ),
+            // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
+            EngineWiring.combat(eventSystem, physicsSystem),
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
@@ -374,6 +376,8 @@ class Engine {
                 projectRoot = { assetsManager.paths.projectRoot },
                 interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) },
                 packedItems = { ItemSets.packedItems(assetsManager.paths) },
+                loadTexture = assetsManager::getTexture,
+                clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
             ).toTypedArray(),
             LoopbackPredictionSystem(),
             // Look while a right-button press that started in the game view is held (INP-09 button rule).
