@@ -325,6 +325,8 @@ class Engine {
                 }::instantiate,
                 warn = { logger.log(it, LogLevel.WARN) },
             ),
+            // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
+            EngineWiring.combat(eventSystem, physicsSystem),
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),

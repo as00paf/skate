@@ -46,6 +46,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
+import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -148,6 +149,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(TrailWriterComponent::class)
             subclass(ClimbableComponent::class)
             subclass(TakeControlComponent::class)
+            subclass(AttackComponent::class)
             subclass(CharacterAnimationComponent::class)
             subclass(FlickComponent::class)
             subclass(FootIkComponent::class)

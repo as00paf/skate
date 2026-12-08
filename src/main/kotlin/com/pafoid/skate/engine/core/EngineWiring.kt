@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.core
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
+import com.pafoid.skate.engine.ecs.systems.CombatSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.HealthSystem
@@ -11,6 +12,7 @@ import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
@@ -48,6 +50,15 @@ object EngineWiring {
         prefabs: (String) -> GameObject?,
         warn: (String) -> Unit,
     ): DestructionSystem = DestructionSystem(eventSystem, prefabs, warn, queries = { physicsSystem.queries })
+
+    /**
+     * Attacks for every game (GPL-28): [AttackRequest][com.pafoid.skate.engine.events.AttackRequest]s and attack
+     * components resolved through [physicsSystem]'s scene queries; the combat action preset (G, H, V).
+     */
+    fun combat(eventSystem: EventSystem, physicsSystem: PhysicsSystem): CombatSystem {
+        Combat.register()
+        return CombatSystem(eventSystem) { physicsSystem.queries }
+    }
 
     /** The interact action preset (F, D-pad up) for every game, applied with the other presets (GPL-27, ECS-20). */
     fun registerInteraction() {
