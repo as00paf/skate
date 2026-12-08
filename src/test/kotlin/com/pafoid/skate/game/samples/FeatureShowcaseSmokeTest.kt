@@ -738,7 +738,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(hits.any { it.point.y > FeatureShowcase.CITY_PLINTH_HEIGHT + 0.01f }, "the city's colliders are flat: ${hits.maxOf { it.point.y }}")
         val t = city.getComponent<Transform>()!!
         assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
-        assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, t.translation.y, 1e-4f)
+        assertEquals(FeatureShowcase.CITY_Y, t.translation.y, 1e-4f, "TLG-51: the city's ground stands above the plinth's top")
         assertNotNull(obj(FeatureShowcase.CITY_PLINTH).getComponent<RigidBody3D>())
         // TLG-50: the project's city was generated with the showcase's layer step (kept in its snapshot's .meta).
         val generator = CityGenerator(File(dir, "Smoke"), serializer)

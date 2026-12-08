@@ -7,6 +7,21 @@ import com.pafoid.skate.editor.assetimport.osm.OsmParser
 import com.pafoid.skate.editor.assetimport.osm.OsmSamples
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
+import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.getComponent
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -53,6 +68,26 @@ class FeatureShowcaseCityLayersTest {
         heights.map { it.single() }.zipWithNext().forEachIndexed { i, (below, above) ->
             assertEquals(FeatureShowcase.CITY_LAYER_GAP, above - below, 1e-4f, "${layers[i + 1]} above ${layers[i]}")
         }
-        assertEquals(0f, heights.first().single(), "the ground stays on the plinth")
+        assertEquals(0f, heights.first().single(), "the ground is the city's base")
+    }
+
+    @Test
+    fun `the city's ground stands a layer gap above the plinth's top, not on it`() {
+        val assets = mockk<AssetsManager>(relaxed = true).also {
+            every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
+            every { it.loadAnimationSync(any()) } returns Animation("idle", emptyList(), 1f, "idle.fbx")
+            every { it.getTexture(any()) } returns Texture()
+        }
+        val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
+        val root = GameObject("City").addComponent(Transform())
+        val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine), FeatureShowcase.City(root, "MACBA", "ODbL"))
+
+        val plinth = scene.findFirstByName(FeatureShowcase.CITY_PLINTH)!!.getComponent<Transform>()!!
+        val plinthTop = plinth.translation.y + plinth.scale.y // the unit cube spans -1..1
+        assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, plinthTop, 1e-5f)
+        val city = scene.findFirstByName(FeatureShowcase.CITY)!!.getComponent<Transform>()!!
+        val lowest = chunks.flatMap { c -> c.parts.values }.minOf { m -> (0 until m.vertexCount).minOf { m.positions[it * 3 + 1] } }
+        val ground = city.translation.y + lowest * FeatureShowcase.CITY_SCALE
+        assertEquals(FeatureShowcase.CITY_LAYER_GAP, ground - plinthTop, 1e-4f, "the lowest city face is one layer gap above the plinth")
     }
 }
