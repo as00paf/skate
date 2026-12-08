@@ -1,0 +1,10 @@
+{
+    "version": 1,
+    "kind": "MESH",
+    "lods": [
+        { "model": "engine:Models/Foliage/bush.glb", "minScreenSize": 0.02 }
+    ],
+    "cullScreenSize": 0.01,
+    "wind": { "profile": "TREE", "stiffness": 0.5, "flutter": 0.7 },
+    "tintVariation": 0.2
+}

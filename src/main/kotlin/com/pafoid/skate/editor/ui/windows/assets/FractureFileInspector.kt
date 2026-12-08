@@ -120,12 +120,18 @@ class FractureFileInspector(
     override fun handles(file: File): Boolean = FractureFileDraft.handles(file)
 
     internal fun refresh(file: File) {
+        // EDT-157: unsaved edits stay until Apply or Revert, and the file is not marked as read meanwhile, so a version
+        // written on disk in between (a re-bake) is loaded after Revert instead of the stale copy.
+        if (file == draft.file && draft.dirty) return
         val key = file to file.lastModified()
         if (key == loadedFor && file == draft.file) return
         if (file != draft.file) selected = -1
         loadedFor = key
         runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
     }
+
+    /** True when [file] changed on disk since the draft read it: Revert loads that version, Apply overwrites it. */
+    internal fun changedOnDisk(file: File): Boolean = draft.dirty && loadedFor?.let { it.first == file && it.second != file.lastModified() } == true
 
     /** Saves the draft to [file]; false when the write failed. */
     internal fun apply(file: File): Boolean {
@@ -139,12 +145,22 @@ class FractureFileInspector(
 
     override fun render(file: File) {
         refresh(file)
+        // EDT-157: every text of the panel wraps at the dock's edge (long file names, model paths, the hint, the summary).
+        ImGui.pushTextWrapPos(0f)
+        try {
+            content(file)
+        } finally {
+            ImGui.popTextWrapPos()
+        }
+    }
+
+    private fun content(file: File) {
         ImGui.text("${Icons.CUBE} ${file.name}")
         MImGui.textDisabled(strings.getString("$FRACTURE.hint"))
         ImGui.separator()
         ImGui.spacing()
         draft.error?.let {
-            MImGui.warningText("${Icons.INFO} ${strings.getString("$FRACTURE.invalid", it)}")
+            warning(strings.getString("$FRACTURE.invalid", it))
             return
         }
         val data = draft.data
@@ -155,11 +171,19 @@ class FractureFileInspector(
         pieces(data)
 
         ImGui.spacing()
+        if (changedOnDisk(file)) warning(strings.getString("lbl.file_inspector.changed_on_disk"))
         ImGui.beginDisabled(!draft.dirty)
         if (strings.tipped(ImGui.button(strings.label("btn.config.revert", "${Icons.UNDO} ")), "btn.config.revert")) draft.revert()
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("btn.config.apply", "${Icons.CHECK} ")), "btn.config.apply")) apply(file)
         ImGui.endDisabled()
+    }
+
+    /** A warning that wraps at the panel's edge (the reason can be a long parser message). */
+    private fun warning(text: String) {
+        ImGui.pushTextWrapPos(0f)
+        MImGui.warningText("${Icons.INFO} $text")
+        ImGui.popTextWrapPos()
     }
 
     private fun view(data: FractureData) {

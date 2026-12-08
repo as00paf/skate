@@ -57,14 +57,22 @@ class MeshBuilder(private val name: String) {
 object CityGeometry {
     val factory = GeometryFactory()
 
-    /** Vertical offsets that keep layered flat surfaces from z-fighting (road above area above ground). */
-    fun layerOffset(material: CityMaterial): Double = when (material) {
-        CityMaterial.GROUND -> 0.0
-        CityMaterial.GRASS, CityMaterial.WATER, CityMaterial.PLAZA -> 0.02
-        CityMaterial.PATH -> 0.04
-        CityMaterial.ROAD -> 0.06
-        else -> 0.0
+    /** EDT-161: the default height between stacked flat layers, 2 cm. */
+    const val DEFAULT_LAYER_STEP = 0.02
+
+    /** Which stacked flat layer [material] lies on: ground 0, grass/water/plaza 1, path 2, road 3 (others 0). */
+    fun layerLevel(material: CityMaterial): Int = when (material) {
+        CityMaterial.GRASS, CityMaterial.WATER, CityMaterial.PLAZA -> 1
+        CityMaterial.PATH -> 2
+        CityMaterial.ROAD -> 3
+        else -> 0
     }
+
+    /**
+     * Vertical offsets that keep layered flat surfaces from z-fighting (road above area above ground): [layerLevel]
+     * times [step] metres (`CityOptions.layerStep`, EDT-161).
+     */
+    fun layerOffset(material: CityMaterial, step: Double = DEFAULT_LAYER_STEP): Double = layerLevel(material) * step
 
     fun ring(points: List<GeoPoint>, projection: LocalProjection): LinearRing? {
         val coords = points.map { Coordinate(projection.x(it.lon), projection.z(it.lat)) }.toMutableList()

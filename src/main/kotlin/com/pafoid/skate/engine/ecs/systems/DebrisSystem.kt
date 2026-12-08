@@ -399,10 +399,10 @@ class DebrisSystem(
                     if (look != null) { castShadow = look.castShadow; receiveShadow = look.receiveShadow; textureScale = look.textureScale }
                 },
             )
-        } else partOf(request.model, fp.meshPart, fp.partIndex)?.let { part ->
+        } else partsOf(request.model, fp.meshPart, fp.partIndex).takeIf { it.isNotEmpty() }?.let { parts ->
             val look = request.render
             visual.addComponent(
-                RenderComponent(model = `3dModel`(request.model!!.path, listOf(part))).apply {
+                RenderComponent(model = `3dModel`(request.model!!.path, parts)).apply {
                     if (look != null) {
                         material = look.material
                         materialPath = look.materialPath
@@ -465,6 +465,16 @@ class DebrisSystem(
             model == null -> null
             name.isNotBlank() -> model.mesh.firstOrNull { it.name == name }
             else -> model.mesh.getOrNull(index)
+        }
+
+        /**
+         * Every mesh part that draws a piece: all parts named [name] (an importer splits a piece with several materials,
+         * such as a generated piece's cut faces, into one part per material, PHY-53), else the part at [index].
+         */
+        fun partsOf(model: `3dModel`?, name: String, index: Int): List<MeshPart> = when {
+            model == null -> emptyList()
+            name.isNotBlank() -> model.mesh.filter { it.name == name }
+            else -> listOfNotNull(model.mesh.getOrNull(index))
         }
     }
 }

@@ -119,6 +119,59 @@ class VegetationRendererTest {
     }
 
     @Test
+    fun Impostors_AreTheFarLod_AfterTheLastMeshLod_NeverCast_AndATypeChangeRebuilds() {
+        var version = 0L
+        var current = tree.copy(impostor = "atlas.png")
+        val impostors = VegetationRenderer(
+            ModelRenderer(mockk(relaxed = true), { device }, loader), { loader },
+            loadType = { if (it == "tree.skfoliage") current else null },
+            loadModel = { mapOf("tree0" to lod0, "tree1" to lod1)[it] },
+            loadTexture = { com.pafoid.skate.engine.assets.data.Texture() },
+            typeVersion = { version },
+        )
+        patch()
+        fun at(camera: Vector3f, now: Float) {
+            val vp = Matrix4f().perspective(fov, 1f, 0.1f, 4000f).lookAt(camera, Vector3f(0f, 1f, 0f), Vector3f(0f, 1f, 0f))
+            impostors.collect(scene)
+            impostors.update(vp, camera, fov, now)
+        }
+        /** Long enough for the 0.3 s cross-fade (frame time is clamped to 0.25 s). */
+        fun settle(camera: Vector3f, t: Float) { at(camera, t); at(camera, t + 0.25f); at(camera, t + 0.5f) }
+        fun draws(camera: Vector3f, far: Boolean): List<String> {
+            device.events.clear()
+            if (far) impostors.drawImpostors(shader) { _, _ -> } else impostors.drawColour(shader, camera) { _, _ -> }
+            return device.events.filter { it.startsWith("draw") }
+        }
+        val near = Vector3f(0f, 2f, 15f)
+        at(near, 0f)
+        assertTrue(impostors.hasImpostors())
+        assertTrue("drawIndexed 36 from 0 x4" in draws(near, far = false))
+        assertEquals(emptyList<String>(), draws(near, far = true), "no impostor up close")
+
+        // 300 m: below LOD 1's own minimum (0.05 of the screen), so the impostor quad (6 indices) fades in
+        val far = Vector3f(0f, 2f, 300f)
+        settle(far, 1f)
+        assertEquals(emptyList<String>(), draws(far, far = false), "no mesh LOD left")
+        assertEquals(listOf("drawIndexed 6 from 0 x4"), draws(far, far = true))
+        verify { shader.uploadVec3f(Uniforms.IMPOSTOR_FRAME, any()) }
+        device.events.clear()
+        impostors.drawShadow(shader, wind = true)
+        assertTrue(device.events.none { it.startsWith("draw") }, "impostors never cast")
+
+        // Beyond the cull size nothing is drawn
+        val gone = Vector3f(0f, 2f, 1500f)
+        settle(gone, 2f)
+        assertEquals(emptyList<String>(), draws(gone, far = true))
+
+        // The .skfoliage changed (hot reload): the type is prepared again; without an atlas the last mesh LOD stays
+        current = tree
+        version++
+        settle(far, 3f)
+        assertFalse(impostors.hasImpostors())
+        assertEquals(listOf("drawIndexed 12 from 0 x4"), draws(far, far = false))
+    }
+
+    @Test
     fun Shadows_TreesOneLodCoarser_GrassNever_AndTheSignatureFollowsWhatCasts() {
         patch()
         val near = Vector3f(0f, 2f, 15f)

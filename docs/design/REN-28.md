@@ -268,7 +268,7 @@ so it can be re-run with a new seed.
   capped per rule; they don't show in the hierarchy unless the user unpacks them.
   - Streamed entity spawns and despawns are budgeted per frame (§15.5).
   - They **remember their state** when their chunk unloads (human, §16): destroyed, moved, taken or changed props
-    come back as they were left, through per-chunk state deltas (§15.10).
+    stay as they were left, through per-chunk state deltas (§15.10).
 - **Colliders:** static colliders are added for rules with `collider = true`, from the prefab's collider. That covers
   rocks; grass never collides. They stream with the chunk's physics ring (§15.5).
 - **Editor:** a scatter paint brush adds/erases a per-rule density mask (R8 per rule, in the chunk records), plus
@@ -717,7 +717,7 @@ holding per rule:
 | Record | Meaning | Stored |
 |---|---|---|
 | `DESTROYED` | The entity was destroyed (crate broken and removed, item consumed) | ordinal (sorted, varint delta-coded) |
-| `TAKEN` | The entity left terrain management (`ScatterItem.detach()`: picked up into an inventory, parented to the player, made a normal scene object) | ordinal |
+| `TAKEN` | The entity left terrain management (`ScatterItem.detach()`: picked up into an inventory, parented to the player, made a normal scene object). It never respawns (GPL-57, §17) | ordinal |
 | `MOVED_OUT` | The entity now lives in another chunk (thrown, pushed, carried away) | ordinal |
 | `CHANGED` | Still in its chunk, but its transform and/or component state differ from the spawn | ordinal, transform if moved (> 1 cm or > 0.5°), component overrides if any |
 | `FOREIGN` | An entity that originated in another chunk and now rests in this one | full `ScatterItemKey`, prefab GUID, transform, component overrides, origin position |
@@ -734,6 +734,10 @@ holding per rule:
     `@StreamTransient` (**new** ECS annotation) for caches and runtime-only fields.
   - **Physics:** velocities aren't stored. A restored body starts at rest, and it is suspended until its ground
     collider is in (§15.5).
+- **Respawn** (§17, `ScatterStateStore.expire`, run when a chunk loads): a `DESTROYED` record older than its rule's
+  `respawnAfterSeconds` (game time; 0 = never) is dropped and the item is placed again. A `TAKEN` record is never
+  dropped, whatever the rule says: the player or the scene owns that entity now, so a respawn would duplicate it
+  (lead decision, GPL-57). `MOVED_OUT`, `CHANGED` and `FOREIGN` records don't expire either.
 - **Instanced-only items** (no behaviour, drawn in batches) can be removed by gameplay too:
   `TerrainScatter.remove(key)` writes a `DESTROYED` record, e.g. for a bush cut down. Their transform and state never
   change, so that is the only record they have.
@@ -893,8 +897,10 @@ Recorded verbatim:
 
 Where each one landed:
 1. Scatter rules get an optional `respawnAfterSeconds` (default: never). Records carry their capture time (game
-   time), and a `DESTROYED` or `TAKEN` record older than the rule's value is dropped when its chunk loads (§15.10.2,
+   time), and a `DESTROYED` record older than the rule's value is dropped when its chunk loads (§15.10.2,
    task 23).
+   - **Amended (lead decision, GPL-57, 2026-12-08):** `TAKEN` records never expire. A picked-up item is in the
+     player's inventory or in the scene, so respawning it would duplicate it. Only destroyed items respawn.
 2. The §15.10.4 fingerprint policy stands as designed (task 23).
 3. `TerrainScatter.remove` and its `DESTROYED` record stand as designed (§15.10.2). REN-29 grass bending is a
    separate, unsaved effect.

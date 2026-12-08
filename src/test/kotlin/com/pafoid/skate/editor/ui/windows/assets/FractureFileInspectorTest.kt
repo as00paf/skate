@@ -84,4 +84,26 @@ class FractureFileInspectorTest {
             assertTrue(screen[i * 2 + 1] in 7.99f..92.01f, "y ${screen[i * 2 + 1]}")
         }
     }
+
+    @Test
+    fun ChangedOnDisk_WhileEditing_KeepsTheEdits_AndRevertLoadsTheNewVersion() {
+        val inspector = FractureFileInspector(mockk<StringManager>(relaxed = true))
+        val file = file()
+        inspector.refresh(file)
+        inspector.draft.setPersistent(1, true)
+
+        // A re-bake rewrites the file while the plank is ticked: the edit stays, and the inspector says so.
+        val rebaked = data.copy(pieces = data.pieces + FracturePiece("rail", 2, hull, Vector3f(), 1f))
+        file.writeText(FractureFormat.encode(rebaked))
+        file.setLastModified(file.lastModified() + 5_000)
+        inspector.refresh(file)
+        assertTrue(inspector.draft.data.pieces[1].persistent)
+        assertTrue(inspector.changedOnDisk(file))
+
+        // Revert shows the file as it is now, not the copy read before the re-bake.
+        inspector.draft.revert()
+        inspector.refresh(file)
+        assertEquals(rebaked, inspector.draft.data)
+        assertFalse(inspector.changedOnDisk(file))
+    }
 }

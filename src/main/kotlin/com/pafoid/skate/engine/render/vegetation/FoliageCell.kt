@@ -66,6 +66,16 @@ class FoliageRuntime {
     internal var pending: ArrayDeque<Pair<Int, Int>> = ArrayDeque()
     internal var building: MutableList<FoliageCell> = ArrayList()
 
+    /** `MESH` rebakes wait until the inputs stop changing: the latest inputs and when they last changed (seconds). */
+    internal var candidateKey: Any? = null
+    internal var candidateSince = 0f
+
+    /** Set by the "Rebake" button: bake again now, ignoring the cache and the delay. */
+    var rebakeRequested = false
+
+    /** A missing or stale cache was reported for this patch (warned once). */
+    internal var warnedCache = false
+
     val instanceCount: Int get() = cells.sumOf { it.instanceCount }
 
     fun publish(key: Any?, cells: List<FoliageCell>) {
@@ -75,7 +85,7 @@ class FoliageRuntime {
     }
 
     fun clear() {
-        key = null; pendingKey = null
+        key = null; pendingKey = null; candidateKey = null
         pending.clear(); building = ArrayList()
         if (cells.isNotEmpty()) { cells = emptyList(); version++ }
     }

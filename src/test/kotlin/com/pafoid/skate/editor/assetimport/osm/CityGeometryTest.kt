@@ -118,6 +118,55 @@ class CityGeometryTest {
         assertTrue(road.all { m -> (0 until m.vertexCount).all { m.positions[it * 3 + 1] == CityGeometry.layerOffset(CityMaterial.ROAD).toFloat() } })
     }
 
+    /** The heights of [material]'s render vertices over every chunk. */
+    private fun heights(chunks: List<CityChunk>, material: CityMaterial): Set<Float> =
+        chunks.mapNotNull { it.parts[material] }.flatMap { m -> (0 until m.vertexCount).map { m.positions[it * 3 + 1] } }.toSet()
+
+    @Test
+    fun LayerOffsets_DefaultsUnchanged() {
+        assertEquals(0.0, CityGeometry.layerOffset(CityMaterial.GROUND))
+        assertEquals(0.02, CityGeometry.layerOffset(CityMaterial.GRASS), 1e-12)
+        assertEquals(0.02, CityGeometry.layerOffset(CityMaterial.WATER), 1e-12)
+        assertEquals(0.02, CityGeometry.layerOffset(CityMaterial.PLAZA), 1e-12)
+        assertEquals(0.04, CityGeometry.layerOffset(CityMaterial.PATH), 1e-12)
+        assertEquals(0.06, CityGeometry.layerOffset(CityMaterial.ROAD), 1e-12)
+        assertEquals(0.0, CityGeometry.layerOffset(CityMaterial.ROOF))
+        assertEquals(CityGeometry.DEFAULT_LAYER_STEP, CityOptions().layerStep)
+        val chunks = build()
+        assertEquals(setOf(0.06f), heights(chunks, CityMaterial.ROAD))
+        assertEquals(setOf(0.04f), heights(chunks, CityMaterial.PATH))
+        assertEquals(setOf(0f), heights(chunks, CityMaterial.GROUND))
+    }
+
+    @Test
+    fun CustomLayerStep_MovesEveryLayer_AndNotBuildingsOrColliders() {
+        // EDT-161 / TLG-50: a city shown at 1/40 keeps a 2 cm world gap with 0.8 m per step.
+        val default = build()
+        val scaled = build(CityOptions(layerStep = 0.8))
+        assertEquals(setOf(2.4f), heights(scaled, CityMaterial.ROAD))
+        assertEquals(setOf(1.6f), heights(scaled, CityMaterial.PATH))
+        assertTrue(heights(scaled, CityMaterial.GRASS).all { it == 0.8f } && heights(scaled, CityMaterial.GRASS).isNotEmpty())
+        assertEquals(setOf(0f), heights(scaled, CityMaterial.GROUND))
+        assertEquals(0.02, 2.4 / 3 / 40, 1e-9, "one step in the world at CITY_SCALE 1/40")
+
+        assertEquals(heights(default, CityMaterial.ROOF), heights(scaled, CityMaterial.ROOF), "buildings don't move")
+        val collision = { c: List<CityChunk> -> c.map { it.collision!!.positions.toList() } }
+        assertEquals(collision(default), collision(scaled), "the collision mesh has no layer offsets")
+    }
+
+    @Test
+    fun LayerStep_InvalidFallsBackToTheDefault_AndOlderSavedOptionsRead() {
+        assertEquals(CityGeometry.DEFAULT_LAYER_STEP, CityOptions(layerStep = Double.NaN).effectiveLayerStep)
+        assertEquals(CityGeometry.DEFAULT_LAYER_STEP, CityOptions(layerStep = -1.0).effectiveLayerStep)
+        assertEquals(0.0, CityOptions(layerStep = 0.0).effectiveLayerStep, "0 turns the offsets off")
+        assertEquals(setOf(0.06f), heights(build(CityOptions(layerStep = Double.POSITIVE_INFINITY)), CityMaterial.ROAD))
+
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val older = json.decodeFromString(CityOptions.serializer(), "{\"buildings\":false}")
+        assertEquals(CityGeometry.DEFAULT_LAYER_STEP, older.layerStep, "options saved before EDT-161 read the default step")
+        assertEquals(0.8, json.decodeFromString(CityOptions.serializer(), json.encodeToString(CityOptions.serializer(), CityOptions(layerStep = 0.8))).layerStep)
+    }
+
     @Test
     fun Builder_SimplifyLevelsDropSmallFeatures() {
         val none = build(CityOptions(simplify = SimplifyLevel.NONE))
