@@ -1,6 +1,6 @@
 # TLG-13: Parkour, FPS and car-racing demo projects
 
-Status: **awaiting approval** (skate-tooling, 2026-12-08)
+Status: **approved** 2026-12-08 (split: lead; Q2-Q4: human). See §7.
 
 ## 1. Where it stands
 
@@ -81,3 +81,10 @@ Gaps:
 
 - **GPL:** mouse/stick look for `FirstPersonCameraComponent`, and an aim pitch for `AttackComponent` RANGED rays.
 - **PHY:** a wheel-visual sync from `VehicleComponent.wheelStates`, plus `handBrake` and per-wheel state on `ScriptVehicle`.
+
+## 7. Decisions (2026-12-08)
+
+1. **Split (lead):** approved. The FPS demo is TLG-13a. The racing demo is TLG-57 (TLG-13b) and its wheels are TLG-58.
+2. **FPS aim (human):** mouse look first. GPL-73 adds mouse and stick look to the first-person camera; TLG-13a waits for it.
+3. **FPS scope (human):** an **arena with enemies**, not a firing range. The AI and navigation design, GPL-74, comes first. §3's firing range is superseded.
+4. **Car wheels (human):** wheel visuals. PHY-61 adds the wheel visual sync and TLG-58 wires it into the racing demo. TLG-57 ships first with fixed wheel blocks and no hand brake.
