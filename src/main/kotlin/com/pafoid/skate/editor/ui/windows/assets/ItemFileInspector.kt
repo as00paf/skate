@@ -15,6 +15,8 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
+import com.pafoid.skate.engine.gameplay.combat.DamageMath
+import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
@@ -49,6 +51,16 @@ object ItemEdits {
     fun setStat(item: ItemDef, key: String, value: Float): ItemDef = item.copy(stats = item.stats + (key to value))
 
     fun removeStat(item: ItemDef, key: String): ItemDef = item.copy(stats = item.stats - key)
+
+    /** Adds the `resist.<type>` stat at 0 (GPL-45); unchanged when the item already has it or [type] is blank. */
+    fun addResistance(item: ItemDef, type: String): ItemDef {
+        val key = DamageMath.RESIST_PREFIX + type
+        return if (type.isBlank() || key in item.stats) item else item.copy(stats = item.stats + (key to 0f))
+    }
+
+    /** Damage types of [types] the item has no `resist.<type>` stat for yet, to offer in Add Resistance. */
+    fun missingResistances(item: ItemDef, types: List<String>): List<String> =
+        types.filter { DamageMath.RESIST_PREFIX + it !in item.stats }
 
     /** Makes the item equippable (on [slot], the first default slot) or not. */
     fun equippable(item: ItemDef, on: Boolean, slot: String = SkeletonConfig.HUMANOID.slotIds.firstOrNull().orEmpty()): ItemDef = when {
@@ -222,6 +234,16 @@ class ItemFileInspector(
             ImGui.popID()
         }
         if (strings.tipped(ImGui.button(strings.label("$ITEM.stats.add", "+ ")), "$ITEM.stats.add")) edit = ItemEdits::addStat
+        // GPL-45: a resistance to one of the project's damage types (read when the list opens)
+        ImGui.sameLine()
+        ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
+        if (ImGui.beginCombo("##resist", strings.getString("$ITEM.stats.resist"))) {
+            val types = ItemEdits.missingResistances(item, DamageTypes.ids(engine.assetsManager.paths.projectRoot))
+            if (types.isEmpty()) ImGui.textDisabled(strings.getString("$ITEM.stats.resist.none"))
+            types.forEach { type -> if (ImGui.selectable("$type##resist_$type")) edit = { ItemEdits.addResistance(it, type) } }
+            ImGui.endCombo()
+        }
+        Tooltips.showIfPresent(strings, "$ITEM.stats.resist${Tooltips.SUFFIX}")
         edit?.let { draft.edit(it(draft.item)) }
     }
 
