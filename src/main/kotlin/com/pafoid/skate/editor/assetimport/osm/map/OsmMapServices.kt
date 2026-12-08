@@ -17,7 +17,8 @@ import java.time.Instant
  */
 class OsmMapServices(
     private val settings: () -> EditorSettings,
-    private val http: OsmHttp = JdkOsmHttp(),
+    /** Also the place search's route to the network (EDT-71), with the same User-Agent. */
+    val http: OsmHttp = JdkOsmHttp(),
     cacheRoot: File = File(EditorPaths.userDataDir(), "cache/tiles"),
     clock: () -> Instant = Instant::now,
 ) {

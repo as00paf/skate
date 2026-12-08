@@ -52,6 +52,7 @@ object HamburgerMenuModel {
             Item("save_scene", "menu.file.save_scene", Icons.SAVE, EditorShortcuts.SAVE_SCENE),
             Item("save_scene_as", "menu.file.save_scene_as", Icons.SAVE, EditorShortcuts.SAVE_SCENE_AS),
             Item("import_scene", "menu.file.import_scene", Icons.IMPORT_FILE),
+            Item("import_city", "menu.file.import_city", Icons.IMPORT_FILE),
             Separator,
             Item("export", "menu.file.export_project", Icons.EXPORT),
             Separator,
