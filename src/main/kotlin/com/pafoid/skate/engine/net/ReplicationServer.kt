@@ -67,6 +67,24 @@ class ReplicationServer(
 
     fun gameObject(netId: Int): GameObject? = objects[netId]
 
+    private val joinListeners = ArrayList<(clientId: Int) -> Unit>()
+
+    /**
+     * Calls [listener] with each client's id once it has joined, after [onClientJoined] and after the spawn messages
+     * of the objects already replicated, so [sendEvent] to that client arrives after them.
+     */
+    fun addClientJoinedListener(listener: (clientId: Int) -> Unit) { joinListeners += listener }
+
+    /**
+     * Sends a game event (NET-15) reliably, in order with spawns and despawns: to client [toClientId], or to every
+     * joined client when null. [type] is a [NetEventType]; [payload] is read by the client's [ReplicationClient.onEvent].
+     */
+    fun sendEvent(type: Int, payload: ByteArray, toClientId: Int? = null) {
+        val msg = NetEventCodec.encode(type, payload)
+        slots.values.filter { it.ready && (toClientId == null || it.clientId == toClientId) }
+            .forEach { it.connection.send(Channel.RELIABLE_ORDERED, msg) }
+    }
+
     /** Objects owned by [clientId] (e.g. its player), in net id order. */
     fun ownedBy(clientId: Int): List<GameObject> = // objects is in spawn order = net id order
         objects.values.filter { it.getComponent<NetworkIdentity>()?.ownerClientId == clientId }
@@ -192,6 +210,7 @@ class ReplicationServer(
         slot.connection.send(Channel.RELIABLE_ORDERED, w.toByteArray())
         objects.forEach { (id, go) -> slot.connection.send(Channel.RELIABLE_ORDERED, spawnMessage(id, go)) }
         onClientJoined(slot.clientId, name)
+        joinListeners.forEach { it(slot.clientId) }
     }
 
     private fun reject(slot: Slot, reason: String) {

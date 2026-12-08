@@ -56,6 +56,29 @@ class ReplicationClient(
     val objectCount: Int get() = objects.size
     fun gameObject(netId: Int): GameObject? = objects[netId]
 
+    private val eventHandlers = HashMap<Int, (NetReader) -> Unit>()
+
+    /** Handles server events of [type] ([ReplicationServer.sendEvent], NET-15); one handler per type, the last wins. */
+    fun onEvent(type: Int, handler: (NetReader) -> Unit) { eventHandlers[type] = handler }
+
+    /**
+     * Stops replicating [netId] without calling the despawner and returns its object, now the caller's (a broken prop
+     * the local destruction system removes itself, NET-15). Later snapshots and its despawn message are ignored.
+     */
+    fun release(netId: Int): GameObject? {
+        tombstones += netId
+        interpolator.remove(netId)
+        if (netId == predictedNetId) { predictor?.detach(); predictedNetId = 0 }
+        return objects.remove(netId)
+    }
+
+    /**
+     * The object the game's spawner gives for an object this client never got a spawn message for (a prop broken
+     * before it joined, NET-15); not replicated. Null when the spawner ignores it.
+     */
+    fun resolve(netId: Int, ownerClientId: Int, prefabId: String): GameObject? =
+        if (netId in objects) objects[netId] else spawner(netId, ownerClientId, prefabId)
+
     fun connect(host: String, port: Int, name: String = "player") {
         playerName = name
         state = State.CONNECTING
@@ -141,6 +164,10 @@ class ReplicationClient(
                 MessageType.SPAWN -> onSpawn(r)
                 MessageType.DESPAWN -> onDespawn(r.readVarInt())
                 MessageType.SNAPSHOT -> onSnapshotPart(r, connection)
+                MessageType.EVENT -> if (state == State.CONNECTED) {
+                    val type = r.readVarInt()
+                    eventHandlers[type]?.invoke(r)
+                }
             }
         } catch (_: IllegalArgumentException) {
         } catch (_: java.nio.BufferUnderflowException) {
