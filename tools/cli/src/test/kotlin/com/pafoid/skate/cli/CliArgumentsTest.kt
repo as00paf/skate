@@ -28,6 +28,15 @@ class CliArgumentsTest {
     }
 
     @Test
+    fun CliArguments_PackTakesAStatsFlag() {
+        assertEquals(CliCommand.Pack("p"), CliArguments.parse(listOf("pack", "p")))
+        assertEquals(CliCommand.Pack("p", stats = true), CliArguments.parse(listOf("pack", "p", "--stats")))
+        assertEquals(CliCommand.Pack("p", stats = true), CliArguments.parse(listOf("pack", "--stats", "p")))
+        assertTrue(CliArguments.usage.contains("pack <project> [--stats]"))
+        assertFailsWith<CliParseException> { CliArguments.parse(listOf("pack", "--stats")) }
+    }
+
+    @Test
     fun CliArguments_ExportRequiresOutput() {
         assertEquals(CliCommand.Export("p", "o"), CliArguments.parse(listOf("export", "p", "--out", "o")))
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("export", "p")) }

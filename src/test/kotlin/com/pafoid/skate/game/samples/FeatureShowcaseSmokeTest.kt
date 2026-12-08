@@ -16,8 +16,8 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
-import com.pafoid.skate.engine.audio.Mixer
-import com.pafoid.skate.engine.audio.VoiceManager
+import com.pafoid.skate.engine.audio.FakeAudioBackend
+import com.pafoid.skate.engine.audio.SpatialAudio
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -40,6 +40,11 @@ import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -57,6 +62,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
+import com.pafoid.skate.game.player.SkateSurfaceSystem
+import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentSystem
@@ -79,6 +86,7 @@ import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -98,8 +106,7 @@ import com.pafoid.skate.engine.ui.MapTransform
 import com.pafoid.skate.engine.ui.UiScreenSize
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.spyk
-import io.mockk.verify
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -129,7 +136,7 @@ private const val SETTLED_SPEED = 0.05f
  * UI, camera, audio). Each test then checks the visible effect of one demo area, so a demo that ships inert fails here.
  *
  * Fakes only replace what needs a GPU, a window or a sound card: model/texture loading ([AssetsManager]), the debug
- * line renderer and the OpenAL device ([AudioEngine]).
+ * line renderer and the OpenAL calls ([FakeAudioBackend] under a real [AudioEngine]).
  *
  * Adding a demo area (GameEngine.md rule 8): add a `Showcase_<Area>_<Effect>` test below that reads the area's
  * objects by their `[Area] Name` and asserts what the human would see in Play. See docs/samples.md.
@@ -153,14 +160,10 @@ class FeatureShowcaseSmokeTest {
     }
     private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
 
-    // No sound card in CI: the device is faked, the mixer, voice manager and AudioSystem are real.
-    private val voices = spyk(VoiceManager<Int>())
-    private val audioEngine = mockk<AudioEngine>(relaxed = true).also {
-        every { it.init() } returns true
-        every { it.isInitialized } returns false
-        every { it.mixer } returns Mixer()
-        every { it.voices } returns voices
-    }
+    // No sound card in CI: OpenAL is the in-memory FakeAudioBackend (TLG-39); the AudioEngine, mixer, voice manager,
+    // streaming and AudioSystem are real, so the fake's sources carry the gains a device would get.
+    private val al = FakeAudioBackend()
+    private val audioEngine = AudioEngine(logger, al.backend)
 
     private var pointer = UiInputFrame()
     private val pauseMenu = PauseMenuSystem(setFrozen = { systems.paused = it })
@@ -422,18 +425,52 @@ class FeatureShowcaseSmokeTest {
         assertTrue(netcodeLags.average() > 0.3f, "interpolated copy does not lag: ${netcodeLags.average()} m")
     }
 
-    /** `playOnAwake` starts the emitter in Play, and it plays the bundled MP3 copied into the project. */
+    /**
+     * `playOnAwake` starts the emitter in Play and streams the bundled MP3 copied into the project, through the fake
+     * OpenAL device (TLG-39): one positional source at the emitter whose gain is the component's volume (0.6) times the
+     * distance attenuation from the camera's listener. Out of range from the overview it is silent; walking the camera
+     * in raises the gain to the full 0.6.
+     */
     @Test
     @Order(6)
-    fun Showcase_Audio_EmitterStartsPlayingInPlay() {
+    fun Showcase_Audio_EmitterStreamsThroughTheDevice_WithItsGainFollowingTheListener() {
         val sources = area("Audio").filter { it.getComponent<AudioComponent>() != null }
         assertEquals(listOf("[Audio] Emitter3D"), sources.map { it.name })
-        sources.forEach { go ->
-            val clip = File(go.getComponent<AudioComponent>()!!.soundFilePath)
-            assertTrue(clip.isFile && clip.length() > 44, "${go.name} clip missing on disk: $clip")
-            // The real AudioSystem asks the voice manager for a voice when it starts a source.
-            verify(atLeast = 1) { voices.request(go.uId, any(), any()) }
+        val go = sources.single()
+        val audio = go.getComponent<AudioComponent>()!!
+        val clip = File(audio.soundFilePath)
+        assertTrue(clip.isFile && clip.length() > 44, "${go.name} clip missing on disk: $clip")
+        assertTrue(audio.isPlaying, "playOnAwake did not start the emitter")
+
+        val at = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val source = al.playing.singleOrNull { it.position.distance(at) < 1e-4f }
+            ?: error("no playing device source at the emitter $at: ${al.playing.map { it.position }}")
+        assertFalse(source.relative, "a 3D emitter is positional")
+        assertTrue(al.uploads.isNotEmpty() && al.uploads.none { it.stereo }, "the MP3 streams downmixed to mono")
+        fun expected() = audio.volume * SpatialAudio.attenuation(
+            audio.attenuationModel, source.position.distance(al.listenerPosition), audio.minDistance, audio.maxDistance, audio.rolloff,
+        )
+        val camera = obj("Camera").getComponent<Transform>()!!
+        assertEquals(camera.worldMatrix.getTranslation(Vector3f()), al.listenerPosition, "the listener is the camera")
+        assertEquals(expected(), source.gain, 1e-5f, "gain from the overview")
+
+        val home = Vector3f(camera.translation)
+        try {
+            val gains = listOf(12f, 3f, 0.5f).map { d ->
+                camera.translation.set(at).add(0f, 0f, d)
+                repeat(2) { al.playQueued(source.id); frame() }
+                assertEquals(expected(), source.gain, 1e-5f, "gain at $d m")
+                source.gain
+            }
+            assertTrue(gains.zipWithNext().all { (a, b) -> b > a }, "closer is louder: $gains")
+            assertEquals(audio.volume, gains.last(), 1e-5f, "inside the min distance: the full volume")
+            assertTrue(source.isPlaying, "still streaming")
+        } finally {
+            camera.translation.set(home)
+            frame()
         }
+        // The pool's water ambience is the other voice; every source stays within 0..1.
+        assertTrue(al.sources.values.all { it.gain in 0f..1f }, "gains: ${al.sources.values.map { it.gain }}")
     }
 
     @Test
@@ -547,10 +584,21 @@ class FeatureShowcaseSmokeTest {
         assertTrue(instance!!.prefabId.isNotBlank())
         val parts = city.getAllChildren()
         assertTrue(parts.count { it.getComponent<RenderComponent>() != null } >= 2, "the city has no render parts")
-        // The city defines static colliders on its chunks. They are not in the physics world: PhysicsSystem only
-        // builds bodies for top-level objects (reported to the lead, TLG-42), so nothing more is asserted here.
+        // The city's static colliders sit on its nested chunks; PhysicsSystem builds bodies for nested objects too
+        // (PHY-49), so the city is solid in Play (TLG-43).
         val bodies = parts.mapNotNull { it.getComponent<RigidBody3D>() }
         assertTrue(bodies.isNotEmpty() && bodies.all { it.bodyType == BodyType.Static }, "the city defines no static colliders")
+        assertTrue(bodies.all { it.rawBody != null }, "city colliders missing from the physics world: " +
+            parts.filter { it.getComponent<RigidBody3D>()?.rawBody == null && it.getComponent<RigidBody3D>() != null }.map { it.name })
+        // Rays straight down over the pad, every 0.25 m: some land on the city, above the plinth's top.
+        val area = FeatureShowcase.AREAS.single { it.key == "city" }
+        val cityParts = parts.toSet() + city
+        val hits = (-14..14).flatMap { i -> (-16..16).mapNotNull { k ->
+            val from = Vector3f(area.center).add(i * 0.25f, 5f, k * 0.25f)
+            physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 6f, 0f), ALL_LAYERS, null)?.takeIf { it.gameObject in cityParts }
+        } }
+        assertTrue(hits.isNotEmpty(), "no ray over the City pad hits the city")
+        assertTrue(hits.any { it.point.y > FeatureShowcase.CITY_PLINTH_HEIGHT + 0.01f }, "the city's colliders are flat: ${hits.maxOf { it.point.y }}")
         val t = city.getComponent<Transform>()!!
         assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
         assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, t.translation.y, 1e-4f)
@@ -801,5 +849,103 @@ class FeatureShowcaseSmokeTest {
         island.seedOffset--
         rebuild()
         assertEquals(before, probes.map { (x, z) -> heightAt(x, z) }, "the same seed must give the same island")
+    }
+
+    /**
+     * TLG-35: the Surfaces area, played from the saved scene. A ray down through the physics world (as the skater's
+     * ground probe casts it) finds sand, ice and snow on the three terrains, each skate lane's surface, coping on the
+     * ledge and concrete at the start line; the snow slope rises to its ridge. The skater stands on the floor beside its
+     * board, its mount names that board, its input waits for Local, and the camera cycle reaches the follow camera.
+     */
+    @Test
+    @Order(18)
+    fun Showcase_Surfaces_EveryGroundResolvesToItsSurface_AndTheSkaterWaitsBesideItsBoard() {
+        val pad = FeatureShowcase.AREAS.single { it.key == "surfaces" }.center
+        fun surfaceUnder(x: Float, z: Float): Pair<String, Float> {
+            val from = Vector3f(pad).add(x, 3f, z)
+            val hit = physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 4f, 0f), ALL_LAYERS, null) ?: error("nothing under ($x, $z)")
+            return synchronized(physics.surfaceQueries) { physics.surfaceQueries.surfaceOf(hit).id } to hit.point.y
+        }
+        val patchZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SURFACE_PATCH_SIZE / 2f
+        assertEquals("sand", surfaceUnder(FeatureShowcase.SAND_PIT_X, patchZ).first)
+        assertEquals("ice", surfaceUnder(FeatureShowcase.ICE_PATCH_X, patchZ).first, "the sheen over the ice has no collider")
+        val slopeZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SNOW_SLOPE_SIZE / 2f
+        val (ridge, ridgeY) = surfaceUnder(FeatureShowcase.SNOW_SLOPE_X, slopeZ + FeatureShowcase.SNOW_RIDGE_Z)
+        assertEquals("snow", ridge)
+        assertEquals(FeatureShowcase.SURFACE_LIFT + FeatureShowcase.SNOW_RIDGE_HEIGHT, ridgeY, 0.05f, "the ridge")
+        val (foot, footY) = surfaceUnder(FeatureShowcase.SNOW_SLOPE_X, slopeZ - 4f)
+        assertEquals("snow", foot)
+        assertTrue(footY < FeatureShowcase.SURFACE_LIFT + 0.1f, "the slope runs down to the ground toward -Z: $footY")
+
+        FeatureShowcase.SURFACE_LANES.forEachIndexed { i, id ->
+            val x = FeatureShowcase.SURFACE_LANES_X + (i + 0.3f) * FeatureShowcase.SURFACE_LANE_WIDTH
+            assertEquals(id, surfaceUnder(x, -4f).first, FeatureShowcase.surfaceLane(id))
+        }
+        assertEquals(PrefabsGenerator.GRINDABLE_TAG, obj(FeatureShowcase.COPING_LEDGE).tag, "the board can lock onto the coping")
+        val coping = obj(FeatureShowcase.COPING_LEDGE).getComponent<Transform>()!!.pos().sub(pad)
+        assertEquals("coping", surfaceUnder(coping.x, coping.z).first)
+        val startX = FeatureShowcase.SURFACE_LANES_X + FeatureShowcase.SURFACE_LANES.size * FeatureShowcase.SURFACE_LANE_WIDTH / 2f
+        assertEquals("concrete", surfaceUnder(startX, FeatureShowcase.SURFACE_START_Z).first, "the start line is the floor")
+
+        val skater = obj(FeatureShowcase.SURFACES_SKATER)
+        val board = obj(FeatureShowcase.SURFACES_BOARD)
+        assertEquals(FeatureShowcase.SURFACES_BOARD, skater.getComponent<MountRiderComponent>()!!.mountTargetName)
+        assertEquals(InputSource.NONE, skater.getComponent<InputStateComponent>()!!.source, "waits for Local, like the Walker")
+        listOf(skater, board).forEach { go ->
+            assertEquals(BodyType.Dynamic, go.getComponent<RigidBody3D>()!!.bodyType)
+            val y = go.getComponent<Transform>()!!.pos().y
+            assertTrue(y > FLOOR_TOP - 0.05f && y < 1f, "${go.name} is not resting on the floor: y=$y")
+        }
+        val skaterAt = skater.getComponent<Transform>()!!.pos()
+        assertTrue(skaterAt.distance(board.getComponent<Transform>()!!.pos()) < skater.getComponent<MountRiderComponent>()!!.range,
+            "the board is within mount range")
+        assertEquals(FeatureShowcase.SURFACES_SKATER, obj(FeatureShowcase.SURFACES_CAMERA).getComponent<FollowCameraComponent>()!!.targetName)
+        assertTrue(FeatureShowcase.SURFACES_CAMERA in obj(FeatureShowcase.CAMERA_CYCLE).getComponent<CameraCycleComponent>()!!.cameraNames)
+    }
+
+    /**
+     * TLG-35: the skater's own surface probe ([SkateSurfaceSystem], as SkateGameplay wires it) reads each ground of the
+     * Surfaces area from the real scene: under the feet on foot, under [FeatureShowcase.SURFACES_BOARD] once mounted.
+     * The skater and board are placed by their world matrices (what the probe reads), then put back.
+     */
+    @Test
+    @Order(19)
+    fun Showcase_Surfaces_TheSkatersProbeReadsEachGround_OnFootAndOnTheBoard() {
+        val pad = FeatureShowcase.AREAS.single { it.key == "surfaces" }.center
+        val skater = obj(FeatureShowcase.SURFACES_SKATER)
+        val board = obj(FeatureShowcase.SURFACES_BOARD).getComponent<Transform>()!!
+        val feet = skater.getComponent<Transform>()!!
+        val character = SkateCharacter.of(skater) ?: error("the Surfaces skater has no skate components")
+        val probe = SkateSurfaceSystem(physics.groundQueries, physics.surfaceQueries).also { it.init(scene) }
+        val patchZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SURFACE_PATCH_SIZE / 2f
+        val slopeZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SNOW_SLOPE_SIZE / 2f + FeatureShowcase.SNOW_RIDGE_Z
+        val ridgeY = FeatureShowcase.SURFACE_LIFT + FeatureShowcase.SNOW_RIDGE_HEIGHT
+        val grounds = listOf(
+            // (x, z, ground height), area-local
+            Triple(FeatureShowcase.SAND_PIT_X, patchZ, FeatureShowcase.SURFACE_LIFT) to "sand",
+            Triple(FeatureShowcase.ICE_PATCH_X, patchZ, FeatureShowcase.SURFACE_LIFT) to "ice",
+            Triple(FeatureShowcase.SNOW_SLOPE_X, slopeZ, ridgeY) to "snow",
+        ) + FeatureShowcase.SURFACE_LANES.mapIndexed { i, id ->
+            Triple(FeatureShowcase.SURFACE_LANES_X + (i + 0.5f) * FeatureShowcase.SURFACE_LANE_WIDTH, -4f, FeatureShowcase.SURFACE_LIFT) to id
+        }
+        val feetAt = Matrix4f(feet.worldMatrix)
+        val boardAt = Matrix4f(board.worldMatrix)
+        try {
+            grounds.forEach { (p, id) ->
+                // Two steps 0.3 m apart: a new surface counts after 0.2 m on it (border hysteresis, REN-44 §3.2)
+                listOf(0f, 0.3f).forEach { dx -> feet.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third, p.second)); probe.update(DT) }
+                assertEquals(id, character.skate.groundSurface?.id, "on foot at $p")
+            }
+            assertEquals(FeatureShowcase.SURFACES_BOARD, character.rider.mountTargetName)
+            character.mounted = true
+            grounds.reversed().forEach { (p, id) ->
+                listOf(0f, 0.3f).forEach { dx -> board.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)); probe.update(DT) }
+                assertEquals(id, character.skate.groundSurface?.id, "on the board at $p")
+            }
+        } finally {
+            character.mounted = false
+            feet.worldMatrix.set(feetAt)
+            board.worldMatrix.set(boardAt)
+        }
     }
 }
