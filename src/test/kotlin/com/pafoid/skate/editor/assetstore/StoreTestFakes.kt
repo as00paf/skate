@@ -77,3 +77,26 @@ fun nonCanonicalProjectRoot(tmp: File): File {
         .getOrNull()?.takeIf { it.canonicalFile != it.absoluteFile }?.let { return it }
     return File(real, "x/..").also { File(real, "x").mkdirs() }
 }
+
+/** Hugging Face Hub responses for `nvidia/simready-assets`, recorded on 2026-11-25 (root listing trimmed to 2 pages). */
+object SimReadyFixtures {
+    const val REPO = "nvidia/simready-assets"
+    const val SHA = "99bb6c7c1247ff3a1f63e484996336e9e35b9cf8"
+    const val PACKAGE = "cleaning_barSoap_d01"
+    const val SOURCE_ID = "$REPO/$PACKAGE"
+    const val HUB = com.pafoid.skate.editor.assetstore.providers.simready.SimReadyProvider.HUB
+    const val ROOT_PAGE_2 = "$HUB/api/datasets/$REPO/tree/$SHA?cursor=page2"
+
+    private fun text(name: String): String =
+        SimReadyFixtures::class.java.getResource("/assetstore/simready/$name")!!.readText()
+
+    fun resolve(path: String) = "$HUB/datasets/$REPO/resolve/$SHA/$path"
+
+    fun http(): FakeStoreHttp = FakeStoreHttp()
+        .route("$HUB/api/datasets/$REPO?${com.pafoid.skate.editor.assetstore.providers.simready.SimReadyProvider.INFO_FIELDS}", text("info.json"))
+        .route("$HUB/api/datasets/$REPO/tree/$SHA", text("tree_root_page1.json"), mapOf("Link" to listOf("<$ROOT_PAGE_2>; rel=\"next\"")))
+        .route(ROOT_PAGE_2, text("tree_root_page2.json"))
+        .route("$HUB/api/datasets/$REPO/tree/$SHA/$PACKAGE?recursive=true", text("tree_$PACKAGE.json"))
+        .route(resolve("$PACKAGE/.metadata/com.nvidia.simready.root_usds.json"), text("root_usds_$PACKAGE.json"))
+        .route(resolve("$PACKAGE/com.nvidia.simready.packaging.json"), text("packaging_$PACKAGE.json"))
+}
