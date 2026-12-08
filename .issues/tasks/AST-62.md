@@ -1,6 +1,6 @@
 id: AST-62
 title: AssetsPacker comment: .skfracture now has an editor FileType
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: 
