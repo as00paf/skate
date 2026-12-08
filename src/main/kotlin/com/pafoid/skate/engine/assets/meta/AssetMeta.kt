@@ -35,6 +35,7 @@ data class AssetMeta(
             "png", "jpg", "jpeg", "webp", "bmp", "tga", "hdr" -> "texture"
             "obj", "fbx", "gltf", "glb", "dae" -> "model"
             "skanim" -> "animation"
+            "skfracture" -> "fracture"
             "wav", "ogg", "mp3" -> "sound"
             "glsl", "vert", "frag", "vs", "fs" -> "shader"
             "scene", "prefab", "json" -> "data"

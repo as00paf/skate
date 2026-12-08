@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
@@ -133,6 +134,7 @@ class AssetsManager(
         if (nowNanos - lastPollNanos < intervalMs * 1_000_000) return emptyList()
         lastPollNanos = nowNanos
         syncWatches()
+        FractureAssets.poll()
         return reloader.poll()
     }
 

@@ -37,6 +37,19 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
   - Open: registering `DestructionSystem` in `Engine.kt` with the prefab resolver (ECS); physics events are not yet
     bridged to scripts (SCR).
 
+- **29b, PHY half (done, 2026-12-07):** `physics3d/destruction/FractureData.kt` (the §6.1 schema: `model`, `interiorMaterial`,
+  pieces with `meshPart`, `partIndex`, `hull` ≤ 64 points, `center`, `volume`, `anchored`; `massOf` by volume share),
+  `FractureFormat` (JSON encode/decode, refuses a newer `version`), `PrefracturedImport.build(model, reference)` (one piece per
+  mesh part; `PrefracturedImportTest`). Choices made while building it:
+  - Mesh part names were already kept (`MeshPart.name`, node transforms baked into the vertices), so no AST import change.
+  - `partIndex` is stored next to `meshPart` for models whose parts are unnamed.
+  - Volume and centre come from the closed surface (vertices welded at seams first); an open part falls back to its
+    bounding box and is listed in `Result.approximated`; a part with fewer than 4 distinct points is skipped (`Result.skipped`).
+  - Anchored pieces: by default a part whose name contains "anchor"; the caller can pass its own rule (the 29f inspector
+    can toggle it).
+  - Open (AST): the `.skfracture` file type in the registry, packing and hot reload, loading through `FractureFormat`;
+    (EDT/AST) an asset-browser action "Create fracture data" on a model that calls `PrefracturedImport` and saves the file.
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |
