@@ -1,6 +1,6 @@
 id: TLG-44
 title: PHY-23 19g: showcase walker on CharacterBody3D with Take control
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: GPL-60

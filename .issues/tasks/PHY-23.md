@@ -18,3 +18,4 @@ updated: 2026-12-08
 - 19e done 2026-12-07 (CharacterBody3D, Jolt character + inner body, Bullet/Simple capsule). 19f filed as a GPL task.
 - 19d done via EDT-152 (2026-12-07).
 - 19f done via GPL-60 (2026-12-08); skater stays RigidBody3D per PHY-19 decision 6. 19g is TLG-44.
+- 19g done via TLG-44 (2026-12-08). Take control is GPL-62/TLG-45.
