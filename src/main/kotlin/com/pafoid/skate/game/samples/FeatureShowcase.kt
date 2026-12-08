@@ -266,6 +266,12 @@ object FeatureShowcase {
     const val CITY_LAYER_GAP = 0.02f
     /** The city's layer step in its own metres (`CityOptions.layerStep`): [CITY_LAYER_GAP] in the world at [CITY_SCALE], 0.8 m. */
     const val CITY_LAYER_STEP = CITY_LAYER_GAP / CITY_SCALE
+    /**
+     * TLG-51: the city's ground (its local y = 0) stands one [CITY_LAYER_GAP] above the plinth's top, not on it: two
+     * coplanar faces z-fight. [CITY_Y] is where the city is placed.
+     */
+    const val CITY_GROUND_LIFT = CITY_LAYER_GAP
+    const val CITY_Y = CITY_PLINTH_HEIGHT + CITY_GROUND_LIFT
 
     /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 36 (in front of the Surfaces row). */
     val FLOOR_CENTER = Vector3f(0f, -0.5f, 1f)
@@ -854,8 +860,9 @@ object FeatureShowcase {
      * TLG-15 (GPL-24 §8): the Items area's player, built from engine components only. In Play, T takes control of it
      * (it is the character nearest the view after the Items legend button) and WASD walks it up its lane to the
      * pickups: [ITEMS_HAT_PICKUP] waits for F (the HUD shows "Pick up" while it is in reach), [ITEMS_GLASSES_PICKUP] is
-     * taken on contact. B opens the equip screen on it (the first player with an inventory): it carries the jacket,
-     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses.
+     * taken on contact. B opens the equip screen on it (the character under control, GPL-65): it carries the jacket,
+     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses. Within [ITEMS_CHEST_REACH] of
+     * [ITEMS_CHEST], F ("Open") shows the chest's items beside the player's: one click moves a stack across.
      */
     const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"
     const val ITEMS_PLAYER_CAMERA = "[Items] Player camera"
@@ -871,6 +878,9 @@ object FeatureShowcase {
     const val ITEMS_AUTO_REACH = 0.8f
     /** The HUD prompt's string key (game strings), shown in [com.pafoid.skate.game.ui.GameUi.PROMPT_NAME]. */
     const val PICKUP_PROMPT = "prompt.pickup"
+    /** The chest's prompt ("Open") and reach (m from its centre): F opens the container screen (GPL-64, GUI-29). */
+    const val OPEN_PROMPT = "prompt.open"
+    const val ITEMS_CHEST_REACH = 2f
 
     /**
      * GPL-28 (GPL-24c): combat in the Items area, with no input: the turret shoots a fire bolt at the Mannequin every
@@ -1796,7 +1806,7 @@ object FeatureShowcase {
             val generated = city ?: return
             generated.root.name = CITY
             val transform = generated.root.getComponent<Transform>() ?: Transform().also { generated.root.addComponent(it) }
-            transform.translation.set(at("city", 0f, CITY_PLINTH_HEIGHT, 0f))
+            transform.translation.set(at("city", 0f, CITY_Y, 0f))
             transform.scale.set(CITY_SCALE)
             add(generated.root)
         }
@@ -1927,7 +1937,9 @@ object FeatureShowcase {
                 .addComponent(InventoryComponent(capacity = 8).apply {
                     inventory.put(ItemStack(SkateItems.HAT, 2))
                     inventory.put(ItemStack(SkateItems.GLASSES, 1))
-                }))
+                })
+                // TLG-15 (GPL-64, GUI-29): F within reach opens the container screen beside the player's inventory.
+                .addComponent(InteractableComponent(actionId = Interaction.OPEN, promptKey = OPEN_PROMPT, radius = ITEMS_CHEST_REACH)))
             itemsPlayer()
         }
 

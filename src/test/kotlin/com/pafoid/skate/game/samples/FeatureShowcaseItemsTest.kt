@@ -14,6 +14,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
@@ -28,6 +30,8 @@ import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ui.ContainerScreenSystem
+import com.pafoid.skate.engine.ui.ContainerSide
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.InventoryTarget
 import com.pafoid.skate.engine.ui.UITextComponent
@@ -38,6 +42,7 @@ import io.mockk.mockk
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -119,6 +124,10 @@ class FeatureShowcaseItemsTest {
         val interaction = InteractionSystem(events, pressed = { pressF && it === player }).also { it.init(scene) }
         val transforms = TransformSystem().also { it.init(scene) }
         scene.isRunning = true
+        // T: Take Control makes the player's input local (GPL-65: F and B act only on the controlled character).
+        val input = player.getComponent<InputStateComponent>()!!
+        assertEquals(InputSource.NONE, input.source, "waits for T")
+        input.source = InputSource.LOCAL
         fun walkTo(z: Float) {
             player.getComponent<Transform>()!!.translation.z = z
             transforms.update(0f)
@@ -147,7 +156,7 @@ class FeatureShowcaseItemsTest {
         assertEquals(listOf(SkateItems.JACKET, SkateItems.HAT, SkateItems.GLASSES), carried(), "taken with no press")
         assertNull(scene.findFirstByName(FeatureShowcase.ITEMS_GLASSES_PICKUP))
 
-        // B: the screen opens on the Items player (the first player with an inventory), not on the Surfaces skater.
+        // B: the screen opens on the Items player (the character under control), not on the Surfaces skater.
         val screen = InventoryScreenSystem(events, items, slotsOf = { inventory.slotsOf(it) }).also { it.init(scene) }
         screen.open()
         assertSame(player, screen.owner)
@@ -168,6 +177,77 @@ class FeatureShowcaseItemsTest {
         val prompt = scene.findFirstByName(GameUi.PROMPT_NAME)
         assertNotNull(prompt, "the overlay has ${GameUi.PROMPT_NAME}")
         assertEquals("", prompt!!.getComponent<UITextComponent>()!!.key)
+    }
+
+    /** What T does (Take Control, GPL-62): the player's input comes from the local devices, so F acts for it (GPL-65). */
+    private fun takeControl() {
+        player.getComponent<InputStateComponent>()!!.source = InputSource.LOCAL
+    }
+
+    /** Where the player stands to open the chest, Items-local: up its lane, then right past the Mannequin. */
+    private val chestSpot = Vector3f(0.5f, 0f, 1.4f)
+
+    @Test
+    fun `the chest is an open interactable, and the walk to it from the lane is clear`() {
+        val chest = obj(FeatureShowcase.ITEMS_CHEST)
+        val open = chest.getComponent<InteractableComponent>()!!
+        assertEquals(Interaction.OPEN, open.actionId)
+        assertEquals(FeatureShowcase.OPEN_PROMPT, open.promptKey)
+        assertEquals(2f, open.radius)
+        assertTrue(File("assets/Data/strings/game/hud.properties").readText().contains("${FeatureShowcase.OPEN_PROMPT}="))
+        val spot = Vector3f(area.center).add(chestSpot)
+        assertTrue(Vector2f(spot.x, spot.z).distance(chest.pos().x, chest.pos().z) < open.radius, "the spot is in reach")
+        val hat = obj(FeatureShowcase.ITEMS_HAT_PICKUP).pos()
+        assertTrue(Vector2f(hat.x, hat.z).distance(chest.pos().x, chest.pos().z) > open.radius, "picking the hat up never offers the chest")
+        val from = Vector2f(player.pos().x, spot.z)
+        val to = Vector2f(spot.x, spot.z)
+        scene.children.filter { go -> go !== player && go.name != "Floor" && go.components.any { it is Collider3D || it is CharacterBody3D } }.forEach { go ->
+            val c = Vector2f(go.pos().x, go.pos().z)
+            val s = go.getComponent<Transform>()!!.scale
+            assertTrue(segmentDistance(c, from, to) - max(s.x, s.z) > FeatureShowcase.WALKER_RADIUS, "${go.name} blocks the way to the chest")
+        }
+    }
+
+    @Test
+    fun `at the chest F shows Open, opens the container screen, and a click takes the chest's glasses`() {
+        val events = EventSystem()
+        val items = ItemDatabase().also { SkateItems.load(it, null) }
+        val focus = ArrayList<InteractionFocusChanged>()
+        events.subscribe<InteractionFocusChanged> { if (it.interactor === player) focus += it }
+        var pressF = false
+        InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf).also { it.init(scene) }
+        val interaction = InteractionSystem(events, pressed = { pressF && it === player }).also { it.init(scene) }
+        val transforms = TransformSystem().also { it.init(scene) }
+        val screen = ContainerScreenSystem(events, items).also { it.init(scene) }
+        scene.isRunning = true
+        takeControl()
+        player.getComponent<Transform>()!!.translation.set(Vector3f(area.center).add(chestSpot))
+        transforms.update(0f)
+        interaction.update(1f / 60f)
+        val chest = obj(FeatureShowcase.ITEMS_CHEST)
+        assertSame(chest, focus.last().target, "the chest is offered")
+        assertEquals(FeatureShowcase.OPEN_PROMPT, focus.last().promptKey)
+
+        pressF = true
+        interaction.update(1f / 60f)
+        pressF = false
+        repeat(2) { screen.update(1f / 60f) }
+        assertTrue(screen.isOpen, "F opens the container screen")
+        assertSame(player, screen.opener)
+        assertSame(chest, screen.container)
+
+        val stored = chest.getComponent<InventoryComponent>()!!.inventory
+        val glasses = stored.slots.indexOfFirst { it?.itemId == SkateItems.GLASSES }
+        screen.click(ContainerSide.STORED, glasses)
+        val carried = player.getComponent<InventoryComponent>()!!.inventory.slots.filterNotNull().map { it.itemId }
+        assertEquals(listOf(SkateItems.JACKET, SkateItems.GLASSES), carried)
+        assertTrue(stored.slots.none { it?.itemId == SkateItems.GLASSES }, "taken out of the chest")
+
+        // Walking away closes it.
+        player.getComponent<Transform>()!!.translation.set(obj(FeatureShowcase.ITEMS_HAT_PICKUP).pos())
+        transforms.update(0f)
+        screen.update(1f / 60f)
+        assertFalse(screen.isOpen, "out of reach, the screen closes")
     }
 
     private fun segmentDistance(p: Vector2f, a: Vector2f, b: Vector2f): Float {

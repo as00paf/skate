@@ -738,7 +738,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(hits.any { it.point.y > FeatureShowcase.CITY_PLINTH_HEIGHT + 0.01f }, "the city's colliders are flat: ${hits.maxOf { it.point.y }}")
         val t = city.getComponent<Transform>()!!
         assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
-        assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, t.translation.y, 1e-4f)
+        assertEquals(FeatureShowcase.CITY_Y, t.translation.y, 1e-4f, "TLG-51: the city's ground stands above the plinth's top")
         assertNotNull(obj(FeatureShowcase.CITY_PLINTH).getComponent<RigidBody3D>())
         // TLG-50: the project's city was generated with the showcase's layer step (kept in its snapshot's .meta).
         val generator = CityGenerator(File(dir, "Smoke"), serializer)
@@ -974,6 +974,9 @@ class FeatureShowcaseSmokeTest {
             assertEquals(FeatureShowcase.PICKUP_PROMPT, obj(name).getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()!!.promptKey)
         }
         assertNotNull(scene.findFirstByName(com.pafoid.skate.game.ui.GameUi.PROMPT_NAME)?.getComponent<UITextComponent>(), "the HUD prompt text")
+        obj(FeatureShowcase.ITEMS_CHEST).getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()!!.let { open ->
+            assertEquals(com.pafoid.skate.engine.gameplay.interaction.Interaction.OPEN to FeatureShowcase.ITEMS_CHEST_REACH, open.actionId to open.radius, "the chest opens")
+        }
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .firstNotNullOf { it.getComponent<UIListComponent>() }
         assertEquals(3, list.items.size)
