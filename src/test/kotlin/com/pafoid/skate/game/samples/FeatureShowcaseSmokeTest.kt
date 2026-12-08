@@ -16,8 +16,8 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
-import com.pafoid.skate.engine.audio.Mixer
-import com.pafoid.skate.engine.audio.VoiceManager
+import com.pafoid.skate.engine.audio.FakeAudioBackend
+import com.pafoid.skate.engine.audio.SpatialAudio
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -106,8 +106,6 @@ import com.pafoid.skate.engine.ui.MapTransform
 import com.pafoid.skate.engine.ui.UiScreenSize
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.spyk
-import io.mockk.verify
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
@@ -138,7 +136,7 @@ private const val SETTLED_SPEED = 0.05f
  * UI, camera, audio). Each test then checks the visible effect of one demo area, so a demo that ships inert fails here.
  *
  * Fakes only replace what needs a GPU, a window or a sound card: model/texture loading ([AssetsManager]), the debug
- * line renderer and the OpenAL device ([AudioEngine]).
+ * line renderer and the OpenAL calls ([FakeAudioBackend] under a real [AudioEngine]).
  *
  * Adding a demo area (GameEngine.md rule 8): add a `Showcase_<Area>_<Effect>` test below that reads the area's
  * objects by their `[Area] Name` and asserts what the human would see in Play. See docs/samples.md.
@@ -162,14 +160,10 @@ class FeatureShowcaseSmokeTest {
     }
     private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
 
-    // No sound card in CI: the device is faked, the mixer, voice manager and AudioSystem are real.
-    private val voices = spyk(VoiceManager<Int>())
-    private val audioEngine = mockk<AudioEngine>(relaxed = true).also {
-        every { it.init() } returns true
-        every { it.isInitialized } returns false
-        every { it.mixer } returns Mixer()
-        every { it.voices } returns voices
-    }
+    // No sound card in CI: OpenAL is the in-memory FakeAudioBackend (TLG-39); the AudioEngine, mixer, voice manager,
+    // streaming and AudioSystem are real, so the fake's sources carry the gains a device would get.
+    private val al = FakeAudioBackend()
+    private val audioEngine = AudioEngine(logger, al.backend)
 
     private var pointer = UiInputFrame()
     private val pauseMenu = PauseMenuSystem(setFrozen = { systems.paused = it })
@@ -431,18 +425,52 @@ class FeatureShowcaseSmokeTest {
         assertTrue(netcodeLags.average() > 0.3f, "interpolated copy does not lag: ${netcodeLags.average()} m")
     }
 
-    /** `playOnAwake` starts the emitter in Play, and it plays the bundled MP3 copied into the project. */
+    /**
+     * `playOnAwake` starts the emitter in Play and streams the bundled MP3 copied into the project, through the fake
+     * OpenAL device (TLG-39): one positional source at the emitter whose gain is the component's volume (0.6) times the
+     * distance attenuation from the camera's listener. Out of range from the overview it is silent; walking the camera
+     * in raises the gain to the full 0.6.
+     */
     @Test
     @Order(6)
-    fun Showcase_Audio_EmitterStartsPlayingInPlay() {
+    fun Showcase_Audio_EmitterStreamsThroughTheDevice_WithItsGainFollowingTheListener() {
         val sources = area("Audio").filter { it.getComponent<AudioComponent>() != null }
         assertEquals(listOf("[Audio] Emitter3D"), sources.map { it.name })
-        sources.forEach { go ->
-            val clip = File(go.getComponent<AudioComponent>()!!.soundFilePath)
-            assertTrue(clip.isFile && clip.length() > 44, "${go.name} clip missing on disk: $clip")
-            // The real AudioSystem asks the voice manager for a voice when it starts a source.
-            verify(atLeast = 1) { voices.request(go.uId, any(), any()) }
+        val go = sources.single()
+        val audio = go.getComponent<AudioComponent>()!!
+        val clip = File(audio.soundFilePath)
+        assertTrue(clip.isFile && clip.length() > 44, "${go.name} clip missing on disk: $clip")
+        assertTrue(audio.isPlaying, "playOnAwake did not start the emitter")
+
+        val at = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val source = al.playing.singleOrNull { it.position.distance(at) < 1e-4f }
+            ?: error("no playing device source at the emitter $at: ${al.playing.map { it.position }}")
+        assertFalse(source.relative, "a 3D emitter is positional")
+        assertTrue(al.uploads.isNotEmpty() && al.uploads.none { it.stereo }, "the MP3 streams downmixed to mono")
+        fun expected() = audio.volume * SpatialAudio.attenuation(
+            audio.attenuationModel, source.position.distance(al.listenerPosition), audio.minDistance, audio.maxDistance, audio.rolloff,
+        )
+        val camera = obj("Camera").getComponent<Transform>()!!
+        assertEquals(camera.worldMatrix.getTranslation(Vector3f()), al.listenerPosition, "the listener is the camera")
+        assertEquals(expected(), source.gain, 1e-5f, "gain from the overview")
+
+        val home = Vector3f(camera.translation)
+        try {
+            val gains = listOf(12f, 3f, 0.5f).map { d ->
+                camera.translation.set(at).add(0f, 0f, d)
+                repeat(2) { al.playQueued(source.id); frame() }
+                assertEquals(expected(), source.gain, 1e-5f, "gain at $d m")
+                source.gain
+            }
+            assertTrue(gains.zipWithNext().all { (a, b) -> b > a }, "closer is louder: $gains")
+            assertEquals(audio.volume, gains.last(), 1e-5f, "inside the min distance: the full volume")
+            assertTrue(source.isPlaying, "still streaming")
+        } finally {
+            camera.translation.set(home)
+            frame()
         }
+        // The pool's water ambience is the other voice; every source stays within 0..1.
+        assertTrue(al.sources.values.all { it.gain in 0f..1f }, "gains: ${al.sources.values.map { it.gain }}")
     }
 
     @Test
