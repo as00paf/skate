@@ -150,7 +150,7 @@ patches.
 | `material` | bundled `water_default.skmat` | Schema `"water"` (§6.5), registered through `MaterialSchemas.register` (`engine/render/material/MaterialSchema.kt`). |
 | `quadSize` | 0.5 m | Surface grid resolution near the camera (§6.1). |
 | `density` | 1000 kg/m³ | Buoyancy (§8). |
-| `linearDrag` / `angularDrag` | 1.0 / 0.5 | Per second, scaled by submerged fraction (§8). |
+| `linearDrag` / `angularDrag` | 1.0 / 0.5 | Per second, scaled by the displaced water (§8.2). |
 | `receiveShadows` | true | Water never casts. |
 
 | `cutsOcean` | true | When the rectangle lies over an ocean (§6.7), the ocean is not drawn and not queried inside it, so a harbour pool or a lagoon at another level stays separate. |
@@ -543,18 +543,28 @@ shares the scene copy, SSR, IBL, foam, fog and lighting with bounded water, and 
     - Capsule and cylinder: spheres along the axis.
     - Hull, compound and mesh: an AABB grid scaled to the shape's volume estimate.
   - Samples are built once per body and rebuilt when the shape or scale changes.
-- **Per fixed step**, for each sample at world position `p`:
-  - `h = WaterWaves.heightAt(p.x, p.z, t)`, with the same clock (§5.3);
-  - submerged fraction `f = sphereCapFraction(h − p.y, r)`;
-  - buoyancy `F = ρ g V_s f`, upward, applied with `IRigidBodyHandle.applyForce(force, relPos)`. Off-centre samples
-    give the righting torque, so boxes settle flat and logs roll.
-- **Drag:**
-  - linear `−linearDrag × mass × f_total × (v − flow)`, where `flow` is the water's `flowVelocity`, so rivers carry
-    things;
-  - angular `−angularDrag × f_total × ω`, through `applyTorqueImpulse`.
+- **Per fixed step**, for each sample *i* at world position `p` (offset `r_i` from the body's centre):
+  - `h = WaterWaves.heightAt(p.x, p.z, t)`, with the same clock (§5.3). A sample entirely below the volume's floor is
+    skipped;
+  - submerged fraction `f_i = sphereCapFraction(h − p.y, r)`, and displaced volume `V_s,i = V_i · f_i` (`V_i` is the
+    sample's share of the shape's volume);
+  - buoyancy `F_i = ρ g V_s,i`, upward, applied at `r_i` with `IRigidBodyHandle.applyForce(force, relPos)`.
+    Off-centre samples give the righting torque, so boxes settle flat and logs roll.
+- **Drag** (PHY-16):
+  - **Linear, per sample:** `−linearDrag · ρ · V_s,i · (v + ω × r_i − flow)`, added to that sample's force, where
+    `flow` is the water's `flowVelocity`, so rivers carry things.
+    - For a body that only translates, the sum is `−linearDrag · ρ · V_s · (v − flow)`. Taken at each sample's own
+      velocity, it also damps rocking.
+    - **It scales with the displaced water, not the body mass.** The earlier form, `−linearDrag · m · f · (v − flow)`,
+      agrees for a body floating at rest, but it leaves light bodies (a quarter under) bobbing for tens of seconds.
+    - **Stability:** the drag is scaled by `min(1, m / (Σ linearDrag · ρ · V_s,i · dt))`, so one step never reverses
+      the velocity relative to the water.
+  - **Angular:** each step the angular velocity is multiplied by `1 − dt · Σ(angularDrag · V_s,i) / V`, clamped to
+    0..1 (`V`: the body's sample volume). That is `angularDrag · f_total` for one water. It goes through the
+    angular-velocity setter, not `applyTorqueImpulse`.
 - **Floating:** bodies float when mass / shape volume < ρ, which uses the real `RigidBody3D` mass.
-- **Backends:** only uses `applyForce` and `applyTorqueImpulse`, so Bullet, Jolt and `SimplePhysics3D` behave the same.
-  Jolt's native buoyancy is not used, to keep backend parity and determinism.
+- **Backends:** only uses `applyForce`, `applyCentralForce` and the velocity setters, so Bullet, Jolt and
+  `SimplePhysics3D` behave the same. Jolt's native buoyancy is not used, to keep backend parity and determinism.
 
 ### 8.3 Characters: bail now, swimming later (human, §14)
 
