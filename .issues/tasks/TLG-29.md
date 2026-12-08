@@ -1,6 +1,6 @@
 id: TLG-29
 title: Marble Run template: rework as a platformer with levels
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: SCR-16
