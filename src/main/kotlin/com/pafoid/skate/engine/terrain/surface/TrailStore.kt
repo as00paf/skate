@@ -246,6 +246,32 @@ class TrailStore(
         return dropped
     }
 
+    /**
+     * Flattens every trail texel in [surface] (fresh snowfall, REN-65): tiles left flat are deleted, the others marked
+     * changed. Returns the texels cleared.
+     */
+    fun clearSurface(surface: SurfaceType): Int {
+        val code = SurfaceTypes.code(surface)
+        if (code == 0) return 0
+        var cleared = 0
+        var i = 0
+        while (i < order.size) {
+            val tile = order[i]
+            var any = false
+            var changed = false
+            for (p in tile.depth.indices) {
+                if (tile.depth[p].code == 0) continue
+                if ((tile.surface[p].toInt() and 255) == code) {
+                    tile.depth[p] = 0.toChar(); tile.surface[p] = 0
+                    changed = true; cleared++
+                } else any = true
+            }
+            if (!any) remove(tile) else { if (changed) touch(tile); i++ }
+        }
+        cachedTile = null
+        return cleared
+    }
+
     /** Forgets every trail (the world changed: a reseed or recipe edit). */
     fun clear() {
         tiles.clear(); order.clear(); cursor = 0; cachedTile = null
