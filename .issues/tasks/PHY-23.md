@@ -1,6 +1,6 @@
 id: PHY-23
 title: Jolt ragdolls, vehicle drivetrain and character body (PHY-19 slices a–g)
-status: doing
+status: done
 priority: P3
 assignee: skate-physics
 deps: PHY-19
