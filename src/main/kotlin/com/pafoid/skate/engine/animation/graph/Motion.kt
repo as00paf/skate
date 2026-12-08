@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.RootTrack
+import com.pafoid.skate.engine.animation.WarpWindow
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
@@ -30,6 +31,9 @@ interface Motion {
      */
     fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta =
         out.clear()
+
+    /** The clip's warp windows (ANI-47), in clip seconds; blend trees have none. */
+    val warpWindows: List<WarpWindow> get() = emptyList()
 }
 
 /** Blends children's root movement over the same span by [weights] (normalized by their sum). */
@@ -76,6 +80,8 @@ class ClipMotion(
     private val ikWeights: Map<String, AnimationSampler> = emptyMap(),
     /** The clip's channels for a root bone by name, for root motion; null when the clip has none. */
     private val rootTracks: ((String) -> RootTrack?)? = null,
+    /** Warp windows in clip seconds (ANI-47). */
+    override val warpWindows: List<WarpWindow> = emptyList(),
     private val source: ClipSource,
 ) : Motion {
     private val tracks = HashMap<String, RootTrack?>()
@@ -101,7 +107,7 @@ class ClipMotion(
 
     companion object {
         /** Adapts an [Animation] by evaluating it on [skeleton] and snapshotting the local transforms. */
-        fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) }) { time, out ->
+        fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) }, animation.warpWindows) { time, out ->
             animation.update(time, skeleton)
             for (bone in skeleton.getAllBones()) if (bone.index < out.boneCount) out.setBone(bone.index, bone.localTransform)
         }
