@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -113,6 +114,25 @@ interface IPhysics3D {
 
     /** Turns [constraint]'s motor off until the next [setJointMotorTarget]: the joint is limp again (PHY-19b). */
     fun releaseJointMotor(constraint: IPhysicsConstraint): Boolean = false
+
+    /**
+     * Whether this backend simulates [VehicleComponent]s itself (PHY-19c: Jolt's `VehicleConstraint`). Otherwise
+     * `PhysicsSystem` runs the same model in `RaycastVehicleSolver`.
+     */
+    val supportsNativeVehicles: Boolean get() = false
+
+    /**
+     * Before [step]: builds the native vehicle of [vehicle] on [go]'s chassis body (rebuilt when its settings or body
+     * changed) and passes this step's inputs. Returns false when unsupported or the chassis has no body yet.
+     */
+    fun driveVehicle(go: GameObject, vehicle: VehicleComponent): Boolean = false
+
+    /** After [step]: fills [vehicle]'s read-back (wheel states, engine RPM, gear) from [go]'s native vehicle. */
+    fun readVehicle(go: GameObject, vehicle: VehicleComponent) {}
+
+    /** Removes [go]'s native vehicle; the chassis body stays. */
+    fun removeVehicle(go: GameObject) {}
+
     /** Advances the simulation by exactly one fixed step of [fixedDt] seconds. */
     fun step(fixedDt: Float)
     fun debugDraw(dt: Float)

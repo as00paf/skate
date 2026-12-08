@@ -162,7 +162,8 @@ class WheelGizmo(
         val forward = Vector3f(0f, 0f, 1f).rotate(pose.rotation)
         vehicle.wheels.forEachIndexed { i, wheel ->
             val mount = pose.toWorld(wheel.offset)
-            val hub = Vector3f(down).mul(vehicle.suspensionRestLength).add(mount)
+            // The hub at full suspension extension
+            val hub = Vector3f(down).mul(wheel.suspensionMaxLength).add(mount)
             debugRenderer.addLine3D(mount, hub, WIRE)
             circle(hub, axle, forward, wheel.radius, WIRE)
             cube(mount, handleSize(mount, camera, cameraPosition), if (i == active) HIGHLIGHT else HANDLE_COLOR)
