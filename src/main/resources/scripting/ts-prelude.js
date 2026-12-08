@@ -16,6 +16,7 @@ globalThis.__skateWrap = function (c) {
             set linearVelocity(v) { b.setLinearVelocity(v); },
             get angularVelocity() { return b.getAngularVelocity(); },
             set angularVelocity(v) { b.setAngularVelocity(v); },
+            teleport: (position, rotation) => b.teleport(position, rotation === undefined ? null : rotation),
         };
     }
 
@@ -29,9 +30,13 @@ globalThis.__skateWrap = function (c) {
         };
     }
 
+    // The host entity behind a wrapped one, for scene.destroy; a local symbol, so scripts never meet it by name.
+    const host = Symbol('entity');
+
     function entity(e) {
         const t = e.getTransform();
         return {
+            [host]: e,
             get id() { return e.getId(); },
             get name() { return e.getName(); },
             set name(v) { e.setName(v); },
@@ -46,13 +51,14 @@ globalThis.__skateWrap = function (c) {
 
     const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
     const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
-    const props = c.getProperties(), state = c.getState();
+    const props = c.getProperties(), state = c.getState(), saves = c.getSaves();
 
     return {
         entity: entity(c.getEntity()),
         scene: {
             find(name) { const e = scene.find(name); return e ? entity(e) : null; },
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
+            destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
         },
         input: {
             isKeyDown: (k) => input.isKeyDown(k),
@@ -62,12 +68,23 @@ globalThis.__skateWrap = function (c) {
             action: (n) => input.action(n),
             isActionDown: (n) => input.isActionDown(n),
             wasActionPressed: (n) => input.wasActionPressed(n),
-            pushContext: (id, priority, blocking) => input.pushContext(id, priority === undefined ? 0 : priority, blocking === undefined ? 'consume' : blocking),
+            // Only an id: the project's priority and blocking for it (SCR-10).
+            pushContext: (id, priority, blocking) => (priority === undefined && blocking === undefined)
+                ? input.pushContext(String(id))
+                : input.pushContext(id, priority === undefined ? 0 : priority, blocking === undefined ? 'consume' : blocking),
             popContext: (h) => input.popContext(h),
         },
         physics: {
             get gravity() { return physics.getGravity(); },
             raycast: (from, to) => { const d = physics.raycast(from, to); return d === null ? null : d; },
+            raycastHit: (from, to) => {
+                const h = physics.raycastHit(from, to);
+                if (h === null || h === undefined) return null;
+                const e = h.getEntity();
+                return { entity: e ? entity(e) : null, point: h.getPoint(), normal: h.getNormal(), distance: h.getDistance() };
+            },
+            overlapBox: (center, halfExtents, yaw) =>
+                Array.from(physics.overlapBox(center, halfExtents, yaw === undefined ? 0 : yaw)).map(entity),
         },
         events: {
             on: (name, handler) => events.on(name, (payload) => { handler(payload); }),
@@ -95,5 +112,12 @@ globalThis.__skateWrap = function (c) {
             reseed: (seed) => { random.reseed(seed); },
         },
         get reloadCount() { return c.getReloadCount(); },
+        saves: {
+            save: (slot) => saves.save(String(slot)),
+            load: (slot) => saves.load(String(slot)),
+            exists: (slot) => saves.exists(String(slot)),
+            slots: () => Array.from(saves.slots()),
+            delete: (slot) => saves.delete(String(slot)),
+        },
     };
 };

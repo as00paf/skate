@@ -143,6 +143,7 @@ internal object LuaContextWrapper {
         ctx.set("scene", LuaTable().apply {
             fn("find") { a -> c.scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
             fn("findAll") { a -> list(c.scene.findAll(a.checkjstring(1)).map { entity(it) }) }
+            fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { c.scene.destroy(it.entity) } ?: false) }
         })
         ctx.set("input", LuaTable().apply {
             fn("isKeyDown") { a -> bool(c.input.isKeyDown(a.checkint(1))) }
@@ -153,7 +154,10 @@ internal object LuaContextWrapper {
             fn("isActionDown") { a -> bool(c.input.isActionDown(a.checkjstring(1))) }
             fn("wasActionPressed") { a -> bool(c.input.wasActionPressed(a.checkjstring(1))) }
             fn("pushContext") { a ->
-                LuaValue.valueOf(c.input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume")))
+                // Only an id: the project's priority and blocking for it (SCR-10).
+                val handle = if (a.isnil(2) && a.isnil(3)) c.input.pushContext(a.checkjstring(1))
+                else c.input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume"))
+                LuaValue.valueOf(handle)
             }
             fn("popContext") { a -> bool(c.input.popContext(a.checkint(1))) }
         })
@@ -161,6 +165,16 @@ internal object LuaContextWrapper {
             set("gravity", vectorProxy(c.physics.gravity))
             fn("raycast") { a ->
                 c.physics.raycast(toVector(a.arg(1)), toVector(a.arg(2)))?.let { num(it.toDouble()) } ?: LuaValue.NIL
+            }
+            fn("raycastHit") { a ->
+                c.physics.raycastHit(toVector(a.arg(1)), toVector(a.arg(2)))?.let { hit ->
+                    LuaTable().apply {
+                        set("entity", hit.entity?.let { entity(it) } ?: LuaValue.NIL)
+                        set("point", vectorProxy(hit.point))
+                        set("normal", vectorProxy(hit.normal))
+                        set("distance", num(hit.distance.toDouble()))
+                    }
+                } ?: LuaValue.NIL
             }
             fn("overlapBox") { a ->
                 val yaw = if (a.isnil(3)) 0f else a.checkdouble(3).toFloat()
@@ -203,6 +217,13 @@ internal object LuaContextWrapper {
             fn("reseed") { a -> c.random.reseed(a.checklong(1)); LuaValue.NIL }
         })
         ctx.set("reloadCount", LuaValue.valueOf(c.reloadCount))
+        ctx.set("saves", LuaTable().apply {
+            fn("save") { a -> bool(c.saves.save(a.checkjstring(1))) }
+            fn("load") { a -> bool(c.saves.load(a.checkjstring(1))) }
+            fn("exists") { a -> bool(c.saves.exists(a.checkjstring(1))) }
+            fn("slots") { list(c.saves.slots().map { LuaValue.valueOf(it) }) }
+            fn("delete") { a -> bool(c.saves.delete(a.checkjstring(1))) }
+        })
         return ctx
     }
 
@@ -213,7 +234,10 @@ internal object LuaContextWrapper {
         fn("chance") { a -> bool(r.chance(a.checkdouble(1).toFloat())) }
     }
 
-    private fun entity(e: ScriptEntity): LuaTable = LuaTable().apply {
+    /** An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table. */
+    private class EntityTable(val entity: ScriptEntity) : LuaTable()
+
+    private fun entity(e: ScriptEntity): LuaTable = EntityTable(e).apply {
         set("id", LuaValue.valueOf(e.id))
         set("transform", LuaTable().apply {
             set("position", vectorProxy(e.transform.position))
@@ -258,6 +282,10 @@ internal object LuaContextWrapper {
     }
 
     private fun rigidBody(b: ScriptRigidBody): LuaTable = object : LuaTable() {
+        init {
+            fn("teleport") { a -> bool(b.teleport(toVector(a.arg(1)), if (a.isnil(2)) null else toVector(a.arg(2)))) }
+        }
+
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "mass" -> num(b.mass.toDouble())
             "linearVelocity" -> vectorProxy(b.linearVelocity) { b.linearVelocity = it }

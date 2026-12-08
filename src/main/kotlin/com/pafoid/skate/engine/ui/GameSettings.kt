@@ -38,6 +38,12 @@ data class GameSettings(
     val textureQuality: String? = null,
     /** Game-defined pause menu options ([GameOption]) by id, e.g. the control scheme. */
     val options: Map<String, String> = emptyMap(),
+    /**
+     * Ids of the registered [GameOption]s the pause menu does not show (GUI-24). Chosen in the editor (Project Settings
+     * › Game), so the export takes it from the project, never from the player's file. A hidden option still applies its
+     * saved value or default.
+     */
+    val hiddenOptions: Set<String> = emptySet(),
     /** Supported locales for the exported game; written from [Project.supportedLanguages]. */
     val supportedLanguages: List<String> = emptyList(),
     /**
@@ -70,7 +76,12 @@ data class GameSettings(
     fun withEditorChoices(editor: GameSettings, supported: List<String>, fallbackStartup: String): GameSettings = copy(
         startupLanguage = editor.locale.takeIf { it in supported } ?: fallbackStartup,
         options = editor.options + options,
+        hiddenOptions = editor.hiddenOptions,
     )
+
+    /** These settings with option [id] shown in the pause menu ([shown] true) or hidden. */
+    fun withOptionShown(id: String, shown: Boolean): GameSettings =
+        copy(hiddenOptions = if (shown) hiddenOptions - id else hiddenOptions + id)
 }
 
 const val DEFAULT_GAME_LOCALE = "en"

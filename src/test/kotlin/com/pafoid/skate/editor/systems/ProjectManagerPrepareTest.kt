@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -70,6 +71,25 @@ class ProjectManagerPrepareTest {
 
         assertEquals("B", projects.currentProject?.name)
         assertEquals(listOf("Sun", "Player"), sceneManager.currentScene?.children?.map { it.name }?.take(2))
+    }
+
+    @Test
+    fun PrepareProject_OnALoaderThread_SetsTheScenesUp_AndOpeningUsesThem() {
+        assertTrue(projects.createProject("B", dir).isSuccess)
+        projects.closeProject()
+        var prepared: PreparedProject? = null
+        val loader = Thread({ prepared = projects.prepareProject(projectFile("B")) }, "loader").apply { start(); join() }
+        assertFalse(loader.isAlive)
+        val scene = prepared!!.scenes.scenes.single()
+        // ECS-36: components are set up in the background step, not when the project opens.
+        assertTrue(scene.isPrepared)
+        val player = scene.children.first { it.name == "Player" }
+        assertTrue(player.components.all { it.gameObject === player })
+
+        assertTrue(projects.openProjectFile(projectFile("B"), prepared))
+
+        assertSame(scene, sceneManager.currentScene)
+        assertTrue(player.components.all { it.gameObject === player })
     }
 
     @Test

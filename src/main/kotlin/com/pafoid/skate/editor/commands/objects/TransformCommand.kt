@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
+import com.pafoid.skate.engine.ecs.GameObjectRef
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -13,7 +14,11 @@ import com.pafoid.skate.engine.getComponent
 class TransformCommand(entries: List<Entry>) : Command {
 
     /** One object's transform before and after the edit. */
-    class Entry(val gameObject: GameObject, oldTransform: Transform, newTransform: Transform) {
+    class Entry(gameObject: GameObject, oldTransform: Transform, newTransform: Transform) {
+        private val ref = GameObjectRef(gameObject)
+
+        /** ECS-34: found again by guid after a prefab instance rebuild. */
+        val gameObject: GameObject get() = ref.get()
         val old: Transform = snapshot(oldTransform)
         val new: Transform = snapshot(newTransform)
     }

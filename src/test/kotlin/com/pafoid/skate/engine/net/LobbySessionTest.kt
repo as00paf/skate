@@ -118,4 +118,49 @@ class LobbySessionTest {
         assertNull(platform.lobbies.current)
         assertEquals(1, platform.leaves)
     }
+
+    @Test
+    fun Lobby_HostUsesTheProjectSettings() {
+        val platform = FakePlatform(hub, hub.peer(1))
+        val config = NetConfig(maxPlayers = 6, lobbyVisibility = LobbyVisibility.PUBLIC)
+        LobbySession(platform, config).host()
+        assertEquals(6 to LobbyVisibility.PUBLIC, platform.lastCreate)
+
+        val noSteam = NoOpPlatformServices("solo")
+        val direct = LobbySession(noSteam, NetConfig(port = 40_200), directTransport = { InMemoryNetwork().createTransport() })
+        direct.host()
+        assertEquals(40_200, ready(direct).port)
+        direct.leave(); direct.joinDirect("10.0.0.2")
+        assertEquals(40_200, ready(direct).port)
+    }
+
+    @Test
+    fun Lobby_DirectTransportIgnoresThePlatform() {
+        val platform = FakePlatform(hub, hub.peer(1))
+        val made = ArrayList<Transport>()
+        val session = LobbySession(
+            platform, NetConfig(transport = NetTransportMode.DIRECT, port = 40_300),
+            directTransport = { InMemoryNetwork().createTransport().also { made += it } },
+        )
+        assertTrue(!session.usesPlatform)
+
+        session.host()
+        val host = ready(session)
+        assertSame(made.single(), host.transport); assertEquals(40_300, host.port); assertNull(host.lobby)
+        assertNull(platform.lastCreate)
+
+        session.leave(); session.join(1)
+        val failed = assertIs<LobbySession.State.Failed>(session.state)
+        assertTrue("direct" in failed.reason, failed.reason)
+    }
+
+    @Test
+    fun Lobby_DefaultsToNetSettings() {
+        try {
+            NetSettings.config = NetConfig(transport = NetTransportMode.DIRECT)
+            assertTrue(!LobbySession(FakePlatform(hub, hub.peer(1))).usesPlatform)
+        } finally {
+            NetSettings.config = NetConfig()
+        }
+    }
 }

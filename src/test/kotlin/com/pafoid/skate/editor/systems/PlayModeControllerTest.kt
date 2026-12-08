@@ -1,5 +1,12 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.platform.NoOpPlatformServices
+import com.pafoid.skate.engine.platform.Platform
+import com.pafoid.skate.engine.platform.PlatformRuntime
+import com.pafoid.skate.engine.platform.PlatformServices
+import com.pafoid.skate.engine.platform.PlatformSettings
+import com.pafoid.skate.engine.platform.SteamSettings
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -225,5 +232,60 @@ class PlayModeControllerTest {
         controller.play()
         host.isPaused = true // in-game pause menu
         assertEquals(PlayMode.PAUSED, controller.mode)
+    }
+
+    /**
+     * NET-13, NET-14: Play from Edit starts the platform services from the project's Steam settings; Stop ends the run
+     * but keeps Steam, and a second Play reuses it; the platform is shut down once, at editor exit.
+     */
+    @Test
+    fun Play_StartsPlatformServicesFromTheProjectSettings_ASecondPlayReusesThem() {
+        val steam = SteamSettings(enabled = true, appId = 480)
+        val created = mutableListOf<SteamSettings>()
+        val shutdowns = mutableListOf<PlatformServices>()
+        val systems = mutableListOf<System>()
+        val runtime = PlatformRuntime({ systems += it }, { systems -= it }) { settings ->
+            created += settings
+            object : PlatformServices by NoOpPlatformServices("fake") {
+                override val isPlatformAvailable = true
+                override fun shutdown() { shutdowns += this }
+            }
+        }
+        val host = FakeHost()
+        val controller = PlayModeController(host, runtime)
+        try {
+            PlatformSettings.steam = steam
+            controller.play()
+            assertEquals(listOf(steam), created)
+            assertEquals(1, systems.size)
+            val services = Platform.services
+
+            // Pause, resume and Reset keep the same run.
+            controller.pause(); controller.play(); controller.reset()
+            assertEquals(1, created.size)
+
+            controller.stop()
+            assertTrue(shutdowns.isEmpty(), "Stop keeps Steam running")
+            assertTrue(systems.isEmpty())
+            assertFalse(runtime.isRunning)
+
+            // A second Play reuses the running services: Steam is not initialized again.
+            controller.play()
+            assertEquals(1, created.size)
+            assertEquals(services, Platform.services)
+            assertEquals(1, systems.size)
+            controller.stop()
+
+            // No scene: Play does not start, so neither does a run.
+            PlayModeController(FakeHost(hasScene = false), runtime).play()
+            assertFalse(runtime.isRunning)
+
+            // Editor exit.
+            runtime.shutdown()
+            assertEquals(listOf(services), shutdowns)
+        } finally {
+            PlatformSettings.steam = SteamSettings()
+            Platform.services = NoOpPlatformServices()
+        }
     }
 }

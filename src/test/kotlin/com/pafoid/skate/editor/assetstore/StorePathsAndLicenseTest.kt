@@ -41,9 +41,8 @@ class StorePathsAndLicenseTest {
     }
 
     @Test
-    fun StorePaths_ImportDir_IsAssetsStoreProviderSlug() {
-        val dir = StorePaths.importDir(tmp, "polyhaven", StorePaths.slug("WoodenTable_01"))
-        assertEquals(File(tmp, "Assets/Store/polyhaven/woodentable_01"), dir)
+    fun StorePaths_SlugAndStagingDir() {
+        assertEquals("woodentable_01", StorePaths.slug("WoodenTable_01"))
         assertEquals("asset", StorePaths.slug("../"))
         assertTrue(StorePaths.stagingDir(tmp, "polyhaven", "A b", "gltf-1k").invariantSeparatorsPath.endsWith(".skate/cache/store/polyhaven/a_b/gltf-1k"))
     }

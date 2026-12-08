@@ -23,7 +23,7 @@ class LoopbackPredictionSession(
     private val model: PredictionModel,
     val latencyMs: Int,
     val lossPercent: Int,
-    private val config: NetConfig = NetConfig(),
+    val config: NetConfig = NetSettings.config,
     seed: Long = 1L,
 ) {
     private val net = InMemoryNetwork()
@@ -31,6 +31,7 @@ class LoopbackPredictionSession(
     private val stepMs = 1000.0 / config.tickRate
     private var clockMs = 0.0
     private var tick = 0
+    private var pendingSeconds = 0.0
 
     val server = ReplicationServer(net.createTransport(), config = config)
     val predicting = client(model.step)
@@ -70,6 +71,23 @@ class LoopbackPredictionSession(
         model.prepare(it)
     }
 
+    /**
+     * Runs as many [step]s as [seconds] of game time cover at the config's tick rate, carrying the remainder, so the
+     * demo keeps real time whatever the physics rate and the tick rate. Returns the number of ticks run.
+     */
+    fun advance(seconds: Float): Int {
+        pendingSeconds += seconds
+        val tickSeconds = 1.0 / config.tickRate
+        var ticks = 0
+        // The epsilon keeps equal rates at exactly one tick per call despite float rounding of the frame time
+        while (pendingSeconds >= tickSeconds - TICK_EPSILON_SECONDS) {
+            step()
+            pendingSeconds -= tickSeconds
+            ticks++
+        }
+        return ticks
+    }
+
     /** One fixed network tick: clients send input, the server applies it with the model's step and snapshots. */
     fun step() {
         clockMs += stepMs
@@ -93,14 +111,15 @@ class LoopbackPredictionSession(
 }
 
 private const val PORT = 40000
+private const val TICK_EPSILON_SECONDS = 1e-6
 private const val PLAYER_PREFAB = "player"
 
 /**
  * Feature Showcase / test bench for client-side prediction: in Play, runs a [LoopbackPredictionSession]
  * with the [PredictionModels] entry [modelId] and mirrors its three views of the player onto scene objects, placed
  * relative to this object: the server's authoritative state ([serverView]), the owning client's prediction
- * ([predictedView]) and another client's interpolated copy ([interpolatedView]). Changing [latencyMs] or
- * [lossPercent] in Play restarts the session.
+ * ([predictedView]) and another client's interpolated copy ([interpolatedView]). Changing [latencyMs],
+ * [lossPercent] or the project's [NetSettings] in Play restarts the session.
  */
 @Serializable
 class LoopbackPredictionComponent(
@@ -132,18 +151,18 @@ class LoopbackPredictionSystem : System() {
             val demo = go.getComponent<LoopbackPredictionComponent>() ?: continue
             if (!scene.isRunning) { stop(demo); continue }
             val session = sessionFor(demo) ?: continue
-            session.step()
-            show(go, demo, session)
+            if (session.advance(fixedDt) > 0) show(go, demo, session)
         }
     }
 
     private fun sessionFor(demo: LoopbackPredictionComponent): LoopbackPredictionSession? {
         val latency = demo.latencyMs.coerceIn(0, MAX_LOOPBACK_LATENCY_MS)
         val loss = demo.lossPercent.coerceIn(0, MAX_LOOPBACK_LOSS_PERCENT)
-        demo.session?.let { if (it.latencyMs == latency && it.lossPercent == loss) return it }
+        val config = NetSettings.config
+        demo.session?.let { if (it.latencyMs == latency && it.lossPercent == loss && it.config == config) return it }
         stop(demo)
         val model = PredictionModels[demo.modelId] ?: return null
-        return LoopbackPredictionSession(model, latency, loss).also { demo.session = it }
+        return LoopbackPredictionSession(model, latency, loss, config).also { demo.session = it }
     }
 
     private fun stop(demo: LoopbackPredictionComponent) {

@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.input.ContextHandle
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 
 /**
@@ -43,6 +44,8 @@ class ScriptInputScope(
     private val base: ScriptInput,
     private val stack: InputContextStack?,
     private val owner: String,
+    /** The project's context [ProjectContext] by id, for [pushContext] with only an id. */
+    private val projectContext: (String) -> ProjectContext? = { null },
 ) : ScriptInput by base {
 
     private val handles = LinkedHashMap<Int, ContextHandle>()
@@ -51,11 +54,19 @@ class ScriptInputScope(
     /** Contexts this script currently holds. */
     val heldCount: Int get() = handles.size
 
-    override fun pushContext(context: String, priority: Int, blocking: String): Int {
+    override fun pushContext(context: String, priority: Int, blocking: String): Int =
+        push(context, priority, parseBlocking(blocking))
+
+    override fun pushContext(context: String): Int {
+        val defaults = projectContext(context)
+        return push(context, defaults?.priority ?: 0, defaults?.blocking ?: ContextBlocking.CONSUME_BOUND)
+    }
+
+    private fun push(context: String, priority: Int, blocking: ContextBlocking): Int {
         val stack = stack ?: return -1
         require(context.isNotBlank()) { "pushContext: context id is blank" }
         val handle = nextHandle++
-        handles[handle] = stack.push(InputContext(context), priority, parseBlocking(blocking), owner)
+        handles[handle] = stack.push(InputContext(context), priority, blocking, owner)
         return handle
     }
 

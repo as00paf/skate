@@ -34,6 +34,22 @@ class UiNavigationTest {
     }
 
     @Test
+    fun UiFocus_DownFromAWideButton_ReachesTheHalfWidthRowBelow() {
+        // GUI-27 pause menu: Restart (full width), then Save | Load, then Language (full width).
+        val restart = UiFocusable(1, UiRectF(0f, 0f, 576f, 80f))
+        val save = UiFocusable(2, UiRectF(0f, 96f, 280f, 80f))
+        val load = UiFocusable(3, UiRectF(296f, 96f, 280f, 80f))
+        val language = UiFocusable(4, UiRectF(0f, 192f, 576f, 80f))
+        val all = listOf(restart, save, load, language)
+        assertEquals(2, UiFocusNavigator.navigate(restart, all, UiDirection.DOWN))
+        assertEquals(3, UiFocusNavigator.navigate(save, all, UiDirection.RIGHT))
+        assertEquals(4, UiFocusNavigator.navigate(load, all, UiDirection.DOWN))
+        assertEquals(1, UiFocusNavigator.navigate(load, all, UiDirection.UP))
+        val up = UiFocusNavigator.navigate(language, all, UiDirection.UP)
+        assertTrue(up == 2 || up == 3, "up from Language reaches the row: $up")
+    }
+
+    @Test
     fun UiFocus_NoCurrentFocusStartsAtTopLeft() {
         assertEquals(1, UiFocusNavigator.navigate(null, grid.reversed(), UiDirection.DOWN))
     }

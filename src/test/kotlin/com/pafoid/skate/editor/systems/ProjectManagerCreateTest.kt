@@ -12,6 +12,7 @@ import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.AfterEach
@@ -28,7 +29,15 @@ import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.platform.PlatformSettings
+import com.pafoid.skate.engine.platform.SteamAchievement
+import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.net.NetSettings
+import com.pafoid.skate.engine.net.withMaxPlayers
+import com.pafoid.skate.engine.net.withTickRate
 import com.pafoid.skate.templates.TemplateRegistry
+import com.pafoid.skate.engine.assets.simplify.ModelReducer
 
 class ProjectManagerCreateTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
@@ -58,6 +67,41 @@ class ProjectManagerCreateTest {
         assertTrue(result.isSuccess, result.exceptionOrNull()?.toString())
         assertEquals("MainScene", sceneManager.currentScene?.name)
         assertEquals(listOf("Sun", "Player"), sceneManager.currentScene?.children?.map { it.name }?.take(2))
+    }
+
+    /**
+     * EDT-111: the background half of Create Project writes and decodes the new project's files with its own
+     * serializer, so the project open meanwhile (and the scenes the editor shows) stay as they are until the main
+     * thread opens the new one.
+     */
+    @Test
+    fun ProjectManager_BuildProject_LeavesTheOpenProjectAlone_UntilOpened() {
+        val serializer = Serializer()
+        val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
+        val engine = mockk<Engine>(relaxed = true)
+        every { engine.eventSystem } returns EventSystem()
+        every { engine.sceneManager } returns sceneManager
+        every { engine.serializer } returns serializer
+        val projects = ProjectManager(engine)
+        assertTrue(projects.createProject("A", dir, NewProjectSettings(template = "empty")).isSuccess)
+        val open = projects.currentProject
+        val rootBefore = serializer.assetPaths.projectRoot
+        val scenesBefore = sceneManager.openScenes.toList()
+
+        val folder = projects.prepareProjectFolder("B", dir, NewProjectSettings(template = "empty")).getOrThrow()
+        val prepared = projects.buildProject("B", dir, NewProjectSettings(template = "empty"), folder).getOrThrow()
+
+        assertSame(open, projects.currentProject)
+        assertEquals(rootBefore, serializer.assetPaths.projectRoot)
+        assertEquals(scenesBefore, sceneManager.openScenes.toList())
+        assertTrue(File(dir, "B/B.skateproject").isFile, "the project file is written in the background")
+        assertTrue(prepared.scenes.scenes.isNotEmpty() && prepared.scenes.failed.isEmpty(), prepared.scenes.failed.toString())
+        assertEquals(File(dir, "B").absoluteFile, prepared.paths.projectRoot?.absoluteFile)
+
+        assertTrue(projects.openCreatedProject(prepared).isSuccess)
+        assertEquals("B", projects.currentProject?.name)
+        assertEquals(File(dir, "B").absoluteFile, serializer.assetPaths.projectRoot?.absoluteFile)
+        assertEquals(prepared.scenes.scenes.map { it.name }, sceneManager.openScenes.map { it.name })
     }
 
     @Test
@@ -143,6 +187,39 @@ class ProjectManagerCreateTest {
     }
 
     @Test
+    fun ProjectManager_SaveOpenAndClose_KeepAndApplyTheNetworkAndSteamSettings() {
+        val serializer = Serializer()
+        val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
+        val engine = mockk<Engine>(relaxed = true)
+        every { engine.eventSystem } returns EventSystem()
+        every { engine.sceneManager } returns sceneManager
+        every { engine.serializer } returns serializer
+        val projects = ProjectManager(engine)
+        val network = NetConfig().withTickRate(30).withMaxPlayers(4)
+        val steam = SteamSettings(enabled = true, appId = 480, achievements = listOf(SteamAchievement("FIRST_KICKFLIP")))
+        try {
+            assertTrue(projects.createProject("Net", dir, NewProjectSettings(template = "empty")).isSuccess)
+            assertEquals(NetConfig(), NetSettings.config)
+            projects.currentProject!!.network = network
+            projects.currentProject!!.steam = steam
+            assertTrue(projects.saveProject())
+
+            projects.closeProject()
+            assertEquals(NetConfig(), NetSettings.config)
+            assertEquals(SteamSettings(), PlatformSettings.steam)
+
+            assertTrue(projects.openProjectFile(File(dir, "Net/Net.skateproject")))
+            assertEquals(network, projects.currentProject!!.network)
+            assertEquals(network, NetSettings.config)
+            assertEquals(steam, projects.currentProject!!.steam)
+            assertEquals(steam, PlatformSettings.steam)
+        } finally {
+            NetSettings.config = NetConfig()
+            PlatformSettings.steam = SteamSettings()
+        }
+    }
+
+    @Test
     fun ProjectManager_SaveOpenAndClose_KeepAndApplyTheCollisionLayers() {
         val serializer = Serializer()
         val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
@@ -220,6 +297,11 @@ class ProjectManagerCreateTest {
             .filterIsInstance<AudioComponent>().single()
         assertTrue(File(music.soundFilePath).isFile, music.soundFilePath)
         assertTrue(music.soundFilePath.startsWith(File(dir, "P/Assets").absolutePath))
+        // EDT-142 (rule 12): the model the human tries Reduce mesh on is in the project, and it reduces.
+        val board = File(dir, "P/Assets/Models/skateboard.obj")
+        assertTrue(board.isFile, board.path)
+        val reduction = ModelReducer.preview(board, 0.5f)
+        assertTrue(reduction.reducedTriangles in 1 until reduction.originalTriangles, reduction.toString())
     }
 
     @Test

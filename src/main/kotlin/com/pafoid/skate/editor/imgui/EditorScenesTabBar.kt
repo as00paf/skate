@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.EventSystem
@@ -11,7 +12,6 @@ import com.pafoid.skate.engine.events.SceneAction.CloseOthersRequested
 import com.pafoid.skate.engine.events.SceneAction.CloseRequested
 import com.pafoid.skate.engine.events.SceneAction.CreateRequested
 import com.pafoid.skate.engine.events.SceneAction.DeleteRequested
-import com.pafoid.skate.engine.events.SceneAction.RenameRequested
 import com.pafoid.skate.engine.events.SceneAction.SaveAsRequested
 import com.pafoid.skate.engine.events.SceneAction.SaveRequested
 import imgui.ImGui
@@ -26,6 +26,13 @@ class EditorScenesTabBar(
     /** Closing a scene with unsaved changes asks first (EDT-52B: the standard modal). */
     private val closeModal = CloseSceneModal()
     private val tabSync = SceneTabSync()
+
+    /** EDT-141: Rename asks for the new name (the tab menu and the Rename scene search action). */
+    internal val renameModal = RenameSceneModal(stringManager, eventSystem)
+
+    init {
+        eventSystem.subscribe<EditorEvent.RenameScenePrompt> { renameModal.show(it.scene) }
+    }
 
     fun render(sceneManager: SceneManager) {
         if (ImGui.beginTabBar("##EditorScenesTabBar", ImGuiTabBarFlags.Reorderable or ImGuiTabBarFlags.AutoSelectNewTabs)) {
@@ -51,8 +58,10 @@ class EditorScenesTabBar(
 
                     // Scene tab context menu
                     if (ImGui.beginPopupContextItem(contextPopupId("sceneTab", scene.uId))) {
-                        if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.scene_tab.rename")}"), "context.scene_tab.rename")) {
-                            eventSystem.publish(RenameRequested(scene, scene.name))
+                        // A prefab stage is named after its .prefab (EDT-140): greyed there.
+                        val renamable = scene.prefabSource == null
+                        if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.scene_tab.rename")}", null, false, renamable), "context.scene_tab.rename")) {
+                            eventSystem.publish(EditorEvent.RenameScenePrompt(scene))
                         }
                         ImGui.separator()
                         if (stringManager.tipped(ImGui.menuItem("${Icons.SAVE} ${stringManager.getString("context.scene_tab.save")}"), "context.scene_tab.save")) {
@@ -88,6 +97,7 @@ class EditorScenesTabBar(
             }
 
             closeModal.render()
+            renameModal.render()
 
             // A tab button, not a tab (EDT-99): a "+" tab stays selected until ImGui catches up with the new scene's tab
             // a frame later, so beginTabItem reported it twice and one click created two scenes.

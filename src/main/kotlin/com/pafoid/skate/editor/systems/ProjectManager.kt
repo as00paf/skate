@@ -3,6 +3,10 @@ package com.pafoid.skate.editor.systems
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetSettings
+import com.pafoid.skate.engine.platform.PlatformSettings
+import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
@@ -118,33 +122,64 @@ class ProjectManager(
     private val assetPaths get() = engine.serializer.assetPaths
 
     /**
-     * Creates [name] in [folder] from [settings] through the shared [ProjectCreator] (EDT-59, EDT-114) and opens it.
-     * [preparedDir] is the folder [prepareProjectFolder] already filled off the main thread (EDT-56).
+     * Creates [name] in [folder] from [settings] through the shared [ProjectCreator] (EDT-59, EDT-114) and opens it:
+     * [buildProject] then [openCreatedProject], on one thread. The editor runs the two apart, behind the loading
+     * screen (EDT-111). [preparedDir] is the folder [prepareProjectFolder] already filled off the main thread (EDT-56).
      */
     fun createProject(
         name: String,
         folder: File,
         settings: NewProjectSettings = NewProjectSettings(),
         preparedDir: File? = null,
-    ): Result<Project> {
+    ): Result<Project> = buildProject(name, folder, settings, preparedDir).mapCatching { openCreatedProject(it).getOrThrow() }
+
+    /**
+     * The scenes part of Create Project, safe on a background thread (EDT-111): builds the template's scenes, writes
+     * them and the project file, and decodes the scenes back, as Open Project does ([prepareProject]). It uses a
+     * serializer and a references-only prefab generator of its own (GPL-37), so the open project is not touched.
+     */
+    fun buildProject(
+        name: String,
+        folder: File,
+        settings: NewProjectSettings = NewProjectSettings(),
+        preparedDir: File? = null,
+    ): Result<PreparedProject> = runCatching {
+        val projectDir = (preparedDir ?: prepareProjectFolder(name, folder, settings).getOrThrow()).absoluteFile
+        val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
+        // The editor's generator loads assets: its references-only twin (GPL-37) is a separate object, safe here.
+        val prefabs = engine.prefabsGenerator.referencesOnly()
+        val project = ProjectCreator(serializer, engineAssetCopier).finish(projectDir, name, settings, prefabs).getOrThrow()
+        PreparedProject(project, decodeScenes(project, serializer), serializer.assetPaths)
+    }.onFailure { logger.logEditor("Could not create project: ${it.message}", LogLevel.ERROR) }
+
+    /**
+     * The main-thread part of Create Project (EDT-111): closes the open project and opens [prepared], whose files and
+     * decoded scenes [buildProject] made. Only engine state and the scene list change here.
+     */
+    fun openCreatedProject(prepared: PreparedProject): Result<Project> {
         return try {
-            val projectDir = preparedDir ?: prepareProjectFolder(name, folder, settings).getOrElse { return Result.failure(it) }
-
+            val project = prepared.project
             if (hasProject()) closeProject()
-            assetPaths.projectRoot = projectDir.absoluteFile // scenes are saved project-relative (AST-09)
+            val projectDir = project.getProjectDirectory().absoluteFile
+            assetPaths.projectRoot = projectDir // scenes are saved project-relative (AST-09)
+            // What ProjectCreator.finish set on the shared generator when it ran here: live prefab spawns write there.
+            engine.prefabsGenerator.projectAssetsDir = ProjectLayout.assetsDir(projectDir).absolutePath + File.separator
 
-            val project = projectCreator.finish(projectDir, name, settings, engine.prefabsGenerator).getOrThrow()
             currentProject = project
             applyPostProcessDefaults(project)
             Physics3DFactory.defaultBackend = project.physicsBackend
             Physics3DFactory.solverIterations = project.physicsSolverIterations
             Physics3DFactory.collisionLayers = project.collisionLayers
+            NetSettings.config = project.network
+            PlatformSettings.steam = project.steam
+            // EDT-148: scripts' ctx.saves and the pause menu share the project's save slots.
+            engine.openGameSaves(project.name)
             engine.random.reseed(resolveSeed(project.randomSeed))
             applyInputMappings(project)
-
-            saveProject()
+            // ProjectCreator.finish wrote the project file: nothing to save.
+            isProjectDirty = false
             // Open the new project's scenes so the editor (hierarchy, viewport) shows them immediately.
-            loadDefaultScenes(project)
+            loadDefaultScenes(project, prepared.scenes)
 
             logger.logEditor("Project created successfully: ${project.name}")
             eventSystem.publish(ProjectEvent.Created(project))
@@ -185,7 +220,10 @@ class ProjectManager(
             return failed("Could not read $path: ${e.message ?: e.javaClass.simpleName}")
         }
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectFile.absoluteFile.parentFile })
-        return PreparedProject(project, decodeScenes(project, serializer), serializer.assetPaths)
+        val decoded = decodeScenes(project, serializer)
+        // ECS-36: component setup and prefab refresh happen here too, so opening only uploads assets and swaps scenes.
+        decoded.scenes.forEach { sceneManager.prepareScene(it, serializer.assetPaths) }
+        return PreparedProject(project, decoded, serializer.assetPaths)
     }
 
     /** Opens [projectFile]; [prepared] skips the reading already done by [prepareProject]. */
@@ -242,6 +280,10 @@ class ProjectManager(
         Physics3DFactory.defaultBackend = project.physicsBackend
         Physics3DFactory.solverIterations = project.physicsSolverIterations
         Physics3DFactory.collisionLayers = project.collisionLayers
+        NetSettings.config = project.network
+        PlatformSettings.steam = project.steam
+        // EDT-148: scripts' ctx.saves and the pause menu share the project's save slots (editor and exported game).
+        engine.openGameSaves(project.name)
         // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
         engine.random.reseed(resolveSeed(project.randomSeed))
         // Editor: references resolve in the project folder. Exported game: they stay relative and come from the pack.
@@ -313,6 +355,8 @@ class ProjectManager(
         } catch (e: Exception) {
             logger.logEditor("Error while saving open scenes during close: ${e.message}", LogLevel.WARN)
         }
+        // ECS-25: the scenes above are written in the background; the files must be complete before a reopen reads them.
+        sceneManager.flushSaves()
 
         sceneManager.closeAllScenes()
         engine.systemManager.resetSystemCaches()
@@ -324,6 +368,9 @@ class ProjectManager(
         Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
         Physics3DFactory.solverIterations = SolverIterations.DEFAULT
         Physics3DFactory.collisionLayers = CollisionLayerTable()
+        NetSettings.config = NetConfig()
+        PlatformSettings.steam = SteamSettings()
+        engine.closeGameSaves()
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE
         TerrainAssets.source = TerrainAssetSource.NONE

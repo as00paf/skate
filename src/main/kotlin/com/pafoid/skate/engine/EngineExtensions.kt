@@ -47,6 +47,9 @@ import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ui.*
+import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import kotlin.reflect.KClass
 import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
@@ -102,6 +105,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.INPUT_STATE -> getComponent<InputStateComponent>()
         ComponentType.JOINT -> getComponent<JointComponent>()
         ComponentType.LOCOMOTION -> getComponent<LocomotionComponent>()
+        ComponentType.LOOPBACK_PREDICTION -> getComponent<LoopbackPredictionComponent>()
         ComponentType.TRAVERSAL -> getComponent<TraversalComponent>()
         ComponentType.CHARACTER_ANIMATION -> getComponent<CharacterAnimationComponent>()
         ComponentType.MOTION_INTENT -> getComponent<MotionIntent>()
@@ -109,6 +113,8 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.MESH_COLLIDER -> getComponent<MeshCollider3D>()
         ComponentType.POINT_LIGHT -> getComponent<PointLightComponent>()
         ComponentType.NATIVE_SCRIPT -> getComponent<NativeScriptComponent>()
+        ComponentType.NETWORK_IDENTITY -> getComponent<NetworkIdentity>()
+        ComponentType.NET_STATE -> getComponent<NetState>()
         ComponentType.SCRIPT -> getComponent<ScriptComponent>()
         ComponentType.NON_PICKABLE -> getComponent<NonPickable>()
         ComponentType.PARTICLE_EMITTER -> getComponent<ParticleEmitter>()

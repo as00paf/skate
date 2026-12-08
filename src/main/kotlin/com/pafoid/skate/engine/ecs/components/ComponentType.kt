@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.ui.*
 
 enum class ComponentType {
@@ -37,11 +40,14 @@ enum class ComponentType {
     INVENTORY,
     JOINT,
     LOCOMOTION,
+    LOOPBACK_PREDICTION,
     TRAVERSAL,
     MESH_COLLIDER,
     MOTION_INTENT,
     MOUNT_RIDER,
     NATIVE_SCRIPT,
+    NETWORK_IDENTITY,
+    NET_STATE,
     NON_PICKABLE,
     PARTICLE_EMITTER,
     PICKUP,
@@ -111,11 +117,14 @@ enum class ComponentType {
             INPUT_STATE -> InputStateComponent()
             JOINT -> JointComponent()
             LOCOMOTION -> LocomotionComponent()
+            LOOPBACK_PREDICTION -> LoopbackPredictionComponent()
             TRAVERSAL -> TraversalComponent()
             MESH_COLLIDER -> MeshCollider3D()
             MOTION_INTENT -> MotionIntent()
             MOUNT_RIDER -> MountRiderComponent()
             NATIVE_SCRIPT -> NativeScriptComponent()
+            NETWORK_IDENTITY -> NetworkIdentity()
+            NET_STATE -> NetState()
             NON_PICKABLE -> NonPickable()
             PARTICLE_EMITTER -> ParticleEmitter()
             PLAYER_CONTROLLER -> PlayerController()
@@ -147,4 +156,8 @@ enum class ComponentType {
     }
 }
 
-val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(ComponentType.INPUT_STATE)
+/**
+ * Components only code sets up, so Add Component does not offer them (EDT-106 Q2): the input state is written by the
+ * input system every frame (INP-14), and a native script's callbacks are code, never saved (ECS-24).
+ */
+val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(ComponentType.INPUT_STATE, ComponentType.NATIVE_SCRIPT)

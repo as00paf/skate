@@ -71,19 +71,34 @@ class NoOpPlatformServices(override val localUserName: String = System.getProper
     override fun shutdown() { deferred.clear() }
 }
 
-/** Creates the best available [PlatformServices]: Steam when it initializes, otherwise [NoOpPlatformServices]. */
+/**
+ * Creates the best available [PlatformServices]: Steam when the project turns it on (NET-11, [SteamSettings]) and it
+ * initializes, otherwise [NoOpPlatformServices]. Before starting Steam it writes `steam_appid.txt` ([writeAppIdFile])
+ * so development runs find the project's app ID.
+ */
 object PlatformServicesFactory {
-    /** Set to false (or pass `-Dskate.steam=false`) to force the fallback. */
+    /** [steamEnabled] false (or `-Dskate.steam=false`) forces the fallback whatever the project says. */
     fun create(
+        settings: SteamSettings = PlatformSettings.steam,
         steamEnabled: Boolean = System.getProperty("skate.steam") != "false",
         steam: () -> PlatformServices? = { SteamPlatformServices.tryCreate() },
+        /** Writes `steam_appid.txt`; returns a warning when it could not (NET-14). */
+        writeAppIdFile: (appId: Long) -> String? = { SteamAppIdFile.ensureOrWarning(java.io.File(".").absoluteFile, it) },
         onFallback: (reason: String) -> Unit = {},
+        onWarning: (message: String) -> Unit = {},
     ): PlatformServices {
-        if (!steamEnabled) {
-            onFallback("Steam disabled")
+        val off = when {
+            !steamEnabled -> "Steam disabled"
+            !settings.enabled -> "Steam off in the project settings"
+            !isValidSteamAppId(settings.appId) -> "Steam app ID not set"
+            else -> null
+        }
+        if (off != null) {
+            onFallback(off)
             return NoOpPlatformServices()
         }
         return try {
+            writeAppIdFile(settings.appId)?.let(onWarning)
             steam() ?: NoOpPlatformServices().also { onFallback("Steam not available") }
         } catch (t: Throwable) { // includes NoClassDefFoundError / UnsatisfiedLinkError when natives are missing
             onFallback("Steam failed: ${t.javaClass.simpleName}: ${t.message}")
