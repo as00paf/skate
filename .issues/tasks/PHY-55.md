@@ -1,8 +1,8 @@
 id: PHY-55
 title: PHY-29 29i: destruction in saves
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-physics
 deps: PHY-51
 note: 
 created: 2026-12-08
