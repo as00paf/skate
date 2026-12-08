@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.surface
 
+import com.pafoid.skate.engine.assets.loading.AssetReloader
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
@@ -78,7 +79,7 @@ object ProjectSurfaces {
         }
         if (root == null) return false
         val now = clock()
-        if (now - lastPoll < pollIntervalMs) return false
+        if (!AssetReloader.isPollDue(lastPoll, now, pollIntervalMs)) return false
         lastPoll = now
         val seen = stampsOf(root)
         if (seen == stamps) { pending = null; return false }
