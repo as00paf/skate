@@ -209,6 +209,7 @@ class RenderResourcesFactory(
             cameraManager = cameraManager,
             ssrSteps = { postProcessConfig.ssrSteps },
             debugRenderer = renderers.debug,
+            useFbo = useFbo,
         )
 
         // Terrain (REN-28 §4): colour after geometry, ids in the picking pass, a caster in the shadow pass

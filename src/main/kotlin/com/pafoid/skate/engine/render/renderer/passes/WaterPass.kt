@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.render.rhi.BlitMask
+import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
@@ -33,6 +34,11 @@ import org.joml.Vector3f
  * reflect (SSR, task 8) what is behind and around it without sampling the target it draws into. Depth is written, so
  * transparent meshes and particles test against the surface. No water: nothing happens, nothing is allocated.
  *
+ * Without [useFbo] the scene is drawn straight into the window's back buffer (REN-41), and so is the water. The RHI
+ * cannot copy the back buffer (blits read render targets, and the window's depth format is not ours), so the water
+ * then samples a 1 × 1 copy cleared to "nothing behind" ([fallbackCopy]): no refraction or screen-space reflections,
+ * the body is the absorption colour over the water's own depth, with IBL reflections, waves and lighting as usual.
+ *
  * @param ssrSteps screen-space reflection steps from the quality preset (0: IBL reflections only)
  */
 class WaterPass(
@@ -45,6 +51,8 @@ class WaterPass(
     private val ssrSteps: () -> Int = { 0 },
     private val debugRenderer: DebugRenderer? = null,
     private val device: () -> RhiDevice = RhiContext::require,
+    /** False: the scene is drawn into the back buffer, not [frameBuffer] (see the class comment). */
+    private val useFbo: Boolean = true,
 ) : BaseRenderPass() {
 
     override val name: String = "WaterPass"
@@ -64,26 +72,41 @@ class WaterPass(
     var sceneCopy: RhiRenderTarget? = null
         private set
 
+    /** Without [useFbo]: a 1 × 1 copy cleared once to black colour and far depth, created on the first frame with water. */
+    var fallbackCopy: RhiRenderTarget? = null
+        private set
+
+    private val presentedViewport = PresentedViewport()
+
     override fun execute(scene: Scene) {
         renderer.collect(scene, draws)
         if (draws.isEmpty() || !sceneFrame.began) return
         val program = shader() ?: return
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
-        val target = frameBuffer.target
-
-        // Scene copy: the water samples it instead of the attachments it draws into
-        val copy = ensureCopy(target.width, target.height)
         val cmd = device().commandList()
-        cmd.blit(target, copy, filter = Filter.NEAREST, mask = BlitMask.COLOR_DEPTH)
-
-        cmd.beginPass(target)
+        val width: Int
+        val height: Int
+        val copy: RhiRenderTarget
+        if (useFbo) {
+            // Scene copy: the water samples it instead of the attachments it draws into
+            val target = frameBuffer.target
+            width = target.width; height = target.height
+            copy = ensureCopy(width, height)
+            cmd.blit(target, copy, filter = Filter.NEAREST, mask = BlitMask.COLOR_DEPTH)
+            cmd.beginPass(target)
+        } else {
+            // The back buffer, like the other scene passes; nothing to copy from it (class comment)
+            width = frameBuffer.width; height = frameBuffer.height
+            copy = ensureFallback()
+            cmd.beginPass(null, viewport = presentedViewport.of(width, height))
+        }
         program.start()
         sceneFrame.prepare(program)
         val env = sceneFrame.environment
-        program.uploadVec2f(Uniforms.WATER_SCREEN, vec2.set(target.width.toFloat(), target.height.toFloat()))
+        program.uploadVec2f(Uniforms.WATER_SCREEN, vec2.set(width.toFloat(), height.toFloat()))
         program.uploadVec2f(Uniforms.WATER_NEAR_FAR, vec2.set(camera.nearPlane, camera.farPlane))
-        program.uploadInt(Uniforms.WATER_SSR_STEPS, ssrSteps().coerceIn(0, MAX_SSR_STEPS))
+        program.uploadInt(Uniforms.WATER_SSR_STEPS, if (useFbo) ssrSteps().coerceIn(0, MAX_SSR_STEPS) else 0)
         program.uploadInt(Uniforms.WATER_SCENE_COLOR, Uniforms.WATER_SCENE_COLOR_UNIT)
         program.uploadInt(Uniforms.WATER_SCENE_DEPTH, Uniforms.WATER_SCENE_DEPTH_UNIT)
         cmd.setTexture(Uniforms.WATER_SCENE_COLOR_UNIT, copy.colorTexture())
@@ -149,6 +172,14 @@ class WaterPass(
         draws.clear()
     }
 
+    private fun ensureFallback(): RhiRenderTarget = fallbackCopy ?: device().createRenderTarget(copyDesc(1, 1)).also { copy ->
+        fallbackCopy = copy
+        device().commandList().apply {
+            beginPass(copy, clear = NOTHING_BEHIND)
+            endPass()
+        }
+    }
+
     private fun ensureCopy(width: Int, height: Int): RhiRenderTarget {
         val current = sceneCopy
         if (current == null) return device().createRenderTarget(copyDesc(width, height)).also { sceneCopy = it }
@@ -157,6 +188,8 @@ class WaterPass(
     }
 
     fun destroy() {
+        fallbackCopy?.close()
+        fallbackCopy = null
         sceneCopy?.close()
         sceneCopy = null
         renderer.destroy()
@@ -166,6 +199,9 @@ class WaterPass(
         const val MAX_SSR_STEPS = 64
         const val PICKING_LOD = 2
         private val VOLUME_COLOR = Vector3f(0.2f, 0.6f, 1f)
+
+        /** Black colour and far depth: the shader then sees open water of the surface's own depth everywhere. */
+        private val NOTHING_BEHIND = ClearValues(floatArrayOf(0f, 0f, 0f, 1f), 1f)
 
         /** Same formats as the scene target, so the colour and depth blit is a straight copy; clamped, unfiltered depth. */
         fun copyDesc(width: Int, height: Int) = RenderTargetDesc(
