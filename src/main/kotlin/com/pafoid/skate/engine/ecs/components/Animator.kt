@@ -6,6 +6,15 @@ import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.RootTrack
+import com.pafoid.skate.engine.animation.MotionWarp
+import com.pafoid.skate.engine.animation.WarpLimits
+import com.pafoid.skate.engine.animation.WarpPoint
+import com.pafoid.skate.engine.animation.WarpRun
+import com.pafoid.skate.engine.animation.WarpWindow
+import org.joml.Vector3f
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.sin
 import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.ik.IkRig
@@ -115,12 +124,119 @@ data class Animator(
         return RootMotion.extract(track, root, rootMotion, from, to, loop = true, out)
     }
 
+    // ---- motion warping (ANI-47) ------------------------------------------------------------------------------
+
+    @Transient
+    private val warpTargets = HashMap<String, WarpPoint>()
+
+    @Transient
+    private val warpRuns = HashMap<Pair<String, Int>, WarpRun>()
+
+    @Transient
+    private var warpSource: Any? = null
+
+    /** How far a warp may bend a clip (not saved). */
+    @Transient
+    var warpLimits: WarpLimits = WarpLimits()
+
+    /** True when the last warp that started could not reach its target within [warpLimits] (it went as far as allowed). */
+    @Transient
+    var lastWarpClamped: Boolean = false
+        private set
+
+    /** Windows that landed on their target since the object loaded (a scene `WarpTarget` is used once per window). */
+    @Transient
+    val landedWarps: MutableSet<String> = HashSet()
+
+    /**
+     * Where the window [name] of the playing clip must land: the object at world [position], facing [yaw] radians about
+     * +Y, when the window ends. Needs [rootMotion] on. The target is used up when its window lands; a window that starts
+     * without one plays as authored.
+     */
+    fun setWarpTarget(name: String, position: Vector3f, yaw: Float = 0f) {
+        warpTargets[name] = WarpPoint(0f, Vector3f(position), yaw)
+    }
+
+    fun clearWarpTarget(name: String) { warpTargets.remove(name) }
+    fun clearWarpTargets() { warpTargets.clear(); warpRuns.clear() }
+    fun warpTarget(name: String): WarpPoint? = warpTargets[name]
+
+    /** Whether a warp is bending the root motion now. */
+    val isWarping: Boolean get() = warpRuns.isNotEmpty()
+
+    /**
+     * Root motion of a clip [source] with [windows] over [from]..[to] (clip seconds, unrolled when [loop]; [duration]
+     * is one cycle), bent by the warp targets, into [out]. [authored] gives the clip's own movement between two times.
+     * The object is at world [objectPosition], facing [objectYaw] radians, scaled by [objectScale] at [from]. Null when
+     * no warp acts on the span: the caller keeps its own movement.
+     */
+    fun warpedRootMotion(
+        source: Any, windows: List<WarpWindow>, duration: Float, loop: Boolean, from: Float, to: Float,
+        authored: (Float, Float, RootDelta) -> RootDelta,
+        objectPosition: Vector3f, objectYaw: Float, objectScale: Vector3f, out: RootDelta,
+    ): RootDelta? {
+        if (source !== warpSource) { warpRuns.clear(); warpSource = source }
+        if (windows.isEmpty() || duration <= 0f || to <= from) return null
+        if (warpTargets.isEmpty() && warpRuns.isEmpty()) return null
+        val k0 = if (loop) floor(from / duration).toInt() else 0
+        val k1 = if (loop) floor(to / duration).toInt() else 0
+        val instances = (k0..k1).flatMap { k -> windows.map { w -> Triple(w, k, k * duration) } }
+            .filter { (w, _, o) -> o + w.end > from && o + w.start < to }
+            .sortedBy { (w, _, o) -> o + w.start }
+        if (instances.isEmpty()) return null
+        out.clear()
+        val part = RootDelta()
+        var cursor = from
+        var warped = false
+        for ((w, k, offset) in instances) {
+            val s = offset + w.start
+            val e = offset + w.end
+            if (cursor < s) { out.append(authored(cursor, minOf(s, to), part)); cursor = minOf(s, to) }
+            if (cursor >= to || cursor >= e) continue
+            val key = w.name to k
+            val run = warpRuns[key] ?: warpTargets[w.name]?.let { target ->
+                // The object where it stands at the cursor: its pose at [from] plus the movement so far.
+                val c = cos(objectYaw)
+                val sn = sin(objectYaw)
+                val moved = Vector3f(out.translation).mul(objectScale)
+                val pos = Vector3f(objectPosition).add(moved.x * c + moved.z * sn, moved.y, -moved.x * sn + moved.z * c)
+                val yaw = objectYaw + out.yaw
+                val d = Vector3f(target.position).sub(pos)
+                val cy = cos(yaw)
+                val sy = sin(yaw)
+                val local = Vector3f(d.x * cy - d.z * sy, d.y, d.x * sy + d.z * cy).div(objectScale)
+                val end = authored(cursor, e, RootDelta())
+                // A window bends only what root motion takes out of the pose.
+                val axes = w.copy(horizontal = w.horizontal && rootMotion.horizontal, vertical = w.vertical && rootMotion.vertical, yaw = w.yaw && rootMotion.yaw)
+                val error = MotionWarp.error(axes, WarpPoint(cursor, Vector3f()), WarpPoint(e, Vector3f(end.translation), end.yaw),
+                    WarpPoint(e, local, MotionWarp.wrap(target.yaw - yaw)), warpLimits)
+                lastWarpClamped = error.clamped
+                WarpRun(w, cursor, cursor, e, error, authored).also { warpRuns[key] = it }
+            }
+            val segEnd = minOf(e, to)
+            if (run == null) { out.append(authored(cursor, segEnd, part)); cursor = segEnd; continue }
+            out.append(run.step(cursor, segEnd, part))
+            warped = true
+            cursor = segEnd
+            if (cursor >= e - 1e-6f) {
+                warpRuns.remove(key)
+                warpTargets.remove(w.name)
+                landedWarps += w.name
+            }
+        }
+        if (cursor < to) out.append(authored(cursor, to, part))
+        return if (warped) out else null
+    }
+
     /**
      * Root movement of single-clip playback over the last step: the selected clip from [currentTime] − [dt], blended
      * with the previous clip by [blendAlpha] while a [play] crossfade runs. Added to the pending movement.
      */
-    fun gatherClipRootMotion(root: RootBone, dt: Float, blendAlpha: Float) {
+    fun gatherClipRootMotion(root: RootBone, dt: Float, blendAlpha: Float, objectPosition: Vector3f = Vector3f(), objectYaw: Float = 0f, objectScale: Vector3f = Vector3f(1f)) {
         val clip = currentAnimation ?: return
+        val warped = warpedRootMotion(clip, clip.warpWindows, clip.duration, true, currentTime - dt, currentTime,
+            { a, b, o -> clipRootMotion(clip, root, a, b, o) }, objectPosition, objectYaw, objectScale, RootDelta())
+        if (warped != null) { addRootMotion(warped); return }
         val total = RootDelta()
         total.addScaled(clipRootMotion(clip, root, currentTime - dt, currentTime, rootPart), blendAlpha)
         val prev = previousAnimation

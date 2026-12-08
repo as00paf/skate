@@ -18,6 +18,10 @@ import imgui.ImGui
 import imgui.flag.ImGuiMouseButton
 import kotlin.math.abs
 import org.joml.Vector3f
+import com.pafoid.skate.editor.animation.clipeditor.RootPathPreview
+import com.pafoid.skate.engine.animation.WarpPoint
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** The Animation editor's pose preview: the skinned character with its skeleton, orbit and zoom, click a joint to select. */
 class AnimationPosePreview(
@@ -68,6 +72,7 @@ class AnimationPosePreview(
             val b = gridScreen[i * 2 + 1] ?: continue
             draw.addLine(ox + a[0], oy + a[1], ox + b[0], oy + b[1], gridColor)
         }
+        controller.warpPath()?.let { drawWarpPath(it, ox, oy, w, h) }
         val screen = preview.project(joints, w, h)
         for (i in 0 until rig.boneCount) {
             val p = rig.parents[i]
@@ -98,6 +103,35 @@ class AnimationPosePreview(
         }
         ImGui.setCursorScreenPos(ox + 6f, oy + 6f)
         if (strings.tippedWith(ImGui.button(Icons.EXPAND), "btn.animation_editor.frame_view")) framedFor = null
+    }
+
+    /**
+     * The selected warp window's root path (ANI-47): the authored path in grey, the path warped to the preview target
+     * in blue (thicker inside the window), and the target as a ghost ring with its facing.
+     */
+    private fun drawWarpPath(path: RootPathPreview, ox: Float, oy: Float, w: Float, h: Float) {
+        val draw = ImGui.getWindowDrawList()
+        val window = controller.selectedWarpWindow()
+        fun polyline(points: List<WarpPoint>, color: Int, thickness: (WarpPoint) -> Float) {
+            val screen = preview.project(points.map { it.position }.toTypedArray(), w, h)
+            for (i in 1 until points.size) {
+                val a = screen[i - 1] ?: continue
+                val b = screen[i] ?: continue
+                draw.addLine(ox + a[0], oy + a[1], ox + b[0], oy + b[1], color, thickness(points[i]))
+            }
+        }
+        val inWindow = { p: WarpPoint -> window != null && p.time > window.start && p.time <= window.end }
+        polyline(path.authored, ImGui.getColorU32(0.6f, 0.6f, 0.6f, 0.8f)) { 1f }
+        polyline(path.warped, ImGui.getColorU32(0.3f, 0.8f, 1f, 1f)) { if (inWindow(it)) 3f else 1.5f }
+        val target = path.target ?: return
+        val facing = Vector3f(sin(target.yaw), 0f, cos(target.yaw)).mul(0.3f).add(target.position)
+        val ends = preview.project(arrayOf(target.position, facing), w, h)
+        val a = ends[0] ?: return
+        val ghost = ImGui.getColorU32(0.3f, 0.8f, 1f, 0.55f)
+        draw.addCircle(ox + a[0], oy + a[1], 9f, ghost, 20, 2f)
+        ends[1]?.let { b -> draw.addLine(ox + a[0], oy + a[1], ox + b[0], oy + b[1], ghost, 2f) }
+        val near = abs(ImGui.getMousePosX() - ox - a[0]) <= 9f && abs(ImGui.getMousePosY() - oy - a[1]) <= 9f
+        if (near && window != null) Tooltips.always(strings.getString("lbl.animation_editor.warp.ghost", window.name))
     }
 
     /** The skinned mesh of the preview rig: the skater's model, or the selected object's (REN-33). */

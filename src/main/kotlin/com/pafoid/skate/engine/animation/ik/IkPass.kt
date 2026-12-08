@@ -66,7 +66,12 @@ object IkPass {
         for (c in rig.boneOffsets) {
             if (c.weight <= 0f) continue
             val bone = skeleton.getBoneByName(c.bone)?.index ?: continue
-            val offset = toModelDirection(c.offset, c.space, worldToModel).mul(c.weight)
+            val goal = c.target
+            val offset = if (goal == null) toModelDirection(c.offset, c.space, worldToModel) else {
+                val way = toModel(goal, c.space, worldToModel).sub(IkSolvers.globalOf(parents, locals, bone).getTranslation(Vector3f()))
+                if (way.length() > c.maxDistance) way.normalize(c.maxDistance.coerceAtLeast(0f)) else way
+            }
+            offset.mul(c.weight)
             // A local translation is in the parent's space.
             val parent = parents[bone]
             if (parent >= 0) IkSolvers.globalOf(parents, locals, parent).invert().transformDirection(offset)

@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ReverbPreset
@@ -34,10 +35,13 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.edit.Reduction
+import com.pafoid.skate.engine.animation.edit.RootMotionBake
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkWeightKey
+import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -106,6 +110,7 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleEngine
 import com.pafoid.skate.engine.ecs.components.VehicleTransmission
 import com.pafoid.skate.engine.ecs.components.WheelConfig
+import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
@@ -286,6 +291,8 @@ object FeatureShowcase {
     const val STAIRS_START_X = -2.2f
     const val STAIRS_Z = -2.8f
     const val IK_CURVE_CLIP = "ShowcaseIkWeights.skanim"
+    /** The engine copy of [IK_CURVE_CLIP] (built by [ikCurveClip], kept current by `ShowcaseClipsGoldenTest`). */
+    const val IK_CURVE_CLIP_SOURCE = "engine:Animations/Showcase/$IK_CURVE_CLIP"
     const val IK_CURVE_CHAIN = "Left foot"
 
     /** ANI-45: the walk with root motion on: it plays on the spot, its movement goes to gameplay. */
@@ -293,9 +300,48 @@ object FeatureShowcase {
     /** ANI-45: root motion with "Move the object": the walk moves the object itself (Play: walks forward). */
     const val ROOT_MOTION_APPLIED = "[Animation] Root motion moves the object (Play: walks forward)"
 
+    /**
+     * ANI-47: walks [WARP_CLIP] (the walk with its root movement baked in and a [WARP_WINDOW] warp window from 20 % to
+     * 80 % of the step) with root motion moving the object; in Play its first step bends to land on [WARP_TARGET],
+     * facing the marker's direction, then it walks on.
+     */
+    const val WARP_CHARACTER = "[Animation] Motion warp (Play: first step lands on the marker)"
+    const val WARP_TARGET = "[Animation] Warp target (the step lands here)"
+    const val WARP_CLIP = "ShowcaseWarp.skanim"
+    /** The engine copy of [WARP_CLIP] (built by [warpClip] on James, kept current by `ShowcaseClipsGoldenTest`). */
+    const val WARP_CLIP_SOURCE = "engine:Animations/Showcase/$WARP_CLIP"
+    /** Where the walk's hips are, from their start, when the [WARP_WINDOW] window ends (80 % of the cycle). */
+    val WARP_LANDING = Vector3f(0.003f, 0f, 1.295f)
+    const val WARP_WINDOW = "land"
+
+    /** Where [WARP_TARGET] stands, from where the step lands on its own: 0.2 m to the side, 0.1 m further, turned 25 degrees. */
+    val WARP_TARGET_SHIFT = Vector3f(0.2f, 0f, 0.1f)
+    const val WARP_TARGET_TURN = 25f
+
+    /**
+     * ANI-46: an idle character with a HIPS chain (its hips pulled to [HIPS_TARGET], 0.25 m back and 0.15 m down, as
+     * against a wall) and a CHAIN chain (its spine, SPINE to NECK, leaning to [LEAN_TARGET], forward and down, as over
+     * a vault). Visible in Play or with IK preview on.
+     */
+    const val HIPS_CHAIN_CHARACTER = "[Animation] Hips and spine IK (Play: hips back, spine leans forward)"
+    const val HIPS_TARGET = "[Animation] Hips target"
+    const val LEAN_TARGET = "[Animation] Spine lean target"
+    const val HIPS_CHAIN = "Hips"
+    const val LEAN_CHAIN = "Spine"
+
+    /** ANI-48: one character per CC0 parkour clip ([ParkourClips]), named this plus the clip's source name. */
+    const val PARKOUR_PREFIX = "[Animation] Parkour clip: "
+
+    /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
+    fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
+        val base = Reduction.reduce(RootMotionBake.bake(SkAnimFormat.fromAnimation(walk), walk, skeleton))
+        val d = base.duration
+        return base.copy(name = WARP_CLIP.substringBeforeLast('.'), warpWindows = listOf(SkWarpWindow(WARP_WINDOW, 0.2f * d, 0.8f * d)))
+    }
+
     /** The walk [walk] with a smooth [IK_CURVE_CHAIN] weight curve: 0, rising to 1 from 30 to 45 %, back to 0 at 70 %. */
     fun ikCurveClip(walk: Animation): SkClip {
-        val base = SkAnimFormat.fromAnimation(walk)
+        val base = Reduction.reduce(SkAnimFormat.fromAnimation(walk))
         val d = base.duration
         val curve = SkIkCurve(IK_CURVE_CHAIN, smooth = true, keys = listOf(
             SkWeightKey(0f, 0f), SkWeightKey(0.3f * d, 0f), SkWeightKey(0.45f * d, 1f), SkWeightKey(0.55f * d, 1f), SkWeightKey(0.7f * d, 0f),
@@ -1174,6 +1220,68 @@ object FeatureShowcase {
             })
             ikCurveExample()
             rootMotionExample()
+            warpExample()
+            parkourExample()
+            hipsChainExample()
+        }
+
+        /**
+         * A clip reference for [source] (an engine `.skanim`): copied into the project's `Assets/Animations/` as [file]
+         * when there is a project, so the Animation editor opens and saves it there; else the engine file itself.
+         * Scene generation loads no asset (GPL-37): the Animator loads the clip when the scene opens.
+         */
+        private fun projectClip(source: String, file: String): Animation {
+            val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
+            val text = EngineDefaultResolver().resolve(source)?.takeIf { it.isFile }?.readText()
+            val path = if (text != null && dir != null && (dir.isDirectory || dir.mkdirs())) {
+                File(dir, file).writeText(text)
+                assets + "Animations/" + file
+            } else source
+            return Animation(file.substringBeforeLast('.'), emptyList(), 0f, path)
+        }
+
+        /** Plays [clip] alone. */
+        private fun Animator.playOnly(clip: Animation) {
+            animations.clear()
+            animations += clip
+            currentAnimation = clip
+        }
+
+        // ANI-48: the CC0 parkour clips (Quaternius), retargeted onto James, playing in place.
+        private fun parkourExample() {
+            ParkourClips.SPECS.forEachIndexed { i, spec ->
+                val name = PARKOUR_PREFIX + spec.source
+                add(prefabs.spawnAnimatedCharacter(name, at("animation", -3f + 1.2f * i, 0f, -2.5f), EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Animator>()?.playOnly(Animation(spec.file.substringBeforeLast('.'), emptyList(), 0f, ParkourClips.reference(spec)))
+                })
+            }
+        }
+
+        // ANI-47: a warp window bends the walk's first step onto a marker.
+        private fun warpExample() {
+            val base = at("animation", 9f, 0f, 2.5f)
+            add(prefabs.spawnAnimatedCharacter(WARP_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
+                val animator = getComponent<Animator>() ?: return@apply
+                animator.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
+                animator.playOnly(projectClip(WARP_CLIP_SOURCE, WARP_CLIP))
+            })
+            val marker = Vector3f(base).add(WARP_LANDING.x, 0f, WARP_LANDING.z).add(WARP_TARGET_SHIFT)
+            add(node(WARP_TARGET, marker).addComponent(WarpTarget(WARP_WINDOW, WARP_CHARACTER)).apply {
+                getComponent<Transform>()?.rotation?.y = WARP_TARGET_TURN
+            })
+        }
+
+        // ANI-46: the HIPS and CHAIN IK kinds.
+        private fun hipsChainExample() {
+            val base = at("animation", 10.8f, 0f, 2.5f)
+            add(prefabs.spawnAnimatedCharacter(HIPS_CHAIN_CHARACTER, base, EngineDefaults.Animations.IDLE_0).apply {
+                addComponent(IkSetup(mutableListOf(
+                    IkChainDef(HIPS_CHAIN, IkChainKind.HIPS, listOf(HumanoidBone.HIPS), target = HIPS_TARGET, maxReach = 0.4f),
+                    IkChainDef(LEAN_CHAIN, IkChainKind.CHAIN, listOf(HumanoidBone.SPINE, HumanoidBone.NECK), target = LEAN_TARGET),
+                )))
+            })
+            add(node(HIPS_TARGET, Vector3f(base).add(0f, 0.85f, -0.25f)).addComponent(IkTarget(HIPS_CHAIN)))
+            add(node(LEAN_TARGET, Vector3f(base).add(0f, 1.2f, 0.5f)).addComponent(IkTarget(LEAN_CHAIN)))
         }
 
         // ANI-45: root motion, kept for gameplay (on the spot) and applied to the object (walks forward).
@@ -1190,20 +1298,7 @@ object FeatureShowcase {
         private fun ikCurveExample() {
             val base = at("animation", 3.6f, 0f, 2.5f)
             add(prefabs.spawnAnimatedCharacter(IK_CURVE_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
-                getComponent<Animator>()?.let { animator ->
-                    val walk = animator.currentAnimation ?: return@let
-                    val clip = ikCurveClip(walk)
-                    // Saved into the project so the scene reloads it and the Animation editor opens it (tests build without one).
-                    val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
-                    val path = if (dir != null && (dir.isDirectory || dir.mkdirs())) {
-                        File(dir, IK_CURVE_CLIP).apply { writeText(SkAnimFormat.encode(clip)) }
-                        assets + "Animations/" + IK_CURVE_CLIP
-                    } else IK_CURVE_CLIP
-                    val played = SkAnimFormat.toAnimation(clip, path)
-                    animator.animations.clear()
-                    animator.animations += played
-                    animator.currentAnimation = played
-                }
+                getComponent<Animator>()?.playOnly(projectClip(IK_CURVE_CLIP_SOURCE, IK_CURVE_CLIP))
                 addComponent(IkSetup(mutableListOf(
                     IkChainDef(IK_CURVE_CHAIN, IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = IK_CURVE_TARGET),
                 )))

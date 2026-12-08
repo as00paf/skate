@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.events.AnimatorAction
+import com.pafoid.skate.engine.animation.ik.IkChains
 import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.animation.ik.matchingIkPreset
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
@@ -31,11 +32,26 @@ internal var ikSetupInspectorExpandAll = false
  * inspector stores back in the list; nothing here touches ImGui.
  */
 object IkChainEditing {
-    /** Bones a chain of [kind] has: a LIMB is upper, lower and end bone, a LOOK the one bone that turns. */
-    fun boneCount(kind: IkChainKind) = if (kind == IkChainKind.LIMB) 3 else 1
+    /**
+     * Bones the inspector shows for a chain of [kind]: a LIMB is upper, lower and end bone, a LOOK the one bone that
+     * turns, HIPS the one bone that moves, a CHAIN its start and end (the rig fills in the bones between).
+     */
+    fun boneCount(kind: IkChainKind) = IkChains.bonesNeeded(kind)
 
-    private fun defaultSlots(kind: IkChainKind) =
-        if (kind == IkChainKind.LIMB) listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT) else listOf(HumanoidBone.HEAD)
+    private fun defaultSlots(kind: IkChainKind) = when (kind) {
+        IkChainKind.LIMB -> listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT)
+        IkChainKind.LOOK -> listOf(HumanoidBone.HEAD)
+        IkChainKind.HIPS -> listOf(HumanoidBone.HIPS)
+        IkChainKind.CHAIN -> listOf(HumanoidBone.SPINE, HumanoidBone.NECK)
+    }
+
+    /** The string key naming bone [index] of a [kind] chain in the inspector. */
+    fun boneRoleKey(kind: IkChainKind, index: Int) = when (kind) {
+        IkChainKind.LIMB -> "component.IkChainDef.bone.limb.$index"
+        IkChainKind.LOOK -> "component.IkChainDef.bone.look"
+        IkChainKind.HIPS -> "component.IkChainDef.bone.hips"
+        IkChainKind.CHAIN -> "component.IkChainDef.bone.chain.$index"
+    }
 
     /** [base], or `base 2`, `base 3`... when [existing] already has a chain of that name. */
     fun uniqueName(existing: List<IkChainDef>, base: String): String {
@@ -176,7 +192,7 @@ private fun chainFields(engine: Engine, chains: List<IkChainDef>, index: Int, sk
 
     val slotLabels = EnumLabels.all(strings, HumanoidBone.entries)
     for (bone in 0 until IkChainEditing.boneCount(def.kind)) {
-        val role = strings.getString(if (def.kind == IkChainKind.LIMB) "$IK_CHAIN.bone.limb.$bone" else "$IK_CHAIN.bone.look")
+        val role = strings.getString(IkChainEditing.boneRoleKey(def.kind, bone))
         ImGui.pushID("bone$bone")
         MImGui.row(role, "slot") {
             val current = ImInt((def.slots.getOrNull(bone) ?: HumanoidBone.HIPS).ordinal)
@@ -205,14 +221,17 @@ private fun chainFields(engine: Engine, chains: List<IkChainDef>, index: Int, sk
     textRow(strings, "goal", def.goal) { def = def.copy(goal = it) }
     floatRow(strings, "weight", def.weight) { def = def.copy(weight = it) }
     floatRow(strings, "rampSeconds", def.rampSeconds) { def = def.copy(rampSeconds = it) }
-    if (def.kind == IkChainKind.LIMB) {
-        inspectorRow(strings, "ikChain.alignRotation", "$IK_CHAIN.alignRotation") {
+    when (def.kind) {
+        IkChainKind.LIMB -> inspectorRow(strings, "ikChain.alignRotation", "$IK_CHAIN.alignRotation") {
             if (ImGui.checkbox("##value", def.alignRotation)) def = def.copy(alignRotation = !def.alignRotation)
         }
-    } else {
-        floatRow(strings, "maxAngleDegrees", def.maxAngleDegrees) { def = def.copy(maxAngleDegrees = it) }
-        MImGui.drawVec3Control(strings.getString("$IK_CHAIN.axis"), def.axis)
-        Tooltips.showIfPresent(strings, "$IK_CHAIN.axis${Tooltips.SUFFIX}")
+        IkChainKind.LOOK -> {
+            floatRow(strings, "maxAngleDegrees", def.maxAngleDegrees) { def = def.copy(maxAngleDegrees = it) }
+            MImGui.drawVec3Control(strings.getString("$IK_CHAIN.axis"), def.axis)
+            Tooltips.showIfPresent(strings, "$IK_CHAIN.axis${Tooltips.SUFFIX}")
+        }
+        IkChainKind.HIPS -> floatRow(strings, "maxReach", def.maxReach) { def = def.copy(maxReach = it) }
+        IkChainKind.CHAIN -> floatRow(strings, "maxBendDegrees", def.maxBendDegrees) { def = def.copy(maxBendDegrees = it) }
     }
     inspectorRow(strings, "ikChain.enabled", "$IK_CHAIN.enabled") {
         if (ImGui.checkbox("##value", def.enabled)) def = def.copy(enabled = !def.enabled)

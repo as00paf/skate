@@ -10,7 +10,14 @@ enum class IkPreset {
     HUMANOID_WALKER,
 
     /** Feet on the board's `front foot` / `back foot` targets, hands on the `grab` / `rail` goals, a look at `landing`. */
-    SKATER;
+    SKATER,
+
+    /**
+     * Traversal (ANI-46, for vaults and ledges): feet and hands on the `left foot` / `right foot` / `left hand` /
+     * `right hand` goals (wall feet, ledge or vault hands), the hips on `hips` (against the wall), the spine leaning to
+     * `lean`, a look at `look`. All goals: nothing moves until gameplay sets them.
+     */
+    PARKOUR;
 
     val chains: List<IkChainDef> get() = when (this) {
         HUMANOID_WALKER -> listOf(
@@ -24,6 +31,15 @@ enum class IkPreset {
             IkChainDef("Left hand", IkChainKind.LIMB, LEFT_ARM, goal = "grab", alignRotation = true),
             IkChainDef("Right hand", IkChainKind.LIMB, RIGHT_ARM, goal = "rail", alignRotation = true),
             look(goal = "landing"),
+        )
+        PARKOUR -> listOf(
+            IkChainDef("Left foot", IkChainKind.LIMB, LEFT_LEG, goal = "left foot", alignRotation = true),
+            IkChainDef("Right foot", IkChainKind.LIMB, RIGHT_LEG, goal = "right foot", alignRotation = true),
+            IkChainDef("Left hand", IkChainKind.LIMB, LEFT_ARM, goal = "left hand", alignRotation = true),
+            IkChainDef("Right hand", IkChainKind.LIMB, RIGHT_ARM, goal = "right hand", alignRotation = true),
+            IkChainDef("Hips", IkChainKind.HIPS, listOf(HumanoidBone.HIPS), goal = "hips"),
+            IkChainDef("Spine", IkChainKind.CHAIN, listOf(HumanoidBone.SPINE, HumanoidBone.NECK), goal = "lean"),
+            look(goal = "look"),
         )
     }
 }
