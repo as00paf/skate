@@ -1,6 +1,6 @@
 id: EDT-93
 title: Asset Browser: copy or replace engine assets (AST-26 §8)
-status: doing
+status: done
 priority: P2
 assignee: skate-editor
 deps: EDT-69
