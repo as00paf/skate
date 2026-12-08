@@ -216,7 +216,7 @@ class AssetsPacker(
     private fun isModelCompanion(file: File): Boolean =
         file.extension.lowercase() in MODEL_COMPANIONS && file.name != BIN_FILE
 
-    /** Engine asset types with no editor [FileType] (`.skfracture`, AST-61). */
+    /** Engine data packed by extension (`.skfracture`, AST-61), so packing does not depend on its editor file type. */
     private fun isEngineData(file: File): Boolean = file.extension.lowercase() in ENGINE_DATA
 
     /**
