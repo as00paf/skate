@@ -68,6 +68,7 @@ class CameraControlSystem(private val input: FlyInputSource) : System() {
         flyCameras.forEach { go ->
             val transform = go.getComponent<Transform>() ?: return@forEach
             val ff = go.getComponent<FreeFlyCameraComponent>() ?: return@forEach
+            if (!ff.enabled) return@forEach // held by Take Control (GPL-62)
             val moved = ff.fly(transform, fly.right, fly.forward, fly.up, fly.fast, dt)
             val turned = ff.look(transform, fly.lookDx, fly.lookDy)
             if (moved || turned) go.getComponent<CameraFocusComponent>()?.active = null

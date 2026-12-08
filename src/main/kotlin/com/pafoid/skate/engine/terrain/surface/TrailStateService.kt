@@ -35,7 +35,7 @@ object TrailStateService {
         for (t in tiles) for (b in t.surface) {
             val s = b.toInt() and 255
             if (s == 0 || local[s] != 0) continue
-            table += SurfaceTypes.ALL[s - 1].id
+            table += (SurfaceTypes.byCode(s) ?: SurfaceTypes.DEFAULT).id
             local[s] = table.size
         }
         val raw = ByteArrayOutputStream()
@@ -72,7 +72,7 @@ object TrailStateService {
         val table = IntArray(input.readUnsignedShort() + 1)
         for (i in 1 until table.size) {
             val surface = SurfaceTypes.find(input.readUTF())
-            table[i] = if (surface == null) 0 else SurfaceTypes.ALL.indexOf(surface) + 1
+            table[i] = if (surface == null) 0 else SurfaceTypes.code(surface)
         }
         val tiles = ArrayList<TrailTile>()
         repeat(input.readInt()) {

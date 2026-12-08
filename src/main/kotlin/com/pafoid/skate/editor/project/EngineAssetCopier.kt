@@ -62,6 +62,20 @@ class EngineAssetCopier(
     }
 
     /**
+     * "Replace with engine version" (EDT-93, AST-26 §4.5): overwrites the project copy [copy] with the engine's file
+     * and records the new hash, so the copy reads as unchanged again. Its GUID and `engine.source` stay. False when
+     * [copy] is not an engine copy or the engine has no such file.
+     */
+    fun replaceWithEngine(copy: File): Boolean {
+        val meta = AssetMeta.read(copy) ?: return false
+        val logical = meta.settings[EngineDefaults.META_SOURCE] ?: return false
+        val source = resolver.engineFile(logical) ?: return false
+        val sha256 = Hashing.copyWithSha256(source, copy)
+        AssetMeta.write(copy, meta.copy(settings = meta.settings + (EngineDefaults.META_SHA256 to sha256)))
+        return true
+    }
+
+    /**
      * Refreshes the project's **unchanged** basic shader copies whose engine shader changed (AST-26 §5.2, NQ7): they
      * follow the engine silently on project open. Modified copies are never touched. Returns the refreshed files.
      */

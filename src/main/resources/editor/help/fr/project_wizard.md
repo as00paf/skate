@@ -15,7 +15,7 @@ Sous les champs, l'assistant indique si le nom et l'emplacement sont valides et 
 
 ## Comment l'utiliser
 
-1. Choisissez **Fichier > Nouveau projet**, ou cliquez sur **Nouveau projet** dans [Changer de projet](project_switcher.md).
+1. Choisissez **Fichier > Nouveau projet**, ou cliquez sur le nom du projet dans la barre de menus, puis **Nouveau projet...**.
 2. Tapez un **Nom du projet**.
 3. Cliquez sur **Parcourir...** pour choisir l'**Emplacement**. Un message vert indique que le dossier convient.
 4. Cliquez sur **Créer le projet**, ou appuyez sur **Entrée**. L'éditeur crée le dossier et ouvre le nouveau projet.
@@ -26,6 +26,6 @@ Une fois le projet créé, lisez [Prise en main](getting_started.md) pour vos pr
 
 ## Fenêtres liées
 
-- [Changer de projet](project_switcher.md) : ouvrir un projet que vous avez déjà.
+- Le nom du projet dans la barre de menus liste vos projets récents : choisissez-en un pour l'ouvrir, ou **Ouvrir un projet...**.
 - [Projet](project.md) : les fichiers du nouveau projet.
 - [Paramètres du projet](project_settings.md) : nom, version et réglages du jeu.

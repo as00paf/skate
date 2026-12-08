@@ -46,6 +46,7 @@ class ProjectWizardWindow(
     val wizard: ProjectWizard = ProjectWizard()
 
     private val projectNameInput = ImString(128)
+    private var nameFieldActive = false
     private val projectPathInput = ImString(512)
     private val customFps = ImInt(60)
 
@@ -59,6 +60,11 @@ class ProjectWizardWindow(
     }
 
     override fun imgui() = modal.render()
+
+    /** EDT-131: closed by any path (a project was perhaps created with the name): re-check the suggestion next time. */
+    override fun onClosed() {
+        wizard.recheckSuggestion()
+    }
 
     /**
      * A real modal (EDT-51 §3), the template cards, the form, then the standard footer
@@ -126,10 +132,18 @@ class ProjectWizardWindow(
     }
 
     private fun renderNameAndLocation() {
+        // Default once, then the field is the user's (typing and Browse used to be overwritten every frame).
+        if (projectPathInput.get().isBlank()) projectPathInput.set(defaultLocation())
+        wizard.setProjectLocation(projectPathInput.get())
+        // EDT-131: the template's name, unique in the location, until the user types their own (not while typing)
+        if (!nameFieldActive) wizard.nameSuggestion()?.let { projectNameInput.set(it) }
+
         ImGui.text(stringManager.getString("wizard.project.name"))
         ImGui.pushItemWidth(350f)
         // EDT-43: the name used to be reset to "test" every frame, so typing had no effect.
         ImGui.inputText("##ProjectName", projectNameInput, ImGuiInputTextFlags.AutoSelectAll)
+        nameFieldActive = ImGui.isItemActive()
+        Tooltips.text(stringManager.getString("wizard.project.name.tooltip"))
         ImGui.popItemWidth()
 
         wizard.setProjectName(projectNameInput.get())
@@ -143,8 +157,6 @@ class ProjectWizardWindow(
 
         ImGui.text(stringManager.getString("wizard.project.location"))
         ImGui.pushItemWidth(270f)
-        // Default once, then the field is the user's (typing and Browse used to be overwritten every frame).
-        if (projectPathInput.get().isBlank()) projectPathInput.set(defaultLocation())
         ImGui.inputText("##ProjectPath", projectPathInput, ImGuiInputTextFlags.None)
         ImGui.popItemWidth()
         ImGui.sameLine()

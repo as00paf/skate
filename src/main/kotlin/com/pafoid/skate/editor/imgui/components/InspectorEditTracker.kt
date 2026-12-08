@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
+import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -83,6 +84,9 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             VehicleComponent::class.java,
             IkSetup::class.java,
             CameraFocusComponent::class.java,
+            // EDT-149: its inspector draws the tuning sections (spotCamera, push, ride...) through the generic rows,
+            // which write nested objects in place
+            SkateStateComponent::class.java,
         )
 
         /** The tracker the editor's inspectors use; settled by [InspectorDrafts.endFrame]. */

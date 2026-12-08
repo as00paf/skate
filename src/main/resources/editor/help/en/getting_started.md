@@ -30,7 +30,7 @@ To give a tool window more room, click the **Maximize** button next to its **?**
 
 ## Your first five minutes
 
-1. Start the editor. If no project is open, the **Switch Project** dialog appears. Choose **New Project** and follow the [Project Wizard](project_wizard.md): give the project a name and a folder.
+1. Start the editor. If no project is open, the windows say so and offer **New Project** (your recent projects are also under the project name in the menu bar). Choose **New Project** and follow the [Project Wizard](project_wizard.md): give the project a name and a folder.
 2. Look at the [Scene Hierarchy](hierarchy.md). It lists the objects of the scene. Click an object to select it.
 3. Look at the [Properties](properties.md) panel. It shows the components of the selected object. Change a value and watch the viewport.
 4. Use the [Game Viewport](game_viewport.md) to look around: hold the middle mouse button and drag, move with **W**, **A**, **S** and **D**, and press **Home** to return to the starting view.

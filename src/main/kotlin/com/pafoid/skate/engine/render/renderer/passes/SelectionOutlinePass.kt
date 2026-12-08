@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
@@ -124,10 +124,10 @@ class SelectionOutlinePass(
         val renderComponent = go.getComponent<RenderComponent>() ?: return
         val transform = go.getComponent<Transform>() ?: return
         modelRenderer.render(
-            transform = transform,
+            transform = SkinSource.transformOf(go, renderComponent.model, transform),
             renderComponent = renderComponent,
             shader = program,
-            skeletonComponent = go.getComponent<SkeletonComponent>(),
+            skeletonComponent = SkinSource.skeletonOf(go, renderComponent.model),
             mask = true,
         )
     }

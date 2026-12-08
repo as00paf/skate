@@ -41,6 +41,8 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.editor.vcs.ConflictMarkers
+import com.pafoid.skate.editor.vcs.JGitVcsService
+import com.pafoid.skate.editor.vcs.VcsSettings
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
@@ -66,6 +68,9 @@ class ProjectManager(
 ) {
     private val engineAssetCopier = EngineAssetCopier()
     private val projectCreator = ProjectCreator(engine.serializer, engineAssetCopier)
+
+    /** Editor Settings › Version Control (EDT-105): the branch, line endings and author of a new project's repository. */
+    var vcsSettings: () -> VcsSettings = { VcsSettings() }
 
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
@@ -150,7 +155,9 @@ class ProjectManager(
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
         // The editor's generator loads assets: its references-only twin (GPL-37) is a separate object, safe here.
         val prefabs = engine.prefabsGenerator.referencesOnly()
-        val project = ProjectCreator(serializer, engineAssetCopier).finish(projectDir, name, settings, prefabs).getOrThrow()
+        val vcs = vcsSettings
+        val creator = ProjectCreator(serializer, engineAssetCopier, vcsFor = { JGitVcsService(it, vcs) }, author = { vcs().author(configured = null) })
+        val project = creator.finish(projectDir, name, settings, prefabs).getOrThrow()
         PreparedProject(project, decodeScenes(project, serializer), serializer.assetPaths)
     }.onFailure { logger.logEditor("Could not create project: ${it.message}", LogLevel.ERROR) }
 

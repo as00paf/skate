@@ -35,6 +35,8 @@ class ShadowCaster {
     lateinit var renderComponent: RenderComponent
     lateinit var transform: Transform
     var skeleton: SkeletonComponent? = null
+    /** The world matrix the caster draws with: its own, or its skinning ancestor's (REN-32). */
+    lateinit var drawTransform: Transform
     val center = Vector3f()
     var radius = 0f
 }
@@ -76,7 +78,8 @@ class ShadowRenderer(
         val caster = if (casters.size < pool.size) pool[casters.size] else ShadowCaster().also { pool.add(it) }
         caster.renderComponent = rc
         caster.transform = transform
-        caster.skeleton = go.getComponent<SkeletonComponent>()
+        caster.skeleton = SkinSource.skeletonOf(go, model)
+        caster.drawTransform = SkinSource.transformOf(go, model, transform)
         caster.radius = ModelBounds.of(model).toWorld(transform.worldMatrix, caster.center) *
             (if (caster.skeleton != null) SKINNED_BOUNDS_SCALE else 1f)
         casters.add(caster)
@@ -110,14 +113,16 @@ class ShadowRenderer(
         var h = ShadowSignature.mix(seed, System.identityHashCode(c.renderComponent))
         val model = c.renderComponent.model
         h = ShadowSignature.mix(h, System.identityHashCode(model))
-        h = ShadowSignature.mix(h, c.transform.worldMatrix)
+        h = ShadowSignature.mix(h, c.drawTransform.worldMatrix)
         val skeleton = c.skeleton
         if (skeleton != null) {
             h = ShadowSignature.mix(h, System.identityHashCode(skeleton))
             h = ShadowSignature.mix(h, skeleton.paletteVersion)
         }
+        val rc = c.renderComponent
         if (model != null) for (part in model.mesh) {
-            val m = part.material
+            if (!PartOverrides.isVisible(rc, part)) { h = ShadowSignature.mix(h, -1); continue }
+            val m = PartOverrides.materialOf(rc, part)
             h = ShadowSignature.mix(h, m.alphaMode.ordinal)
             if (m.alphaMode != AlphaMode.MASK) continue
             h = ShadowSignature.mix(h, m.alphaCutoff)
@@ -170,14 +175,16 @@ class ShadowRenderer(
         var hasMasked = false
         var prepared = false
         val cmd = RhiContext.require().commandList()
+        val rc = caster.renderComponent
         for (part in model.mesh) {
             val input = part.input ?: continue
-            val material = part.material
+            if (!PartOverrides.isVisible(rc, part)) continue
+            val material = PartOverrides.materialOf(rc, part)
             val isMasked = material.alphaMode == AlphaMode.MASK && material.baseColorTexture != null
             hasMasked = hasMasked || isMasked
             if (isMasked != masked) continue
             if (!prepared) {
-                shader.uploadMat4f(Uniforms.MODEL_MATRIX, caster.transform.worldMatrix)
+                shader.uploadMat4f(Uniforms.MODEL_MATRIX, caster.drawTransform.worldMatrix)
                 if (skeleton != null) SkinningUbo.bind(shader, skeleton)
                 shader.uploadBoolean(Uniforms.HAS_SKIN, skeleton != null)
                 prepared = true
