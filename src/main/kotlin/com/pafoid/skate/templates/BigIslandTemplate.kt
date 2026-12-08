@@ -1,5 +1,7 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.ecs.components.OceanComponent
+import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.addComponent
@@ -51,6 +53,15 @@ object BigIslandTemplate : ProjectTemplate {
     const val SCENE_NAME = "BigIsland"
     const val TERRAIN = "Island"
     const val CAMERA = "Camera"
+    /**
+     * TLG-52 (REN-39): the sea around the island, still surface at [SEA_LEVEL]. Its shore mask is Auto, so it floods
+     * only low ground connected to the open sea (the shore follows the largest terrain, the island); inland ground below
+     * sea level stays dry.
+     */
+    const val OCEAN = "Ocean"
+    const val SEA_LEVEL = 0f
+    /** The camera sees 4 km (REN-39), so the sea, the coast about 1.6 km from the plateau and the island's far side show. */
+    const val FAR_PLANE = 4000f
 
     /** The plateau, in terrain-local metres (the terrain sits at the origin, so also world metres). */
     const val PLATEAU_X = 0f
@@ -151,7 +162,7 @@ object BigIslandTemplate : ProjectTemplate {
         scene.children.add(SceneSun.create())
         val view = startView()
         scene.children.add(
-            GameObject(CAMERA).addComponent(CameraComponent(isDefault = true))
+            GameObject(CAMERA).addComponent(CameraComponent(isDefault = true, farPlane = FAR_PLANE))
                 .addComponent(Transform(view.position, rotation = view.rotation))
                 .addComponent(FreeFlyCameraComponent(speed = FLY_SPEED, fastMultiplier = FLY_FAST_MULTIPLIER))
         )
@@ -161,6 +172,8 @@ object BigIslandTemplate : ProjectTemplate {
             biomes.addAll(withCrates)
         }
         scene.children.add(GameObject(TERRAIN).addComponent(Transform()).addComponent(terrain))
+        scene.children.add(GameObject(OCEAN).addComponent(Transform())
+            .addComponent(OceanComponent(seaLevel = SEA_LEVEL, shoreMask = ShoreMask.AUTO)))
         PARK.forEachIndexed { i, (type, x, z) ->
             val material = if (type == PrefabType.RAIL) null else listOf(MaterialType.CONCRETE, MaterialType.WOOD_LIGHT)[i % 2]
             scene.children.add(prefabs.spawn(type, Vector3f(PLATEAU_X + x, PLATEAU_HEIGHT, PLATEAU_Z + z), material)
