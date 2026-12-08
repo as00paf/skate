@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.ui.windows.assets.BlenderImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.ConfigFileInspector
 import com.pafoid.skate.editor.ui.windows.assets.MaterialFileInspector
 import com.pafoid.skate.editor.ui.windows.assets.ItemFileInspector
+import com.pafoid.skate.editor.ui.windows.assets.FractureFileInspector
 import com.pafoid.skate.editor.ui.windows.assets.FontImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.SoundImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.ModelImportPanel
@@ -65,7 +66,7 @@ class WindowRegistry(
 
     val windows: List<EditorWindow> = listOf(
         SceneHierarchyWindow(engine, editor.clipboardService, projectManager::hasProject),
-        PropertiesWindow(engine, projectManager::hasProject, listOf(BlenderImportPanel(engine.stringManager, editor.blenderSync), ConfigFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand), MaterialFileInspector(engine, editor.undoRedoManager::executeCommand), ItemFileInspector(engine, editor.undoRedoManager::executeCommand), SoundImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveSoundImportSettingsCommand(file, value, projectManager.assetRegistry()) }, TextureImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveTextureImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportTexture) }, ModelImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveModelImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportModel) }, FontImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveFontImportSettingsCommand(file, value, projectManager.assetRegistry()) })),
+        PropertiesWindow(engine, projectManager::hasProject, listOf(BlenderImportPanel(engine.stringManager, editor.blenderSync), ConfigFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand), MaterialFileInspector(engine, editor.undoRedoManager::executeCommand), ItemFileInspector(engine, editor.undoRedoManager::executeCommand), FractureFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand), SoundImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveSoundImportSettingsCommand(file, value, projectManager.assetRegistry()) }, TextureImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveTextureImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportTexture) }, ModelImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveModelImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportModel) }, FontImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveFontImportSettingsCommand(file, value, projectManager.assetRegistry()) })),
         GameViewWindow(engine, editor, projectManager::hasProject, projectManager::getProjectDirectory),
         AssetBrowserWindow(engine, editor.undoRedoManager),
         ProfilerWindow(engine.stringManager),

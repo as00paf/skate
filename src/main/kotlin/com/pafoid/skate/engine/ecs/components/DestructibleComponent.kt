@@ -44,7 +44,7 @@ data class DestructibleComponent(
     @field:Range(min = 0.0, step = 0.01) var impactDamagePerNs: Float = 0.5f,
     var fractureSource: FractureSource = FractureSource.AUTO,
     /** `.skfracture` asset for [DestructionMode.SHATTER] (slice 29b). */
-    @field:AssetRef(AssetFolder.MODELS) var fracture: String = "",
+    @field:AssetRef(AssetFolder.MODELS, endsWith = ".skfracture") var fracture: String = "",
     /** Upper bound on runtime pieces, 4–16 (§6.4.3). */
     @field:Range(min = 4.0, max = 16.0, step = 1.0) var maxRuntimePieces: Int = 12,
     /** Prefab path or GUID for [DestructionMode.SWAP]. */

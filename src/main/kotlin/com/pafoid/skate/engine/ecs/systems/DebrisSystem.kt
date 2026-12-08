@@ -42,6 +42,8 @@ import org.joml.Vector3f
  * - **Pools:** one per `.skfracture` piece; a pool unused for [POOL_IDLE_TIME] s is dropped.
  *
  * Anchored pieces (the remains, §9) are static, go under the prop's parent and stay: no budget, lifetime or pool.
+ * Persistent pieces (§7.2) are dynamic top-level objects on the default layer that stay the same way (still runtime-only:
+ * saving them waits on per-part visibility, REN-32, and the §9 save records).
  * Debris skips other debris; characters skip it unless the prop sets `debrisCollidesWithCharacters` (§7.3).
  */
 class DebrisSystem(
@@ -85,6 +87,8 @@ class DebrisSystem(
     }
 
     private val live = ArrayList<Piece>()
+    /** Persistent pieces (§7.2) waiting for their body to get their velocity; then they are ordinary objects. */
+    private val persistentPending = ArrayList<Piece>()
     private val queue = ArrayDeque<Pending>()
     private val pools = HashMap<String, Pool>()
     private var spawnCounter = 0L
@@ -106,6 +110,7 @@ class DebrisSystem(
     override fun init(scene: Scene) {
         super.init(scene)
         live.clear()
+        persistentPending.clear()
         queue.clear()
         pools.clear()
         spawnedThisStep = 0
@@ -121,6 +126,12 @@ class DebrisSystem(
     override fun fixedUpdate(fixedDt: Float) {
         if (!scene.isRunning) return
         spawnQueued()
+        persistentPending.removeAll { piece ->
+            val handle = piece.body.rawBody ?: return@removeAll piece.root.parent == null
+            handle.linearVelocity = piece.linear
+            handle.angularVelocity = piece.angular
+            true
+        }
         val camera = cameraPosition()
         var i = 0
         while (i < live.size) {
@@ -194,6 +205,17 @@ class DebrisSystem(
             request.parent.addChild(root)
             return
         }
+        if (fp.persistent) {
+            val root = build(request, index, "${request.prop.name} piece $index", BodyType.Dynamic, 0f)
+            val piece = Piece(root, root.children.first(), "", Vector3f(fp.center), fp.volume)
+            piece.body.mass = DebrisMath.pieceMass(request.fracture, fp, request.mass, request.scale)
+            piece.body.collisionLayer = REMAINS_LAYER
+            place(root, piece, center)
+            launch(request, piece, center)
+            scene.addChild(root)
+            persistentPending += piece
+            return
+        }
         if (maxActiveDebris <= 0) return
         while (live.size >= maxActiveDebris) evictOne()
 
@@ -212,18 +234,23 @@ class DebrisSystem(
         piece.body.collisionLayer = if (request.collidesWithCharacters) REMAINS_LAYER else DEBRIS_LAYER
         piece.body.collisionMask = ALL_LAYERS and DEBRIS_LAYER.inv()
         place(piece.root, piece, center)
-        DebrisMath.pieceVelocity(
-            request.linearVelocity, request.angularVelocity, request.position, center, request.point,
-            request.breakImpulse, piece.linear,
-        )
-        piece.angular.set(request.angularVelocity)
-        piece.velocityPending = true
+        launch(request, piece, center)
         piece.age = 0f
         piece.rest = 0f
         piece.frozen = false
         piece.spawnOrder = spawnCounter++
         scene.addChild(piece.root)
         live += piece
+    }
+
+    /** Gives [piece] its break velocity, applied once its body exists. */
+    private fun launch(request: ShatterRequest, piece: Piece, center: Vector3f) {
+        DebrisMath.pieceVelocity(
+            request.linearVelocity, request.angularVelocity, request.position, center, request.point,
+            request.breakImpulse, piece.linear,
+        )
+        piece.angular.set(request.angularVelocity)
+        piece.velocityPending = true
     }
 
     /** Puts [root] at [center] with the prop's rotation and scale; resets a pooled piece's visual. */

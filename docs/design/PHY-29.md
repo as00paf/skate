@@ -138,6 +138,25 @@ All paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start 
     graphics quality (Low 96, Medium 192, High 256), and pass `debris` (and an asset-manager `models` lookup) to
     `DestructionSystem`. Until then nothing in the editor or game shatters.
 
+- **29f, PHY-52 (done, 2026-12-08):** Destructible inspector (`editor/imgui/components/DestructibleInspector.kt`) and
+  `.skfracture` file inspector (`editor/ui/windows/assets/FractureFileInspector.kt`); pure `physics3d/destruction/HullWire`
+  (hull wireframe edges, coplanar faces merged) and `BreakPreview` (ballistic piece positions); `FracturePiece.persistent`.
+  Tests: `HullWireTest`, `BreakPreviewTest`, `DestructibleInspectorModelTest`, `FractureFileInspectorTest`, a persistent case
+  in `DebrisSystemTest`. Choices made while building it:
+  - "Break now" in edit mode is a hold-to-preview: while held, the pieces' hulls are drawn as debug wireframes flying from
+    the pieces' volume-weighted centre with `breakImpulse` and the scene's gravity (no collisions), looping every 1.5 s.
+    Nothing in the scene changes, so there is nothing to undo; the prop itself stays visible under the wireframes. In
+    Play mode the button breaks the prop through `DestructionSystem.breakNow` (greyed until ECS-41 registers it).
+  - The fields stay the reflected ones (undoable through the inspector's edit tracker); `fracture` now has
+    `AssetRef(endsWith = ".skfracture")`, so its picker offers fracture files only. The section adds the fracture status
+    (not Shatter / runtime / unreadable / N pieces) and the live debris count (`DebrisSystem.activeCount`).
+  - The `.skfracture` inspector edits the anchored and persistent flags (they exclude each other) with Revert and Apply;
+    Apply is `SaveConfigFileCommand` (undoable). Hulls, centres and volumes come from the model and are shown, not edited.
+    The hull view is a turntable drawn with ImGui lines in the inspector, not in the scene viewport.
+  - Persistent pieces (§7.2) are additive in the format (older readers ignore the field). `DebrisSystem` spawns them as
+    dynamic pieces on the default layer that are never pooled, expired, culled or evicted. They stay runtime-only:
+    saving them would reload the whole model until per-part visibility (REN-32) and the §9 save records exist.
+
 ## 1. What exists today
 
 | Area | Code today | What destruction can use |
