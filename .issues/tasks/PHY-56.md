@@ -1,6 +1,6 @@
 id: PHY-56
 title: Explode on break: explosion fields on DestructibleComponent (TLG-46)
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
