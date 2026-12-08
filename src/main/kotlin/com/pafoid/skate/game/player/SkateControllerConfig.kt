@@ -198,7 +198,7 @@ data class SurfaceResponseTuning(
     var walkSlowPerMetre: Float = 3f,
     /** Slowest walking speed as a share of the normal one. */
     var minWalkScale: Float = 0.4f,
-    /** Multiplier on the surface's sink depth: how far the riding skater and board sit lower (the collider does not). */
+    /** Multiplier on the surface's sink depth: how far the riding skater and board sit lower and the walking feet go in (the collider does not). */
     var sinkScale: Float = 1f,
 )
 
