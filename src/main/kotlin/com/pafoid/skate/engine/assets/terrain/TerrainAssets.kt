@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets.terrain
 
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.loading.AssetReloader
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
@@ -224,7 +225,7 @@ object TerrainAssets {
     /** Checks watched asset folders for changes (editor hot reload); returns the references invalidated. */
     fun poll(): List<String> {
         val now = clock()
-        if (lastPoll != Long.MIN_VALUE && now - lastPoll < pollIntervalMs) return emptyList()
+        if (!AssetReloader.isPollDue(lastPoll, now, pollIntervalMs)) return emptyList()
         lastPoll = now
         val changed = ArrayList<String>()
         for ((ref, w) in watched) {
