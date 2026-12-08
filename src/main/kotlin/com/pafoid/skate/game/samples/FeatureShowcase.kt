@@ -93,6 +93,7 @@ import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -258,6 +259,15 @@ object FeatureShowcase {
      * pool's offset in the area (the steps stick out on the -X side).
      */
     const val POOL = "[Nature] Pool"
+    /**
+     * TLG-48 (REN-38): a strip of the built-in grass ([FoliageComponent], flat placement) along the pool's front edge,
+     * between its wall and the edge of the Nature pad. It sways in the scene wind (the Cycle wind button).
+     */
+    const val NATURE_GRASS = "[Nature] Grass (Foliage)"
+    /** The grass strip: centre Z from the Nature pad's centre, and its size (m). */
+    const val NATURE_GRASS_Z = 4.2f
+    const val NATURE_GRASS_SIZE_X = 14f
+    const val NATURE_GRASS_SIZE_Z = 1.4f
     const val POOL_SIZE_X = 10f
     const val POOL_SIZE_Z = 6f
     const val POOL_DEPTH = 1.5f
@@ -512,6 +522,10 @@ object FeatureShowcase {
     const val DESTRUCTION_BARREL = "[Destruction] Explosive barrel"
     const val DESTRUCTION_STATUE = "[Destruction] Statue (runtime fracture)"
     const val DESTRUCTION_PLINTH = "[Destruction] Plinth"
+    /** The barrel's explosion (PHY-56): radius (m), damage and push (N·s) at its centre, both falling off to 0 at the radius. */
+    const val BARREL_EXPLOSION_RADIUS = 3f
+    const val BARREL_EXPLOSION_DAMAGE = 300f
+    const val BARREL_EXPLOSION_IMPULSE = 400f
     /** Height (m) the crates' bottoms start above the floor. */
     const val CRATE_DROP_HEIGHT = 4f
     const val DESTRUCTION_CRATE_HALF = 0.4f
@@ -1608,6 +1622,8 @@ object FeatureShowcase {
             val hz = POOL_SIZE_Z / 2f
             val wallTop = POOL_DEPTH + POOL_RIM
             val tile = Vector4f(0.85f, 0.88f, 0.9f, 1f)
+            add(node(NATURE_GRASS, at("nature", 0f, 0f, NATURE_GRASS_Z))
+                .addComponent(FoliageComponent(areaSizeX = NATURE_GRASS_SIZE_X, areaSizeZ = NATURE_GRASS_SIZE_Z)))
             add(node(POOL, local(0f, POOL_DEPTH, 0f)).addComponent(WaterComponent(
                 sizeX = POOL_SIZE_X, sizeZ = POOL_SIZE_Z, depth = POOL_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
                 windDrivenWaves = true, material = WaterMaterials.POOL,
@@ -1702,7 +1718,9 @@ object FeatureShowcase {
             add(prefabs.spawn(PrefabType.BARREL, at("destruction", 1.8f, CYLINDER_MODEL_HEIGHT * 0.3f / 2f, 3f)).apply {
                 name = DESTRUCTION_BARREL
                 getComponent<RenderComponent>()?.material?.baseColor?.set(0.8f, 0.15f, 0.1f, 1f)
-                addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 40f, impactThreshold = 100f, surface = "metal"))
+                // PHY-56: it goes off when it breaks; the strong crate, 2.4 m away, is pushed and dented, not broken.
+                addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 40f, impactThreshold = 100f, surface = "metal",
+                    explosionRadius = BARREL_EXPLOSION_RADIUS, explosionDamage = BARREL_EXPLOSION_DAMAGE, explosionImpulse = BARREL_EXPLOSION_IMPULSE))
             })
             add(mesh(DESTRUCTION_GLASS, block, at("destruction", -2.2f, 0.7f, -0.5f), Vector3f(0.8f, 0.7f, 0.03f),
                 Material(name = "glass", baseColor = Vector4f(0.65f, 0.85f, 1f, 0.35f), roughnessFactor = 0.05f, alphaMode = AlphaMode.BLEND), castShadow = false)
