@@ -31,7 +31,7 @@ object DestructibleInspectorModel {
         /** Not a SHATTER prop: no fracture needed. */
         data object NotShatter : FractureStatus
 
-        /** Cut at runtime (`RUNTIME`, or `AUTO` with no asset); runtime fracture is slice 29o, so it is removed for now. */
+        /** Cut at runtime (`RUNTIME`, or `AUTO` with no asset), slice 29o. */
         data object Runtime : FractureStatus
 
         /** The asset can't be read; [reason] says why. */

@@ -113,6 +113,12 @@ interface DebrisSpawner {
 
     /** Takes a piece this spawner made out of the scene (it broke again); false when [go] isn't one. */
     fun release(go: GameObject): Boolean = false
+
+    /**
+     * Takes the remains (anchored pieces) of [prop]'s break out of the scene, and drops its remains still waiting to
+     * spawn: the broken prop's marker left the scene (a scatter item streamed out, PHY-55). Returns how many went.
+     */
+    fun releaseRemainsOf(prop: GameObject): Int = 0
 }
 
 /** Debris maths, free of the ECS so it can be tested on its own. */

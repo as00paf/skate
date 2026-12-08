@@ -143,8 +143,7 @@ class RuntimeBreakTest {
             assertTrue(piece.children.single().getComponent<RenderComponent>()!!.model!!.mesh.isNotEmpty(), "its look was uploaded")
         }
         assertTrue(uploads.uploaded >= pieces.size)
-        val saved = crate.getComponent<DestructibleComponent>()!!
-        assertEquals(4, com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath.piecesOf(saved.fractureSeed))
+        assertEquals(4, com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath.piecesOf(event.seed), "the seed carries the count")
         assertTrue(warnings.isEmpty(), "$warnings")
     }
 
@@ -316,6 +315,54 @@ class RuntimeBreakTest {
         repeat(2) { manager.update(dt) }
 
         assertEquals(DestructionMode.REMOVE, fractured.single().mode)
+    }
+
+    @Test
+    fun BreakNow_WithAServerSeed_CutsTheSameAndReportsSeedAndImpulse() {
+        floor()
+        val a = crate(name = "A", at = Vector3f(-2f, 0.5f, 0f), type = BodyType.Static)
+        val b = crate(name = "B", at = Vector3f(2f, 0.5f, 0f), type = BodyType.Static)
+        start()
+        val seed = com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath.packSeed(0x5EED_0000L, 6)
+
+        destruction.breakNow(a, Vector3f(-1.5f, 0.6f, 0f), impulse = 9f, seed = seed)
+        destruction.breakNow(b, Vector3f(2.5f, 0.6f, 0f), impulse = 9f, seed = seed)
+        repeat(2) { manager.update(dt) }
+
+        assertEquals(listOf(seed, seed), fractured.map { it.seed })
+        assertEquals(listOf(9f, 9f), fractured.map { it.impulse })
+        assertEquals(seed, a.getComponent<DestructibleComponent>()!!.fractureSeed)
+        val hulls = listOf("A", "B").map { n -> scene.children.single { it.name == "$n (remains)" }.getComponent<CompoundHullCollider3D>()!!.hulls }
+        assertEquals(hulls[0], hulls[1], "the same seed and local point give the same cut")
+    }
+
+    @Test
+    fun ShowBroken_CutsTheBaseAgainWithoutEventsOrDebris() {
+        floor()
+        val crate = crate(at = Vector3f(0f, 0.5f, 0f), type = BodyType.Static)
+        start()
+        val seed = com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath.packSeed(0x5EED_0000L, 6)
+
+        destruction.showBroken(crate, seed, Vector3f(0.5f, 0.1f, 0f))
+        repeat(2) { manager.update(dt) }
+
+        assertFalse(crate.isVisible)
+        assertNull(crate.getComponent<RigidBody3D>())
+        assertEquals(1, scene.children.count { it.name == "Crate (remains)" })
+        assertTrue(pieces().isEmpty())
+        assertTrue(fractured.isEmpty())
+    }
+
+    @Test
+    fun BreakLeavingNothing_ClearsTheSavedCut() {
+        val crate = crate()
+        start()
+
+        destruction.breakNow(crate, Vector3f(0.5f, 5f, 0f))
+        repeat(3) { manager.update(dt) }
+
+        assertTrue(fractured.single().seed != 0L, "reported for clients")
+        assertEquals(0L, crate.getComponent<DestructibleComponent>()!!.fractureSeed, "nothing to show again on load")
     }
 
     companion object {
