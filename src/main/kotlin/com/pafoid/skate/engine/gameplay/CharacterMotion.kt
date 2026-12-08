@@ -51,4 +51,6 @@ data class CharacterMotion(
     val animation: String? = null,
     /** Mount change that happened this frame; the system places the mount accordingly. */
     val mount: MountRequest = MountRequest.NONE,
+    /** World vertical velocity to set (swimming, GPL-29); NaN leaves it to gravity and the ground following. */
+    val verticalVelocity: Float = Float.NaN,
 )

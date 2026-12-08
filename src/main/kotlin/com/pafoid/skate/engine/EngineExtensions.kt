@@ -66,6 +66,7 @@ import com.pafoid.skate.engine.ecs.components.InputContextComponent
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
@@ -114,6 +115,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.LOCOMOTION -> getComponent<LocomotionComponent>()
         ComponentType.LOOPBACK_PREDICTION -> getComponent<LoopbackPredictionComponent>()
         ComponentType.TRAVERSAL -> getComponent<TraversalComponent>()
+        ComponentType.SWIM -> getComponent<SwimComponent>()
         ComponentType.TRAIL_WRITER -> getComponent<TrailWriterComponent>()
         ComponentType.CLIMBABLE -> getComponent<ClimbableComponent>()
         ComponentType.TAKE_CONTROL -> getComponent<TakeControlComponent>()
