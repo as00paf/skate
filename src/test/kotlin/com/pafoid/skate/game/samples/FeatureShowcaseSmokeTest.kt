@@ -555,10 +555,21 @@ class FeatureShowcaseSmokeTest {
         assertTrue(instance!!.prefabId.isNotBlank())
         val parts = city.getAllChildren()
         assertTrue(parts.count { it.getComponent<RenderComponent>() != null } >= 2, "the city has no render parts")
-        // The city defines static colliders on its chunks. They are not in the physics world: PhysicsSystem only
-        // builds bodies for top-level objects (reported to the lead, TLG-42), so nothing more is asserted here.
+        // The city's static colliders sit on its nested chunks; PhysicsSystem builds bodies for nested objects too
+        // (PHY-49), so the city is solid in Play (TLG-43).
         val bodies = parts.mapNotNull { it.getComponent<RigidBody3D>() }
         assertTrue(bodies.isNotEmpty() && bodies.all { it.bodyType == BodyType.Static }, "the city defines no static colliders")
+        assertTrue(bodies.all { it.rawBody != null }, "city colliders missing from the physics world: " +
+            parts.filter { it.getComponent<RigidBody3D>()?.rawBody == null && it.getComponent<RigidBody3D>() != null }.map { it.name })
+        // Rays straight down over the pad, every 0.25 m: some land on the city, above the plinth's top.
+        val area = FeatureShowcase.AREAS.single { it.key == "city" }
+        val cityParts = parts.toSet() + city
+        val hits = (-14..14).flatMap { i -> (-16..16).mapNotNull { k ->
+            val from = Vector3f(area.center).add(i * 0.25f, 5f, k * 0.25f)
+            physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 6f, 0f), ALL_LAYERS, null)?.takeIf { it.gameObject in cityParts }
+        } }
+        assertTrue(hits.isNotEmpty(), "no ray over the City pad hits the city")
+        assertTrue(hits.any { it.point.y > FeatureShowcase.CITY_PLINTH_HEIGHT + 0.01f }, "the city's colliders are flat: ${hits.maxOf { it.point.y }}")
         val t = city.getComponent<Transform>()!!
         assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
         assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, t.translation.y, 1e-4f)
