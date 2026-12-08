@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.components.isControlledCharacter
+import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.getComponent
@@ -31,6 +33,8 @@ import org.joml.Vector4f
  * - [GameUi.BALANCE_NAME]: the manual balance (a progress bar, half full when balanced), shown only during a manual.
  * - [GameUi.HINT_NAME]: what the rider can do now in the selected control scheme ([ControlHints]).
  * - [GameUi.PROMPT_NAME]: the interaction prompt from [InteractionFocusChanged] (GPL-24d).
+ * - [GameUi.BREATH_NAME] with [GameUi.BREATH_LABEL_NAME]: the controlled character's breath underwater from
+ *   [BreathChanged] (GPL-68), shown while below full, in the warning colour below its warning share.
  *
  * Each landed trick publishes [TrickCompleted] (score 0). Names come from the game strings through [string], so the
  * texts follow the language. A new scene (Play, Restart) starts a new run.
@@ -57,6 +61,14 @@ class SkateHudSystem(
     /** Manual balance meter fill (0..1), null while hidden. */
     var balanceFill: Float? = null
         private set
+    /** Breath meter fill (0..1), null while hidden (full, or no controlled swimmer). */
+    var breathFill: Float? = null
+        private set
+    /** The breath meter is in its warning colour. */
+    var breathWarning: Boolean = false
+        private set
+    /** The character [breathFill] is about; dropped when it is no longer the controlled one. */
+    private var breathBody: GameObject? = null
 
     private var seenLanded = 0
     private var seenResults = 0
@@ -69,10 +81,20 @@ class SkateHudSystem(
     private val riders = query(SkateStateComponent::class)
     private val texts = HashMap<String, MutableList<UITextComponent>>()
     private val meters = mutableListOf<Pair<UIElementComponent, UIProgressBarComponent>>()
+    private val breathMeters = mutableListOf<Pair<UIElementComponent, UIProgressBarComponent>>()
     private var textsVersion = -1L
 
     init {
         events?.subscribe<InteractionFocusChanged> { promptKey = it.promptKey.orEmpty() }
+        events?.subscribe<BreathChanged> { onBreath(it) }
+    }
+
+    /** Follows the controlled character's breath; other characters' breath is not shown. */
+    fun onBreath(event: BreathChanged) {
+        if (!isControlledCharacter(event.body)) return
+        breathBody = event.body
+        breathFill = event.fraction.takeIf { it < 1f }
+        breathWarning = event.warning
     }
 
     override fun init(scene: Scene) {
@@ -82,6 +104,9 @@ class SkateHudSystem(
         comboLine = Line()
         hintKey = ""
         balanceFill = null
+        breathFill = null
+        breathWarning = false
+        breathBody = null
         rider = null
         trickShownFor = 0f
         comboShownFor = 0f
@@ -91,6 +116,9 @@ class SkateHudSystem(
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return
+        breathBody?.let { body ->
+            if (body.isDead || !isControlledCharacter(body)) { breathFill = null; breathBody = null }
+        }
         val behavior = findRider()
         if (behavior == null) {
             hintKey = ""
@@ -168,6 +196,7 @@ class SkateHudSystem(
             textsVersion = EcsChanges.version
             texts.clear()
             meters.clear()
+            breathMeters.clear()
             collect(scene)
         }
         write(GameUi.TRICK_NAME, trickLine)
@@ -179,6 +208,15 @@ class SkateHudSystem(
         meters.forEach { (element, bar) ->
             element.visible = fill != null
             if (fill != null) bar.value = fill
+        }
+        val breath = breathFill
+        write(GameUi.BREATH_LABEL_NAME, Line(if (breath != null) HUD_BREATH_KEY else ""))
+        breathMeters.forEach { (element, bar) ->
+            element.visible = breath != null
+            if (breath != null) {
+                bar.value = breath
+                bar.fillColor.set(if (breathWarning) BREATH_WARNING_COLOR else BREATH_COLOR)
+            }
         }
     }
 
@@ -193,12 +231,17 @@ class SkateHudSystem(
     private fun collect(root: GameObject) {
         for (child in root.children) {
             when (child.name) {
-                GameUi.TRICK_NAME, GameUi.COMBO_NAME, GameUi.HINT_NAME, GameUi.PROMPT_NAME ->
+                GameUi.TRICK_NAME, GameUi.COMBO_NAME, GameUi.HINT_NAME, GameUi.PROMPT_NAME, GameUi.BREATH_LABEL_NAME ->
                     child.getComponent<UITextComponent>()?.let { texts.getOrPut(child.name) { mutableListOf() } += it }
                 GameUi.BALANCE_NAME -> {
                     val element = child.getComponent<UIElementComponent>()
                     val bar = child.getComponent<UIProgressBarComponent>()
                     if (element != null && bar != null) meters += element to bar
+                }
+                GameUi.BREATH_NAME -> {
+                    val element = child.getComponent<UIElementComponent>()
+                    val bar = child.getComponent<UIProgressBarComponent>()
+                    if (element != null && bar != null) breathMeters += element to bar
                 }
             }
             collect(child)
@@ -210,6 +253,10 @@ class SkateHudSystem(
 const val HUD_LINE_KEY = "hud.line"
 const val HUD_COMBO_KEY = "hud.comboLine"
 const val HUD_BAIL_KEY = "hud.bail"
+/** Game string of the breath meter's label (GPL-68). */
+const val HUD_BREATH_KEY = "hud.breath"
 
 private val NORMAL_COLOR = Vector4f(1f, 1f, 1f, 1f)
 private val BAIL_COLOR = Vector4f(0.95f, 0.25f, 0.2f, 1f)
+private val BREATH_COLOR = Vector4f(0.35f, 0.75f, 1f, 1f)
+private val BREATH_WARNING_COLOR = Vector4f(0.95f, 0.3f, 0.2f, 1f)

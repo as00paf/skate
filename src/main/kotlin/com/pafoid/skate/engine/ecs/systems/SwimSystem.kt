@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -19,6 +20,8 @@ import com.pafoid.skate.engine.environment.WaterSample
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.events.BreathChanged
+import com.pafoid.skate.engine.gameplay.swim.SwimBreath
 import com.pafoid.skate.engine.gameplay.swim.SwimInput
 import com.pafoid.skate.engine.gameplay.swim.SwimMotion
 import com.pafoid.skate.engine.gameplay.swim.SwimState
@@ -38,7 +41,9 @@ import kotlin.reflect.KClass
  * - the swim's full velocity goes to the [com.pafoid.skate.engine.ecs.components.MotionIntent] (with its vertical
  *   part), so [LocomotionSystem] leaves the character alone and [CharacterMotionSystem] applies it;
  * - the animation is asked for the state's clip, with the `swimSpeed` (0..1) and `swimPitch` (degrees) parameters;
- * - foot IK is suspended.
+ * - foot IK is suspended;
+ * - the breath drains while the head is under water and refills out of it ([SwimBreath], GPL-68), with
+ *   [BreathChanged] events; out of breath, the swimmer bails and respawns ([outOfBreath]).
  *
  * A character in a parkour move does not swim. A rider that rides into water deep enough to swim is dropped off its
  * mount (`MountRiderComponent.mounted` cleared), which floats where it fell until recalled (GPL-71).
@@ -48,6 +53,10 @@ class SwimSystem(
     private val inputSample: InputSampleSystem?,
     private val waterQueries: () -> WaterQueries?,
     private val waveTime: (() -> Float)? = null,
+    /** Where [BreathChanged] goes (the HUD meter, sounds). */
+    private val events: EventSystem? = null,
+    /** Bails and respawns a swimmer out of breath whatever its water response ([RespawnSystem.forceBail]). */
+    private val outOfBreath: ((GameObject) -> Unit)? = null,
 ) : System(priority = ExecutionPriority.DEFAULT) {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, InputSampleSystem::class, TraversalSystem::class)
@@ -83,9 +92,14 @@ class SwimSystem(
                 if (water.present && water.fraction >= c.enterFraction) rider.mounted = false
             }
             val allowed = swims && rider?.mounted != true
-            if (!allowed && !c.active) return@forEach
+            if (!allowed && !c.active) {
+                breathe(go, c, headUnder = false, dt)
+                return@forEach
+            }
 
             measure(queries, body, ground.footOffset, c, t)
+            // GPL-68 (§6A): the head under water drains the breath (a wave over it too), out of it refills it.
+            if (breathe(go, c, water.present && water.headDepth > 0f, dt) <= 0f && allowed) outOfBreath?.invoke(go)
             val character = cameraManager?.let { CharacterInputs.build(input, ground, body, it.camera, inputSample, rider) }
             val swimInput = SwimInput(
                 move = character?.move ?: input.moveDirection,
@@ -99,6 +113,16 @@ class SwimSystem(
             val motion = SwimStep.update(c, swimInput, water, dt)
             apply(go, c, body, motion)
         }
+    }
+
+    /** Advances [c]'s breath and publishes [BreathChanged] when due; returns the share left. */
+    private fun breathe(go: GameObject, c: SwimComponent, headUnder: Boolean, dt: Float): Float {
+        val fraction = SwimBreath.step(c, headUnder, dt)
+        if (SwimBreath.publishes(c.publishedBreath, fraction, c.breathWarning)) {
+            c.publishedBreath = fraction
+            events?.publish(BreathChanged(go, fraction, SwimBreath.warns(c, fraction)))
+        }
+        return fraction
     }
 
     private fun measure(queries: WaterQueries?, body: IPhysicsBody3D, footOffset: Float, c: SwimComponent, t: Float) {

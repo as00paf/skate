@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.gameplay.swim.SwimBreath
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -60,12 +62,25 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
         if (!scene.isRunning) return
         val character = event.body
         val controller = character.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return
-        WaterRespawns.enter(controller) {
+        bail(character, controller, force = false)
+    }
+
+    /**
+     * Bails [character] whatever its water response, then respawns it (a swimmer out of breath, GPL-68); nothing when
+     * it is bailing already or not a player. True when a respawn is now pending.
+     */
+    fun forceBail(character: GameObject): Boolean {
+        if (!scene.isRunning) return false
+        val controller = character.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return false
+        return bail(character, controller, force = true)
+    }
+
+    private fun bail(character: GameObject, controller: PlayerController, force: Boolean): Boolean =
+        WaterRespawns.enter(controller, force) {
             // GPL-71: a bail drops a carried mount where the player is.
             MountCarry.drop(character)
             participants.fold(0f) { wait, p -> maxOf(wait, p.bail(character)) }
         }
-    }
 
     override fun init(scene: Scene) {
         super.init(scene)
@@ -91,6 +106,7 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
             ?: start?.rotation ?: Quaternionf()
         CharacterBodies.place(body, position, rotation, Vector3f(), stop = true)
         locomotion?.reset()
+        go.getComponent<SwimComponent>()?.let(SwimBreath::refill) // GPL-68: breath is full again
         participants.forEach { it.respawned(go) }
     }
 }
