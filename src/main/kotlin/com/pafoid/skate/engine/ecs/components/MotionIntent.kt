@@ -48,6 +48,10 @@ class MotionIntent : Component() {
     @Transient
     var mount: MountRequest = MountRequest.NONE
 
+    /** World vertical velocity to set (swimming, GPL-29), which replaces the ground following; NaN: none. */
+    @Transient
+    var verticalVelocity: Float = Float.NaN
+
     /** Copies [motion] and marks the intent [pending]. */
     fun set(motion: CharacterMotion) {
         state = motion.state
@@ -59,6 +63,7 @@ class MotionIntent : Component() {
         snapYaw = motion.snapYaw
         impulse = motion.impulse?.let(::Vector3f)
         mount = motion.mount
+        verticalVelocity = motion.verticalVelocity
         pending = true
     }
 
@@ -72,5 +77,6 @@ class MotionIntent : Component() {
         snapYaw = false
         impulse = null
         mount = MountRequest.NONE
+        verticalVelocity = Float.NaN
     }
 }

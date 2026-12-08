@@ -145,6 +145,7 @@ class InputSampleSystem(
         state.sprintPressed = reader.isActionDown(CharacterActions.SPRINT)
         state.crouchPressed = reader.isActionDown(CharacterActions.CROUCH)
         state.mountPressed = reader.wasActionPressed(CharacterActions.TOGGLE_MOUNT)
+        state.recallPressed = reader.wasActionPressed(CharacterActions.RECALL_MOUNT)
 
         ids.clear()
         if (state.actionBindings.isEmpty()) actionMap?.names?.let(ids::addAll) else ids.addAll(state.actionBindings)

@@ -27,6 +27,7 @@ object InputStateReadout {
             if (c.crouchPressed) add("crouch")
             if (c.jumpHeld) add("jump") else if (c.jumpPressed) add("jump(pressed)")
             if (c.mountPressed) add("mount")
+            if (c.recallPressed) add("recall")
         }
         return parts.joinToString(" ").ifEmpty { none }
     }

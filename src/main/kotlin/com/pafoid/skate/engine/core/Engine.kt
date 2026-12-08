@@ -58,6 +58,7 @@ import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
+import com.pafoid.skate.engine.ecs.systems.SwimSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
 import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -313,6 +314,8 @@ class Engine {
         EngineWiring.registerInteraction() // GPL-27: the interact action, every game
         ActionPresets.applyTo(inputSystem.actionMap)
         // GPL-40b: the one writer of InputStateComponent, from the code and project (INP-11) actions.
+        // REN-73 dust on breaks; GPL-71 also puffs it where a recalled mount leaves and arrives.
+        val destructionDust = DestructionDustSystem(eventSystem)
         val inputSampleSystem = InputSampleSystem(
             inputSystem.reader,
             contexts = inputSystem.contexts,
@@ -370,13 +373,15 @@ class Engine {
             EngineWiring.connectWater(RespawnSystem(), eventSystem),
             // GPL-55: parkour moves (the vault) start before on-foot movement and place the body while they play.
             TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries),
+            // GPL-67: swimming takes over from walking in deep water (WaterResponse.SWIM).
+            SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
             LocomotionSystem(cameraManager, inputSampleSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
             CharacterAnimationSystem(),
             CharacterMotionSystem(),
             // GPL-40d: riders step onto their mount, and a ridden mount is carried.
-            MountSystem(),
+            MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
             // GPL-46: flicks (a camera's step while walking) on top of the poses the systems above and the cameras set.
             FlickRestoreSystem(),
@@ -397,7 +402,7 @@ class Engine {
             },
             RagdollSystem(),
             // REN-73 (PHY-29 §8): a dust burst per surface where a destructible prop breaks
-            DestructionDustSystem(eventSystem),
+            destructionDust,
             ParticleSystem(),
             // ECS-20 (GPL-27): inventory, appearance, attachments, health and interaction share one item database.
             *EngineWiring.itemSystems(
