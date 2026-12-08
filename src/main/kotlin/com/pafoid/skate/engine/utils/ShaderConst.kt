@@ -218,6 +218,17 @@ object ShaderConst {
         const val WATER_NORMAL_B = "normalB"
         const val WATER_FOAM = "foam"
 
+        /** The infinite ocean (REN-29 §6.7, `water.glsl` with OCEAN). */
+        const val OCEAN_RING = "uOceanRing"
+        const val OCEAN_CAMERA = "uOceanCamera"
+        const val OCEAN_SEA_LEVEL = "uSeaLevel"
+        const val OCEAN_SKIRT = "uOceanSkirt"
+        const val OCEAN_MASK = "uOceanMask"
+        const val OCEAN_MASK_AREA = "uOceanMaskArea"
+        const val OCEAN_CUT_COUNT = "uOceanCutCount"
+        val OCEAN_CUT_A = Array(8) { "uOceanCutA[$it]" }
+        val OCEAN_CUT_B = Array(8) { "uOceanCutB[$it]" }
+
         /** Terrain chunks (REN-28 §4, `terrain.glsl`): chunk corner (world), sample spacing, skirt drop, base height. */
         const val TERRAIN_CORNER = "uTerrainCorner"
         const val TERRAIN_SPACING = "uTerrainSpacing"
@@ -262,5 +273,6 @@ object ShaderConst {
         const val WATER_NORMAL_A_UNIT = 12
         const val WATER_NORMAL_B_UNIT = 13
         const val WATER_FOAM_UNIT = 14
+        const val OCEAN_MASK_UNIT = 15
     }
 }

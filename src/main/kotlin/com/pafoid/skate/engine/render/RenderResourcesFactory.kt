@@ -210,6 +210,9 @@ class RenderResourcesFactory(
             ssrSteps = { postProcessConfig.ssrSteps },
             debugRenderer = renderers.debug,
             useFbo = useFbo,
+            // The infinite ocean (REN-29 §6.7)
+            oceanShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.OCEAN)) },
+            oceanPickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.OCEAN, ShaderFeature.PICKING)) },
         )
 
         // Terrain (REN-28 §4): colour after geometry, ids in the picking pass, a caster in the shadow pass

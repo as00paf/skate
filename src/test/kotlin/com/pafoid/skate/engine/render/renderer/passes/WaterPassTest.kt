@@ -123,6 +123,25 @@ class WaterPassTest {
     }
 
     @Test
+    fun Ocean_Alone_RunsThePass_WithTheOceanShader() {
+        // REN-39: no bounded water, only an ocean
+        val oceanShader = mockk<Shader>(relaxed = true)
+        val pass = WaterPass({ shader }, { shader }, WaterRenderer(), frameBuffer, frame, cameraManager, oceanShader = { oceanShader })
+        val scene = Scene("Sea")
+        scene.addChild(GameObject("Ocean").addComponent(com.pafoid.skate.engine.ecs.components.OceanComponent(seaLevel = 1f)))
+        frame.begin(scene, camera, Vector3f(0f, 5f, 15f), null)
+        device.events.clear()
+        pass.execute(scene)
+        assertNotNull(pass.sceneCopy)
+        assertTrue(device.events.count { it.startsWith("drawIndexed") } >= 2, device.events.toString())
+        verify { oceanShader.uploadFloat(Uniforms.OCEAN_SEA_LEVEL, 1f) }
+        verify { oceanShader.uploadInt(Uniforms.WATER_SCENE_DEPTH, Uniforms.WATER_SCENE_DEPTH_UNIT) }
+        verify(exactly = 0) { shader.start() }
+        assertTrue(pass.ocean.drawsIssued >= 2)
+        assertEquals("end", device.events.last())
+    }
+
+    @Test
     fun Water_WithFbo_DrawsIntoTheFrameBuffer() {
         val pass = pass()
         val scene = sceneWithWater()
