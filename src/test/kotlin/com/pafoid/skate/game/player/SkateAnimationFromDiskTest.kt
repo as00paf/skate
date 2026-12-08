@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CharacterSystemsChain
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
@@ -192,8 +193,8 @@ class SkateAnimationFromDiskTest {
     }
     /**
      * GPL-40g (ANI-34) on the human's path: the Skater of a new project's MainScene carries its FootIkComponent, saved
-     * and reloaded with its tuning. Played on the scene's real floor, the feet are planted while it stands, and while
-     * it walks the targets hold still and foot IK fades out, so the walk plays as authored.
+     * and reloaded with its tuning. Played on the scene's real floor, the feet are planted while it stands, and they
+     * stay on the floor while it walks (ANI-50: foot IK fades out only when running).
      */
     @Test
     fun DefaultScene_FromDisk_SkaterPlantsItsFeetStandingAndWalksAsAuthored() {
@@ -246,9 +247,10 @@ class SkateAnimationFromDiskTest {
 
         skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.6f)
         frames(60)
-        assertTrue(footIk.speed > footIk.activeBelowSpeed + footIk.speedFade, "walking at ${footIk.speed} m/s")
-        assertTrue(footIk.frozen, "the targets hold still while walking")
-        assertEquals(0f, footIk.appliedWeight)
-        assertTrue(rig.twoBone.filter { it.relative }.all { it.weight == 0f }, "the walk plays as authored")
+        // ANI-50: foot IK stays on while walking (stairs need the GPL-54 lookahead); only running fades it out.
+        assertTrue(footIk.speed > 1f && footIk.speed < footIk.activeBelowSpeed, "walking at ${footIk.speed} m/s")
+        assertFalse(footIk.frozen, "walking: the targets follow the ground")
+        assertEquals(1f, footIk.appliedWeight, "walking: full foot IK")
+        assertTrue(footIk.legStates.all { kotlin.math.abs(it.offset) < 0.03f }, "flat floor: the feet barely move ${footIk.legStates.map { it.offset }}")
     }
 }
