@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.commands.terrain.ApplyTerrainPresetCommand
+import com.pafoid.skate.editor.commands.terrain.ClearTrailsCommand
 import com.pafoid.skate.editor.commands.terrain.CreateTerrainAssetCommand
 import com.pafoid.skate.editor.commands.terrain.SetTerrainStampsCommand
 import com.pafoid.skate.editor.events.TerrainAction
@@ -58,6 +59,10 @@ class TerrainActionHandler(
             command.folder?.let { EditorToast.show(strings.getString("component.TerrainComponent.asset.created", it.name)) }
         }
         eventSystem.subscribe<TerrainAction.FlattenUnder> { e -> flattenUnder(e.target) }
+        eventSystem.subscribe<TerrainAction.ClearTrails> { e ->
+            val command = ClearTrailsCommand(e.terrain)
+            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+        }
         eventSystem.subscribe<SceneAction.Saved> { e -> TerrainEditing.terrainsIn(e.scene).forEach(editing::save) }
     }
 
