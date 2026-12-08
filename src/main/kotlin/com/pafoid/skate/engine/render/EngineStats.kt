@@ -13,6 +13,9 @@ object EngineStats {
     val animationsUpdated = AtomicInteger(0)
     val animationsSkipped = AtomicInteger(0)
 
+    /** Texture composites (tattoo bakes, REN-32) run since start; grows only when a composite changes. */
+    val textureComposites = AtomicInteger(0)
+
     /** Bone palette UBO uploads performed / avoided (palette unchanged since the last upload) this frame. */
     val skinUploads = AtomicInteger(0)
     val skinUploadsSkipped = AtomicInteger(0)
