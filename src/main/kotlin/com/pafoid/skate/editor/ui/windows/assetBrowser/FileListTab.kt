@@ -67,6 +67,7 @@ class FileListTab(
                     eventSystem.publish(CityImportAction.Regenerate(file))
                 }
             }
+            EngineCopyMenu.items(stringManager, eventSystem, entry)
             ImGui.endPopup()
         }
         ImGui.popID()

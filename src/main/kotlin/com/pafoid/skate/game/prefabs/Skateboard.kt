@@ -1,6 +1,7 @@
 package com.pafoid.skate.game.prefabs
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
@@ -37,6 +38,11 @@ class Skateboard(
             useCCD = true
         })
         addComponent(BoxCollider3D(Vector3f(hitBoxHalfExtents), Vector3f()))
+        // GPL-50: the four wheels draw lines in sand and snow; their contact is the bottom of the box.
+        addComponent(TrailWriterComponent(
+            wheels = true, wheelHalfTrack = SkateboardShape.WHEEL_X, wheelHalfBase = SkateboardShape.TRUCK_Z,
+            wheelHeight = -hitBoxHalfExtents.y,
+        ))
 
         // The model origin is the ground contact, so the visual sits at the bottom of the box.
         val visual = GameObject("Skateboard Model")

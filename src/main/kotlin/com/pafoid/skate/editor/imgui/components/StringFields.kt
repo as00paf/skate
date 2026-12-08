@@ -162,17 +162,31 @@ object StringFields {
             AssetRefPicker.flag(engine, current, assetKind)
             return
         }
-        acceptHierarchyDrop(engine, component, field)
+        objectPicker(engine, field.name, current, pickerBeside) { set(engine.eventSystem, component, field, it) }
+    }
+
+    /** Called with the picker's id and its setter each time an object picker is drawn (tests, EDT-149). */
+    internal var pickerProbe: ((String, (String?) -> Unit) -> Unit)? = null
+
+    /**
+     * The GameObject reference picker, after the reference's text field (the last item): that field accepts objects
+     * dragged from the hierarchy, then a dropdown of the scene's object names (beside it when [beside]), then a note
+     * when the named object is not in the scene. [set] gets the picked name (null for None on a nullable field).
+     */
+    internal fun objectPicker(engine: Engine, id: String, current: String?, beside: Boolean, set: (String?) -> Unit) {
+        val strings = engine.stringManager
+        acceptHierarchyDrop(engine, set)
         Tooltips.text(strings.getString("inspector.string_field.drop_hint"))
 
-        if (pickerBeside) ImGui.sameLine()
+        if (beside) ImGui.sameLine()
         ImGui.setNextItemWidth(-1f)
         val scene = engine.sceneManager.currentScene
         val none = strings.getString("inspector.string_field.none")
-        if (ImGui.beginCombo("##pick.${field.name}", strings.getString("inspector.string_field.pick"))) {
-            if (ImGui.selectable("$none##pick.none", current.isNullOrEmpty())) set(engine.eventSystem, component, field, valueFor(current, ""))
+        pickerProbe?.invoke(id, set)
+        if (ImGui.beginCombo("##pick.$id", strings.getString("inspector.string_field.pick"))) {
+            if (ImGui.selectable("$none##pick.none", current.isNullOrEmpty())) set(valueFor(current, ""))
             scene?.let(::objectNames)?.forEach { name ->
-                if (ImGui.selectable("$name##pick.${field.name}.$name", name == current)) set(engine.eventSystem, component, field, name)
+                if (ImGui.selectable("$name##pick.$id.$name", name == current)) set(name)
             }
             ImGui.endCombo()
         }
@@ -183,10 +197,10 @@ object StringFields {
         }
     }
 
-    private fun acceptHierarchyDrop(engine: Engine, component: Component, field: Field) {
+    private fun acceptHierarchyDrop(engine: Engine, set: (String?) -> Unit) {
         if (!ImGui.beginDragDropTarget()) return
         ImGui.acceptDragDropPayload<Int>("GAMEOBJECT_UID")?.let { uid ->
-            engine.gameObjectManager.getGameObject(uid)?.let { set(engine.eventSystem, component, field, it.name) }
+            engine.gameObjectManager.getGameObject(uid)?.let { set(it.name) }
         }
         ImGui.endDragDropTarget()
     }

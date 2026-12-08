@@ -29,9 +29,11 @@ import com.pafoid.skate.engine.ecs.systems.TerrainScatterEntitySystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
+import com.pafoid.skate.engine.ecs.systems.TakeControlSystem
 import com.pafoid.skate.engine.ecs.systems.storedChunks
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
+import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
@@ -56,6 +58,7 @@ import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
+import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
@@ -326,6 +329,8 @@ class Engine {
                 warn = { logger.log(it, LogLevel.WARN) },
             ),
             GroundProbeSystem(physicsSystem.groundQueries),
+            // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
+            TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
             PhysicsFrameSystem(physicsSystem),
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
@@ -377,6 +382,10 @@ class Engine {
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
+            // GPL-62: Take control: a character gets WASD and its follow camera, then gives the free camera back.
+            TakeControlSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
+                eventSystem.publish(CameraAction.SetCamera(camera, transform))
+            },
             ScriptingSystem(
                 logger, eventSystem,
                 scriptServices(inputSystem, physicsSystem),
@@ -423,6 +432,7 @@ class Engine {
             UiActions.bindDefaults(it.actions)
             InventoryScreen.bindDefaults(it.actions)
             CameraCycle.bindDefaults(it.actions)
+            TakeControl.bindDefaults(it.actions)
         }
         var font: UiFont? = null
         val customFonts = HashMap<String, UiFont?>() // a null entry: loaded and failed, not retried each frame

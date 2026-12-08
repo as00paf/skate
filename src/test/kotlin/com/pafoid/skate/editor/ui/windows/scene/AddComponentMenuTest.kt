@@ -154,6 +154,27 @@ class AddComponentMenuTest {
             "only registered game components are in Game")
     }
 
+    /** EDT-155: the GPL-50 merge's types: vault and climb and trail stamps are gameplay, a warp target is animation. */
+    @Test
+    fun TraversalWarpTargetAndTrailWriter_AreInTheirGroups_AndOffered() {
+        val expected = mapOf(
+            ComponentType.TRAVERSAL to ComponentCategory.GAMEPLAY,
+            ComponentType.TRAIL_WRITER to ComponentCategory.GAMEPLAY,
+            ComponentType.WARP_TARGET to ComponentCategory.ANIMATION,
+        )
+        val byType = AddableComponents.all().associateBy { it.type }
+        for ((type, category) in expected) {
+            assertEquals(category, ComponentCategory.of(type), "$type")
+            val sample = type.instantiate()!!
+            assertEquals(category, byType.getValue(sample::class).category, "$type in the menu")
+            for (locale in listOf("en", "fr")) {
+                strings.setLocale(locale)
+                assertFalse(strings.getString(byType.getValue(sample::class).nameKey).startsWith("!!"), "$locale name of $type")
+            }
+        }
+        strings.setLocale("en")
+    }
+
     @Test
     fun Menu_IsInGroupOrder_AndSearchIgnoresAccents_AndMatchesTheGroup() {
         val rows = AddableComponents.menu(GameObject("o"), "", strings::getString)

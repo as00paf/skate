@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectTemplate
+import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
 import com.pafoid.skate.templates.ProjectCreator
@@ -58,6 +59,34 @@ class ProjectWizard {
         projectName = name.trim()
     }
 
+    /** The last name the wizard suggested (EDT-131); the name stays a suggestion until the user types another. */
+    private var suggested: String? = null
+    private var suggestedFor: Pair<String, String>? = null
+
+    /** True while the name field holds the wizard's suggestion (or nothing), so a new template may replace it. */
+    val nameIsSuggestion: Boolean get() = projectName.isEmpty() || projectName == suggested
+
+    /**
+     * EDT-131: the name to put in the field for the chosen template and location, or null to leave the field alone
+     * (the user typed their own name, or the suggestion is unchanged). Re-checked only when the template or the
+     * location changes.
+     */
+    /** Re-checks the suggestion on the next [nameSuggestion] (the wizard reopened: a project may now use the name). */
+    fun recheckSuggestion() {
+        suggestedFor = null
+    }
+
+    fun nameSuggestion(): String? {
+        if (!nameIsSuggestion) return null
+        val key = templateId to projectPath
+        if (key == suggestedFor && projectName == suggested) return null
+        suggestedFor = key
+        val name = uniqueName(defaultName(templateId), projectPath)
+        suggested = name
+        projectName = name
+        return name
+    }
+
     fun setProjectLocation(path: String) {
         projectPath = path.trim()
     }
@@ -104,6 +133,8 @@ class ProjectWizard {
 
     fun reset() {
         projectName = ""
+        suggested = null
+        suggestedFor = null
         projectPath = ""
         templateId = TemplateRegistry.DEFAULT_ID
         targetFps = 0
@@ -114,6 +145,24 @@ class ProjectWizard {
     }
 
     fun resetForNewProject() = reset()
+
+    companion object {
+        /**
+         * EDT-131: each template's suggested project name, a folder name (so not translated). The samples keep the
+         * names `skate sample` gives them.
+         */
+        fun defaultName(templateId: String): String = TemplateRegistry.sampleNames[templateId] ?: when (templateId) {
+            SkateGameTemplate.ID -> "SkateGame"
+            else -> "MyGame"
+        }
+
+        /** [base], or `base2`, `base3`... : the first whose folder does not exist yet in [location]. */
+        fun uniqueName(base: String, location: String): String {
+            if (location.isBlank()) return base
+            val folder = File(location)
+            return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base$it" }.first { !File(folder, it).exists() }
+        }
+    }
 }
 
 private val INVALID_NAME_CHARS = Regex("[<>:\"/\\\\|?*]")

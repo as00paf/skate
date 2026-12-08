@@ -12,7 +12,7 @@ Chaque ligne a trois parties :
 - une icône **œil** pour montrer ou cacher l'objet dans la vue ;
 - une icône **cadenas** pour verrouiller l'objet et éviter de le déplacer par erreur.
 
-En haut, vous voyez aussi le nom de la scène avec un petit bouton crayon pour la renommer, un champ de recherche, un bouton **+** pour créer un objet vide et un bouton **lien** qui garde la sélection de la hiérarchie et celle de la vue synchronisées.
+En haut, vous voyez aussi le nom de la scène avec un petit bouton crayon pour la renommer, un champ de recherche, un bouton **+** pour créer un objet vide, un bouton **cible** qui défile jusqu'à l'objet sélectionné (en ouvrant ses parents, et en effaçant une recherche qui le cache), et un bouton **lien** qui garde la sélection de la hiérarchie et celle de la vue synchronisées.
 
 ## Comment l'utiliser
 

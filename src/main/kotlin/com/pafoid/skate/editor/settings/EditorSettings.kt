@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.utils.UnitSystem
 import kotlinx.serialization.Serializable
 import com.pafoid.skate.editor.assetimport.osm.OverpassClient
 import com.pafoid.skate.editor.project.ExportPreferences
+import com.pafoid.skate.editor.vcs.VcsSettings
 
 @Serializable
 data class EditorSettings(
@@ -70,6 +71,8 @@ data class EditorSettings(
     var steamCmdPath: String? = null,
     /** Steam build account name (NET-07). The password is never stored; steamcmd keeps its own login session. */
     var steamUsername: String? = null,
+    /** Editor Settings › Version Control (EDT-105): Git identity, default branch, auto-fetch, line endings. */
+    val vcs: VcsSettings = VcsSettings(),
 ) {
 
     companion object {

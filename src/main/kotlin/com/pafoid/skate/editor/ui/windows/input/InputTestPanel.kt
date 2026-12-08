@@ -65,6 +65,24 @@ class InputTestPanel(
         Tooltips.text(s(key))
     }
 
+    /**
+     * EDT-123: a rumble control as an inspector row, label on the left or above at narrow docks ([MImGui.row]), instead
+     * of ImGui's label on the right, which is cut off when the dock is narrow.
+     */
+    private fun labeled(key: String, control: () -> Boolean): Boolean = MImGui.field(s(key), key, control)
+
+    /** EDT-123: long messages wrap at the dock's edge instead of running past it. */
+    private fun wrapped(text: () -> Unit) {
+        ImGui.pushTextWrapPos(0f)
+        text()
+        ImGui.popTextWrapPos()
+    }
+
+    /** The next button on the same line when it fits, else below it (EDT-100). */
+    private fun sameLineIfFits(key: String) {
+        MImGui.sameLineIfFits(ImGui.calcTextSize(s(key)).x + ImGui.getStyle().framePaddingX * 2)
+    }
+
     fun render() {
         pollEvents()
         val pads = (GLFW.GLFW_JOYSTICK_1..GLFW.GLFW_JOYSTICK_LAST).filter { input.isJoystickPresent(it) }
@@ -166,14 +184,14 @@ class InputTestPanel(
             return
         }
         ImGui.indent()
-        if (!manager.supported) MImGui.warningText(s("lbl.input_testing.rumble.unsupported"))
+        if (!manager.supported) wrapped { MImGui.warningText(s("lbl.input_testing.rumble.unsupported")) }
         rumblePad = RumbleTestSettings.targetPad(rumblePad, pads)
         if (pads.isEmpty()) {
-            MImGui.errorText(s("lbl.input_testing.no_gamepad"))
+            wrapped { MImGui.errorText(s("lbl.input_testing.no_gamepad")) }
         } else {
             val names = pads.map { "${it + 1}: ${GLFW.glfwGetJoystickName(it) ?: s("lbl.input_testing.unknown_device")}" }.toTypedArray()
             val pick = ImInt(pads.indexOf(rumblePad))
-            if (ImGui.combo(ImGuiIds.stable(s("lbl.input_testing.rumble.pad"), "lbl.input_testing.rumble.pad"), pick, names)) {
+            if (labeled("lbl.input_testing.rumble.pad") { ImGui.combo("##value", pick, names) }) {
                 manager.stop(rumblePad)
                 rumblePad = pads[pick.get()]
             }
@@ -186,24 +204,26 @@ class InputTestPanel(
         rumbleSettings.duration = rumbleSlider("duration", rumbleSettings.duration, RUMBLE_MIN_DURATION, RUMBLE_MAX_DURATION, "%.2f s")
         val patterns = RumblePattern.entries.map { s("lbl.input_testing.rumble.pattern.${it.name.lowercase()}") }.toTypedArray()
         val pattern = ImInt(rumbleSettings.pattern.ordinal)
-        if (ImGui.combo(ImGuiIds.stable(s("lbl.input_testing.rumble.pattern"), "lbl.input_testing.rumble.pattern"), pattern, patterns)) {
+        if (labeled("lbl.input_testing.rumble.pattern") { ImGui.combo("##value", pattern, patterns) }) {
             rumbleSettings.pattern = RumblePattern.entries[pattern.get()]
         }
         tip("tip.input_testing.rumble.pattern")
 
         if (pads.isEmpty()) ImGui.beginDisabled()
         if (strings.tipped(ImGui.button(s("btn.input_testing.rumble.play")), "btn.input_testing.rumble.play")) rumbleSettings.play(manager, rumblePad)
-        ImGui.sameLine()
+        sameLineIfFits("btn.input_testing.rumble.stop")
         if (strings.tipped(ImGui.button(s("btn.input_testing.rumble.stop")), "btn.input_testing.rumble.stop")) manager.stop(rumblePad)
         if (pads.isEmpty()) ImGui.endDisabled()
 
-        if (profiles == null) ImGui.textDisabled(s("lbl.input_testing.rumble.profile.no_project")) else renderProfileSave(profiles)
+        if (profiles == null) wrapped { ImGui.textDisabled(s("lbl.input_testing.rumble.profile.no_project")) } else renderProfileSave(profiles)
 
         if (rumblePad >= 0) {
             val (strong, weak) = manager.output(rumblePad)
-            ImGui.progressBar(manager.progress(rumblePad), 200f, 14f, s("lbl.input_testing.rumble.progress"))
-            ImGui.progressBar(strong, 200f, 14f, s("lbl.input_testing.rumble.strong_out").format(strong))
-            ImGui.progressBar(weak, 200f, 14f, s("lbl.input_testing.rumble.weak_out").format(weak))
+            // EDT-123: as wide as the dock (at most 200 px), never wider
+            val barWidth = minOf(200f, ImGui.getContentRegionAvailX())
+            ImGui.progressBar(manager.progress(rumblePad), barWidth, 14f, s("lbl.input_testing.rumble.progress"))
+            ImGui.progressBar(strong, barWidth, 14f, s("lbl.input_testing.rumble.strong_out").format(strong))
+            ImGui.progressBar(weak, barWidth, 14f, s("lbl.input_testing.rumble.weak_out").format(weak))
         }
         ImGui.unindent()
     }
@@ -213,7 +233,7 @@ class InputTestPanel(
         profileEditor.sync(profiles)
         val items = (listOf(s("lbl.input_testing.rumble.profile.unsaved")) + profiles.map { it.id }).toTypedArray()
         val pick = ImInt(profileEditor.selected?.let { id -> profiles.indexOfFirst { it.id == id } + 1 } ?: 0)
-        if (ImGui.combo(ImGuiIds.stable(s("lbl.input_testing.rumble.profile"), "lbl.input_testing.rumble.profile"), pick, items)) {
+        if (labeled("lbl.input_testing.rumble.profile") { ImGui.combo("##value", pick, items) }) {
             profileEditor.select(profiles, profiles.getOrNull(pick.get() - 1)?.id)
         }
         tip("tip.input_testing.rumble.profile")
@@ -223,14 +243,14 @@ class InputTestPanel(
     /** INP-17: the profile id, Save (one undoable change, the project is saved) and Delete. */
     private fun renderProfileSave(profiles: List<RumbleProfile>) {
         ImGui.separator()
-        if (ImGui.inputText(ImGuiIds.stable(s("lbl.input_testing.rumble.profile.id"), "lbl.input_testing.rumble.profile.id"), profileName)) {
+        if (labeled("lbl.input_testing.rumble.profile.id") { ImGui.inputText("##value", profileName) }) {
             profileEditor.name = profileName.get()
         }
         tip("tip.input_testing.rumble.profile.id")
         val problem = profileEditor.problem(profiles)
         when (problem) {
-            RumbleProfileProblem.INVALID_ID -> if (profileEditor.name.isNotBlank()) MImGui.errorText(s("msg.keybindings.id_invalid"))
-            RumbleProfileProblem.DUPLICATE_ID -> MImGui.errorText(s("msg.keybindings.id_taken"))
+            RumbleProfileProblem.INVALID_ID -> if (profileEditor.name.isNotBlank()) wrapped { MImGui.errorText(s("msg.keybindings.id_invalid")) }
+            RumbleProfileProblem.DUPLICATE_ID -> wrapped { MImGui.errorText(s("msg.keybindings.id_taken")) }
             null -> Unit
         }
         val canSave = problem == null && profileEditor.dirty(profiles)
@@ -239,7 +259,7 @@ class InputTestPanel(
             profileEditor.save(profiles)
         }
         if (!canSave) ImGui.endDisabled()
-        ImGui.sameLine()
+        sameLineIfFits("btn.input_testing.rumble.profile.delete")
         val canDelete = profileEditor.selected != null
         if (!canDelete) ImGui.beginDisabled()
         if (strings.tipped(ImGui.button(s("btn.input_testing.rumble.profile.delete")), "btn.input_testing.rumble.profile.delete")) {
@@ -250,7 +270,7 @@ class InputTestPanel(
 
     private fun rumbleSlider(field: String, value: Float, min: Float, max: Float, format: String): Float {
         val v = floatArrayOf(value)
-        ImGui.sliderFloat(ImGuiIds.stable(s("lbl.input_testing.rumble.$field"), "lbl.input_testing.rumble.$field"), v, min, max, format)
+        labeled("lbl.input_testing.rumble.$field") { ImGui.sliderFloat("##value", v, min, max, format) }
         tip("tip.input_testing.rumble.$field")
         return v[0].coerceIn(min, max)
     }

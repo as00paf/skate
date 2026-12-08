@@ -109,7 +109,7 @@ object MixamoParkourClips {
         // One hop sideways (2.1 s, 0.8 m; right is toward -X); "side" lands it on the next grip along the ledge.
         Spec("Free Hang Hop Right.fbx", "parkour_shimmy_right.skanim", state = "SHIMMY", loop = true,
             windows = listOf(SkWarpWindow(SIDE, 0f, 1f, yaw = false)), curves = HANGING),
-        Spec("Free Hang Hop Left.fbx", "parkour_shimmy_left.skanim", loop = true,
+        Spec("Free Hang Hop Left.fbx", "parkour_shimmy_left.skanim", state = "SHIMMY_LEFT", loop = true,
             windows = listOf(SkWarpWindow(SIDE, 0f, 1f, yaw = false)), curves = HANGING),
         // From a free hang onto the top (3.9 s): the hips rise 2 m and end 0.6 m in; "top" lands them on it. The hands
         // hold the edge until the push (60 %), the feet plant on the top at the end.
@@ -123,7 +123,7 @@ object MixamoParkourClips {
         Spec("Braced Hang Hop Right.fbx", "parkour_braced_hop_right.skanim", loop = true,
             windows = listOf(SkWarpWindow(SIDE, 0f, 1f, yaw = false)), curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         // Letting go (1.7 s): the hands leave at 30 %, the feet land 0.7 m lower at 60 %.
-        Spec("Braced Hang Drop.fbx", "parkour_ledge_drop.skanim",
+        Spec("Braced Hang Drop.fbx", "parkour_ledge_drop.skanim", state = "DROP",
             windows = listOf(SkWarpWindow(LAND, 0.3f, 0.6f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f), RIGHT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f))),
         // Jumping down 1 m (2.6 s, landing at 60 %) and a landing roll that ends running (1.4 s, 5.3 m, down at 60 %).
@@ -132,19 +132,19 @@ object MixamoParkourClips {
         // Swinging on a rope or bar: no traversal state yet.
         Spec("Rope Swinging.fbx", "parkour_rope_swing.skanim", loop = true, curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         Spec("Run And Swing.fbx", "parkour_run_and_swing.skanim"),
-        // Added 2026-12-07 (ANI-51). No traversal state plays them yet: STEP_UP, WALL_CLIMB, LADDER and a running wall
-        // climb would (GPL). The step-up's name holds "step_up", the request a STEP_UP state would make.
+        // Added 2026-12-07 (ANI-51), played by the GPL-61 states STEP_UP, WALL_CLIMB (and its WALL_CLIMB_DOWN variant),
+        // LADDER and WALL_RUN, which follow the clips' root movement.
         // A step onto a 0.56 m ledge (1.4 s): up from 40 to 80 %, 1.06 m forward; "top" lands the feet on it.
-        Spec("StepUp.fbx", "parkour_step_up.skanim", windows = listOf(SkWarpWindow(TOP, 0.3f, 0.85f, vertical = true))),
+        Spec("StepUp.fbx", "parkour_step_up.skanim", state = "STEP_UP", windows = listOf(SkWarpWindow(TOP, 0.3f, 0.85f, vertical = true))),
         // Free climbing a wall up or down, 1.15 m per 2 s cycle; hands and feet on the wall all along.
-        Spec("Climbing Up Wall.fbx", "parkour_wall_up.skanim", loop = true, curves = ON_WALL),
-        Spec("Climbing Down Wall.fbx", "parkour_wall_down.skanim", loop = true, curves = ON_WALL),
+        Spec("Climbing Up Wall.fbx", "parkour_wall_up.skanim", state = "WALL_CLIMB", loop = true, curves = ON_WALL),
+        Spec("Climbing Down Wall.fbx", "parkour_wall_down.skanim", state = "WALL_CLIMB_DOWN", loop = true, curves = ON_WALL),
         // Up a ladder, 0.46 m per 0.77 s cycle.
-        Spec("Climbing Ladder.fbx", "parkour_ladder.skanim", loop = true, curves = ON_WALL),
+        Spec("Climbing Ladder.fbx", "parkour_ladder.skanim", state = "LADDER", loop = true, curves = ON_WALL),
         // Running up a 2 m wall onto its top (1.8 s): the foot hits the wall at about 25 %, the hands reach the edge
         // at about 45 %, the hips are on top at 90 %. "ledge" brings the hands to the edge, "top" the body onto it.
         Spec(
-            "Sprint To Wall Climb.fbx", "parkour_wall_run_climb.skanim",
+            "Sprint To Wall Climb.fbx", "parkour_wall_run_climb.skanim", state = "WALL_RUN",
             windows = listOf(SkWarpWindow(LEDGE, 0.1f, 0.45f, vertical = true), SkWarpWindow(TOP, 0.45f, 0.9f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f), RIGHT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f)),
         ),

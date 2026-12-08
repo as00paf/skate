@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.editor.imgui.tipped
@@ -28,6 +29,7 @@ import com.pafoid.skate.editor.vcs.ConflictPrompt
 class ConflictsDialog(
     private val engine: Engine,
     private val session: VcsSession,
+    private val modals: VcsModals,
 ) : EditorDialog(NAME, engine.stringManager, 820f, 520f) {
 
     companion object {
@@ -58,6 +60,7 @@ class ConflictsDialog(
             )
             return
         }
+        state.merging?.let { textColored(ThemeColors.warning, "${Icons.CODE_MERGE} " + strings.getString("vcs.conflicts.merging", it.theirs, BranchButtonModel.branchName(state))) }
         ImGui.textWrapped(strings.getString("vcs.conflicts.message", conflicts.size))
         resolveBar(state.busy)
         val bottom = DialogFooter.height()
@@ -120,6 +123,16 @@ class ConflictsDialog(
 
     private fun resolve(paths: List<String>, resolution: Resolution) {
         eventSystem.publish(VcsAction.Resolve(paths, resolution))
+    }
+
+    /** EDT-83: Abort Merge… beside Close while a merge is in progress (it asks first). */
+    override fun footerButtons(): List<FooterButton> {
+        val state = session.state
+        if (state.merging == null) return super.footerButtons()
+        return listOf(
+            FooterButton("vcs.popup.abort_merge", FooterButton.Role.SECONDARY, enabled = !state.busy, closes = false) { modals.confirmAbortMerge() },
+            FooterButton("btn.close", FooterButton.Role.CANCEL),
+        )
     }
 
     /** The files Keep mine / Take theirs act on: the ticked ones, else the focused one. */
