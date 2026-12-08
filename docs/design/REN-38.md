@@ -13,7 +13,7 @@ maps onto the design. It asks the human nothing new.
 | 38a | 4 | `FoliageType` (`.skfoliage` JSON), `GrassMeshBuilder`, `FoliageComponent` (FLAT), `FoliagePlacer` + `SurfaceProbe`, `FoliageCell`, `FoliageSystem`, `VegetationLod`, `VegetationRenderer`, `VegetationPass` (colour, picking, shadows with the §14.7 quality rule), stats | REN | none |
 | 38b | 6 | `ScatterRule.foliageType`, `HeightFieldSurfaceProbe` (`TERRAIN` placement), biome vegetation, terrain foliage cells streamed with the terrain chunks | REN | 38a |
 | 38c | 17 | `PhysicsSurfaceProbe` (`MESH` placement), budgeted bake, placement cache and its surface signature, rebake after edits | REN | 38a (PHY task 18 turned out not to be needed, see 38c notes) |
-| 38d | 11 | `ImpostorBaker` and the far impostor LOD | REN | 38a, AST bake hook |
+| 38d | 11 | `ImpostorBaker` and the far impostor LOD, plus AST-65's REN asks (types through `FoliageAssets`, TREE tint, density masks) | REN | 38a, AST-65 |
 | AST | 5 | `.skfoliage` asset type (GUIDs, import, thumbnails, hot reload), density mask sidecars, bundled CC0 trees, bush and water textures | AST | 38a schema |
 | PHY | 18 | Static and kinematic colliders kept in the physics world in edit mode, without stepping | PHY | none |
 | ECS / EDT | 10b | `FOLIAGE` in Add Component (`ComponentType`), foliage inspector, paint tools | ECS, EDT | 38a |
@@ -118,3 +118,47 @@ maps onto the design. It asks the human nothing new.
 
   Until those land, `MESH` patches bake on load, in edit mode and in Play, under the 2 ms budget, and without a
   warning (there is no store to miss).
+
+## 38d: implementation notes
+
+- **Types through `FoliageAssets` (AST-65):** the renderer loads `.skfoliage` by GUID or path with
+  `FoliageAssets.get(reference, assetsManager.paths)`. A type is prepared again when `FoliageAssets.version(reference)`
+  changes, and the patches using it rebuild their batches. Types are prepared in `collect()`, before any pass binds a
+  target, because a first use in the editor may bake an impostor.
+- **TREE tint:** TREE wind models carry wind weights in their vertex colours (REN-29 §5.2). Under `WIND`, the mesh
+  shader now uses a white vertex tint when `uWindProfile == 2`, so bark is no longer black. The bake shader does the
+  same.
+- **`ImpostorBaker`** (`render/vegetation`) is registered as `FoliageImpostors.baker` in `RenderResourcesFactory`.
+  - It renders the type's last LOD into a 128 px tile from 8 yaw angles, orthographic and unlit, with
+    `impostor_bake.glsl`: once for albedo and alpha, once for object-space normals.
+  - It reads the tiles back and saves one PNG: 8 views across, albedo on the top row and normals on the bottom row.
+    Transparent texels take the colour of their covered neighbours (4 passes), so filtering doesn't pull black in.
+  - GL only for now: an offscreen pass like `ThumbnailRenderer`.
+- **`ImpostorFrame`** (pure) is shared by the baker and the shader.
+  - From the last LOD's vertices: a square tile on the model's Y axis, as wide or tall as the model, with a 4 %
+    margin.
+  - The view selection mirrors the shader. View *i* was seen from θ = 2π·i/8, from +Z towards +X.
+- **Far LOD:** with a baked atlas, the impostor is one more LOD after the mesh LODs.
+  - The last mesh LOD now ends at its own `minScreenSize`, and the impostor lasts down to `cullScreenSize`. LOD
+    hysteresis and cross-fades apply as between mesh LODs.
+  - It is drawn by the `INSTANCED + IMPOSTOR` variant of the mesh shader, so lighting, shadows received and fog are
+    the same code. The vertex shader turns the quad around Y towards the camera and picks the nearest two views
+    from the camera direction in the instance's frame. The fragment shader blends them and lights them with the
+    atlas normals, turned by the instance's yaw.
+  - Impostors never cast shadows (LOD ≥ 2 never does), and they are not pickable: only the mesh LODs are drawn in
+    the picking pass.
+- **Density masks (AST-65):** `FoliagePlacer.Spec.masks` gives one optional mask per layer over the patch rectangle.
+  - A kept grid point is dropped when its keep draw, scaled to 0..1, is above the mask's density there. No extra
+    draw is used, so placement without masks is unchanged and painting only removes plants.
+  - `FoliageSystem` reads masks with `FoliageMasks.read(paths, FoliageMasks.maskPath(scenePath, guid, layer))`. Their
+    hashes are part of the patch key, so painting places the patch again. In edit mode they are read again every
+    second; `invalidateMasks()` rereads them at once.
+- **Scene sidecars:** `FoliageSystem.scenePath` (with the engine's `AssetPaths`) locates `<scene>.foliage/<guid>/`.
+  It also gives `MESH` patches their default placement cache store (`FoliageCacheStore.sidecar`), which reads
+  project files or pack entries and writes only in a project. The engine does not know which scene file is loaded,
+  so the editor and the game must set `scenePath` when they load a scene: NEEDS EDT (editor) and GPL or ECS (game
+  runtime).
+- **Not in 38d:**
+  - Vulkan: the impostor bake and the IMPOSTOR variant are GL only (VK-15, parked).
+  - Bundled trees render white: `AssimpLoader` does not read glTF `baseColorFactor` (its base-colour read is
+    commented out), so the `Bark` and `Leaves` colours never reach the material: NEEDS AST.

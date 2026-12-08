@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render.vegetation
 
+import com.pafoid.skate.engine.assets.foliage.FoliageMasks
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.render.instancing.InstancePacking
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -21,7 +23,7 @@ object FoliagePlacementCache {
     const val VERSION = 1
 
     /** File name inside `<scene>.foliage/<entity guid>/`. */
-    const val FILE_NAME = "placement.bin"
+    const val FILE_NAME = FoliageMasks.PLACEMENT_CACHE
 
     fun encode(cells: List<FoliageCell>, keyHash: Long): ByteArray {
         val bytes = ByteArrayOutputStream()
@@ -77,6 +79,13 @@ object FoliagePlacementCache {
         }
     }
 
+    /** A stable 64-bit hash (FNV-1a) of [bytes]. */
+    fun hash(bytes: ByteArray): Long {
+        var h = -0x340d631b7bdddcdbL
+        for (b in bytes) { h = (h xor (b.toLong() and 0xFF)) * 0x100000001b3L }
+        return h
+    }
+
     /** A stable 64-bit hash (FNV-1a) of [text], the same on every run and machine. */
     fun hash(text: String): Long {
         var h = -0x340d631b7bdddcdbL
@@ -106,6 +115,24 @@ interface FoliageCacheStore {
                 val dir = File(folder() ?: return, guid)
                 dir.mkdirs()
                 File(dir, FoliagePlacementCache.FILE_NAME).writeBytes(bytes)
+            }
+        }
+
+        /**
+         * The sidecar folder of the scene at [scenePath] (AST-65 [FoliageMasks.placementPath]): read through [paths]
+         * (project file or pack entry), written only in a project (an exported game never writes).
+         */
+        fun sidecar(paths: AssetPaths, scenePath: String): FoliageCacheStore = object : FoliageCacheStore {
+            override fun read(guid: String): ByteArray? = paths.readBytes(FoliageMasks.placementPath(scenePath, guid))
+
+            override fun write(guid: String, bytes: ByteArray) {
+                val root = paths.projectRoot ?: return
+                val path = FoliageMasks.placementPath(scenePath, guid)
+                val file = File(path).let { if (it.isAbsolute) it else File(root, path) }
+                file.parentFile?.mkdirs()
+                val temp = File(file.parentFile, file.name + ".part")
+                temp.writeBytes(bytes)
+                java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             }
         }
 

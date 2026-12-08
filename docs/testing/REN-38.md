@@ -132,3 +132,50 @@ Automated:
   - which hits count (dynamic, kinematic, character, downward);
   - the cache format round trip, and stale, missing or truncated files;
   - the stable hash.
+
+## 38d: far trees as impostors, foliage assets, density masks
+
+What changed:
+- **Foliage types by GUID:** a layer's `Foliage Type` can be a `.skfoliage` GUID or path. Editing the file updates
+  the patches using it within a second.
+- **Trees are no longer black:** the bundled trees (`engine:Data/Foliage/tree_round.skfoliage`, `tree_pine`, `bush`)
+  draw lit. They are white for now: their bark and leaf colours need a fix in the model loader (requested from
+  skate-assets).
+- **Impostors:** the first time a tree type is used in the editor, the editor bakes its far view next to it
+  (`<name>.skfoliage.impostor.png`). Far trees then draw as flat cards that turn with the camera, cross-fading from
+  the last mesh LOD.
+- **Density masks:** a grey PNG per layer at `<scene>.foliage/<entity guid>/<layer>.png` (white: full density,
+  black: none) thins the layer.
+
+**Before you start:** as in 38a, the Foliage component needs the ECS registration. Masks need the scene's path, which
+the editor must give the foliage system (requested from skate-editor), and painting them is the editor's paint tool.
+Until then, only steps 1 to 3 apply.
+
+1. Add a Foliage patch of 60 × 60 m with one layer: Foliage Type `engine:Data/Foliage/tree_round.skfoliage`,
+   Density 3, Min Spacing 6.
+   - Expected: lit white trees with a trunk and a round canopy, swaying in the wind. The trunks are not black.
+2. Fly the camera slowly away from the patch, to about 300 m.
+   - Expected: a couple of hundred metres away, the far trees become flat cards that still look like the trees. They fade in
+     without a pop and keep facing the camera as you circle round. Their shadows stop at that distance.
+3. Copy `tree_round.skfoliage` into the project's `Assets`, use the copy as the layer's type, and change its
+   `cullScreenSize` to `0.02` in a text editor.
+   - Expected: within a second, the far trees disappear sooner. A file `tree_round.skfoliage.impostor.png` sits next
+     to the copy.
+4. (Needs the scene path from the editor.) Save a 16 × 16 grey PNG, black on its left half and white on its right
+   half, as `<scene>.foliage/<patch guid>/0.png` next to the scene file.
+   - Expected: within a second, the left half of the patch loses its plants and the right half keeps the same ones.
+
+Automated:
+- `tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.vegetation.ImpostorGpuTest"`: in the main scene,
+  - the round trees draw lit (no near-black pixels);
+  - the baker writes an atlas of 8 covered views with matching normals;
+  - a patch of impostor-only trees draws lit.
+
+  The images are `build/ren38/round-trees.png`, `impostor-trees.png` and `tree_round.impostor.png`.
+- `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.render.vegetation.*" --tests "com.pafoid.skate.engine.ecs.systems.Foliage*"`:
+  - the impostor is the LOD after the last mesh LOD, never casts, and is culled at the cull size;
+  - a changed type is prepared again;
+  - framing and view selection, and edge dilation;
+  - masks thin in proportion and only remove plants;
+  - a painted mask file thins its patch;
+  - the sidecar cache store writes next to the scene, and never in an exported game.

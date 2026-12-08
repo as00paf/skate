@@ -251,13 +251,15 @@ object EngineDefaults {
         /** Editor selection outline (REN-58): the silhouette mask, then the fixed-pixel-width outline over the image. */
         const val SELECTION_MASK = "engine:Shaders/selection_mask.glsl"
         const val SELECTION_OUTLINE = "engine:Shaders/selection_outline.glsl"
+        /** REN-38 (REN-29 §4.3): foliage impostor atlases ([com.pafoid.skate.engine.render.vegetation.ImpostorBaker]). */
+        const val IMPOSTOR_BAKE = "engine:Shaders/impostor_bake.glsl"
 
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKYBOX, SKY_DOME, PARTICLES, FOG, LIGHTING, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )
 
-        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE, SELECTION_MASK, SELECTION_OUTLINE)
+        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE, SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE)
     }
 
     /** Every engine default a project can copy or reference, in copy order. */
