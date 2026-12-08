@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
@@ -46,7 +47,7 @@ class TerrainSystem(
         val seed = randomService?.seed ?: DEFAULT_RANDOM_SEED
         TerrainAssets.poll() // AST-36: hot reload of `.skterrain` assets (editor; throttled)
         val running = scene.isRunning
-        val freshSnow = freshSnowfall()
+        val freshSnow = freshSnowfall() && running // recorded in edit mode too, so starting Play is no snowfall
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach
             if (running) terrain.runtime.stateTime += dt // scatter respawn timers and trail decay run in game time
@@ -70,13 +71,20 @@ class TerrainSystem(
 
     private var lastSnowCover = Float.NaN
 
+    /** A newly loaded scene starts a new snow cover history: its first update only records the cover (ECS-46). */
+    override fun init(scene: Scene) {
+        super.init(scene)
+        lastSnowCover = Float.NaN
+    }
+
     /**
      * True when the scene's snow cover rose since the last update and [EnvironmentComponent.freshSnowResetsTrails] is
-     * on (REN-65): snow trails are then cleared. The first update only records the cover.
+     * on (REN-65): snow trails are then cleared (in Play only, see [update]). The first update only records the cover.
+     * The cover is compared as drawn (0..1), so a script pushing it past 1 is no snowfall.
      */
     private fun freshSnowfall(): Boolean {
         val env = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
-        val cover = env?.snowCover ?: 0f
+        val cover = (env?.snowCover ?: 0f).coerceIn(0f, 1f)
         val last = lastSnowCover
         lastSnowCover = cover
         return env != null && env.freshSnowResetsTrails && !last.isNaN() && cover > last
