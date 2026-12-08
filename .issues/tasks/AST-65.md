@@ -1,6 +1,6 @@
 id: AST-65
 title: Foliage assets: .skfoliage, mask sidecars, CC0 trees and bush, impostor bake hook (REN-38 task 5)
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: 
