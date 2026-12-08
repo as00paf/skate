@@ -1,6 +1,6 @@
 id: AST-66
 title: Split james.glb into named body parts (GPL-28)
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: 
