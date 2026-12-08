@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.environment
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterPreset
@@ -84,5 +85,62 @@ class WaterQueriesTest {
         pool.getComponent<WaterComponent>()!!.enabled = false
         queries.refresh(listOf(pool), null)
         assertTrue(queries.volumes.isEmpty())
+    }
+    /** PHY-58: an ocean whose mask is sea west of x = 4 (floor 10 m down) and land (5 m up) east of it. */
+    private fun oceanScene(): Pair<GameObject, GameObject> {
+        val ocean = GameObject("Ocean").apply { addComponent(OceanComponent(seaLevel = 1f, waves = mutableListOf())) }
+        ocean.getComponent<OceanComponent>()!!.runtime.useMask(
+            OceanMask.build(-40f, -40f, 8f, 11, 1f) { i, _ -> if (i >= 6) 6f else -9f },
+        )
+        return GameObject("Root").apply { addChild(ocean) } to ocean
+    }
+
+    @Test
+    fun ocean_IsWaterOverTheSea_WithItsFloorAndSettings_AndNoneOnLand() {
+        val (root, ocean) = oceanScene()
+        queries.refresh(emptyList(), null, root)
+
+        val out = WaterSample()
+        assertTrue(queries.sample(-24f, 0f, 0f, out), "open sea")
+        assertEquals(1f, out.surfaceY, 1e-5f)
+        assertEquals(-9f, out.floorY, 1e-4f)
+        assertEquals(1025f, out.density)
+        assertSame(ocean, out.source)
+        assertSame(ocean, queries.volumeAt(-24f, -5f, 0f)?.source)
+        assertNull(queries.volumeAt(-24f, -9.5f, 0f), "below the sea floor")
+        assertFalse(queries.sample(24f, 0f, 0f, out), "land")
+        assertSame(ocean, queries.ocean?.source)
+        assertTrue(queries.sample(-200f, 0f, 0f, out), "off the mask: open sea")
+        assertEquals(1f - WaterQueries.OPEN_SEA_DEPTH, out.floorY)
+    }
+
+    @Test
+    fun ocean_IsCutOut_InsideABoundedWaterThatCutsIt() {
+        val (root, _) = oceanScene()
+        val pool = water(Vector3f(-24f, -30f, 0f)) { cutsOcean = true }
+        queries.refresh(listOf(pool), null, root)
+        val out = WaterSample()
+        assertTrue(queries.sample(-24f, 0f, 0f, out))
+        assertSame(pool, out.source, "the bounded water alone counts in its rectangle")
+        assertNull(queries.volumeAt(-24f, 0f, 0f), "at sea level, above the pool: no water")
+
+        pool.getComponent<WaterComponent>()!!.cutsOcean = false
+        queries.refresh(listOf(pool), null, root)
+        assertSame(root.children.single { it.name == "Ocean" }, queries.volumeAt(-24f, 0f, 0f)?.source, "not cut: the ocean is there")
+    }
+
+    @Test
+    fun ocean_WithoutATerrainOrMask_IsEverywhere_AndGoesWithItsComponent() {
+        val ocean = GameObject("Ocean").apply { addComponent(OceanComponent(seaLevel = -2f, waves = mutableListOf())) }
+        val root = GameObject("Root").apply { addChild(ocean) }
+        queries.refresh(emptyList(), null, root, awaitMask = true)
+        val out = WaterSample()
+        assertTrue(queries.sample(500f, -300f, 0f, out))
+        assertEquals(-2f, out.surfaceY, 1e-5f)
+
+        ocean.getComponent<OceanComponent>()!!.enabled = false
+        queries.refresh(emptyList(), null, root)
+        assertTrue(queries.volumes.isEmpty())
+        assertNull(queries.ocean)
     }
 }

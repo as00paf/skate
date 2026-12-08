@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.physics3d.fracture
 
+import com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath
+import com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMathTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -208,5 +210,21 @@ class RuntimeFractureTest {
             work.mats.add(mesh.materials[t])
         }
         return work
+    }
+    /**
+     * PHY-59: a site placed next to the anchor leaves the anchor's cell a sliver under the dust share; it is still the
+     * base (the remains), not dust. This seed did that on the 1 m crate of `RuntimeBreakTest`, supported along −X.
+     */
+    @Test
+    fun TheBase_IsKept_EvenWhenItsCellIsUnderTheDustShare() {
+        val crate = RuntimeBreakMathTest.centred(block(4, 0.25f))
+        val impact = Vector3f(0.5f, 0f, 0f)
+        val anchor = RuntimeBreakMath.anchor(crate.positions, impact, Vector3f(-1f, 0f, 0f))
+        val result = pieces(RuntimeFracture.Request(crate, impact, pieces = 10, seed = 7059959260370150410L, anchor = anchor))
+
+        val base = result.pieces.single { it.isBase }
+        assertTrue(base.volume < result.totalVolume * RuntimeFracture.DUST_VOLUME_SHARE, "a sliver: ${base.volume}")
+        assertTrue(base.center.x < impact.x, "on the support's side of the impact: ${base.center}")
+        assertTrue(RuntimeFracture.isWatertight(base.mesh))
     }
 }
