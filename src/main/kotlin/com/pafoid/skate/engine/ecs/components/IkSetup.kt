@@ -7,13 +7,23 @@ import kotlinx.serialization.Transient
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** What a chain of an [IkSetup] solves (ANI-28 §4.1). Slice c adds HIPS and CHAIN, and spreads LOOK over several bones. */
+/** What a chain of an [IkSetup] solves (ANI-28 §4.1; HIPS and CHAIN: ANI-46). */
 @Serializable
 enum class IkChainKind {
     /** Two-bone limb (upper, lower, end: a leg or an arm) reaching a target, bent toward an optional pole. */
     LIMB,
     /** Turns a bone (the head) toward a target, within [IkChainDef.maxAngleDegrees]. */
     LOOK,
+    /**
+     * Moves one bone (the hips), with everything under it, toward the target, at most [IkChainDef.maxReach] metres:
+     * the hips against a wall while hanging. Solved before the other chains, so the limbs reach from where it lands.
+     */
+    HIPS,
+    /**
+     * Bends a chain of bones (start to end, e.g. SPINE to NECK; the bones between are filled in from the rig) so its
+     * end reaches toward the target, each joint within [IkChainDef.maxBendDegrees]: the spine leaning over a vault.
+     */
+    CHAIN,
 }
 
 /**
@@ -25,7 +35,10 @@ enum class IkChainKind {
 data class IkChainDef(
     val name: String,
     val kind: IkChainKind = IkChainKind.LIMB,
-    /** LIMB: upper, lower, end (e.g. LEFT_UPPER_LEG, LEFT_LOWER_LEG, LEFT_FOOT). LOOK: the bone that turns (HEAD). */
+    /**
+     * LIMB: upper, lower, end (e.g. LEFT_UPPER_LEG, LEFT_LOWER_LEG, LEFT_FOOT). LOOK: the bone that turns (HEAD).
+     * HIPS: the bone that moves (HIPS). CHAIN: start and end (SPINE, NECK); the rig's bones between them join in.
+     */
     val slots: List<HumanoidBone> = emptyList(),
     /** Bone names that replace [slots] (same order) on rigs without humanoid names; empty uses [slots]. */
     val boneNames: List<String> = emptyList(),
@@ -44,6 +57,10 @@ data class IkChainDef(
     @Range(min = 0.0, max = 180.0, step = 1.0) val maxAngleDegrees: Float = 70f,
     /** LOOK: the bone's local axis that points at the target. */
     @Contextual val axis: Vector3f = Vector3f(0f, 0f, 1f),
+    /** HIPS: furthest the bone moves toward the target, in metres. */
+    @Range(min = 0.0, max = 2.0, step = 0.01) val maxReach: Float = 0.5f,
+    /** CHAIN: largest bend of each joint, in degrees. */
+    @Range(min = 0.0, max = 180.0, step = 1.0) val maxBendDegrees: Float = 40f,
     val enabled: Boolean = true,
 )
 

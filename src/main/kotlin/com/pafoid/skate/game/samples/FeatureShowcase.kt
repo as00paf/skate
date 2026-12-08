@@ -312,6 +312,17 @@ object FeatureShowcase {
     val WARP_TARGET_SHIFT = Vector3f(0.2f, 0f, 0.1f)
     const val WARP_TARGET_TURN = 25f
 
+    /**
+     * ANI-46: an idle character with a HIPS chain (its hips pulled to [HIPS_TARGET], 0.25 m back and 0.15 m down, as
+     * against a wall) and a CHAIN chain (its spine, SPINE to NECK, leaning to [LEAN_TARGET], forward and down, as over
+     * a vault). Visible in Play or with IK preview on.
+     */
+    const val HIPS_CHAIN_CHARACTER = "[Animation] Hips and spine IK (Play: hips back, spine leans forward)"
+    const val HIPS_TARGET = "[Animation] Hips target"
+    const val LEAN_TARGET = "[Animation] Spine lean target"
+    const val HIPS_CHAIN = "Hips"
+    const val LEAN_CHAIN = "Spine"
+
     /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
     fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
         val base = RootMotionBake.bake(SkAnimFormat.fromAnimation(walk), walk, skeleton)
@@ -1201,6 +1212,7 @@ object FeatureShowcase {
             ikCurveExample()
             rootMotionExample()
             warpExample()
+            hipsChainExample()
         }
 
         // ANI-47: a warp window bends the walk's first step onto a marker.
@@ -1229,6 +1241,19 @@ object FeatureShowcase {
             add(node(WARP_TARGET, marker).addComponent(WarpTarget(WARP_WINDOW, WARP_CHARACTER)).apply {
                 getComponent<Transform>()?.rotation?.y = WARP_TARGET_TURN
             })
+        }
+
+        // ANI-46: the HIPS and CHAIN IK kinds.
+        private fun hipsChainExample() {
+            val base = at("animation", 10.8f, 0f, 2.5f)
+            add(prefabs.spawnAnimatedCharacter(HIPS_CHAIN_CHARACTER, base, EngineDefaults.Animations.IDLE_0).apply {
+                addComponent(IkSetup(mutableListOf(
+                    IkChainDef(HIPS_CHAIN, IkChainKind.HIPS, listOf(HumanoidBone.HIPS), target = HIPS_TARGET, maxReach = 0.4f),
+                    IkChainDef(LEAN_CHAIN, IkChainKind.CHAIN, listOf(HumanoidBone.SPINE, HumanoidBone.NECK), target = LEAN_TARGET),
+                )))
+            })
+            add(node(HIPS_TARGET, Vector3f(base).add(0f, 0.85f, -0.25f)).addComponent(IkTarget(HIPS_CHAIN)))
+            add(node(LEAN_TARGET, Vector3f(base).add(0f, 1.2f, 0.5f)).addComponent(IkTarget(LEAN_CHAIN)))
         }
 
         // ANI-45: root motion, kept for gameplay (on the spot) and applied to the object (walks forward).
