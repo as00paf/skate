@@ -32,7 +32,13 @@ Values are saved in the `.skateproject`.
 8. Set a scale of 1.5 and a bias of +1, then save the project (Ctrl+S) and reopen it. Both values are kept, and the terrain looks the same as before reopening.
 9. Narrow the Project Settings window and switch to French: the rows fit, with their labels above the field when it is very narrow.
 
-**Exported game:** the game does not apply these values yet. That is a one-line change in `GameMain` (skate-gameplay), requested separately. Until then, the exported game uses the quality tier's values.
+## Exported game (GPL-63)
+
+The exported game applies the project's values when it starts, kept in the same ranges as in the editor. A row left on "(from quality)" follows the game's own graphics quality, including one the player sets in `game.settings.json`.
+
+1. Set **LOD Error Scale** to 3 and **LOD Bias** to +2, save the project, then export the game and run it.
+2. With **Streaming Stats** still ticked, look across the terrain from high up. Distant terrain and water are as coarse as in the editor with the same values, and `triangles` is about the same as in the editor.
+3. Back in the editor, click **↺** on both rows, save, export again and run it. The terrain has its normal detail again: the quality tier's values.
 
 ## Covered by tests
 
@@ -42,3 +48,5 @@ Values are saved in the `.skateproject`.
 - the values survive a save and reload of the project file, and an older project without them follows the quality;
 - the real `ProjectActionHandler` makes one undo step;
 - EN and FR strings exist.
+
+The exported game's side is covered by `GameStartupTest` (`applyLod_UsesTheProjectsLodValues`, `applyLod_WithoutProjectValues_FollowsTheQualityTier`).
