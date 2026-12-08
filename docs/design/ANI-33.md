@@ -188,3 +188,11 @@ and with exported games is allowed, and no attribution is required. We credit it
 the pack page, not from the files. Some clips may be only in the paid "Source" edition (the free "Standard"
 edition is about 70 % of UAL 2). i8 keeps only clips from the free edition or a copy the human has bought; a CC0 clip
 from either can be committed. A move without a usable clip keeps its procedural placeholder.
+
+**Verified in i8 (ANI-48, 2026-12-07), from the downloaded files.** The free Standard editions (UAL 1: 43 clips, UAL 2:
+43 clips, both `License.txt` CC0 1.0) contain only one move from the table above: `ClimbUp_1m` (0.67 s, the hips
+rise 1 m and move 1.7 m forward). `SafetyVault`, `ClimbUp_2m`, `ClimbLedge`, `StepUp`, the climb loops and
+`GetOffWall_2m` are not in either free edition (presumably in the paid ones, which were not checked). Shipped from the free
+editions: `ClimbUp_1m`, `Jump_Start`, `Jump_Loop`, `Jump_Land`, `Roll` and `Idle_Loop` (`ParkourClips`). The vault,
+hang, shimmy, drop and step-up keep their procedural placeholders, unless the human buys a paid edition (UAL 1 Pro
+$9.99+, UAL 2 Source $14.99+, CC0 too); its clips would then be added to `tools/scripts/quaternius_parkour.py`.

@@ -84,7 +84,8 @@ class AnimationLoader {
         var aiChannel: AINodeAnim? = null
         while (!isRoot && i < aiAnim.mNumChannels()) {
             val animationChannels = aiAnim.mChannels() ?: continue
-            aiChannel = AINodeAnim.create(animationChannels.get(1))
+            // Every channel in turn until the hips (this read only channel 1, so clips listing the hips elsewhere failed: ANI-48).
+            aiChannel = AINodeAnim.create(animationChannels.get(i))
             val originalName = aiChannel.mNodeName().dataString()
             val nodeName = BoneNameMapper.map(originalName)
             isRoot = nodeName.equals("Hips", ignoreCase = true)
