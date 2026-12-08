@@ -1,6 +1,7 @@
 package com.pafoid.skate.game
 
 import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.editor.settings.GraphicsSettings
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
@@ -9,12 +10,15 @@ import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformSystem
 import com.pafoid.skate.engine.platform.SteamAchievement
 import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.render.lod.LodSettings
+import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
@@ -30,6 +34,37 @@ class GameStartupTest {
     @AfterEach
     fun cleanup() {
         runCatching { dir.deleteRecursively() }
+        LodSettings.reset()
+        LodSettings.quality = { com.pafoid.skate.engine.render.post.PostProcessConfig.shared.quality }
+    }
+
+    @Test
+    fun applyLod_UsesTheProjectsLodValues() {
+        LodSettings.quality = { PostProcessQuality.LOW }
+        GameStartup.applyLod(project.apply { lodErrorScale = 1.5f; lodBias = 1 })
+        assertEquals(LodSettings.Values(pixelErrorScale = 1.5f, bias = 1), LodSettings.current(), "the project's, not Low's")
+
+        GameStartup.applyLod(project.apply { lodErrorScale = 100f; lodBias = -9 })
+        assertEquals(LodSettings.MAX_SCALE, LodSettings.pixelErrorScale)
+        assertEquals(GraphicsSettings.MIN_LOD_BIAS, LodSettings.bias, "clamped as the editor clamps them")
+    }
+
+    @Test
+    fun applyLod_WithoutProjectValues_FollowsTheQualityTier() {
+        LodSettings.pixelErrorScale = 3f
+        LodSettings.bias = 2
+        GameStartup.applyLod(project.apply { lodErrorScale = null; lodBias = null })
+        assertNull(LodSettings.pixelErrorScale)
+        assertNull(LodSettings.bias)
+        LodSettings.quality = { PostProcessQuality.LOW }
+        assertEquals(LodSettings.defaults(PostProcessQuality.LOW), LodSettings.current())
+        LodSettings.quality = { PostProcessQuality.ULTRA }
+        assertEquals(LodSettings.defaults(PostProcessQuality.ULTRA), LodSettings.current())
+
+        GameStartup.applyLod(project.apply { lodErrorScale = 0.5f })
+        assertEquals(LodSettings.Values(0.5f, LodSettings.defaults(PostProcessQuality.ULTRA).bias), LodSettings.current(), "each value on its own")
+        GameStartup.applyLod(null)
+        assertEquals(LodSettings.defaults(PostProcessQuality.ULTRA), LodSettings.current(), "no project: the tier's")
     }
 
     @Test

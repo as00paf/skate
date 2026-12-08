@@ -228,6 +228,8 @@ fun loadProjectAndIcon(binFile: PackSource, atlas: Atlas, offset: Int): Pair<Pro
  * When a setting is null, the project's value (or engine default) is kept.
  */
 private fun applyGameGraphicsSettings(gameSettings: GameSettings, project: Project?) {
+    // GPL-63: the project's terrain and water LOD; empty values follow the quality tier set below.
+    GameStartup.applyLod(project)
     // GUI-19: terrain streaming rings (and the loading screen's prefetch) follow the player's quality, else the project's.
     TerrainStreamingSettings.applyQuality(
         gameSettings.graphicsQuality ?: project?.graphicsQuality?.name
