@@ -42,12 +42,13 @@ import kotlin.math.abs
  *   [DestructionSettings.fallbackSteps] steps of a running job without a result it is removed instead; the job still
  *   finishes and its result is cached. A model that can't be cut (not watertight, over 4096 triangles, unreadable) is
  *   removed too, warned once per model.
- * - **Seed and point:** a first break draws its seed from the ECS-14 stream `destruction/<GUID>/0` and snaps the impact
- *   point, in the prop's frame, to 5 cm. The seed also carries the piece count (its low 6 bits), so the saved
- *   `fractureSeed` and `fracturePoint` give the same cut again.
+ * - **Seed and point:** a first break draws its seed from the ECS-14 stream `destruction/<GUID>/0` (or takes the one
+ *   passed to `breakNow`, a server's) and snaps the impact point, in the prop's frame, to 5 cm. The seed also carries
+ *   the piece count (its low 6 bits), so the saved `fractureSeed` and `fracturePoint` give the same cut again. A break
+ *   that leaves nothing in the scene clears them (nothing to show on load).
  * - **Base piece (§6.4.5):** a prop held in place (static or kinematic body, a parent, or resting on support found by a
  *   ray below it) keeps the cell of an anchor site on its support side as static remains. The prop itself then stays
- *   in the scene as an invisible, bodiless marker that keeps `broken`, the seed and the point; on load ([rebuild]) its
+ *   in the scene as an invisible, bodiless marker that keeps `broken`, the seed and the point; on load ([restore]) its
  *   remains are cut again from them.
  * - **Re-fracture (§6.4.6):** every runtime piece gets a destructible with the original's toughness scaled by its
  *   volume share, one level deeper. Past the depth limit, under the size limit, or past the family piece budget, a
@@ -95,7 +96,6 @@ internal class RuntimeBreaker(
 
     private val waiting = ArrayList<Waiting>()
     private val familyPieces = HashMap<String, Int>()
-    private var rebuildDone = false
 
     /** Breaks waiting for their pieces (tests, stats). */
     val waitingCount: Int get() = waiting.size
@@ -104,7 +104,6 @@ internal class RuntimeBreaker(
         waiting.forEach { service.cancel(it.ticket) }
         waiting.clear()
         familyPieces.clear()
-        rebuildDone = false
     }
 
     /** True when [target] breaks through this path: runtime source, or a runtime piece breaking again. */
@@ -115,8 +114,11 @@ internal class RuntimeBreaker(
             (destructible.fractureSource == FractureSource.AUTO && destructible.fracture.isBlank())
     }
 
-    /** Starts the break of [target] (already marked broken); it resolves in a later [step]. */
-    fun start(target: GameObject, parent: GameObject, destructible: DestructibleComponent, point: Vector3f, impulse: Float, excess: Float, maxIntegrity: Float) {
+    /** Starts the break of [target] (already marked broken), cut with [seed] when given; it resolves in a later [step]. */
+    fun start(
+        target: GameObject, parent: GameObject, destructible: DestructibleComponent, point: Vector3f, impulse: Float, excess: Float,
+        maxIntegrity: Float, seed: Long? = null,
+    ) {
         val limits = settings()
         val piece = host.debris?.pieceOf(target)
         val depth = destructible.fractureDepth
@@ -130,10 +132,10 @@ internal class RuntimeBreaker(
                 dust(target, destructible, point, impulse)
                 return
             }
-            val seed = RuntimeBreakMath.packSeed(RuntimeBreakMath.refractureSeed(destructible.fractureSeed, piece.index, 0), count)
+            val pieceSeed = seed ?: RuntimeBreakMath.packSeed(RuntimeBreakMath.refractureSeed(destructible.fractureSeed, piece.index, 0), count)
             val mesh = recentred(piece.mesh, piece.center)
             val support = supportOf(target, parent, body, frame, rebuild = false, extent = { dir -> extentOf(mesh.positions, dir, frame) })
-            submit(target, parent, destructible, point, impulse, "${piece.source}#${piece.index}", { mesh }, null, piece, depth, seed, maxIntegrity,
+            submit(target, parent, destructible, point, impulse, "${piece.source}#${piece.index}", { mesh }, null, piece, depth, pieceSeed, maxIntegrity,
                 frame, support, body, rebuild = false)
             return
         }
@@ -144,9 +146,9 @@ internal class RuntimeBreaker(
             return
         }
         val count = RuntimeBreakMath.pieceCount(excess, maxIntegrity, destructible.maxRuntimePieces)
-        val seed = RuntimeBreakMath.packSeed(host.seed(RuntimeBreakMath.seedStream(target.guid, 0)), count)
+        val propSeed = seed ?: RuntimeBreakMath.packSeed(host.seed(RuntimeBreakMath.seedStream(target.guid, 0)), count)
         val support = supportOf(target, parent, body, frame, rebuild = false, extent = { dir -> extentOfModel(target, dir, frame) })
-        submit(target, parent, destructible, point, impulse, "model:$ref", { cpuMeshes(ref)?.let(::toFractureMesh) }, ref, null, depth, seed,
+        submit(target, parent, destructible, point, impulse, "model:$ref", { cpuMeshes(ref)?.let(::toFractureMesh) }, ref, null, depth, propSeed,
             maxIntegrity, frame, support, body, rebuild = false)
     }
 
@@ -178,10 +180,6 @@ internal class RuntimeBreaker(
 
     /** Polls the jobs: finished breaks spawn their pieces, failed or late ones are removed. Once per fixed step. */
     fun step() {
-        if (!rebuildDone) {
-            rebuildDone = true
-            rebuild()
-        }
         service.pump()
         if (waiting.isEmpty()) return
         val limits = settings()
@@ -198,13 +196,13 @@ internal class RuntimeBreaker(
                     if (w.ticket.started && ++w.steps >= limits.fallbackSteps && !w.rebuild) {
                         iterator.remove()
                         host.warnOnce("late", "A runtime fracture took longer than ${limits.fallbackSteps} steps: '${w.target.name}' was removed instead (later breaks of the same kind use the finished result)")
-                        remove(w.target, w.destructible, w.point, w.impulse)
+                        remove(w.target, w.destructible, w.point, w.impulse, w.seed)
                     }
                 }
                 is RuntimeFractureService.Outcome.Failed -> {
                     iterator.remove()
                     host.warnOnce("runtime:${w.modelRef ?: w.piece?.source}", "'${w.target.name}' can't be cut at runtime (${outcome.reason}): it was removed instead of shattering")
-                    if (!w.rebuild) remove(w.target, w.destructible, w.point, w.impulse)
+                    if (!w.rebuild) remove(w.target, w.destructible, w.point, w.impulse, w.seed)
                 }
                 is RuntimeFractureService.Outcome.Pieces -> {
                     iterator.remove()
@@ -234,7 +232,7 @@ internal class RuntimeBreaker(
         val simulated = body != null && body.bodyType == BodyType.Dynamic
         if (!w.rebuild) {
             familyPieces.merge(family, data.pieces.size, Int::plus)
-            host.publish(Fractured(target, Vector3f(w.point), w.impulse, d.surface, DestructionMode.SHATTER, data.pieces.size))
+            host.publish(Fractured(target, Vector3f(w.point), w.impulse, d.surface, DestructionMode.SHATTER, data.pieces.size, w.seed))
             if (target.isDead || target.parent !== w.parent) return
         }
         val request = ShatterRequest(
@@ -279,46 +277,47 @@ internal class RuntimeBreaker(
         when {
             w.rebuild -> Unit
             hasBase && w.depth == 0 && w.piece == null -> makeMarker(target)
-            else -> host.remove(target)
+            else -> {
+                forget(d)
+                host.remove(target)
+            }
         }
         debris.shatter(request)
     }
 
     /**
-     * On the first running step after a scene loads (§9): every broken runtime SHATTER prop still in the scene (a
-     * marker: it kept a base) becomes a marker again and has its base cut again from its saved seed and point.
+     * Shows [target], a broken runtime SHATTER prop (depth 0), as broken without events (§9, PHY-55): it becomes a
+     * marker again and its base is cut again from its `fractureSeed` and `fracturePoint`. With no seed (its break left
+     * nothing), no model or no support it is removed.
      */
-    private fun rebuild() {
-        if (host.debris == null) return
-        val markers = ArrayList<Pair<GameObject, DestructibleComponent>>()
-        fun visit(go: GameObject) {
-            go.getComponent<DestructibleComponent>()?.let { d ->
-                if (d.enabled && d.broken && d.mode == DestructionMode.SHATTER && d.fractureDepth == 0 && d.fractureSeed != 0L &&
-                    (d.fractureSource == FractureSource.RUNTIME || (d.fractureSource == FractureSource.AUTO && d.fracture.isBlank()))
-                ) markers += go to d
-            }
-            go.children.forEach(::visit)
+    fun restore(target: GameObject, parent: GameObject, d: DestructibleComponent) {
+        val ref = modelRefOf(target)
+        val body = target.getComponent<RigidBody3D>()
+        val frame = frameOf(target, parent)
+        val support = supportOf(target, parent, body, frame, rebuild = true) { null }
+        val kinematic = body?.bodyType == BodyType.Kinematic
+        if (host.debris == null || d.fractureSeed == 0L || ref.isBlank() || support == null) {
+            host.remove(target)
+            return
         }
-        host.scene.children.forEach(::visit)
-        for ((go, d) in markers) {
-            val parent = go.parent ?: continue
-            val ref = modelRefOf(go)
-            val body = go.getComponent<RigidBody3D>()
-            val frame = frameOf(go, parent)
-            val support = supportOf(go, parent, body, frame, rebuild = true) { null }
-            val kinematic = body?.bodyType == BodyType.Kinematic
-            makeMarker(go)
-            if (ref.isBlank() || support == null) continue
-            submit(go, parent, d, frame.position, 0f, "model:$ref", { cpuMeshes(ref)?.let(::toFractureMesh) }, ref, null, 0, d.fractureSeed,
-                d.integrity.coerceAtLeast(1f), frame, support, body?.takeIf { kinematic }, rebuild = true, localImpact = Vector3f(d.fracturePoint))
-        }
+        makeMarker(target)
+        submit(target, parent, d, frame.position, 0f, "model:$ref", { cpuMeshes(ref)?.let(::toFractureMesh) }, ref, null, 0, d.fractureSeed,
+            d.integrity.coerceAtLeast(1f), frame, support, body?.takeIf { kinematic }, rebuild = true, localImpact = Vector3f(d.fracturePoint))
     }
 
     private fun dust(target: GameObject, d: DestructibleComponent, point: Vector3f, impulse: Float) = remove(target, d, point, impulse)
 
-    private fun remove(target: GameObject, d: DestructibleComponent, point: Vector3f, impulse: Float) {
-        host.publish(Fractured(target, Vector3f(point), impulse, d.surface, DestructionMode.REMOVE, 0))
+    private fun remove(target: GameObject, d: DestructibleComponent, point: Vector3f, impulse: Float, seed: Long = 0L) {
+        host.publish(Fractured(target, Vector3f(point), impulse, d.surface, DestructionMode.REMOVE, 0, seed))
+        forget(d)
         if (!target.isDead && target.parent != null) host.remove(target)
+    }
+
+    /** A break that left nothing in the scene: nothing to show again on load. */
+    private fun forget(d: DestructibleComponent) {
+        if (d.fractureDepth != 0) return
+        d.fractureSeed = 0L
+        d.fracturePoint.set(0f)
     }
 
     /**

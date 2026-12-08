@@ -80,6 +80,8 @@ class DebrisSystem(
         val volume: Float,
     ) {
         lateinit var info: SpawnedPiece
+        /** The prop whose remains this anchored piece is (PHY-55), else null. */
+        var remainsOf: GameObject? = null
         /** Uploaded runtime meshes of its look, released when the object is dropped for good. */
         val parts = ArrayList<MeshPart>()
         val body: RigidBody3D = root.getComponent<RigidBody3D>()!!
@@ -234,6 +236,7 @@ class DebrisSystem(
             val type = if (request.anchoredKinematic) BodyType.Kinematic else BodyType.Static
             val root = build(request, index, "${request.prop.name} (remains)", type, 0f)
             val piece = Piece(root, root.children.first(), "", Vector3f(fp.center), fp.volume)
+            piece.remainsOf = request.prop
             place(root, null, center)
             if (request.parent !is Scene) {
                 // Under the prop's parent: the pose is relative to it
@@ -347,6 +350,13 @@ class DebrisSystem(
         go.parent?.removeChild(go)
         dropLook(piece)
         return true
+    }
+
+    override fun releaseRemainsOf(prop: GameObject): Int {
+        queue.removeAll { it.request.prop === prop && it.request.anchoredOnly }
+        val remains = tracked.entries.filter { it.value.remainsOf === prop }.map { it.key }
+        remains.forEach(::release)
+        return remains.size
     }
 
     /** Gives [piece] its break velocity, applied once its body exists. */
