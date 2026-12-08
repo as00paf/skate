@@ -1,8 +1,8 @@
 id: REN-73
 title: PHY-29 29e: dust bursts per surface on break
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-08
