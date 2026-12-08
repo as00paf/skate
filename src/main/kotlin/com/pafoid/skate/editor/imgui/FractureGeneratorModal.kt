@@ -66,6 +66,12 @@ class FractureGeneratorModal(
     private var draft = FractureGeneratorDraft(emptyList())
     private var summary: String? = null
 
+    /** EDT-159: the last cut and the settings it was made with, shared by Preview and Generate. */
+    private var lastCut: Pair<FractureGenerator.Settings, FractureGenerator.Result>? = null
+
+    /** What the preview line shows now (null: nothing); for tests. */
+    internal val shownSummary: String? get() = summary
+
     private val pieces = ImInt()
     private val seed = ImInt()
     private val keepBase = ImBoolean()
@@ -82,6 +88,7 @@ class FractureGeneratorModal(
         source = read
         draft = FractureGeneratorDraft(read.materials)
         summary = read.failure?.let { strings.getString("msg.fracture.load_failed", file.name, it) }
+        lastCut = null
         open()
     }
 
@@ -127,16 +134,41 @@ class FractureGeneratorModal(
 
     private fun previewText(file: File): String {
         val read = source ?: return ""
-        val result = FractureActionHandler.previewOf(file, draft.settings(), read) ?: return read.failure.orEmpty()
+        val result = cut(file) ?: return read.failure.orEmpty()
         val (key, args) = FractureGeneratorDraft.summary(result, file.name)
         return strings.getString(key, *args.toTypedArray())
     }
 
+    /** Cuts [file] with the current settings, or reuses the last cut made with the same settings. */
+    private fun cut(file: File): FractureGenerator.Result? {
+        val settings = draft.settings()
+        lastCut?.takeIf { it.first == settings }?.let { return it.second }
+        val read = source ?: return null
+        return FractureActionHandler.previewOf(file, settings, read)?.also { lastCut = settings to it }
+    }
+
+    /**
+     * Generate (EDT-159): publishes [FractureAction.Generate] and returns true when the model can be cut with these
+     * settings. When the generator refuses it (not closed, too many triangles), the modal stays open and the preview
+     * line says why, instead of closing with the reason only in the console.
+     */
+    internal fun generate(): Boolean {
+        val file = model ?: return false
+        val result = cut(file)
+        if (result !is FractureGenerator.Result.Generated) {
+            summary = previewText(file)
+            return false
+        }
+        eventSystem.publish(FractureAction.Generate(file, draft.settings()))
+        model = null
+        return true
+    }
+
     override fun buttons() = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL) { model = null },
-        FooterButton(KEY_GENERATE, FooterButton.Role.PRIMARY, enabled = source?.mesh != null) {
-            model?.let { eventSystem.publish(FractureAction.Generate(it, draft.settings())) }
-            model = null
+        // closes = false: the popup closes only once the cut succeeded (a refused model keeps it open with the reason)
+        FooterButton(KEY_GENERATE, FooterButton.Role.PRIMARY, enabled = source?.mesh != null, closes = false) {
+            if (generate()) ImGui.closeCurrentPopup()
         },
     )
 

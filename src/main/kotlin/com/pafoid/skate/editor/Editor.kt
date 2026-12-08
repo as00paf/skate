@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor
 
+import com.pafoid.skate.editor.systems.FoliageSceneSync
+import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.gizmos.EditorCamera
@@ -158,6 +160,8 @@ class Editor(
 
     fun update(dt: Float) {
         editorInputHandler.updateAlways()
+        // EDT-160: the foliage system reads the open scene's density masks and placement caches beside its file.
+        foliageScenes.sync()
         // Play/Stop/Reset run here, before any window draws (EDT-45 review N5).
         playModeHandler.update()
         if (engine.sceneManager.currentScene?.isRunning == false) {
@@ -171,6 +175,13 @@ class Editor(
         }
         imGuiLayer.update(dt)
     }
+
+    /** EDT-160: keeps FoliageSystem.scenePath on the current scene's file; a mask paint stroke calls its invalidateMasks(). */
+    val foliageScenes = FoliageSceneSync(
+        foliage = { engine.systemManager.getSystem<FoliageSystem>() },
+        currentScene = { engine.sceneManager.currentScene },
+        hasProject = projectManager::hasProject,
+    )
 
     fun destroy() {
         playModeHandler.shutdown()

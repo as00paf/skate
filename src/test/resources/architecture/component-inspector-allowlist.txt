@@ -2,4 +2,3 @@
 # Format: Type.field  # task that closes the gap (see docs/design/QA-20.md). Remove the line when the gap is fixed;
 # ComponentInspectorCoverageGuardTest fails on stale lines. Do not add new lines without a task.
 
-FoliageComponent.layers  # REN-38 (REN-29 task 10b: EDT foliage inspector)
