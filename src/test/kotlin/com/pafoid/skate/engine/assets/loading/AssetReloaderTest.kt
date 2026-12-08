@@ -15,6 +15,14 @@ class AssetReloaderTest {
     }
 
     @Test
+    fun IsPollDue_ThrottlesByInterval_AndNeverStallsOnAClockThatWentBack() {
+        assertTrue(AssetReloader.isPollDue(Long.MIN_VALUE, 0, 500))
+        assertFalse(AssetReloader.isPollDue(1000, 1400, 500))
+        assertTrue(AssetReloader.isPollDue(1000, 1500, 500))
+        assertTrue(AssetReloader.isPollDue(1_765_000_000_000, 1000, 0), "a test clock after a real one")
+    }
+
+    @Test
     fun AssetReloader_ReloadsChangedFileOnceItIsStable() {
         val f = File(dir, "a.png").also { touch(it, "1", 1000) }
         val reloader = AssetReloader()
