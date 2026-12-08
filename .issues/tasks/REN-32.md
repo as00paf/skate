@@ -1,6 +1,6 @@
 id: REN-32
 title: Skinned child meshes, per-part visibility, skin texture compositing (GPL-24)
-status: doing
+status: done
 priority: P3
 assignee: skate-render
 deps: GPL-24, AST-33

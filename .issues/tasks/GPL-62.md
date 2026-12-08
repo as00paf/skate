@@ -1,6 +1,6 @@
 id: GPL-62
 title: Take control: switch a character between no input and local input with its follow camera (PHY-19 §5.5)
-status: doing
+status: done
 priority: P3
 assignee: skate-gameplay
 deps: 
