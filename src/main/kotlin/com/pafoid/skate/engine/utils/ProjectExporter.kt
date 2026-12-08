@@ -14,16 +14,22 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
-/** What an export produces. */
-enum class ExportTarget {
+/** What an export produces; [gameJar] is the game jar it ships (`gradlew gameJar` builds one per platform, AST-30). */
+enum class ExportTarget(val gameJar: String?) {
     /**
      * `game.bin`, `manifest.json` and `<name>.exe` with its bundled Java runtime (AST-31, see [JPackageLauncher]).
      * Without a JDK `jpackage`, the standalone game jar and `run-game.bat` instead (needs Java on the player's machine).
      */
-    WINDOWS,
+    WINDOWS(GameJarLocator.PREFERRED_NAME),
+
+    /** The Linux game jar and `run-game.sh` (needs Java 17+ on the player's machine; no exe can be built off Linux). */
+    LINUX(GameJarLocator.LINUX_NAME),
+
+    /** The macOS game jar (Intel and Apple silicon) and `run-game.sh`, which starts Java on the main thread GLFW needs. */
+    MACOS(GameJarLocator.MACOS_NAME),
 
     /** Only `game.bin` and `manifest.json`, e.g. to refresh the data of an existing build. */
-    PACK_ONLY,
+    PACK_ONLY(null),
 }
 
 /**
@@ -177,7 +183,8 @@ class ProjectExporter(
     private val logger: LoggerService,
     gameStringsDir: File = File(Assets.Strings.GAME_STRINGS),
     private val launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
-    private val gameJarSearch: () -> GameJarSearch = { GameJarLocator().locate() },
+    /** Finds the game jar with the given file name ([ExportTarget.gameJar]). */
+    private val gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
 ) {
     private val assetsPacker = AssetsPacker(logger, gameStringsDir)
 
@@ -190,15 +197,15 @@ class ProjectExporter(
         }
         validateOutput(project, outputDir)?.let { return fail(ExportFailure.INVALID_OUTPUT, it, listOf(outputDir.path)) }
         val notices = mutableListOf<ExportNotice>()
-        val jar = if (options.target == ExportTarget.WINDOWS) {
-            val search = gameJarSearch()
+        val jar = options.target.gameJar?.let { jarName ->
+            val search = gameJarSearch(jarName)
             if (search.stale) {
                 logger.logEngine("Game jar ${search.jar} is older than the editor build; run `gradlew gameJar`", LogLevel.WARN)
                 notices += ExportNotice(ExportWarning.GAME_JAR_STALE, listOf(search.jar?.path.orEmpty()))
             }
             search.jar?.takeIf { it.isFile }
                 ?: return fail(ExportFailure.GAME_JAR_MISSING, ExportDetail.GAME_JAR_NOT_BUILT, listOf(searchedList(search)))
-        } else null
+        }
 
         val embed = options.embedPack && jar != null
         val packDir = if (embed) File(outputDir, EMBED_WORK_DIR) else outputDir
@@ -228,7 +235,8 @@ class ProjectExporter(
             val launcherFile = gameJar?.let {
                 val iconFile = assetsPacker.artFile(project, art.iconPath)
                 val launch = LaunchPlan(project, it, iconFile, options.mode, outputDir, embed)
-                if (options.launcher == GameLauncher.JAR) jarLauncher(launch, onProgress)
+                if (options.target == ExportTarget.LINUX || options.target == ExportTarget.MACOS) unixLauncher(launch, options.target == ExportTarget.MACOS, onProgress)
+                else if (options.launcher == GameLauncher.JAR) jarLauncher(launch, onProgress)
                 else when (val built = writeLauncher(launch, onProgress)) {
                     is LauncherResult.Built -> built.exe.also {
                         if (iconFile != null && !built.iconApplied) notices += notice(ExportWarning.EXE_ICON_UNREADABLE, iconFile.path)
@@ -240,7 +248,7 @@ class ProjectExporter(
                 }
             }
             if (embed) removeLoosePack(outputDir, packDir, debug)
-            removeStaleSingleJar(project, outputDir, launcherFile)
+            if (launcherFile?.name != UNIX_LAUNCHER) removeStaleSingleJar(project, outputDir, launcherFile)
             val manifest = assetsPacker.lastManifest
             onProgress(ExportProgress(ExportStep.DONE, 1f))
             ExportResult(outputDir, assetCount = manifest?.entries?.size ?: 0, packedBytes = manifest?.binSize?.toLong() ?: 0, warnings = notices, launcher = launcherFile)
@@ -272,6 +280,7 @@ class ProjectExporter(
     private fun jarLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): File {
         onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
         JPackageLauncher.removeLauncher(plan.outputDir)
+        File(plan.outputDir, UNIX_LAUNCHER).delete()
         if (!plan.embedded) {
             plan.jar.copyTo(File(plan.outputDir, GAME_JAR), overwrite = true)
             return File(plan.outputDir, LAUNCHER).apply { writeText(launcher(plan.mode)) }
@@ -280,6 +289,24 @@ class ProjectExporter(
         plan.jar.copyTo(single, overwrite = true)
         if (plan.mode == BuildMode.DEBUG) File(plan.outputDir, DEBUG_LAUNCHER).writeText(debugJarLauncher(single.name))
         return single
+    }
+
+    /**
+     * Linux and macOS (AST-30): the game jar (`skate-game.jar` next to the pack, or `<name>.jar` holding it) and
+     * `run-game.sh`. Windows launchers of an earlier export in the folder are removed.
+     */
+    private fun unixLauncher(plan: LaunchPlan, macos: Boolean, onProgress: (ExportProgress) -> Unit): File {
+        onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
+        JPackageLauncher.removeLauncher(plan.outputDir)
+        File(plan.outputDir, LAUNCHER).delete()
+        File(plan.outputDir, DEBUG_LAUNCHER).delete()
+        val jarName = if (plan.embedded) singleJarName(plan.project) else GAME_JAR
+        plan.jar.copyTo(File(plan.outputDir, jarName), overwrite = true)
+        if (plan.embedded) File(plan.outputDir, GAME_JAR).delete()
+        return File(plan.outputDir, UNIX_LAUNCHER).apply {
+            writeText(unixLauncher(jarName, plan.mode, macos, plan.embedded))
+            setExecutable(true, false)
+        }
     }
 
     /** `skate-game.jar` plus the pack, its manifest, settings and credits from [packDir] (AST-43), in [packDir]. */
@@ -389,6 +416,8 @@ class ProjectExporter(
     companion object {
         const val GAME_JAR = "skate-game.jar"
         const val LAUNCHER = "run-game.bat"
+        /** Linux and macOS launcher (AST-30). */
+        const val UNIX_LAUNCHER = "run-game.sh"
         /** Debug builds with an exe: runs it and keeps the console open when the game exits with an error. */
         const val DEBUG_LAUNCHER = "run-debug.bat"
         const val DEBUG_PROPERTY = "skate.debug"
@@ -436,11 +465,30 @@ class ProjectExporter(
             BuildMode.DEBUG -> "@ECHO OFF\r\ncd /d \"%~dp0\"\r\njava -D$DEBUG_PROPERTY=true -jar $GAME_JAR\r\nif errorlevel 1 pause\r\n"
         }
 
+        /**
+         * `run-game.sh` (AST-30): starts [jar] from the script's folder; macOS adds `-XstartOnFirstThread` (GLFW must
+         * run on the main thread there). Debug asks for Enter after a crash so the terminal stays readable; with the
+         * pack in the jar ([embedded]) its index already turns debug on.
+         */
+        fun unixLauncher(jar: String, mode: BuildMode, macos: Boolean, embedded: Boolean): String = buildString {
+            append("#!/bin/sh\n")
+            append("cd \"$(dirname \"$0\")\" || exit 1\n")
+            val flags = buildList {
+                if (macos) add("-XstartOnFirstThread")
+                if (mode == BuildMode.DEBUG && !embedded) add("-D$DEBUG_PROPERTY=true")
+            }.joinToString("") { "$it " }
+            if (mode == BuildMode.RELEASE) append("exec java ${flags}-jar \"$jar\"\n")
+            else append("java ${flags}-jar \"$jar\"\nstatus=$?\nif [ \"\$status\" -ne 0 ]; then printf 'The game exited with code %s. Press Enter to close.' \"\$status\"; read -r _; fi\nexit \"\$status\"\n")
+        }
+
         /** `run-debug.bat` for the debug [exe] (a console build): pauses on a non-zero exit so the console stays readable. */
         fun debugLauncher(exe: String): String = "@ECHO OFF\r\ncd /d \"%~dp0\"\r\n\"$exe\"\r\nif errorlevel 1 pause\r\n"
 
+        /** [ExportOptions.outputDir], else `<project>/builds` (Linux and macOS builds in its `linux` and `macos` folders). */
         fun outputDir(project: Project, options: ExportOptions): File =
-            options.outputDir?.takeIf { it.isNotBlank() }?.let(::File) ?: AssetsPacker.defaultOutputDir(project)
+            options.outputDir?.takeIf { it.isNotBlank() }?.let(::File) ?: AssetsPacker.defaultOutputDir(project).let { builds ->
+                if (options.target == ExportTarget.LINUX || options.target == ExportTarget.MACOS) File(builds, options.target.name.lowercase()) else builds
+            }
 
         /** Why [outputDir] cannot receive a build of [project], or null when it can. */
         fun validateOutput(project: Project, outputDir: File): ExportDetail? {
