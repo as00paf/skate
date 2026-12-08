@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.renderer.passes
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
@@ -77,6 +78,7 @@ class TerrainPass(
         renderer.setFrustum(camera.projection, camera.view)
         renderer.resetCounters()
         val scale = renderer.projectionScale(camera.viewportHeight, camera.fov)
+        renderer.snowCover = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }?.snowCover ?: 0f
         for (draw in draws) {
             val chunks = renderer.sync(draw)
             renderer.bindMaterials(program, draw)

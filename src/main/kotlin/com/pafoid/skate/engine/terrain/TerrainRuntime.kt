@@ -59,6 +59,20 @@ class TerrainRuntime {
      */
     val scatterState = ScatterStateStore()
 
+    /** Hooks that record live scatter entities' changes into [scatterState], by owner ([captureScatter], REN-75). */
+    private val scatterCaptures = java.util.IdentityHashMap<Any, () -> Unit>()
+
+    /** Registers [owner]'s capture hook for [captureScatter]; null removes it. Main thread. */
+    fun setScatterCapture(owner: Any, hook: (() -> Unit)?) {
+        if (hook == null) scatterCaptures.remove(owner) else scatterCaptures[owner] = hook
+    }
+
+    /**
+     * Records in [scatterState] what gameplay changed on scatter entities still spawned (moved, component state), which
+     * is otherwise captured only when their chunk unloads (REN-75): a save made now keeps them. Main thread.
+     */
+    fun captureScatter() = scatterCaptures.values.toList().forEach { it() }
+
     /**
      * Trails and footprints pressed into this terrain (REN-44 §4.2): kept across chunk unloads like [scatterState],
      * cleared with it when the world changes.

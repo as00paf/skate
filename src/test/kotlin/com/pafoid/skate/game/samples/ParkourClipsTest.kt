@@ -80,4 +80,14 @@ class ParkourClipsTest {
             assertEquals(0f, com.pafoid.skate.engine.animation.edit.sampleWeight(sampler, clip.duration), 1e-4f)
         }
     }
+
+    /** The shipped clips are the build of the committed source onto the current James (it catches a rig change, AST-66). */
+    @Test
+    fun ShippedClips_AreTheBuildOfTheSource_OnTheCurrentJames() {
+        val source = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(SOURCE_FILE).skeleton!!
+        val built = ParkourClips.build(AnimationLoader().loadAnimations(SOURCE_FILE), source, james)
+        for ((spec, clip) in ParkourClips.SPECS.zip(built)) {
+            assertEquals(SkAnimFormat.decode(SkAnimFormat.encode(clip)), shipped(spec), "${spec.file} is stale: rebuild it")
+        }
+    }
 }

@@ -20,7 +20,11 @@ import org.lwjgl.assimp.AINode
 import org.lwjgl.assimp.AIScene
 import org.lwjgl.assimp.AIString
 import org.lwjgl.assimp.AITexture
+import org.lwjgl.assimp.AIColor4D
+import org.lwjgl.assimp.Assimp.AI_MATKEY_BASE_COLOR
 import org.lwjgl.assimp.Assimp.AI_MATKEY_GLTF_ALPHACUTOFF
+import org.lwjgl.assimp.Assimp.aiGetMaterialColor
+import org.lwjgl.assimp.Assimp.aiTextureType_NONE
 import org.lwjgl.assimp.Assimp.AI_MATKEY_GLTF_ALPHAMODE
 import org.lwjgl.assimp.Assimp.AI_MATKEY_NAME
 import org.lwjgl.assimp.Assimp.AI_MATKEY_TWOSIDED
@@ -95,6 +99,9 @@ class AssimpLoader(
 
         fun formatHint(path: String): String =
             path.substringAfterLast('/').substringAfterLast('\\').substringAfterLast('.', "").lowercase()
+
+        /** Whether [path] is glTF (`.gltf`, `.glb`), whose materials' colour factors are applied (AST-67). */
+        fun isGltf(path: String): Boolean = formatHint(path) in setOf("gltf", "glb")
 
         /** Imports a model or animation file held in memory, using [path] only for its format hint; null on failure. */
         fun importFromMemory(buffer: ByteBuffer, path: String, flags: Int = IMPORT_FLAGS): AIScene? =
@@ -335,10 +342,15 @@ class AssimpLoader(
             materialData.emissiveTexture =
                 loadMaterialTexture(scene, material, aiTextureType_EMISSIVE, filePath, embeddedTextures)
 
-            /*val color = AIColor4D.create()
-            if (aiGetMaterialColor(material, AI_MATKEY_COLOR_DIFFUSE, 0, 0, color) == aiReturn_SUCCESS) {
-                materialData.baseColor.set(color.r(), color.g(), color.b(), color.a())
-            }*/
+            // AST-67: glTF's baseColorFactor multiplies the texture. Only glTF: OBJ and FBX diffuse colours stay ignored,
+            // as the models in use were made with them unused.
+            if (isGltf(filePath)) {
+                AIColor4D.calloc().use { color ->
+                    if (aiGetMaterialColor(material, AI_MATKEY_BASE_COLOR, aiTextureType_NONE, 0, color) == aiReturn_SUCCESS) {
+                        materialData.baseColor.set(color.r(), color.g(), color.b(), color.a())
+                    }
+                }
+            }
 
             AIString.calloc().use { name ->
                 if (aiGetMaterialString(material, AI_MATKEY_NAME, 0, 0, name) == aiReturn_SUCCESS) materialData.name = name.dataString()

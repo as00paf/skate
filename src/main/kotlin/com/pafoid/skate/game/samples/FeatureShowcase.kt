@@ -133,6 +133,8 @@ import com.pafoid.skate.engine.ecs.components.VehicleTransmission
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
+import com.pafoid.skate.engine.ecs.components.OceanComponent
+import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
@@ -258,6 +260,20 @@ object FeatureShowcase {
     const val CITY_PLINTH_HEIGHT = 0.2f
     /** The bundled MACBA tile is about 270 x 280 m: at 1:40 it fits the 7 x 8 m pad. */
     const val CITY_SCALE = 1f / 40f
+    /**
+     * TLG-50 (EDT-161): the world-space height between the city's stacked flat layers (ground, then grass, water and
+     * plazas, then paths, then roads), against z-fighting. The generator's default step (2 cm) shrinks to 0.5 mm at
+     * [CITY_SCALE], below depth precision from the overview camera, so the template generates with [CITY_LAYER_STEP].
+     */
+    const val CITY_LAYER_GAP = 0.02f
+    /** The city's layer step in its own metres (`CityOptions.layerStep`): [CITY_LAYER_GAP] in the world at [CITY_SCALE], 0.8 m. */
+    const val CITY_LAYER_STEP = CITY_LAYER_GAP / CITY_SCALE
+    /**
+     * TLG-51: the city's ground (its local y = 0) stands one [CITY_LAYER_GAP] above the plinth's top, not on it: two
+     * coplanar faces z-fight. [CITY_Y] is where the city is placed.
+     */
+    const val CITY_GROUND_LIFT = CITY_LAYER_GAP
+    const val CITY_Y = CITY_PLINTH_HEIGHT + CITY_GROUND_LIFT
 
     /** The floor: 60 m wide, from z = -34 (behind the Nature row) to z = 36 (in front of the Surfaces row). */
     val FLOOR_CENTER = Vector3f(0f, -0.5f, 1f)
@@ -373,6 +389,10 @@ object FeatureShowcase {
     const val PARKOUR_STATE_PREFIX = "[Animation] Parkour state: "
     /** ANI-51: the row of [PARKOUR_STATE_PREFIX] characters, between the first characters and the IK row. */
     const val PARKOUR_STATE_Z = 1.25f
+    /** ANI-52: one character per Mixamo swim clip ([MixamoSwimClips]), playing it in place: prefix + clip name. */
+    const val SWIM_CLIP_PREFIX = "[Animation] Swim clip: "
+    /** ANI-52: where the [SWIM_CLIP_PREFIX] row starts, right of the parkour state row on its line. */
+    const val SWIM_CLIP_X = 4f
 
     /** The walk [walk] with its root movement baked in for [skeleton] and a [WARP_WINDOW] window over 20..80 % of the cycle. */
     fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
@@ -488,6 +508,25 @@ object FeatureShowcase {
     val ISLAND_CENTER = Vector3f(0f, 0f, -84f)
 
     fun island(): TerrainComponent = showcaseIslandTerrain(ISLAND_PAD_X, ISLAND_PAD_Z, ISLAND_PAD_HEIGHT).apply { rerollButton = REROLL_BUTTON }
+
+    /**
+     * TLG-53 (REN-39): the sea around [ISLAND]. Its Auto shore follows the largest terrain, the island: the island's
+     * edge (-1.6 m, the recipe's floor) is flooded into a shallow shelf and its beaches rise out of it, while the floor
+     * stands above the water like a pier. The waves are [OCEAN_WAVE_SCALE] of the ocean swell and follow the scene wind
+     * (the Cycle wind button): flat when calm, rough in the storm, the crests still [OCEAN_CLEARANCE] m under the floor.
+     */
+    const val OCEAN = "[Terrain] Sea"
+    const val OCEAN_SEA_LEVEL = -1f
+    const val OCEAN_WAVE_SCALE = 0.25f
+    /** The highest storm crest stays this far below the floor's top (y = 0). */
+    const val OCEAN_CLEARANCE = 0.2f
+
+    fun ocean(): OceanComponent = OceanComponent(
+        seaLevel = OCEAN_SEA_LEVEL,
+        waves = WaterPreset.OCEAN_SWELL.waves().onEach { it.amplitude *= OCEAN_WAVE_SCALE },
+        windDrivenWaves = true,
+        shoreMask = ShoreMask.AUTO,
+    )
 
     /** The Terrain area's terrain; [TERRAIN]'s component (tests build and query it headless). */
     fun terrain(): TerrainComponent {
@@ -847,7 +886,8 @@ object FeatureShowcase {
      * (it is the character nearest the view after the Items legend button) and WASD walks it up its lane to the
      * pickups: [ITEMS_HAT_PICKUP] waits for F (the HUD shows "Pick up" while it is in reach), [ITEMS_GLASSES_PICKUP] is
      * taken on contact. B opens the equip screen on it (the character under control, GPL-65): it carries the jacket,
-     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses.
+     * which equips to TORSO and then shows on it, as do the picked-up hat and glasses. Within [ITEMS_CHEST_REACH] of
+     * [ITEMS_CHEST], F ("Open") shows the chest's items beside the player's: one click moves a stack across.
      */
     const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"
     const val ITEMS_PLAYER_CAMERA = "[Items] Player camera"
@@ -863,6 +903,9 @@ object FeatureShowcase {
     const val ITEMS_AUTO_REACH = 0.8f
     /** The HUD prompt's string key (game strings), shown in [com.pafoid.skate.game.ui.GameUi.PROMPT_NAME]. */
     const val PICKUP_PROMPT = "prompt.pickup"
+    /** The chest's prompt ("Open") and reach (m from its centre): F opens the container screen (GPL-64, GUI-29). */
+    const val OPEN_PROMPT = "prompt.open"
+    const val ITEMS_CHEST_REACH = 2f
 
     /**
      * GPL-28 (GPL-24c): combat in the Items area, with no input: the turret shoots a fire bolt at the Mannequin every
@@ -1614,6 +1657,7 @@ object FeatureShowcase {
             warpExample()
             parkourExample()
             parkourStateExample()
+            swimClipExample()
             hipsChainExample()
         }
 
@@ -1645,6 +1689,20 @@ object FeatureShowcase {
                 add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, at("animation", 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.let { animator ->
                         animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))
+                        animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                    }
+                })
+            }
+        }
+
+        // ANI-52: the Mixamo swim clips (GPL-29), played in place on dry ground (the swim states come with GPL-29); the
+        // dive-in's run and arc are pinned.
+        private fun swimClipExample() {
+            MixamoSwimClips.SPECS.forEachIndexed { i, spec ->
+                val name = MixamoParkourClips.clipName(spec)
+                add(prefabs.spawnAnimatedCharacter(SWIM_CLIP_PREFIX + name, at("animation", SWIM_CLIP_X + 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Animator>()?.let { animator ->
+                        animator.playOnly(Animation(name, emptyList(), 0f, MixamoParkourClips.reference(spec)))
                         animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                     }
                 })
@@ -1788,7 +1846,7 @@ object FeatureShowcase {
             val generated = city ?: return
             generated.root.name = CITY
             val transform = generated.root.getComponent<Transform>() ?: Transform().also { generated.root.addComponent(it) }
-            transform.translation.set(at("city", 0f, CITY_PLINTH_HEIGHT, 0f))
+            transform.translation.set(at("city", 0f, CITY_Y, 0f))
             transform.scale.set(CITY_SCALE)
             add(generated.root)
         }
@@ -1809,6 +1867,7 @@ object FeatureShowcase {
             }
             add(node(CRATE_PICKER, at("terrain", -2.5f, 0f, 2.5f)).addComponent(ScriptComponent(assets + "Scripts/" + PICKER_SCRIPT)))
             add(node(ISLAND, Vector3f(ISLAND_CENTER)).addComponent(island()))
+            add(node(OCEAN, Vector3f()).addComponent(ocean()))
             add(prefabs.spawn(PrefabType.KICKER, Vector3f(ISLAND_CENTER).add(ISLAND_PAD_X, ISLAND_PAD_HEIGHT, ISLAND_PAD_Z), MaterialType.WOOD_LIGHT)
                 .apply { name = ISLAND_RAMP })
         }
@@ -1919,7 +1978,9 @@ object FeatureShowcase {
                 .addComponent(InventoryComponent(capacity = 8).apply {
                     inventory.put(ItemStack(SkateItems.HAT, 2))
                     inventory.put(ItemStack(SkateItems.GLASSES, 1))
-                }))
+                })
+                // TLG-15 (GPL-64, GUI-29): F within reach opens the container screen beside the player's inventory.
+                .addComponent(InteractableComponent(actionId = Interaction.OPEN, promptKey = OPEN_PROMPT, radius = ITEMS_CHEST_REACH)))
             itemsPlayer()
         }
 

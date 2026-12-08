@@ -103,8 +103,13 @@ class FractureAssetsTest {
         FractureAssets.source = FractureAssetSource.forRegistry(registry)
         assertEquals(2, FractureAssets.get(guid)!!.pieces.size)
         val version = FractureAssets.version(guid)
+        FractureAssets.clock = System::currentTimeMillis
+        FractureAssets.poll() // the engine polls with the real clock before a test clock takes over
+        FractureAssets.clock = { now }
 
+        val stamp = file.lastModified()
         file.writeText(FractureFormat.encode(FractureData(pieces = List(3) { piece("Cell_$it", 1f) })))
+        file.setLastModified(stamp - 2000)
         now += 1000
         assertEquals(emptyList<String>(), FractureAssets.poll(), "not stable yet")
         now += 1000

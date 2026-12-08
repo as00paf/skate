@@ -72,6 +72,9 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - **Where:** only the authored clips derived from them: `assets/Animations/Parkour/Mixamo/*.skanim` and
   `assets/Animations/Skate/*.skanim` (ANI-51), built by `tools/scripts/mixamo_parkour.sh` and `MixamoParkourClips`.
   The downloaded FBX files are not in the repository.
+- **Swim clips (ANI-52):** Swimming, Treading Water and Run To Dive, downloaded by the project owner on 2026-12-08 the
+  same way, ship only as `assets/Animations/Swim/Mixamo/*.skanim`, built by `tools/scripts/mixamo_swim.sh` and
+  `MixamoSwimClips`, for the swim states (GPL-29).
 - **Used by:** the parkour moves (`TraversalComponent` states), the Feature Showcase, and the skater controller's
   `push` and `ollie` states.
 - **Terms:** the Adobe General Terms of Use and the Mixamo FAQ. Characters and animations may be used royalty free

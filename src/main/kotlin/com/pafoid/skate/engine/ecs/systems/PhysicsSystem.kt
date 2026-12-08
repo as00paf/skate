@@ -154,6 +154,9 @@ class PhysicsSystem(
      */
     val waterQueries = WaterQueries()
 
+    /** False until the first running step has waited for the ocean's sea mask; reset when the scene stops. */
+    private var oceanMaskAwaited = false
+
     /**
      * Which surface (sand, rock, ice, water, ...) is where, for gameplay, audio and particles (PHY-47): refreshed every
      * fixed step while running, after [waterQueries], from this scene's terrains.
@@ -551,6 +554,7 @@ class PhysicsSystem(
     override fun fixedUpdate(fixedDt: Float) {
         if (!scene.isRunning) {
             simulating = false
+            oceanMaskAwaited = false
             freezer.releaseAll()
             return
         }
@@ -602,11 +606,13 @@ class PhysicsSystem(
     private fun stepWater(fixedDt: Float) {
         val environment = scene.getComponent<EnvironmentComponent>()
         val waterEntities = waters.entities
-        waterQueries.refresh(waterEntities, environment)
+        // The ocean (PHY-58): the first step of a run waits for its sea mask, so nothing floats on land meanwhile
+        waterQueries.refresh(waterEntities, environment, scene, awaitMask = !oceanMaskAwaited)
+        oceanMaskAwaited = true
         val time = environment?.runtime?.animationTime ?: 0f
         synchronized(surfaceQueries) { surfaceQueries.refresh(terrains.entities, waterQueries, time) }
         // Dry scenes skip the body walk; a body still marked wet gets its WaterExited first
-        if (waterEntities.isEmpty() && buoyancy.bodiesInWater == 0) return
+        if (waterQueries.volumes.isEmpty() && buoyancy.bodiesInWater == 0) return
         buoyancy.step(bodies.entities, waterQueries, time, fixedDt, appliedGravity)
     }
 

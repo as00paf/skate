@@ -116,7 +116,9 @@ class FoliageAssetsTest {
         assertEquals(1, baked.size, "baked on first use")
 
         val type = FoliageType.fromJson(file.readText())
+        val stamp = file.lastModified()
         file.writeText(type.copy(lods = type.lods + type.lods, tintVariation = 0.4f).toJson())
+        file.setLastModified(stamp - 2000)
         now += 1000
         assertEquals(emptyList<String>(), FoliageAssets.poll(editor), "not stable yet")
         now += 1000
@@ -195,6 +197,14 @@ class FoliageAssetsTest {
         val bush = FoliageAssets.get(EngineDefaults.Foliage.BUSH, game)!!
         assertNotNull(game.readBytes(bush.lods.single().model), "an engine type brings its model")
         assertEquals(file.name, File(PackedGuids.read(game)[guid]!!).name)
+    }
+
+    @Test
+    fun BuiltInGrass_IsAnEngineBuiltIn_WithNoFileToPack() {
+        val scene = Scene("Main").apply { addChild(GameObject("Grass").addComponent(FoliageComponent())) }
+        assertTrue(FoliageType.DEFAULT_GRASS_ID in Serializer(editor).encodeFile(FileKind.SCENE, scene), "a default patch names the grass")
+        assertTrue(EngineDefaults.isBuiltIn(FoliageType.DEFAULT_GRASS_ID))
+        assertFalse(FoliageType.DEFAULT_GRASS_ID in EngineDefaults.CATALOG)
     }
 
     private fun openPack(out: File): AssetPaths {
