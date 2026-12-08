@@ -250,6 +250,7 @@ class FeatureShowcaseSmokeTest {
         assertTrue(File(dir, "Smoke/Scenes/${FeatureShowcase.SCENE_NAME}.scene").exists())
         scene = sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }
         sceneManager.switchScene(scene)
+        pinDestructionSeeds()
 
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
         // The editor reads models' CPU meshes from the open project (ProjectManager.useProjectAssetSources). A loaded
@@ -262,6 +263,18 @@ class FeatureShowcaseSmokeTest {
         events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
+    }
+
+    /**
+     * A runtime break draws its seed from the ECS-14 stream `destruction/<GUID>/0`, and a created project gives every
+     * object a new random GUID, so each run cut the props differently: about 1 seed in 50 cuts the statue into 3 pieces
+     * (RuntimeFracture may give fewer pieces than sites when a cell is small), which failed CI once (round 54). Fixed,
+     * name-based GUIDs make every break, and its piece count, the same on every run and machine.
+     */
+    private fun pinDestructionSeeds() {
+        scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
+            go.guid = java.util.UUID.nameUUIDFromBytes("showcase-smoke:${go.name}".toByteArray()).toString()
+        }
     }
 
     @AfterAll
@@ -476,7 +489,8 @@ class FeatureShowcaseSmokeTest {
             assertEquals(expected, e.mode, name)
             if (expected == DestructionMode.SHATTER) assertTrue(e.pieces >= 2, "$name: ${e.pieces} pieces")
         }
-        assertTrue(fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }.pieces >= 4)
+        val statue = fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }
+        assertTrue(statue.pieces >= 4, "the statue is cut into at least 4 pieces: ${statue.pieces} (seed ${statue.seed})")
         assertTrue(scene.children.any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
             "the statue's base stays: ${scene.children.map { it.name }.filter { it.startsWith("[Destruction]") }}")
     }
