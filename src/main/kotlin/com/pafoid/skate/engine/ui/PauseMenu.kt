@@ -29,11 +29,17 @@ class PauseMenuActions(
     var save: ((Scene) -> Unit)? = null,
     /** Loads the save into the playing scene; false when there is none. Null: Load is disabled. */
     var load: ((Scene) -> Boolean)? = null,
+    /** False while the host has nowhere to save (no project open): Save and Load are disabled. */
+    var savesAvailable: () -> Boolean = { true },
 ) {
-    /** Save and Load go to [slot] of [saves] (AST-60), or are disabled when [saves] is null. */
-    fun useSaves(saves: GameSaves?, slot: String = PauseMenu.SAVE_SLOT) {
-        save = saves?.let { s -> { scene: Scene -> s.save(slot, scene) } }
-        load = saves?.let { s -> { scene: Scene -> s.load(slot, scene) } }
+    /**
+     * Save and Load go to [slot] of the [saves] current at each click (the engine's shared `gameSaves`, GUI-28, so
+     * scripts' `ctx.saves` and the menu use the same slots), and are disabled while it is null.
+     */
+    fun useSaves(slot: String = PauseMenu.SAVE_SLOT, saves: () -> GameSaves?) {
+        save = { scene -> checkNotNull(saves()) { "No save game open" }.save(slot, scene) }
+        load = { scene -> checkNotNull(saves()) { "No save game open" }.load(slot, scene) }
+        savesAvailable = { saves() != null }
     }
 }
 
@@ -239,7 +245,7 @@ class PauseMenuSystem(
      * until the menu reopens. Returns true when saved.
      */
     fun save(): Boolean {
-        val hook = actions.save ?: return false
+        val hook = actions.save?.takeIf { actions.savesAvailable() } ?: return false
         val ok = runCatching { hook(scene) }.isSuccess
         button(PauseMenu.SAVE).labelKey = if (ok) "pause.saved" else "pause.save_failed"
         return ok
@@ -250,7 +256,7 @@ class PauseMenuSystem(
      * save, or it cannot be read, the menu stays open and the button says why. Returns true when loaded.
      */
     fun load(): Boolean {
-        val hook = actions.load ?: return false
+        val hook = actions.load?.takeIf { actions.savesAvailable() } ?: return false
         val key = try {
             if (hook(scene)) null else "pause.load_empty"
         } catch (e: SaveVersionMismatchException) {
@@ -267,8 +273,9 @@ class PauseMenuSystem(
         listOf(PauseMenu.SAVE to "pause.save", PauseMenu.LOAD to "pause.load").forEach { (name, key) ->
             button(name).labelKey = key
         }
-        PauseMenu.find(menu, PauseMenu.SAVE)!!.getComponent<UIElementComponent>()!!.interactable = actions.save != null
-        PauseMenu.find(menu, PauseMenu.LOAD)!!.getComponent<UIElementComponent>()!!.interactable = actions.load != null
+        val available = actions.savesAvailable()
+        PauseMenu.find(menu, PauseMenu.SAVE)!!.getComponent<UIElementComponent>()!!.interactable = available && actions.save != null
+        PauseMenu.find(menu, PauseMenu.LOAD)!!.getComponent<UIElementComponent>()!!.interactable = available && actions.load != null
     }
 
     private val chosen = HashMap<String, String>()

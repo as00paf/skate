@@ -70,7 +70,7 @@ class PauseMenuSaveLoadTest {
 
     @Test
     fun saveFromTheMenu_ThenLoadItBack_WithTheMouse() {
-        actions.useSaves(saves)
+        actions.useSaves { saves }
         score.points = 7
         esc()
         click(PauseMenu.SAVE)
@@ -90,7 +90,7 @@ class PauseMenuSaveLoadTest {
 
     @Test
     fun saveAndLoad_WithTheGamepad() {
-        actions.useSaves(saves)
+        actions.useSaves { saves }
         score.points = 3
         esc()
         step()
@@ -114,7 +114,7 @@ class PauseMenuSaveLoadTest {
 
     @Test
     fun loadWithoutASave_SaysSo_AndStaysOpen() {
-        actions.useSaves(saves)
+        actions.useSaves { saves }
         esc()
         click(PauseMenu.LOAD)
         assertEquals("pause.load_empty", label(PauseMenu.LOAD))
@@ -124,7 +124,8 @@ class PauseMenuSaveLoadTest {
     @Test
     fun loadOfAnotherEngineVersionsSave_SaysSo() {
         GameSaves(SaveGameStore(dir, engineVersion = "0.0.1")).save(PauseMenu.SAVE_SLOT, scene)
-        actions.useSaves(GameSaves(SaveGameStore(dir, engineVersion = "9.9.9")))
+        val newer = GameSaves(SaveGameStore(dir, engineVersion = "9.9.9"))
+        actions.useSaves { newer }
         esc()
         click(PauseMenu.LOAD)
         assertEquals("pause.load_version", label(PauseMenu.LOAD))
@@ -148,15 +149,16 @@ class PauseMenuSaveLoadTest {
         assertFalse(pause.load())
         esc()
 
-        actions.useSaves(saves)
+        actions.useSaves { saves }
         esc()
         assertTrue(element(PauseMenu.SAVE).interactable)
         assertTrue(element(PauseMenu.LOAD).interactable)
         esc()
 
-        actions.useSaves(null)
+        actions.useSaves { null }
         esc()
         assertFalse(element(PauseMenu.SAVE).interactable)
+        assertFalse(pause.save(), "a project closed: nothing to save to")
     }
 
     @Test

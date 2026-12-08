@@ -20,6 +20,15 @@ globalThis.__skateWrap = function (c) {
         };
     }
 
+    // Prefab scatter item (SCR-18): detach() before moving or keeping it.
+    function scatterItem(s) {
+        return {
+            get ruleId() { return s.getRuleId(); },
+            get isRecording() { return s.isRecording(); },
+            detach: () => s.detach(),
+        };
+    }
+
     // Seeded random (ECS-14): nextInt(until) or nextInt(from, until), nextFloat(), range(min, max), chance(p).
     function randomStream(r) {
         return {
@@ -43,7 +52,8 @@ globalThis.__skateWrap = function (c) {
             transform: { position: t.getPosition(), rotation: t.getRotation(), scale: t.getScale() },
             getComponent(type) {
                 const comp = e.component(type);
-                return comp === null || comp === undefined ? null : (type === 'RigidBody' ? rigidBody(comp) : comp);
+                if (comp === null || comp === undefined) return null;
+                return type === 'RigidBody' ? rigidBody(comp) : type === 'ScatterItem' ? scatterItem(comp) : comp;
             },
             hasComponent(type) { return e.component(type) !== null; },
         };

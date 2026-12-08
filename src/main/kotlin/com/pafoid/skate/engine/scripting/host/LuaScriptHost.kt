@@ -27,6 +27,7 @@ import org.luaj.vm2.lib.jse.JseMathLib
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import java.io.File
 
 /**
@@ -36,7 +37,7 @@ import java.io.File
  */
 class LuaScriptHost : ScriptHost {
     override val language = ScriptLanguage.LUA
-    override val fileExtensions = setOf("lua")
+    override val fileExtensions = ScriptLanguage.LUA.extensions
 
     @Volatile
     var compilations = 0
@@ -254,8 +255,22 @@ internal object LuaContextWrapper {
             when (comp) {
                 is ScriptRigidBody -> rigidBody(comp)
                 is ScriptVehicle -> vehicle(comp)
+                is ScriptScatterItem -> scatterItem(comp)
                 else -> LuaValue.NIL
             }
+        }
+    }
+
+    /** ruleId and isRecording read only; detach() takes the item out of the terrain (SCR-18). */
+    private fun scatterItem(s: ScriptScatterItem): LuaTable = object : LuaTable() {
+        init {
+            fn("detach") { bool(s.detach()) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "ruleId" -> LuaValue.valueOf(s.ruleId)
+            "isRecording" -> bool(s.isRecording)
+            else -> super.get(key)
         }
     }
 
