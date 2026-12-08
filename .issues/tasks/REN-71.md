@@ -1,6 +1,6 @@
 id: REN-71
 title: SurfaceTypes reads project .sksurface assets (AST-57)
-status: doing
+status: done
 priority: P3
 assignee: skate-render
 deps: 
