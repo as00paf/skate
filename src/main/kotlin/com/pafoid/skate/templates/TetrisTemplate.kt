@@ -19,10 +19,6 @@ import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import kotlin.math.PI
-import kotlin.math.sin
 
 /**
  * The "Tetris" template (TLG-03, EDT-59, overhauled by TLG-30): a 3D Tetris whose rules live in a Kotlin script
@@ -43,8 +39,6 @@ object TetrisTemplate : ProjectTemplate {
     const val ROWS = 20
     const val POOL_SIZE = COLS * ROWS + 4
 
-    /** A generated sound: a falling tone from [hz] (to [toHz]) lasting [seconds], played at [volume]. */
-    private class Tone(val hz: Double, val toHz: Double, val seconds: Double, val volume: Float)
     private val SFX = linkedMapOf(
         "SfxMove" to Tone(880.0, 880.0, 0.03, 0.15f),
         "SfxRotate" to Tone(1200.0, 1500.0, 0.05, 0.2f),
@@ -168,23 +162,6 @@ object TetrisTemplate : ProjectTemplate {
         })
         scene.children.add(GameObject("GameOverController").addComponent(ScriptComponent(scriptPath)))
         return scene
-    }
-
-    private fun writeTone(file: File, tone: Tone) {
-        val rate = 22050
-        val n = (rate * tone.seconds).toInt()
-        val data = ByteBuffer.allocate(n * 2).order(ByteOrder.LITTLE_ENDIAN)
-        var phase = 0.0
-        repeat(n) {
-            val t = it.toDouble() / n
-            phase += 2 * PI * (tone.hz + (tone.toHz - tone.hz) * t) / rate
-            data.putShort((sin(phase) * 9000 * (1.0 - t)).toInt().toShort())
-        }
-        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
-        header.put("RIFF".toByteArray()).putInt(36 + data.capacity()).put("WAVEfmt ".toByteArray())
-            .putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
-            .put("data".toByteArray()).putInt(data.capacity())
-        file.writeBytes(header.array() + data.array())
     }
 
     private fun game(scriptPath: String, assetsPrefix: String): Scene {
