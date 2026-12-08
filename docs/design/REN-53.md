@@ -30,3 +30,7 @@ Once 1 exists, the editor part is small:
    - **(a) Recommended:** drop it from REN-53. Models have no mesh LODs, and foliage types already have per-type LOD sizes in their `.skfoliage`. REN-53 becomes the project-wide bias and threshold for terrain and water.
    - (b) A per-object LOD bias on `TerrainComponent` and `WaterComponent`, as well as the project-wide one.
    - (c) Real mesh LODs for models: LOD models per `RenderComponent` or in the import settings, picked with `ScreenErrorLod`. That is a new REN feature with its own design, not an editor task.
+
+## Decision (2026-12-08)
+
+The lead chose **(a)**: REN-53 has no per-model part. It is the project-wide LOD bias and threshold for terrain and water only. The editor work waits for **REN-76** (REN's `LodSettings`); skate-editor picks REN-53 up again once REN-76 lands.
