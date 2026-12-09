@@ -26,7 +26,7 @@ import java.util.IdentityHashMap
  * The one writer of [InputStateComponent] (GPL-40 §3, decision §11.2). Every frame of a running scene it fills each
  * enabled top-level [InputSource.LOCAL] state from [reader]: the built-in [CharacterActions] fields, and
  * [InputStateComponent.actions] for the state's action ids (INP-11 project actions included). [InputSource.NONE]
- * states are kept neutral; [InputSource.NETWORK] states are not touched.
+ * states are kept neutral; [InputSource.NETWORK] and [InputSource.AI] states are not touched (their driver writes them).
  *
  * Contexts: each LOCAL state's [InputStateComponent.contexts] are held on [contexts] while its object is enabled and
  * the scene plays; [holdContexts] adds what a system wants for a state while some gameplay state lasts (riding).
@@ -82,8 +82,13 @@ class InputSampleSystem(
         active.clear()
         inputs.forEach { go ->
             val state = go.getComponent<InputStateComponent>() ?: return@forEach
+            if (state.source.drivenElsewhere) {
+                // Handed over from the player (Take Control's release source): the last keys must not keep driving it.
+                if (state.sampledLocally) state.reset()
+                return@forEach
+            }
             if (!state.enabled) {
-                if (state.source != InputSource.NETWORK) state.reset()
+                state.reset()
                 return@forEach
             }
             when (state.source) {
@@ -95,7 +100,7 @@ class InputSampleSystem(
                     active += state
                 }
                 InputSource.NONE -> state.reset()
-                InputSource.NETWORK -> Unit
+                InputSource.NETWORK, InputSource.AI -> Unit // handled above
             }
         }
         syncLeases()
@@ -131,6 +136,8 @@ class InputSampleSystem(
      */
     internal fun sample(state: InputStateComponent, look: LookTuning = LookTuning(), resample: Boolean = false) {
         state.moveDirection.set(reader.actionValue(CharacterActions.MOVE_X), reader.actionValue(CharacterActions.MOVE_Y))
+        state.worldMove = false
+        state.sampledLocally = true
         state.digitalMove = activeScheme() == InputScheme.KEYBOARD_MOUSE
         state.cameraLook.set(
             reader.actionValue(CharacterActions.LOOK_X) * look.stickSensitivity,
@@ -202,3 +209,6 @@ class InputSampleSystem(
         override fun holdContexts(contexts: List<InputContextRequest>) = hold(contexts)
     }
 }
+
+/** A network driver or an AI writes these states: the sampler only clears what it sampled there before a hand-over. */
+private val InputSource.drivenElsewhere: Boolean get() = this == InputSource.NETWORK || this == InputSource.AI
