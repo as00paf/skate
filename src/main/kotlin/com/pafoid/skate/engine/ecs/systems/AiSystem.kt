@@ -161,7 +161,7 @@ class AiSystem(
         ai.stateTime = if (forced != null) 0f else step.timeInState
         if (now != before || forced != null) {
             ai.state = now
-            enter(go, ai, tuning, position, now)
+            enter(go, ai, tuning, position, now, forced = forced != null)
             if (now != before) events.publish(AiStateChanged(go, before, now))
         }
         act(go, ai, tuning, position, attack, dt)
@@ -238,7 +238,8 @@ class AiSystem(
         ai.brain.lostFor = Float.POSITIVE_INFINITY
     }
 
-    private fun enter(go: GameObject, ai: AiComponent, tuning: AiProfile, position: Vector3f, state: AiState) {
+    /** [forced]: asked for from outside the brain (`AiComponent.forceState`), which never spends its one flee. */
+    private fun enter(go: GameObject, ai: AiComponent, tuning: AiProfile, position: Vector3f, state: AiState, forced: Boolean) {
         val brain = ai.brain
         when (state) {
             AiState.ALERT -> alertAllies(go, ai, tuning, position)
@@ -251,9 +252,10 @@ class AiSystem(
                 brain.strafeIn = 0f
             }
             AiState.FLEE -> {
-                brain.fled = true
+                if (!forced) brain.fled = true
+                val threat = ai.target?.let { CharacterBodies.positionOf(it) } ?: brain.lastKnown.takeIf { brain.hasLastKnown }
                 val grid = navigation.navigationAt(position)
-                brain.fleeTo.set(if (grid != null) AiFlee.point(grid, position, brain.lastKnown, FLEE_RADIUS) else position)
+                brain.fleeTo.set(if (grid != null && threat != null) AiFlee.point(grid, position, threat, FLEE_RADIUS) else position)
             }
             AiState.PATROL -> brain.patrolWait = 0f
             AiState.IDLE, AiState.INVESTIGATE, AiState.DEAD -> Unit

@@ -340,4 +340,85 @@ class AiSystemTest {
         frames(10)
         assertTrue(brain(guard).seesTarget, "the component's own range wins")
     }
+
+    private fun navigationFloor() = scene.addChild(
+        GameObject("Navigation").addComponent(Transform()).addComponent(NavigationComponent(size = Vector3f(60f, 6f, 60f), cellSize = 0.5f)),
+    )
+
+    @Test
+    fun ForceState_EntersTheStateOnTheNextUpdate_ThenTheBrainCarriesOn() {
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(memoryTime = 1f))
+        frames(5)
+        brain(guard).forceState(AiState.INVESTIGATE)
+        assertEquals(AiState.IDLE, brain(guard).state, "not before the update")
+        frames(1)
+        assertEquals(AiState.INVESTIGATE, brain(guard).state)
+        assertEquals(0f, brain(guard).stateTime)
+        assertNull(brain(guard).brain.forced, "taken once")
+        assertEquals(listOf(AiState.IDLE to AiState.INVESTIGATE), changes.map { it.from to it.to })
+        frames(70)
+        assertEquals(AiState.PATROL, brain(guard).state, "nothing to investigate: back to wandering after Memory Time")
+    }
+
+    @Test
+    fun ForcingTheCurrentState_EntersItAgain_WithoutAStateChangeEvent() {
+        player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f, burstShots = 3, burstPause = 5f, aimError = 0f))
+        frames(60)
+        assertEquals(AiState.ATTACK, brain(guard).state)
+        assertTrue(brain(guard).brain.burstPauseLeft > 0f, "pausing after a burst")
+        val events = changes.size
+        brain(guard).forceState(AiState.ATTACK)
+        frames(1)
+        assertEquals(AiState.ATTACK, brain(guard).state)
+        assertTrue(brain(guard).stateTime < dt)
+        assertEquals(events, changes.size)
+        assertEquals(0f, brain(guard).brain.burstPauseLeft, "a fresh burst")
+    }
+
+    @Test
+    fun DeathWinsOverAForcedState_AndDeadCannotBeForced() {
+        val guard = ai("Guard", Vector3f())
+        brain(guard).forceState(AiState.DEAD)
+        assertNull(brain(guard).brain.forced)
+        frames(2)
+        assertEquals(AiState.IDLE, brain(guard).state)
+        brain(guard).forceState(AiState.CHASE)
+        guard.getComponent<HealthComponent>()!!.dead = true
+        frames(1)
+        assertEquals(AiState.DEAD, brain(guard).state)
+        frames(5)
+        assertEquals(AiState.DEAD, brain(guard).state)
+    }
+
+    @Test
+    fun AForcedFlee_RunsFromTheTarget_AndLeavesItsOwnFleeForLater() {
+        navigationFloor()
+        player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f, fleeHealth = 0.3f, fleeTime = 1f))
+        frames(5)
+        assertEquals(AiState.ATTACK, brain(guard).state)
+        brain(guard).forceState(AiState.FLEE)
+        frames(1)
+        assertEquals(AiState.FLEE, brain(guard).state)
+        assertTrue(agent(guard).state.destination.z < -10f, "away from the player: ${agent(guard).state.destination}")
+        assertFalse(brain(guard).brain.fled)
+        frames(70)
+        assertEquals(AiState.ATTACK, brain(guard).state)
+        guard.getComponent<HealthComponent>()!!.current = 20f
+        frames(1)
+        assertEquals(AiState.FLEE, brain(guard).state, "its own flee still comes when hurt")
+        assertTrue(brain(guard).brain.fled)
+    }
+
+    @Test
+    fun AForcedFlee_WithNoThreatKnown_StaysWhereItIs() {
+        navigationFloor()
+        val guard = ai("Guard", Vector3f(6f, 0f, 6f))
+        frames(2)
+        brain(guard).forceState(AiState.FLEE)
+        frames(1)
+        assertEquals(AiState.FLEE, brain(guard).state)
+        assertTrue(agent(guard).state.destination.distance(Vector3f(6f, 0f, 6f)) < 0.01f, "not away from the world's origin: ${agent(guard).state.destination}")
+    }
 }
