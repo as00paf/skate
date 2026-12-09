@@ -89,6 +89,7 @@ SwiftShader (which `angle_indirect` also falls back to). Rendering on Android ne
 |---|---|---|
 | Pixel 8 Pro (`husky`, serial `37301FDJG004HB`, USB) | 17, API 37, arm64-v8a | **3.2** (`ro.opengles.version` 196610) |
 | AVD `Medium_Phone_API_37.0` (Google Play image), any `-gpu` mode | API 37, x86_64 | 3.0 |
+| AVD `Pixel_8_Pro` (human's, `android-37.2;google_apis_playstore_ps16k;x86_64`, 16 KB pages), cold boot: `-gpu auto` (SwiftShader) and `-gpu host` + GLESDynamicVersion (Intel Arc translator) | API 37, x86_64 | 3.0 |
 | AVD `Medium_Phone_API_37_GoogleApis` (`system-images;android-37.0;google_apis;x86_64`, installed 2026-12-09), `-gpu host` + GLESDynamicVersion, cold boot | API 37, x86_64 | 3.0 (same Intel Arc translator line) |
 
 So the phone is the rendering target. The emulators run the tests that need no GL ES 3.2 (host, lifecycle). Pick
