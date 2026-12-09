@@ -15,6 +15,7 @@ object TemplateRegistry {
         MarbleRunTemplate,
         BigIslandTemplate,
         ParkourTemplate,
+        RacingTemplate,
     )
 
     /**
@@ -27,6 +28,7 @@ object TemplateRegistry {
         TetrisTemplate.ID to "Tetris",
         BigIslandTemplate.ID to "BigIsland",
         ParkourTemplate.ID to "Parkour",
+        RacingTemplate.ID to "Racing",
     )
 
     fun all(): List<ProjectTemplate> = templates

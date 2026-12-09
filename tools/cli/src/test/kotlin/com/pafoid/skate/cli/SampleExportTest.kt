@@ -35,6 +35,7 @@ class SampleExportTest {
         Sample("tetris") { SkateCliService(out = {}).createSample("tetris", it) },
         Sample("marble-run") { SkateCliService(out = {}).createSample("marble-run", it) },
         Sample("parkour") { SkateCliService(out = {}).createSample("parkour", it) },
+        Sample("racing") { SkateCliService(out = {}).createSample("racing", it) },
         Sample("feature-showcase") { SkateCliService(out = {}).createSample("feature-showcase", it) },
         Sample("new-project") { SkateCliService(out = {}).createProject("Blank", it) },
     )

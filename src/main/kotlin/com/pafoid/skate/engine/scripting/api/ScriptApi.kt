@@ -77,7 +77,8 @@ interface ScriptRigidBody {
 
 /**
  * A raycast vehicle, from `getComponent<ScriptVehicle>()` or `component("Vehicle")`. Set [throttle],
- * [steering] and [brake] every frame or fixed step; the physics step turns them into wheel forces. Values are clamped.
+ * [steering], [brake] and [handBrake] every frame or fixed step; the physics step turns them into wheel forces. Values
+ * are clamped.
  */
 interface ScriptVehicle {
     /** -1 (full reverse) to 1 (full forward). */
@@ -89,6 +90,9 @@ interface ScriptVehicle {
     /** 0 (off) to 1 (full brake). */
     var brake: Float
 
+    /** 0 (off) to 1 (full hand brake): brakes the wheels with a hand brake torque (usually the rear ones). */
+    var handBrake: Float
+
     /** Speed along [forward] in m/s; negative while reversing. */
     val speed: Float
 
@@ -97,6 +101,36 @@ interface ScriptVehicle {
 
     /** Wheels touching the ground at the last physics step. */
     val groundedWheels: Int
+
+    /** Each wheel's state after the last physics step, in the vehicle's wheel order (a new snapshot on each read). */
+    val wheels: List<ScriptWheel>
+}
+
+/** What one wheel of a [ScriptVehicle] did during the last physics step (read only; zero before the first step). */
+interface ScriptWheel {
+    /** True when the wheel touches the ground. */
+    val grounded: Boolean
+
+    /** How far the suspension is compressed from full extension, in metres. */
+    val compression: Float
+
+    /** Steering angle in radians; positive steers right. */
+    val steerAngle: Float
+
+    /** Spin speed in rad/s, positive when rolling forward. */
+    val angularVelocity: Float
+
+    /** Spin angle in radians, from 0 to 2π. */
+    val rotationAngle: Float
+
+    /** Force pressing the wheel on the ground, in newtons. */
+    val load: Float
+
+    /** |wheel surface speed − ground speed| / ground speed: high while spinning up or locked. */
+    val longitudinalSlip: Float
+
+    /** Angle between the wheel's heading and its ground velocity, in radians: high while drifting. */
+    val lateralSlip: Float
 }
 
 interface ScriptScene {
