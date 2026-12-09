@@ -1,8 +1,8 @@
 id: AUD-24
 title: Android 3u: audio streaming off org.lwjgl.system (NativeMemory)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-audio
 deps: ECS-49
 note: 
 created: 2026-12-08
