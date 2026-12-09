@@ -22,7 +22,9 @@ import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
 import com.pafoid.skate.engine.assets.loading.ResourceCache
 import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
+import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.navigation.NavAssets
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.render.shader.ShaderFeature
@@ -138,6 +140,8 @@ class AssetsManager(
         syncWatches()
         FractureAssets.poll()
         FoliageAssets.poll(paths)
+        NavAssets.poll(paths)
+        AiProfiles.poll(paths)
         if (ProjectSurfaces.sync(paths)) ProjectSurfaces.failures.forEach { logger.log("Surface ${it.path}: ${it.reason}", LogLevel.WARN) }
         return reloader.poll()
     }

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.gameplay.navigation.NavBakeSettings
 import com.pafoid.skate.engine.gameplay.navigation.NavGrid
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
@@ -27,6 +28,8 @@ class NavigationComponent(
     @Range(min = 0.0, max = 2.0) var stepHeight: Float = 0.4f,
     @LayerMask var walkableLayers: Int = ALL_LAYERS,
     @Range(min = 1.0, max = 1_000_000.0) var maxExpansionsPerFrame: Int = 4000,
+    /** The baked `.nav` asset (GUID) saved by the editor's Bake (AST-74); blank: baked at Play. */
+    @field:AssetRef(AssetFolder.DATA, endsWith = ".nav") var navData: String = "",
 ) : Component() {
 
     /** The baked grid; null until baked (rebuilt at Play when missing or stale). */
