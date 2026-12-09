@@ -167,6 +167,10 @@ internal class VkRhiBuffer(
     private var shadow: ByteBuffer? = if (mode == Mode.VERSIONED) MemoryUtil.memCalloc(size.toInt().coerceAtLeast(16)) else null
     private val versions = BufferVersions()
 
+    init {
+        factory.core.track(this)
+    }
+
     /** GPU copies pushed so far (a dynamic buffer's versions; tests and stats). */
     val versionPushes: Int get() = versions.pushes
 
@@ -276,6 +280,7 @@ internal class VkRhiBuffer(
     }
 
     override fun close() {
+        factory.core.untrack(this)
         device?.let { d -> factory.core.destroyLaterOrNow { d.close() } }
         device = null
         shadow?.let { MemoryUtil.memFree(it) }
@@ -384,7 +389,9 @@ internal class VkRhiTexture(
     init {
         allocation = stackPush().use { s ->
             var usage = VK_IMAGE_USAGE_SAMPLED_BIT or VK_IMAGE_USAGE_TRANSFER_DST_BIT or VK_IMAGE_USAGE_TRANSFER_SRC_BIT
-            if (attachment) usage = usage or if (isDepth) VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT else VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
+            // A depth image rests in DEPTH_STENCIL_READ_ONLY_OPTIMAL ([sampledLayout]), which needs the depth attachment
+            // usage even when it is only uploaded and sampled (VK-07, VUID-VkImageMemoryBarrier-oldLayout-01210)
+            if (attachment || isDepth) usage = usage or if (isDepth) VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT else VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
             val info = VkImageCreateInfo.calloc(s).`sType$Default`()
                 .imageType(VK_IMAGE_TYPE_2D).format(format)
                 .extent { it.width(desc.width).height(desc.height).depth(1) }
@@ -398,6 +405,7 @@ internal class VkRhiTexture(
         view = createView(imageViewType(desc.type), 0, desc.layers, desc.mipLevels)
         // Start in the sampled layout so a texture never uploaded still reads (as zeros) without a validation error
         core.oneShot { cmd -> transition(cmd, VK_IMAGE_LAYOUT_UNDEFINED, sampledLayout) }
+        core.track(this)
     }
 
     private fun createView(type: Int, baseLayer: Int, layers: Int, levels: Int): Long = stackPush().use { s ->
@@ -555,6 +563,7 @@ internal class VkRhiTexture(
     override fun close() {
         if (closed) return
         closed = true
+        core.untrack(this)
         val views = layerViews.values.toList() + view
         layerViews.clear()
         core.destroyLaterOrNow {
@@ -586,6 +595,7 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
 
     init {
         allocate()
+        core.track(this)
     }
 
     private fun allocate() {
@@ -594,6 +604,13 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
     }
 
     override fun colorTexture(index: Int): RhiTexture = colors[index]
+
+    /** Whether [texture] is one of this target's attachments (no allocation: a draw-time check). */
+    fun attaches(texture: VkRhiTexture): Boolean {
+        if (texture === depth) return true
+        for (i in colors.indices) if (colors[i] === texture) return true
+        return false
+    }
     override fun depthTexture(): RhiTexture? = depth
 
     /** Framebuffer of [renderPass] for [layer]. */
@@ -624,5 +641,8 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
         allocate()
     }
 
-    override fun close() = release()
+    override fun close() {
+        core.untrack(this)
+        release()
+    }
 }
