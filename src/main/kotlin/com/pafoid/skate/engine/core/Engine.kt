@@ -55,6 +55,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
+import com.pafoid.skate.engine.ecs.systems.NavigationSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
@@ -363,6 +364,7 @@ class Engine {
             debrisSystem,
             // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
             EngineWiring.combat(eventSystem, physicsSystem),
+            NavigationSystem { physicsSystem.queries },
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
