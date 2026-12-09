@@ -73,6 +73,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
@@ -125,6 +126,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.TAKE_CONTROL -> getComponent<TakeControlComponent>()
         ComponentType.NAVIGATION -> getComponent<NavigationComponent>()
         ComponentType.NAV_AGENT -> getComponent<NavAgentComponent>()
+        ComponentType.AI -> getComponent<AiComponent>()
         ComponentType.ATTACK -> getComponent<AttackComponent>()
         ComponentType.APPEARANCE -> getComponent<AppearanceComponent>()
         ComponentType.CHARACTER_ANIMATION -> getComponent<CharacterAnimationComponent>()

@@ -30,6 +30,10 @@ class LocomotionComponent(
     @Range(min = 0.0, max = 1.0) var airControl: Float = 0.2f,
     /** Share of the walk and run speeds while crouched (a `CharacterBody3D` in its crouching capsule, GPL-60). */
     @Range(min = 0.0, max = 1.0) var crouchSpeedScale: Float = 0.5f,
+    /** How far AIs hear each running stride (m; 0: silent). */
+    @Range(min = 0.0, max = 100.0) var runNoise: Float = 6f,
+    /** How far AIs hear a landing (m; 0: silent). */
+    @Range(min = 0.0, max = 100.0) var landNoise: Float = 8f,
     var lookStickSensitivity: Float = 2.0f,
     var lookMouseSensitivity: Float = 0.1f,
     /** Animation clip per [LocomotionState] name. Each component holds its own copy (GPL-51), never a shared map. */
@@ -50,6 +54,10 @@ class LocomotionComponent(
     /** Current horizontal speed toward the input direction, in m/s. */
     @Transient
     var speed: Float = 0f
+
+    /** Seconds until the next running stride is heard. */
+    @Transient
+    var strideNoiseIn: Float = 0f
 
     /** Seconds since the feet left the ground (0 while grounded). */
     @Transient

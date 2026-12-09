@@ -29,6 +29,11 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
+import com.pafoid.skate.engine.scripting.api.ScriptAi
+import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
+import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
+import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
+import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import java.io.File
 
 /**
@@ -191,6 +196,15 @@ internal object LuaContextWrapper {
                 LuaValue.NIL
             }
             fn("emit") { a -> c.events.emit(a.checkjstring(1), fromLua(a.arg(2))); LuaValue.NIL }
+            fn("publishNoise") { a -> c.events.publishNoise(toVector(a.arg(1)), a.checkdouble(2).toFloat()); LuaValue.NIL }
+        })
+        ctx.set("navigation", LuaTable().apply {
+            fn("findPath") { a -> navPath(c.navigation.findPath(toVector(a.arg(1)), toVector(a.arg(2)))) }
+            fn("nearestWalkable") { a ->
+                val max = if (a.isnil(2)) 2f else a.checkdouble(2).toFloat()
+                c.navigation.nearestWalkable(toVector(a.arg(1)), max)?.let { vectorProxy(it) } ?: LuaValue.NIL
+            }
+            fn("isWalkable") { a -> bool(c.navigation.isWalkable(toVector(a.arg(1)))) }
         })
         ctx.set("time", object : LuaTable() {
             override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
@@ -257,6 +271,8 @@ internal object LuaContextWrapper {
                 is ScriptRigidBody -> rigidBody(comp)
                 is ScriptVehicle -> vehicle(comp)
                 is ScriptScatterItem -> scatterItem(comp)
+                is ScriptNavAgent -> navAgent(comp)
+                is ScriptAi -> ai(comp)
                 else -> LuaValue.NIL
             }
         }
@@ -272,6 +288,68 @@ internal object LuaContextWrapper {
             "ruleId" -> LuaValue.valueOf(s.ruleId)
             "isRecording" -> bool(s.isRecording)
             else -> super.get(key)
+        }
+    }
+
+    /** points (1-based list), status, complete and length (GPL-74). */
+    private fun navPath(p: ScriptNavPath): LuaTable = LuaTable().apply {
+        set("points", list(p.points.map { vectorProxy(it) }))
+        set("status", LuaValue.valueOf(p.status))
+        set("complete", bool(p.complete))
+        set("length", num(p.length.toDouble()))
+    }
+
+    /** destination, target, run and speed read and write; setDestination(position, run) and stop() (GPL-74). */
+    private fun navAgent(n: ScriptNavAgent): LuaTable = object : LuaTable() {
+        init {
+            fn("setDestination") { a -> bool(n.setDestination(toVector(a.arg(1)), a.optboolean(2, false))) }
+            fn("stop") { n.stop(); LuaValue.NIL }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "destination" -> n.destination?.let { vectorProxy(it) } ?: LuaValue.NIL
+            "target" -> n.target?.let { entity(it) } ?: LuaValue.NIL
+            "run" -> bool(n.run)
+            "speed" -> num(n.speed.toDouble())
+            "remainingDistance" -> num(n.remainingDistance.toDouble())
+            "status" -> LuaValue.valueOf(n.status)
+            "arrived" -> bool(n.arrived)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "destination" -> n.destination = if (value.isnil()) null else toVector(value)
+                "target" -> n.target = (value as? EntityTable)?.entity
+                "run" -> n.run = value.checkboolean()
+                "speed" -> n.speed = value.checkdouble().toFloat()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** state, stateTime, target, seesTarget, lastKnownPosition read only; faction read and write (GPL-74). */
+    private fun ai(ai: ScriptAi): LuaTable = object : LuaTable() {
+        init {
+            fn("alert") { a -> bool((a.arg(1) as? EntityTable)?.let { ai.alert(it.entity) } ?: false) }
+            fn("forceState") { a -> bool(ai.forceState(a.checkjstring(1))) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "state" -> LuaValue.valueOf(ai.state)
+            "stateTime" -> num(ai.stateTime.toDouble())
+            "target" -> ai.target?.let { entity(it) } ?: LuaValue.NIL
+            "seesTarget" -> bool(ai.seesTarget)
+            "lastKnownPosition" -> vectorProxy(ai.lastKnownPosition)
+            "faction" -> LuaValue.valueOf(ai.faction)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "faction" -> ai.faction = value.checkjstring()
+                else -> super.set(key, value)
+            }
         }
     }
 
@@ -373,6 +451,15 @@ internal object LuaContextWrapper {
         is Boolean -> bool(v)
         is Int -> LuaValue.valueOf(v)
         is Number -> num(v.toDouble())
+        is ScriptAiStateChange -> LuaTable().apply {
+            set("entity", entity(v.entity))
+            set("from", LuaValue.valueOf(v.from))
+            set("to", LuaValue.valueOf(v.to))
+        }
+        is ScriptAiTargetSpotted -> LuaTable().apply {
+            set("entity", entity(v.entity))
+            set("target", entity(v.target))
+        }
         else -> LuaValue.valueOf(v.toString())
     }
 
