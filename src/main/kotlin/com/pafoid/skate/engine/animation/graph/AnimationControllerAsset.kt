@@ -125,6 +125,8 @@ data class AnimationControllerAsset(
     val clips: List<String> = emptyList(),
     /** Bone rotations driven by parameters, added after the clip (GPL-29: `swimPitch` on the hips), see [BoneTiltDef]. */
     val tilts: List<BoneTiltDef> = emptyList(),
+    /** Layers played over the base states in order, each with its own states, mask and blend (ANI-57), see [LayerDef]. */
+    val layers: List<LayerDef> = emptyList(),
 ) {
     init {
         require(states.any { it.name == defaultState }) { "Unknown default state '$defaultState'" }
@@ -132,6 +134,7 @@ data class AnimationControllerAsset(
         require(names.size == states.size) { "Duplicate state names" }
         require(states.none { it.name.isBlank() }) { "A state needs a name" }
         require(parameters.map { it.name }.toSet().size == parameters.size) { "Duplicate parameter names" }
+        require(layers.map { it.name }.toSet().size == layers.size) { "Duplicate layer names" }
         transitions.forEach {
             require(it.to in names && (it.from == null || it.from in names) && it.exceptFrom.all { e -> e in names }) {
                 "Transition references unknown state: $it"
@@ -152,6 +155,13 @@ data class AnimationControllerAsset(
             state.events.filter { it.time !in 0f..1f }.forEach { problems += "State '${state.name}' event '${it.name}' time ${it.time} is outside 0..1" }
         }
         tilts.flatMap { it.states }.filter { it !in states.map { s -> s.name } }.forEach { problems += "Tilt uses unknown state '$it'" }
+        for (layer in layers) {
+            for (state in layer.states) {
+                if (state.motion.isNotEmpty() && state.motion !in motions && state.motion !in clips) problems += "Layer '${layer.name}' state '${state.name}' uses unknown motion '${state.motion}'"
+                state.events.filter { it.time !in 0f..1f }.forEach { problems += "Layer '${layer.name}' state '${state.name}' event '${it.name}' time ${it.time} is outside 0..1" }
+            }
+            if (layer.weight !in 0f..1f) problems += "Layer '${layer.name}' weight ${layer.weight} is outside 0..1"
+        }
         return problems
     }
 
