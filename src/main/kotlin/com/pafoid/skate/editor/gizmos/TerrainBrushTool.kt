@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder
 import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.terrain.TerrainPins
 import com.pafoid.skate.editor.terrain.TerrainStampHandles
 import com.pafoid.skate.editor.terrain.TerrainStampHandles.Handle
 import com.pafoid.skate.editor.terrain.TerrainTool
@@ -52,6 +53,8 @@ class TerrainBrushTool(
     private var strokeGenerator: TerrainGenerator? = null
     private var strokeTool = TerrainTool.NONE
     private var flattenTo = 0f
+    /** Where the stroke started (terrain-local, with its ground height): the top or foot of a Ramp (EDT-97). */
+    private val strokeStart = Vector3f()
     private var waitingForPaintedBiomes = false
 
     private var dragIndex = -1
@@ -100,6 +103,8 @@ class TerrainBrushTool(
     private fun updateBrush(terrain: TerrainComponent, ground: Vector3f?, dt: Float) {
         val runtime = terrain.runtime
         ground?.let { drawCircle(terrain, it, state.radius, brushColor(state.tool)) }
+        // EDT-97: a Ramp stroke also shows where it started
+        if (recorder != null && strokeTool == TerrainTool.RAMP) drawCircle(terrain, strokeStart, state.radius, brushColor(TerrainTool.RAMP))
         val held = inputProvider.isLeftMouseButtonDown(true)
         if (recorder == null) {
             if (ground == null || !inputProvider.isInsideViewport() || !inputProvider.leftMouseButtonBeginPress()) return
@@ -125,9 +130,16 @@ class TerrainBrushTool(
         val changed = if (strokeTool == TerrainTool.PAINT_BIOME) {
             TerrainBrush.paint(runtime, ground.x, ground.z, state.radius, state.biome, r)
         } else {
-            TerrainBrush.sculpt(runtime, strokeTool, ground.x, ground.z, state.radius, state.strength, dt, flattenTo, r)
+            TerrainBrush.sculpt(
+                runtime, strokeTool, ground.x, ground.z, state.radius, state.strength, dt, flattenTo, r,
+                noiseScale = state.noiseScale, rampFrom = strokeStart, rampTo = ground.y,
+            )
         }
-        if (changed > 0) runtime.markEdited()
+        if (changed > 0) {
+            // EDT-95: the touched chunks stay loaded until the asset is saved (end of stroke)
+            TerrainPins.pin(runtime, r.before.keys)
+            runtime.markEdited()
+        }
     }
 
     private fun beginStroke(terrain: TerrainComponent, ground: Vector3f) {
@@ -136,6 +148,7 @@ class TerrainBrushTool(
         strokeTerrain = terrain
         strokeTool = state.tool
         flattenTo = ground.y
+        strokeStart.set(ground)
         recorder = TerrainEditRecorder()
         strokeGenerator = terrain.runtime.generator
         waitingForPaintedBiomes = false
@@ -275,5 +288,7 @@ private fun brushColor(tool: TerrainTool): Vector3f = when (tool) {
     TerrainTool.LOWER -> Vector3f(1f, 0.35f, 0.3f)
     TerrainTool.SMOOTH -> Vector3f(0.35f, 0.6f, 1f)
     TerrainTool.FLATTEN -> Vector3f(1f, 0.9f, 0.3f)
+    TerrainTool.NOISE -> Vector3f(0.55f, 0.85f, 0.75f)
+    TerrainTool.RAMP -> Vector3f(1f, 0.6f, 0.2f)
     else -> Vector3f(1f, 0.4f, 1f)
 }
