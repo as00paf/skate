@@ -41,12 +41,16 @@ Agents never run Gradle, `adb` or the emulator themselves. Everything goes throu
 | `build.sh android test [--tests P]` | `:android:testDebugUnitTest` (JVM) | `android` |
 | `build.sh android clean` | `:android:clean` | `android` |
 | `build.sh android assemble` | `:android:assembleDebug`; the result names the APK | `apk` (one at a time) |
-| `build.sh android device [--tests a.Class[#method]]` | `:android:connectedDebugAndroidTest` | `device` (one at a time, never beside `gpu`) |
+| `build.sh android device [--serial S] [--tests a.Class[#method]]` | `:android:connectedDebugAndroidTest` | `device` (one at a time, never beside `gpu`) |
 
-The builder sets `ANDROID_HOME` and passes `-Pskate.android=true`. A `device` job:
-1. boots `Medium_Phone_API_37.0` headless (`-no-window -gpu host`) when no emulator is online, and leaves it running
-   for the next job (the builder owns it);
-2. reports the device: `android device: emulator-5554, API 37, x86_64, GL ES 3.2 (<SurfaceFlinger's GLES line>)`;
+The builder sets `ANDROID_HOME` and passes `-Pskate.android=true`. adb always comes from the SDK
+(`<SDK>\platform-tools\adb.exe`), never from `PATH`. A `device` job:
+1. picks its target: `--serial S` (or `ANDROID_SERIAL` in the builder's environment), else the first connected
+   phone (USB or Wi-Fi adb), else an online emulator. When none is online, it boots `Medium_Phone_API_37.0` headless
+   (`-no-window -gpu host`) and leaves it running for the next job (the builder owns it);
+2. reports the device, e.g. `android device: 37301FDJG004HB (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`. The
+   version is SurfaceFlinger's `GLES:` line when it has one, else `ro.opengles.version`. A phone whose
+   RenderEngine runs on Vulkan, like the Pixel, has no such line;
 3. runs the connected tests on that device (`ANDROID_SERIAL`);
 4. keeps `logcat.txt` and `screenshot.png` in the job directory (paths in the result).
 
@@ -78,3 +82,17 @@ The verbose log confirms the feature is on (`Feature 'GLESDynamicVersion' (54) i
 32.0.101.8976)`. No emulator renderer on this host offers more than 3.0: the GL translator over the Intel Arc driver, and
 SwiftShader (which `angle_indirect` also falls back to). Rendering on Android needs a physical GL ES 3.2 device. Left in place:
 `advancedFeatures.ini` (`GLESDynamicVersion = on`) and `hw.gpu.mode=host`; the boot options are back to quick boot.
+
+## Targets that reach GL ES 3.2 (2026-12-09)
+
+| Target | Android | GL ES |
+|---|---|---|
+| Pixel 8 Pro (`husky`, serial `37301FDJG004HB`, USB) | 17, API 37, arm64-v8a | **3.2** (`ro.opengles.version` 196610) |
+| AVD `Medium_Phone_API_37.0` (Google Play image), any `-gpu` mode | API 37, x86_64 | 3.0 |
+| AVD `Medium_Phone_API_37_GoogleApis` (`system-images;android-37.0;google_apis;x86_64`, installed 2026-12-09), `-gpu host` + GLESDynamicVersion, cold boot | API 37, x86_64 | 3.0 (same Intel Arc translator line) |
+
+So the phone is the rendering target. The emulators run the tests that need no GL ES 3.2 (host, lifecycle). Pick
+one with `build.sh android device --serial emulator-5554`. The emulator's limit is its host renderer, not the
+system image. The `google_apis` image was installed with `cmdline-tools/latest/bin/android.exe sdk install
+system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
+when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.

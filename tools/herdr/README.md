@@ -105,8 +105,9 @@ tools/herdr/build.sh android compile | test | clean | assemble | device         
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and
   `clean` use the normal slots; `assemble` runs one at a time and names the APK; `device` runs one at a time and never
-  beside a GPU job. It boots the AVD `Medium_Phone_API_37.0` headless when no emulator is online, then leaves it running
-  for the next job. It reports the device's GL ES version (`android device: ...`), runs the connected tests
+  beside a GPU job. Its target is `--serial S`, else the first connected phone, else an emulator: it boots the AVD
+  `Medium_Phone_API_37.0` headless when none is online, then leaves it running for the next job. adb comes from the
+  SDK, never from `PATH`. It reports the device's GL ES version (`android device: ...`), runs the connected tests
   (`--tests a.Class` or `a.Class#method`) and keeps `logcat.txt` and `screenshot.png` in the job directory. An
   emulator that never boots is a host failure (`emulator_down`, retried once). Overrides: `SKATE_BUILDER_ADB`,
   `SKATE_BUILDER_EMULATOR`, `SKATE_BUILDER_AVD`, `SKATE_BUILDER_EMULATOR_GPU` (default `host`),

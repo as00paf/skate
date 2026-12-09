@@ -89,12 +89,17 @@ FAKE_ADB = textwrap.dedent(r'''
     with open(state / "calls.txt", "a") as f:
         f.write(" ".join(sys.argv[1:]) + "\n")
     args = sys.argv[1:]
+    serial = ""
     if args[:1] == ["-s"]:
-        args = args[2:]
+        serial, args = args[1], args[2:]
     up = (state / "up").exists()
+    phones = [p for p in os.environ.get("FAKE_PHONES", "").split(",") if p]
     out = sys.stdout.buffer
     if args == ["devices"]:
-        out.write(b"List of devices attached\r\n" + (b"emulator-5554\tdevice\r\n" if up else b""))
+        out.write(b"List of devices attached\r\n" + b"".join(p.encode() + b"\tdevice\r\n" for p in phones)
+                  + b"UNAUTH1\tunauthorized\r\n" + (b"emulator-5554\tdevice\r\n" if up else b""))
+    elif args == ["shell", "getprop", "ro.product.model"]:
+        out.write(b"sdk_gphone64_x86_64\r\n" if serial.startswith("emulator-") else b"Pixel 8 Pro\r\n")
     elif args == ["shell", "getprop", "sys.boot_completed"]:
         out.write(b"1\r\n" if up else b"\r\n")
     elif args == ["shell", "getprop", "ro.opengles.version"]:
@@ -155,7 +160,7 @@ class BuilderTest(unittest.TestCase):
         os.environ.update(self.env)
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
-                  "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER"):
+                  "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -516,9 +521,48 @@ class BuilderTest(unittest.TestCase):
         self.assertTrue(Path(res["screenshot"]).read_bytes().startswith(b"\x89PNG"))
         self.assertIn("-s emulator-5554 logcat -c", self.adb_calls())
         text = builder.format_result(res)
-        self.assertIn("android device: emulator-5554, API 37, x86_64, GL ES 3.2 (Google (Google Inc.)", text)
+        self.assertIn("android device: emulator-5554 (sdk_gphone64_x86_64), API 37, x86_64, GL ES 3.2 (Google (Google Inc.)", text)
         self.assertIn("booted by this job", text)
         self.assertIn("screenshot: ", text)
+
+    def test_device_prefers_a_connected_phone_over_the_emulator(self):
+        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        res, = self.run_all(self.android("android", "device", plan=["android-xml connected"]))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual([], self.emulator_starts(), "no emulator boot when a phone is connected")
+        dev = res["device"]
+        self.assertEqual(("37301FDJG004HB", "phone", "Pixel 8 Pro", False), (dev["serial"], dev["kind"], dev["model"],
+                                                                         dev["booted"]))
+        self.assertNotIn("avd", dev)
+        self.assertEqual("37301FDJG004HB", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
+        self.assertIn("-s 37301FDJG004HB logcat -c", self.adb_calls())
+        self.assertIn("android device: 37301FDJG004HB (Pixel 8 Pro), API 37", builder.format_result(res))
+
+    def test_device_serial_picks_the_emulator_even_with_a_phone_connected(self):
+        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        res, = self.run_all(self.android("android", "device", plan=["pass"], serial="emulator-5554"))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual(1, len(self.emulator_starts()))
+        self.assertEqual(("emulator-5554", "emulator", True), (res["device"]["serial"], res["device"]["kind"],
+                                                              res["device"]["booted"]))
+        self.assertEqual("emulator-5554", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
+
+    def test_device_serial_that_is_not_connected_fails_without_running_or_retrying(self):
+        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        res, = self.run_all(self.android("android", "device", plan=["pass"], serial="UNAUTH1"))
+        self.assertEqual(("failed", 1, []), (res["status"], res["exit"], res["infra"]))
+        self.assertIn("device UNAUTH1 is not connected (online: 37301FDJG004HB)", res["device"]["error"])
+        self.assertEqual([], self.calls("android"))
+
+    def test_serial_applies_to_android_device_only(self):
+        wt = self.worktree("android")
+        for bad in (dict(verb="test"), dict(verb="android", android="test"), dict(verb="android", android="device",
+                                                                                  serial="a;b")):
+            verb = bad.pop("verb")
+            with self.assertRaises(ValueError, msg=str(bad)):
+                builder.build_request(verb, wt, serial=bad.pop("serial", "S1"), **bad)
+        req = builder.build_request("android", wt, android="device", serial="37301FDJG004HB")
+        self.assertEqual({"ANDROID_SERIAL": "37301FDJG004HB"}, req["env"])
 
     def test_device_reuses_a_running_emulator(self):
         (self.fake_dir / "adb").mkdir(parents=True)
