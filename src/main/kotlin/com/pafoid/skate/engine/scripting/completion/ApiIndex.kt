@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
@@ -55,7 +56,7 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
 }
 
 private val API: List<KClass<*>> = listOf(
-    ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptScatterItem::class,
+    ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptWheel::class, ScriptScatterItem::class,
     ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
 )
@@ -173,9 +174,19 @@ internal object Docs {
         "ScriptVehicle.throttle" to "-1 (reverse) to 1 (forward); set every frame.",
         "ScriptVehicle.steering" to "-1 (left) to 1 (right).",
         "ScriptVehicle.brake" to "0 (off) to 1 (full brake).",
+        "ScriptVehicle.handBrake" to "0 (off) to 1 (full hand brake), usually on the rear wheels.",
         "ScriptVehicle.speed" to "Speed along forward in m/s; negative while reversing.",
         "ScriptVehicle.forward" to "Chassis forward direction in world space.",
         "ScriptVehicle.groundedWheels" to "Wheels touching the ground at the last physics step.",
+        "ScriptVehicle.wheels" to "Each wheel's state after the last physics step, in wheel order.",
+        "ScriptWheel.grounded" to "True when the wheel touches the ground.",
+        "ScriptWheel.compression" to "Suspension compression from full extension, in metres.",
+        "ScriptWheel.steerAngle" to "Steering angle in radians; positive steers right.",
+        "ScriptWheel.angularVelocity" to "Spin speed in rad/s, positive when rolling forward.",
+        "ScriptWheel.rotationAngle" to "Spin angle in radians, 0 to 2π.",
+        "ScriptWheel.load" to "Force pressing the wheel on the ground, in newtons.",
+        "ScriptWheel.longitudinalSlip" to "Slip ratio along the wheel: high while spinning up or locked.",
+        "ScriptWheel.lateralSlip" to "Slip angle in radians: high while drifting.",
         "ScriptEvents.on" to "Subscribes to a custom event; removed when the script is destroyed.",
         "ScriptEvents.emit" to "Raises a custom event with an optional payload.",
         "ScriptTime.deltaTime" to "Seconds since the previous frame.",

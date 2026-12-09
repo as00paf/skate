@@ -27,6 +27,7 @@ import org.luaj.vm2.lib.jse.JseMathLib
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import java.io.File
 
@@ -274,15 +275,17 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** throttle / steering / brake read and write; speed, forward and groundedWheels read only. */
+    /** throttle / steering / brake / handBrake read and write; speed, forward, groundedWheels and wheels read only. */
     private fun vehicle(v: ScriptVehicle): LuaTable = object : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "throttle" -> num(v.throttle.toDouble())
             "steering" -> num(v.steering.toDouble())
             "brake" -> num(v.brake.toDouble())
+            "handBrake" -> num(v.handBrake.toDouble())
             "speed" -> num(v.speed.toDouble())
             "forward" -> vectorProxy(v.forward)
             "groundedWheels" -> LuaValue.valueOf(v.groundedWheels)
+            "wheels" -> list(v.wheels.map { wheel(it) })
             else -> super.get(key)
         }
 
@@ -291,9 +294,22 @@ internal object LuaContextWrapper {
                 "throttle" -> v.throttle = value.checkdouble().toFloat()
                 "steering" -> v.steering = value.checkdouble().toFloat()
                 "brake" -> v.brake = value.checkdouble().toFloat()
+                "handBrake" -> v.handBrake = value.checkdouble().toFloat()
                 else -> super.set(key, value)
             }
         }
+    }
+
+    /** A wheel's state after the last physics step, read only (an array element of `vehicle.wheels`, from 1). */
+    private fun wheel(w: ScriptWheel): LuaTable = LuaTable().apply {
+        set("grounded", bool(w.grounded))
+        set("compression", num(w.compression.toDouble()))
+        set("steerAngle", num(w.steerAngle.toDouble()))
+        set("angularVelocity", num(w.angularVelocity.toDouble()))
+        set("rotationAngle", num(w.rotationAngle.toDouble()))
+        set("load", num(w.load.toDouble()))
+        set("longitudinalSlip", num(w.longitudinalSlip.toDouble()))
+        set("lateralSlip", num(w.lateralSlip.toDouble()))
     }
 
     private fun rigidBody(b: ScriptRigidBody): LuaTable = object : LuaTable() {

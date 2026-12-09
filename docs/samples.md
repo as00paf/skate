@@ -253,6 +253,38 @@ There are no vault, hang or climb clips yet (ANI-33 slice i8): the body moves th
 
 Checked by `ParkourTemplateTest` (root `:test`: the scene's runner and camera, and the engine's traversal rules run over the course's exact boxes: both boxes vaulted at a run, the stairs are steps, the climb wall grabbed and climbed, the shimmy wall's climb refused under the roof and allowed after shimmying right) and `ParkourSampleTest` (`tools:cli`: the generated project validates and runs headless; the course script's clock, goal, best time, R and fall reset).
 
+## Racing (`Racing`)
+
+A car-racing time trial (TLG-57, TLG-13b) built by `RacingTemplate`: **Racing** in the New Project wizard, or `skate sample racing --dir <folder>`. Open `Racing.skateproject`, scene `Racing`, and press Play.
+
+| Part | Contents |
+|---|---|
+| Circuit | `Ground` (asphalt), a raised grass `Infield`, 1 m walls `Wall_East/West/North/South`, and red 45° blocks `Corner_0..3` that cut the outer corners. The centre line is a 40 x 100 m rectangle (280 m), the track 12 m wide. |
+| `Gate_0` .. `Gate_3` | Checkpoints in driving order, anticlockwise from above: `Gate_0` is the start/finish line on the +X straight (white banner, wide white line), then the far end, the -X straight and the near end. Each gate is an empty object on the centre line whose local +Z is the driving direction; its posts, banner and line are children. Moving or turning a gate moves the checkpoint. |
+| `Car` | A 1500 kg dynamic box (1.8 x 0.6 x 4 m) with the default `VehicleComponent` (rear-wheel drive, front steering, automatic gearbox); children `Body`, `Cabin`, `Wheel_0..3`. Each wheel has a `VehicleWheelComponent` (PHY-61, TLG-58) for its wheel index, with rest rotation (0, 0, 90) to lay the cylinder on its side. In Play it follows its wheel's suspension, steer angle and spin. The car's root is unscaled, so the spinning wheels are not skewed. |
+| `Camera` | `FollowCameraComponent` on `Car`, 8 m behind, swinging back behind the car at once. |
+| `RaceController` | `Assets/Scripts/race.kts`. |
+
+Controls (project actions in `Assets/Data/input.actions.json`, rebindable in Key Bindings):
+- `racing.drive`: W / S, Up / Down, right / left trigger. Back brakes while the car rolls forward, then reverses.
+- `racing.steer`: A / D, Left / Right, left stick.
+- `racing.handbrake`: Space, gamepad B. It locks the rear wheels for drifts and hairpins.
+- `racing.reset`: R, gamepad Y.
+
+Rules (the script):
+- The clock starts at the first crossing of the start line.
+- A gate counts only when it is the next one: crossing its line forward, within 6.5 m of its centre. The next gate's banner is yellow.
+- Three laps finish the race. The car is then held on the brake. *Finished in ...! Best lap ...*.
+- A car on its side or roof for 1.5 s, or below -5 m, is put back on the last gate passed (the start before it).
+- Reset restarts the race. The best lap stays until the game is closed.
+
+HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h), `HintText` and the controls. The string keys are `racing.*` in `Assets/strings.properties`.
+
+Checked by:
+- `RacingTemplateTest` (root `:test`): the gates lie on the centre line and point round the loop; the car, its wheel objects and the camera are set up; every circuit box is static and solid; the input actions. With an autopilot instead of the player, the car drives a whole lap through the gates in order on Bullet and on Jolt, without touching the walls or the infield. On the way its wheel objects spin, the front pair steers into the corners, the rear pair stays straight, and every wheel hangs on its suspension.
+- `RacingSampleTest` (`tools:cli`): the generated project validates and runs headless with its script, strings and actions. It also covers the script's drive and hand-brake mapping, gate order, laps, times, best lap, finish, reset, and flip and fall recovery.
+- `SampleExportTest` exports it.
+
 ## Big Island (`BigIsland`)
 
 A large-world sample (TLG-20, REN-28 task 22) built by `BigIslandTemplate`: **Big Island** in the New Project wizard, or `skate sample big-island --dir <folder>`. Open `BigIsland.skateproject`, scene `BigIsland`, and press Play.
