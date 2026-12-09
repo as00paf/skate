@@ -136,6 +136,7 @@ class RuntimeDesktopApiGuardTest {
             "engine/assets/loaders/AnimationLoader.kt" to setOf(ASSIMP),
             "engine/assets/loaders/AssimpExtensions.kt" to setOf(ASSIMP),
             "engine/assets/loaders/AssimpLoader.kt" to setOf(ASSIMP),
+            "engine/assets/loaders/AssimpModelReader.kt" to setOf(ASSIMP), // split out of AssimpLoader (AST-72)
             "engine/assets/loaders/WebpDecoder.kt" to setOf(AWT),
             "engine/assets/simplify/ModelReducer.kt" to setOf(ASSIMP),
             "engine/physics3d/AssimpCollisionMeshReader.kt" to setOf(ASSIMP),
