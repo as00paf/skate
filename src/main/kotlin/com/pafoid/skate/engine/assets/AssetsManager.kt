@@ -239,7 +239,7 @@ class AssetsManager(
         val oldId = sound.bufferId
         sound.bufferId = fresh.bufferId
         sound.durationInSeconds = fresh.durationInSeconds
-        if (oldId != -1) org.lwjgl.openal.AL10.alDeleteBuffers(oldId)
+        soundLoader.deleteBuffer(oldId)
         eventSystem?.publish(AssetEvent.Reloaded(key))
     }
 

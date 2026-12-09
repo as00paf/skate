@@ -1,13 +1,16 @@
 package com.pafoid.skate.engine.assets.data
 
-import org.lwjgl.openal.AL10.alDeleteBuffers
+import com.pafoid.skate.engine.audio.AudioDevice
+import com.pafoid.skate.engine.audio.AudioDevices
 
 class SoundBuffer(val filePath: String) {
 
     var bufferId: Int = -1
     var durationInSeconds: Float = 0f
 
-    fun delete() {
-        if (bufferId != -1) alDeleteBuffers(bufferId)
+    /** Frees the buffer on [device] (the one it was loaded on). */
+    fun delete(device: AudioDevice = AudioDevices.default) {
+        if (bufferId != -1) device.deleteBuffer(bufferId)
+        bufferId = -1
     }
 }

@@ -67,9 +67,11 @@ class SoundLoader(
     /** A WAV file decoded without touching OpenAL (24/32-bit input is converted to 16-bit). */
     fun decodeWav(file: File): DecodedAudio = decode(file.path)
 
-    fun delete(sound: SoundBuffer) {
-        if (sound.bufferId != -1) device.deleteBuffer(sound.bufferId)
-        sound.bufferId = -1
+    fun delete(sound: SoundBuffer) = sound.delete(device)
+
+    /** Frees buffer [id] (-1: none), e.g. the one a hot reload replaced. */
+    fun deleteBuffer(id: Int) {
+        if (id != -1) device.deleteBuffer(id)
     }
 
     companion object {
