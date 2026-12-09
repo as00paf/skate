@@ -104,6 +104,8 @@ internal class VkCommandList(
     private var scissor: IntRect? = null
     /** Scratch region of [copyDepth] (no allocation per frame). */
     private val depthRegion = IntArray(6)
+    /** Scratch clipped rects of [blit]. */
+    private val blitClip = IntArray(8)
 
     override fun beginPass(target: RhiRenderTarget?, layer: Int, clear: ClearValues?, viewport: IntRect?) {
         check(!inPass) { "beginPass inside a pass" }
@@ -233,7 +235,7 @@ internal class VkCommandList(
             if (built.dummyInputs[it]) device.resources.dummyIntVertex.buffer else device.resources.dummyFloatVertex.buffer
         }.also { built.dummyBuffers = it }
         frameResources.bindVertexInput(cmd, vi, dummies, indexed)
-        frameResources.bindDraw(cmd, shader, textures, uniformBuffers, uniformOffsets, dummyFor)
+        frameResources.bindDraw(cmd, shader, textures, uniformBuffers, uniformOffsets, dummyFor, target)
         return true
     }
 
@@ -270,6 +272,9 @@ internal class VkCommandList(
         }
         val sr = srcRect ?: IntRect(0, 0, src.width, src.height)
         val dr = dstRect ?: IntRect(0, 0, dstWidth, dstHeight)
+        // A rect past the destination (a window size that is not the swapchain's yet) is clipped like GL (VK-07)
+        val c = blitClip
+        if (!VkOrientation.clipBlit(sr.x, sr.y, sr.width, sr.height, dr.x, dr.y, dr.width, dr.height, dstWidth, dstHeight, c)) return
         from.transition(cmd, from.sampledLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 0, 1)
         if (to != null) to.transition(cmd, to.sampledLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, 1)
         else frames.swapchain!!.transition(cmd, image, frames.backbufferLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
@@ -277,8 +282,8 @@ internal class VkCommandList(
             val region = VkImageBlit.calloc(1, s)
             region[0].srcSubresource { it.aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1) }
             val o = VkOrientation.blitOffsets(
-                sr.x, sr.y, sr.width, sr.height, src.height, srcTopFirst = false,
-                dr.x, dr.y, dr.width, dr.height, dstHeight, dstTopFirst = to == null,
+                c[0], c[1], c[2], c[3], src.height, srcTopFirst = false,
+                c[4], c[5], c[6], c[7], dstHeight, dstTopFirst = to == null,
             )
             region[0].srcOffsets(0).set(o[0], o[1], 0)
             region[0].srcOffsets(1).set(o[2], o[3], 1)
@@ -428,14 +433,17 @@ internal object VkPipelineBuilder {
         val layout = input.layout.desc
         val provided = layout.bindings.flatMap { b -> b.attributes.map { it.location } }.toSet()
         val missing = compiled.vertexReflection.vertexInputs.filter { it.location !in provided }
+        // Only the attributes the vertex shader reads (VK-07: the others raise a validation performance warning)
+        val consumed = compiled.vertexReflection.vertexInputs.map { it.location }.toSet()
         val bindings = VkVertexInputBindingDescription.calloc(layout.bindings.size + missing.size, s)
-        val attributeCount = layout.bindings.sumOf { it.attributes.size } + missing.size
+        val attributeCount = layout.bindings.sumOf { b -> b.attributes.count { it.location in consumed } } + missing.size
         val attributes = VkVertexInputAttributeDescription.calloc(attributeCount, s)
         var a = 0
         layout.bindings.forEachIndexed { b, binding ->
             bindings[b].binding(b).stride(binding.stride)
                 .inputRate(if (binding.perInstance) VK_VERTEX_INPUT_RATE_INSTANCE else VK_VERTEX_INPUT_RATE_VERTEX)
             for (attr in binding.attributes) {
+                if (attr.location !in consumed) continue
                 attributes[a++].location(attr.location).binding(b).format(VkTranslate.attributeFormat(attr.type)).offset(attr.offset)
             }
         }

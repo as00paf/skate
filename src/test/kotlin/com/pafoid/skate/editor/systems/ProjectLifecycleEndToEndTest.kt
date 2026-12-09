@@ -498,6 +498,9 @@ class ProjectLifecycleEndToEndTest {
     fun Lifecycle_10_VulkanExportStartsOnVulkanOrFallsBackWithTheDocumentedLog() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
         assumeTrue(glfwInit(), "no GLFW")
+        // :testGpu runs the gpu-tagged steps alone (VK-07): build the Vulkan export here when step 9 ran elsewhere
+        if (!::vkExportDir.isInitialized) Lifecycle_9_VulkanProjectSavesReopensAndExportsWithItsBackend()
+        val validationErrors = VulkanDevice.validationErrors
         val bin = File(vkExportDir, "game.bin").readBytes()
         val (atlas, headerSize) = readFileHeader(bin)
         val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
@@ -545,6 +548,8 @@ class ProjectLifecycleEndToEndTest {
             runCatching { window.device.close() }
             glfwDestroyWindow(window.glfwWindow)
         }
+        // VK-07: with the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message
+        assertEquals(validationErrors, VulkanDevice.validationErrors, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 
     private fun assertExportedSettings(packed: Project) {

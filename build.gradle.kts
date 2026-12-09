@@ -185,6 +185,9 @@ val testGpu = tasks.register<Test>("testGpu") {
     classpath = sourceSets["test"].runtimeClasspath
     useJUnitPlatform { includeTags("gpu") }
     maxParallelForks = 1
+    // VK-07: Vulkan GPU tests run with the Khronos validation layer (a message fails the test); SKATE_VK_VALIDATION=0
+    // (the build queue sets it on a host without the layer) turns it off.
+    systemProperty("skate.vk.validation", System.getenv("SKATE_VK_VALIDATION") ?: "true")
     shouldRunAfter(tasks.test)
 }
 tasks.check { dependsOn(testGpu) }

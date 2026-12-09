@@ -47,6 +47,36 @@ internal object VkOrientation {
     }
 
     /**
+     * GL's blit clipping for vkCmdBlitImage, which requires both rects inside their images: the part of the bottom-left
+     * [dx]..[dh] rect outside the destination's [dstWidth] x [dstHeight] is dropped with the matching part of the source,
+     * so the pixels that land keep GL's mapping. Writes (sx, sy, sw, sh, dx, dy, dw, dh) into [out]; false when nothing
+     * is left to copy.
+     */
+    fun clipBlit(
+        sx: Int, sy: Int, sw: Int, sh: Int,
+        dx: Int, dy: Int, dw: Int, dh: Int,
+        dstWidth: Int, dstHeight: Int,
+        out: IntArray = IntArray(8),
+    ): Boolean {
+        if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return false
+        val x0 = maxOf(dx, 0)
+        val y0 = maxOf(dy, 0)
+        val x1 = minOf(dx + dw, dstWidth)
+        val y1 = minOf(dy + dh, dstHeight)
+        if (x1 <= x0 || y1 <= y0) return false
+        val kx = sw.toDouble() / dw
+        val ky = sh.toDouble() / dh
+        val sx0 = sx + Math.round((x0 - dx) * kx).toInt()
+        val sx1 = sx + Math.round((x1 - dx) * kx).toInt()
+        val sy0 = sy + Math.round((y0 - dy) * ky).toInt()
+        val sy1 = sy + Math.round((y1 - dy) * ky).toInt()
+        if (sx1 <= sx0 || sy1 <= sy0) return false
+        out[0] = sx0; out[1] = sy0; out[2] = sx1 - sx0; out[3] = sy1 - sy0
+        out[4] = x0; out[5] = y0; out[6] = x1 - x0; out[7] = y1 - y0
+        return true
+    }
+
+    /**
      * vkCmdCopyImage region (srcX, srcY, dstX, dstY, width, height) into [out] for a target-to-target depth blit of the
      * bottom-left GL rects (null: the whole target). Both targets are stored in GL row order, so rows copy as they
      * are. Depth is never scaled (GL's depth blit only allows NEAREST, and the RHI asks for equal sizes).
