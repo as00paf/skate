@@ -37,8 +37,6 @@ class NativeMemoryGuardTest {
             "engine/assets/loaders/SoundLoader.kt",
             "engine/assets/loaders/WebpDecoder.kt",
             "engine/utils/AssetsResolver.kt",
-            // AUD
-            "engine/audio/StreamingPlayer.kt",
             // REN
             "engine/render/instancing/InstanceBatch.kt",
             "engine/render/renderer/DebugRenderer.kt",
