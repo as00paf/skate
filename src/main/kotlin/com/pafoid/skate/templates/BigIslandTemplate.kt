@@ -3,7 +3,7 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material

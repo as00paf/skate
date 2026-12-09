@@ -1,10 +1,9 @@
 package com.pafoid.skate.engine.input.listeners
 
+import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.PointerSource
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.input.ViewportPointerMapping
-import org.lwjgl.glfw.GLFW.GLFW_PRESS
-import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 
 private const val PRESS_UNKNOWN: Byte = 0
 private const val PRESS_IN_VIEW: Byte = 1
@@ -69,13 +68,13 @@ class MouseListener {
     }
 
     fun mouseButtonCallback(window: Long, button: Int, action: Int, mods: Int) {
-        if (action == GLFW_PRESS) {
+        if (action == KeyAction.PRESS) {
             mouseButtonsDown++
             if (button in mouseButtonPressed.indices) {
                 mouseButtonPressed[button] = true
                 viewPress[button] = PRESS_UNKNOWN
             }
-        } else if (action == GLFW_RELEASE) {
+        } else if (action == KeyAction.RELEASE) {
             mouseButtonsDown = (mouseButtonsDown - 1).coerceAtLeast(0)
             if (button in mouseButtonPressed.indices) {
                 mouseButtonPressed[button] = false

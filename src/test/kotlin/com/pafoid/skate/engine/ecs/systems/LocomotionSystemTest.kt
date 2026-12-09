@@ -95,6 +95,36 @@ class LocomotionSystemTest {
     }
 
     @Test
+    fun AiWalker_WorldAxesMove_WalksTheSameWayWhateverTheCamera() {
+        // INP-25: an AI's move is in world axes (y along +Z), so turning the camera must not turn the walk.
+        fun walkWith(camera: CameraComponent): Vector3f {
+            val scene = Scene("ai").apply { isRunning = true }
+            val manager = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns camera }
+            val chain = CharacterSystemsChain(manager)
+            val handle = FakeHandle()
+            val input = InputStateComponent(source = com.pafoid.skate.engine.ecs.components.InputSource.AI)
+            scene.addChild(
+                GameObject("Enemy")
+                    .addComponent(Transform())
+                    .addComponent(RigidBody3D(80f).apply { rawBody = handle })
+                    .addComponent(input)
+                    .addComponent(GroundStateComponent().apply { ground = GroundInfo(found = true, distance = 0f, grounded = true, walkable = true) })
+                    .addComponent(PlayerController())
+                    .addComponent(LocomotionComponent()),
+            )
+            chain.init(scene)
+            repeat(60) { input.driveAi(0f, 0.4f); chain.update(dt) }
+            return Vector3f(handle.linearVelocity)
+        }
+
+        val ahead = walkWith(CameraComponent())
+        val turned = walkWith(CameraComponent().apply { camForward.set(1f, 0f, 0f); camRight.set(0f, 0f, 1f) })
+        assertTrue(ahead.z > 2f, "walks toward world +Z: $ahead")
+        assertEquals(ahead.x, turned.x, 1e-4f)
+        assertEquals(ahead.z, turned.z, 1e-4f)
+    }
+
+    @Test
     fun Walker_AnimatesThroughItsAnimationComponent() {
         // GPL-40f: LocomotionSystem only requests; CharacterAnimationSystem plays the clip (added when missing).
         val (go, _) = character()

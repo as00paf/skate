@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIBone
@@ -51,7 +52,6 @@ import org.lwjgl.assimp.Assimp.aiTextureType_LIGHTMAP
 import org.lwjgl.assimp.Assimp.aiTextureType_METALNESS
 import org.lwjgl.assimp.Assimp.aiTextureType_NORMALS
 import org.lwjgl.assimp.Assimp.aiTextureType_UNKNOWN
-import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
 import java.nio.IntBuffer
 
@@ -114,12 +114,12 @@ class AssimpLoader(
                 ?: throw RuntimeException("Error loading model $filePath: " + aiGetErrorString())
             return loadModel(scene, filePath)
         } finally {
-            MemoryUtil.memFree(buffer)
+            NativeMemory.free(buffer)
         }
     }
 
     fun loadModel(modelData: ByteArray, filePath: String): `3dModel` {
-        val buffer = MemoryUtil.memAlloc(modelData.size)
+        val buffer = NativeMemory.alloc(modelData.size)
         try {
             buffer.put(modelData)
             buffer.flip()
@@ -127,7 +127,7 @@ class AssimpLoader(
                 ?: throw RuntimeException("Error loading model $filePath: " + aiGetErrorString())
             return loadModel(scene, filePath)
         } finally {
-            MemoryUtil.memFree(buffer)
+            NativeMemory.free(buffer)
         }
     }
 
@@ -536,7 +536,7 @@ class AssimpLoader(
         val index = ref.substring(1).toInt()
         val texs = scene.mTextures() ?: throw IllegalStateException("Missing embedded texture $ref in $key")
         val tex = AITexture.create(texs.get(index))
-        val originalBuffer = MemoryUtil.memByteBuffer(tex.pcData().address(), tex.mWidth())
+        val originalBuffer = tex.pcDataCompressed()
         val copy = ByteBuffer.allocateDirect(originalBuffer.remaining())
         copy.put(originalBuffer)
         copy.flip()

@@ -20,7 +20,7 @@ object ControllerParameters {
     /** Every parameter name a condition or blend tree of [asset] reads, in first-use order. */
     fun usedNames(asset: AnimationControllerAsset): List<String> {
         val names = LinkedHashSet<String>()
-        asset.transitions.forEach { t -> t.conditions.forEach { names += it.parameter } }
+        allTransitions(asset).forEach { t -> t.conditions.forEach { names += it.parameter } }
         asset.motions.values.forEach { names += blendParameters(it) }
         asset.tilts.forEach { names += it.parameter }
         return names.toList()
@@ -33,7 +33,7 @@ object ControllerParameters {
     fun effective(asset: AnimationControllerAsset): List<ParameterDef> {
         val declared = asset.parameters.map { it.name }.toSet()
         val inferred = LinkedHashMap<String, ParameterType>()
-        for (t in asset.transitions) for (c in t.conditions) {
+        for (t in allTransitions(asset)) for (c in t.conditions) {
             if (c.parameter !in declared) inferred.putIfAbsent(c.parameter, typeOf(c.op))
         }
         asset.motions.values.forEach { m -> blendParameters(m).filter { it !in declared }.forEach { inferred.putIfAbsent(it, ParameterType.FLOAT) } }
@@ -48,6 +48,8 @@ object ControllerParameters {
             .forEach { out += "${it.from ?: "Any State"} -> ${it.to}" }
         asset.motions.filter { (_, m) -> name in blendParameters(m) }.forEach { out += it.key }
         asset.tilts.filter { it.parameter == name }.forEach { out += "Tilt ${it.bone}" }
+        for (layer in asset.layers) layer.transitions.filter { t -> t.conditions.any { it.parameter == name } }
+            .forEach { out += "${layer.name}: ${it.from ?: "Any State"} -> ${it.to}" }
         return out
     }
 
@@ -59,6 +61,10 @@ object ControllerParameters {
             ParameterType.TRIGGER -> Unit
         }
     }
+
+    /** The base transitions, then every layer's (ANI-57). */
+    private fun allTransitions(asset: AnimationControllerAsset): List<TransitionDef> =
+        asset.transitions + asset.layers.flatMap { it.transitions }
 
     internal fun blendParameters(def: MotionDef): Set<String> = when (def) {
         is ClipRef -> emptySet()

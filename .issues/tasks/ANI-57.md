@@ -1,10 +1,10 @@
 id: ANI-57
 title: GPL-74 ANI: enemy clips (aim/fire layer, melee, hit, death)
-status: doing
+status: blocked
 priority: P2
 assignee: skate-animation
 deps: 
-note: 
+note: waits for the human: Quaternius Universal Animation Library [Standard] zip in ~/quaternius/ (or Mixamo fallback clips in ~/mixamo/combat/)
 created: 2026-12-08
 updated: 2026-12-08
 ---

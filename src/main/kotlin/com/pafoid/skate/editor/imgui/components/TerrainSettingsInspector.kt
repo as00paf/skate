@@ -103,7 +103,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         var climate = terrain.climate
         var op: Pair<Int, ListOp>? = null
         biomes.forEachIndexed { i, biome ->
-            item(i, biomes.size, "${i + 1}. ${biome.name}", canRemove = true) { out = TerrainInspectorEdits.set(out, i, biome(biome, terrain.layers)) }
+            item(i, biomes.size, "${i + 1}. ${biome.name}", canRemove = true) { out = TerrainInspectorEdits.set(out, i, biome(biome, terrain.layers, out)) }
                 ?.let { op = i to it }
         }
         if (biomes.isEmpty()) hint("biomes.empty")
@@ -227,7 +227,8 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return out
     }
 
-    private fun biome(biome: Biome, layers: List<TerrainLayer>): Biome {
+    /** [all] is every biome of the terrain as edited so far this frame: scatter ids must be unique across them. */
+    private fun biome(biome: Biome, layers: List<TerrainLayer>, all: List<Biome>): Biome {
         var b = biome.copy(name = textField("biome.name", biome.name))
         b = b.copy(debugColor = color("biome.debugColor", b.debugColor))
         if (node("biome.layerRules", b.layerRules.size)) {
@@ -246,12 +247,16 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         if (node("biome.scatter", b.scatter.size)) {
             var rules = b.scatter
             var op: Pair<Int, ListOp>? = null
+            val duplicates = TerrainInspectorEdits.duplicateScatterIds(all)
             b.scatter.forEachIndexed { i, rule ->
-                item(i, b.scatter.size, "${i + 1}. ${rule.id}", canRemove = true) { rules = TerrainInspectorEdits.set(rules, i, scatter(rule)) }
+                item(i, b.scatter.size, "${i + 1}. ${rule.id}", canRemove = true) {
+                    rules = TerrainInspectorEdits.set(rules, i, scatter(rule, rule.id in duplicates))
+                }
                     ?.let { op = i to it }
             }
             op?.let { (i, o) -> rules = apply(rules, i, o) }
-            if (addButton("scatter.add")) rules = rules + ScatterRule(id = "rule${rules.size + 1}")
+            // EDT-96 (REN-37): a unique id, since seeds and remembered state are keyed by it
+            if (addButton("scatter.add")) rules = rules + TerrainInspectorEdits.newScatterRule(all + b.copy(scatter = rules))
             b = b.copy(scatter = rules)
             ImGui.treePop()
         }
@@ -269,8 +274,9 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return r.copy(blendSlope = float("rule.blendSlope", r.blendSlope, TerrainRanges.BLEND_SLOPE))
     }
 
-    private fun scatter(rule: ScatterRule): ScatterRule {
+    private fun scatter(rule: ScatterRule, duplicate: Boolean): ScatterRule {
         var s = rule.copy(id = textField("scatter.id", rule.id))
+        if (duplicate) hint("scatter.id.duplicate")
         s = s.copy(model = asset("scatter.model", s.model, AssetFolder.MODELS))
         s = s.copy(material = asset("scatter.material", s.material, AssetFolder.MATERIALS))
         s = s.copy(prefab = asset("scatter.prefab", s.prefab, AssetFolder.PREFABS))

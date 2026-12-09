@@ -127,6 +127,7 @@ abstract class Component {
                 is ReverbZone -> ComponentType.REVERB_ZONE
                 is RagdollComponent -> RAGDOLL
                 is VehicleComponent -> ComponentType.VEHICLE
+                is VehicleWheelComponent -> ComponentType.VEHICLE_WHEEL
                 is WaterComponent -> ComponentType.WATER
                 is TerrainComponent -> ComponentType.TERRAIN
                 is FoliageComponent -> ComponentType.FOLIAGE

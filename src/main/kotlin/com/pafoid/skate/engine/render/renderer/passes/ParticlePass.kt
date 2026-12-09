@@ -23,7 +23,7 @@ import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
 import org.joml.Vector4f
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 
 /**
@@ -118,8 +118,8 @@ class ParticlePass(
         val current = instanceData
         if (current != null && count <= instanceCapacity) return current
         val capacity = maxOf(count, instanceCapacity * 2, 256)
-        current?.let { MemoryUtil.memFree(it) }
-        val buffer = MemoryUtil.memAllocFloat(capacity * FLOATS_PER_INSTANCE)
+        current?.let { NativeMemory.free(it) }
+        val buffer = NativeMemory.allocFloats(capacity * FLOATS_PER_INSTANCE)
         instanceData = buffer
         instanceCapacity = capacity
         instanceVbo!!.resize(capacity.toLong() * FLOATS_PER_INSTANCE * Float.SIZE_BYTES)
@@ -143,7 +143,7 @@ class ParticlePass(
         quadVbo?.close()
         instanceVbo?.close()
         input = null; quadVbo = null; instanceVbo = null; instanceCapacity = 0
-        instanceData?.let { MemoryUtil.memFree(it) }
+        instanceData?.let { NativeMemory.free(it) }
         instanceData = null
         textures.clear()
         alphaPipelines.close()

@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.assetimport.osm
 
-import com.pafoid.skate.editor.assetstore.AttributionLedger
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.prefab.PrefabStore

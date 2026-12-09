@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.assets.fracture
 
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver

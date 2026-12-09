@@ -1,12 +1,10 @@
 package com.pafoid.skate.engine.audio
 
-import com.pafoid.skate.engine.assets.data.OpenAlSourceApi
 import com.pafoid.skate.engine.assets.data.SourceApi
-import org.lwjgl.openal.AL10
-import org.lwjgl.openal.AL11
-import org.lwjgl.openal.SOFTLoopPoints
+import java.nio.ByteBuffer
+import java.nio.ShortBuffer
 
-/** The OpenAL listener and global distance/doppler calls; replaceable so the listener is testable without natives. */
+/** The listener and global distance/doppler calls of an [AudioDevice]. */
 interface ListenerApi {
     fun setPosition(x: Float, y: Float, z: Float)
     fun setVelocity(x: Float, y: Float, z: Float)
@@ -18,19 +16,10 @@ interface ListenerApi {
     fun setSpeedOfSound(speed: Float)
 }
 
-object OpenAlListenerApi : ListenerApi {
-    override fun setPosition(x: Float, y: Float, z: Float) = AL10.alListener3f(AL10.AL_POSITION, x, y, z)
-    override fun setVelocity(x: Float, y: Float, z: Float) = AL10.alListener3f(AL10.AL_VELOCITY, x, y, z)
-    override fun setOrientation(forward: FloatArray, up: FloatArray) = AL10.alListenerfv(AL10.AL_ORIENTATION, forward + up)
-    override fun disableDistanceModel() = AL10.alDistanceModel(AL10.AL_NONE)
-    override fun setDopplerFactor(factor: Float) = AL10.alDopplerFactor(factor)
-    override fun setSpeedOfSound(speed: Float) = AL11.alSpeedOfSound(speed)
-}
-
 /** Sample rate and length of a loaded buffer. */
 data class BufferInfo(val sampleRate: Int, val frames: Long)
 
-/** The OpenAL buffer calls for loop points (AUD-14); replaceable so they are testable without natives. */
+/** The static buffer calls of an [AudioDevice]: loop points (AUD-14) and uploads. */
 interface BufferApi {
     /** Null when the buffer holds no data. */
     fun info(buffer: Int): BufferInfo?
@@ -40,32 +29,22 @@ interface BufferApi {
      * buffer is attached to a source (OpenAL refuses the change then).
      */
     fun setLoopPoints(buffer: Int, startFrame: Long, endFrame: Long): Boolean
-}
 
-object OpenAlBufferApi : BufferApi {
-    override fun info(buffer: Int): BufferInfo? {
-        val rate = AL10.alGetBufferi(buffer, AL10.AL_FREQUENCY)
-        val bytesPerFrame = AL10.alGetBufferi(buffer, AL10.AL_CHANNELS) * AL10.alGetBufferi(buffer, AL10.AL_BITS) / 8
-        if (rate <= 0 || bytesPerFrame <= 0) return null
-        return BufferInfo(rate, AL10.alGetBufferi(buffer, AL10.AL_SIZE).toLong() / bytesPerFrame)
-    }
+    /** Fills a static buffer (`alBufferData`); [format] is one of [Al]'s `FORMAT_*`. */
+    fun bufferData(buffer: Int, format: Int, data: ByteBuffer, sampleRate: Int)
 
-    override fun setLoopPoints(buffer: Int, startFrame: Long, endFrame: Long): Boolean {
-        if (!AL10.alIsExtensionPresent("AL_SOFT_loop_points")) return false
-        AL10.alGetError()
-        AL11.alBufferiv(buffer, SOFTLoopPoints.AL_LOOP_POINTS_SOFT, intArrayOf(startFrame.toInt(), endFrame.toInt()))
-        return AL10.alGetError() == AL10.AL_NO_ERROR
-    }
+    /** Fills a static buffer with 16-bit samples (`alBufferData`). */
+    fun bufferData(buffer: Int, format: Int, data: ShortBuffer, sampleRate: Int)
 }
 
 /**
- * Every OpenAL entry point the audio runtime uses ([AudioEngine] and, through it, `AudioSystem`). Pass fakes to
- * run the real engine and system without an audio device, e.g. in scene play tests.
+ * An [AudioDevice] put together from its parts, each [AudioDevices.default]'s unless given: pass fakes to run the real
+ * engine and `AudioSystem` without an audio device, e.g. in scene play tests.
  */
 class AudioBackend(
-    val alc: AlcApi = OpenAlcApi,
-    val listener: ListenerApi = OpenAlListenerApi,
-    val sources: SourceApi = OpenAlSourceApi,
-    val efx: EffectsApi = OpenAlEfxApi,
-    val buffers: BufferApi = OpenAlBufferApi,
-)
+    val alc: AlcApi = AudioDevices.default,
+    val listener: ListenerApi = AudioDevices.default,
+    val sources: SourceApi = AudioDevices.default,
+    val efx: EffectsApi = AudioDevices.default,
+    val buffers: BufferApi = AudioDevices.default,
+) : AudioDevice, AlcApi by alc, ListenerApi by listener, SourceApi by sources, EffectsApi by efx, BufferApi by buffers

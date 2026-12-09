@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.ui.windows.audio
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.settings.AudioSettings
+import com.pafoid.skate.engine.settings.AudioSettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager

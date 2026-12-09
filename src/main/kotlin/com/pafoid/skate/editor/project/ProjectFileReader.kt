@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import com.pafoid.skate.engine.project.Project
 
 /**
  * Reads a `.skateproject` file (EDT-41). Saved projects store their paths relative to the project folder (AST-09),

@@ -1,9 +1,7 @@
 package com.pafoid.skate.engine.input.listeners
 
+import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.TextInputBuffer
-import org.lwjgl.glfw.GLFW.GLFW_REPEAT
-import org.lwjgl.glfw.GLFW.GLFW_PRESS
-import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 
 class KeyListener {
     val text = TextInputBuffer()
@@ -16,14 +14,15 @@ class KeyListener {
      */
     var captureKeyboard: () -> Boolean = { false }
 
+    /** A key event from the [com.pafoid.skate.engine.input.InputBackend]: GLFW key code, [KeyAction]. */
     fun keyCallback(window: Long, key: Int, scanCode: Int, action: Int, mods: Int) {
         if(key in keyPressed.indices){
-            if(action == GLFW_PRESS) {
+            if(action == KeyAction.PRESS) {
                 keyPressed[key] = true
                 keyBeginPressed[key] = true
-            } else if(action == GLFW_REPEAT) {
+            } else if(action == KeyAction.REPEAT) {
                 text.keyRepeated(key)
-            } else if(action == GLFW_RELEASE){
+            } else if(action == KeyAction.RELEASE){
                 keyPressed[key] = false
                 keyBeginPressed[key] = false
             }

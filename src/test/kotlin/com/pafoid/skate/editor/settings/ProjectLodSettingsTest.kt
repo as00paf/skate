@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.settings
 
 import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.StringManager
@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.settings.GraphicsQuality
+import com.pafoid.skate.engine.settings.GraphicsSettings
+import com.pafoid.skate.engine.settings.graphicsSettings
 
 /**
  * REN-53: Project Settings › Graphics edits the terrain and water LOD (REN-76 `LodSettings`): an error scale and a

@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.commands
 import com.pafoid.skate.editor.commands.objects.EditAudioBusesCommand
 import com.pafoid.skate.editor.commands.objects.EditReverbZoneCommand
 import com.pafoid.skate.editor.commands.objects.ReverbZoneSettings
-import com.pafoid.skate.editor.project.GameplaySettings
-import com.pafoid.skate.editor.settings.AudioSettings
+import com.pafoid.skate.engine.project.GameplaySettings
+import com.pafoid.skate.engine.settings.AudioSettings
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import kotlinx.serialization.json.Json

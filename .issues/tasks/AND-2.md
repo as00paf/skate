@@ -1,5 +1,5 @@
 id: AND-2
-title: AND-1: GL ES 3.2 RHI backend
+title: GL ES 3.2 RHI backend
 status: todo
 priority: P2
 assignee: 

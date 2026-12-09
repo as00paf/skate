@@ -4,6 +4,7 @@ import org.lwjgl.BufferUtils
 import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
+import com.pafoid.skate.engine.platform.host.FrameClock
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFW.GLFW_DECORATED
 import org.lwjgl.glfw.GLFW.GLFW_DONT_CARE
@@ -235,8 +236,7 @@ class Window(
     }
 
     private fun loop(updateCallback: (Float) -> Unit, onClose: () -> Unit) {
-        var beginTime = Time.getTime()
-        var endTime: Float
+        val clock = FrameClock(GLFW::glfwGetTime)
         var dt = 0.0f
 
         while (!glfwWindowShouldClose(glfwWindow)) {
@@ -252,9 +252,7 @@ class Window(
             device.endFrame()
             if (backend == GraphicsBackend.OPENGL) glfwSwapBuffers(glfwWindow)
 
-            endTime = Time.getTime()
-            dt = endTime - beginTime
-            beginTime = endTime
+            dt = clock.tick()
         }
 
         // Release what uses the device (the engine) before the device and its window go away.

@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.editor.assetstore.AttributionLedger
-import com.pafoid.skate.editor.assetstore.LedgerEntry
-import com.pafoid.skate.editor.assetstore.LedgerLicense
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.assets.attribution.LedgerLicense
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack

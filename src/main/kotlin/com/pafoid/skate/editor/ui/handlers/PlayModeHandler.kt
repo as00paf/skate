@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.systems.PlayModeController
-import com.pafoid.skate.editor.systems.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel

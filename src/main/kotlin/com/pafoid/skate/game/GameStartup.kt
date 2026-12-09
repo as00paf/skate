@@ -1,7 +1,7 @@
 package com.pafoid.skate.game
 
-import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.editor.settings.GraphicsSettings
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformServices

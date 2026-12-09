@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.data
 
+import com.pafoid.skate.engine.platform.memory.DirectBufferAllocator
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -9,7 +10,6 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
-import org.lwjgl.BufferUtils
 import org.lwjgl.stb.STBImage.stbi_image_free
 import org.lwjgl.stb.STBImage.stbi_load
 import org.lwjgl.stb.STBImage.stbi_set_flip_vertically_on_load
@@ -26,9 +26,9 @@ class CubeMap(private val device: () -> RhiDevice = RhiContext::require) : AutoC
         texture?.close()
         texture = null
         val faces = filePaths.map { path ->
-            val width = BufferUtils.createIntBuffer(1)
-            val height = BufferUtils.createIntBuffer(1)
-            val channels = BufferUtils.createIntBuffer(1)
+            val width = DirectBufferAllocator.alloc(Int.SIZE_BYTES).asIntBuffer()
+            val height = DirectBufferAllocator.alloc(Int.SIZE_BYTES).asIntBuffer()
+            val channels = DirectBufferAllocator.alloc(Int.SIZE_BYTES).asIntBuffer()
             stbi_set_flip_vertically_on_load(false)
             val image = stbi_load(path, width, height, channels, 0)
             assert(image != null) { "Error: (CubeMap) Unable to load image: $path" }

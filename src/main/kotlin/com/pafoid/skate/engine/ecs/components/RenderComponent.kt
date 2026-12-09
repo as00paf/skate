@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.render.data.RenderMode
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.charset.StandardCharsets
 
 @Serializable
@@ -82,7 +82,7 @@ data class RenderComponent(
             resolveMaterialAsset(
                 { p ->
                     assetsManager.assetsResolver.resolveData(p)?.let { data ->
-                        try { StandardCharsets.UTF_8.decode(data).toString() } finally { MemoryUtil.memFree(data) }
+                        try { StandardCharsets.UTF_8.decode(data).toString() } finally { NativeMemory.free(data) }
                     }
                 },
                 assetsManager::resolveTexture,

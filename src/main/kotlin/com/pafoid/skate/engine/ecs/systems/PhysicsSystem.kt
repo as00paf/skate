@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.physics3d.RaycastVehicleSolver
+import com.pafoid.skate.engine.physics3d.VehicleWheelVisuals
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.physics3d.CharacterSync
@@ -319,6 +320,8 @@ class PhysicsSystem(
             state.markSynced()
         }
         characterSync.writeTransforms(alpha)
+        // Wheel visuals follow the last step's wheel states, under the chassis's interpolated pose (PHY-61)
+        vehicles.forEach { go -> go.getComponent<VehicleComponent>()?.let { VehicleWheelVisuals.place(go, it) } }
     }
 
     /**

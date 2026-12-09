@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.settings
 
 import com.pafoid.skate.editor.commands.project.SetProjectShadowQualityCommand
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
@@ -13,6 +13,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.settings.ShadowQuality
+import com.pafoid.skate.engine.settings.GraphicsSettings
+import com.pafoid.skate.engine.settings.toLevel
+import com.pafoid.skate.engine.settings.toSetting
 
 class ShadowQualitySettingTest {
 

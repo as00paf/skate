@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.systems.EditorPaths
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 /**
@@ -9,7 +10,7 @@ import java.io.File
  */
 object StorePaths {
     /** Project-local, hidden from `AssetRegistry.scan` (dot folder) and from exports. */
-    const val PROJECT_HIDDEN_DIR = ".skate"
+    const val PROJECT_HIDDEN_DIR = ProjectLayout.HIDDEN_DIR
     const val STAGING_DIR = "cache/store"
     const val CACHE_DIR = "assetstore-cache"
 
@@ -25,17 +26,8 @@ object StorePaths {
         return stagingDir.canonicalFile.path.startsWith(root.path + File.separator)
     }
 
-    /**
-     * `<project>/.skate/`, created with a `.gitignore` holding `cache/` on first use: the ledger next to it is
-     * committed, staging and backups are not.
-     */
-    fun ensureHiddenDir(projectDir: File): File {
-        val dir = File(projectDir, PROJECT_HIDDEN_DIR)
-        dir.mkdirs()
-        val ignore = File(dir, ".gitignore")
-        if (!ignore.exists()) ignore.writeText("cache/\n")
-        return dir
-    }
+    /** `<project>/.skate/` with its `.gitignore` ([ProjectLayout.ensureHiddenDir]). */
+    fun ensureHiddenDir(projectDir: File): File = ProjectLayout.ensureHiddenDir(projectDir)
 
     /** Per-user cache for search results and thumbnails (never inside a project). */
     fun userCacheDir(): File = File(EditorPaths.dir, CACHE_DIR)

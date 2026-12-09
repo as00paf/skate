@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.events.WindowAction

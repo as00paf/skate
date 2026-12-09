@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.assets.attribution.LedgerLicense
 
 class AssetStoreServiceTest {
     @TempDir

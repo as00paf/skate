@@ -2,7 +2,7 @@ package com.pafoid.skate.game.ui
 
 import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.EditorPauseActions
 import com.pafoid.skate.editor.systems.GameSettingsBinding
 import com.pafoid.skate.engine.assets.Assets

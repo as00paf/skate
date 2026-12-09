@@ -84,6 +84,7 @@ enum class ComponentType {
     UI_SLIDER,
     UI_TEXT,
     VEHICLE,
+    VEHICLE_WHEEL,
     WATER;
 
     /** False for code-only components (INP-14, EDT-106 Q2): the systems own them, so the editor never offers them in Add Component. */
@@ -152,6 +153,7 @@ enum class ComponentType {
             REVERB_ZONE -> ReverbZone()
             RAGDOLL -> RagdollComponent()
             VEHICLE -> VehicleComponent()
+            VEHICLE_WHEEL -> VehicleWheelComponent()
             WATER -> WaterComponent()
             SCENE_PHYSICS -> ScenePhysicsComponent()
             SCRIPT -> ScriptComponent()

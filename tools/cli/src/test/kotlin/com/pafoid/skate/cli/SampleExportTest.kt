@@ -1,6 +1,6 @@
 package com.pafoid.skate.cli
 
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -35,6 +35,7 @@ class SampleExportTest {
         Sample("tetris") { SkateCliService(out = {}).createSample("tetris", it) },
         Sample("marble-run") { SkateCliService(out = {}).createSample("marble-run", it) },
         Sample("parkour") { SkateCliService(out = {}).createSample("parkour", it) },
+        Sample("racing") { SkateCliService(out = {}).createSample("racing", it) },
         Sample("feature-showcase") { SkateCliService(out = {}).createSample("feature-showcase", it) },
         Sample("new-project") { SkateCliService(out = {}).createProject("Blank", it) },
     )

@@ -40,6 +40,9 @@ object ProjectLayout {
     const val BUILDS_DIR = "Builds"
     const val STRINGS_FILE = "strings.properties"
 
+    /** Project-local, hidden from `AssetRegistry.scan` (dot folder) and from exports: the attribution ledger, store caches. */
+    const val HIDDEN_DIR = ".skate"
+
     fun assetsDir(projectDir: File): File = File(projectDir, ASSETS_DIR)
 
     fun typeDir(projectDir: File, folder: AssetFolder): File = File(assetsDir(projectDir), folder.dirName)
@@ -47,6 +50,18 @@ object ProjectLayout {
     fun scenesDir(projectDir: File): File = File(projectDir, SCENES_DIR)
 
     fun buildsDir(projectDir: File): File = File(projectDir, BUILDS_DIR)
+
+    /**
+     * `<project>/.skate/`, created with a `.gitignore` holding `cache/` on first use: the ledger next to it is
+     * committed, staging and backups are not.
+     */
+    fun ensureHiddenDir(projectDir: File): File {
+        val dir = File(projectDir, HIDDEN_DIR)
+        dir.mkdirs()
+        val ignore = File(dir, ".gitignore")
+        if (!ignore.exists()) ignore.writeText("cache/\n")
+        return dir
+    }
 
     /** `Assets/<relative>` as a project-relative reference with `/` separators. */
     fun assetPath(relative: String): String = "$ASSETS_DIR/" + relative.replace('\\', '/').trimStart('/')

@@ -3,30 +3,20 @@ package com.pafoid.skate.engine.input.listeners
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.input.ButtonStates
 import com.pafoid.skate.engine.input.GamepadRegistry
-import org.lwjgl.glfw.GLFW.GLFW_CONNECTED
-import org.lwjgl.glfw.GLFW.GLFW_DISCONNECTED
-import org.lwjgl.glfw.GLFW.GLFW_JOYSTICK_LAST
-import org.lwjgl.glfw.GLFW.glfwGetGamepadState
-import org.lwjgl.glfw.GLFW.glfwGetJoystickAxes
-import org.lwjgl.glfw.GLFW.glfwGetJoystickButtons
-import org.lwjgl.glfw.GLFW.glfwGetJoystickName
-import org.lwjgl.glfw.GLFW.glfwJoystickIsGamepad
-import org.lwjgl.glfw.GLFW.glfwJoystickPresent
-import org.lwjgl.glfw.GLFW.glfwSetJoystickCallback
-import org.lwjgl.glfw.GLFWGamepadState
-import java.nio.ByteBuffer
-import java.nio.FloatBuffer
+import com.pafoid.skate.engine.input.InputBackend
 
 private const val AXIS_COUNT = 6
 
-class GamepadListener(private val logger: LoggerService) {
-    val registry = GamepadRegistry(GLFW_JOYSTICK_LAST + 1)
-    private val buttonStates = ButtonStates(GLFW_JOYSTICK_LAST + 1)
+/** Gamepads polled through [backend] once per frame: presence and hot-plug, axes, and button edges. */
+class GamepadListener(private val logger: LoggerService, private val backend: InputBackend) {
+    private val slots = backend.joystickSlots
+    val registry = GamepadRegistry(slots)
+    private val buttonStates = ButtonStates(slots)
     private var initialized = false
-    private val gamepadState: GLFWGamepadState = GLFWGamepadState.create()
-    /** Joysticks GLFW has a gamepad mapping for: read through [gamepadState], axes snapshotted in [mappedAxes]. */
-    private val mapped = BooleanArray(GLFW_JOYSTICK_LAST + 1)
-    private val mappedAxes = Array(GLFW_JOYSTICK_LAST + 1) { FloatArray(AXIS_COUNT) }
+    /** Joysticks with a standard gamepad layout: read through [InputBackend.readGamepad], axes snapshotted here. */
+    private val mapped = BooleanArray(slots)
+    private val mappedAxes = Array(slots) { FloatArray(AXIS_COUNT) }
+    private val mappedButtons = BooleanArray(GamepadConstants.BUTTON_COUNT)
 
     fun init() {
         if (initialized) return
@@ -40,11 +30,8 @@ class GamepadListener(private val logger: LoggerService) {
             }
         }
 
-        glfwSetJoystickCallback { jid, event ->
-            when (event) {
-                GLFW_CONNECTED -> registry.setPresent(jid, true) { glfwGetJoystickName(jid) }
-                GLFW_DISCONNECTED -> registry.setPresent(jid, false)
-            }
+        backend.setConnectionCallback { jid, connected ->
+            if (connected) registry.setPresent(jid, true) { backend.joystickName(jid) } else registry.setPresent(jid, false)
         }
 
         initialized = true
@@ -55,30 +42,22 @@ class GamepadListener(private val logger: LoggerService) {
         if (!initialized) init()
         refreshConnectedGamepads()
 
-        for (i in 0..GLFW_JOYSTICK_LAST) {
+        for (i in 0 until slots) {
             if (!registry.isPresent(i)) {
                 mapped[i] = false
                 clearJoystickButtons(i)
                 continue
             }
 
-            // A mapped pad reads the standard layout (SDL mapping database) whatever the device.
-            mapped[i] = glfwJoystickIsGamepad(i) && glfwGetGamepadState(i, gamepadState)
+            // A mapped pad reads the standard layout (SDL mapping database on desktop) whatever the device.
+            mapped[i] = backend.readGamepad(i, mappedAxes[i], mappedButtons)
             if (mapped[i]) {
-                for (a in 0 until AXIS_COUNT) mappedAxes[i][a] = gamepadState.axes(a)
-                buttonStates.update(
-                    i,
-                    { b -> GamepadLayout.isDown(b) { gamepadState.buttons(it) == 1.toByte() } },
-                    GamepadConstants.BUTTON_COUNT,
-                )
+                buttonStates.update(i, { b -> mappedButtons[b] }, GamepadConstants.BUTTON_COUNT)
                 continue
             }
 
-            val buttons: ByteBuffer? = glfwGetJoystickButtons(i)
-            if (buttons != null) {
-                val base = buttons.position()
-                buttonStates.update(i, { buttons.get(base + it) == 1.toByte() }, buttons.remaining())
-            }
+            val buttons = backend.joystickButtons(i)
+            if (buttons != null) buttonStates.update(i, { buttons[it] }, buttons.size)
         }
     }
 
@@ -91,12 +70,7 @@ class GamepadListener(private val logger: LoggerService) {
     fun getAxes(jid: Int): FloatArray? {
         if (!isGamepadPresent(jid)) return null
         if (mapped[jid]) return mappedAxes[jid].copyOf()
-        val axes: FloatBuffer? = glfwGetJoystickAxes(jid)
-        return if (axes != null) {
-            val array = FloatArray(axes.remaining())
-            axes.get(array)
-            array
-        } else null
+        return backend.joystickAxes(jid)
     }
 
     /** One axis of [jid], 0 when absent; no allocation for a mapped pad. */
@@ -118,8 +92,8 @@ class GamepadListener(private val logger: LoggerService) {
     fun buttonWasPressed(jid: Int, button: Int): Boolean = isGamepadPresent(jid) && buttonStates.changed(jid, button)
 
     fun refreshConnectedGamepads() {
-        for (i in 0..GLFW_JOYSTICK_LAST) {
-            registry.setPresent(i, glfwJoystickPresent(i)) { glfwGetJoystickName(i) }
+        for (i in 0 until slots) {
+            registry.setPresent(i, backend.isJoystickPresent(i)) { backend.joystickName(i) }
         }
     }
 

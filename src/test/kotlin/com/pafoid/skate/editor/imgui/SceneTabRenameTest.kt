@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.StepExecutor
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.SceneActionHandler

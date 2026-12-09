@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.utils.ProjectExporter
 import kotlinx.serialization.Serializable
 import java.io.File
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
+import com.pafoid.skate.engine.project.Project
 
 /**
  * The export choices remembered for one project (AST-29, `docs/design/AST-15.md` §2): build choices, so they live in

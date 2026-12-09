@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.terrain.surface.TrailStore
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.ByteBuffer
 
 /**
@@ -31,8 +31,8 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
 
     private fun createEmpty(): RhiTexture {
         val t = create(1)
-        val zero = MemoryUtil.memCalloc(4)
-        try { t.upload(0, 0, zero) } finally { MemoryUtil.memFree(zero) }
+        val zero = NativeMemory.calloc(4)
+        try { t.upload(0, 0, zero) } finally { NativeMemory.free(zero) }
         empty = t
         return t
     }
@@ -71,8 +71,8 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
         val n = width * height
         var buf = staging
         if (buf == null || buf.capacity() < n) {
-            buf?.let(MemoryUtil::memFree)
-            buf = MemoryUtil.memAlloc(maxOf(n, 64 * 1024)); staging = buf
+            buf?.let(NativeMemory::free)
+            buf = NativeMemory.alloc(maxOf(n, 64 * 1024)); staging = buf
         }
         buf!!.clear()
         for (r in 0 until height) buf.put(data, offset + r * stride, width)
@@ -89,7 +89,7 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
         full?.close(); full = null
         empty?.close(); empty = null
         clipmap = null
-        staging?.let(MemoryUtil::memFree); staging = null
+        staging?.let(NativeMemory::free); staging = null
         sources.clear(); used = 0
     }
 

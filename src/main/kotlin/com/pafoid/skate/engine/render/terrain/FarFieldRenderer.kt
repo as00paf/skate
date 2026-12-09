@@ -20,7 +20,7 @@ import com.pafoid.skate.engine.terrain.streaming.FarTile
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.FrustumIntersection
 import org.joml.Vector3f
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.rhi.RhiPipeline
 
 /**
@@ -106,12 +106,12 @@ class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) :
         macro?.close()
         val tex = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, m.width, m.height,
             sampler = SamplerDesc(Filter.LINEAR, Filter.LINEAR, Wrap.CLAMP_TO_EDGE)))
-        val buffer = MemoryUtil.memAlloc(m.width * m.height * 4)
+        val buffer = NativeMemory.alloc(m.width * m.height * 4)
         try {
             for (p in 0 until m.width * m.height) { buffer.put(m.rgb[p * 3]).put(m.rgb[p * 3 + 1]).put(m.rgb[p * 3 + 2]).put(255.toByte()) }
             buffer.flip()
             tex.upload(0, 0, buffer)
-        } finally { MemoryUtil.memFree(buffer) }
+        } finally { NativeMemory.free(buffer) }
         macro = tex
         macroSource = m
     }

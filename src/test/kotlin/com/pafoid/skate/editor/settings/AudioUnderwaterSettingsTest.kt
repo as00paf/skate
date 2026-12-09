@@ -5,7 +5,7 @@ import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.loadFonts
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
-import com.pafoid.skate.editor.project.GameplaySettings
+import com.pafoid.skate.engine.project.GameplaySettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.windows.audio.AudioMixerPanel
 import com.pafoid.skate.engine.assets.Assets
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.engine.settings.AudioSettings
 
 /**
  * EDT-164 (AUD-22): the underwater filter's settings in the project's audio settings: edited, clamped, saved, passed by

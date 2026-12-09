@@ -1,19 +1,15 @@
 package com.pafoid.skate.engine.assets.loaders
 
 import com.pafoid.skate.engine.assets.data.SoundBuffer
+import com.pafoid.skate.engine.audio.Al
+import com.pafoid.skate.engine.audio.AudioDevice
+import com.pafoid.skate.engine.audio.AudioDevices
 import com.pafoid.skate.engine.audio.Mp3Decoder
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import org.lwjgl.openal.AL10.AL_FORMAT_MONO16
-import org.lwjgl.openal.AL10.AL_FORMAT_MONO8
-import org.lwjgl.openal.AL10.AL_FORMAT_STEREO16
-import org.lwjgl.openal.AL10.AL_FORMAT_STEREO8
-import org.lwjgl.openal.AL10.alBufferData
-import org.lwjgl.openal.AL10.alDeleteBuffers
-import org.lwjgl.openal.AL10.alGenBuffers
+import com.pafoid.skate.engine.platform.memory.DirectBufferAllocator
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import org.lwjgl.stb.STBVorbis.stb_vorbis_decode_filename
-import org.lwjgl.system.MemoryStack
-import org.lwjgl.system.MemoryUtil
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -23,7 +19,8 @@ import javax.sound.sampled.AudioSystem
 import kotlin.io.extension
 import kotlin.use
 
-class SoundLoader(private val logger: LoggerService) {
+/** Loads whole sounds into static buffers of [device] (AUD-25: no OpenAL binding of its own). */
+class SoundLoader(private val logger: LoggerService, private val device: AudioDevice = AudioDevices.default) {
     fun load(filePath: String): SoundBuffer {
         val file = File(filePath)
         if (!file.exists()) {
@@ -51,14 +48,14 @@ class SoundLoader(private val logger: LoggerService) {
     }
 
     fun delete(sound: SoundBuffer) {
-        if (sound.bufferId != -1) alDeleteBuffers(sound.bufferId)
+        if (sound.bufferId != -1) device.deleteBuffer(sound.bufferId)
         sound.bufferId = -1
     }
 
     private fun loadOgg(path: String): SoundBuffer {
-        MemoryStack.stackPush().use { stack ->
-            val channelsBuffer = stack.mallocInt(1)
-            val sampleRateBuffer = stack.mallocInt(1)
+        run {
+            val channelsBuffer = DirectBufferAllocator.alloc(Int.SIZE_BYTES).asIntBuffer()
+            val sampleRateBuffer = DirectBufferAllocator.alloc(Int.SIZE_BYTES).asIntBuffer()
 
             logger.log("SoundBuffer: Loading OGG '$path'", LogLevel.INFO)
             val rawAudioBuffer = stb_vorbis_decode_filename(path, channelsBuffer, sampleRateBuffer)
@@ -70,14 +67,14 @@ class SoundLoader(private val logger: LoggerService) {
             val channels = channelsBuffer.get()
             val sampleRate = sampleRateBuffer.get()
             logger.log("SoundBuffer: Loaded OGG '$path' - ${channels} channels, ${sampleRate}Hz", LogLevel.INFO)
-            val format = if (channels == 1) AL_FORMAT_MONO16 else AL_FORMAT_STEREO16
+            val format = if (channels == 1) Al.FORMAT_MONO16 else Al.FORMAT_STEREO16
             val soundBuffer = SoundBuffer(path)
             soundBuffer.durationInSeconds = rawAudioBuffer.limit().toFloat() / channels / sampleRate
 
-            soundBuffer.bufferId = alGenBuffers()
-            alBufferData(soundBuffer.bufferId, format, rawAudioBuffer, sampleRate)
+            soundBuffer.bufferId = device.genBuffer()
+            device.bufferData(soundBuffer.bufferId, format, rawAudioBuffer, sampleRate)
             // Fix resource leaks per requirements
-            MemoryUtil.memFree(rawAudioBuffer)
+            NativeMemory.free(rawAudioBuffer)
             return soundBuffer
         }
     }
@@ -86,10 +83,10 @@ class SoundLoader(private val logger: LoggerService) {
     class DecodedWav(val pcm: ByteArray, val channels: Int, val bitsPerSample: Int, val sampleRate: Int) {
         val alFormat: Int
             get() = when {
-                channels == 1 && bitsPerSample == 8 -> AL_FORMAT_MONO8
-                channels == 1 && bitsPerSample == 16 -> AL_FORMAT_MONO16
-                channels == 2 && bitsPerSample == 8 -> AL_FORMAT_STEREO8
-                else -> AL_FORMAT_STEREO16
+                channels == 1 && bitsPerSample == 8 -> Al.FORMAT_MONO8
+                channels == 1 && bitsPerSample == 16 -> Al.FORMAT_MONO16
+                channels == 2 && bitsPerSample == 8 -> Al.FORMAT_STEREO8
+                else -> Al.FORMAT_STEREO16
             }
         val durationInSeconds: Float get() = pcm.size.toFloat() / (channels * bitsPerSample / 8) / sampleRate
     }
@@ -125,8 +122,8 @@ class SoundLoader(private val logger: LoggerService) {
             val pcm = decoder.readAll()
             val soundBuffer = SoundBuffer(path)
             soundBuffer.durationInSeconds = pcm.size.toFloat() / decoder.channels / decoder.sampleRate
-            soundBuffer.bufferId = alGenBuffers()
-            alBufferData(soundBuffer.bufferId, if (decoder.channels == 1) AL_FORMAT_MONO16 else AL_FORMAT_STEREO16, pcm, decoder.sampleRate)
+            soundBuffer.bufferId = device.genBuffer()
+            device.bufferData(soundBuffer.bufferId, decoder.channels != 1, pcm, decoder.sampleRate)
             return soundBuffer
         }
     }
@@ -141,12 +138,12 @@ class SoundLoader(private val logger: LoggerService) {
         val soundBuffer = SoundBuffer(path)
         soundBuffer.durationInSeconds = wav.durationInSeconds
 
-        val buffer = MemoryUtil.memAlloc(wav.pcm.size)
+        val buffer = NativeMemory.alloc(wav.pcm.size)
         buffer.put(wav.pcm)
         buffer.flip()
-        soundBuffer.bufferId = alGenBuffers()
-        alBufferData(soundBuffer.bufferId, wav.alFormat, buffer, wav.sampleRate)
-        MemoryUtil.memFree(buffer)
+        soundBuffer.bufferId = device.genBuffer()
+        device.bufferData(soundBuffer.bufferId, wav.alFormat, buffer, wav.sampleRate)
+        NativeMemory.free(buffer)
         return soundBuffer
     }
 

@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.editor.assetstore.AttributionLedger
-import com.pafoid.skate.editor.assetstore.LedgerEntry
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.assets.pack.PackBuilder

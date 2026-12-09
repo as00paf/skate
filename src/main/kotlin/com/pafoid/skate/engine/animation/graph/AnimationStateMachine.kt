@@ -22,6 +22,12 @@ class AnimationStateMachine(
     motions: Map<String, Motion>,
     boneCount: Int,
     val parameters: AnimParameters = AnimParameters(),
+    /** Each [AnimationControllerAsset.layers] entry's bone mask, by index; null or missing: the layer's whole body. */
+    layerMasks: List<BoneMask?> = emptyList(),
+    // A layer's machine of an ADDITIVE layer: its states give their movement from their clip's first frame.
+    private val additive: Boolean = false,
+    // A layer's "off" states: the layer weight fades it, so a fade to or from one shows the other side only.
+    private val offStates: Set<String> = emptySet(),
 ) {
     // States without a clip play the rest pose unless the caller supplied one for "".
     private val motions: Map<String, Motion> =
@@ -31,6 +37,20 @@ class AnimationStateMachine(
     private val fromPose = Pose(boneCount)
     private val toPose = Pose(boneCount)
     private val frozen = Pose(boneCount)
+    private val reference = Pose(boneCount)
+    // The pose before the layers, the source of an interrupted fade.
+    private val basePose = Pose(boneCount)
+
+    /** The machines of the asset's layers (ANI-57), in order; they share [parameters]. */
+    val layers: List<AnimationStateMachine> = asset.layers.map {
+        AnimationStateMachine(it.asController(), motions, boneCount, parameters, additive = it.blend == LayerBlend.ADDITIVE, offStates = it.offStates)
+    }
+    private val layerMasks: List<BoneMask?> = asset.layers.indices.map { layerMasks.getOrNull(it) }
+    private val layerOff: List<Set<String>> = asset.layers.map { it.offStates }
+
+    /** The weight [layer] (index into [layers]) is applied with now: its weight, faded with its "off" states. */
+    fun layerWeight(layer: Int): Float =
+        asset.layers[layer].weight.coerceIn(0f, 1f) * (1f - layers[layer].stateWeight(layerOff[layer]))
 
     var currentState: String = asset.defaultState
         private set
@@ -143,6 +163,7 @@ class AnimationStateMachine(
         sourceProgress = 0f
         firedEvents.clear()
         rootDelta.clear()
+        layers.forEach { it.reset() }
         evaluate()
     }
 
@@ -174,6 +195,10 @@ class AnimationStateMachine(
         }
 
         findTransition()?.let { startTransition(it) }
+        for (layer in layers) {
+            layer.update(dt)
+            firedEvents += layer.firedEvents
+        }
         evaluate()
     }
 
@@ -226,7 +251,7 @@ class AnimationStateMachine(
         tr.conditions.filter { it.op == ConditionOp.TRIGGER }.forEach { parameters.consumeTrigger(it.parameter) }
         if (nextState != null) {
             // Interrupted mid-fade: what is on screen becomes the fade source, so there is no pop.
-            frozen.set(pose)
+            frozen.set(basePose)
             fadeFromFrozen = true
             frozenIk = ikChains.associateWith(::ikWeight)
         } else {
@@ -252,18 +277,42 @@ class AnimationStateMachine(
         val ns = nextState
         if (ns == null) {
             evaluateState(currentState, normalizedTime, pose)
+            applyLayers()
             return
         }
-        if (fadeFromFrozen) fromPose.set(frozen)
-        else evaluateState(currentState, normalizedTime, fromPose)
-        evaluateState(ns, nextTime, toPose)
-        blendPoses(fromPose, toPose, fadeElapsed / fadeDuration, pose)
+        if (ns in offStates) {
+            if (fadeFromFrozen) pose.set(frozen) else evaluateState(currentState, normalizedTime, pose)
+        } else if (currentState in offStates && !fadeFromFrozen) {
+            evaluateState(ns, nextTime, pose)
+        } else {
+            if (fadeFromFrozen) fromPose.set(frozen)
+            else evaluateState(currentState, normalizedTime, fromPose)
+            evaluateState(ns, nextTime, toPose)
+            blendPoses(fromPose, toPose, fadeElapsed / fadeDuration, pose)
+        }
+        applyLayers()
+    }
+
+    private fun applyLayers() {
+        basePose.set(pose)
+        for ((i, layer) in layers.withIndex()) {
+            val w = layerWeight(i)
+            if (w <= 0f) continue
+            if (asset.layers[i].blend == LayerBlend.ADDITIVE) addPoseMasked(pose, layer.pose, w, layerMasks[i], pose)
+            else blendPosesMasked(pose, layer.pose, w, layerMasks[i] ?: BoneMask.all(pose.boneCount), pose)
+        }
     }
 
     private fun evaluateState(state: String, time: Float, out: Pose) {
         val def = states.getValue(state)
-        motions.getValue(def.motion).evaluate(parameters, time, out)
+        val motion = motions.getValue(def.motion)
+        motion.evaluate(parameters, time, out)
         if (def.pinRoot) pinRoot?.let { RootMotion.pin(out, it, PINNED) }
+        if (additive) {
+            motion.evaluate(parameters, 0f, reference)
+            if (def.pinRoot) pinRoot?.let { RootMotion.pin(reference, it, PINNED) }
+            additiveDelta(reference, out, out)
+        }
     }
 
     private companion object {

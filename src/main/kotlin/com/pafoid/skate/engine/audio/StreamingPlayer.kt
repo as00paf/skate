@@ -2,9 +2,9 @@ package com.pafoid.skate.engine.audio
 
 import org.lwjgl.stb.STBVorbis
 import org.lwjgl.stb.STBVorbisInfo
-import org.lwjgl.system.MemoryStack
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.IOException
+import java.nio.ShortBuffer
 
 /** Incremental PCM (16-bit interleaved) source. */
 interface PcmStreamDecoder : AutoCloseable {
@@ -121,38 +121,59 @@ class StreamingPlayer(
     }
 }
 
+/**
+ * Ogg Vorbis through LWJGL's stb_vorbis (desktop). Its native scratch memory comes from [NativeMemory] (TLG-12 §6),
+ * and the sample buffer is kept between [read]s, grown when a larger [read] asks for more.
+ */
 class StbVorbisDecoder(path: String) : PcmStreamDecoder {
     private val handle: Long
     override val channels: Int
     override val sampleRate: Int
+    private var samples: ShortBuffer? = null
 
     init {
-        MemoryStack.stackPush().use { stack ->
-            val error = stack.mallocInt(1)
+        val error = NativeMemory.allocInts(1)
+        val infoMemory = NativeMemory.calloc(STBVorbisInfo.SIZEOF)
+        try {
+            error.put(0, 0)
             handle = STBVorbis.stb_vorbis_open_filename(path, error, null)
             if (handle == 0L) throw IOException("stb_vorbis failed to open '$path' (error ${error.get(0)})")
-            val info = STBVorbisInfo.malloc(stack)
+            val info = STBVorbisInfo(infoMemory)
             STBVorbis.stb_vorbis_get_info(handle, info)
             channels = info.channels()
             sampleRate = info.sample_rate()
+        } finally {
+            NativeMemory.free(error)
+            NativeMemory.free(infoMemory)
         }
     }
 
     override fun read(out: ShortArray): Int {
-        val buffer = MemoryUtil.memAllocShort(out.size)
-        try {
-            val frames = STBVorbis.stb_vorbis_get_samples_short_interleaved(handle, channels, buffer)
-            val samples = frames * channels
-            buffer.get(out, 0, samples)
-            return samples
-        } finally {
-            MemoryUtil.memFree(buffer)
+        val buffer = sampleBuffer(out.size)
+        val frames = STBVorbis.stb_vorbis_get_samples_short_interleaved(handle, channels, buffer)
+        val count = frames * channels
+        buffer.get(out, 0, count)
+        return count
+    }
+
+    /** The kept sample buffer, [size] samples long (its limit), reallocated only when it is too small. */
+    private fun sampleBuffer(size: Int): ShortBuffer {
+        val kept = samples
+        val buffer = if (kept != null && kept.capacity() >= size) kept else {
+            NativeMemory.free(kept)
+            NativeMemory.allocShorts(size).also { samples = it }
         }
+        buffer.clear().limit(size)
+        return buffer
     }
 
     override fun rewind() {
         STBVorbis.stb_vorbis_seek_start(handle)
     }
 
-    override fun close() = STBVorbis.stb_vorbis_close(handle)
+    override fun close() {
+        STBVorbis.stb_vorbis_close(handle)
+        NativeMemory.free(samples)
+        samples = null
+    }
 }

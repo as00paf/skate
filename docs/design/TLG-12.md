@@ -192,7 +192,8 @@ Sizes: S is less than one task, M one task, L two or more. "→ AND" marks work 
 | # | Slice | Owner | Size |
 |---|---|---|---|
 | 1 | Runtime code imports no editor package: move `Project`, `GraphicsQuality`, `ScenePlaySnapshot`, `FileType` and what `GameMain` needs from `ProjectManager` into engine or game. Add a guard test | ECS (+EDT review, QA guard) | M |
-| 2 | Gradle split `:engine-runtime` / `:engine-desktop` / `:editor`, with a guard that `:engine-runtime` has no LWJGL, AWT, ImageIO, ImGui, Graal or Steam imports. Desktop game jar and editor unchanged | lead + TLG (+QA) | L |
+| 2a | **TLG-55**: `RuntimeDesktopApiGuardTest`, a ratchet over the runtime sources: today's desktop API uses (LWJGL, AWT, ImageIO, ImGui, Graal, Steam) per file, list only shrinks. No build change (docs/design/TLG-55.md) | TLG | S |
+| 2b | **TLG-61**, after slices 3 and 4: Gradle split into real directories `engine-runtime/` and `engine-desktop/`; the root project stays the editor; tests stay at the root. Desktop game jar and editor unchanged | lead + TLG (+QA) | L |
 | 3 | `NativeMemory` facade over direct `ByteBuffer`s. The 20 runtime files using `org.lwjgl.system` migrate in their owners' tasks: REN (render), AST (loaders), AUD (streaming) | ECS facade; REN, AST, AUD migrate | M + 3 S |
 | 4 | Seams with the desktop implementation behind them, desktop identical: `PlatformHost` (loop, time, surface, lifecycle, back button) by ECS; `InputBackend` by INP; `AudioDevice` (the AL and EFX calls we use) by AUD; `ImageDecoder`/`FontSource`/`AudioDecoder` by AST | ECS, INP, AUD, AST | 4 × M |
 
@@ -236,7 +237,8 @@ The Phase 3 slices 10 to 16 deliver that; Phase 4 hardens it.
 
 Order and parallelism:
 
-- Phase 1 blocks everything: slice 2 needs slice 1, and slice 4 needs slice 3.
+- Phase 1 blocks everything: slice 2a needs slice 1, slice 4 needs slice 3, and slice 2b (TLG-61) needs slices 3
+  and 4 (lead, 2026-12-08: without them the ECS core and `GameMain` still reach LWJGL; docs/design/TLG-55.md).
 - In Phase 2, slices 5 to 9 run in parallel across AND, AST and SCR.
 - In Phase 3, AND has 10 → 11, 12, 13 → 14 in sequence, while TLG (15) and EDT (16) follow 14.
 

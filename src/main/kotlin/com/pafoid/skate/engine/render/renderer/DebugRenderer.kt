@@ -19,7 +19,7 @@ import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Quaternionf
 import org.joml.Vector3f
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 import java.util.logging.Logger
 import kotlin.math.abs
@@ -83,8 +83,8 @@ class DebugRenderer(
     fun destroy() {
         listOf(vao, vbo, triangleVao, triangleVbo).forEach { it?.close() }
         vao = null; vbo = null; triangleVao = null; triangleVbo = null
-        lineVertexData?.let(MemoryUtil::memFree); lineVertexData = null
-        triangleVertexData?.let(MemoryUtil::memFree); triangleVertexData = null
+        lineVertexData?.let(NativeMemory::free); lineVertexData = null
+        triangleVertexData?.let(NativeMemory::free); triangleVertexData = null
         lineCapacity = INITIAL_LINES; triangleCapacity = INITIAL_TRIANGLES
         linePipelines.close()
         trianglePipelines.close()
@@ -98,8 +98,8 @@ class DebugRenderer(
 
         val device = RhiContext.require()
         val layout = device.createVertexLayout(VertexLayouts.DEBUG)
-        lineVertexData = MemoryUtil.memAllocFloat(lineCapacity * 2 * FLOATS_PER_VERTEX)
-        triangleVertexData = MemoryUtil.memAllocFloat(triangleCapacity * 3 * FLOATS_PER_VERTEX)
+        lineVertexData = NativeMemory.allocFloats(lineCapacity * 2 * FLOATS_PER_VERTEX)
+        triangleVertexData = NativeMemory.allocFloats(triangleCapacity * 3 * FLOATS_PER_VERTEX)
         val lineBuffer = device.createBuffer(BufferDesc(BufferUsage.VERTEX, lineBytes(lineCapacity), BufferUpdate.DYNAMIC))
         vbo = lineBuffer
         vao = device.createVertexInput(layout, listOf(lineBuffer))
@@ -199,8 +199,8 @@ class DebugRenderer(
             var capacity = lineCapacity
             while (capacity < count) capacity *= 2
             lineCapacity = capacity
-            lineVertexData?.let(MemoryUtil::memFree)
-            lineVertexData = MemoryUtil.memAllocFloat(capacity * 2 * FLOATS_PER_VERTEX)
+            lineVertexData?.let(NativeMemory::free)
+            lineVertexData = NativeMemory.allocFloats(capacity * 2 * FLOATS_PER_VERTEX)
             vbo?.resize(lineBytes(capacity))
         }
         return lineVertexData!!
@@ -212,8 +212,8 @@ class DebugRenderer(
             var capacity = triangleCapacity
             while (capacity < count) capacity *= 2
             triangleCapacity = capacity
-            triangleVertexData?.let(MemoryUtil::memFree)
-            triangleVertexData = MemoryUtil.memAllocFloat(capacity * 3 * FLOATS_PER_VERTEX)
+            triangleVertexData?.let(NativeMemory::free)
+            triangleVertexData = NativeMemory.allocFloats(capacity * 3 * FLOATS_PER_VERTEX)
             triangleVbo?.resize(triangleBytes(capacity))
         }
         return triangleVertexData!!

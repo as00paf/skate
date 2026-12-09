@@ -22,13 +22,16 @@ class TerrainEditing(
     private val run: (Command) -> Unit,
     /** Tells the user an asset was created (status-bar toast). */
     private val created: (TerrainComponent, File) -> Unit = { _, _ -> },
-    private val saveAsset: (TerrainComponent) -> Unit = { TerrainAssets.save(it) },
+    /** Saves the asset; a null result means nothing was written (no writable folder). */
+    private val saveAsset: (TerrainComponent) -> Any? = { TerrainAssets.save(it) },
     private val onError: (String) -> Unit = {},
 ) {
-    /** Saves [terrain]'s asset (no-op without one). */
+    /** Saves [terrain]'s asset (no-op without one); once saved, its edited chunks are unpinned (EDT-95). */
     fun save(terrain: TerrainComponent) {
         if (terrain.asset.isBlank()) return
-        runCatching { saveAsset(terrain) }.onFailure { onError("Terrain asset save failed: ${it.message}") }
+        runCatching { saveAsset(terrain) }
+            .onSuccess { if (it != null) TerrainPins.unpin(terrain.runtime) }
+            .onFailure { onError("Terrain asset save failed: ${it.message}") }
     }
 
     /** Creates `<Assets/Data>/<entity name>.skterrain` for [terrain] and registers it; null without a project. */

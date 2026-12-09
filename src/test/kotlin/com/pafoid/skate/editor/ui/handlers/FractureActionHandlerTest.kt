@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.editor.systems.FileTypeResolver

@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands
 
-import com.pafoid.skate.editor.assetstore.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.editor.assetstore.ImportEntry
 import com.pafoid.skate.editor.assetstore.ImportPlan
 import com.pafoid.skate.editor.assetstore.SourceFormat

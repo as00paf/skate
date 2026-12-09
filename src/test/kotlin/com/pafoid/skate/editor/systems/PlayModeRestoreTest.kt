@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 /**
  * EDT-45: Stop and Reset restore everything Play can change: transforms, physics bodies, animators, audio,

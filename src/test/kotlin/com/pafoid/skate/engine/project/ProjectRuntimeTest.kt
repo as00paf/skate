@@ -1,0 +1,68 @@
+package com.pafoid.skate.engine.project
+
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessProfile
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+/** ECS-48: what opening a project applies to the engine, shared by the editor's ProjectManager and the exported game. */
+class ProjectRuntimeTest {
+    @TempDir
+    lateinit var dir: File
+
+    private val engine = Engine()
+    private val postProcess = PostProcessConfig()
+    private val runtime = ProjectRuntime(engine, postProcess)
+
+    private fun project() = Project(
+        name = "RuntimeTest",
+        projectPath = File(dir, "RuntimeTest.skateproject").path,
+        defaultScene = "Scenes/MainScene.scene",
+        scenesPath = emptyList(),
+        physicsSolverIterations = 25,
+        physicsBackend = PhysicsBackend.SIMPLE,
+        postProcess = PostProcessProfile(ssaoEnabled = true),
+    )
+
+    @AfterEach
+    fun resetGlobals() = runtime.reset()
+
+    @Test
+    fun Apply_FromTheFolder_SetsTheProjectsEngineSettings() {
+        runtime.apply(project(), packed = false)
+
+        assertEquals(dir.absoluteFile, engine.serializer.assetPaths.projectRoot)
+        assertEquals(25, Physics3DFactory.solverIterations)
+        assertEquals(PhysicsBackend.SIMPLE, Physics3DFactory.defaultBackend)
+        assertEquals(PostProcessProfile(ssaoEnabled = true), postProcess.projectDefaults)
+        assertNotNull(engine.gameSaves)
+    }
+
+    @Test
+    fun Apply_Packed_KeepsReferencesRelative() {
+        runtime.apply(project(), packed = true)
+
+        assertNull(engine.serializer.assetPaths.projectRoot)
+    }
+
+    @Test
+    fun Reset_PutsTheEngineDefaultsBack() {
+        runtime.apply(project(), packed = false)
+        runtime.reset()
+
+        assertNull(engine.serializer.assetPaths.projectRoot)
+        assertEquals(SolverIterations.DEFAULT, Physics3DFactory.solverIterations)
+        assertEquals(PhysicsBackend.BULLET, Physics3DFactory.defaultBackend)
+        assertEquals(PostProcessProfile(), postProcess.projectDefaults)
+        assertNull(engine.gameSaves)
+    }
+}

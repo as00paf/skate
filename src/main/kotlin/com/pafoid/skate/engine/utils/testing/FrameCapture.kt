@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import org.lwjgl.stb.STBImageWrite.stbi_write_png
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -20,12 +20,12 @@ object FrameCapture {
      */
     fun capture(width: Int, height: Int, filePath: String, target: RhiRenderTarget? = null, device: RhiDevice = RhiContext.require()) {
         val components = 4 // RGBA
-        val buffer: ByteBuffer = MemoryUtil.memAlloc(width * height * components)
+        val buffer: ByteBuffer = NativeMemory.alloc(width * height * components)
         
         device.readPixels(target, 0, IntRect(0, 0, width, height), PixelFormat.RGBA8, buffer)
         
         // Flip the image vertically because OpenGL's origin is at the bottom-left
-        val flippedBuffer: ByteBuffer = MemoryUtil.memAlloc(width * height * components)
+        val flippedBuffer: ByteBuffer = NativeMemory.alloc(width * height * components)
         for (y in 0 until height) {
             for (x in 0 until width) {
                 val srcPos = (y * width + x) * components
@@ -45,7 +45,7 @@ object FrameCapture {
 
         stbi_write_png(filePath, width, height, components, flippedBuffer, width * components)
         
-        MemoryUtil.memFree(buffer)
-        MemoryUtil.memFree(flippedBuffer)
+        NativeMemory.free(buffer)
+        NativeMemory.free(flippedBuffer)
     }
 }

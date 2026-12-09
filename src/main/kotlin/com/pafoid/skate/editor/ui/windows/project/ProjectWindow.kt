@@ -11,7 +11,7 @@ import com.pafoid.skate.editor.scripting.ScriptTemplates
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.animation.clipeditor.OpenAnimationClip
-import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested

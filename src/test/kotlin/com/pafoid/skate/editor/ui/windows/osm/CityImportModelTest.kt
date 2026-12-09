@@ -6,7 +6,7 @@ import com.pafoid.skate.editor.assetimport.osm.GeoBox
 import com.pafoid.skate.editor.assetimport.osm.GeoPoint
 import com.pafoid.skate.editor.assetimport.osm.OsmDataTest
 import com.pafoid.skate.editor.assetimport.osm.OsmSamples
-import com.pafoid.skate.editor.assetstore.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.editor.assetstore.StoreCancelledException
 import com.pafoid.skate.editor.assetstore.StoreHttpException
 import com.pafoid.skate.editor.events.CityImportAction

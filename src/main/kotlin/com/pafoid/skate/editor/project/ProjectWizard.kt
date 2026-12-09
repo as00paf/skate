@@ -8,6 +8,7 @@ import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.engine.project.Project
 
 class ProjectWizard {
 

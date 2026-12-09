@@ -18,7 +18,7 @@ import org.lwjgl.openal.AL10.AL_TRUE
 import org.joml.Vector3f
 
 /**
- * In-memory OpenAL for tests: `AudioEngine(logger, FakeAudioBackend().backend)` runs the real engine and
+ * In-memory OpenAL for tests, a fake `AudioDevice`: `AudioEngine(logger, FakeAudioBackend().backend)` runs the real engine and
  * `AudioSystem` without natives, and records what a device would hear (live sources, gains, listener).
  * Reading the AL constants is fine without natives (they are compile-time ints).
  */
@@ -145,8 +145,17 @@ class FakeAudioBackend {
     /** False makes every loop-point change fail, like a driver without `AL_SOFT_loop_points`. */
     var loopPointsSupported = true
 
+    /** Static buffer uploads (`SoundLoader`): buffer id to AL format and byte size. */
+    val staticUploads = mutableMapOf<Int, Pair<Int, Int>>()
+
     val buffers = object : BufferApi {
         override fun info(buffer: Int) = bufferInfo[buffer]
+        override fun bufferData(buffer: Int, format: Int, data: java.nio.ByteBuffer, sampleRate: Int) {
+            staticUploads[buffer] = format to data.remaining()
+        }
+        override fun bufferData(buffer: Int, format: Int, data: java.nio.ShortBuffer, sampleRate: Int) {
+            staticUploads[buffer] = format to data.remaining() * 2
+        }
         override fun setLoopPoints(buffer: Int, startFrame: Long, endFrame: Long): Boolean {
             if (!loopPointsSupported) return false
             loopPoints[buffer] = startFrame to endFrame

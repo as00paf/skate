@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.data
 
 import java.io.File
+import com.pafoid.skate.engine.assets.project.FileType
 
 data class FileSystemItem(
     val file: File,

@@ -40,12 +40,12 @@ import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.events.AssetEvent
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
-import org.lwjgl.system.MemoryUtil
 import java.io.File
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -424,7 +424,7 @@ class AssetsManager(
         textures[path]?.let { return it }
         val result = AssetsManager::class.java.getResourceAsStream(path)?.readAllBytes()
             ?: throw (MissingResourceException("Missing $path resource", "Texture", path))
-        val data = MemoryUtil.memAlloc(result.size)
+        val data = NativeMemory.alloc(result.size)
         data.put(result)
         data.flip()
 

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.input.glfw.GlfwInputBackend
 import com.pafoid.skate.engine.input.listeners.GamepadListener
 import com.pafoid.skate.engine.input.listeners.KeyListener
 import com.pafoid.skate.engine.input.listeners.MouseListener
@@ -10,22 +11,20 @@ import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.joml.Vector4f
-import org.lwjgl.glfw.GLFW
-import org.lwjgl.glfw.GLFW.GLFW_CURSOR
-import org.lwjgl.glfw.GLFW.GLFW_CURSOR_DISABLED
-import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT
-import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE
-import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT
-import org.lwjgl.glfw.GLFW.glfwGetCurrentContext
-import org.lwjgl.glfw.GLFW.glfwGetInputMode
-import org.lwjgl.glfw.GLFW.glfwSetInputMode
 
+/**
+ * The engine's device input: keys, text, mouse and gamepads, fed by the platform [backend] (INP-24: GLFW on desktop).
+ */
 class InputProvider(
-    val logger: LoggerService
+    val logger: LoggerService,
+    val backend: InputBackend = GlfwInputBackend(),
 ) {
-    val gamepadListener: GamepadListener = GamepadListener(logger)
+    val gamepadListener: GamepadListener = GamepadListener(logger, backend)
     val keyListener: KeyListener = KeyListener()
     val mouseListener: MouseListener = MouseListener()
+
+    /** Starts the [backend]'s key, text and pointer events (the host calls it once its window exists). */
+    fun attach() = backend.attach(keyListener, mouseListener)
 
     fun initializeGamepad() {
         gamepadListener.init()
@@ -47,7 +46,7 @@ class InputProvider(
     fun consumeTypedText(): String = keyListener.text.consumeText()
     fun isKeyRepeated(key: Int): Boolean = keyListener.text.wasRepeated(key)
     fun isControlKeyDown(): Boolean =
-        isKeyPressed(GLFW.GLFW_KEY_LEFT_CONTROL) || isKeyPressed(GLFW.GLFW_KEY_RIGHT_CONTROL)
+        isKeyPressed(Keys.LEFT_CONTROL) || isKeyPressed(Keys.RIGHT_CONTROL)
 
     // Mouse (pointer contract: docs/design/INP-09.md)
     /** Cursor motion this frame in window (screen) units; for look/drag sensitivity, not for positions. */
@@ -64,21 +63,21 @@ class InputProvider(
     fun getMouseTargetPos() = mouseListener.viewTarget().let { (x, y) -> Vector2f(x, y) }
 
     fun isLeftMouseButtonDown(ignoreImGui: Boolean = false) =
-        mouseListener.isMouseButtonDown(GLFW_MOUSE_BUTTON_LEFT, ignoreImGui)
+        mouseListener.isMouseButtonDown(MouseButtons.LEFT, ignoreImGui)
 
     fun isRightMouseButtonDown(ignoreImGui: Boolean = false) =
-        mouseListener.isMouseButtonDown(GLFW_MOUSE_BUTTON_RIGHT, ignoreImGui)
+        mouseListener.isMouseButtonDown(MouseButtons.RIGHT, ignoreImGui)
 
     fun isMiddleMouseButtonDown(ignoreImGui: Boolean = false) =
-        mouseListener.isMouseButtonDown(GLFW_MOUSE_BUTTON_MIDDLE, ignoreImGui)
+        mouseListener.isMouseButtonDown(MouseButtons.MIDDLE, ignoreImGui)
 
     fun isMouseButtonDown(button: Int, ignoreImGui: Boolean = false) =
         mouseListener.isMouseButtonDown(button, ignoreImGui)
 
     fun mouseButtonBeginPress(button: Int) = mouseListener.mouseButtonBeginPress(button)
-    fun leftMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(GLFW_MOUSE_BUTTON_LEFT)
-    fun rightMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(GLFW_MOUSE_BUTTON_RIGHT)
-    fun middleMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(GLFW_MOUSE_BUTTON_MIDDLE)
+    fun leftMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(MouseButtons.LEFT)
+    fun rightMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(MouseButtons.RIGHT)
+    fun middleMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(MouseButtons.MIDDLE)
 
     fun isInsideViewport(): Boolean {
         return mouseListener.isInsideView()
@@ -96,25 +95,15 @@ class InputProvider(
     fun buttonPressed(jid: Int, button: Int): Boolean = gamepadListener.buttonPressed(jid, button)
     fun buttonWasPressed(jid: Int, button: Int): Boolean = gamepadListener.buttonWasPressed(jid, button)
     fun buttonBeginPress(jid: Int, button: Int): Boolean = gamepadListener.buttonBeginPress(jid, button)
-    fun getCursorMode(): CursorMode {
-        val window = glfwGetCurrentContext()
-        if (window == 0L) return CursorMode.NORMAL
-        return CursorMode.fromGlfw(glfwGetInputMode(window, GLFW_CURSOR))
-    }
+    fun getCursorMode(): CursorMode = backend.cursorMode()
 
     /** Sets the cursor mode; the first mouse move afterwards is not reported as a delta, so the camera doesn't jump. */
     fun setCursorMode(mode: CursorMode) {
-        val window = glfwGetCurrentContext()
-        if (window == 0L || getCursorMode() == mode) return
-        glfwSetInputMode(window, GLFW_CURSOR, mode.glfwValue)
-        mouseListener.discardNextDelta()
+        if (getCursorMode() == mode) return
+        if (backend.setCursorMode(mode)) mouseListener.discardNextDelta()
     }
 
-    fun isCursorDisabled(): Boolean {
-        val window = glfwGetCurrentContext()
-        if (window == 0L) return false
-        return glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED
-    }
+    fun isCursorDisabled(): Boolean = getCursorMode() == CursorMode.CAPTURED
 
     // Utils
     /** World ray through the pointer. Built from NDC, so it does not depend on the camera's pixel size or DPI. */

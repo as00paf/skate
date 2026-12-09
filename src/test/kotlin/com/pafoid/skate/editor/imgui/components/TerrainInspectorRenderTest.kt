@@ -119,6 +119,7 @@ class TerrainInspectorRenderTest {
             "component.TerrainComponent.asset.none", "component.TerrainComponent.asset.create",
             "component.TerrainComponent.preset", "component.TerrainComponent.applyPreset", "component.TerrainComponent.reroll",
             "component.TerrainComponent.brush.radius", "component.TerrainComponent.brush.strength", "component.TerrainComponent.brush.biome",
+            "component.TerrainComponent.brush.noiseScale",
             "component.TerrainComponent.showBiomes", "component.TerrainComponent.stamp.row", "component.TerrainComponent.stamp.add",
             "component.TerrainComponent.stamp.remove", "component.TerrainComponent.stamp.radius", "component.TerrainComponent.stamp.width",
             "component.TerrainComponent.stamp.falloff", "component.TerrainComponent.tool.hint.brush", "component.TerrainComponent.tool.hint.stamp",
@@ -145,11 +146,20 @@ class TerrainInspectorRenderTest {
 
         val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/TerrainSettingsInspector.kt").readText()
         // Hints that only show for a Data source, painted biomes or empty lists
-        val conditional = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted").map { "component.TerrainComponent.$it" }
+        val conditional = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted", "scatter.id.duplicate").map { "component.TerrainComponent.$it" }
         val keys = com.pafoid.skate.architecture.EditorStringKeysTest.referencedKeys(source).map { it.second }
             .filter { it.startsWith("component.TerrainComponent.") && !it.endsWith(".tooltip") && it !in conditional }
         assertTrue(keys.size > 80, "keys found: ${keys.size}")
         assertEquals(emptyList<String>(), keys.filter { it !in requested }, "settings fields the expanded inspector did not draw")
+
+        // EDT-96: two scatter rules sharing an id are flagged under the id field
+        val duplicate = "component.TerrainComponent.scatter.id.duplicate"
+        assertTrue(duplicate !in requested, "no duplicate ids in the fixture")
+        t.biomes[0] = t.biomes[0].copy(scatter = listOf(com.pafoid.skate.engine.terrain.ScatterRule(id = "same"), com.pafoid.skate.engine.terrain.ScatterRule(id = "same")))
+        requested.clear()
+        draw(t)
+        assertTrue(duplicate in requested, "duplicate id warning drawn")
+        assertTrue(asserts.isEmpty(), "$asserts")
     }
 
     @Test
@@ -171,5 +181,29 @@ class TerrainInspectorRenderTest {
             "component.TerrainComponent.climate", "component.TerrainComponent.asset", "component.TerrainComponent.section.tools",
             "component.TerrainComponent.stamps",
         )
+    }
+
+    /** EDT-95: a streamed terrain with unsaved edits shows the memory note and Save; the reroll warning draws. */
+    @Test
+    fun StreamedTerrainWithPinnedChunks_ShowsTheNote_AndTheRerollWarningDraws() {
+        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
+        MImGui.strings = strings
+        every { engine.systemManager } returns com.pafoid.skate.engine.ecs.systems.SystemManager()
+        val t = terrain()
+        t.runtime.ensureBuilt(t.key(1L).copy(streamed = true), parallel = false)
+        t.asset = "0123456789abcdef"
+        com.pafoid.skate.editor.terrain.TerrainPins.pin(t.runtime, listOf(0 to 0, 1 to 0))
+
+        draw(t)
+        assertTrue("component.TerrainComponent.pinned" in requested, "pinned note")
+        assertTrue("component.TerrainComponent.pinned.save" in requested, "save button")
+        assertTrue(asserts.isEmpty(), "$asserts")
+
+        requested.clear()
+        TerrainRerollModal.of(engine).ask(t)
+        draw(t)
+        assertTrue("dialog.terrain_reroll.message" in requested, "the warning")
+        assertTrue("dialog.terrain_reroll.discard" in requested && "dialog.terrain_reroll.keep" in requested)
+        assertTrue(asserts.isEmpty(), "$asserts")
     }
 }

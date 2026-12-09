@@ -146,6 +146,23 @@ class TakeControlSystemTest {
     }
 
     @Test
+    fun `a release source hands the character to its AI, and Stop puts the old source back`() {
+        control(walker).releaseSource = InputSource.AI
+        control(walker).take()
+        system.update(dt)
+        assertEquals(InputSource.LOCAL, source(walker))
+        control(walker).release()
+        system.update(dt)
+        assertEquals(InputSource.AI, source(walker), "the enemy fights again")
+
+        control(walker).take()
+        system.update(dt)
+        scene.isRunning = false
+        system.update(dt)
+        assertEquals(InputSource.AI, source(walker), "Stop restores the source it had when taken")
+    }
+
+    @Test
     fun `the nearest character to the view`() {
         val view = Vector3f(10f, 0f, 0f)
         assertEquals(1, TakeControl.nearest(listOf(Vector3f(0f), Vector3f(9f, 0f, 0f), Vector3f(30f, 0f, 0f)), view))

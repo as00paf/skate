@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.commands.terrain.ApplyTerrainPresetCommand
 import com.pafoid.skate.editor.commands.terrain.ClearTrailsCommand
 import com.pafoid.skate.editor.commands.terrain.CreateTerrainAssetCommand
+import com.pafoid.skate.editor.commands.terrain.RerollTerrainCommand
 import com.pafoid.skate.editor.commands.terrain.SetTerrainStampsCommand
 import com.pafoid.skate.editor.events.TerrainAction
 import com.pafoid.skate.editor.imgui.EditorToast
@@ -18,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.lighting.ModelBounds
@@ -59,6 +61,11 @@ class TerrainActionHandler(
             command.folder?.let { EditorToast.show(strings.getString("component.TerrainComponent.asset.created", it.name)) }
         }
         eventSystem.subscribe<TerrainAction.FlattenUnder> { e -> flattenUnder(e.target) }
+        eventSystem.subscribe<TerrainAction.Reroll> { e ->
+            val folder = e.terrain.asset.takeIf { it.isNotBlank() }?.let { runCatching { TerrainAssets.source.folder(it) }.getOrNull() }
+            undoRedoManager.executeCommand(RerollTerrainCommand(e.terrain, e.discardEdits, folder, editing::save))
+        }
+        eventSystem.subscribe<TerrainAction.SaveAsset> { e -> editing.save(e.terrain) }
         eventSystem.subscribe<TerrainAction.ClearTrails> { e ->
             val command = ClearTrailsCommand(e.terrain)
             if (!command.isNoOp) undoRedoManager.executeCommand(command)

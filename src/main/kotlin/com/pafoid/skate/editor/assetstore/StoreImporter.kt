@@ -10,6 +10,10 @@ import com.pafoid.skate.engine.render.material.MaterialAsset
 import java.io.File
 import java.io.IOException
 import java.time.Instant
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.assets.attribution.LedgerAuthor
+import com.pafoid.skate.engine.assets.attribution.LedgerLicense
 
 /** Everything needed to import one staged store item (built on an IO worker, executed by a command). */
 data class StoreImportRequest(

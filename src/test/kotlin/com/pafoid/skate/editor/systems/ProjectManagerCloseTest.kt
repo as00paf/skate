@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 /** EDT-45: closing a project announces it before its scenes are saved, so Play can stop and restore first. */
 class ProjectManagerCloseTest {
