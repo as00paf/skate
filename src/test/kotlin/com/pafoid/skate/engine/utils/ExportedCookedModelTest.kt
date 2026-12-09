@@ -1,0 +1,108 @@
+package com.pafoid.skate.engine.utils
+
+import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.cooked.ModelBuilder
+import com.pafoid.skate.engine.assets.loaders.AnimationLoader
+import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.loaders.GltfFixture
+import com.pafoid.skate.engine.assets.loaders.TextureLoader
+import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
+import com.pafoid.skate.engine.assets.pack.PackManifest
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.RhiDevice
+import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.nio.ByteBuffer
+
+/** AST-72: an exported pack carries each model and animation cooked, and the game loads them with no Assimp. */
+class ExportedCookedModelTest {
+    @TempDir
+    lateinit var dir: File
+
+    private val project get() = File(dir, "Game")
+    private var previous: RhiDevice? = null
+
+    @BeforeEach
+    fun fakeDevice() {
+        previous = RhiContext.device
+        RhiContext.device = FakeRhiDevice()
+    }
+
+    @AfterEach
+    fun restoreDevice() {
+        RhiContext.device = previous
+    }
+
+    private class Exported(val atlas: Atlas, val bin: ByteArray, val header: Int, val entries: List<String>)
+
+    private fun export(): Exported {
+        File("assets/Models/Foliage/tree_pine_lod0.glb").copyTo(File(project, "Assets/Models/tree.glb"))
+        File("assets/Animations/jump.fbx").copyTo(File(project, "Assets/Animations/cooked_hop.fbx"))
+        GltfFixture.write(File(project, "Assets/Models/table"), "table", "textures/table_diff_1k.png")
+        val file = File(project, "Game.skateproject").also { it.writeText("{}") }
+        val packer = AssetsPacker(mockk<LoggerService>(relaxed = true), File(dir, "no-strings"))
+        assertTrue(packer.pack(Project(name = "Game", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))
+        val builds = File(project, AssetsPacker.BUILDS_DIR)
+        val bin = File(builds, AssetsPacker.BIN_FILE).readBytes()
+        val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText())
+        project.deleteRecursively()
+        val header = ByteBuffer.wrap(bin, 0, 4).int + 4
+        val atlas = Serializer().decode<Atlas>(bin.copyOfRange(4, header).toString(Charsets.UTF_8))
+        return Exported(atlas, bin, header, manifest.entries.map { it.path })
+    }
+
+    private fun gamePaths(e: Exported) =
+        AssetPaths().apply { pack = AssetsResolver(Serializer(), mockk(relaxed = true)).also { it.initialize(e.atlas, e.bin, e.header) } }
+
+    @Test
+    fun Export_PacksACookedCompanionPerModelAndAnimation() {
+        val packed = export().entries
+        listOf("Assets/Models/tree.glb", "Assets/Animations/cooked_hop.fbx", "Assets/Models/table/table.gltf").forEach {
+            assertTrue("$it.skmodel" in packed, "$it.skmodel missing from $packed")
+        }
+    }
+
+    @Test
+    fun ExportedGame_LoadsModelsAndClipsThroughTheCodec_WithoutAssimp() {
+        val paths = gamePaths(export())
+        // Strict mocks: any call into Assimp fails the test.
+        val codec = LoaderAssetCodec(TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(), ModelBuilder(TextureLoader(), VAOLoader()))
+
+        val tree = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Models/tree.glb")), "Assets/Models/tree.glb")
+        val source = AssimpLoader(TextureLoader(), VAOLoader()).loadModel("assets/Models/Foliage/tree_pine_lod0.glb")
+        assertEquals(source.mesh, tree.mesh)
+
+        val table = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Models/table/table.gltf")), "Assets/Models/table/table.gltf")
+        assertEquals(GltfFixture.TEXTURE_SIZE, table.mesh.single().material.baseColorTexture?.width, "texture beside the model")
+
+        val clip = codec.decodeAnimation(paths.localPath("Assets/Animations/cooked_hop.fbx"))
+        val sourceClip = AnimationLoader().loadAnimations("assets/Animations/jump.fbx").first()
+        assertEquals(sourceClip.channels.size, clip.channels.size)
+        assertEquals(sourceClip.duration, clip.duration)
+    }
+
+    @Test
+    fun ExportedGame_ResolvesPackedModelsAndClipsFromTheCookedEntries() {
+        val exported = export()
+        val assets = AssetsManager(Serializer(gamePaths(exported)), mockk<LoggerService>(relaxed = true))
+        assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
+
+        val table = assets.resolveModel("Assets/Models/table/table.gltf")!!
+        assertEquals(GltfFixture.TEXTURE_SIZE, table.mesh.single().material.baseColorTexture?.width, "texture read from the pack")
+        assertEquals("table_part", table.mesh.single().name)
+        assertTrue(assets.resolveModel("Assets/Models/tree.glb")!!.mesh.isNotEmpty())
+        assertTrue(assets.resolveAnimation("Assets/Animations/cooked_hop.fbx")!!.channels.isNotEmpty())
+    }
+}

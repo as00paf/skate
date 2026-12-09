@@ -50,7 +50,7 @@ class TakeControlSystem(
                 val c = go.getComponent<TakeControlComponent>() ?: return@forEach
                 c.pendingClicks = 0
                 c.requested = null
-                if (c.controlled) giveBack(go, c, switchCamera = false)
+                if (c.controlled) giveBack(go, c, switchCamera = false, stopping = true)
             }
             return
         }
@@ -109,8 +109,8 @@ class TakeControlSystem(
         }
     }
 
-    private fun giveBack(go: GameObject, c: TakeControlComponent, switchCamera: Boolean) {
-        go.getComponent<InputStateComponent>()?.let { it.source = c.previousSource ?: InputSource.NONE }
+    private fun giveBack(go: GameObject, c: TakeControlComponent, switchCamera: Boolean, stopping: Boolean = false) {
+        go.getComponent<InputStateComponent>()?.let { it.source = TakeControl.releasedSource(c.previousSource, c.releaseSource, stopping) }
         c.heldFlyCameras.forEach { it.enabled = true }
         val camera = c.previousCamera
         if (switchCamera && camera != null && camera !== activeCamera()) switchTo(camera, c.previousCameraTransform)

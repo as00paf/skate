@@ -5,7 +5,7 @@ import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.loadFonts
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer

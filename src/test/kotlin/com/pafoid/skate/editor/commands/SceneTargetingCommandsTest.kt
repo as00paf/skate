@@ -8,7 +8,7 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

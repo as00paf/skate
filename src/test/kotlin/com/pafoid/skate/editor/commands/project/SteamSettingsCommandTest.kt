@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.ui.windows.project.steamIssueKey
 import com.pafoid.skate.engine.assets.Assets

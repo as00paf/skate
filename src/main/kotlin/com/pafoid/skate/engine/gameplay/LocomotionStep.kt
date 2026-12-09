@@ -90,11 +90,14 @@ class LocomotionStep {
             c.speed = 0f
         }
 
+        // A first-person aim (GPL-73) turns the body to the look at once, moving or not: it strafes.
+        val aimed = !input.faceYaw.isNaN()
         return CharacterMotion(
             state = current.name,
             horizontalVelocity = velocity,
-            targetYaw = targetYaw,
+            targetYaw = if (aimed) input.faceYaw else targetYaw,
             yawRate = c.rotationSpeed,
+            snapYaw = aimed,
             impulse = impulse,
             animation = c.animations[current.name],
         )

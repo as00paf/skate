@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.camera
 
+import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionMap
@@ -24,4 +25,11 @@ object TakeControl {
      */
     fun nearest(characters: List<Vector3f>, view: Vector3f): Int =
         characters.indices.minByOrNull { characters[it].distanceSquared(view) } ?: -1
+
+    /**
+     * The input source a character gets back when control is given back (INP-25): [release] (the component's
+     * `releaseSource`) during Play, unless it is None; else, and always at Stop, the [previous] source it had.
+     */
+    fun releasedSource(previous: InputSource?, release: InputSource, stopping: Boolean): InputSource =
+        if (stopping || release == InputSource.NONE) previous ?: InputSource.NONE else release
 }
