@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ViewportAction.ScreenshotRequested
 import com.pafoid.skate.editor.events.ViewportAction.ToggleGizmo
 import com.pafoid.skate.editor.events.ViewportAction.TogglePhysicsDebug
+import com.pafoid.skate.editor.navigation.NavigationOverlay
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.SEPARATOR_SPACING
 import com.pafoid.skate.editor.imgui.data.UiConstants.SEPARATOR_WIDTH
@@ -133,6 +134,15 @@ class ViewportToolbar(
                 if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
                 if (stringManager.tippedWith(ImGui.button(Icons.USER, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), "tooltip.viewport_toolbar.ik_debug")) {
                     eventSystem.publish(AnimatorAction.ToggleIkDebug)
+                }
+                if (on) ImGui.popStyleColor()
+            }
+            ToolbarButton.NAVIGATION_DEBUG -> {
+                // EDT-167: an editor view toggle, like the terrain's deformation overlay; nothing in the project changes.
+                val on = NavigationOverlay.enabled
+                if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
+                if (stringManager.tippedWith(ImGui.button(Icons.ROUTE, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), "tooltip.viewport_toolbar.navigation_debug")) {
+                    NavigationOverlay.enabled = !on
                 }
                 if (on) ImGui.popStyleColor()
             }

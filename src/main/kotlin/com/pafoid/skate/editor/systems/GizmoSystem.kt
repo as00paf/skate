@@ -27,6 +27,7 @@ import com.pafoid.skate.editor.terrain.TerrainToolState
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.editor.terrain.TerrainEditing
 import com.pafoid.skate.editor.terrain.TrailOverlay
+import com.pafoid.skate.editor.navigation.NavigationOverlay
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
@@ -110,7 +111,6 @@ class GizmoSystem(
         selectionGizmo.inUse = false
         measureGizmo.inUse = false
 
-        drawTrails(scene)
         if (scene.isRunning) {
             terrainTool.endStroke()
             colliderGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation) // ends a drag
@@ -187,15 +187,28 @@ class GizmoSystem(
     }
 
     /**
+     * The overlays drawn in edit mode and in Play, every frame (EDT-167): the deformation overlay, and the navigation
+     * overlay with the selected objects' bake box and AI senses ([NavigationOverlay]).
+     */
+    fun drawOverlays() {
+        val scene = engine.sceneManager.currentScene ?: return
+        drawTrails(scene)
+        NavigationOverlay.draw(scene, eye(scene), scene.selectedGameObjects, engine.assetsManager.paths) { a, b, c -> debugRenderer.addLine3D(a, b, c) }
+    }
+
+    /** Where the overlays are drawn round: the editor camera, or the game's camera while the scene runs. */
+    private fun eye(scene: Scene): Vector3f = if (scene.isRunning) {
+        engine.cameraManager.camera.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
+            ?: editorCamera.transform.translation
+    } else editorCamera.transform.translation
+
+    /**
      * The deformation overlay (EDT-150), in edit mode and Play: around the editor camera, or the game's camera while
      * the scene runs.
      */
     private fun drawTrails(scene: Scene) {
         if (!TrailOverlay.enabled) return
-        val eye = if (scene.isRunning) {
-            engine.cameraManager.camera.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
-                ?: editorCamera.transform.translation
-        } else editorCamera.transform.translation
+        val eye = eye(scene)
         for (terrain in TerrainEditing.terrainsIn(scene)) {
             val origin = terrain.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
             val field = terrain.runtime.heightField
