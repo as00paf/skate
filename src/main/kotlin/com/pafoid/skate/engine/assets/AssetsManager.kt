@@ -22,7 +22,9 @@ import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
 import com.pafoid.skate.engine.assets.loading.ResourceCache
 import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
+import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.navigation.NavAssets
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.render.shader.ShaderFeature
@@ -40,12 +42,12 @@ import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.events.AssetEvent
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
-import org.lwjgl.system.MemoryUtil
 import java.io.File
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -138,6 +140,8 @@ class AssetsManager(
         syncWatches()
         FractureAssets.poll()
         FoliageAssets.poll(paths)
+        NavAssets.poll(paths)
+        AiProfiles.poll(paths)
         if (ProjectSurfaces.sync(paths)) ProjectSurfaces.failures.forEach { logger.log("Surface ${it.path}: ${it.reason}", LogLevel.WARN) }
         return reloader.poll()
     }
@@ -424,7 +428,7 @@ class AssetsManager(
         textures[path]?.let { return it }
         val result = AssetsManager::class.java.getResourceAsStream(path)?.readAllBytes()
             ?: throw (MissingResourceException("Missing $path resource", "Texture", path))
-        val data = MemoryUtil.memAlloc(result.size)
+        val data = NativeMemory.alloc(result.size)
         data.put(result)
         data.flip()
 

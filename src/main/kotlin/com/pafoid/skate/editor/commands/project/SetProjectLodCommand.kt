@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.editor.settings.GraphicsSettings
-import com.pafoid.skate.editor.settings.graphicsSettings
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.settings.GraphicsSettings
+import com.pafoid.skate.engine.settings.graphicsSettings
 
 /**
  * Sets [project]'s terrain and water LOD overrides (REN-53): the error scale and the level bias, each null to follow

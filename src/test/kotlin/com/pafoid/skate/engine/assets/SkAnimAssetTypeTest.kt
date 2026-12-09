@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.assets
 
-import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetDiscovery
 import com.pafoid.skate.engine.assets.meta.AssetMeta

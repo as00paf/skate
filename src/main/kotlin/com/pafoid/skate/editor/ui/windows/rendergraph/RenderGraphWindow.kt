@@ -10,7 +10,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.editor.settings.ShadowQuality
+import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.graph.PassInfo
 import com.pafoid.skate.engine.render.graph.PassTimings

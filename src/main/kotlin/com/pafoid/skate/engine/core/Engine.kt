@@ -44,6 +44,7 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
@@ -55,6 +56,9 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
+import com.pafoid.skate.engine.ecs.systems.NavAgentSystem
+import com.pafoid.skate.engine.ecs.systems.NavigationSystem
+import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
@@ -99,12 +103,12 @@ import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.glfw.GlfwInputBackend
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.RenderResourcesFactory
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
 import com.pafoid.skate.engine.render.rhi.RhiDevice
-import org.lwjgl.glfw.GLFW
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
@@ -133,7 +137,9 @@ class Engine {
     // GPL-26: character configs (`engine:Data/...` and project overrides, packed in exports) read through the assets.
     init { CharacterConfigs.reader = { assetsManager.readText(it) } }
     val audioEngine = AudioEngine(logger)
-    val inputProvider = InputProvider(logger)
+    /** The desktop input backend (INP-24); the window is given to it in [start]. */
+    private val inputBackend = GlfwInputBackend()
+    val inputProvider = InputProvider(logger, inputBackend)
     val cameraManager = CameraManager(eventSystem)
     val systemManager = SystemManager()
     val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
@@ -206,11 +212,8 @@ class Engine {
     }
 
     private fun initCallbacks(glfwWindow: Long) {
-        GLFW.glfwSetCursorPosCallback(glfwWindow, inputProvider.mouseListener::mousePosCallback)
-        GLFW.glfwSetMouseButtonCallback(glfwWindow, inputProvider.mouseListener::mouseButtonCallback)
-        GLFW.glfwSetScrollCallback(glfwWindow, inputProvider.mouseListener::mouseScrollCallback)
-        GLFW.glfwSetKeyCallback(glfwWindow, inputProvider.keyListener::keyCallback)
-        GLFW.glfwSetCharCallback(glfwWindow, inputProvider.keyListener::charCallback)
+        inputBackend.window = glfwWindow
+        inputProvider.attach()
     }
 
     /**
@@ -323,6 +326,9 @@ class Engine {
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
         )
+        val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
+        val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
+        val debugLines = DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) }
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
@@ -362,8 +368,9 @@ class Engine {
             // physics step; shattered props become debris pieces within the graphics quality's budget.
             destructionSystem,
             debrisSystem,
-            // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
-            EngineWiring.combat(eventSystem, physicsSystem),
+            combatSystem,
+            navigationSystem,
+            AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
@@ -380,7 +387,10 @@ class Engine {
                 outOfBreath = { respawnSystem.forceBail(it) },
                 splash = { point -> destructionDust.burst(point, SwimSystem.splashPreset()) }),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
-            LocomotionSystem(cameraManager, inputSampleSystem),
+            NavAgentSystem(navigationSystem, debugLines) { out ->
+                cameraManager.transform.worldMatrix.getTranslation(out)
+            },
+            LocomotionSystem(cameraManager, inputSampleSystem, eventSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
             CharacterAnimationSystem(),
             CharacterMotionSystem(),

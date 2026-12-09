@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 /** EDT-60 §7.1 follow-up for EDT-45: `uId` and `isDirty` are no longer saved, so the Play snapshot carries them. */
 class ScenePlaySnapshotIdsTest {

@@ -6,7 +6,7 @@ import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.EditBindingsCommand
 import com.pafoid.skate.editor.commands.input.SetDeadZonesCommand
-import com.pafoid.skate.editor.settings.ShadowQuality
+import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 import com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow
 import com.pafoid.skate.engine.assets.Assets
