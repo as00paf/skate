@@ -10,6 +10,9 @@ import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.decode.ImageDecoder
 import com.pafoid.skate.engine.assets.decode.PlatformDecoders
+import com.pafoid.skate.engine.assets.cooked.Ktx2
+import com.pafoid.skate.engine.assets.cooked.TextureCooker
+import java.io.File
 import java.nio.ByteBuffer
 
 /**
@@ -32,15 +35,45 @@ class TextureLoader(
 
     /** Thread-safe: touches no GL state. Reads the file's import settings from its `.meta` sidecar (AST-45). */
     fun decodeFromFile(filePath: String, flipOnLoad: Boolean = false): TextureData {
+        cookedFile(filePath)?.let { return decodeCooked(it.readBytes(), flipOnLoad, filePath, TextureImportSettings.forPath(filePath)) }
         val image = images().decodeFile(filePath, flipOnLoad) ?: throw IllegalStateException("Could not decode texture $filePath")
         return TextureData(image.width, image.height, image.pixels, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
     }
 
     /** Thread-safe: decodes an encoded image (PNG, JPEG, ...) held in [buffer]; touches no GL state. */
     fun decodeFromMemory(buffer: ByteBuffer, flipOnLoad: Boolean = false, filePath: String? = null): TextureData {
+        if (isKtx2(buffer)) {
+            val bytes = ByteArray(buffer.remaining()).also { buffer.duplicate().get(it) }
+            return decodeCooked(bytes, flipOnLoad, filePath, null)
+        }
         val image = images().decode(buffer, flipOnLoad)
             ?: throw IllegalStateException("Could not decode texture data: ${images().failureReason()}")
         return TextureData(image.width, image.height, image.pixels, flipOnLoad, filePath)
+    }
+
+    /**
+     * AST-73: the cooked `.ktx2` to read for [filePath]: the file itself, or its companion when the image is missing (a
+     * pack that carries only cooked textures). A present image wins: the desktop keeps full quality.
+     */
+    private fun cookedFile(filePath: String): File? {
+        val file = File(filePath)
+        if (file.extension.equals(TextureCooker.EXTENSION, ignoreCase = true)) return file
+        if (file.isFile || !TextureCooker.isCookable(filePath)) return null
+        return File(TextureCooker.cookedPath(filePath)).takeIf { it.isFile }
+    }
+
+    /** The desktop fallback for ASTC, which its GPUs lack: level 0 decoded to RGBA8 (mips are generated on upload). */
+    private fun decodeCooked(bytes: ByteArray, flip: Boolean, filePath: String?, settings: TextureImportSettings?): TextureData {
+        val (decoded, pixels) = TextureCooker.decodeToNative(bytes, flip)
+        // In memory there is no sidecar: the cooked file says whether it is sRGB and has mips.
+        val used = settings ?: TextureImportSettings(srgb = decoded.srgb, mipmaps = decoded.levels > 1)
+        return TextureData(decoded.width, decoded.height, pixels, flip, filePath, used)
+    }
+
+    private fun isKtx2(buffer: ByteBuffer): Boolean {
+        if (buffer.remaining() < 12) return false
+        val head = ByteArray(12).also { buffer.duplicate().get(it) }
+        return Ktx2.isKtx2(head)
     }
 
     /** Must be called on the GL thread. Frees the decoded pixels. */

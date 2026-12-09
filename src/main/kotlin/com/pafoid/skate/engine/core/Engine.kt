@@ -523,14 +523,14 @@ class Engine {
             UiRenderSystem(
                 drawList = { geometry.renderer2D.ui },
                 strings = gameStrings,
-                font = { font ?: SdfFont.create().also { font = it } },
+                font = { font ?: SdfFont.create(paths = assetsManager.paths).also { font = it } },
                 fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
                 textures = { assetsManager.getTexture(it) },
             ),
             // REN-67: the terrain streaming stats a scene switches on (EnvironmentComponent.streamingStatsOverlay).
             TerrainStatsOverlaySystem(
                 drawList = { geometry.renderer2D.ui },
-                font = { font ?: SdfFont.create().also { font = it } },
+                font = { font ?: SdfFont.create(paths = assetsManager.paths).also { font = it } },
                 terrainLines = { systemManager.getSystem<TerrainStreamingSystem>()?.statsLines().orEmpty() },
             ),
         )
