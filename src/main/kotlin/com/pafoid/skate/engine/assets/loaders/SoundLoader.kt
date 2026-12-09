@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.audio.Mp3Decoder
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.platform.memory.DirectBufferAllocator
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import org.lwjgl.openal.AL10.AL_FORMAT_MONO16
 import org.lwjgl.openal.AL10.AL_FORMAT_MONO8
 import org.lwjgl.openal.AL10.AL_FORMAT_STEREO16
@@ -12,8 +14,6 @@ import org.lwjgl.openal.AL10.alBufferData
 import org.lwjgl.openal.AL10.alDeleteBuffers
 import org.lwjgl.openal.AL10.alGenBuffers
 import org.lwjgl.stb.STBVorbis.stb_vorbis_decode_filename
-import org.lwjgl.system.MemoryStack
-import org.lwjgl.system.MemoryUtil
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -56,9 +56,9 @@ class SoundLoader(private val logger: LoggerService) {
     }
 
     private fun loadOgg(path: String): SoundBuffer {
-        MemoryStack.stackPush().use { stack ->
-            val channelsBuffer = stack.mallocInt(1)
-            val sampleRateBuffer = stack.mallocInt(1)
+        run {
+            val channelsBuffer = DirectBufferAllocator.alloc(Int.SIZE_BYTES).asIntBuffer()
+            val sampleRateBuffer = DirectBufferAllocator.alloc(Int.SIZE_BYTES).asIntBuffer()
 
             logger.log("SoundBuffer: Loading OGG '$path'", LogLevel.INFO)
             val rawAudioBuffer = stb_vorbis_decode_filename(path, channelsBuffer, sampleRateBuffer)
@@ -77,7 +77,7 @@ class SoundLoader(private val logger: LoggerService) {
             soundBuffer.bufferId = alGenBuffers()
             alBufferData(soundBuffer.bufferId, format, rawAudioBuffer, sampleRate)
             // Fix resource leaks per requirements
-            MemoryUtil.memFree(rawAudioBuffer)
+            NativeMemory.free(rawAudioBuffer)
             return soundBuffer
         }
     }
@@ -141,12 +141,12 @@ class SoundLoader(private val logger: LoggerService) {
         val soundBuffer = SoundBuffer(path)
         soundBuffer.durationInSeconds = wav.durationInSeconds
 
-        val buffer = MemoryUtil.memAlloc(wav.pcm.size)
+        val buffer = NativeMemory.alloc(wav.pcm.size)
         buffer.put(wav.pcm)
         buffer.flip()
         soundBuffer.bufferId = alGenBuffers()
         alBufferData(soundBuffer.bufferId, wav.alFormat, buffer, wav.sampleRate)
-        MemoryUtil.memFree(buffer)
+        NativeMemory.free(buffer)
         return soundBuffer
     }
 
