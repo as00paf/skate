@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.editor.data.FileType
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.pack.PackBuilder

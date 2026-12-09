@@ -106,6 +106,19 @@ class LocomotionStepTest {
         assertEquals(LocomotionState.IDLE, c.state)
         assertEquals(0f, c.speed)
     }
+
+    @Test
+    fun Locomotion_AnAim_FacesTheBodyAtOnce_MovingOrNot() {
+        val idle = step.update(c, CharacterInput(faceYaw = 1.2f), dt)
+        assertEquals("IDLE", idle.state)
+        assertEquals(1.2f, idle.targetYaw, 1e-6f)
+        assertTrue(idle.snapYaw)
+        val strafe = step.update(c, CharacterInput(move = Vector2f(1f, 0f), faceYaw = -0.4f), dt)
+        assertEquals(-0.4f, strafe.targetYaw, 1e-6f, "strafing keeps facing the aim")
+        assertTrue(strafe.snapYaw)
+        val free = step.update(LocomotionComponent(), stick(1f, 0f), dt)
+        assertFalse(free.snapYaw, "no aim: the body turns toward the move")
+    }
 }
 
 /** GPL-40c: the pure on-foot rules. */

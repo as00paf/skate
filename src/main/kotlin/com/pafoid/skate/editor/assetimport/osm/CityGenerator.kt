@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.assetimport.osm
 
-import com.pafoid.skate.editor.assetstore.AttributionLedger
-import com.pafoid.skate.editor.assetstore.LedgerAuthor
-import com.pafoid.skate.editor.assetstore.LedgerEntry
-import com.pafoid.skate.editor.assetstore.LedgerLicense
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.LedgerAuthor
+import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.assets.attribution.LedgerLicense
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.meta.AssetId

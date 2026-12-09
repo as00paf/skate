@@ -38,13 +38,13 @@ private inline fun forEachSkater(
     inputSample: InputSampleSystem?,
     block: (GameObject, SkateCharacter, RigidBody3D, () -> CharacterInput) -> Unit,
 ) = query.forEach { go ->
-    go.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return@forEach
+    val controller = go.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return@forEach
     val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled } ?: return@forEach
     val input = go.getComponent<InputStateComponent>() ?: return@forEach
     val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
     val body = go.getComponent<RigidBody3D>() ?: return@forEach
     val rider = skater.rider.takeIf { it.enabled }
-    block(go, skater, body) { CharacterInputs.build(input, ground, body, cameras.camera, inputSample, rider) }
+    block(go, skater, body) { CharacterInputs.build(input, ground, body, cameras.camera, inputSample, rider, controller.aimYaw) }
 }
 
 /**

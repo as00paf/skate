@@ -4,7 +4,7 @@ import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer

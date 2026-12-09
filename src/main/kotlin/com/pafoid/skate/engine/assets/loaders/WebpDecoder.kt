@@ -1,13 +1,13 @@
 package com.pafoid.skate.engine.assets.loaders
 
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 import javax.imageio.ImageIO
 
 /** WebP fallback for stb, which cannot decode it (AST-54). Pure Java (TwelveMonkeys ImageIO plugin); no GL state. */
 object WebpDecoder {
-    /** RGBA8 pixels in `MemoryUtil` memory; free with `stbi_image_free` like stb's own buffers. */
+    /** RGBA8 pixels in `NativeMemory`; free with `stbi_image_free` like stb's own buffers. */
     class Decoded(val width: Int, val height: Int, val pixels: ByteBuffer)
 
     fun isWebp(b: ByteArray): Boolean = b.size >= 12 &&
@@ -30,7 +30,7 @@ object WebpDecoder {
         val h = image.height
         val argb = IntArray(w * h)
         image.getRGB(0, 0, w, h, argb, 0, w)
-        val out = MemoryUtil.memAlloc(w * h * 4)
+        val out = NativeMemory.alloc(w * h * 4)
         for (y in 0 until h) {
             val row = if (flip) h - 1 - y else y
             for (x in 0 until w) {

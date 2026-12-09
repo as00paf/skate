@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 /** EDT-94: runtime-only children before a selected object do not shift its selection path across Stop. */
 class ScenePlaySnapshotRuntimeOnlyTest {

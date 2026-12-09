@@ -5,7 +5,7 @@ import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.RenderGraphAction
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.RenderGraphActionHandler
 import com.pafoid.skate.engine.attachComponent

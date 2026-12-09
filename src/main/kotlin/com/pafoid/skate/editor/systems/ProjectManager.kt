@@ -1,34 +1,23 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.engine.ecs.random.resolveSeed
-import com.pafoid.skate.engine.physics3d.SolverIterations
-import com.pafoid.skate.engine.physics3d.CollisionLayerTable
-import com.pafoid.skate.engine.net.NetConfig
-import com.pafoid.skate.engine.net.NetSettings
-import com.pafoid.skate.engine.platform.PlatformSettings
-import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.assets.fracture.FractureAssetSource
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackSource
-import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
 import com.pafoid.skate.engine.assets.cpumesh.CpuMeshSource
 import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.assets.serialization.FileKind
-import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.project.EngineAssetCopier
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.editor.terrain.TerrainSettingsSave
@@ -37,22 +26,14 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.editor.vcs.ConflictMarkers
 import com.pafoid.skate.editor.vcs.JGitVcsService
 import com.pafoid.skate.editor.vcs.VcsSettings
 import com.pafoid.skate.templates.NewProjectSettings
-import com.pafoid.skate.engine.physics3d.PhysicsBackend
-import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.templates.ProjectCreator
-import org.joml.Vector2i
 import com.pafoid.skate.engine.render.post.PostProcessConfig
-import com.pafoid.skate.engine.render.post.PostProcessProfile
 import java.io.File
 
 /** Scenes decoded off the main thread (EDT-56); [failed] lists the files that could not be read, with the reason. */
@@ -69,6 +50,7 @@ class ProjectManager(
     /** Where the open project's post-processing defaults live at runtime (REN-45 §3.3); tests pass their own. */
     private val postProcessConfig: PostProcessConfig = PostProcessConfig.shared,
 ) {
+    private val runtime = ProjectRuntime(engine, postProcessConfig)
     private val engineAssetCopier = EngineAssetCopier()
     private val projectCreator = ProjectCreator(engine.serializer, engineAssetCopier)
 
@@ -107,21 +89,6 @@ class ProjectManager(
             project.postProcess = profile
             isProjectDirty = true
         }
-    }
-
-    /**
-     * Binding profile and project actions (INP-11) of [project], set on the [InputSystem] directly. Create and open
-     * both use it: an `ApplyMappings` event reached nobody when the editor had not loaded a scene yet (the start
-     * screen), so a newly created project played without its actions until it was reopened (SCR-12).
-     */
-    private fun applyInputMappings(project: Project) {
-        engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
-    }
-
-    /** Loads [project]'s post-processing defaults into the runtime config (editor and exported game alike). */
-    private fun applyPostProcessDefaults(project: Project) {
-        postProcessConfig.projectDefaults = project.postProcess
-        isProjectDirty = false
     }
 
     /** Registry rooted at the current project folder (not scanned), or null when no project is open. */
@@ -180,16 +147,8 @@ class ProjectManager(
             engine.prefabsGenerator.projectAssetsDir = ProjectLayout.assetsDir(projectDir).absolutePath + File.separator
 
             currentProject = project
-            applyPostProcessDefaults(project)
-            Physics3DFactory.defaultBackend = project.physicsBackend
-            Physics3DFactory.solverIterations = project.physicsSolverIterations
-            Physics3DFactory.collisionLayers = project.collisionLayers
-            NetSettings.config = project.network
-            PlatformSettings.steam = project.steam
-            // EDT-148: scripts' ctx.saves and the pause menu share the project's save slots.
-            engine.openGameSaves(project.name)
-            engine.random.reseed(resolveSeed(project.randomSeed))
-            applyInputMappings(project)
+            // Physics, network, Steam, saves, seed, input mappings and post-processing defaults (ECS-48).
+            runtime.apply(project, packed = false)
             // EDT-154: a new project reads its meshRef, terrain and fracture GUIDs from its folder at once, as an opened one does
             useProjectAssetSources()
             // ProjectCreator.finish wrote the project file: nothing to save.
@@ -292,53 +251,16 @@ class ProjectManager(
         if (hasProject()) closeProject()
 
         currentProject = project
-        applyPostProcessDefaults(project)
-        Physics3DFactory.defaultBackend = project.physicsBackend
-        Physics3DFactory.solverIterations = project.physicsSolverIterations
-        Physics3DFactory.collisionLayers = project.collisionLayers
-        NetSettings.config = project.network
-        PlatformSettings.steam = project.steam
-        // EDT-148: scripts' ctx.saves and the pause menu share the project's save slots (editor and exported game).
-        engine.openGameSaves(project.name)
-        // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
-        engine.random.reseed(resolveSeed(project.randomSeed))
+        // Physics, network, Steam, saves, seed, input mappings and post-processing defaults (shared with the game, ECS-48).
         // Editor: references resolve in the project folder. Exported game: they stay relative and come from the pack.
-        assetPaths.projectRoot = if (pack == null) project.getProjectDirectory().absoluteFile else null
-        applyInputMappings(project)
+        runtime.apply(project, packed = pack != null)
+        isProjectDirty = false
 
         if (pack == null || assetAtlas == null || headerSize <= 0) {
             useProjectAssetSources()
             loadDefaultScenes(project, scenes)
-        } else {
-            engine.assetsManager.initAssetsResolver(assetAtlas, pack, headerSize)
-            // AST-35: an exported game resolves meshRef GUIDs through the pack's GUID table.
-            CollisionMeshes.source = PackedGuids.collisionMeshSource(assetPaths)
-            TerrainAssets.source = TerrainAssetSource.forPack(assetPaths)
-            FractureAssets.source = FractureAssetSource.forPack(assetPaths)
-            // AST-63 / EDT-156: runtime fracture reads models' CPU meshes from the pack.
-            ModelCpuMeshes.source = CpuMeshSource.forPack(assetPaths)
-
-            engine.assetsManager.resolve<Scene>(project.defaultScene)?.let { scene ->
-                scene.getComponent<EnvironmentComponent>()?.skyTexture?.filePath?.let { path ->
-                    scene.getComponent<EnvironmentComponent>()?.skyTexture = engine.assetsManager.resolveTexture(path)
-                }
-
-                scene.children.forEach { gameObject ->
-                    gameObject.getComponent<RenderComponent>()?.resolveModelFromByteArray(engine.assetsManager)
-
-                    gameObject.getComponent<Animator>()?.let { animator ->
-                        val resolved = animator.animations.mapNotNull { animation ->
-                            engine.assetsManager.resolveAnimation(animation.path)
-                        }
-                        animator.animations.clear()
-                        animator.animations.addAll(resolved)
-                    }
-                }
-                sceneManager.openScene(scene)
-            } ?: run {
-                logger.logEngine("Failed to load scene", LogLevel.ERROR)
-                return false
-            }
+        } else if (!runtime.openPackedScene(project, pack, assetAtlas, headerSize)) {
+            return false
         }
 
         eventSystem.publish(ProjectEvent.Opened(project))
@@ -384,20 +306,9 @@ class ProjectManager(
         engine.systemManager.resetSystemCaches()
 
         currentProject = null
-        // After clearing the project, so the listener does not write the reset into it.
-        postProcessConfig.projectDefaults = PostProcessProfile()
+        // After clearing the project, so the post-processing listener does not write the reset into it.
+        runtime.reset()
         isProjectDirty = false
-        Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
-        Physics3DFactory.solverIterations = SolverIterations.DEFAULT
-        Physics3DFactory.collisionLayers = CollisionLayerTable()
-        NetSettings.config = NetConfig()
-        PlatformSettings.steam = SteamSettings()
-        engine.closeGameSaves()
-        assetPaths.projectRoot = null
-        CollisionMeshes.source = CollisionMeshSource.NONE
-        TerrainAssets.source = TerrainAssetSource.NONE
-        FractureAssets.source = FractureAssetSource.NONE
-        ModelCpuMeshes.source = CpuMeshSource.NONE
 
         eventSystem.publish(ProjectEvent.Closed(project))
     }

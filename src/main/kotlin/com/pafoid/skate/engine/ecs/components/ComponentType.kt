@@ -48,6 +48,9 @@ enum class ComponentType {
     TRAIL_WRITER,
     CLIMBABLE,
     TAKE_CONTROL,
+    NAVIGATION,
+    NAV_AGENT,
+    AI,
     ATTACK,
     APPEARANCE,
     MESH_COLLIDER,
@@ -134,6 +137,9 @@ enum class ComponentType {
             TRAIL_WRITER -> TrailWriterComponent()
             CLIMBABLE -> ClimbableComponent()
             TAKE_CONTROL -> TakeControlComponent()
+            NAVIGATION -> NavigationComponent()
+            NAV_AGENT -> NavAgentComponent()
+            AI -> AiComponent()
             ATTACK -> AttackComponent()
             APPEARANCE -> AppearanceComponent()
             MESH_COLLIDER -> MeshCollider3D()

@@ -19,6 +19,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
 import com.pafoid.skate.engine.events.Event
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 
 class AmbientCgProviderTest {
     @TempDir

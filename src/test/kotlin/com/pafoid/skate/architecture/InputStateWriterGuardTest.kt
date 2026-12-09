@@ -20,7 +20,7 @@ class InputStateWriterGuardTest {
     private val writer = "engine/ecs/systems/InputSampleSystem.kt"
     private val component = "engine/ecs/components/InputStateComponent.kt"
 
-    private val scalarFields = listOf("sprintPressed", "crouchPressed", "jumpPressed", "jumpHeld", "mountPressed")
+    private val scalarFields = listOf("sprintPressed", "crouchPressed", "jumpPressed", "jumpHeld", "mountPressed", "worldMove")
     private val vectorFields = listOf("moveDirection", "cameraLook")
 
     private val patterns: List<Regex> = listOf(
@@ -51,6 +51,7 @@ class InputStateWriterGuardTest {
     fun Guard_CatchesTheWritesItIsMeantFor() {
         val bad = listOf(
             "state.jumpHeld = true",
+            "state.worldMove = true",
             "input.moveDirection.set(1f, 0f)",
             "state.cameraLook.x += dx",
             "state.sampled[id] = v",

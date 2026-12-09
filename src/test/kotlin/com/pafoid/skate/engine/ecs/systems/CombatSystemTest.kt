@@ -4,15 +4,18 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
 import com.pafoid.skate.engine.events.DiedEvent
 import com.pafoid.skate.engine.events.HitEvent
+import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.getComponent
@@ -24,6 +27,7 @@ import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -229,5 +233,114 @@ class CombatSystemTest {
         Combat.bindDefaults(map)
         Combat.bindDefaults(map)
         assertEquals(listOf(Combat.MELEE, Combat.RANGED, Combat.AREA), map.definitions().map { it.id })
+    }
+
+    @Test
+    fun AShot_FollowsTheAimPitch_AMeleeSwingStaysLevel() {
+        val shooter = GameObject("Shooter").addComponent(Transform()).addComponent(PlayerController())
+        scene.addChild(shooter)
+        val gun = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 1.2f)
+        shooter.addComponent(gun)
+        val low = target("Low", 1.2f)
+
+        val level = combat.requestOf(shooter, gun)!!
+        assertEquals(0f, level.direction.y, 1e-6f, "no aim: level")
+        events.publish(level)
+        combat.update(0.016f)
+        assertTrue(hits.isEmpty(), "a level shot at 1.2 m passes over the low target")
+
+        shooter.getComponent<PlayerController>()!!.aimPitch = 45f
+        val aimed = combat.requestOf(shooter, gun)!!
+        assertEquals(-0.7071f, aimed.direction.y, 1e-3f)
+        assertEquals(0.7071f, aimed.direction.z, 1e-3f)
+        assertEquals(1f, aimed.direction.length(), 1e-5f)
+        events.publish(aimed)
+        combat.update(0.016f)
+        assertEquals(listOf(low), hits.map { it.target }, "aimed 45 degrees down it hits the target at the shooter's feet ahead")
+
+        shooter.getComponent<PlayerController>()!!.aimPitch = -30f
+        assertEquals(0.5f, combat.requestOf(shooter, gun)!!.direction.y, 1e-4f, "a negative pitch aims up")
+        val sword = AttackComponent(kind = AttackKind.MELEE)
+        assertEquals(0f, combat.requestOf(shooter, sword)!!.direction.y, 1e-6f)
+    }
+
+    @Test
+    fun Fire_AttacksNow_RespectsTheCooldown_AndMakesANoise() {
+        val noises = ArrayList<NoiseEvent>()
+        events.subscribe<NoiseEvent> { noises += it }
+        val shooter = GameObject("Shooter").addComponent(Transform())
+        scene.addChild(shooter)
+        val gun = AttackComponent(kind = AttackKind.RANGED, range = 10f, cooldown = 0.5f, height = 0f)
+        shooter.addComponent(gun)
+        val crate = target("Crate", 3f)
+
+        assertTrue(combat.fire(shooter, gun))
+        assertFalse(combat.fire(shooter, gun), "cooling down")
+        combat.update(0.3f)
+        assertEquals(listOf(crate), hits.map { it.target })
+        assertFalse(combat.fire(shooter, gun))
+        combat.update(0.3f)
+        assertTrue(combat.fire(shooter, gun), "cooled down")
+        assertEquals(listOf(30f, 30f), noises.map { it.loudness }, "a shot is heard 30 m away")
+        assertTrue(noises.all { it.source === shooter })
+
+        val sword = AttackComponent(kind = AttackKind.MELEE, cooldown = 0f)
+        assertTrue(combat.fire(shooter, sword))
+        assertEquals(5f, noises.last().loudness, "a swing 5 m")
+        assertTrue(combat.fire(shooter, AttackComponent(kind = AttackKind.MELEE, cooldown = 0f, loudness = 12f)))
+        assertEquals(12f, noises.last().loudness, "its own loudness")
+        val quiet = noises.size
+        assertTrue(combat.fire(shooter, AttackComponent(kind = AttackKind.MELEE, cooldown = 0f, loudness = 0f)))
+        assertEquals(quiet, noises.size, "silent")
+        gun.enabled = false
+        gun.cooldownLeft = 0f
+        assertFalse(combat.fire(shooter, gun), "disabled")
+    }
+
+    @Test
+    fun AShot_FollowsTheAimHeading() {
+        val shooter = GameObject("Shooter").addComponent(Transform()).addComponent(PlayerController())
+        scene.addChild(shooter)
+        val gun = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 0f)
+        shooter.addComponent(gun)
+        val side = target("Side", 0f, x = 4f)
+        shooter.getComponent<PlayerController>()!!.aimYaw = (Math.PI / 2).toFloat()
+        val aimed = combat.requestOf(shooter, gun)!!
+        assertEquals(1f, aimed.direction.x, 1e-5f, "heading 90 degrees: +X, whatever the body faces")
+        events.publish(aimed)
+        combat.update(0.016f)
+        assertEquals(listOf(side), hits.map { it.target })
+        assertEquals(0f, combat.requestOf(shooter, AttackComponent(kind = AttackKind.MELEE))!!.direction.x, 1e-6f, "a swing follows the body")
+    }
+
+    @Test
+    fun AnAi_NeverHurtsItsOwnFaction_ButOthersCan() {
+        val guard = GameObject("Guard").addComponent(Transform()).addComponent(AiComponent(faction = "bandits"))
+        scene.addChild(guard)
+        val gun = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 0f)
+        guard.addComponent(gun)
+        val ally = target("Ally", 3f).addComponent(AiComponent(faction = "bandits"))
+        target("Behind", 6f)
+        events.publish(combat.requestOf(guard, gun)!!)
+        combat.update(0.016f)
+        assertTrue(hits.isEmpty(), "the shot stops on the ally without harming it")
+        assertEquals(100f, ally.getComponent<HealthComponent>()!!.current)
+
+        val player = GameObject("Player").addComponent(Transform()).addComponent(PlayerController())
+        scene.addChild(player)
+        val pistol = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 0f)
+        player.addComponent(pistol)
+        events.publish(combat.requestOf(player, pistol)!!)
+        combat.update(0.016f)
+        assertEquals(listOf(ally), hits.map { it.target }, "the player hurts it")
+
+        hits.clear()
+        val rival = GameObject("Rival").addComponent(Transform()).addComponent(AiComponent(faction = "robots"))
+        scene.addChild(rival)
+        val laser = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 0f)
+        rival.addComponent(laser)
+        events.publish(combat.requestOf(rival, laser)!!)
+        combat.update(0.016f)
+        assertEquals(listOf(ally), hits.map { it.target }, "another faction hurts it")
     }
 }

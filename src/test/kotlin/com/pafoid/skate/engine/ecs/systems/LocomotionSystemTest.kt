@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -12,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.getComponent
@@ -92,6 +94,36 @@ class LocomotionSystemTest {
         assertEquals(locomotion.walkSpeed, locomotion.speed, 1e-3f)
         assertTrue(body.linearVelocity.z < -2f, "walks toward the camera's forward (-Z): ${body.linearVelocity}")
         assertFalse(go.getComponent<MotionIntent>()!!.pending, "the applier consumed the intent")
+    }
+
+    @Test
+    fun AiWalker_WorldAxesMove_WalksTheSameWayWhateverTheCamera() {
+        // INP-25: an AI's move is in world axes (y along +Z), so turning the camera must not turn the walk.
+        fun walkWith(camera: CameraComponent): Vector3f {
+            val scene = Scene("ai").apply { isRunning = true }
+            val manager = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns camera }
+            val chain = CharacterSystemsChain(manager)
+            val handle = FakeHandle()
+            val input = InputStateComponent(source = com.pafoid.skate.engine.ecs.components.InputSource.AI)
+            scene.addChild(
+                GameObject("Enemy")
+                    .addComponent(Transform())
+                    .addComponent(RigidBody3D(80f).apply { rawBody = handle })
+                    .addComponent(input)
+                    .addComponent(GroundStateComponent().apply { ground = GroundInfo(found = true, distance = 0f, grounded = true, walkable = true) })
+                    .addComponent(PlayerController())
+                    .addComponent(LocomotionComponent()),
+            )
+            chain.init(scene)
+            repeat(60) { input.driveAi(0f, 0.4f); chain.update(dt) }
+            return Vector3f(handle.linearVelocity)
+        }
+
+        val ahead = walkWith(CameraComponent())
+        val turned = walkWith(CameraComponent().apply { camForward.set(1f, 0f, 0f); camRight.set(0f, 0f, 1f) })
+        assertTrue(ahead.z > 2f, "walks toward world +Z: $ahead")
+        assertEquals(ahead.x, turned.x, 1e-4f)
+        assertEquals(ahead.z, turned.z, 1e-4f)
     }
 
     @Test
@@ -206,5 +238,46 @@ class LocomotionSystemTest {
         go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
         chain.update(dt)
         assertEquals(0f, body.linearVelocity.length())
+    }
+
+    @Test
+    fun Running_AndLanding_MakeNoisesAisHear() {
+        val events = EventSystem()
+        val noises = ArrayList<NoiseEvent>()
+        events.subscribe<NoiseEvent> { noises += it }
+        val (go, _) = character()
+        val system = LocomotionSystem(cameras, null, events).also { it.init(scene) }
+        val locomotion = go.getComponent<LocomotionComponent>()!!
+        val ground = go.getComponent<GroundStateComponent>()!!
+        fun frame() {
+            system.update(dt)
+            go.getComponent<MotionIntent>()?.pending = false
+        }
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        repeat(30) { frame() }
+        assertEquals(LocomotionState.RUN, locomotion.state)
+        noises.clear()
+        repeat(60) { frame() }
+        assertTrue(noises.size in 2..3, "one stride heard every 0.4 s: ${noises.size}")
+        assertTrue(noises.all { it.loudness == 6f && it.source === go })
+
+        noises.clear()
+        ground.ground = GroundInfo(found = false, distance = 5f, grounded = false, walkable = false)
+        repeat(40) { frame() }
+        assertEquals(LocomotionState.AIR, locomotion.state)
+        noises.clear()
+        repeat(30) { frame() }
+        assertTrue(noises.isEmpty(), "silent in the air")
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0f)
+        ground.ground = GroundInfo(found = true, distance = 0f, grounded = true, walkable = true)
+        repeat(3) { frame() }
+        assertEquals(listOf(8f), noises.map { it.loudness }, "one landing")
+
+        noises.clear()
+        locomotion.landNoise = 0f
+        locomotion.runNoise = 0f
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        repeat(60) { frame() }
+        assertTrue(noises.isEmpty(), "silenced")
     }
 }

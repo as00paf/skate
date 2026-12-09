@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
-import com.pafoid.skate.editor.data.FileType
-import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.editor.systems.FileTypeResolver
+import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.assets.project.FileTypes
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
@@ -20,6 +20,8 @@ import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.surface.SurfaceAsset
+import com.pafoid.skate.engine.assets.ai.AiProfile
+import com.pafoid.skate.engine.assets.navigation.NavFormat
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
@@ -87,7 +89,7 @@ class AssetsPacker(
 
     /** Scene files of [project] that an export can include or leave out (output and hidden folders skipped). */
     fun sceneFiles(project: Project, outputDir: File = defaultOutputDir(project)): List<File> =
-        projectFiles(project, outputDir).filter { FileTypeResolver.resolve(it) == FileType.SCENE }.sortedBy { it.path }
+        projectFiles(project, outputDir).filter { FileTypes.resolve(it) == FileType.SCENE }.sortedBy { it.path }
 
     /**
      * Returns the files that [pack] would include, without writing anything. Scenes in [excludedScenes] (absolute
@@ -113,7 +115,7 @@ class AssetsPacker(
         val excluded = excludedScenes.map { File(it).canonicalFile }.toSet() - File(project.defaultScene).canonicalFile
         val all = projectFiles(project, outputDir).filter { it.canonicalFile !in excluded }
 
-        val roots = (if (onlyReferenced) all.filter { FileTypeResolver.resolve(it) in alwaysPacked || isScriptSource(it) } else all).toMutableList()
+        val roots = (if (onlyReferenced) all.filter { FileTypes.resolve(it) in alwaysPacked || isScriptSource(it) } else all).toMutableList()
         // The icon and splash ship even with "only referenced" (AST-29); engine ones are packed under their reference.
         val art = art(project)
         val artPaths = listOf(art.iconPath, art.splashPath).filter { it.isNotBlank() }
@@ -126,6 +128,8 @@ class AssetsPacker(
         all.filter { it.name.endsWith(ItemDatabase.EXTENSION) && it.canonicalPath.startsWith(itemsDir) }.forEach { roots += it }
         // Project surfaces are named by id, never by path, so every one ships (AST-57).
         all.filter { it.extension.equals(SurfaceAsset.EXTENSION, ignoreCase = true) }.forEach { roots += it }
+        // AI profiles are often named only by scripts (an arena spawning enemies), so they all ship (AST-74).
+        all.filter { it.extension.equals(AiProfile.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val collector = ReferenceCollector(projectDir, registry, engineDefaults = resolver)
@@ -213,7 +217,7 @@ class AssetsPacker(
         return projectDir.walkTopDown()
             .onEnter { (it == projectDir || !it.name.startsWith(".")) && it.canonicalFile != skipped }
             .filter { it.isFile && !it.name.startsWith(".") && !AssetMeta.isSidecar(it) && !isRawOsmSnapshot(it) }
-            .filter { FileTypeResolver.resolve(it) in packable || isModelCompanion(it) || isEngineData(it) || isScriptSource(it) }
+            .filter { FileTypes.resolve(it) in packable || isModelCompanion(it) || isEngineData(it) || isScriptSource(it) }
             .toList()
     }
 
@@ -224,7 +228,7 @@ class AssetsPacker(
     private fun isModelCompanion(file: File): Boolean =
         file.extension.lowercase() in MODEL_COMPANIONS && file.name != BIN_FILE
 
-    /** Engine data packed by extension (`.skfracture` AST-61, `.sksurface` AST-57, `.skfoliage` AST-65), whatever its editor file type. */
+    /** Engine data packed by extension (`.skfracture` AST-61, `.sksurface` AST-57, `.skfoliage` AST-65, `.nav` and `.aiprofile` AST-74), whatever its editor file type. */
     private fun isEngineData(file: File): Boolean = file.extension.lowercase() in ENGINE_DATA
 
     /**
@@ -251,7 +255,7 @@ class AssetsPacker(
         val projectDir = File(project.projectPath).parentFile.canonicalFile
         onProgress(ExportStep.COLLECTING, 0f, "")
         val selection = select(project, onlyReferenced, outputDir, excludedScenes)
-        val files = selection.files.sortedBy { FileTypeResolver.resolve(it) }
+        val files = selection.files.sortedBy { FileTypes.resolve(it) }
         val art = art(project)
         val projectFile = File(project.projectPath).canonicalFile
         val total = (files.size + selection.engineReferences.size).coerceAtLeast(1)
@@ -259,14 +263,14 @@ class AssetsPacker(
             val relative = file.canonicalFile.relativeTo(projectDir).invariantSeparatorsPath
             onProgress(ExportStep.PACKING, index.toFloat() / total, relative)
             val bytes = file.readBytes().let { if (file.canonicalFile == projectFile) packedProject(it, project, art) else it }
-            PackInput(file.absolutePath, relative, FileTypeResolver.resolve(file).name, bytes)
+            PackInput(file.absolutePath, relative, FileTypes.resolve(file).name, bytes)
         }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val engineInputs = selection.engineReferences.mapIndexedNotNull { index, reference ->
             val file = resolver.resolve(reference) ?: return@mapIndexedNotNull null
             onProgress(ExportStep.PACKING, (files.size + index).toFloat() / total, reference)
             // Stored under the reference itself, so the game's readBytes / localPath find `engine:` paths as saved.
-            PackInput(file.absolutePath, reference, FileTypeResolver.resolve(file).name, file.readBytes())
+            PackInput(file.absolutePath, reference, FileTypes.resolve(file).name, file.readBytes())
         }
         // AST-35: GUIDs saved in scenes (MeshCollider3D.meshRef) resolve in the game through this table.
         val guids = files.mapNotNull { file ->
@@ -331,7 +335,7 @@ class AssetsPacker(
         const val MANIFEST_FILE = "manifest.json"
         const val BUILDS_DIR = ProjectLayout.BUILDS_DIR
         private val MODEL_COMPANIONS = setOf("mtl", "bin")
-        private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION)
+        private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION)
 
         /** Raw OpenStreetMap snapshots stay in the project (ODbL, AST-17 §7): never packed, referenced or not. */
         const val OSM_SNAPSHOT_SUFFIX = ".osm.json"

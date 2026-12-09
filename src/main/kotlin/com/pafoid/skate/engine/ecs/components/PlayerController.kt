@@ -23,8 +23,21 @@ class PlayerController(
     @Transient
     var respawnIn: Float = Float.NaN
 
+    /**
+     * Heading the player aims at (radians, 0 = +Z; NaN: none), set by a first-person camera's look. While
+     * walking the body faces it whatever the move direction (strafing).
+     */
+    @Transient @Readout
+    var aimYaw: Float = Float.NaN
+
+    /** Pitch the player aims at (degrees, + down; NaN: level), set by a first-person camera's look; ranged rays follow it. */
+    @Transient @Readout
+    var aimPitch: Float = Float.NaN
+
     override fun reset() {
         respawnIn = Float.NaN
+        aimYaw = Float.NaN
+        aimPitch = Float.NaN
     }
 }
 
