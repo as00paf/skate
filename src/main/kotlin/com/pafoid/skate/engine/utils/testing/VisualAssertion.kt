@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.utils.testing
 import org.lwjgl.BufferUtils
 import org.lwjgl.stb.STBImage.*
 import org.lwjgl.stb.STBImageWrite.stbi_write_png
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
@@ -48,7 +48,7 @@ object VisualAssertion {
         }
 
         var mismatchedPixels = 0
-        val diffBuffer: ByteBuffer? = if (diffOutputPath != null) MemoryUtil.memAlloc(width * height * 4) else null
+        val diffBuffer: ByteBuffer? = if (diffOutputPath != null) NativeMemory.alloc(width * height * 4) else null
 
         for (i in 0 until (width * height)) {
             val base = i * 4
@@ -88,7 +88,7 @@ object VisualAssertion {
 
         if (diffOutputPath != null && diffBuffer != null) {
             stbi_write_png(diffOutputPath, width, height, 4, diffBuffer, width * 4)
-            MemoryUtil.memFree(diffBuffer)
+            NativeMemory.free(diffBuffer)
         }
 
         stbi_image_free(img1)

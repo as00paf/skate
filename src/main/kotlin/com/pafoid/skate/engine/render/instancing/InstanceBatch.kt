@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import org.joml.Matrix4f
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 
 /**
@@ -72,8 +72,8 @@ class InstanceBatch(
         if (count > gpuCapacity) {
             gpuCapacity = maxOf(count, gpuCapacity * 2, INITIAL_CAPACITY)
             gpu.resize(gpuCapacity.toLong() * InstancePacking.FLOATS * Float.SIZE_BYTES)
-            staging?.let { MemoryUtil.memFree(it) }
-            staging = MemoryUtil.memAllocFloat(gpuCapacity * InstancePacking.FLOATS)
+            staging?.let { NativeMemory.free(it) }
+            staging = NativeMemory.allocFloats(gpuCapacity * InstancePacking.FLOATS)
         }
         val s = staging!!
         s.clear()
@@ -87,7 +87,7 @@ class InstanceBatch(
     override fun close() {
         buffer?.let { b -> onRelease?.invoke(b); b.close() }
         buffer = null
-        staging?.let { MemoryUtil.memFree(it) }
+        staging?.let { NativeMemory.free(it) }
         staging = null
         gpuCapacity = 0
         count = 0
