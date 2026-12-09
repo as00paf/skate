@@ -24,6 +24,12 @@ import com.pafoid.skate.engine.assets.loading.ResourceCache
 import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
 import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.pack.PackedImportSettings
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
+import com.pafoid.skate.engine.assets.cooked.ModelBuilder
+import com.pafoid.skate.engine.assets.cooked.CookedModels
+import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
+import com.pafoid.skate.engine.assets.cooked.CookedModel
 import com.pafoid.skate.engine.assets.navigation.NavAssets
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -103,8 +109,9 @@ class AssetsManager(
     private val textureLoader = TextureLoader()
     private val assimpLoader = AssimpLoader(textureLoader, vaoLoader)
     private val animationLoader = AnimationLoader()
+    private val modelBuilder = ModelBuilder(textureLoader, vaoLoader)
     private val soundLoader = SoundLoader(logger)
-    private val codec: AssetCodec = codec ?: LoaderAssetCodec(textureLoader, assimpLoader, animationLoader)
+    private val codec: AssetCodec = codec ?: LoaderAssetCodec(textureLoader, assimpLoader, animationLoader, modelBuilder)
 
     // AST-47: decoded on a worker by prefetch, waiting for the main thread to upload them. Keyed like the caches.
     private val prefetchedTextures = ConcurrentHashMap<String, Result<TextureData>>()
@@ -385,13 +392,32 @@ class AssetsManager(
         return assetsResolver.resolve<T>(path)
     }
 
+    /** The packed model at [path]: its cooked `.skmodel` (AST-72, no Assimp) when the pack has one, else the source file. */
     fun resolveModel(path: String): `3dModel`? {
         models[path]?.let { return it }
-        val data = assetsResolver.resolveData(path) ?: return null
-        val model = assimpLoader.loadModel(data, path)
+        val model = resolveCooked(path)?.let { cooked ->
+            val decoded = modelBuilder.decode(CookedModels.model(cooked, path), path, ::packedBytes)
+            modelBuilder.build(decoded, path, packedModelSettings(path))
+        } ?: run {
+            val data = assetsResolver.resolveData(path) ?: return null
+            assimpLoader.loadModel(data, path)
+        }
         models[path] = model
         return model
     }
+
+    private fun resolveCooked(path: String): CookedModel? =
+        packedBytes(CookedModelFormat.cookedPath(path))?.let { CookedModelFormat.decode(it, path) }
+
+    /** The packed entry at [path], or null without logging (an optional companion). */
+    private fun packedBytes(path: String): ByteArray? =
+        assetsResolver.takeIf { it.initialized }?.find(path)?.let(assetsResolver::read)
+
+    /** A packed model's import settings, from its packed `.meta` (the cooked data already has them applied). */
+    private fun packedModelSettings(path: String): ModelImportSettings =
+        packedBytes(PackedImportSettings.sidecarPath(path))
+            ?.let { AssetMeta.decode(it.toString(Charsets.UTF_8)) }
+            ?.let { ModelImportSettings.from(it.settings) } ?: ModelImportSettings()
 
     fun resolveTexture(path: String): Texture? {
         textures[path]?.let { return it }
@@ -403,6 +429,7 @@ class AssetsManager(
 
     fun resolveAnimation(path: String): Animation? {
         animations[path]?.let { return it }
+        resolveCooked(path)?.clips?.firstOrNull()?.let { clip -> animations[path] = clip; return clip }
         val data = assetsResolver.resolveData(path) ?: return null
         val animation = animationLoader.loadAnimations(data, path)
         animations[path] = animation[0]
