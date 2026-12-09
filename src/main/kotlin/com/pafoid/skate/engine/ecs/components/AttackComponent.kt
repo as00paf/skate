@@ -32,6 +32,8 @@ class AttackComponent(
     @Range(min = 0.01, max = 50.0) var radius: Float = 0.4f,
     /** Height of the attack's start above the object's origin (m). */
     @Range(min = -10.0, max = 10.0) var height: Float = 1.2f,
+    /** How far its noise carries for AIs' hearing (m); negative: the kind's (`Combat.loudness`). */
+    @Range(min = -1.0, max = 200.0) var loudness: Float = -1f,
 ) : Component() {
     /** Seconds until the next attack may start. */
     @Transient @kotlin.jvm.Transient var cooldownLeft = 0f

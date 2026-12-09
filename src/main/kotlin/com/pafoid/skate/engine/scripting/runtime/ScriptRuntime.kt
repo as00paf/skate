@@ -4,7 +4,10 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.events.Event
+import com.pafoid.skate.engine.events.GameplayEvent
+import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.api.ScriptAiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptLog
@@ -15,6 +18,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptInstantiationException
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
+import org.joml.Vector3f
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -79,6 +83,8 @@ class ScriptRuntime(
     private val precompiling = AtomicInteger()
     /** Entities scripts asked to destroy this frame; removed once every script has run. */
     private val pendingDestroy = LinkedHashSet<GameObject>()
+    /** Engine events for the scripts' handlers ([post]), sent at the next [update]. */
+    private val engineEvents = ConcurrentLinkedQueue<Pair<String, Any>>()
 
     /** True while a precompile runs or any script of this runtime waits for its host to compile it. */
     val isCompiling: Boolean get() = precompiling.get() > 0 || instances.values.any { it.compiling }
@@ -121,6 +127,7 @@ class ScriptRuntime(
 
         applyCompiled()
         announceSlowCompiles()
+        sendEngineEvents()
 
         accumulator = (accumulator + dt).coerceAtMost(fixedDeltaTime * MAX_FIXED_STEPS)
         while (accumulator >= fixedDeltaTime) {
@@ -130,6 +137,24 @@ class ScriptRuntime(
 
         active.forEach { call(instances[it]) { script, ctx -> script.onUpdate(ctx, dt) } }
         flushDestroyed()
+    }
+
+    /**
+     * Queues an engine event the scripts receive ([ScriptAiEvents]) for their
+     * handlers, called at the next [update] before the scripts update; other events are ignored.
+     */
+    fun post(event: GameplayEvent) {
+        scriptEventOf(event, services.facadeEnv)?.let(engineEvents::add)
+    }
+
+    /** A handler that throws disables its own script. */
+    private fun sendEngineEvents() {
+        while (true) {
+            val (name, payload) = engineEvents.poll() ?: return
+            eventBus.emit(name, payload) { owner, t ->
+                instances.values.firstOrNull { it === owner }?.let { fail(it, errorFrom(it.component.path, t)) }
+            }
+        }
     }
 
     /** Queues [go] for [flushDestroyed]; false when it is the scene root or not in the running scene. */
@@ -174,6 +199,7 @@ class ScriptRuntime(
         instances.clear()
         compiled.clear()
         pendingDestroy.clear()
+        engineEvents.clear()
         eventBus.clear()
         accumulator = 0f
         time.elapsed = 0f
@@ -358,7 +384,12 @@ class ScriptRuntime(
         val events = object : ScriptEvents {
             override fun on(name: String, handler: (Any?) -> Unit) = eventBus.on(owner, name, handler)
             override fun emit(name: String, payload: Any?) =
-                eventBus.emit(name, payload) { fail(owner, errorFrom(path, it)) }
+                eventBus.emit(name, payload) { _, t -> fail(owner, errorFrom(path, t)) }
+
+            override fun publishNoise(position: Vector3f, loudness: Float) {
+                if (!position.isFinite() || !loudness.isFinite() || loudness <= 0f) return
+                services.noise(NoiseEvent(Vector3f(position), loudness, component.gameObject))
+            }
         }
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
         return ScriptContextImpl(
@@ -374,6 +405,7 @@ class ScriptRuntime(
             reloadCount = owner.reloads,
             random = ScriptRandomImpl(services.random, path),
             saves = GameScriptSaves(services.saves, sceneRoot, log::warn),
+            navigation = services.navigation,
         )
     }
 }

@@ -29,6 +29,13 @@ object Combat {
     const val RANGED = "combat.ranged"
     const val AREA = "combat.area"
 
+    /** How far an attack of [kind] is heard by AIs (m), unless its component says otherwise: a shot, a swing, a blast. */
+    fun loudness(kind: AttackKind): Float = when (kind) {
+        AttackKind.RANGED -> 30f
+        AttackKind.MELEE -> 5f
+        AttackKind.AREA -> 15f
+    }
+
     /** Damage of an area attack at [distance] from its centre: [damage] at the centre, 0 at [radius] and beyond. */
     fun falloff(damage: Float, distance: Float, radius: Float): Float {
         if (radius <= 0f) return 0f

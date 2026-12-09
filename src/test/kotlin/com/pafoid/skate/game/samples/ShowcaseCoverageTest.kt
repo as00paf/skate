@@ -29,6 +29,7 @@ private val EXCLUDED = mapOf(
     ComponentType.SWIM to "swimming needs a basin deeper than the Nature pool (1.5 m): TLG adds it in GPL-29 slice t1",
     ComponentType.NAVIGATION to "nothing to see until agents walk on it (GPL-74b); the showcase's [AI] area places it with them (GPL-74 slice TLG-a)",
     ComponentType.NAV_AGENT to "the showcase's [AI] area (GPL-74 slice TLG-a) places agents with their Navigation",
+    ComponentType.AI to "the showcase's [AI] area (GPL-74 slice TLG-a) places the patrol guard and the Rusher",
     ComponentType.SPRITE_RENDERER to "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet (docs/samples.md, missing)",
 ).keys
 
