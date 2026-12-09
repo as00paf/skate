@@ -56,7 +56,7 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     }
 
     private val jarsCache = CompiledScriptJarsCache { script, _ ->
-        File(cacheDir()!!.apply { mkdirs() }, "${Hashing.sha256(script.text)}.jar")
+        File(cacheDir()!!.apply { mkdirs() }, compiledJarName(script.text))
     }
 
     /** Skips the disk while [cacheDir] is null (no project open). */
@@ -151,5 +151,8 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
 
     override fun close() = memoryCache.clear()
 }
+
+/** File name of [source]'s compiled jar in a [KotlinScriptHost] cache folder (the export cooks from it, SCR-19). */
+internal fun compiledJarName(source: String): String = "${Hashing.sha256(source)}.jar"
 
 class ScriptInstantiationException(val errors: List<ScriptError>) : RuntimeException(errors.joinToString("; "))
