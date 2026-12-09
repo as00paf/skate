@@ -1,4 +1,4 @@
-package com.pafoid.skate.editor.assetstore
+package com.pafoid.skate.engine.assets.attribution
 
 import com.pafoid.skate.engine.assets.AssetRegistry
 import org.junit.jupiter.api.Assertions.assertEquals

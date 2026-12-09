@@ -1,10 +1,10 @@
 package com.pafoid.skate.game
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
-import com.pafoid.skate.editor.data.FileType
-import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.ScenePlaySnapshot
+import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.project.ProjectRuntime
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.game.player.SkateGameplay
@@ -27,7 +27,7 @@ import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset
-import com.pafoid.skate.editor.settings.GraphicsQuality
+import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
@@ -55,7 +55,7 @@ fun main(args: Array<String>) {
     val (project, icon) = loadProjectAndIcon(binFile, header, headerSize)
     if (project == null) return
 
-    val projectManager = ProjectManager(engine)
+    val projectRuntime = ProjectRuntime(engine)
     // game.settings.json next to the pack (or the jar holding it): the player's backend choice (AST-12) and locale (GUI-10).
     val settings = GameSettingsStore(gameSettingsFileIn(pack.dir), engine.logger, pack.settingsDefaults)
 
@@ -86,7 +86,7 @@ fun main(args: Array<String>) {
 
     // ECS-44: the scene's foliage density masks are read next to it in the pack.
     GameStartup.useScenePath(engine.foliageSystem, project)
-    if (projectManager.openProject(project, binFile, header, headerSize)) {
+    if (projectRuntime.openPacked(project, binFile, header, headerSize)) {
         // The project's mixer (bus volumes and mutes set in the editor) applies to the exported game too (EDT-14).
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         applyGameGraphicsSettings(settings.settings, project)
