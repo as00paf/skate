@@ -1,13 +1,14 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.assets.navigation.NavAssets
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.gameplay.navigation.NO_PATH
 import com.pafoid.skate.engine.gameplay.navigation.NavBaker
 import com.pafoid.skate.engine.gameplay.navigation.NavGrid
-import com.pafoid.skate.engine.gameplay.navigation.NavPath
 import com.pafoid.skate.engine.gameplay.navigation.NavPathQuery
+import com.pafoid.skate.engine.gameplay.navigation.NavPathRequest
 import com.pafoid.skate.engine.gameplay.navigation.NavSources
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -16,12 +17,16 @@ import kotlin.reflect.KClass
 import kotlin.system.measureNanoTime
 
 /**
- * Navigation at runtime: when Play starts, bakes every [NavigationComponent] that has no grid or whose level
- * changed since its bake (static colliders added, moved or edited; its settings edited), through the physics scene
- * [queries]; then answers path requests, spending at most the component's `maxExpansionsPerFrame` search steps per
+ * Navigation at runtime: when Play starts, gives every [NavigationComponent] a grid of the current level: its saved
+ * `.nav` asset (found through [assetPaths]) when that was baked from the same level, else a bake through the physics
+ * scene [queries] (no grid, or the level changed since: static colliders added, moved or edited; its settings edited);
+ * then answers path requests, spending at most the component's `maxExpansionsPerFrame` search steps per
  * frame across all of them, oldest first, so a burst of requests spreads over frames.
  */
-class NavigationSystem(private val queries: () -> ScenePhysicsQueries?) : System() {
+class NavigationSystem(
+    private val assetPaths: () -> AssetPaths? = { null },
+    private val queries: () -> ScenePhysicsQueries?,
+) : System() {
 
     override val runsAfter: List<KClass<out System>> = listOf(PhysicsSystem::class)
 
@@ -42,12 +47,30 @@ class NavigationSystem(private val queries: () -> ScenePhysicsQueries?) : System
         serve()
     }
 
-    /** Bakes [go]'s navigation unless its grid is already baked from the current level; true when it baked. */
+    /**
+     * Bakes [go]'s navigation unless its grid, or else its saved `.nav` asset, is already baked from the current level;
+     * true when it baked.
+     */
     fun bakeIfStale(go: GameObject): Boolean {
         val nav = go.getComponent<NavigationComponent>()?.takeIf { it.enabled } ?: return false
-        val settings = nav.bakeSettings(center(go))
-        if (nav.grid?.sourceHash == NavSources.hash(scene, settings)) return false
+        val hash = NavSources.hash(scene, nav.bakeSettings(center(go)))
+        if (nav.grid?.sourceHash == hash) return false
+        if (nav.grid == null) {
+            val saved = savedGrid(nav)
+            if (saved?.sourceHash == hash) {
+                nav.grid = saved
+                nav.bakedCells = saved.walkableCount
+                nav.bakeMillis = 0f
+                return false
+            }
+        }
         return bake(go) != null
+    }
+
+    private fun savedGrid(nav: NavigationComponent): NavGrid? {
+        if (nav.navData.isBlank()) return null
+        val paths = assetPaths() ?: return null
+        return NavAssets.get(nav.navData, paths)
     }
 
     /** Bakes [go]'s navigation now (the editor's Bake button, a level change); null without a navigation or physics. */
@@ -101,10 +124,4 @@ class NavigationSystem(private val queries: () -> ScenePhysicsQueries?) : System
     }
 
     private fun center(go: GameObject): Vector3f = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
-}
-
-/** A path search queued on [NavigationSystem]; [path] is valid once [done]. */
-class NavPathRequest internal constructor(internal val query: NavPathQuery?) {
-    val done: Boolean get() = query?.done ?: true
-    val path: NavPath get() = query?.result ?: NO_PATH
 }

@@ -16,7 +16,7 @@ import kotlin.jvm.Transient as JvmTransient
  * baked into a grid of [cellSize] cells for an agent [agentRadius] wide and [agentHeight] tall that climbs steps up to
  * [stepHeight] and slopes up to [maxSlope]. Only static colliders on [walkableLayers] count. `NavigationSystem` bakes it
  * when Play starts if it has no grid or the level changed, and answers path queries with [maxExpansionsPerFrame]
- * search steps per frame shared by all of them.
+ * search steps per frame shared by all of them. [debugDraw] outlines the walkable floor round the camera.
  */
 @Serializable
 class NavigationComponent(
@@ -28,7 +28,8 @@ class NavigationComponent(
     @Range(min = 0.0, max = 2.0) var stepHeight: Float = 0.4f,
     @LayerMask var walkableLayers: Int = ALL_LAYERS,
     @Range(min = 1.0, max = 1_000_000.0) var maxExpansionsPerFrame: Int = 4000,
-    /** The baked `.nav` asset (GUID) saved by the editor's Bake (AST-74); blank: baked at Play. */
+    var debugDraw: Boolean = false,
+    /** The baked `.nav` asset (GUID) saved by the editor's Bake; blank: baked at Play. */
     @field:AssetRef(AssetFolder.DATA, endsWith = ".nav") var navData: String = "",
 ) : Component() {
 
