@@ -48,6 +48,10 @@ class NativeLibrarySpec(val name: String, val platforms: List<Pair<String, Platf
  * A load the OS refuses is retried after each of [retryDelaysMs] (PHY-42): Windows Smart App Control checks an
  * unsigned DLL it has not seen before (jolt-jni's is unsigned) against a cloud reputation service and, when that answer
  * is late, blocks the load ("An Application Control policy has blocked this file"); the same file loads moments later.
+ *
+ * On Android (AND-1) nothing is extracted: the APK carries each library under `lib/<abi>/` (from the
+ * `Libbulletjme-Android` and `jolt-jni-Android` AARs) and [systemLibraryLoader] loads it by name. It is
+ * `System.loadLibrary` there and null on desktop JVMs.
  */
 class NativeLibraryLoader(
     private val nativeLibraryLoaderService: INativeLibraryLoaderService = DefaultNativeLibraryLoaderService(),
@@ -55,6 +59,7 @@ class NativeLibraryLoader(
     private val isCurrentPlatform: (PlatformPredicate) -> Boolean = { it.evaluatePredicate() },
     private val root: () -> File = ::nativesDir,
     private val retryDelaysMs: List<Long> = DEFAULT_RETRY_DELAYS_MS,
+    private val systemLibraryLoader: ((String) -> Unit)? = if (isAndroidRuntime()) System::loadLibrary else null,
     private val sleep: (Long) -> Unit = Thread::sleep,
 ) {
     companion object {
@@ -73,6 +78,12 @@ class NativeLibraryLoader(
 
         /** Why library [name] last failed to load in this process, or null (never tried, or loaded). */
         fun failureOf(name: String): String? = synchronized(loaded) { failures[name] }
+
+        /** True on Android's runtime (ART reports `java.vm.name` Dalvik, `java.vendor` The Android Project). */
+        fun isAndroidRuntime(
+            vmName: String? = System.getProperty("java.vm.name"),
+            vendor: String? = System.getProperty("java.vendor"),
+        ): Boolean = vmName == "Dalvik" || vendor.orEmpty().contains("Android", ignoreCase = true)
 
         /** Overrides [nativesDir] (CI, tests); the per-user folder is used when unset. */
         const val NATIVES_DIR_PROPERTY = "skate.natives.dir"
@@ -107,7 +118,8 @@ class NativeLibraryLoader(
     fun loadNativeLibrary(): Boolean = synchronized(loaded) {
         if (spec.name in loaded) return true
         try {
-            loadWithRetries(install())
+            val byName = systemLibraryLoader
+            if (byName != null) byName(spec.name) else loadWithRetries(install())
             loaded += spec.name
             failures -= spec.name
             true

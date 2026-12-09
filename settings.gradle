@@ -4,3 +4,8 @@ plugins {
 rootProject.name = 'skate'
 include(':tools:cli')
 include(':tools:mcp')
+// AND-1 (docs/design/TLG-12.md §5): the Android player app needs the Android SDK, so it is configured only on request:
+// tools/herdr/build.sh android ... passes -Pskate.android=true (an IDE can set it in ~/.gradle/gradle.properties).
+if (providers.gradleProperty('skate.android').getOrElse('false') == 'true') {
+    include(':android')
+}
