@@ -109,6 +109,7 @@ abstract class Component {
                 is TrailWriterComponent -> ComponentType.TRAIL_WRITER
                 is ClimbableComponent -> ComponentType.CLIMBABLE
                 is TakeControlComponent -> ComponentType.TAKE_CONTROL
+                is NavigationComponent -> ComponentType.NAVIGATION
                 is AttackComponent -> ComponentType.ATTACK
                 is AppearanceComponent -> ComponentType.APPEARANCE
                 is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
