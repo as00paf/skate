@@ -25,6 +25,19 @@ through the daemon's per-build environment.
 A Vulkan job (SKATE_RHI=vulkan) on a host without the Khronos validation layer also gets SKATE_VK_VALIDATION=0 (TLG-49):
 the Vulkan GPU tests ask for validation by default and fail without the layer. With the layer installed nothing is set,
 so validation stays on. The result's "test environment" line shows the variable when it was added.
+
+Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|device|clean` runs the
+`:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
+ANDROID_HOME. `device` runs through `builder.py device-run`, which boots the AVD headless when no emulator is up (the
+builder owns that process; it stays up for the next device job), reports the device's GL ES version, runs the
+connected tests and keeps logcat and a screenshot in the job directory. Environment:
+  SKATE_BUILDER_ANDROID_SDK      Windows path of the SDK (default %LOCALAPPDATA%/Android/Sdk)
+  SKATE_BUILDER_ADB              adb command, split on spaces (default <SDK>/platform-tools/adb.exe); tests use a fake
+  SKATE_BUILDER_EMULATOR         command that starts the emulator detached, given the AVD name (default: PowerShell
+                                 Start-Process of <SDK>/emulator/emulator.exe, headless)
+  SKATE_BUILDER_AVD              AVD to boot (default Medium_Phone_API_37.0)
+  SKATE_BUILDER_EMULATOR_GPU     emulator -gpu mode (default host: the host GPU's GL ES, not SwiftShader's)
+  SKATE_BUILDER_EMULATOR_BOOT_S  seconds to wait for boot (default 300)
 """
 from __future__ import annotations
 
@@ -45,7 +58,20 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 PROTOCOL = 1
-LANES = ("unit", "gpu", "full")
+LANES = ("unit", "gpu", "full", "android", "apk", "device")
+ANDROID_LANES = ("android", "apk", "device")
+# build.sh android <sub>: lane and Gradle tasks. apk runs one at a time, device is serial and never beside the GPU lane.
+ANDROID_VERBS = {
+    "compile": ("android", [":android:compileDebugKotlin", ":android:compileDebugUnitTestKotlin",
+                            ":android:compileDebugAndroidTestKotlin"]),
+    "test": ("android", [":android:testDebugUnitTest"]),
+    "clean": ("android", [":android:clean"]),
+    "assemble": ("apk", [":android:assembleDebug"]),
+    "device": ("device", [":android:connectedDebugAndroidTest"]),
+}
+LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk": 1800, "device": 2400}
+DEFAULT_AVD = "Medium_Phone_API_37.0"
+DEVICE_TAG = "[android-device]"
 MODULES = {"": "", "tools:cli": ":tools:cli", "tools:mcp": ":tools:mcp"}
 RHI_VALUES = {"vulkan": "vulkan", "gl": "opengl", "opengl": "opengl"}
 PROFILE_DIR = "build/jfr"
@@ -70,6 +96,7 @@ INFRA_SIGNATURES = [
     ("locked_results", re.compile(r"Unable to delete (directory|file) .*test-results|test-results.*(being used by another process|locked)")),
     ("daemon_unreachable", re.compile(r"Could not connect to the Gradle daemon|Timeout waiting to lock|Could not receive a message from the daemon")),
     ("stale_classes", re.compile(r"java\.lang\.NoSuchMethodError|java\.lang\.NoClassDefFoundError")),
+    ("emulator_down", re.compile(re.escape(DEVICE_TAG) + r" (emulator did not boot|adb failed)")),
 ]
 
 
@@ -122,8 +149,11 @@ def requester_for(worktree: Path) -> str:
 # ---------------------------------------------------------------------------------------------------------------- jobs
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
-                  rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False) -> dict:
+                  rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False,
+                  android: str = "") -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
+    if verb == "android":
+        return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile))
     if module not in MODULES:
         raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)})")
     prefix = MODULES[module]
@@ -167,6 +197,28 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
             "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
 
 
+def android_request(worktree: Path, sub: str, module: str, tests: list[str], rerun: bool, test_env: bool) -> dict:
+    """`build.sh android <sub>` (AND-1): the :android module's tasks on the android, apk or device lane."""
+    if sub not in ANDROID_VERBS:
+        raise ValueError(f"unknown android command '{sub}' (allowed: {', '.join(ANDROID_VERBS)})")
+    if module:
+        raise ValueError("android runs the :android module; it takes no --module")
+    if test_env:
+        raise ValueError("--rhi, --ci and --profile do not apply to android")
+    if tests and sub not in ("test", "device"):
+        raise ValueError("--tests only applies to android test and android device")
+    for t in tests:
+        # Instrumented tests filter by class or class#method (the runner has no wildcards); JVM tests take Gradle's.
+        pattern = r"[A-Za-z0-9_.$#]+" if sub == "device" else r"[A-Za-z0-9_.*$ -]+"
+        if not re.fullmatch(pattern, t):
+            raise ValueError(f"bad --tests pattern '{t}'" + (" (device: a class or class#method)" if sub == "device" else ""))
+    lane, tasks = ANDROID_VERBS[sub]
+    who = requester_for(worktree)
+    return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": lane, "tasks": list(tasks),
+            "tests": tests, "rerun": rerun and sub == "test", "env": {}, "profile": False,
+            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+
+
 def request_key(req: dict) -> tuple:
     return (req["worktree"], tuple(req["tasks"]), tuple(req["tests"]), req["rerun"],
             tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")))
@@ -183,6 +235,8 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
             "-Pkotlin.compiler.execution.strategy=in-process"]
     if req["lane"] != "full":
         args.append("-Pskate.testForks=2")
+    if req["lane"] in ANDROID_LANES:
+        args.append("-Pskate.android=true")  # settings.gradle includes :android only then (AND-1)
     if attempt_flags.get("no_daemon") or req.get("profile"):
         args.append("--no-daemon")  # a profiled daemon would keep recording for every later build that reuses it
     tasks = list(req["tasks"])
@@ -190,6 +244,10 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         prefixes = sorted({t.rsplit(":", 1)[0] for t in tasks})
         tasks = [f"{p}:clean" for p in prefixes] + tasks
     args += tasks
+    if req["lane"] == "device":
+        if req["tests"]:
+            args.append("-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(req["tests"]))
+        return args  # connected tests never count as up to date: no --rerun
     for t in req["tests"]:
         args += ["--tests", t]
     if req["rerun"]:
@@ -253,6 +311,27 @@ def job_env(req: dict, base: dict | None = None) -> dict:
     return env
 
 
+def android_sdk() -> str:
+    """Windows path of the Android SDK: SKATE_BUILDER_ANDROID_SDK, else %LOCALAPPDATA%\\Android\\Sdk; empty if unknown."""
+    forced = os.environ.get("SKATE_BUILDER_ANDROID_SDK", "").strip()
+    if forced:
+        return forced
+    try:
+        local = subprocess.run(["cmd.exe", "/c", "echo %LOCALAPPDATA%"], capture_output=True, text=True,
+                               timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return local + "\\Android\\Sdk" if local and "%" not in local else ""
+
+
+def android_env(req: dict, sdk=android_sdk) -> dict:
+    """ANDROID_HOME for an Android job (AGP finds the SDK through it); nothing for the other lanes."""
+    if req.get("lane") not in ANDROID_LANES or "ANDROID_HOME" in req.get("env", {}):
+        return {}
+    path = sdk()
+    return {"ANDROID_HOME": path} if path else {}
+
+
 def classify(log: str) -> str | None:
     for name, pattern in INFRA_SIGNATURES:
         if pattern.search(log):
@@ -289,6 +368,8 @@ def junit_results(worktree: str, since: float) -> tuple[dict, list[dict]]:
     failed: list[dict] = []
     root = Path(worktree)
     files = list(root.glob("build/test-results/*/*.xml")) + list(root.glob("tools/*/build/test-results/*/*.xml"))
+    files += list(root.glob("android/build/test-results/*/*.xml"))
+    files += list(root.glob("android/build/outputs/androidTest-results/connected/**/*.xml"))
     for f in sorted(files):
         try:
             if f.stat().st_mtime < since:
@@ -445,7 +526,11 @@ class Server:
             return False
         if any(r.job["requester"] == job["requester"] or r.job["worktree"] == job["worktree"] for r in running):
             return False
-        if job["lane"] == "gpu" and any(r.job["lane"] == "gpu" for r in running):
+        lanes = {r.job["lane"] for r in running}
+        # The GPU tests and the emulator share the host GPU: one of them at a time, and one device job (AND-1).
+        if job["lane"] in ("gpu", "device") and lanes & {"gpu", "device"}:
+            return False
+        if job["lane"] == "apk" and "apk" in lanes:
             return False
         return True
 
@@ -453,8 +538,11 @@ class Server:
         for job in self.queued():
             if job.get("v") != PROTOCOL or job.get("lane") not in LANES:
                 (self.root / "queue" / f"{job['id']}.json").unlink(missing_ok=True)
-                self.finish_record(job, "refused", started=now,
-                                   note=f"protocol v{job.get('v')} is not v{PROTOCOL}: merge master into your branch")
+                note = (f"protocol v{job.get('v')} is not v{PROTOCOL}: merge master into your branch"
+                        if job.get("v") != PROTOCOL else
+                        f"lane '{job.get('lane')}' is unknown to this builder, which runs older code: report it to "
+                        "skate-lead, who restarts the builder")
+                self.finish_record(job, "refused", started=now, note=note)
                 continue
             if self.can_start(job):
                 self.start(job, now)
@@ -489,12 +577,22 @@ class Server:
             if vk:
                 job["env"] = {**job.get("env", {}), **vk}
                 self.log(f"vulkan {job['id']}: no Khronos validation layer on this host, SKATE_VK_VALIDATION=0")
+            sdk = android_env(job, sdk=android_sdk)  # looked up now, so tests can replace it
+            if sdk:
+                job["env"] = {**job.get("env", {}), **sdk}
+            elif job["lane"] in ANDROID_LANES and "ANDROID_HOME" not in job.get("env", {}):
+                write_json(self.root / "running" / f"{job['id']}.json", {**job, "flags": r.flags})
+                self.complete(r, "infra_failed", note="no Android SDK found on the build host (set "
+                              "SKATE_BUILDER_ANDROID_SDK, or install it under %LOCALAPPDATA%\\Android\\Sdk)")
+                return
         write_json(self.root / "running" / f"{job['id']}.json", {**job, "flags": r.flags})
         if not Path(job["worktree"]).is_dir():
             self.complete(r, "refused", note=f"worktree {job['worktree']} does not exist")
             return
         r.tree_start = r.tree_start or tree_state(job["worktree"])
         cmd = gradle_cmd() + gradle_args(job, r.flags)
+        if job["lane"] == "device":
+            cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), "--", *cmd]
         log_path = self.job_dir(job["id"]) / "log.txt"
         with open(log_path, "ab") as logf:
             logf.write(f"=== attempt {job['attempts']}: {shlex.join(cmd)}\n".encode())
@@ -512,8 +610,7 @@ class Server:
             if now >= r.not_before:
                 self.launch(r, now)
             return
-        limit = env_float(f"SKATE_BUILDER_TIMEOUT_{r.job['lane'].upper()}",
-                          {"unit": 1800, "gpu": 1800, "full": 7200}[r.job["lane"]])
+        limit = env_float(f"SKATE_BUILDER_TIMEOUT_{r.job['lane'].upper()}", LANE_TIMEOUTS[r.job["lane"]])
         code = r.proc.poll()
         if code is None:
             if now - r.started > limit:
@@ -601,6 +698,8 @@ class Server:
         }
         if job.get("profile") and wt:
             result["profile"] = profile_dir(job)
+        if job.get("lane") in ANDROID_LANES:
+            result.update(android_outputs(job, self.job_dir(job["id"]), started if exists else None))
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
 
@@ -740,12 +839,46 @@ def format_result(res: dict) -> str:
         jfr = sorted(Path(res["profile"]).glob("*.jfr")) if Path(res["profile"]).is_dir() else []
         lines.append(f"JFR recordings ({len(jfr)}): {res['profile']}  (open the one whose stacks hold your test class:"
                      " jfr.exe print --stack-depth 60 --events jdk.ExecutionSample,jdk.NativeMethodSample <file>)")
+    dev = res.get("device")
+    if dev:
+        lines.append("android device: " + (dev.get("error") or describe_device(dev)))
+    for apk in res.get("apks", []):
+        lines.append(f"apk: {apk}")
+    for name in ("logcat", "screenshot"):
+        if res.get(name):
+            lines.append(f"{name}: {res[name]}")
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly")
     if res["status"] == "infra_failed":
         lines.append("This is the build host, not your code: report BLOCKED <task>: build host failure (job id above).")
     lines.append(f"log: {res['log']}")
     return "\n".join(lines)
+
+
+def android_outputs(job: dict, job_dir: Path, since: float | None) -> dict:
+    """What an Android job leaves for the agent: fresh APKs, and the device-run report, logcat and screenshot."""
+    out: dict = {}
+    if since is not None and job.get("lane") == "apk":
+        apks = sorted(Path(job["worktree"]).glob("android/build/outputs/apk/*/*.apk"))
+        out["apks"] = [str(a) for a in apks if a.stat().st_mtime >= since]
+    dev = read_json(job_dir / "device.json")
+    if dev:
+        out["device"] = dev
+    for name, file in (("logcat", "logcat.txt"), ("screenshot", "screenshot.png")):
+        if (job_dir / file).is_file():
+            out[name] = str(job_dir / file)
+    return out
+
+
+def describe_device(dev: dict) -> str:
+    gles = dev.get("gles") or "unknown"
+    parts = [dev.get("serial", "?"), f"API {dev.get('sdk', '?')}", dev.get("abi", "?"), f"GL ES {gles}"]
+    text = ", ".join(parts)
+    if dev.get("gles_renderer"):
+        text += f" ({dev['gles_renderer']})"
+    if dev.get("booted"):
+        text += "; booted by this job"
+    return text
 
 
 def lost_message(job_id: str, phase: str) -> str:
@@ -820,12 +953,150 @@ def print_log(root: Path, job_id: str, failed_only: bool, out=print) -> int:
     return EXIT_OK
 
 
+# ------------------------------------------------------------------------------------------------------ android device
+
+def wsl_path(win: str) -> str:
+    """WSL path of a Windows path (the reverse of windows_path)."""
+    try:
+        out = subprocess.run(["wslpath", "-u", win], capture_output=True, text=True, timeout=10).stdout.strip()
+        if out:
+            return out
+    except (OSError, subprocess.SubprocessError):
+        pass
+    m = re.match(r"([A-Za-z]):\\(.*)", win)
+    return f"/mnt/{m.group(1).lower()}/{m.group(2).replace(chr(92), '/')}" if m else win
+
+
+def adb_cmd(sdk: str) -> list[str]:
+    raw = os.environ.get("SKATE_BUILDER_ADB")
+    return shlex.split(raw) if raw else [wsl_path(sdk + "\\platform-tools\\adb.exe")]
+
+
+def start_emulator(sdk: str, avd: str) -> None:
+    """Starts the emulator detached from this job: it outlives the run and the next device job reuses it."""
+    raw = os.environ.get("SKATE_BUILDER_EMULATOR")
+    if raw:
+        subprocess.run([*shlex.split(raw), avd], capture_output=True, timeout=60)
+        return
+    gpu = os.environ.get("SKATE_BUILDER_EMULATOR_GPU", "host")
+    exe = (sdk + "\\emulator\\emulator.exe").replace("'", "''")
+    args = ",".join(f"'{a}'" for a in ("-avd", avd, "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot-save",
+                                        "-gpu", gpu))
+    ps = f"Start-Process -WindowStyle Hidden -FilePath '{exe}' -ArgumentList {args}"
+    subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True, timeout=60)
+
+
+def gles_version(prop: str) -> str:
+    """ro.opengles.version (major << 16 | minor, e.g. 196610) as "3.2"; empty when unset or not a number."""
+    try:
+        v = int(prop.strip())
+    except ValueError:
+        return ""
+    return f"{v >> 16}.{v & 0xFFFF}" if v > 0 else ""
+
+
+def gles_line(dumpsys: str) -> str:
+    """SurfaceFlinger's "GLES: vendor, renderer, OpenGL ES x.y ..." line, without its prefix."""
+    for ln in dumpsys.splitlines():
+        if ln.strip().startswith("GLES:"):
+            return ln.strip()[5:].strip()
+    return ""
+
+
+class Adb:
+    def __init__(self, cmd: list[str]):
+        self.cmd = cmd
+
+    def run(self, *args: str, serial: str = "", timeout: float = 60) -> subprocess.CompletedProcess:
+        full = self.cmd + (["-s", serial] if serial else []) + list(args)
+        return subprocess.run(full, capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
+
+    def text(self, *args: str, serial: str = "", timeout: float = 60) -> str:
+        return self.run(*args, serial=serial, timeout=timeout).stdout.decode("utf-8", "replace").replace("\r", "")
+
+    def emulators(self) -> list[str]:
+        """Serials of the emulators adb sees as online ("device" state)."""
+        return [ln.split()[0] for ln in self.text("devices").splitlines()
+                if ln.startswith("emulator-") and len(ln.split()) > 1 and ln.split()[1] == "device"]
+
+    def booted(self, serial: str) -> bool:
+        return self.text("shell", "getprop", "sys.boot_completed", serial=serial).strip() == "1"
+
+
+def ensure_emulator(adb: Adb, sdk: str, avd: str, say) -> tuple[str, bool]:
+    """Serial of a booted emulator, booting [avd] when none is up; ("", booted) after the boot timeout."""
+    serials = [s for s in adb.emulators() if adb.booted(s)]
+    if serials:
+        return serials[0], False
+    if not adb.emulators():
+        say(f"no emulator running: booting {avd} headless")
+        start_emulator(sdk, avd)
+    deadline = time.time() + env_float("SKATE_BUILDER_EMULATOR_BOOT_S", 300)
+    poll = env_float("SKATE_BUILDER_DEVICE_POLL", 2.0)
+    while time.time() < deadline:
+        for serial in adb.emulators():
+            if adb.booted(serial):
+                return serial, True
+        time.sleep(poll)
+    return "", True
+
+
+def probe_device(adb: Adb, serial: str) -> dict:
+    """The device facts a report needs: API level, ABI and GL ES version (the property and the driver's own line)."""
+    prop = lambda name: adb.text("shell", "getprop", name, serial=serial).strip()
+    line = gles_line(adb.text("shell", "dumpsys", "SurfaceFlinger", serial=serial, timeout=120))
+    m = re.search(r"OpenGL ES (\d+\.\d+)", line)
+    dev = {"serial": serial, "sdk": prop("ro.build.version.sdk"), "abi": prop("ro.product.cpu.abi"),
+           "gles_prop": gles_version(prop("ro.opengles.version")), "gles_driver": m.group(1) if m else "",
+           "gles_renderer": line}
+    dev["gles"] = dev["gles_driver"] or dev["gles_prop"]
+    return dev
+
+
+def device_run(job_dir: Path, gradle: list[str], say=None) -> int:
+    """Device lane step (AND-1): a booted emulator, its GL ES report, the connected tests, then logcat and a screenshot."""
+    say = say or (lambda m: print(f"{DEVICE_TAG} {m}", flush=True))
+    sdk = os.environ.get("ANDROID_HOME") or android_sdk()
+    avd = os.environ.get("SKATE_BUILDER_AVD", DEFAULT_AVD)
+    adb = Adb(adb_cmd(sdk))
+    try:
+        serial, booted = ensure_emulator(adb, sdk, avd, say)
+    except (OSError, subprocess.SubprocessError) as e:
+        say(f"adb failed: {e}")
+        write_json(job_dir / "device.json", {"error": f"adb failed: {e}"})
+        return EXIT_FAILED
+    if not serial:
+        say(f"emulator did not boot ({avd}) within the boot timeout")
+        write_json(job_dir / "device.json", {"error": f"emulator {avd} did not boot", "booted": booted})
+        return EXIT_FAILED
+    dev = {**probe_device(adb, serial), "avd": avd, "booted": booted}
+    write_json(job_dir / "device.json", dev)
+    say(describe_device(dev))
+    adb.run("logcat", "-c", serial=serial)
+    env = dict(os.environ, ANDROID_SERIAL=serial)
+    env["WSLENV"] = ":".join([e for e in env.get("WSLENV", "").split(":") if e and e.split("/")[0] != "ANDROID_SERIAL"]
+                             + ["ANDROID_SERIAL"])
+    code = subprocess.run(gradle, env=env, stdin=subprocess.DEVNULL).returncode
+    try:
+        (job_dir / "logcat.txt").write_bytes(adb.run("logcat", "-d", serial=serial, timeout=120).stdout)
+        png = adb.run("exec-out", "screencap", "-p", serial=serial, timeout=60).stdout
+        if png.startswith(b"\x89PNG"):
+            (job_dir / "screenshot.png").write_bytes(png)
+    except (OSError, subprocess.SubprocessError) as e:
+        say(f"could not collect logcat or the screenshot: {e}")
+    return code
+
+
 USAGE = """usage: tools/herdr/build.sh <verb> [options]
   test    [--module tools:cli|tools:mcp] [--tests PATTERN]... [--rerun]   unit tests (:test)
   gpu     [--tests PATTERN]... [--rerun]                                 GPU tests (:testGpu, one at a time)
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   full                                                                   test testGpu, runs alone
+  android compile|test|assemble|device|clean [--tests P]...             the :android module (AND-1):
+      compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
+      device = boots the emulator if needed, reports its GL ES version, runs the connected tests
+      (--tests a.Class or a.Class#method), keeps logcat and a screenshot; serial, never beside gpu
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
@@ -899,6 +1170,12 @@ def client(argv: list[str], out=print) -> int:
         (root / "cancel" / job_id).touch()
         out(f"cancel requested for {job_id}")
         return EXIT_OK
+    android = ""
+    if verb == "android":
+        if len(positional) != 1:
+            out(f"refused: android takes one command ({', '.join(ANDROID_VERBS)}).\n{USAGE}")
+            return EXIT_USAGE
+        android = positional.pop()
     if positional:
         out(f"refused: unexpected argument '{positional[0]}'. Agents never run raw Gradle tasks (no run/runGame: "
             f"never launch the editor or the game).\n{USAGE}")
@@ -909,7 +1186,7 @@ def client(argv: list[str], out=print) -> int:
         out("build.sh must run inside the repo or a worktree")
         return EXIT_USAGE
     try:
-        req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile)
+        req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android)
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks (no run/runGame: never launch the editor or the game).")
         return EXIT_USAGE
@@ -924,6 +1201,12 @@ def client(argv: list[str], out=print) -> int:
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "serve":
         return Server(spool()).serve()
+    if argv and argv[0] == "device-run":
+        # Internal: the device lane's job command, `device-run <job dir> -- <gradle command...>`.
+        if len(argv) < 4 or argv[2] != "--":
+            print("usage: builder.py device-run <job dir> -- <gradle command>", file=sys.stderr)
+            return EXIT_USAGE
+        return device_run(Path(argv[1]), argv[3:])
     return client(argv)
 
 

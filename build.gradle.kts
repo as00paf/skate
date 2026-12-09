@@ -3,9 +3,18 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.apache.commons.compress.archivers.zip.ZipFile
 
 buildscript {
-    repositories { mavenCentral() }
-    // gameJar copies the cached dependency entries without recompressing them (addRawArchiveEntry)
-    dependencies { classpath("org.apache.commons:commons-compress:1.26.2") }
+    // AND-1: AGP joins the root class path only when :android is included (settings.gradle), so desktop builds resolve
+    // exactly what they did before, and the Kotlin plugin and AGP share the root class loader, as Kotlin Android needs.
+    val android = providers.gradleProperty("skate.android").orNull == "true"
+    repositories {
+        mavenCentral()
+        if (android) google()
+    }
+    dependencies {
+        // gameJar copies the cached dependency entries without recompressing them (addRawArchiveEntry)
+        classpath("org.apache.commons:commons-compress:1.26.2")
+        if (android) classpath(libs.android.gradle.plugin)
+    }
 }
 
 plugins {

@@ -31,7 +31,7 @@ FAKE_GRADLE = textwrap.dedent(r'''
     start = time.time()
     def record():
         with open(state / "calls.jsonl", "a") as f:
-            env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV") if k in os.environ}
+            env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL") if k in os.environ}
             f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action,
                                 "env": env}) + "\n")
     def xml(fail):
@@ -50,7 +50,19 @@ FAKE_GRADLE = textwrap.dedent(r'''
         "locked": "Unable to delete directory 'C:\\x\\build\\test-results\\test'",
         "unreachable": "Could not connect to the Gradle daemon.",
     }
+    def android_xml(kind):
+        d = wt / ("android/build/test-results/testDebugUnitTest" if kind == "unit" else
+                  "android/build/outputs/androidTest-results/connected/debug")
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "TEST-a.GlTest.xml").write_text('<testsuite name="a.GlTest" tests="1" failures="0" errors="0" skipped="0">'
+                                             '<testcase classname="a.GlTest" name="reportsGles"/></testsuite>')
     kind, _, arg = action.partition(" ")
+    if kind == "android-xml":
+        android_xml(arg); record(); sys.exit(0)
+    if kind == "apk":
+        d = wt / "android/build/outputs/apk/debug"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "android-debug.apk").write_bytes(b"PK"); record(); sys.exit(0)
     if kind == "sleep":
         time.sleep(float(arg)); record(); sys.exit(0)
     if kind == "touch":
@@ -67,6 +79,52 @@ FAKE_GRADLE = textwrap.dedent(r'''
 ''').lstrip()
 
 
+# adb and emulator stand-ins for the device lane: one emulator, "booted" once FAKE_DIR/adb/up exists.
+FAKE_ADB = textwrap.dedent(r'''
+    #!/usr/bin/env python3
+    import os, sys
+    from pathlib import Path
+    state = Path(os.environ["FAKE_DIR"]) / "adb"
+    state.mkdir(parents=True, exist_ok=True)
+    with open(state / "calls.txt", "a") as f:
+        f.write(" ".join(sys.argv[1:]) + "\n")
+    args = sys.argv[1:]
+    if args[:1] == ["-s"]:
+        args = args[2:]
+    up = (state / "up").exists()
+    out = sys.stdout.buffer
+    if args == ["devices"]:
+        out.write(b"List of devices attached\r\n" + (b"emulator-5554\tdevice\r\n" if up else b""))
+    elif args == ["shell", "getprop", "sys.boot_completed"]:
+        out.write(b"1\r\n" if up else b"\r\n")
+    elif args == ["shell", "getprop", "ro.opengles.version"]:
+        out.write(os.environ.get("FAKE_GLES_PROP", "196610").encode() + b"\r\n")
+    elif args == ["shell", "getprop", "ro.build.version.sdk"]:
+        out.write(b"37\r\n")
+    elif args == ["shell", "getprop", "ro.product.cpu.abi"]:
+        out.write(b"x86_64\r\n")
+    elif args == ["shell", "dumpsys", "SurfaceFlinger"]:
+        out.write(b"Display 0\r\nGLES: Google (Google Inc.), Android Emulator OpenGL ES Translator (ANGLE), "
+                  + os.environ.get("FAKE_GLES_DRIVER", "OpenGL ES 3.2").encode() + b" (4.5.0 NVIDIA)\r\n")
+    elif args == ["logcat", "-d"]:
+        out.write(b"I SkateGles: GL_VERSION OpenGL ES 3.2\n")
+    elif args == ["exec-out", "screencap", "-p"]:
+        out.write(b"\x89PNG fake")
+''').lstrip()
+
+FAKE_EMULATOR = textwrap.dedent(r'''
+    #!/usr/bin/env python3
+    import os, sys
+    from pathlib import Path
+    state = Path(os.environ["FAKE_DIR"]) / "adb"
+    state.mkdir(parents=True, exist_ok=True)
+    with open(state / "emulator.txt", "a") as f:
+        f.write(" ".join(sys.argv[1:]) + "\n")
+    if not os.environ.get("FAKE_NO_BOOT"):
+        (state / "up").write_text("1")
+''').lstrip()
+
+
 class BuilderTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -80,17 +138,24 @@ class BuilderTest(unittest.TestCase):
         kill = t / "kill.sh"
         kill.write_text(f"#!/usr/bin/env bash\necho \"$1\" >> '{self.kills}'\n")
         kill.chmod(0o755)
+        (t / "adb-fake.py").write_text(FAKE_ADB)
+        (t / "emulator-fake.py").write_text(FAKE_EMULATOR)
         self.env = {
             "SKATE_BUILDER_HOME": str(self.spool), "SKATE_BUILDER_GRADLE": f"{sys.executable} {fake}",
             "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "SKATE_BUILDER_POLL": "0.05",
             "SKATE_BUILDER_CLIENT_POLL": "0.05", "SKATE_BUILDER_RETRY_DELAY": "0.2", "SKATE_BUILDER_SLOTS": "3",
             # The host's Vulkan layers must not change the other tests: the TLG-49 tests set it themselves.
             "SKATE_BUILDER_VK_LAYER": "1",
+            # AND-1: the Android lane's SDK, adb and emulator are fakes; the boot wait is short.
+            "SKATE_BUILDER_ANDROID_SDK": "C:\\Sdk", "SKATE_BUILDER_ADB": f"{sys.executable} {t / 'adb-fake.py'}",
+            "SKATE_BUILDER_EMULATOR": f"{sys.executable} {t / 'emulator-fake.py'}",
+            "SKATE_BUILDER_DEVICE_POLL": "0.05", "SKATE_BUILDER_EMULATOR_BOOT_S": "2",
         }
         self.saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
-        for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH"):
+        for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
+                  "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -368,6 +433,148 @@ class BuilderTest(unittest.TestCase):
                          (res["status"], res["exit"], res["infra"]))
         self.assertIn("not your code", builder.format_result(res))
 
+    # ---- Android lane (AND-1)
+    def android(self, name, sub, plan=(), **kw):
+        wt = self.worktree(name, plan)
+        return builder.submit(self.spool, builder.build_request("android", wt, android=sub, **kw))
+
+    def adb_calls(self):
+        p = self.fake_dir / "adb" / "calls.txt"
+        return p.read_text().splitlines() if p.exists() else []
+
+    def emulator_starts(self):
+        p = self.fake_dir / "adb" / "emulator.txt"
+        return p.read_text().splitlines() if p.exists() else []
+
+    def test_android_commands_map_to_the_android_module_on_their_lanes(self):
+        wt = self.worktree("android")
+        req = lambda sub, **kw: builder.build_request("android", wt, android=sub, **kw)
+        self.assertEqual(("android", [":android:testDebugUnitTest"]), (req("test")["lane"], req("test")["tasks"]))
+        self.assertEqual("android", req("compile")["lane"])
+        self.assertIn(":android:compileDebugAndroidTestKotlin", req("compile")["tasks"])
+        self.assertEqual(("apk", [":android:assembleDebug"]), (req("assemble")["lane"], req("assemble")["tasks"]))
+        self.assertEqual(("device", [":android:connectedDebugAndroidTest"]), (req("device")["lane"], req("device")["tasks"]))
+        for bad in (dict(android="installDebug"), dict(android=""), dict(android="test", module="tools:cli"),
+                    dict(android="assemble", tests=["a.B"]), dict(android="device", tests=["a.*"]),
+                    dict(android="test", rhi="vulkan"), dict(android="device", ci=True)):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                builder.build_request("android", wt, **bad)
+
+    def test_android_jobs_include_the_module_and_device_filters_go_to_the_runner(self):
+        wt = self.worktree("android")
+        unit = builder.gradle_args(builder.build_request("android", wt, android="test", tests=["a.B"], rerun=True), {})
+        self.assertIn("-Pskate.android=true", unit)
+        self.assertEqual([":android:testDebugUnitTest", "--tests", "a.B", "--rerun"], unit[-4:])
+        dev = builder.gradle_args(builder.build_request("android", wt, android="device", tests=["a.B", "a.C#m"]), {})
+        self.assertEqual([":android:connectedDebugAndroidTest",
+                          "-Pandroid.testInstrumentationRunnerArguments.class=a.B,a.C#m"], dev[-2:])
+        self.assertNotIn("--tests", dev)
+        self.assertNotIn("-Pskate.android=true", builder.gradle_args(builder.build_request("test", wt), {}))
+
+    def test_android_job_gets_android_home_through_wslenv_and_counts_the_modules_junit_xml(self):
+        res, = self.run_all(self.android("android", "test", plan=["android-xml unit"]))
+        self.assertEqual("passed", res["status"])
+        env = self.calls("android")[0]["env"]
+        self.assertEqual("C:\\Sdk", env["ANDROID_HOME"])
+        self.assertIn("ANDROID_HOME", env["WSLENV"].split(":"))
+        self.assertEqual(1, res["totals"]["tests"])
+        self.assertNotIn("ANDROID_HOME", builder.android_env({"lane": "unit", "env": {}}, sdk=lambda: "C:\\Sdk"))
+
+    def test_android_job_without_an_sdk_is_a_host_failure(self):
+        self.assertEqual({}, builder.android_env({"lane": "apk", "env": {}}, sdk=lambda: ""))
+        orig, builder.android_sdk = builder.android_sdk, lambda: ""
+        try:
+            res, = self.run_all(self.android("android", "assemble", plan=["apk"]))
+        finally:
+            builder.android_sdk = orig
+        self.assertEqual(("infra_failed", 70), (res["status"], res["exit"]))
+        self.assertIn("no Android SDK", res["note"])
+        self.assertEqual([], self.calls("android"))
+
+    def test_assemble_reports_the_fresh_apk(self):
+        res, = self.run_all(self.android("android", "assemble", plan=["apk"]))
+        self.assertEqual("passed", res["status"])
+        self.assertEqual(1, len(res["apks"]))
+        self.assertTrue(res["apks"][0].endswith("android/build/outputs/apk/debug/android-debug.apk"))
+        self.assertIn("apk: ", builder.format_result(res))
+
+    def test_device_boots_the_emulator_reports_gles_runs_the_connected_tests_and_keeps_logcat_and_a_screenshot(self):
+        res, = self.run_all(self.android("android", "device", plan=["android-xml connected"], tests=["a.GlTest"]))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual(1, len(self.emulator_starts()))
+        self.assertEqual("Medium_Phone_API_37.0", self.emulator_starts()[0])
+        dev = res["device"]
+        self.assertEqual(("emulator-5554", "37", "x86_64", "3.2", "3.2", "3.2", True),
+                         (dev["serial"], dev["sdk"], dev["abi"], dev["gles"], dev["gles_prop"], dev["gles_driver"],
+                          dev["booted"]))
+        call = self.calls("android")[0]
+        self.assertEqual("emulator-5554", call["env"]["ANDROID_SERIAL"])
+        self.assertIn("ANDROID_SERIAL", call["env"]["WSLENV"].split(":"))
+        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=a.GlTest", call["args"])
+        self.assertEqual(1, res["totals"]["tests"])
+        self.assertTrue(Path(res["logcat"]).read_text().startswith("I SkateGles"))
+        self.assertTrue(Path(res["screenshot"]).read_bytes().startswith(b"\x89PNG"))
+        self.assertIn("-s emulator-5554 logcat -c", self.adb_calls())
+        text = builder.format_result(res)
+        self.assertIn("android device: emulator-5554, API 37, x86_64, GL ES 3.2 (Google (Google Inc.)", text)
+        self.assertIn("booted by this job", text)
+        self.assertIn("screenshot: ", text)
+
+    def test_device_reuses_a_running_emulator(self):
+        (self.fake_dir / "adb").mkdir(parents=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        res, = self.run_all(self.android("android", "device", plan=["pass"]))
+        self.assertEqual("passed", res["status"])
+        self.assertEqual([], self.emulator_starts())
+        self.assertFalse(res["device"]["booted"])
+
+    def test_device_reports_the_driver_version_when_it_is_below_3_2(self):
+        os.environ["FAKE_GLES_PROP"] = str(3 << 16 | 1)
+        os.environ["FAKE_GLES_DRIVER"] = "OpenGL ES 3.1"
+        res, = self.run_all(self.android("android", "device", plan=["pass"]))
+        self.assertEqual(("3.1", "3.1"), (res["device"]["gles"], res["device"]["gles_prop"]))
+
+    def test_emulator_that_never_boots_is_a_host_failure_after_one_retry(self):
+        os.environ["FAKE_NO_BOOT"] = "1"
+        os.environ["SKATE_BUILDER_EMULATOR_BOOT_S"] = "0.3"
+        res, = self.run_all(self.android("android", "device", plan=["pass"]))
+        self.assertEqual(("infra_failed", 70), (res["status"], res["exit"]))
+        self.assertEqual(["emulator_down", "emulator_down"], res["infra"])
+        self.assertIn("did not boot", builder.format_result(res))
+        self.assertEqual([], self.calls("android"), "the connected tests never ran")
+
+    def test_device_never_runs_beside_the_gpu_lane_or_another_device_job_and_apk_runs_one_at_a_time(self):
+        (self.fake_dir / "adb").mkdir(parents=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        ids = [self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"]),
+               self.android("vulkan", "device", plan=["sleep 0.4"])]
+        self.run_all(*ids)
+        self.assertEqual(1, self.max_overlap(self.calls("render") + self.calls("android") + self.calls("vulkan")))
+        ids = [self.android("a", "assemble", plan=["sleep 0.4"]), self.android("b", "assemble", plan=["sleep 0.4"]),
+               self.android("c", "test", plan=["sleep 0.4"])]
+        self.run_all(*ids)
+        self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b")))
+        self.assertEqual(2, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("c")))
+
+    def test_gles_parsers(self):
+        self.assertEqual("3.2", builder.gles_version("196610\n"))
+        self.assertEqual("3.1", builder.gles_version("196609"))
+        self.assertEqual("", builder.gles_version(""))
+        self.assertEqual("Google, ANGLE, OpenGL ES 3.2", builder.gles_line("x\n  GLES: Google, ANGLE, OpenGL ES 3.2\n"))
+        self.assertEqual("", builder.gles_line("no gles here"))
+
+    def test_client_android_takes_one_command(self):
+        self.start_server()
+        r = self.cli("android")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("android takes one command", r.stdout)
+        self.assertEqual(2, self.cli("android", "installDebug").returncode)
+        self.assertEqual(2, self.cli("android", "assemble", "extra").returncode)
+        self.worktree("tooling", ["apk"])
+        r = self.cli("android", "assemble")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("apk: ", r.stdout)
+
     # ---- scheduling
     def test_at_most_three_unit_jobs_run_at_once(self):
         names = ["a", "b", "c", "d", "e"]
@@ -436,6 +643,17 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(job)
         self.assertEqual(("refused", 2), (res["status"], res["exit"]))
         self.assertIn("merge master", res["note"])
+
+    def test_request_for_a_lane_this_builder_does_not_know_asks_for_a_restart(self):
+        job = self.submit("a")
+        p = self.spool / "queue" / f"{job}.json"
+        data = json.loads(p.read_text())
+        data["lane"] = "hologram"
+        p.write_text(json.dumps(data))
+        res, = self.run_all(job)
+        self.assertEqual(("refused", 2), (res["status"], res["exit"]))
+        self.assertIn("lane 'hologram' is unknown to this builder", res["note"])
+        self.assertNotIn("merge master", res["note"])
 
     # ---- liveness (TLG-38: a busy builder is not a dead one)
     def write_state(self, pid, age):
