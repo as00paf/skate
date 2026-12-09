@@ -132,6 +132,9 @@ class AnimatorWindowLayoutTest {
         Case("transition with exit time") { it.selectTransition(1) },
         Case("any-state transition") { it.selectTransition(3) },
         Case("connecting") { it.transitions.startConnect("standing idle") },
+        // EDT-169: a layer's graph, then one of its states (the cases run in order; these come last)
+        Case("layer graph") { it.showGraph("upper body aiming") },
+        Case("layer state") { it.select("aiming with both arms") },
     )
 
     private fun strings(): StringManager = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }

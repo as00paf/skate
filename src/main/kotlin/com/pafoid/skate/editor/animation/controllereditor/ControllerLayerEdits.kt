@@ -14,7 +14,7 @@ import com.pafoid.skate.engine.animation.graph.StateDef
  */
 class ControllerLayerEdits(private val controller: AnimatorWindowController) {
 
-    fun layers(): List<LayerDef> = controller.asset?.layers ?: emptyList()
+    fun layers(): List<LayerDef> = controller.fullAsset?.layers ?: emptyList()
 
     /**
      * Adds "New Layer" (or a free variant) at the top of the stack, with one motionless state, [OFF_STATE]: the layer
@@ -26,16 +26,28 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
         var n = 2
         while (name in taken) name = "$base $n".also { n++ }
         val layer = LayerDef(name = name, defaultState = OFF_STATE, states = listOf(StateDef(OFF_STATE, "")))
-        return if (controller.editAsset(ControllerAction.ADD_LAYER) { it.copy(layers = it.layers + layer) }) name else null
+        return if (controller.editFull(ControllerAction.ADD_LAYER) { it.copy(layers = it.layers + layer) }) name else null
     }
 
-    fun remove(name: String): Boolean =
-        controller.editAsset(ControllerAction.REMOVE_LAYER) { a -> a.copy(layers = a.layers.filterNot { it.name == name }) }
+    /** Removes the layer and its box positions; its graph, if shown, gives way to the base states. */
+    fun remove(name: String): Boolean {
+        val ok = controller.editFull(ControllerAction.REMOVE_LAYER) { a ->
+            if (a.layers.none { it.name == name }) a
+            else a.copy(layers = a.layers.filterNot { it.name == name }, layout = LayerGraphs.renamedLayout(a.layout, name, null))
+        }
+        if (ok) controller.layerRenamed(name, null)
+        return ok
+    }
 
+    /** Renames the layer; its box positions and, if shown, its graph follow. */
     fun rename(old: String, new: String): Boolean {
         val trimmed = new.trim()
         if (trimmed == old) return false
-        return update(old) { it.copy(name = trimmed) }
+        val ok = controller.editFull(ControllerAction.SET_LAYER) { a ->
+            a.withLayer(old) { it.copy(name = trimmed) }.let { it.copy(layout = LayerGraphs.renamedLayout(it.layout, old, trimmed)) }
+        }
+        if (ok) controller.layerRenamed(old, trimmed)
+        return ok
     }
 
     fun setMask(name: String, mask: AnimatorMaskDef): Boolean = update(name) { it.copy(mask = mask) }
@@ -47,7 +59,7 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
         update(name) { it.copy(weight = if (weight.isNaN()) it.weight else weight.coerceIn(0f, 1f)) }
 
     /** Moves the layer [by] places in the stack (later layers play over earlier ones); false at either end. */
-    fun move(name: String, by: Int): Boolean = controller.editAsset(ControllerAction.MOVE_LAYER) { a ->
+    fun move(name: String, by: Int): Boolean = controller.editFull(ControllerAction.MOVE_LAYER) { a ->
         val from = a.layers.indexOfFirst { it.name == name }
         val to = from + by
         if (from < 0 || to !in a.layers.indices) a
@@ -55,7 +67,7 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
     }
 
     private fun update(name: String, change: (LayerDef) -> LayerDef): Boolean =
-        controller.editAsset(ControllerAction.SET_LAYER) { a -> a.withLayer(name, change) }
+        controller.editFull(ControllerAction.SET_LAYER) { a -> a.withLayer(name, change) }
 
     private fun AnimationControllerAsset.withLayer(name: String, change: (LayerDef) -> LayerDef): AnimationControllerAsset {
         require(layers.any { it.name == name }) { "Unknown layer '$name'" }

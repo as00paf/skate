@@ -96,6 +96,19 @@ class AnimatorWindowLayersRenderTest {
         // Sideways fit with the real strings, at every density and scale: AnimatorWindowLayoutTest (its controller has layers)
         assertEquals(0, undo.getUndoCount(), "drawing alone never edits")
 
+        // EDT-169: a layer's graph, with one of its states selected, then the base states again
+        requested.clear()
+        controller.showGraph("Aim")
+        controller.select("Aiming")
+        repeat(2) { ImGui.newFrame(); window.imgui(); ImGui.render() }
+        assertEquals(
+            emptyList<String>(),
+            listOf("lbl.animator_window.states_of_layer", "lbl.animator_window.graph.base", "lbl.animator_window.graph.tooltip").filter { it !in requested },
+        )
+        controller.showGraph(null)
+        repeat(2) { ImGui.newFrame(); window.imgui(); ImGui.render() }
+        assertEquals(0, undo.getUndoCount(), "switching graphs never edits")
+
         // Without layers it says so
         controller.layers.remove("Aim"); controller.layers.remove("Flinch")
         requested.clear()

@@ -271,14 +271,16 @@ class AnimatorWindow(
         val doc = controller.document ?: return
         val asset = doc.asset
         ImGui.spacing()
-        ui.section(strings.getString("lbl.animator_window.states"))
+        val layer = controller.graph
+        ui.section(if (layer == null) strings.getString("lbl.animator_window.states") else strings.getString("lbl.animator_window.states_of_layer", layer))
+        graphPicker()
         ImGui.beginDisabled(doc.readOnly)
         if (strings.tipped(ui.iconLabelButton("${Icons.PLUS} ${strings.getString("btn.animator_window.add_state")}"), "btn.animator_window.add_state")) {
             val (cx, cy) = canvas.centre()
             controller.addState(NodePos(cx - NODE_W / 2, cy - NODE_H / 2))
         }
         ImGui.endDisabled()
-        val active = controller.liveMachine?.currentState
+        val active = controller.graphMachine?.currentState
         for (s in asset.states) {
             val marks = buildString {
                 if (s.name == asset.defaultState) append("${Icons.PLAY} ")
@@ -310,9 +312,17 @@ class AnimatorWindow(
             ImGui.pushID("layer:${layer.name}")
             ImGui.separator()
             ImGui.beginDisabled(doc.readOnly)
-            val row = ui.trailing(List(3) { ui.iconButtonWidth() })
+            val row = ui.trailing(List(4) { ui.iconButtonWidth() })
             ui.textCommit("layer_name:${layer.name}", "##name", layer.name)?.let { edits.rename(layer.name, it) }
             Tooltips.always(strings.getString("lbl.animator_window.layer_name.tooltip"))
+            ImGui.endDisabled()
+            row.next()
+            // EDT-169: open the layer's own states and transitions in the graph (again: back to the base states)
+            val shown = controller.graph == layer.name
+            if (strings.tippedWith(ui.iconButton(Icons.PROJECT_DIAGRAM), if (shown) "btn.animator_window.layer_graph_close.tooltip" else "btn.animator_window.layer_graph.tooltip")) {
+                controller.showGraph(if (shown) null else layer.name)
+            }
+            ImGui.beginDisabled(doc.readOnly)
             row.next()
             ImGui.beginDisabled(index == 0)
             if (strings.tippedWith(ui.iconButton(Icons.ARROW_UP), "btn.animator_window.layer_earlier.tooltip")) edits.move(layer.name, -1)
@@ -350,6 +360,24 @@ class AnimatorWindow(
             Tooltips.always(strings.getString("lbl.animator_window.layer_states.tooltip"))
             ImGui.popID()
         }
+    }
+
+    /**
+     * EDT-169: which graph the canvas shows and edits: the base states or one layer's. Shown once the controller has
+     * layers; the Layers section's graph buttons switch it too.
+     */
+    private fun graphPicker() {
+        val layers = controller.layers.layers()
+        if (layers.isEmpty()) return
+        val base = strings.getString("lbl.animator_window.graph.base")
+        val current = controller.graph ?: base
+        ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
+        if (ImGui.beginCombo("###animator_graph", current)) {
+            if (ImGui.selectable("$base###graph:base", controller.graph == null)) controller.showGraph(null)
+            for (l in layers) if (ImGui.selectable("${l.name}###graph:layer:${l.name}", l.name == controller.graph)) controller.showGraph(l.name)
+            ImGui.endCombo()
+        }
+        Tooltips.always(strings.getString("lbl.animator_window.graph.tooltip"))
     }
 
     private fun blendName(b: LayerBlend) = strings.getString("lbl.animator_window.layer_blend.${b.name.lowercase()}")

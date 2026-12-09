@@ -18,27 +18,27 @@ class ControllerParameterEdits(
         var name = base
         var n = 2
         while (name in taken) name = base + n++
-        return if (controller.edit(ControllerAction.ADD_PARAMETER) { it.addParameter(ParameterDef(name, type)) }) name else null
+        return if (controller.editWhole(ControllerAction.ADD_PARAMETER) { it.addParameter(ParameterDef(name, type)) }) name else null
     }
 
     fun rename(old: String, new: String): Boolean {
         val trimmed = new.trim()
         if (trimmed == old) return false
-        return controller.edit(ControllerAction.RENAME_PARAMETER) { it.renameParameter(old, trimmed) }
+        return controller.editWhole(ControllerAction.RENAME_PARAMETER) { it.renameParameter(old, trimmed) }
     }
 
     /** Changes type or default; conditions whose operator no longer fits are flagged by warnings, not deleted. */
     fun set(name: String, type: ParameterType, default: Float) =
-        controller.edit(ControllerAction.SET_PARAMETER) { it.updateParameter(name) { p -> p.copy(type = type, default = default) } }
+        controller.editWhole(ControllerAction.SET_PARAMETER) { it.updateParameter(name) { p -> p.copy(type = type, default = default) } }
 
-    fun remove(name: String) = controller.edit(ControllerAction.REMOVE_PARAMETER) { it.removeParameter(name) }
+    fun remove(name: String) = controller.editWhole(ControllerAction.REMOVE_PARAMETER) { it.removeParameter(name) }
 
     /**
      * Parameters the preview character writes every frame (speed, air time...) that the controller does not declare
      * yet, with the type and default the character publishes. Empty without a preview or a character behind it.
      */
     fun characterParameters(): List<ParameterDef> {
-        val a = controller.asset ?: return emptyList()
+        val a = controller.fullAsset ?: return emptyList()
         val declared = a.parameters.map { it.name }.toSet()
         return writtenParameters(controller.preview).filter { it.name !in declared }.distinctBy { it.name }
     }
@@ -46,13 +46,13 @@ class ControllerParameterEdits(
     /** Declares the written parameter [name] as the character publishes it (one undo step). */
     fun declareCharacterParameter(name: String): Boolean {
         val p = characterParameters().firstOrNull { it.name == name } ?: return false
-        return controller.edit(ControllerAction.ADD_PARAMETER) { it.addParameter(p) }
+        return controller.editWhole(ControllerAction.ADD_PARAMETER) { it.addParameter(p) }
     }
 
     /** Declares every written parameter not declared yet, in one undo step. */
     fun declareAllCharacterParameters(): Boolean {
         val missing = characterParameters()
         if (missing.isEmpty()) return false
-        return controller.edit(ControllerAction.ADD_PARAMETER) { e -> missing.forEach(e::addParameter) }
+        return controller.editWhole(ControllerAction.ADD_PARAMETER) { e -> missing.forEach(e::addParameter) }
     }
 }
