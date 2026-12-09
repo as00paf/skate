@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.animation.retarget
 
+import com.pafoid.skate.engine.assets.cooked.BoneData
+import com.pafoid.skate.engine.assets.cooked.ModelData
 import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
@@ -62,6 +64,21 @@ object JointRemap {
     /** Remaps every part of a clothing model from the [source] skeleton (its own file's) onto the [target] (the body). */
     fun remap(parts: List<MeshPart>, source: Skeleton, target: Skeleton): JointRemapResult =
         remapParts(parts.map { it.joints to it.weights }, names(source), names(target))
+
+    /**
+     * Remaps every part of a clothing model read without the GPU (ANI-58): a cooked `.skmodel`'s model in an exported
+     * game (`CookedModels.model`), or the importer's [ModelData] in the editor, onto the [target] skeleton.
+     */
+    fun remap(data: ModelData, target: Skeleton): JointRemapResult =
+        remapParts(data.parts.map { it.joints to it.weights }, names(data), names(target))
+
+    /** Bone names of [data]'s skeleton by bone index (empty when it has none). */
+    fun names(data: ModelData): List<String?> {
+        val out = arrayOfNulls<String>(data.boneCount)
+        fun walk(b: BoneData) { if (b.index in out.indices) out[b.index] = b.name; b.children.forEach(::walk) }
+        data.skeleton?.let(::walk)
+        return out.toList()
+    }
 
     /** [part] with its joints replaced by the remapped ones (the caller re-uploads the vertex buffer). */
     fun apply(part: MeshPart, joints: IntArray): MeshPart = part.copy(joints = joints)
