@@ -1,6 +1,7 @@
 # TLG-55: Gradle split `:engine-runtime` / `:engine-desktop` / `:editor` (TLG-12 slice 2)
 
-Status: **proposal for skate-lead, 2026-12-08. No build change made.** Author: skate-tooling.
+Status: **approved by skate-lead, 2026-12-08: Q1 (a), Q2 (a), Q3 (a).** 2a is done in TLG-55; 2b is TLG-61, after
+slices 3 and 4. Author: skate-tooling.
 Parent: docs/design/TLG-12.md §4 and §6, slice 2.
 
 ## 1. Why this stops before the build change
@@ -74,7 +75,13 @@ before (the jar's class list is diffed before and after), and the full suite is 
 Moving files: done as one commit of pure `git mv` (no content edits), merged by the lead between rounds, after
 which every worktree merges master. Git's rename detection carries the agents' later edits onto the moved files.
 
-## 3. Questions for the lead (and the human if needed)
+## 3. Decisions (skate-lead, 2026-12-08)
+
+- Q1 (a): the guard now (TLG-55), the module move later as **TLG-61**, after slices 3 and 4.
+- Q2 (a): the root project stays the editor.
+- Q3 (a): real directories `engine-runtime/` and `engine-desktop/`.
+
+The questions as asked:
 
 **Q1. Order.**
 
@@ -97,10 +104,17 @@ which every worktree merges master. Git's rename detection carries the agents' l
 - (b) All modules point at `src/main/kotlin` with include/exclude lists, and no file moves. Merges stay easy, but
   IntelliJ rejects one content root shared by several modules, and each new file needs a list edit.
 
-## 4. If Q1 is (a): the 2a task for TLG
+## 4. 2a as built (TLG-55)
 
-- A `RuntimeDesktopApiGuardTest` in `src/test/kotlin/com/pafoid/skate/architecture/`, with the 75 files listed and
-  grouped by the slice that removes them (3: `org.lwjgl.system`; 4: GLFW, input, OpenAL, STB, Assimp, AWT/ImageIO;
-  stays desktop: `rhi/opengl`, `rhi/vulkan`).
-- `docs/design/TLG-12.md` §6: slice 2 split into 2a and 2b, with 2b depending on slices 3 and 4.
+- `src/test/kotlin/com/pafoid/skate/architecture/RuntimeDesktopApiGuardTest.kt` scans `engine/**` and `game/**`
+  (code only: comments and strings are skipped) for imports and qualified names of LWJGL, AWT, ImageIO, ImGui,
+  GraalJS and Steam.
+- `engine/render/rhi/opengl/` and `engine/render/rhi/vulkan/` are exempt: they go to `:engine-desktop` whole. That
+  accounts for 22 of the 75 files in §1.
+- `ALLOWED` lists the other 53 files with the API families each uses (`lwjgl-memory` for `BufferUtils`,
+  `MemoryUtil` and `MemoryStack`; `glfw`, `openal`, `stb`, `assimp`, `tinyfd`, `awt/imageio`, `graal`, `steam`).
+  They are grouped by the slice that removes them: 3 (14 files that use only memory), 4 (window and loop, input,
+  audio, decoders and loaders), and the desktop-only ones TLG-61 moves (screenshots and visual tests, Steam,
+  TypeScript).
+- The test fails on a new file, on an API added to a listed file, and on a listed API no longer used.
 - Tests: `build.sh test --tests "com.pafoid.skate.architecture.*"`.
