@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.BiomeClimate
 import com.pafoid.skate.engine.terrain.CurvePoint
 import com.pafoid.skate.engine.terrain.LayerRule
+import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainStep
 
 /**
@@ -75,6 +76,32 @@ object TerrainInspectorEdits {
     }
 
     /** A new biome: one rule covering the first layer, no scatter. */
+    /**
+     * A scatter rule id no rule of [biomes] uses (EDT-96, REN-37). Placement seeds and remembered item state are keyed
+     * by the id alone, not by the biome, so it must be unique across the terrain; it is random rather than counted, so
+     * a removed rule's remembered state (taken or broken items) never passes to a new rule.
+     */
+    fun newScatterId(biomes: List<Biome>, random: kotlin.random.Random = kotlin.random.Random.Default): String {
+        val used = scatterIds(biomes).toSet()
+        while (true) {
+            val id = SCATTER_ID_PREFIX + random.nextInt(0x1000000).toString(16).padStart(6, '0')
+            if (id !in used) return id
+        }
+    }
+
+    /** A new scatter rule for a biome of [biomes], with a unique id. */
+    fun newScatterRule(biomes: List<Biome>, random: kotlin.random.Random = kotlin.random.Random.Default): ScatterRule =
+        ScatterRule(id = newScatterId(biomes, random))
+
+    /** Every scatter rule id of [biomes], in order, duplicates included. */
+    fun scatterIds(biomes: List<Biome>): List<String> = biomes.flatMap { b -> b.scatter.map { it.id } }
+
+    /** Ids used by more than one scatter rule of [biomes]: those rules share a seed and remembered state. */
+    fun duplicateScatterIds(biomes: List<Biome>): Set<String> =
+        scatterIds(biomes).groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+
+    const val SCATTER_ID_PREFIX = "scatter-"
+
     fun newBiome(count: Int): Biome = Biome(name = "Biome ${count + 1}", debugColor = listOf(1f, 0f, 1f), layerRules = listOf(LayerRule()))
 
     /** Cell ([row], [col]) of [climate]'s grid, 0 when the list is shorter than the grid. */
