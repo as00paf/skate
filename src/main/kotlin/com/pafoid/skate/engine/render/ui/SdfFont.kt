@@ -7,10 +7,12 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.assets.cooked.CookedFonts
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.decode.FontFace
 import com.pafoid.skate.engine.assets.decode.PlacedGlyph
 import com.pafoid.skate.engine.assets.decode.PlatformDecoders
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ui.FontImportSettings
 import java.io.File
 import org.lwjgl.BufferUtils
@@ -125,12 +127,24 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
 
     companion object {
         /**
-         * Default UI font: proportional SDF atlas (Latin, Latin-1, Latin Extended-A) generated once with the platform's font source;
-         * pass a TTF/OTF [file] for a custom typeface. Must run on the GL thread.
+         * Default UI font: proportional SDF atlas (Latin, Latin-1, Latin Extended-A); pass a TTF/OTF [file] for a custom
+         * typeface. The atlas is the one baked at export when there is one ([load]). Must run on the GL thread.
          */
-        fun create(file: File? = null, settings: FontImportSettings = FontImportSettings()): SdfFont {
-            val data = generate(file, settings)
+        fun create(file: File? = null, settings: FontImportSettings = FontImportSettings(), paths: AssetPaths? = null): SdfFont {
+            val data = load(file, settings, paths)
             return SdfFont(upload(data), data)
+        }
+
+        /**
+         * GUI-31: the atlas baked at export (AST-73) when there is one, so an exported game needs no font rasterizer:
+         * `<file>.sdffont` beside [file], or the pack's baked default font behind [paths] when [file] is null.
+         * Otherwise (the editor, or a missing or unreadable baked file) it is [generate]d.
+         */
+        fun load(file: File?, settings: FontImportSettings = FontImportSettings(), paths: AssetPaths? = null): SdfFontData {
+            val baked = runCatching {
+                if (file != null) CookedFonts.readFile(file.path) else paths?.let(CookedFonts::readDefault)
+            }.getOrNull()
+            return baked ?: generate(file, settings)
         }
 
         /** The atlas size and glyph count [file] would get under [settings], without rasterizing it (GUI-22). */
