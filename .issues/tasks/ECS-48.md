@@ -1,6 +1,6 @@
 id: ECS-48
 title: Android 1: runtime code imports no editor package
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 

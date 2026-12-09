@@ -1,6 +1,6 @@
 id: EDT-96
 title: Terrain biome, layer-rule, scatter-rule and climate inspectors (split from EDT-92)
-status: doing
+status: done
 priority: P2
 assignee: skate-editor
 deps: EDT-92
