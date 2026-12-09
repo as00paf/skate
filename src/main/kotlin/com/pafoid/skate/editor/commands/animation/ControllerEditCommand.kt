@@ -31,6 +31,10 @@ enum class ControllerAction(val key: String) {
     SET_BLEND_TREE("set_blend_tree"),
     RENAME_BLEND_TREE("rename_blend_tree"),
     REMOVE_BLEND_TREE("remove_blend_tree"),
+    ADD_LAYER("add_layer"),
+    REMOVE_LAYER("remove_layer"),
+    SET_LAYER("set_layer"),
+    MOVE_LAYER("move_layer"),
 }
 
 /**

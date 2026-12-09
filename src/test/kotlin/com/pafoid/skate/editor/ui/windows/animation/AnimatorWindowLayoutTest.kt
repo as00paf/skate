@@ -23,6 +23,10 @@ import com.pafoid.skate.engine.animation.graph.Blend2DChild
 import com.pafoid.skate.engine.animation.graph.Blend2DDef
 import com.pafoid.skate.engine.animation.graph.ClipRef
 import com.pafoid.skate.engine.animation.graph.StateDef
+import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
+import com.pafoid.skate.engine.animation.graph.LayerBlend
+import com.pafoid.skate.engine.animation.graph.LayerDef
+import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.assets.Assets
@@ -105,6 +109,13 @@ class AnimatorWindowLayoutTest {
                 Blend2DChild(0f, 0f, ClipRef("idle")), Blend2DChild(-1f, 0f, ClipRef("left strafe walking")), Blend2DChild(1f, 1f, ClipRef("idle")),
             )),
         ),
+        // EDT-168: the Layers section (an override layer and an additive one on a bone subtree)
+        layers = listOf(
+            LayerDef("upper body aiming", "Off", listOf(StateDef("Off", ""), StateDef("aiming with both arms", "idle")),
+                mask = AnimatorMaskDef(MaskPreset.UPPER_BODY)),
+            LayerDef("flinch", "Off", listOf(StateDef("Off", ""), StateDef("hit", "idle")), blend = LayerBlend.ADDITIVE, weight = 0.5f,
+                mask = AnimatorMaskDef(MaskPreset.SUBTREE, "a spine bone with a long name")),
+        ),
     )
 
     private class Case(val name: String, val prepare: (AnimatorWindowController) -> Unit)
@@ -121,6 +132,9 @@ class AnimatorWindowLayoutTest {
         Case("transition with exit time") { it.selectTransition(1) },
         Case("any-state transition") { it.selectTransition(3) },
         Case("connecting") { it.transitions.startConnect("standing idle") },
+        // EDT-169: a layer's graph, then one of its states (the cases run in order; these come last)
+        Case("layer graph") { it.showGraph("upper body aiming") },
+        Case("layer state") { it.select("aiming with both arms") },
     )
 
     private fun strings(): StringManager = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }

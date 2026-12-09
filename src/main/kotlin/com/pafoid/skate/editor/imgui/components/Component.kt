@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.NavigationComponent
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -106,6 +108,8 @@ private fun Component.dispatchInspector(engine: Engine) {
         is FollowCameraComponent -> this.imgui(engine)
         is TraversalComponent -> this.imgui(engine)
         is SwimComponent -> this.imgui(engine)
+        is NavigationComponent -> this.imgui(engine)
+        is AiComponent -> this.imgui(engine)
         is MeshCollider3D -> this.imgui(engine)
         is CustomCollider3D -> this.imgui(engine)
         is CompoundHullCollider3D -> this.imgui(engine)
@@ -132,6 +136,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, SwimComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
     RagdollComponent::class.java, DestructibleComponent::class.java, FoliageComponent::class.java,
     HealthComponent::class.java, InventoryComponent::class.java, EquipmentComponent::class.java,
+    NavigationComponent::class.java, AiComponent::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (EDT-107 guard: it must draw every saved field). */

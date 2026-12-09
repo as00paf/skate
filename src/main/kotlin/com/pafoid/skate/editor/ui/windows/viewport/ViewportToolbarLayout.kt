@@ -6,7 +6,9 @@ import com.pafoid.skate.editor.systems.PlayMode
 enum class ToolbarButton {
     SELECT, TRANSLATE, ROTATE, SCALE, GIZMO_SPACE, SNAP, MEASURE,
     PLAY_PAUSE, STOP,
-    RESET, PHYSICS_DEBUG, IK_DEBUG, SCREENSHOT,
+    RESET, PHYSICS_DEBUG, IK_DEBUG,
+    /** The Navigation overlay (EDT-167): walkable floors and agents' paths. */
+    NAVIGATION_DEBUG, SCREENSHOT,
     /** The viewport's `?` (EDT-51 §2.2: the viewport has no title bar, so its help sits at the end of the toolbar). */
     HELP,
 }
@@ -19,7 +21,7 @@ object ViewportToolbarLayout {
     val GROUPS: List<List<ToolbarButton>> = listOf(
         listOf(ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE),
         listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP),
-        listOf(ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.SCREENSHOT),
+        listOf(ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT),
         // EDT-78: World/Local and Snap sit at the end, just before the `?`.
         listOf(ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP),
         listOf(ToolbarButton.HELP),
