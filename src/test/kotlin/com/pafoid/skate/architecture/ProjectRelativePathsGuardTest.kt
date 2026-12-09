@@ -23,6 +23,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -85,17 +86,69 @@ class ProjectRelativePathsGuardTest {
     fun PathKeys_CoverEverySerializableAssetPathField() {
         val sourceRoot = Paths.get(System.getProperty("user.dir"), "src/main/kotlin/com/pafoid/skate")
         val scanned = listOf("engine/ecs", "engine/assets/data", "engine/ui", "engine/render/material", "editor/project/Project.kt")
-        val field = Regex("""(?:var|val)\s+(\w*(?:[Pp]ath|[Ff]ile|[Cc]lips)\w*)\s*:\s*(?:String\??|(?:Mutable)?List<String>)""")
         val found = scanned.flatMap { rel ->
             Files.walk(sourceRoot.resolve(rel)).use { s -> s.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
-        }.filter { it.readText().contains("@Serializable") }.flatMap { file ->
-            file.readText().lines()
-                .filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") || it.contains("@Transient") || it.contains("private ") }
-                .mapNotNull { field.find(it)?.groupValues?.get(1) }
-                .map { it to sourceRoot.relativize(file).invariantSeparatorsPathString }
+        }.map { it to it.readText() }.filter { (_, text) -> text.contains("@Serializable") }.flatMap { (file, text) ->
+            pathFields(text).map { it to sourceRoot.relativize(file).invariantSeparatorsPathString }
         }
         val missing = found.filter { (name, _) -> name !in AssetPaths.PATH_KEYS }
         assertTrue(found.isNotEmpty())
         assertTrue(missing.isEmpty(), "serialized path fields not in AssetPaths.PATH_KEYS (add them, or make them @Transient): $missing")
+    }
+
+    @Test
+    fun PathFieldDetection_MatchesWholeWords_AndSkipsAssetRefGuids() {
+        val source = """
+            @Serializable
+            data class AiComponent(
+                var profile: String = "",
+                var profileName: String? = null,
+                var filed: Boolean = false,
+                @field:AssetRef(AssetFolder.DATA, endsWith = ".aiprofile") var tuningAsset: String = "",
+                @field:AssetRef(AssetFolder.MODELS)
+                var meshFile: String? = null,
+                var soundFilePath: String = "",
+                var iconPath: String? = null,
+                var exportFolder: String = "",
+                var splashClips: List<String> = emptyList(),
+                var sourceFiles: MutableList<String> = mutableListOf(),
+                var path: String = "",
+                @Transient var cachePath: String = "",
+                private var scratchPath: String = "",
+                // var oldPath: String = "",
+            )
+        """
+
+        assertEquals(listOf("soundFilePath", "iconPath", "exportFolder", "splashClips", "sourceFiles", "path"), pathFields(source))
+    }
+
+    companion object {
+        private val STRING_FIELD = Regex("""(?:var|val)\s+(\w+)\s*:\s*(?:String\??|(?:Mutable)?List<String>)""")
+
+        /** Whole camel-case words that make a saved String field a path: `profile` or `filed` are not one. */
+        private val PATH_WORDS = setOf("path", "paths", "file", "files", "folder", "folders", "clips")
+
+        private val ASSET_REF = Regex("""@(?:field:)?AssetRef\b""")
+
+        /** The words of a camel-case name, lower case: `soundFilePath` is sound, file, path. */
+        private fun words(name: String) = name.split(Regex("""(?<=[a-z0-9])(?=[A-Z])|_""")).map { it.lowercase() }
+
+        /**
+         * Saved String fields of [source] whose name holds a path word, except `@Transient` and private ones and
+         * `@AssetRef` fields (an asset GUID, or a path the inspector resolves: QA-33). An annotation on the line above
+         * the field counts.
+         */
+        fun pathFields(source: String): List<String> {
+            val lines = source.lines()
+            return lines.indices.mapNotNull { i ->
+                val line = lines[i]
+                val trimmed = line.trimStart()
+                if (trimmed.startsWith("//") || trimmed.startsWith("*") || line.contains("@Transient") || line.contains("private ")) return@mapNotNull null
+                val name = STRING_FIELD.find(line)?.groupValues?.get(1) ?: return@mapNotNull null
+                val annotationAbove = lines.getOrNull(i - 1)?.trim()?.takeIf { it.startsWith("@") && !STRING_FIELD.containsMatchIn(it) }.orEmpty()
+                if (ASSET_REF.containsMatchIn(line) || ASSET_REF.containsMatchIn(annotationAbove)) return@mapNotNull null
+                name.takeIf { words(it).any(PATH_WORDS::contains) }
+            }
+        }
     }
 }
