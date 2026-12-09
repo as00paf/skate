@@ -20,7 +20,9 @@ import kotlin.io.path.readText
  * longer used (remove it, so the list only shrinks). TLG-12 slices 3 (`NativeMemory`) and 4 (the platform seams)
  * empty most of it; TLG-61 moves what is left, the desktop implementations, to `:engine-desktop`.
  *
- * The GL 3.3 and Vulkan backends ([DESKTOP_PACKAGES]) go to `:engine-desktop` whole and are not checked.
+ * The GL 3.3 and Vulkan backends ([DESKTOP_PACKAGES]) go to `:engine-desktop` whole and are not checked. The
+ * desktop implementations behind the seams ([DESKTOP_IMPLEMENTATIONS]) are listed per file and API, without the
+ * expectation to shrink; a new one is added there by the seam's owner.
  */
 class RuntimeDesktopApiGuardTest {
 
@@ -40,14 +42,16 @@ class RuntimeDesktopApiGuardTest {
         val used = runtimeFiles()
             .associate { (path, text) -> path to desktopApis(text) }
             .filterValues { it.isNotEmpty() }
-        val added = used.flatMap { (path, apis) -> (apis - ALLOWED[path].orEmpty()).map { "$path: $it" } }
-        val stale = ALLOWED.flatMap { (path, apis) -> (apis - used[path].orEmpty()).map { "$path: $it" } }
+        val allowed = ALLOWED + DESKTOP_IMPLEMENTATIONS
+        assertTrue(ALLOWED.keys.intersect(DESKTOP_IMPLEMENTATIONS.keys).isEmpty(), "a file is in one list only")
+        val added = used.flatMap { (path, apis) -> (apis - allowed[path].orEmpty()).map { "$path: $it" } }
+        val stale = allowed.flatMap { (path, apis) -> (apis - used[path].orEmpty()).map { "$path: $it" } }
         assertTrue(
             added.isEmpty(),
             "Desktop APIs in runtime code (TLG-12: the runtime must run on Android). Put the call behind a platform " +
                 "seam, or in a desktop-only package; do not add exceptions: $added",
         )
-        assertTrue(stale.isEmpty(), "No longer used: remove them from RuntimeDesktopApiGuardTest.ALLOWED: $stale")
+        assertTrue(stale.isEmpty(), "No longer used: remove them from RuntimeDesktopApiGuardTest's lists: $stale")
     }
 
     @Test
@@ -98,69 +102,55 @@ class RuntimeDesktopApiGuardTest {
         private const val ASSIMP = "assimp"
         private const val AWT = "awt/imageio"
 
-        /** Today's desktop API uses in runtime code (2026-12-08). Remove an entry when its file stops using the API. */
-        val ALLOWED: Map<String, Set<String>> = mapOf(
-            // Slice 3 (NativeMemory): only BufferUtils / MemoryUtil / MemoryStack
-            "engine/ecs/components/RenderComponent.kt" to setOf(MEMORY),
-            "engine/ecs/components/SkeletonComponent.kt" to setOf(MEMORY),
-            "engine/render/instancing/InstanceBatch.kt" to setOf(MEMORY),
-            "engine/render/lighting/LightBuffer.kt" to setOf(MEMORY),
-            "engine/render/renderer/DebugRenderer.kt" to setOf(MEMORY),
-            "engine/render/renderer/passes/ParticlePass.kt" to setOf(MEMORY),
-            "engine/render/terrain/FarFieldRenderer.kt" to setOf(MEMORY),
-            "engine/render/terrain/TerrainRenderer.kt" to setOf(MEMORY),
-            "engine/render/terrain/TerrainTextures.kt" to setOf(MEMORY),
-            "engine/render/terrain/deform/TrailFieldTexture.kt" to setOf(MEMORY),
-            "engine/render/ui/UiBatchRenderer.kt" to setOf(MEMORY),
-            "engine/render/water/OceanRenderer.kt" to setOf(MEMORY),
-            "engine/utils/AssetsResolver.kt" to setOf(MEMORY),
-            "engine/utils/NoiseGenerator.kt" to setOf(MEMORY),
-
-            // Slice 4: window, loop and time (PlatformHost, ECS)
-            "engine/core/Engine.kt" to setOf(GLFW),
+        /**
+         * The desktop implementations behind the TLG-12 seams (slices 3 and 4): they stay desktop and move to
+         * `:engine-desktop` in TLG-61. Each may use only the APIs listed; an Android twin implements the same seam.
+         */
+        val DESKTOP_IMPLEMENTATIONS: Map<String, Set<String>> = mapOf(
+            "engine/platform/memory/LwjglNativeAllocator.kt" to setOf(MEMORY), // NativeMemory (ECS-49)
+            "engine/core/DesktopPlatformHost.kt" to setOf(GLFW), // PlatformHost (ECS-50)
             "engine/core/GlContextHints.kt" to setOf(GLFW),
-            "engine/core/Time.kt" to setOf(GLFW),
             "engine/core/Window.kt" to setOf(MEMORY, GLFW, STB),
             "engine/core/WindowController.kt" to setOf(MEMORY, GLFW),
-            "game/GameMain.kt" to setOf(GLFW),
+            "engine/input/glfw/GlfwInputBackend.kt" to setOf(GLFW), // InputBackend (INP-24)
+            "engine/audio/LwjglAudioDevice.kt" to setOf(OPENAL), // AudioDevice (AUD-25)
+        )
 
-            // Slice 4: input (InputBackend, INP)
-            "engine/input/CursorMode.kt" to setOf(GLFW),
-            "engine/input/InputProvider.kt" to setOf(GLFW),
-            "engine/input/listeners/GamepadListener.kt" to setOf(GLFW),
-            "engine/input/listeners/KeyListener.kt" to setOf(GLFW),
-            "engine/input/listeners/MouseListener.kt" to setOf(GLFW),
+        /** Runtime files still using a desktop API (updated 2026-12-08, round 57). Remove an entry when it stops. */
+        val ALLOWED: Map<String, Set<String>> = mapOf(
+            // Slice 3 (NativeMemory): only BufferUtils / MemoryUtil / MemoryStack
+            "engine/ecs/components/SkeletonComponent.kt" to setOf(MEMORY),
+            "engine/render/lighting/LightBuffer.kt" to setOf(MEMORY),
+            "engine/utils/NoiseGenerator.kt" to setOf(MEMORY),
 
             // Slice 4: audio (AudioDevice, AUD)
+            "engine/assets/AssetsManager.kt" to setOf(OPENAL),
             "engine/assets/data/SoundBuffer.kt" to setOf(OPENAL),
-            "engine/assets/data/SoundSource.kt" to setOf(OPENAL),
-            "engine/audio/AudioBackend.kt" to setOf(OPENAL),
-            "engine/audio/AudioEngine.kt" to setOf(OPENAL),
-            "engine/audio/OpenAlEfxApi.kt" to setOf(OPENAL),
-            "engine/audio/StreamingPlayer.kt" to setOf(MEMORY, STB),
+            "engine/audio/StreamingPlayer.kt" to setOf(STB),
 
             // Slice 4: decoders and loaders (ImageDecoder / FontSource / AudioDecoder, AST); Assimp moves to export
             // cooking (slice 7)
-            "engine/assets/AssetsManager.kt" to setOf(MEMORY, OPENAL),
             "engine/assets/cpumesh/CpuMeshReader.kt" to setOf(ASSIMP),
-            "engine/assets/data/CubeMap.kt" to setOf(MEMORY, STB),
+            "engine/assets/data/CubeMap.kt" to setOf(STB),
             "engine/assets/foliage/FoliageMasks.kt" to setOf(AWT),
             "engine/assets/loaders/AnimationLoader.kt" to setOf(ASSIMP),
             "engine/assets/loaders/AssimpExtensions.kt" to setOf(ASSIMP),
-            "engine/assets/loaders/AssimpLoader.kt" to setOf(MEMORY, ASSIMP),
-            "engine/assets/loaders/SoundLoader.kt" to setOf(MEMORY, OPENAL, STB),
-            "engine/assets/loaders/TextureLoader.kt" to setOf(MEMORY, STB),
-            "engine/assets/loaders/WebpDecoder.kt" to setOf(MEMORY, AWT),
-            "engine/assets/simplify/ModelReducer.kt" to setOf(MEMORY, ASSIMP),
+            "engine/assets/loaders/AssimpLoader.kt" to setOf(ASSIMP),
+            "engine/assets/loaders/SoundLoader.kt" to setOf(STB),
+            "engine/assets/loaders/TextureLoader.kt" to setOf(STB),
+            "engine/assets/loaders/WebpDecoder.kt" to setOf(AWT),
+            "engine/assets/simplify/ModelReducer.kt" to setOf(ASSIMP),
             "engine/physics3d/AssimpCollisionMeshReader.kt" to setOf(ASSIMP),
             "engine/render/ui/SdfFont.kt" to setOf(MEMORY, AWT),
             "engine/render/vegetation/ImpostorBaker.kt" to setOf(AWT),
             "game/samples/FeatureShowcase.kt" to setOf(AWT),
+            // Moved from the editor by ECS-48 with its Assimp model probe: editor or export-time only (AST to place)
+            "engine/assets/project/FileTypes.kt" to setOf(ASSIMP),
 
             // Desktop tools (screenshots, icons, visual tests): to :engine-desktop or the editor in TLG-61
             "engine/utils/IcoWriter.kt" to setOf(AWT),
             "engine/utils/ScreenshotUtils.kt" to setOf(MEMORY, STB, "tinyfd"),
-            "engine/utils/testing/FrameCapture.kt" to setOf(MEMORY, STB),
+            "engine/utils/testing/FrameCapture.kt" to setOf(STB),
             "engine/utils/testing/VisualAssertion.kt" to setOf(MEMORY, STB),
 
             // Desktop only (no Android build): to :engine-desktop in TLG-61
