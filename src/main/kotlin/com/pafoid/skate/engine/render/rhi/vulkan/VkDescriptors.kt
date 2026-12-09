@@ -328,6 +328,8 @@ internal class VkFrameResources(
      *
      * @param textures Texture per unit ([RhiCommandList.setTexture])
      * @param uniformBuffers Buffer per engine uniform slot, with [uniformOffsets]
+     * @param target The pass's render target: a unit still holding one of its attachments (GL state left by an earlier
+     *   pass, a feedback loop GL leaves undefined) reads the dummy, since the image is in an attachment layout (VK-07)
      */
     fun bindDraw(
         cmd: VkCommandBuffer,
@@ -336,6 +338,7 @@ internal class VkFrameResources(
         uniformBuffers: Array<VkRhiBuffer?>,
         uniformOffsets: LongArray,
         dummyFor: (SpirvReflection.Descriptor) -> VkRhiTexture,
+        target: VkRhiRenderTarget? = null,
     ) = stackPush().use { s ->
         val compiled = shader.compiled
         val set = slot.pools.allocate(compiled.setLayout)
@@ -360,7 +363,8 @@ internal class VkFrameResources(
                 val units = params.units.of(b.binding)
                 val infos = VkDescriptorImageInfo.calloc(b.count, s)
                 for (e in 0 until b.count) {
-                    val tex = textures.getOrNull(units.getOrElse(e) { 0 })?.takeIf { samplerCompatible(it, d) } ?: dummyFor(d)
+                    val tex = textures.getOrNull(units.getOrElse(e) { 0 })
+                        ?.takeIf { samplerCompatible(it, d) && !(target != null && target.attaches(it)) } ?: dummyFor(d)
                     infos[e].sampler(tex.vkSampler).imageView(tex.view).imageLayout(tex.sampledLayout)
                 }
                 w.pImageInfo(infos)

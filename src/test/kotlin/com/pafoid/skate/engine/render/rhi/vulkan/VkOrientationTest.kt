@@ -81,4 +81,28 @@ class VkOrientationTest {
         assertThrows<IllegalArgumentException> { VkOrientation.depthCopyRegion(null, 640, 360, null, 320, 180) }
         assertThrows<IllegalArgumentException> { VkOrientation.depthCopyRegion(IntRect(600, 0, 100, 10), 640, 360, null, 100, 10) }
     }
+
+    @Test
+    fun ClipBlit_InsideTheDestination_IsUnchanged() {
+        val out = IntArray(8)
+        assertTrue(VkOrientation.clipBlit(0, 0, 640, 360, 10, 20, 1280, 720, 1920, 1080, out))
+        assertArrayEquals(intArrayOf(0, 0, 640, 360, 10, 20, 1280, 720), out)
+    }
+
+    @Test
+    fun ClipBlit_PastTheDestination_DropsTheMatchingSource() {
+        // VK-07: a 1280 x 720 rect onto a 960 x 540 swapchain keeps GL's mapping: the source's left 3/4 lands
+        val out = IntArray(8)
+        assertTrue(VkOrientation.clipBlit(0, 0, 1280, 720, 0, 0, 1280, 720, 960, 540, out))
+        assertArrayEquals(intArrayOf(0, 0, 960, 540, 0, 0, 960, 540), out)
+        // Scaled 2x and off the left/bottom edges
+        assertTrue(VkOrientation.clipBlit(0, 0, 100, 100, -50, -20, 200, 200, 400, 400, out))
+        assertArrayEquals(intArrayOf(25, 10, 75, 90, 0, 0, 150, 180), out)
+    }
+
+    @Test
+    fun ClipBlit_NothingLeft_IsFalse() {
+        assertFalse(VkOrientation.clipBlit(0, 0, 10, 10, 500, 0, 10, 10, 400, 400))
+        assertFalse(VkOrientation.clipBlit(0, 0, 0, 10, 0, 0, 10, 10, 400, 400))
+    }
 }

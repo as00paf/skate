@@ -95,7 +95,8 @@ internal class VkRhiShader(
             p[0]
         }
 
-        fun destroy() {
+        /** Once the GPU is done with draws that use them (VK-07: a recorded command buffer may still refer to them). */
+        fun destroy() = core.destroyLater {
             vkDestroyPipelineLayout(core.device, pipelineLayout, null)
             vkDestroyShaderModule(core.device, vertexModule, null)
             vkDestroyShaderModule(core.device, fragmentModule, null)
@@ -120,7 +121,12 @@ internal class VkRhiShader(
         return true
     }
 
+    init {
+        core.track(this)
+    }
+
     override fun close() {
+        core.untrack(this)
         compiledOrNull?.destroy()
         compiledOrNull = null
     }
