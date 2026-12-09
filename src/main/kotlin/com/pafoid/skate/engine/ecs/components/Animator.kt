@@ -387,7 +387,8 @@ data class Animator(
         val trees = asset.motions.mapValues { (_, def) -> def.build { sources[it] } }
         val motions = sources + trees + ("" to RestMotion.of(skeleton))
         requestedState = null
-        return AnimationStateMachine(asset, motions, skeleton.boneCount).also { stateMachine = it }
+        val layerMasks = asset.layers.map { it.mask.build(skeleton) }
+        return AnimationStateMachine(asset, motions, skeleton.boneCount, layerMasks = layerMasks).also { stateMachine = it }
     }
 
     /**
