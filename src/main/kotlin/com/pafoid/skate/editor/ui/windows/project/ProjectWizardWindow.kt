@@ -12,7 +12,7 @@ import com.pafoid.skate.templates.TemplateRegistry
 import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.EditorPaths
-import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectRequested
 import com.pafoid.skate.editor.events.ProjectEvent.OpenProjectRequested
 import com.pafoid.skate.editor.imgui.EditorModal

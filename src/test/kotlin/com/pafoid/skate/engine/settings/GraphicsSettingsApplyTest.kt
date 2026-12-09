@@ -1,4 +1,4 @@
-package com.pafoid.skate.editor.settings
+package com.pafoid.skate.engine.settings
 
 import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.post.PostProcessConfig

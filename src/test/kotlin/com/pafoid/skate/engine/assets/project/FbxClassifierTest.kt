@@ -1,7 +1,7 @@
-package com.pafoid.skate.editor.systems
+package com.pafoid.skate.engine.assets.project
 
-import com.pafoid.skate.editor.data.FileType
-import com.pafoid.skate.editor.systems.FbxClassifier.Classification
+import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.assets.project.FbxClassifier.Classification
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -15,7 +15,7 @@ class FbxClassifierTest {
         val file = File(fixturesDir, "model.fbx")
         assertTrue(file.exists(), "fixture model.fbx should exist")
         assertEquals(Classification.MODEL, FbxClassifier.classifyContent(file))
-        assertEquals(FileType.MODEL_3D, FileTypeResolver.resolve(file))
+        assertEquals(FileType.MODEL_3D, FileTypes.resolve(file))
     }
 
     @Test
@@ -23,7 +23,7 @@ class FbxClassifierTest {
         val file = File(fixturesDir, "animation-only.fbx")
         assertTrue(file.exists(), "fixture animation-only.fbx should exist")
         assertEquals(Classification.ANIMATION, FbxClassifier.classifyContent(file))
-        assertEquals(FileType.ANIMATION, FileTypeResolver.resolve(file))
+        assertEquals(FileType.ANIMATION, FileTypes.resolve(file))
     }
 
     @Test
@@ -31,7 +31,7 @@ class FbxClassifierTest {
         val file = File(fixturesDir, "model-with-clips.fbx")
         assertTrue(file.exists(), "fixture model-with-clips.fbx should exist")
         assertEquals(Classification.MODEL, FbxClassifier.classifyContent(file))
-        assertEquals(FileType.MODEL_3D, FileTypeResolver.resolve(file))
+        assertEquals(FileType.MODEL_3D, FileTypes.resolve(file))
     }
 
     @Test
@@ -39,6 +39,6 @@ class FbxClassifierTest {
         // Ensure FBX files don't fall through to UNKNOWN even when Assimp fails
         val temp = File.createTempFile("test", ".FBX")
         temp.deleteOnExit()
-        assertNotEquals(FileType.UNKNOWN, FileTypeResolver.resolve(temp))
+        assertNotEquals(FileType.UNKNOWN, FileTypes.resolve(temp))
     }
 }

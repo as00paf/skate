@@ -1,4 +1,4 @@
-package com.pafoid.skate.editor.systems
+package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
