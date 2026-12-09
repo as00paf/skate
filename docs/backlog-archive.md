@@ -2608,6 +2608,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (gap left by EDT-168) the Animator graph can switch to a controller layer and add, remove and connect its states and transitions, like the base graph; undoable, EN/FR.
   - Done when: editor tests add a state and a transition to a layer and undo it; editor tests green.
   - Deps: EDT-168
+- [x] **EDT-167** `P2` GPL-74 EDT: navigation and AI editor support
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) inspectors with EN/FR, Bake button with progress and status, Navigation viewport overlay, gizmos (cone, hearing, route), live state, profile save and load.
+  - Done when: inspector tests (ranged rows, strings in both languages), a bake-off-thread test.
+  - Deps: GPL-75, GPL-77
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -2991,3 +2995,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: All Vulkan GpuTests pass with validation on and zero messages; VK-01..06 marked done.
   - Human 2026-12-08: official LunarG Vulkan SDK 1.4.363.1 installed at C:\VulkanSDK\1.4.363.1; VkLayer_khronos_validation is registered under HKLM\SOFTWARE\Khronos\Vulkan\ExplicitLayers, so the builder no longer forces SKATE_VK_VALIDATION=0. Run with SKATE_RHI=vulkan; do not load any other layer build.
   - Deps: QA-16
+
+## Android — `AND` (`skate-android`)
+
+- [x] **AND-1** `P2` toolchain check and builder Android lane
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) empty :android app builds through a new build.sh android lane (compile/test/assemble/device, design §5 'Builder: the Android lane'; AGP 8.13, compileSdk 37); the emulator reports its GL ES version; physics AARs load via System.loadLibrary in NativeLibraryLoader (PHY reviews). SDK at C:\Users\as00p\AppData\Local\Android\Sdk has NDK 30, CMake 4.1.2, platform 37.
+  - Done when: build.sh android assemble produces the app; build.sh android device reports GL ES 3.2 from the emulator; tests green.
+  - From PHY-62: DeviceToolchainTest loads natives through NativeLibraryLoader(spec = BULLET/JOLT).loadNativeLibrary() and JoltRuntime.ensureLoaded(), not System.loadLibrary directly; package the snaploader jar in the APK.
+  - Human 2026-12-08: minSdk = 36 (Android 16). No support for older Android versions anywhere; no SDK_INT branches.
+  - 2026-12-09: every AVD on this host (Pixel_8_Pro API 37.2 ps16k, Medium_Phone API 37 google_apis and playstore; host/angle/swiftshader, GLESDynamicVersion) gives GL ES 3.0; only the physical Pixel 8 Pro (37301FDJG004HB) gives 3.2. Device lane: emulator for non-render tests, phone (ANDROID_SERIAL) for GL tests. Finish: merge agents/android in round 59 (after 58), restart skate-builder, ask the human to plug in the phone, run build.sh android device.
+  - Human 2026-12-09 (revises TLG-12 Q2): the GL ES backend also supports GL ES 3.0 with fallbacks so GPU tests run on the emulator (GL ES 3.0 here) without the phone. AND-1's device check now needs GL ES 3.0 or newer on the emulator; the phone stays optional (ANDROID_SERIAL).
+  - Deps: TLG-55
