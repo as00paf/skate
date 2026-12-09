@@ -38,6 +38,8 @@ data class AssetMeta(
             "skfracture" -> "fracture"
             "sksurface" -> "surface"
             "skfoliage" -> "foliage"
+            "nav" -> "navigation"
+            "aiprofile" -> "aiprofile"
             "wav", "ogg", "mp3" -> "sound"
             "glsl", "vert", "frag", "vs", "fs" -> "shader"
             "scene", "prefab", "json" -> "data"

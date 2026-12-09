@@ -114,6 +114,9 @@ class RuntimeDesktopApiGuardTest {
             "engine/core/WindowController.kt" to setOf(MEMORY, GLFW),
             "engine/input/glfw/GlfwInputBackend.kt" to setOf(GLFW), // InputBackend (INP-24)
             "engine/audio/LwjglAudioDevice.kt" to setOf(OPENAL), // AudioDevice (AUD-25)
+            "engine/assets/decode/desktop/AwtFontSource.kt" to setOf(AWT), // FontSource (AST-71)
+            "engine/assets/decode/desktop/DesktopAudioDecoder.kt" to setOf(STB), // AudioDecoder (AST-71)
+            "engine/assets/decode/desktop/StbImageDecoder.kt" to setOf(STB), // ImageDecoder (AST-71)
         )
 
         /** Runtime files still using a desktop API (updated 2026-12-08, round 57). Remove an entry when it stops. */
@@ -124,20 +127,15 @@ class RuntimeDesktopApiGuardTest {
             "engine/utils/NoiseGenerator.kt" to setOf(MEMORY),
 
             // Slice 4: audio (AudioDevice, AUD)
-            "engine/assets/AssetsManager.kt" to setOf(OPENAL),
-            "engine/assets/data/SoundBuffer.kt" to setOf(OPENAL),
             "engine/audio/StreamingPlayer.kt" to setOf(STB),
 
             // Slice 4: decoders and loaders (ImageDecoder / FontSource / AudioDecoder, AST); Assimp moves to export
             // cooking (slice 7)
             "engine/assets/cpumesh/CpuMeshReader.kt" to setOf(ASSIMP),
-            "engine/assets/data/CubeMap.kt" to setOf(STB),
             "engine/assets/foliage/FoliageMasks.kt" to setOf(AWT),
             "engine/assets/loaders/AnimationLoader.kt" to setOf(ASSIMP),
             "engine/assets/loaders/AssimpExtensions.kt" to setOf(ASSIMP),
             "engine/assets/loaders/AssimpLoader.kt" to setOf(ASSIMP),
-            "engine/assets/loaders/SoundLoader.kt" to setOf(STB),
-            "engine/assets/loaders/TextureLoader.kt" to setOf(STB),
             "engine/assets/loaders/WebpDecoder.kt" to setOf(AWT),
             "engine/assets/simplify/ModelReducer.kt" to setOf(ASSIMP),
             "engine/physics3d/AssimpCollisionMeshReader.kt" to setOf(ASSIMP),
