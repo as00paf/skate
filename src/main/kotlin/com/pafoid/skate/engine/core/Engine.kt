@@ -73,6 +73,9 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
+import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
+import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
@@ -285,10 +288,10 @@ class Engine {
      * What the scripting system gets from the engine: queries and teleports go to [physicsSystem], and `ctx.saves`
      * follows [gameSaves] as projects open and close.
      */
-    internal fun scriptServices(inputSystem: InputSystem, physicsSystem: PhysicsSystem): ScriptServices {
+    internal fun scriptServices(inputSystem: InputSystem, physicsSystem: PhysicsSystem, navigationSystem: NavigationSystem): ScriptServices {
         val teleport: (GameObject) -> Unit = physicsSystem::teleport
         val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
-        return scriptServices(ReaderScriptInput(inputSystem.reader), physics, teleport, inputSystem)
+        return scriptServices(ReaderScriptInput(inputSystem.reader), physics, teleport, inputSystem, SceneScriptNavigation(navigationSystem::navigationAt))
     }
 
     /** Scripts push their input contexts on [inputSystem]'s stack; `pushContext(id)` reads the project's defaults. */
@@ -297,6 +300,7 @@ class Engine {
         physics: ScriptPhysics,
         teleport: (GameObject) -> Unit = {},
         inputSystem: InputSystem? = null,
+        navigation: ScriptNavigation = NoScriptNavigation,
     ): ScriptServices = ScriptServices(
         input = input,
         physics = physics,
@@ -305,6 +309,7 @@ class Engine {
         saves = { gameSaves },
         teleport = teleport,
         projectContext = { id -> inputSystem?.projectActions?.context(id) },
+        navigation = navigation,
     )
 
     private fun initializeSystems() {
@@ -443,7 +448,7 @@ class Engine {
             },
             ScriptingSystem(
                 logger, eventSystem,
-                scriptServices(inputSystem, physicsSystem),
+                scriptServices(inputSystem, physicsSystem, navigationSystem),
                 sceneManager = sceneManager,
                 projectRoot = { serializer.assetPaths.projectRoot },
                 readBytes = serializer.assetPaths::readBytes,

@@ -43,6 +43,54 @@ Scatter items (SCR-18): `getComponent<ScriptScatterItem>()` / `getComponent("Sca
 
 Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right) and `brake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. Example: the Feature Showcase's `ShowcaseVehicle.kts`.
 
+## Navigation and enemy AI (SCR-20)
+
+These calls drive the GPL-74 navigation and enemy AI. They work the same in Kotlin Script, Lua and TypeScript.
+
+- **`ctx.navigation`** works over the scene's baked Navigation:
+  - `findPath(from, to)` searches at once and returns `points` (corners, start first), `status` and `complete`.
+    `status` is `COMPLETE`, `PARTIAL` (the path ends at the reachable point nearest the goal) or `FAILED` (no points,
+    because an end is off the floor or the scene has no navigation).
+  - `nearestWalkable(position, maxDistance = 2)` returns the nearest walkable point, or null.
+  - `isWalkable(position)` says whether the position is on walkable floor.
+
+  A NaN or infinite input finds nothing.
+- **Nav Agent:** `getComponent<ScriptNavAgent>()` / `getComponent("NavAgent")`.
+  - Set `destination`, or call `setDestination(position, run)`; either one stops following a target.
+  - Set `target` to an entity to follow it; it is matched by name, so the first entity with that name is followed.
+  - Setting `destination = null` or calling `stop()` stops the agent.
+  - Read `status` (`IDLE`, `PLANNING`, `MOVING`, `ARRIVED`, `UNREACHABLE`, `NO_NAVIGATION`), `arrived` and
+    `remainingDistance`. `run` and `speed` can be changed.
+- **Enemy AI:** `getComponent<ScriptAi>()` / `getComponent("Ai")`.
+  - Read `state` (`IDLE`, `PATROL`, `ALERT`, `INVESTIGATE`, `CHASE`, `ATTACK`, `FLEE`, `DEAD`), `stateTime`, `target`,
+    `seesTarget` and `lastKnownPosition`. `faction` can be changed.
+  - `alert(entity)` makes the entity its target on its next update.
+  - `forceState("FLEE")` enters a state on its next update, whatever the AI perceives. Its brain then carries on from
+    that state, so a forced CHASE with no target soon turns to INVESTIGATE. It returns false for an unknown name and for
+    `DEAD`, which health decides.
+- **Events:** `ctx.events.on("ai.state_changed")` and `on("ai.target_spotted")` (also available as
+  `ScriptAiEvents.STATE_CHANGED` / `TARGET_SPOTTED`). The payloads are:
+  - `{ entity, from, to }` (`ScriptAiStateChange`);
+  - `{ entity, target }` (`ScriptAiTargetSpotted`).
+
+  Events are sent before the scripts' next update. A handler that throws disables only its own script.
+- **Noises:** `ctx.events.publishNoise(position, loudness)` makes a noise from this script's entity. An AI hears it
+  within `loudness` × its hearing range (m) and goes to investigate.
+
+```kotlin
+onCreate { ctx ->
+    ctx.events.on(ScriptAiEvents.STATE_CHANGED) { e ->
+        val change = e as ScriptAiStateChange
+        if (change.to == "DEAD") ctx.log.info("${change.entity.name} is down")
+    }
+}
+onUpdate { ctx, _ ->
+    val guard = ctx.scene.find("Guard")?.getComponent<ScriptAi>() ?: return@onUpdate
+    if (ctx.input.wasActionPressed("whistle")) ctx.events.publishNoise(ctx.entity.transform.position, 15f)
+    if (guard.state == "IDLE") guard.forceState("PATROL")
+}
+```
+
 ## Exported games (SCR-19)
 
 The export compiles every packed `.kts` script to classes (`skate/scripts/` in `game.bin`: one jar per script source and an index keyed by the source's SHA-256), so the game runs Kotlin scripts without the Kotlin compiler. That is what Android needs (TLG-12), and desktop games use it too. The editor still compiles at run time and hot reloads. An exported game whose script has no precompiled class (an export made before SCR-19) compiles it at run time on desktop. A script that does not compile at export is logged as a warning and fails the same way in the game. Lua scripts are packed as source and interpreted. TypeScript and JavaScript scripts cannot run on Android: the Android export stops with a message naming them (`androidUnsupportedScripts`).

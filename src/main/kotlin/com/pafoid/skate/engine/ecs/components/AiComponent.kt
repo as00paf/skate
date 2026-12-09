@@ -51,6 +51,14 @@ class AiComponent(
         brain.given = target
     }
 
+    /**
+     * Enters [state] on the next update, whatever the senses say (again when it is the current one); the brain carries
+     * on from there. Not [AiState.DEAD]: health decides that.
+     */
+    fun forceState(state: AiState) {
+        if (state != AiState.DEAD) brain.forced = state
+    }
+
     override fun reset() {
         state = AiState.IDLE
         stateTime = 0f

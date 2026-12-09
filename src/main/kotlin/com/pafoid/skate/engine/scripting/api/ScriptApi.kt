@@ -36,6 +36,9 @@ interface ScriptContext {
 
     /** Save slots of the running game. */
     val saves: ScriptSaves get() = NoScriptSaves
+
+    /** Paths over the scene's baked navigation (GPL-74). */
+    val navigation: ScriptNavigation get() = NoScriptNavigation
 }
 
 interface ScriptTransform {
@@ -140,6 +143,57 @@ interface ScriptScatterItem {
      * world position, makes it an ordinary scene object and removes this component. False when it was not a managed item.
      */
     fun detach(): Boolean
+}
+
+/**
+ * Facade of a Nav Agent (name "NavAgent", GPL-74): walks its entity over the scene's navigation to a [destination] or
+ * after a [target], steering round other agents.
+ */
+interface ScriptNavAgent {
+    /** Where it is walking to; null with none. Setting it stops following [target]; setting null stops the agent. */
+    var destination: Vector3f?
+    /** The entity it follows (re-planning as it moves); null with none. Setting it replaces [destination]. */
+    var target: ScriptEntity?
+    /** Runs instead of walking (a character agent). */
+    var run: Boolean
+    /** Walking speed (m/s) of a kinematic agent. */
+    var speed: Float
+    /** Walking distance left along its path (m); 0 with no path. */
+    val remainingDistance: Float
+    /** `IDLE`, `PLANNING`, `MOVING`, `ARRIVED`, `UNREACHABLE` or `NO_NAVIGATION` (no baked floor under it). */
+    val status: String
+    /** True once it stands at its destination. */
+    val arrived: Boolean
+    /** Sends it to [position], running when [run]; stops following [target]. False for a NaN or infinite position. */
+    fun setDestination(position: Vector3f, run: Boolean = false): Boolean
+    /** Stops where it is and forgets its destination and target. */
+    fun stop()
+}
+
+/**
+ * Facade of an enemy AI (name "Ai", GPL-74): its brain sees and hears, picks a target of another faction and patrols,
+ * chases, attacks or flees. States: `IDLE`, `PATROL`, `ALERT`, `INVESTIGATE`, `CHASE`, `ATTACK`, `FLEE`, `DEAD`.
+ */
+interface ScriptAi {
+    /** What it is doing now (a state name). */
+    val state: String
+    /** Seconds in [state]. */
+    val stateTime: Float
+    /** The entity it is after; null with none. */
+    val target: ScriptEntity?
+    /** True while it sees its target. */
+    val seesTarget: Boolean
+    /** Where it last knew its target to be. */
+    val lastKnownPosition: Vector3f
+    /** Its side; it fights entities of other factions (the player's is `player`). */
+    var faction: String
+    /** Makes [target] its target on its next update, as when hit by it or alerted by an ally. */
+    fun alert(target: ScriptEntity): Boolean
+    /**
+     * Enters [state] on its next update whatever it perceives; its brain carries on from there. False for an unknown
+     * name and for `DEAD` (health decides that).
+     */
+    fun forceState(state: String): Boolean
 }
 
 /** Facade of an entity's render material (name "Material"). Colors are RGBA in [0, 1]; setters copy their argument. */
@@ -254,9 +308,71 @@ object NoScriptSaves : ScriptSaves {
 }
 
 interface ScriptEvents {
-    /** Custom string-keyed events, usable across languages. Handlers are removed when the script is destroyed. */
+    /**
+     * Custom string-keyed events, usable across languages. Handlers are removed when the script is destroyed. The engine
+     * also sends [ScriptAiEvents] here.
+     */
     fun on(name: String, handler: (Any?) -> Unit)
     fun emit(name: String, payload: Any? = null)
+
+    /** Makes a noise at [position] that AIs hear within [loudness] m times their hearing range; this entity made it. */
+    fun publishNoise(position: Vector3f, loudness: Float) {}
+}
+
+/** Engine events scripts receive through [ScriptEvents.on] (GPL-74), sent before the scripts' next update. */
+object ScriptAiEvents {
+    /** An AI changed state; the payload is a [ScriptAiStateChange]. */
+    const val STATE_CHANGED = "ai.state_changed"
+    /** An AI noticed a target; the payload is a [ScriptAiTargetSpotted]. */
+    const val TARGET_SPOTTED = "ai.target_spotted"
+}
+
+/** Payload of [ScriptAiEvents.STATE_CHANGED]. */
+interface ScriptAiStateChange {
+    val entity: ScriptEntity
+    val from: String
+    val to: String
+}
+
+/** Payload of [ScriptAiEvents.TARGET_SPOTTED]. */
+interface ScriptAiTargetSpotted {
+    val entity: ScriptEntity
+    val target: ScriptEntity
+}
+
+/** The scene's baked navigation (GPL-74): the floor characters can walk on. */
+interface ScriptNavigation {
+    /** The path from [from] to [to] (searched now); no points when either end is off the walkable floor. */
+    fun findPath(from: Vector3f, to: Vector3f): ScriptNavPath
+    /** The walkable point nearest [position] within [maxDistance] m; null when none. */
+    fun nearestWalkable(position: Vector3f, maxDistance: Float = 2f): Vector3f?
+    /** True when [position] stands on walkable floor. */
+    fun isWalkable(position: Vector3f): Boolean
+}
+
+/** A path's corner points, start first. */
+interface ScriptNavPath {
+    val points: List<Vector3f>
+    /** `COMPLETE`; `PARTIAL` (the goal is unreachable: it ends at the nearest reachable point); `FAILED` (no points). */
+    val status: String
+    /** True when the path reaches its goal. */
+    val complete: Boolean
+    /** Walking length along [points] (m). */
+    val length: Float
+}
+
+/** Navigation when the scene has none: no path, nothing walkable. */
+object NoScriptNavigation : ScriptNavigation {
+    override fun findPath(from: Vector3f, to: Vector3f): ScriptNavPath = NoScriptNavPath
+    override fun nearestWalkable(position: Vector3f, maxDistance: Float): Vector3f? = null
+    override fun isWalkable(position: Vector3f) = false
+}
+
+private object NoScriptNavPath : ScriptNavPath {
+    override val points = emptyList<Vector3f>()
+    override val status = "FAILED"
+    override val complete = false
+    override val length = 0f
 }
 
 interface ScriptTime {

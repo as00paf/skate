@@ -14,6 +14,12 @@ import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
+import com.pafoid.skate.engine.scripting.api.ScriptAi
+import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
+import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
+import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
+import com.pafoid.skate.engine.scripting.api.ScriptNavPath
+import com.pafoid.skate.engine.scripting.api.ScriptNavigation
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import kotlin.reflect.KClass
@@ -58,6 +64,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptScatterItem::class,
     ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
+    ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
+    ScriptAiTargetSpotted::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -199,6 +207,37 @@ internal object Docs {
         "ScriptSaves.exists" to "True when the slot holds a save.",
         "ScriptSaves.slots" to "Names of the slots that hold a save, sorted.",
         "ScriptSaves.delete" to "Deletes the slot; false when it held nothing.",
+        "ScriptContext.navigation" to "Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable.",
+        "ScriptEvents.publishNoise" to "Makes a noise at a position that AIs hear within loudness (m) times their hearing range.",
+        "ScriptNavigation.findPath" to "Path from one point to another over the baked floor (searched now); no points when off the floor.",
+        "ScriptNavigation.nearestWalkable" to "Walkable point nearest a position within maxDistance (default 2 m), or null.",
+        "ScriptNavigation.isWalkable" to "True when the position stands on walkable floor.",
+        "ScriptNavPath.points" to "Corner points of the path, start first.",
+        "ScriptNavPath.status" to "COMPLETE, PARTIAL (ends at the reachable point nearest the goal) or FAILED (no points).",
+        "ScriptNavPath.complete" to "True when the path reaches its goal.",
+        "ScriptNavPath.length" to "Walking length along the points (m).",
+        "ScriptNavAgent.destination" to "Where the agent walks to, or null; setting it stops following a target, null stops it.",
+        "ScriptNavAgent.target" to "Entity the agent follows, or null; setting it replaces the destination.",
+        "ScriptNavAgent.run" to "Runs instead of walking (character agents).",
+        "ScriptNavAgent.speed" to "Speed of a kinematic agent (m/s).",
+        "ScriptNavAgent.remainingDistance" to "Walking distance left along the path (m).",
+        "ScriptNavAgent.status" to "IDLE, PLANNING, MOVING, ARRIVED, UNREACHABLE or NO_NAVIGATION.",
+        "ScriptNavAgent.arrived" to "True once the agent stands at its destination.",
+        "ScriptNavAgent.setDestination" to "Sends the agent to a position (running when run is true); false for NaN or infinite input.",
+        "ScriptNavAgent.stop" to "Stops the agent and forgets its destination and target.",
+        "ScriptAi.state" to "IDLE, PATROL, ALERT, INVESTIGATE, CHASE, ATTACK, FLEE or DEAD.",
+        "ScriptAi.stateTime" to "Seconds in the current state.",
+        "ScriptAi.target" to "Entity the AI is after, or null.",
+        "ScriptAi.seesTarget" to "True while the AI sees its target.",
+        "ScriptAi.lastKnownPosition" to "Where the AI last knew its target to be.",
+        "ScriptAi.faction" to "The AI's side; it fights other factions (the player's is \"player\").",
+        "ScriptAi.alert" to "Makes the entity the AI's target on its next update.",
+        "ScriptAi.forceState" to "Enters a state by name on the next update; false for an unknown name or DEAD.",
+        "ScriptAiStateChange.entity" to "The AI that changed state (event ai.state_changed).",
+        "ScriptAiStateChange.from" to "The state it left.",
+        "ScriptAiStateChange.to" to "The state it entered.",
+        "ScriptAiTargetSpotted.entity" to "The AI that noticed a target (event ai.target_spotted).",
+        "ScriptAiTargetSpotted.target" to "The entity it noticed.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",

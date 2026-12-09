@@ -19,6 +19,9 @@ class AiBrain {
     /** A target handed over without being seen (a hit felt from it, an ally's alert), taken on the next update. */
     var given: GameObject? = null
 
+    /** A state asked for from outside the brain (a script), entered on the next update. */
+    var forced: AiState? = null
+
     /** The noise being investigated. */
     val noise = Vector3f()
     var hasNoise = false
@@ -53,6 +56,7 @@ class AiBrain {
         hasLastKnown = false
         lostFor = Float.POSITIVE_INFINITY
         given = null
+        forced = null
         hasNoise = false
         sightIn = Float.NaN
         shotsLeft = 0

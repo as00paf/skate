@@ -156,12 +156,13 @@ class AiSystem(
         senses.tuning = tuning
 
         val before = ai.state
-        val now = step.update(before, ai.stateTime, senses, dt)
-        ai.stateTime = step.timeInState
-        if (now != before) {
+        val forced = brain.forced?.also { brain.forced = null }
+        val now = forced ?: step.update(before, ai.stateTime, senses, dt)
+        ai.stateTime = if (forced != null) 0f else step.timeInState
+        if (now != before || forced != null) {
             ai.state = now
             enter(go, ai, tuning, position, now)
-            events.publish(AiStateChanged(go, before, now))
+            if (now != before) events.publish(AiStateChanged(go, before, now))
         }
         act(go, ai, tuning, position, attack, dt)
         ai.targetName = ai.target?.name.orEmpty()

@@ -29,6 +29,48 @@ globalThis.__skateWrap = function (c) {
         };
     }
 
+    // Nav Agent (GPL-74): destination / target null with none; setDestination(position, run), stop().
+    function navAgent(n) {
+        return {
+            get destination() { const d = n.getDestination(); return d === null || d === undefined ? null : d; },
+            set destination(v) { n.setDestination(v === undefined ? null : v); },
+            get target() { const t = n.getTarget(); return t ? entity(t) : null; },
+            set target(v) { n.setTarget(v && v[host] ? v[host] : null); },
+            get run() { return n.getRun(); },
+            set run(v) { n.setRun(!!v); },
+            get speed() { return n.getSpeed(); },
+            set speed(v) { n.setSpeed(v); },
+            get remainingDistance() { return n.getRemainingDistance(); },
+            get status() { return n.getStatus(); },
+            get arrived() { return n.getArrived(); },
+            setDestination: (position, run) => n.setDestination(position, !!run),
+            stop: () => n.stop(),
+        };
+    }
+
+    // Enemy AI (GPL-74): states by name; alert(entity), forceState(name).
+    function ai(a) {
+        return {
+            get state() { return a.getState(); },
+            get stateTime() { return a.getStateTime(); },
+            get target() { const t = a.getTarget(); return t ? entity(t) : null; },
+            get seesTarget() { return a.getSeesTarget(); },
+            get lastKnownPosition() { return a.getLastKnownPosition(); },
+            get faction() { return a.getFaction(); },
+            set faction(v) { a.setFaction(String(v)); },
+            alert: (target) => (target && target[host] ? a.alert(target[host]) : false),
+            forceState: (state) => a.forceState(String(state)),
+        };
+    }
+
+    // AI event payloads (ScriptAiEvents) as plain objects; anything else as is.
+    function payloadOf(p) {
+        if (p === null || p === undefined || typeof p !== 'object') return p;
+        if (typeof p.getTo === 'function' && typeof p.getFrom === 'function') return { entity: entity(p.getEntity()), from: p.getFrom(), to: p.getTo() };
+        if (typeof p.getTarget === 'function' && typeof p.getEntity === 'function') return { entity: entity(p.getEntity()), target: entity(p.getTarget()) };
+        return p;
+    }
+
     // Seeded random (ECS-14): nextInt(until) or nextInt(from, until), nextFloat(), range(min, max), chance(p).
     function randomStream(r) {
         return {
@@ -53,7 +95,13 @@ globalThis.__skateWrap = function (c) {
             getComponent(type) {
                 const comp = e.component(type);
                 if (comp === null || comp === undefined) return null;
-                return type === 'RigidBody' ? rigidBody(comp) : type === 'ScatterItem' ? scatterItem(comp) : comp;
+                switch (type) {
+                    case 'RigidBody': return rigidBody(comp);
+                    case 'ScatterItem': return scatterItem(comp);
+                    case 'NavAgent': return navAgent(comp);
+                    case 'Ai': return ai(comp);
+                    default: return comp;
+                }
             },
             hasComponent(type) { return e.component(type) !== null; },
         };
@@ -61,7 +109,7 @@ globalThis.__skateWrap = function (c) {
 
     const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
     const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
-    const props = c.getProperties(), state = c.getState(), saves = c.getSaves();
+    const props = c.getProperties(), state = c.getState(), saves = c.getSaves(), navigation = c.getNavigation();
 
     return {
         entity: entity(c.getEntity()),
@@ -97,8 +145,20 @@ globalThis.__skateWrap = function (c) {
                 Array.from(physics.overlapBox(center, halfExtents, yaw === undefined ? 0 : yaw)).map(entity),
         },
         events: {
-            on: (name, handler) => events.on(name, (payload) => { handler(payload); }),
+            on: (name, handler) => events.on(name, (payload) => { handler(payloadOf(payload)); }),
             emit: (name, payload) => events.emit(name, payload === undefined ? null : payload),
+            publishNoise: (position, loudness) => events.publishNoise(position, loudness),
+        },
+        navigation: {
+            findPath: (from, to) => {
+                const p = navigation.findPath(from, to);
+                return { points: Array.from(p.getPoints()), status: p.getStatus(), complete: p.getComplete(), length: p.getLength() };
+            },
+            nearestWalkable: (position, maxDistance) => {
+                const v = navigation.nearestWalkable(position, maxDistance === undefined ? 2 : maxDistance);
+                return v === null || v === undefined ? null : v;
+            },
+            isWalkable: (position) => navigation.isWalkable(position),
         },
         time: {
             get deltaTime() { return time.getDeltaTime(); },
