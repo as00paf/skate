@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.assets.loaders
+package com.pafoid.skate.engine.assets.decode.desktop
 
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.ByteArrayInputStream

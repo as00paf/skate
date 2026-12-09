@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.assets.project
 
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.cooked.CookedFontFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
+import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.GltfReferences
@@ -114,12 +116,15 @@ class AssetPaths {
         // An engine default: the packed entry (it may be the project's override) before the engine's own copy.
         if (EngineDefaults.isReference(path) && !packed(path)) return engineDefaults.resolve(path)?.path ?: path
         val local = if (EngineDefaults.isReference(path)) "" else absolute(path)
-        if ((local.isNotEmpty() && File(local).isFile) || !packed(path)) return local
+        if (local.isNotEmpty() && File(local).isFile) return local
+        if (!packed(path)) return cookedTextureOnly(path) ?: local
         val target = extract(path)
         // Sound (AST-52) and texture (AST-45) import settings are read from the sidecar next to the file.
         PackedImportSettings.sidecarPath(path).takeIf(::packed)?.let(::extract)
         // AST-72: a model or animation file's cooked `.skmodel`, read instead of the source (no Assimp in the game).
         if (CookedModelFormat.isCookable(path)) CookedModelFormat.cookedPath(path).takeIf(::packed)?.let(::extract)
+        // AST-73: a font's baked atlas.
+        CookedFontFormat.cookedPath(path).takeIf(::packed)?.let(::extract)
         // Model files load their companions (.mtl, .bin, textures) from the same folder.
         if (path.substringAfterLast('.').lowercase() in MODEL_EXTENSIONS) siblingsInPack(path).forEach(::extract)
         // A .gltf may also reference files in subfolders (textures/...): extract exactly those (AST-22)
@@ -127,8 +132,22 @@ class AssetPaths {
         return target.path
     }
 
+    /**
+     * AST-73: a pack that carries only an image's cooked `.ktx2`: it is extracted beside where the image would be, whose
+     * path is returned (the texture loader falls back to the companion when the image is missing).
+     */
+    private fun cookedTextureOnly(path: String): String? {
+        if (!TextureCooker.isCookable(path)) return null
+        val cooked = TextureCooker.cookedPath(path).takeIf(::packed) ?: return null
+        extract(cooked)
+        PackedImportSettings.sidecarPath(path).takeIf(::packed)?.let(::extract)
+        return targetOf(path).path
+    }
+
+    private fun targetOf(path: String): File = File(cacheDir, path.replace('\\', '/').replace(":", "").trimStart('/'))
+
     private fun extract(path: String): File = extracted.getOrPut(path) {
-        val target = File(cacheDir, path.replace('\\', '/').replace(":", "").trimStart('/'))
+        val target = targetOf(path)
         target.parentFile.mkdirs()
         target.writeBytes(pack?.resolveBytes(path) ?: ByteArray(0))
         target.deleteOnExit()

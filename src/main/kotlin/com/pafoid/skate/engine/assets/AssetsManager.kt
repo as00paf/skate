@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.assets.cooked.ModelBuilder
 import com.pafoid.skate.engine.assets.cooked.CookedModels
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModel
+import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.navigation.NavAssets
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -421,7 +422,9 @@ class AssetsManager(
 
     fun resolveTexture(path: String): Texture? {
         textures[path]?.let { return it }
-        val data = assetsResolver.resolveData(path) ?: return null
+        // AST-73: a pack with only the cooked `.ktx2` of an image (the desktop decodes it; a packed image wins).
+        val cooked = if (assetsResolver.takeIf { it.initialized }?.find(path) == null) packedBytes(TextureCooker.cookedPath(path)) else null
+        val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
         val texture = textureLoader.loadFromBuffer(data)
         textures[path] = texture
         return texture

@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.assets.decode.desktop
 
 import com.pafoid.skate.engine.assets.decode.DecodedImage
 import com.pafoid.skate.engine.assets.decode.ImageDecoder
-import com.pafoid.skate.engine.assets.loaders.WebpDecoder
 import com.pafoid.skate.engine.platform.memory.DirectBufferAllocator
 import org.lwjgl.stb.STBImage.stbi_failure_reason
 import org.lwjgl.stb.STBImage.stbi_image_free
