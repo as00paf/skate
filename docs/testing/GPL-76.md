@@ -22,8 +22,8 @@ components to the Feature Showcase's Walker.
 1. Open **FeatureShowcase**. Create an empty object named Navigation at the **Gameplay** area's centre; add
    **Navigation**; set **Bake Size** to 30, 8, 30 and tick **Debug Draw**.
 2. Select **[Gameplay] Walker (engine components only)**: set its **Input State › Source** to **AI**; add **Nav Agent**
-   (Mode Character), set **Follow Target** to **Camera** (the free-fly editor camera's object in Play) or to any object
-   in the area, and tick **Debug Draw**.
+   (Mode Character), set **Follow Target** to **[Combat] Sparring crate (G, H, V as the Walker)** (or any object
+   within the baked box), and tick **Debug Draw**. Place the Navigation object so its 30 m box covers both.
 3. Press **Play**.
    - Expected: green outlines on the floor round the camera, gaps round walls and props (the agent keeps its radius
      off them); yellow marks at steps. The Walker walks to the target along a light-blue path, round obstacles,
