@@ -117,4 +117,9 @@ The questions as asked:
   audio, decoders and loaders), and the desktop-only ones TLG-61 moves (screenshots and visual tests, Steam,
   TypeScript).
 - The test fails on a new file, on an API added to a listed file, and on a listed API no longer used.
+- Round 57 (after ECS-48/49/50, INP-24, AUD-25, AST-70, REN-82): the desktop implementations behind the new seams
+  (`LwjglNativeAllocator`, `DesktopPlatformHost`, the window files, `GlfwInputBackend`, `LwjglAudioDevice`) moved
+  to a second list, `DESKTOP_IMPLEMENTATIONS`. Each is checked per API but is not expected to shrink; TLG-61 moves
+  them to `:engine-desktop`. `ALLOWED` dropped from 53 to 31 files. `engine/assets/project/FileTypes.kt`, moved from
+  the editor by ECS-48, brought a new Assimp use into the runtime. It is listed in `ALLOWED` and reported to AST.
 - Tests: `build.sh test --tests "com.pafoid.skate.architecture.*"`.
