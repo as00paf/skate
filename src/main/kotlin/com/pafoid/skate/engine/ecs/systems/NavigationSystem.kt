@@ -3,11 +3,10 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.gameplay.navigation.NO_PATH
 import com.pafoid.skate.engine.gameplay.navigation.NavBaker
 import com.pafoid.skate.engine.gameplay.navigation.NavGrid
-import com.pafoid.skate.engine.gameplay.navigation.NavPath
 import com.pafoid.skate.engine.gameplay.navigation.NavPathQuery
+import com.pafoid.skate.engine.gameplay.navigation.NavPathRequest
 import com.pafoid.skate.engine.gameplay.navigation.NavSources
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -101,10 +100,4 @@ class NavigationSystem(private val queries: () -> ScenePhysicsQueries?) : System
     }
 
     private fun center(go: GameObject): Vector3f = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
-}
-
-/** A path search queued on [NavigationSystem]; [path] is valid once [done]. */
-class NavPathRequest internal constructor(internal val query: NavPathQuery?) {
-    val done: Boolean get() = query?.done ?: true
-    val path: NavPath get() = query?.result ?: NO_PATH
 }

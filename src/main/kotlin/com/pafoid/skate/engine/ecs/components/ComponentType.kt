@@ -49,6 +49,7 @@ enum class ComponentType {
     CLIMBABLE,
     TAKE_CONTROL,
     NAVIGATION,
+    NAV_AGENT,
     ATTACK,
     APPEARANCE,
     MESH_COLLIDER,
@@ -136,6 +137,7 @@ enum class ComponentType {
             CLIMBABLE -> ClimbableComponent()
             TAKE_CONTROL -> TakeControlComponent()
             NAVIGATION -> NavigationComponent()
+            NAV_AGENT -> NavAgentComponent()
             ATTACK -> AttackComponent()
             APPEARANCE -> AppearanceComponent()
             MESH_COLLIDER -> MeshCollider3D()

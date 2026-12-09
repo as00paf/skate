@@ -110,6 +110,7 @@ abstract class Component {
                 is ClimbableComponent -> ComponentType.CLIMBABLE
                 is TakeControlComponent -> ComponentType.TAKE_CONTROL
                 is NavigationComponent -> ComponentType.NAVIGATION
+                is NavAgentComponent -> ComponentType.NAV_AGENT
                 is AttackComponent -> ComponentType.ATTACK
                 is AppearanceComponent -> ComponentType.APPEARANCE
                 is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
