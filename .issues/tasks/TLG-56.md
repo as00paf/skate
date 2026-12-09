@@ -1,5 +1,5 @@
 id: TLG-56
-title: Android 15: skate export --target android
+title: Android export (TLG-12 slice 15): skate export --target android
 status: todo
 priority: P2
 assignee: 

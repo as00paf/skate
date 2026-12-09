@@ -1,5 +1,5 @@
 id: AND-7
-title: AND-6: APK assembly in engine/export/android
+title: APK assembly in engine/export/android
 status: todo
 priority: P2
 assignee: 
@@ -10,3 +10,4 @@ updated: 2026-12-08
 ---
 - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) template APK + game.bin (STORED) + dex + manifest (label, icon, package id, version) + zipalign + apksigner (debug keystore by default).
 - Done when: an assembled Showcase APK installs and launches on the emulator.
+- From SCR-19: stop the Android export with androidUnsupportedMessage(androidUnsupportedScripts(paths)) when that list is not empty.

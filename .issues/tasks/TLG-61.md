@@ -1,5 +1,5 @@
 id: TLG-61
-title: Android 2b: move to :engine-runtime / :engine-desktop modules
+title: Android export (TLG-12 slice 2b): move to :engine-runtime / :engine-desktop modules
 status: todo
 priority: P2
 assignee: 

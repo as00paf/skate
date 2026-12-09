@@ -1,5 +1,5 @@
 id: AND-8
-title: AND-7: Play Store (aab, release signing, listing) - nice to have
+title: Play Store (aab, release signing, listing) - nice to have
 status: todo
 priority: P2
 assignee: 

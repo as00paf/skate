@@ -1,5 +1,5 @@
 id: AND-3
-title: AND-2: Android player app
+title: Android player app
 status: todo
 priority: P2
 assignee: 

@@ -1,5 +1,5 @@
 id: AND-6
-title: AND-5: OpenAL Soft (NDK, AAudio) behind AudioDevice
+title: OpenAL Soft (NDK, AAudio) behind AudioDevice
 status: todo
 priority: P2
 assignee: 

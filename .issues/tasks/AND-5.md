@@ -1,5 +1,5 @@
 id: AND-5
-title: AND-4: Android input backend (gamepads, touch as UI pointer)
+title: Android input backend (gamepads, touch as UI pointer)
 status: todo
 priority: P2
 assignee: 

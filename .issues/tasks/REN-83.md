@@ -1,5 +1,5 @@
 id: REN-83
-title: Android 17: mobile quality tier
+title: Android export (TLG-12 slice 17): mobile quality tier
 status: todo
 priority: P2
 assignee: 

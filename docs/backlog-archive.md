@@ -325,6 +325,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from ECS-46) the fresh-snowfall trail clear does a full trail scan per frame on the main thread while snowCover ramps; throttle it (e.g. once per threshold crossing or at a fixed rate) and document in REN-28/REN-65 notes that enabling an Environment in Play counts as a snowfall.
   - Done when: a test ramps snowCover over many frames and the trail clear runs a bounded number of times; render tests green.
   - Deps: ECS-46
+- [x] **REN-82** `P2` Android 3r: render runtime off org.lwjgl.system (NativeMemory)
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) migrate render runtime files from org.lwjgl.system to NativeMemory.
+  - Done when: no render runtime file imports org.lwjgl.system; render and GPU tests green.
+  - Deps: ECS-49
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -586,6 +590,31 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Human decisions: **no login, no credential management.** Slices in order: a) SPI, registry, HTTP seam, pipeline, window skeleton + Poly Haven, b) ambientCG + texture sets, c) Kenney/Quaternius catalogs + "Import downloaded pack" (manual download is fine), d) Poly Haven as the primary provider, e) SimReady via Hugging Face + USD→glTF through Blender (needs AST-19). **No Sketchfab** (requires login). **No license tracking** for now — skip attribution-ledger/credits work. If an asset is in an unsupported format, warn the user on import rather than blocking.
   - Done when: Each slice imports a real asset; tests on fixtures, no sockets.
   - Slice e tests done (ba6316232). Deferred human check (human testing paused 2026-12-08): docs/testing/AST-16.md steps 31-39, SimReady bar soap import with Blender 4.2+.
+- [x] **AST-70** `P2` Android 3a: asset loaders off org.lwjgl.system (NativeMemory)
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) migrate asset loader runtime files to NativeMemory.
+  - Done when: no asset runtime file imports org.lwjgl.system; asset tests green.
+  - Deps: ECS-49
+- [x] **AST-71** `P2` Android 4a: ImageDecoder, FontSource, AudioDecoder seams
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) add the three decoder seams with the desktop implementations behind them; desktop identical.
+  - Done when: loaders use the seams; tests with fakes; asset tests green.
+  - Deps: ECS-49
+- [x] **AST-72** `P2` Android export (TLG-12 slice 7): model and animation cooking + pure-Kotlin runtime reader
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) cook models and animations at export (Assimp) into a format read by a pure-Kotlin runtime reader used on every platform (ANI reviews).
+  - Done when: an exported pack loads models and animations without Assimp at runtime; asset tests green.
+  - Deps: AST-71
+- [x] **AST-73** `P2` Android export (TLG-12 slice 8): texture cooking (ASTC/KTX2), SDF fonts, WebP/PNG, Ogg pure-Java
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) texture cooking to ASTC in KTX2 with mips (uncompressed desktop fallback), baked SDF font atlases (GUI reviews), WebP/PNG via ImageDecoder, Ogg via a pure-Java decoder.
+  - Done when: an exported pack carries cooked textures and fonts that load on desktop through the fallback; tests green.
+  - Also (NEEDS from ANI-58 and PHY-63): drop JointRemap and the collision mesh reader from the Assimp list in docs/design/AST-72.md 'Not covered'; both now read cooked models in the game.
+  - Deps: AST-71
+- [x] **AST-74** `P2` GPL-74 AST: baked .nav asset and .aiprofile asset type
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) .nav binary format (versioned) with loader and writer, GUID reference from the Navigation component, export packing, hot reload; the .aiprofile JSON asset type.
+  - Done when: round-trip and version tests; an exported project loads its nav.
+  - Deps: GPL-75
+- [x] **AST-75** `P2` Assets stop calling OpenAL directly (use AudioDevice)
+  - Do: (NEEDS from AUD-25, ee7381dc9) replace the direct alDeleteBuffers calls in SoundBuffer.delete() and AssetsManager.kt:238 with SoundLoader.delete() or AudioDevices.default.deleteBuffer(); resolve the small SoundLoader.kt import overlap with AST-70. Merge agents/audio.
+  - Done when: no asset file imports org.lwjgl.openal; asset and audio tests green.
+  - Deps: AUD-25
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -755,6 +784,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-47** `P0` SceneWriter.writeAtomically retries the replace on Windows sharing errors
   - Do: (NEEDS from EDT-165, master CI 48137008230) in engine/ecs/SceneWriter.writeAtomically, retry Files.move(temp, file, REPLACE_EXISTING, ATOMIC_MOVE) on AccessDeniedException/FileSystemException, about 5 attempts with 20 to 320 ms backoff, deleting the temp file only after the last attempt.
   - Done when: a SceneWriterTest holds the target open briefly and the save still lands; ECS tests green.
+- [x] **ECS-48** `P2` Android 1: runtime code imports no editor package
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) move Project, GraphicsQuality, ScenePlaySnapshot, FileType and what GameMain needs from ProjectManager into engine or game; add a guard test (EDT reviews, QA guard).
+  - Done when: the guard test proves no runtime class imports com.pafoid.skate.editor; desktop game and editor unchanged; tests green.
+- [x] **ECS-49** `P2` Android 3: NativeMemory facade over direct ByteBuffers
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) add the NativeMemory facade replacing org.lwjgl.system memory helpers for runtime code (REN, AST, AUD migrate their files in follow-ups).
+  - Done when: facade with tests; one runtime caller migrated as the example; tests green.
+- [x] **ECS-50** `P2` Android 4e: PlatformHost seam (loop, time, surface, lifecycle, back)
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) add PlatformHost with the desktop implementation behind it; desktop identical.
+  - Done when: desktop runs through PlatformHost; tests with a fake host; tests green.
+  - Deps: ECS-49
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -994,6 +1033,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Implement the approved slices in order: a) preparation (`BodyDescription`, per-spec native loader, `ShapeWireframe` move, test helper), b) Jolt core (bodies, shapes, layers, queries, factory + fallback), c) contacts and triggers, d) joints/ragdoll/vehicle parity, e) debug draw, stats, leak/determinism tests, benchmark, f) per-project selection plumbing with EDT/AST/TLG. Decisions: physical centre of mass, ship both natives now (AST-15 strips the unused one), Bullet stays the default.
   - Done when: The physics test suite passes on Jolt as well as Bullet; the showcase runs on Jolt.
   - Audit 2026-12-08: only slice f's 'showcase on Jolt' remains; EDT-59/EDT-115 are in master.
+- [x] **PHY-61** `P2` Wheel visual sync and ScriptVehicle handBrake + per-wheel state
+  - Do: (docs/design/TLG-13.md, decisions 2026-12-08: human Q2 mouse look, Q3 arena with enemies, Q4 wheel visuals; lead Q1 split) a system places wheel child objects from VehicleComponent.wheelStates (steer angle, suspension compression, spin) on Bullet/Simple and Jolt; ScriptVehicle exposes handBrake and per-wheel state (SCR reviews the facade).
+  - Done when: tests show wheel objects steer, compress and spin with the simulation on each backend, and a script reads per-wheel state and sets handBrake; physics and scripting tests green.
+- [x] **PHY-62** `P2` Review AND-1's Android System.loadLibrary branch in NativeLibraryLoader
+  - Do: (NEEDS from AND-1, commit 1ba0833cb on agents/android) review the new systemLibraryLoader parameter, isAndroidRuntime() and the 3 tests in NativeLibraryLoaderTest; fix or report.
+  - Done when: review findings fixed or filed; physics native tests green.
+- [x] **PHY-63** `P2` Collision meshes read cooked models, not Assimp, at runtime
+  - Do: (NEEDS from AST-72, docs/design/AST-72.md) AssimpCollisionMeshReader reads packed models through CookedModels/ModelData (engine/assets/cooked) in the game; Assimp stays editor-only. Merge agents/assets.
+  - Done when: an exported pack builds mesh colliders without Assimp (test like CookedRuntimeOffAssimpTest); physics tests green.
+  - Deps: AST-72
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1207,6 +1256,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from GPL-72) add a climb_up state in skater.controller.json playing parkour_climb_up (now in the skater's animator), so climbing out of the swim basin is animated. Merge agents/gameplay.
   - Done when: a test requests climb_up on the skater and the parkour_climb_up clip plays; animation tests green.
   - Deps: GPL-72
+- [x] **ANI-58** `P2` JointRemap reads cooked models, not Assimp, at runtime
+  - Do: (NEEDS from AST-72, docs/design/AST-72.md) JointRemap gets its joint data from CookedModels/ModelData in the game; Assimp stays editor-only. Merge agents/assets.
+  - Done when: an exported pack remaps joints without Assimp (test); animation tests green.
+  - Deps: AST-72
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1294,6 +1347,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (GPL-29 slice u2, docs/design/GPL-29.md, approved 2026-12-08) Underwater ambience loop; stroke sounds on a2's markers from the water sound set; a breath or gasp on `SwimSurfaced` after the breath warning; a heartbeat below the warning (§6A, §7). CC0 sounds, credited.
   - Done when: Tests: the ambience plays only while the listener is underwater; one stroke sound per marker; the gasp only after the warning; audio tests green.
   - Deps: ANI-53, AUD-22, GPL-68, GPL-69
+- [x] **AUD-24** `P2` Android 3u: audio streaming off org.lwjgl.system (NativeMemory)
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) migrate audio streaming runtime files to NativeMemory.
+  - Done when: no audio runtime file imports org.lwjgl.system; audio tests green.
+  - Deps: ECS-49
+- [x] **AUD-25** `P2` Android 4u: AudioDevice seam (AL and EFX calls used)
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) add AudioDevice covering the AL/EFX calls the engine uses, with the LWJGL OpenAL implementation behind it; desktop identical.
+  - Done when: audio runs through AudioDevice; tests with a fake device; audio tests green.
+  - Deps: ECS-49
+- [x] **AUD-26** `P2` StreamingPlayer opens streams through PlatformDecoders.audio
+  - Do: (NEEDS from AST-71) StreamingPlayer opens streams through PlatformDecoders.audio.openStream instead of decoding directly. Merge agents/assets.
+  - Done when: streaming tests pass through the seam with a fake decoder; audio tests green.
+  - Deps: AST-71
 
 ## Input — `INP` (`skate-input`)
 
@@ -1374,6 +1439,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: pass the shared Json configuration (rule 14e, introduced by AST-55) as a parameter and remove the Json held in the ProjectActionSet and BindingProfile companions.
   - Done when: no Json instance is defined in engine/input; input tests and architecture tests pass.
   - Deps: AST-58
+- [x] **INP-24** `P2` Android 4i: InputBackend seam
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) add InputBackend with the GLFW implementation behind it; desktop identical.
+  - Done when: desktop input runs through InputBackend; tests with a fake backend; input tests green.
+  - Deps: ECS-49
+- [x] **INP-25** `P2` GPL-74 INP: AI input source
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) InputSource.AI (the sampler skips it), a world-axes move flag read by LocomotionSystem / CharacterInputs, TakeControl's release source.
+  - Done when: input tests: an AI state is not overwritten; a world-axes move walks the same way whatever the camera.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -1652,6 +1724,28 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (GPL-29 slice g6, docs/design/GPL-29.md, approved 2026-12-08) The Skater prefab's `waterResponse` defaults to `SWIM` (Bail stays a choice); swim, breath and recall hints on the skater HUD; the skater's `SwimComponent` tuning; `docs/testing/GPL-29.md`.
   - Done when: A headless test on the real MainScene or Feature Showcase scene with real physics: the skater rides into deep water, falls off, treads, dives, surfaces, the breath meter drains and refills, recall puts the board in his hand, and he climbs out; gameplay tests green.
   - Deps: ANI-53, GPL-67, GPL-68, GPL-69, GPL-70, GPL-71
+- [x] **GPL-73** `P2` First-person mouse/stick look and aim pitch for ranged attacks
+  - Do: (docs/design/TLG-13.md, decisions 2026-12-08: human Q2 mouse look, Q3 arena with enemies, Q4 wheel visuals; lead Q1 split) FirstPersonCameraComponent gets mouse/stick look (yaw on the body, pitch on the camera, limits, sensitivity, invert; EN/FR inspector rows); AttackComponent RANGED rays use the aim pitch.
+  - Done when: tests show look input pitches the camera within limits and a ranged ray follows the aim pitch; gameplay tests green.
+- [x] **GPL-75** `P2` GPL-74a: nav grid core
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) engine/gameplay/navigation: span grid, baker over ScenePhysicsQueries (static only, headroom, erosion, step and slope), A* with smoothing and partial paths, per-frame budget, NavigationData interface; Navigation component and runtime NavigationSystem that bakes at Play if missing or stale.
+  - Done when: unit tests on fake worlds: floor, wall, ramp, platform with a step, unreachable goal, budget spread over frames.
+- [x] **GPL-76** `P2` GPL-74b: Nav Agent
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) Nav Agent component and system: path following, re-planning, velocity-obstacle avoidance, CHARACTER mode through the AI input, KINEMATIC mode; AiDebugDraw for grid and paths via DebugRenderer.
+  - Done when: tests: reaches a goal round a wall; two agents cross head-on and in a doorway without touching; headless Bullet test where a walker follows a path up a ramp.
+  - Deps: GPL-75, INP-25
+- [x] **GPL-77** `P2` GPL-74c: perception and brain
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) AI component, .aiprofile tuning, AiStep (all §4.2 states), sight with staggering, NoiseEvent (CombatSystem, run/land), factions, ally alert, CombatSystem.fire, aim with spread through aimPitch/aimYaw, AI debug drawing; death = ragdoll then removed after 5 s.
+  - Done when: AiStep transition tests per §4.2 row; sight (cone, range, occluded) and hearing tests; headless fight where a shooter kills a dummy player and a rusher reaches the player round a cover box; a killed enemy ragdolls and is removed after 5 s.
+  - Deps: GPL-76, AST-74
+- [x] **GPL-78** `P2` NavigationSystem loads the baked .nav before baking
+  - Do: (NEEDS from AST-74) in NavigationSystem.bakeIfStale, when nav.grid is null and nav.navData is set, load it with NavAssets.get(nav.navData, paths) and keep it if its sourceHash matches NavSources.hash; otherwise bake. Add an assetPaths: () -> AssetPaths? lambda like FoliageSystem's, wired where the system is built. Merge agents/assets.
+  - Done when: tests: a matching .nav is used without baking; a stale or missing one bakes; gameplay tests green.
+  - Deps: AST-74, GPL-76
+- [x] **GPL-79** `P3` Review SCR-20's forceState hook in AiSystem
+  - Do: (NEEDS from SCR-20, commit d53b85b20 on agents/scripting) review AiBrain.forced and how AiSystem.update applies it; fix or simplify in GPL paths if needed. Merge agents/scripting.
+  - Done when: the hook is reviewed, covered by an AiSystem test, gameplay tests green.
+  - Deps: SCR-20
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1762,6 +1856,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from GPL-64) a runtime UI container screen that opens on ContainerOpened(opener, container), shows both inventories, moves items with InventoryRequest.Transfer(from, slot, to, count) (results and refusals are already published) and closes when the opener leaves the container's Interactable radius; gamepad navigable; EN+FR strings. Merge agents/gameplay.
   - Done when: a test opens the screen on ContainerOpened, transfers an item each way, and the screen closes out of range; GUI tests green.
   - Deps: GPL-64
+- [x] **GUI-30** `P2` SDF fonts build atlases through PlatformDecoders.fonts (no java.awt.Font)
+  - Do: (NEEDS from AST-71, b19a4b415) SdfFont and SdfGenerator build atlases through PlatformDecoders.fonts instead of java.awt.Font; DesktopDecodersTest.Java2DFace_RasterizesTheSameAtlasAsSdfGenerator shows the byte-identical path. Merge agents/assets.
+  - Done when: no runtime UI file imports java.awt; atlases are byte-identical to before; GUI tests green.
+  - Deps: AST-71
+- [x] **GUI-31** `P2` SdfFont loads cooked font atlases in the game
+  - Do: (NEEDS from AST-73) SdfFont.create(file, settings) reads CookedFonts.readFile(file.path) before generating, and the default font uses CookedFonts.readDefault(paths) (engine/assets/cooked/CookedFontFormat.kt); Engine.loadFont and default-font call sites included, so an exported game needs no font rasterizer. Merge agents/assets.
+  - Done when: test: an exported pack's fonts load with the rasterizer mocked to fail; UI tests green.
+  - Deps: AST-73, GUI-30
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -1833,6 +1935,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (TLG-20 gap F, docs/design/TLG-20.md) scripts can detach a scatter item from its terrain (ScatterItem.detach()) before moving or taking it; Kotlin, Lua and TypeScript.
   - Done when: a script API test detaches a scatter item and it is recorded the same as a gameplay detach; scripting tests green.
   - Deps: REN-68
+- [x] **SCR-19** `P2` Android 9: Kotlin scripts precompiled at export (ScriptLoader seam)
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) compile Kotlin scripts to class files at export behind a ScriptLoader seam; desktop keeps runtime compile for the editor and hot reload; TypeScript projects get a clear Android export error; Lua stays interpreted.
+  - Done when: an exported Showcase runs its scripts from precompiled classes on desktop; scripting tests green.
+  - Deps: TLG-55
+- [x] **SCR-20** `P2` GPL-74 SCR: navigation and AI script API
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) navigation, agent and AI facades, events, publishNoise; completion index and docs.
+  - Done when: script API tests in Kotlin Script and Lua.
+  - Deps: GPL-77
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2477,6 +2587,27 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-165** `P0` Master red: scene save fails in ProjectLifecycleEndToEndTest (rename .tmp and doubled absolute path)
   - Do: master CI run 48137008230 (7e25f46e5, after round 55) fails ProjectLifecycleEndToEndTest: 'Failed to save scene to ...\Scenes\MainScene.scene: MainScene.scene.tmp -> MainScene.scene' (rename fails, likely a handle held open on Windows) and a second save to '...\Scenes\C:\...\Scenes\MainScene.scene\MainScene.scene' (an absolute scene path joined onto the Scenes dir as if it were a name; suspects: EDT-160 FoliageSceneSync, REN-38 scene sidecars/density masks, Project scene path handling). Reproduce on master, fix the root cause through the owner if it is not editor code, and keep saves atomic.
   - Done when: ProjectLifecycleEndToEndTest passes on master's code 3 runs in a row; editor tests green.
+- [x] **EDT-95** `P2` Pin edited terrain chunks (REN-37 task 20, EDT part)
+  - Do: (NEEDS from REN-37): add a chunk to `runtime.pinned` on its first edit and remove it on save, with an inspector note when the detail radius was reduced.
+  - Done when: Edited chunks never unload before save; tests.
+  - Also (REN-37): warn before a reroll when `runtime.hasEdits`, offering `discardEdits()`.
+  - Deps: EDT-92 (needs the REN-37 checkpoint, round 38)
+- [x] **EDT-96** `P2` Terrain biome, layer-rule, scatter-rule and climate inspectors (split from EDT-92)
+  - Do: (EDT-92 design answer, 2026-11-17): inspectors for biomes, layer rules, scatter rules, layers and climate; a toggle for `TerrainDebug.showBiomes`.
+  - Done when: Every biome, layer, scatter and climate setting is editable with undo and saved in the terrain asset; tests.
+  - Also (REN-37): generate a unique `ScatterRule.id` when a rule is created (keys and seeds depend on it).
+  - Deps: EDT-92
+- [x] **EDT-97** `P3` Terrain Noise and Ramp brushes
+  - Do: (EDT-92 design answer, 2026-11-17): Noise and Ramp sculpt brushes alongside EDT-92's core set.
+  - Done when: Both brushes sculpt with undo; tests.
+  - Deps: EDT-92
+- [x] **EDT-168** `P3` Animator window: show and edit controller layers
+  - Do: (NEEDS from ANI-57) the Animator window edits only the main states; show controller layers (408d00696) and let them be edited (add/remove, mask, weight, blend mode), undoable, EN/FR.
+  - Done when: editor tests add a layer, change its mask and weight, and undo it; editor tests green.
+- [x] **EDT-169** `P3` Animator window: edit a layer's own states and transitions
+  - Do: (gap left by EDT-168) the Animator graph can switch to a controller layer and add, remove and connect its states and transitions, like the base graph; undoable, EN/FR.
+  - Done when: editor tests add a state and a transition to a layer and undo it; editor tests green.
+  - Deps: EDT-168
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -2682,6 +2813,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (GPL-29 slice t1, docs/design/GPL-29.md, approved 2026-12-08) A deep basin (≥ 3 m; the Nature pool is 1.5 m) with an edge to climb out and a slope to wade out, and a legend for swimming, diving, breath and recall (R / Y).
   - Done when: A showcase test finds the basin, its depth, the climb-out edge and the legend; tooling tests green.
   - Deps: GPL-69
+- [x] **TLG-13** `P3` Parkour, FPS and car-racing demo projects
+  - Do: Three new templates/samples (car racing uses `RaycastVehicleSolver`), each playable in the editor and exportable. Split into one task per demo when it starts.
+  - Done when: Each demo is selectable in New Project and plays.
+  - Parkour done (TLG-41). Split 2026-12-08: FPS -> TLG-59 (needs GPL-73, GPL-74), racing -> TLG-57 and TLG-58 (needs PHY-61).
+  - Deps: EDT-59
+- [x] **TLG-55** `P2` Android 2a: runtime desktop-API ratchet guard (RuntimeDesktopApiGuardTest)
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) split the build; guard that :engine-runtime has no LWJGL, AWT, ImageIO, ImGui, Graal or Steam imports; desktop game jar and editor unchanged (lead reviews the build change).
+  - Done when: the three modules build, the guard passes, the desktop game jar and editor run as before; full suite green.
+  - Deps: ECS-48
+- [x] **TLG-57** `P2` TLG-13b: car-racing time trial demo template
+  - Do: (docs/design/TLG-13.md, decisions 2026-12-08: human Q2 mouse look, Q3 arena with enemies, Q4 wheel visuals; lead Q1 split §4) racing template: ~300 m closed circuit, checkpoint gates, race.kts (input mapping, gates in order, 3 laps, lap and best times, reset on R or flip), chase camera; registry entry, EN/FR strings, tests, docs/samples.md and docs/testing/TLG-13b.md.
+  - Done when: the demo is selectable in New Project, plays in the editor and exports; template tests green.
+- [x] **TLG-58** `P3` TLG-13b wheels: racing demo uses the wheel visual sync
+  - Do: wire the racing car's wheel objects to the PHY wheel visual sync; use handBrake for drifts.
+  - Done when: the racing template's car wheels steer and spin in a test; template tests green.
+  - Deps: PHY-61, TLG-57
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -2778,6 +2925,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-30** `P3` Test JVM crash 0xC0000409 in a combined gameplay+editor run
   - Do: (seen in GPL-67, 2026-12-08) one combined build.sh test run over the GPL packages plus environment, physics3d, assets and editor.imgui crashed the test JVM (exit -1073740791 = 0xC0000409, no failure, no hs_err dump); the split runs were green. Try to reproduce on the builder; if it reproduces, find the native caller (Bullet/Jolt/LWJGL) and fix or isolate it; if not after a few runs, record the attempt and close.
   - Done when: reproduced and fixed/isolated, or 3 combined runs pass and the result is recorded in docs/testing/QA-<id>.md.
+- [x] **QA-32** `P3` Review VK-07 changes outside render/rhi/vulkan
+  - Do: (NEEDS from VK-07, commit 09b2a1843 on agents/vulkan) review build.gradle.kts :testGpu passing -Dskate.vk.validation from SKATE_VK_VALIDATION (default true) and ProjectLifecycleEndToEndTest step 10 running step 9 when vkExportDir is unset with a no-new-validation-errors assert; check a host without the layer (CI, plain gradle) still runs testGpu. Fix through the owners if needed.
+  - Done when: review notes in docs/design/QA-VK07-review.md or fixes merged; architecture tests green.
+  - Deps: VK-07
+- [x] **QA-33** `P3` ProjectRelativePathsGuardTest: no false positives on 'profile' and GUID fields
+  - Do: (NEEDS from GPL-77) the guard flags any saved String field whose name contains 'file', so 'profile' counts as a path. Match whole words (file, path, folder) and skip @AssetRef GUID fields.
+  - Done when: guard tests cover a 'profile' field and an @AssetRef field (not flagged) and a real path field (flagged); architecture tests green.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -2832,3 +2986,8 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from VK-13) the debug-physics view shows different colliders on Vulkan, and showcase-nature and showcase-terrain are just under the 99.9% parity threshold; the SPIR-V >64 KB shader crash hid them until VK-13. Find and fix each cause.
   - Done when: the three Showcase parity views pass on build.sh gpu --rhi vulkan.
   - Deps: VK-13
+- [x] **VK-07** `P3` Zero-validation-error proof for the Vulkan backend (LunarG SDK 1.4.363.1 installed by the human 2026-12-08)
+  - Do: With the SDK's Khronos validation layer enabled, run every Vulkan GpuTest (VK-01..06 harnesses, QA-16 parity suite, exported Vulkan game) and fix every validation message; then close VK-01..06.
+  - Done when: All Vulkan GpuTests pass with validation on and zero messages; VK-01..06 marked done.
+  - Human 2026-12-08: official LunarG Vulkan SDK 1.4.363.1 installed at C:\VulkanSDK\1.4.363.1; VkLayer_khronos_validation is registered under HKLM\SOFTWARE\Khronos\Vulkan\ExplicitLayers, so the builder no longer forces SKATE_VK_VALIDATION=0. Run with SKATE_RHI=vulkan; do not load any other layer build.
+  - Deps: QA-16
