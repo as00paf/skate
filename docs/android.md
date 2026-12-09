@@ -21,7 +21,8 @@ and warns about 37.
 
 ## The `:android` module
 
-`android/` is the player app (`com.pafoid.skate.player`). Gradle includes it only when the property
+`android/` is the player app (`com.pafoid.skate.player`). It supports Android 16 (API 36) and newer only (`minSdk = 36`, TLG-12 §9 Q6), so the
+code has no `SDK_INT` checks. Gradle includes it only when the property
 `skate.android=true` is set (`settings.gradle`). Then the root build script also adds AGP to its class path. Desktop
 builds, CI and the other agents never configure it and need no SDK. To open it in Android Studio or IntelliJ, put
 `skate.android=true` in `~/.gradle/gradle.properties` and set `ANDROID_HOME` (or `sdk.dir` in `local.properties`,

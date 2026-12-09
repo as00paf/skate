@@ -267,3 +267,4 @@ Order and parallelism:
 | Q3 | Kotlin scripts precompiled at export, plus Lua; no TypeScript on Android |
 | Q4 | The Android SDK from Android Studio is used as is: found, with what is missing reported in §3 (not installed). skate-builder gets a dedicated Android lane (§5) |
 | Q5 | Gamepad first; touch for the UI only |
+| Q6 | (2026-12-08) The oldest supported Android is Android 16, API 36: `minSdk = 36`, no compatibility code for older versions (no `SDK_INT` checks) |

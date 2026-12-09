@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "com.pafoid.skate.player"
-        minSdk = 24 // GLES32 and EGL ES 3 contexts
+        minSdk = 36 // Android 16: the oldest supported (human decision 2026-12-08, TLG-12 §9 Q6); no SDK_INT checks
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
