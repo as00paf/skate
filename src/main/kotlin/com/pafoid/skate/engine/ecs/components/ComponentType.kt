@@ -50,6 +50,7 @@ enum class ComponentType {
     TAKE_CONTROL,
     NAVIGATION,
     NAV_AGENT,
+    AI,
     ATTACK,
     APPEARANCE,
     MESH_COLLIDER,
@@ -138,6 +139,7 @@ enum class ComponentType {
             TAKE_CONTROL -> TakeControlComponent()
             NAVIGATION -> NavigationComponent()
             NAV_AGENT -> NavAgentComponent()
+            AI -> AiComponent()
             ATTACK -> AttackComponent()
             APPEARANCE -> AppearanceComponent()
             MESH_COLLIDER -> MeshCollider3D()

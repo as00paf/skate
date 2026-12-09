@@ -58,6 +58,7 @@ import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.NavAgentSystem
 import com.pafoid.skate.engine.ecs.systems.NavigationSystem
+import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
@@ -326,6 +327,8 @@ class Engine {
             projectContext = inputSystem.projectActions::context,
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
+        val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
+        val debugLines = DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) }
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
@@ -365,9 +368,9 @@ class Engine {
             // physics step; shattered props become debris pieces within the graphics quality's budget.
             destructionSystem,
             debrisSystem,
-            // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
-            EngineWiring.combat(eventSystem, physicsSystem),
+            combatSystem,
             navigationSystem,
+            AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
@@ -384,10 +387,10 @@ class Engine {
                 outOfBreath = { respawnSystem.forceBail(it) },
                 splash = { point -> destructionDust.burst(point, SwimSystem.splashPreset()) }),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
-            NavAgentSystem(navigationSystem, DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) }) { out ->
+            NavAgentSystem(navigationSystem, debugLines) { out ->
                 cameraManager.transform.worldMatrix.getTranslation(out)
             },
-            LocomotionSystem(cameraManager, inputSampleSystem),
+            LocomotionSystem(cameraManager, inputSampleSystem, eventSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
             CharacterAnimationSystem(),
             CharacterMotionSystem(),

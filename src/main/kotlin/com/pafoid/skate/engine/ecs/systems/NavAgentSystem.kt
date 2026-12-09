@@ -1,8 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
@@ -163,14 +161,7 @@ class NavAgentSystem(
         NavAgentMode.CHARACTER -> me.go.getComponent<LocomotionComponent>()?.let { if (me.agent.run) it.runSpeed else it.walkSpeed } ?: me.agent.speed
     }
 
-    /** Feet of [go]'s body when it has one in the world, else its transform's world position. */
-    private fun positionOf(go: GameObject): Vector3f {
-        val body = CharacterBodies.of(go)?.takeIf { CharacterBodies.inWorld(it) }
-        if (body != null) return CharacterBodies.feet(body, go.getComponent<GroundStateComponent>()?.footOffset ?: 0f)
-        val transform = go.getComponent<Transform>() ?: return Vector3f()
-        // A top-level object's translation is its world position now; the world matrix waits for TransformSystem.
-        return if (go.parent == null || go.parent is Scene) Vector3f(transform.translation) else transform.worldMatrix.getTranslation(Vector3f())
-    }
+    private fun positionOf(go: GameObject): Vector3f = CharacterBodies.positionOf(go)
 
     private fun draw(live: List<Live>) {
         val lines = debugLines ?: return

@@ -111,6 +111,7 @@ abstract class Component {
                 is TakeControlComponent -> ComponentType.TAKE_CONTROL
                 is NavigationComponent -> ComponentType.NAVIGATION
                 is NavAgentComponent -> ComponentType.NAV_AGENT
+                is AiComponent -> ComponentType.AI
                 is AttackComponent -> ComponentType.ATTACK
                 is AppearanceComponent -> ComponentType.APPEARANCE
                 is CharacterAnimationComponent -> ComponentType.CHARACTER_ANIMATION
