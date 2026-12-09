@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.fileExtension
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
@@ -96,10 +96,10 @@ class AssetsResolver(
         return serializer.decode<T>(bytes.toString(Charsets.UTF_8))
     }
 
-    /** The asset in native memory; the caller frees it with `MemoryUtil.memFree`. */
+    /** The asset in native memory; the caller frees it with `NativeMemory.free`. */
     fun resolveData(path: String): ByteBuffer? {
         val bytes = resolveBytes(path) ?: return null
-        val data = MemoryUtil.memAlloc(bytes.size)
+        val data = NativeMemory.alloc(bytes.size)
         data.put(bytes)
         data.flip()
         return data

@@ -31,12 +31,6 @@ class NativeMemoryGuardTest {
         val HEAP_HELPER = Regex("""\bmem(Alloc\w*|Calloc\w*|Realloc|Free)\s*\(""")
         val DESKTOP = listOf("engine/render/rhi/", "engine/platform/memory/LwjglNativeAllocator.kt")
         val NOT_MIGRATED = setOf(
-            // AST
-            "engine/assets/AssetsManager.kt",
-            "engine/assets/loaders/AssimpLoader.kt",
-            "engine/assets/loaders/SoundLoader.kt",
-            "engine/assets/loaders/WebpDecoder.kt",
-            "engine/utils/AssetsResolver.kt",
             // AUD
             "engine/audio/StreamingPlayer.kt",
             // REN
