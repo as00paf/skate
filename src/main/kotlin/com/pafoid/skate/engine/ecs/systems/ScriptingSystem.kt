@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
+import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -29,8 +30,14 @@ class ScriptingSystem(
     private val sceneManager: SceneManager? = null,
     projectRoot: () -> File? = { null },
     compileExecutor: Executor = compileThread,
+    /**
+     * Bytes of a script path or a pack path: `AssetPaths.readBytes` in the engine, so an exported game reads its
+     * scripts and their precompiled classes (SCR-19) from the pack; plain files by default.
+     */
+    private val readBytes: (String) -> ByteArray? = { path -> File(path).takeIf { it.isFile }?.readBytes() },
     hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
-        register(KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }))
+        // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time.
+        register(PrecompiledKotlinScriptHost(readBytes, fallback = KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } })))
         register(TypeScriptHost())
         register(LuaScriptHost())
     },
@@ -57,6 +64,7 @@ class ScriptingSystem(
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
         logSink = { level, message -> logger?.log(message, level, source = "engine") },
         compileExecutor = compileExecutor,
+        readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
 
     /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */

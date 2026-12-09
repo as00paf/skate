@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.utils
 
+import com.pafoid.skate.engine.scripting.host.KotlinScriptCooker
+import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
+import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.editor.data.FileType
 import com.pafoid.skate.editor.project.Project
@@ -275,7 +278,8 @@ class AssetsPacker(
         lastPackedIds = guids.keys
         // AST-52 / AST-45: sounds and textures keep their import settings through a packed sidecar.
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
-        val inputs = projectInputs + engineInputs + importSidecars + gameStringInputs(projectInputs) + PackedGuids.input(guids)
+        val inputs = projectInputs + engineInputs + importSidecars + gameStringInputs(projectInputs) + PackedGuids.input(guids) +
+            cookedScripts(projectDir, projectInputs)
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
             val type = FileType.valueOf(input.type)
@@ -306,6 +310,19 @@ class AssetsPacker(
         if (writeReport) reportFile.writeText(report) else reportFile.delete() // a release build lists no packed paths
         logger.logEngine(report, LoggerService.LogLevel.INFO)
         return true
+    }
+
+    /**
+     * SCR-19: the packed `.kts` scripts compiled to classes ([PrecompiledScripts]), so the game runs them without the
+     * Kotlin compiler (Android has none). A script that does not compile is reported and left to the game's runtime
+     * compiler, which reports the same errors on desktop.
+     */
+    private fun cookedScripts(projectDir: File, projectInputs: List<PackInput>): List<PackInput> {
+        val result = KotlinScriptCooker(File(projectDir, SCRIPT_CACHE_DIR)).cook(projectInputs.associate { it.relativePath to it.bytes })
+        result.errors.forEach { e ->
+            logger.logEngine("Script ${e.path} not precompiled: ${e.line?.let { "line $it: " }.orEmpty()}${e.message}", LoggerService.LogLevel.WARN)
+        }
+        return result.inputs
     }
 
     /** GUIDs of folder assets (`.skterrain`, AST-36) whose files are packed: GUID → the folder's pack path. */

@@ -436,6 +436,7 @@ class Engine {
                 scriptServices(inputSystem, physicsSystem),
                 sceneManager = sceneManager,
                 projectRoot = { serializer.assetPaths.projectRoot },
+                readBytes = serializer.assetPaths::readBytes,
             ),
         ) + uiSystems(inputSystem)
 
