@@ -44,6 +44,7 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
@@ -55,6 +56,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
+import com.pafoid.skate.engine.ecs.systems.NavAgentSystem
 import com.pafoid.skate.engine.ecs.systems.NavigationSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
@@ -323,6 +325,7 @@ class Engine {
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
         )
+        val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
@@ -364,7 +367,7 @@ class Engine {
             debrisSystem,
             // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
             EngineWiring.combat(eventSystem, physicsSystem),
-            NavigationSystem { physicsSystem.queries },
+            navigationSystem,
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),
@@ -381,6 +384,9 @@ class Engine {
                 outOfBreath = { respawnSystem.forceBail(it) },
                 splash = { point -> destructionDust.burst(point, SwimSystem.splashPreset()) }),
             // GPL-40c: on-foot movement of players, then every character's MotionIntent applied.
+            NavAgentSystem(navigationSystem, DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) }) { out ->
+                cameraManager.transform.worldMatrix.getTranslation(out)
+            },
             LocomotionSystem(cameraManager, inputSampleSystem),
             // GPL-40f: every character's requested state, blend times and parameters reach its Animator.
             CharacterAnimationSystem(),
