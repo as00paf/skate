@@ -15,6 +15,12 @@ enum class InputSource {
 
     /** A network driver (NET-01) or a script writes it; `InputSampleSystem` leaves it alone. */
     NETWORK,
+
+    /**
+     * An AI brain or nav agent drives it through [InputStateComponent.driveAi], with the move in world axes
+     * (GPL-74 §3.4); `InputSampleSystem` leaves it alone.
+     */
+    AI,
 }
 
 /** One action as sampled this frame (GPL-40 §3.1). Written by `InputSampleSystem` only. */
@@ -87,6 +93,18 @@ data class InputStateComponent(
     val cameraLook: Vector2f = Vector2f(0f, 0f),
 ) : Component() {
 
+    /**
+     * [moveDirection] is in world axes (x = world +X, y = world +Z), not relative to the camera: set by [driveAi] for
+     * AI-driven characters, cleared when the devices are sampled.
+     */
+    @Transient
+    var worldMove: Boolean = false
+        internal set
+
+    /** The runtime fields hold device input (`InputSampleSystem` sampled them since the last [reset]). */
+    @Transient
+    internal var sampledLocally: Boolean = false
+
     /** This frame's sampled actions by id (see [actionBindings]); read through [action]. */
     @Transient
     internal val sampled: HashMap<String, ActionValue> = HashMap()
@@ -97,9 +115,32 @@ data class InputStateComponent(
     /** [id] as sampled this frame; [NO_ACTION_VALUE] when it is not sampled. */
     fun action(id: String): ActionValue = sampled[id] ?: NO_ACTION_VALUE
 
+    /**
+     * This frame's input from an AI (GPL-74 §3.4): the move toward world ([moveX], [moveZ]) (length clamped to 1;
+     * under 1 walks, as a half-tilted stick does), and the held buttons. The jump edge is derived from the previous
+     * call. Only while [source] is [InputSource.AI]: a character the player took over ignores its brain, and the call
+     * returns false.
+     */
+    fun driveAi(moveX: Float, moveZ: Float, sprint: Boolean = false, jump: Boolean = false, crouch: Boolean = false): Boolean {
+        if (source != InputSource.AI) return false
+        if (sampledLocally) reset() // just handed over from the player: drop the device's actions and edges
+        moveDirection.set(moveX, moveZ)
+        val length = moveDirection.length()
+        if (length.isNaN()) moveDirection.zero() else if (length > 1f) moveDirection.div(length)
+        worldMove = true
+        digitalMove = false
+        sprintPressed = sprint
+        crouchPressed = crouch
+        jumpPressed = jump && !jumpHeld
+        jumpHeld = jump
+        return true
+    }
+
     /** Neutral input: no movement, no buttons, every action up. */
     override fun reset() {
         moveDirection.set(0f, 0f)
+        worldMove = false
+        sampledLocally = false
         sprintPressed = false
         crouchPressed = false
         jumpPressed = false

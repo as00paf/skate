@@ -47,7 +47,7 @@ object Keys {
     const val E = 69; const val Q = 81; const val R = 82
     const val ESCAPE = 256; const val ENTER = 257; const val TAB = 258
     const val RIGHT = 262; const val LEFT = 263; const val DOWN = 264; const val UP = 265
-    const val LEFT_SHIFT = 340; const val LEFT_CONTROL = 341
+    const val LEFT_SHIFT = 340; const val LEFT_CONTROL = 341; const val RIGHT_CONTROL = 345
 
     fun nameOf(key: Int): String = when (key) {
         SPACE -> "Space"; ESCAPE -> "Escape"; ENTER -> "Enter"; TAB -> "Tab"
@@ -56,6 +56,11 @@ object Keys {
         in 48..57, in 65..90 -> key.toChar().toString()
         else -> "Key $key"
     }
+}
+
+/** GLFW mouse button numbers, exposed so callers need no LWJGL import. */
+object MouseButtons {
+    const val LEFT = 0; const val RIGHT = 1; const val MIDDLE = 2
 }
 
 class ActionInputReader(

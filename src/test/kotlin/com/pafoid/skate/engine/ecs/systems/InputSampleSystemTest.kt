@@ -280,6 +280,48 @@ class InputSampleSystemTest {
     }
 
     @Test
+    fun AiSource_IsNotOverwritten_EnabledOrNot() {
+        val s = spawn(InputStateComponent(source = InputSource.AI, contexts = listOf("aim")))
+        start()
+        s.driveAi(0f, 0.5f, sprint = true)
+        frame(Keys.S, Keys.SPACE)
+        assertEquals(0.5f, s.moveDirection.y, "the brain's move, not S")
+        assertTrue(s.worldMove)
+        assertTrue(s.sprintPressed)
+        assertFalse(s.jumpHeld, "Space is not read")
+        assertNull(held("aim"))
+        s.enabled = false
+        frame(Keys.W)
+        assertEquals(0.5f, s.moveDirection.y, "a disabled AI state is not reset either")
+    }
+
+    @Test
+    fun TakenOverAiState_IsSampledCameraRelativeAgain() {
+        val s = spawn(InputStateComponent(source = InputSource.AI))
+        start()
+        s.driveAi(1f, 0f)
+        s.source = InputSource.LOCAL
+        frame(Keys.W)
+        assertFalse(s.worldMove, "the player's move reads against the camera")
+        assertEquals(1f, s.moveDirection.y)
+    }
+
+    @Test
+    fun StateHandedFromThePlayerToAnAi_StartsNeutral_ThenIsLeftToIt() {
+        val s = spawn()
+        start()
+        frame(Keys.W, Keys.LEFT_SHIFT)
+        s.source = InputSource.AI
+        frame(Keys.W, Keys.LEFT_SHIFT)
+        assertEquals(0f, s.moveDirection.length(), "the last keys do not keep walking it")
+        assertFalse(s.sprintPressed)
+        assertTrue(s.actions.isEmpty())
+        s.driveAi(0.3f, 0f)
+        frame()
+        assertEquals(0.3f, s.moveDirection.x, "from then on the AI's input stays")
+    }
+
+    @Test
     fun NoneSource_IsKeptNeutral() {
         val s = spawn(InputStateComponent(source = InputSource.NONE))
         start()

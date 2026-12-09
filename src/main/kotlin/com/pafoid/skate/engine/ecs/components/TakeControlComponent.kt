@@ -9,7 +9,7 @@ import kotlinx.serialization.Transient
  * "Take control" of a character while the scene runs (GPL-62, PHY-19 §5.5); `TakeControlSystem` drives it. Taking
  * control switches the character's Input State source to Local, so WASD walks it. It makes its follow camera the active
  * camera, and the free-fly cameras hold still. Giving control back restores the source it had (None for a showcase
- * puppet) and the camera that was active before.
+ * puppet, or [releaseSource]) and the camera that was active before.
  *
  * Toggled by the [actionId] input action (when several characters use the same action, a press takes the one nearest
  * the view), by a click on the runtime UI button named [buttonName], or from a script with [take], [release] and
@@ -23,6 +23,11 @@ class TakeControlComponent(
     @InputActionRef var actionId: String = TakeControl.ACTION,
     /** Runtime UI button that takes or gives back control; empty for none. */
     @GameObjectRef var buttonName: String = "",
+    /**
+     * The input source the character gets when control is given back during Play (INP-25), for example AI so an enemy
+     * fights again. None: the source it had before it was taken. Stop always restores that one.
+     */
+    var releaseSource: InputSource = InputSource.NONE,
 ) : Component() {
 
     /** True while this character has the player's input and camera. */
