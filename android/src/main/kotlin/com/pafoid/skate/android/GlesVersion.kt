@@ -7,8 +7,14 @@ data class GlesVersion(val major: Int, val minor: Int) : Comparable<GlesVersion>
     override fun toString(): String = "$major.$minor"
 
     companion object {
-        /** What the engine renders with (TLG-12, human decision 2026-12-07). */
-        val REQUIRED = GlesVersion(3, 2)
+        /**
+         * The oldest GL ES the engine runs on: 3.0, with fallbacks for what 3.1 and 3.2 add (TLG-12 §9 Q2, revised
+         * 2026-12-09; AND-10). The emulators on the build host offer 3.0.
+         */
+        val MINIMUM = GlesVersion(3, 0)
+
+        /** The version the full renderer targets without fallbacks (phones such as the Pixel 8 Pro). */
+        val FULL = GlesVersion(3, 2)
 
         private val PATTERN = Regex("""OpenGL ES(?:-(?:CM|CL))? (\d+)\.(\d+)""")
 

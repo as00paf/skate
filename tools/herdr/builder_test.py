@@ -525,11 +525,19 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("booted by this job", text)
         self.assertIn("screenshot: ", text)
 
-    def test_device_prefers_a_connected_phone_over_the_emulator(self):
+    def test_device_uses_the_emulator_by_default_even_with_a_phone_connected(self):
         os.environ["FAKE_PHONES"] = "37301FDJG004HB"
-        res, = self.run_all(self.android("android", "device", plan=["android-xml connected"]))
+        res, = self.run_all(self.android("android", "device", plan=["pass"]))
         self.assertEqual("passed", res["status"], res)
-        self.assertEqual([], self.emulator_starts(), "no emulator boot when a phone is connected")
+        self.assertEqual(1, len(self.emulator_starts()))
+        self.assertEqual(("emulator-5554", "emulator"), (res["device"]["serial"], res["device"]["kind"]))
+        self.assertEqual("emulator-5554", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
+
+    def test_device_serial_picks_a_connected_phone(self):
+        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        res, = self.run_all(self.android("android", "device", plan=["android-xml connected"], serial="37301FDJG004HB"))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual([], self.emulator_starts(), "no emulator boot for a phone run")
         dev = res["device"]
         self.assertEqual(("37301FDJG004HB", "phone", "Pixel 8 Pro", False), (dev["serial"], dev["kind"], dev["model"],
                                                                          dev["booted"]))
@@ -538,7 +546,7 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("-s 37301FDJG004HB logcat -c", self.adb_calls())
         self.assertIn("android device: 37301FDJG004HB (Pixel 8 Pro), API 37", builder.format_result(res))
 
-    def test_device_serial_picks_the_emulator_even_with_a_phone_connected(self):
+    def test_device_serial_names_the_emulator_to_boot(self):
         os.environ["FAKE_PHONES"] = "37301FDJG004HB"
         res, = self.run_all(self.android("android", "device", plan=["pass"], serial="emulator-5554"))
         self.assertEqual("passed", res["status"], res)

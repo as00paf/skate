@@ -28,8 +28,8 @@ so validation stays on. The result's "test environment" line shows the variable 
 
 Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
-ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL), else the first
-connected phone, else an emulator, booting the AVD headless when none is up (the builder owns that process; it stays up
+ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL, e.g. a phone), else
+an emulator, booting the AVD headless when none is up (the builder owns that process; it stays up
 for the next device job). It reports the device's GL ES version, runs the connected tests and keeps logcat and a
 screenshot in the job directory. adb always comes from the SDK (never from PATH). Environment:
   SKATE_BUILDER_ANDROID_SDK      Windows path of the SDK (default %LOCALAPPDATA%/Android/Sdk)
@@ -1057,8 +1057,9 @@ def ensure_emulator(adb: Adb, sdk: str, avd: str, say) -> tuple[str, bool]:
 
 
 def choose_target(adb: Adb, sdk: str, avd: str, wanted: str, say) -> tuple[str, bool, str]:
-    """(serial, booted by this job, error) of the device lane's target: [wanted] (ANDROID_SERIAL) when set, else the
-    first connected phone, else a booted emulator, booting [avd] when none is up."""
+    """(serial, booted by this job, error) of the device lane's target: [wanted] (ANDROID_SERIAL, e.g. a USB phone)
+    when set, else a booted emulator, booting [avd] when none is up. A connected phone is never picked unasked (the
+    human, 2026-12-09: the emulator is the default target)."""
     if wanted:
         if wanted in adb.online():
             return wanted, False, ""
@@ -1069,9 +1070,6 @@ def choose_target(adb: Adb, sdk: str, avd: str, wanted: str, say) -> tuple[str, 
             return "", booted, f"emulator did not boot as {wanted} ({avd})" if not serial else \
                 f"the emulator came up as {serial}, not {wanted}"
         return "", False, f"device {wanted} is not connected (online: {', '.join(adb.online()) or 'none'})"
-    phones = adb.phones()
-    if phones:
-        return phones[0], False, ""
     serial, booted = ensure_emulator(adb, sdk, avd, say)
     return serial, booted, "" if serial else f"emulator did not boot ({avd}) within the boot timeout"
 
@@ -1134,8 +1132,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|device|clean [--tests P]...             the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
-      device = runs on --serial S (ANDROID_SERIAL), else the first USB/Wi-Fi phone, else the emulator
-      (booted if needed); reports its GL ES version, runs the connected tests (--tests a.Class or
+      device = runs on the emulator (booted if needed), or on --serial S (ANDROID_SERIAL, e.g. a phone); reports its GL ES version, runs the connected tests (--tests a.Class or
       a.Class#method), keeps logcat and a screenshot; one at a time, never beside gpu
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)

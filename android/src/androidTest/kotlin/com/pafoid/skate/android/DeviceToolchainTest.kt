@@ -9,17 +9,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** AND-1 (AND-0 toolchain check) on the emulator or a device: GL ES 3.2 and the physics natives. */
+/** AND-1 (AND-0 toolchain check) on the emulator or a device: GL ES 3.0 or newer, and the physics natives. */
 @RunWith(AndroidJUnit4::class)
 class DeviceToolchainTest {
     @Test
-    fun glesContext_reportsVersion3_2OrNewer() {
+    fun glesContext_reportsVersion3_0OrNewer() {
         val info = EglProbe.probe()
-        Log.i(PlayerActivity.TAG, "GL ES probe: $info")
         val version = info.parsed
+        val tier = if (version != null && version >= GlesVersion.FULL) "full renderer" else "3.0 fallbacks (AND-10)"
+        Log.i(PlayerActivity.TAG, "GL ES probe: GL ES $version, $tier: $info")
         assertNotNull("not a GL ES version string: $info", version)
-        assertTrue("the device reports GL ES $version, the engine needs ${GlesVersion.REQUIRED}: $info",
-            version!! >= GlesVersion.REQUIRED)
+        assertTrue("the device reports GL ES $version, the engine needs ${GlesVersion.MINIMUM}: $info",
+            version!! >= GlesVersion.MINIMUM)
     }
 
     @Test

@@ -45,9 +45,9 @@ Agents never run Gradle, `adb` or the emulator themselves. Everything goes throu
 
 The builder sets `ANDROID_HOME` and passes `-Pskate.android=true`. adb always comes from the SDK
 (`<SDK>\platform-tools\adb.exe`), never from `PATH`. A `device` job:
-1. picks its target: `--serial S` (or `ANDROID_SERIAL` in the builder's environment), else the first connected
-   phone (USB or Wi-Fi adb), else an online emulator. When none is online, it boots `Medium_Phone_API_37.0` headless
-   (`-no-window -gpu host`) and leaves it running for the next job (the builder owns it);
+1. picks its target: an online emulator by default, booting `Medium_Phone_API_37.0` headless (`-no-window -gpu
+   host`) when none is online and leaving it running for the next job (the builder owns it). A phone runs only when
+   named: `--serial 37301FDJG004HB` (or `ANDROID_SERIAL` in the builder's environment);
 2. reports the device, e.g. `android device: 37301FDJG004HB (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`. The
    version is SurfaceFlinger's `GLES:` line when it has one, else `ro.opengles.version`. A phone whose
    RenderEngine runs on Vulkan, like the Pixel, has no such line;
@@ -92,8 +92,9 @@ SwiftShader (which `angle_indirect` also falls back to). Rendering on Android ne
 | AVD `Pixel_8_Pro` (human's, `android-37.2;google_apis_playstore_ps16k;x86_64`, 16 KB pages), cold boot: `-gpu auto` (SwiftShader) and `-gpu host` + GLESDynamicVersion (Intel Arc translator) | API 37, x86_64 | 3.0 |
 | AVD `Medium_Phone_API_37_GoogleApis` (`system-images;android-37.0;google_apis;x86_64`, installed 2026-12-09), `-gpu host` + GLESDynamicVersion, cold boot | API 37, x86_64 | 3.0 (same Intel Arc translator line) |
 
-So the phone is the rendering target. The emulators run the tests that need no GL ES 3.2 (host, lifecycle). Pick
-one with `build.sh android device --serial emulator-5554`. The emulator's limit is its host renderer, not the
+Decision (TLG-12 §9 Q2 revised 2026-12-09): the engine supports GL ES 3.0 with fallbacks (AND-10), so the emulator
+is the device lane's default target. `DeviceToolchainTest` checks GL ES 3.0 or newer and logs the tier. The phone
+(3.2, the full renderer) runs with `build.sh android device --serial 37301FDJG004HB`. The emulator's limit is its host renderer, not the
 system image. The `google_apis` image was installed with `cmdline-tools/latest/bin/android.exe sdk install
 system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
 when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.
