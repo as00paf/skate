@@ -68,7 +68,7 @@ import kotlin.math.atan2
 /**
  * Plays [AudioComponent]s. Sources with `playOnAwake` start when the scene starts running (Play) and every voice is
  * released when it stops, which also re-arms `playOnAwake` for the next Play. Explicit `play()` works in both modes
- * (the inspector previews sounds while editing). All OpenAL access goes through [audioEngine]'s backend.
+ * (the inspector previews sounds while editing). All OpenAL access goes through [audioEngine]'s `AudioDevice`.
  *
  * In Play it also plays the water sounds ([waterAudio]): a splash on every [WaterEntered] from [eventSystem]
  * and a looping ambience from the nearest edge of each `WaterComponent` within reach of the listener; and the surface
@@ -581,7 +581,7 @@ class AudioSystem(
     private fun applyLoopPoints(clip: String, bufferId: Int, settings: SoundImportSettings) {
         val applied = bufferLoops[bufferId]
         if (!settings.hasLoopRegion && applied == null) return
-        val buffers = audioEngine.backend.buffers
+        val buffers = audioEngine.audioDevice
         val info = buffers.info(bufferId) ?: return
         val wanted = settings.loopFrames(info.sampleRate, info.frames)?.let { it.start to it.end }
         if (wanted == applied) return
