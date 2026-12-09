@@ -57,6 +57,7 @@ class AnimatorWindowController(
     val parameterEdits = ControllerParameterEdits(this, writtenParameters)
     val ikWeights = StateIkWeightEdits(this)
     val blendTrees = BlendTreeEdits(this)
+    val layers = ControllerLayerEdits(this)
 
     /** Selected boxes: state names and [ANY_STATE_NODE]. */
     var selectedNodes: Set<String> = emptySet(); private set
@@ -247,19 +248,26 @@ class AnimatorWindowController(
     val selectedState: StateDef?
         get() = selectedNodes.singleOrNull()?.let { n -> asset?.states?.firstOrNull { it.name == n } }
 
-    internal fun edit(action: ControllerAction, block: (ControllerEditor) -> Unit): Boolean {
+    internal fun edit(action: ControllerAction, block: (ControllerEditor) -> Unit): Boolean =
+        editAsset(action) { ControllerEditor(it).also(block).asset }
+
+    /**
+     * One undoable edit computing the next asset from the current one (EDT-168: the layer edits, which
+     * `ControllerEditor` does not cover). A refused edit (the asset's own checks throw) sets [message] and adds no
+     * history; an edit that changes nothing adds none either.
+     */
+    internal fun editAsset(action: ControllerAction, change: (AnimationControllerAsset) -> AnimationControllerAsset): Boolean {
         val doc = document ?: return false
         if (doc.readOnly) { message = READ_ONLY_MESSAGE; return false }
-        val editor = ControllerEditor(doc.asset)
-        try {
-            block(editor)
+        val next = try {
+            change(doc.asset)
         } catch (e: IllegalArgumentException) {
             message = e.message
             return false
         }
         message = null
-        if (editor.asset == doc.asset) return false
-        execute(ControllerEditCommand(doc, doc.asset, editor.asset, action))
+        if (next == doc.asset) return false
+        execute(ControllerEditCommand(doc, doc.asset, next, action))
         return true
     }
 

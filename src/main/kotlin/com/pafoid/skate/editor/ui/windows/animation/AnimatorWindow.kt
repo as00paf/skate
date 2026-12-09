@@ -15,11 +15,15 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.animation.graph.LayerBlend
+import com.pafoid.skate.engine.animation.graph.LayerDef
+import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiFocusedFlags
@@ -73,7 +77,7 @@ class AnimatorWindow(
     private fun panels() {
         val widths = AnimatorLayout.panelWidths(ImGui.getContentRegionAvailX(), ImGui.getFontSize().toFloat(), ImGui.getStyle().itemSpacingX)
         val height = ImGui.getContentRegionAvailY().coerceAtLeast(ImGui.getFontSize() * AnimatorLayout.MIN_PANEL_HEIGHT_EMS)
-        if (ImGui.beginChild("##animator_left", widths.left, height, true)) { parametersPanel(); statesList(); probe(PANEL_LEFT) }
+        if (ImGui.beginChild("##animator_left", widths.left, height, true)) { parametersPanel(); statesList(); layersPanel(); probe(PANEL_LEFT) }
         ImGui.endChild()
         ImGui.sameLine()
         if (ImGui.beginChild("##animator_canvas_area", widths.canvas, height, true, ImGuiWindowFlags.NoScrollbar or ImGuiWindowFlags.NoScrollWithMouse)) canvas.render()
@@ -286,6 +290,92 @@ class AnimatorWindow(
                 controller.select(s.name, ImGui.getIO().keyCtrl)
             }
         }
+    }
+
+    /**
+     * EDT-168: the controller's layers (ANI-57), played over the states above in list order: name, order, blend mode,
+     * weight and mask, with their own states listed. Every change is one undo step.
+     */
+    private fun layersPanel() {
+        val doc = controller.document ?: return
+        val edits = controller.layers
+        ImGui.spacing()
+        ui.section(strings.getString("lbl.animator_window.layers"))
+        ImGui.beginDisabled(doc.readOnly)
+        if (strings.tipped(ui.iconLabelButton("${Icons.PLUS} ${strings.getString("btn.animator_window.add_layer")}"), "btn.animator_window.add_layer")) edits.add()
+        ImGui.endDisabled()
+        val layers = edits.layers()
+        if (layers.isEmpty()) ui.wrapped { MImGui.textDisabled(strings.getString("lbl.animator_window.no_layers")) }
+        layers.forEachIndexed { index, layer ->
+            ImGui.pushID("layer:${layer.name}")
+            ImGui.separator()
+            ImGui.beginDisabled(doc.readOnly)
+            val row = ui.trailing(List(3) { ui.iconButtonWidth() })
+            ui.textCommit("layer_name:${layer.name}", "##name", layer.name)?.let { edits.rename(layer.name, it) }
+            Tooltips.always(strings.getString("lbl.animator_window.layer_name.tooltip"))
+            row.next()
+            ImGui.beginDisabled(index == 0)
+            if (strings.tippedWith(ui.iconButton(Icons.ARROW_UP), "btn.animator_window.layer_earlier.tooltip")) edits.move(layer.name, -1)
+            ImGui.endDisabled()
+            row.next()
+            ImGui.beginDisabled(index == layers.lastIndex)
+            if (strings.tippedWith(ui.iconButton(Icons.ARROW_DOWN), "btn.animator_window.layer_later.tooltip")) edits.move(layer.name, 1)
+            ImGui.endDisabled()
+            row.next()
+            if (strings.tippedWith(ui.iconButton(Icons.TRASH), "btn.animator_window.remove_layer.tooltip")) edits.remove(layer.name)
+
+            ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
+            if (ImGui.beginCombo("##blend", blendName(layer.blend))) {
+                for (b in LayerBlend.entries) if (ImGui.selectable("${blendName(b)}###blend:${b.name}", b == layer.blend)) edits.setBlend(layer.name, b)
+                ImGui.endCombo()
+            }
+            Tooltips.always(strings.getString("lbl.animator_window.layer_blend.tooltip"))
+
+            ui.floatCommit("layer_weight:${layer.name}", ui.labeled("lbl.animator_window.layer_weight"), layer.weight, 0.01f, 0f, 1f, "%.2f")
+                ?.let { edits.setWeight(layer.name, it) }
+            Tooltips.always(strings.getString("lbl.animator_window.layer_weight.tooltip"))
+            layerMask(layer)
+            ImGui.endDisabled()
+
+            val off = layer.offStates
+            for (state in layer.states) {
+                val text = buildString {
+                    if (state.name == layer.defaultState) append("${Icons.PLAY} ")
+                    append(state.name)
+                    if (state.name in off) append("  (${strings.getString("lbl.animator_window.layer_off")})")
+                    else append("  ${state.motion}")
+                }
+                ui.textWrapped(text)
+            }
+            Tooltips.always(strings.getString("lbl.animator_window.layer_states.tooltip"))
+            ImGui.popID()
+        }
+    }
+
+    private fun blendName(b: LayerBlend) = strings.getString("lbl.animator_window.layer_blend.${b.name.lowercase()}")
+
+    private fun maskName(p: MaskPreset) = strings.getString("lbl.animator.mask.${p.name.lowercase()}")
+
+    /** The layer's mask: a preset, and for a subtree its root bone (picked from the preview character when there is one). */
+    private fun layerMask(layer: LayerDef) {
+        val edits = controller.layers
+        val mask = layer.mask
+        ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
+        if (ImGui.beginCombo("##mask", maskName(mask.preset))) {
+            for (p in MaskPreset.entries) if (ImGui.selectable("${maskName(p)}###mask:${p.name}", p == mask.preset)) edits.setMask(layer.name, mask.copy(preset = p))
+            ImGui.endCombo()
+        }
+        Tooltips.always(strings.getString("lbl.animator_window.layer_mask.tooltip"))
+        if (mask.preset != MaskPreset.SUBTREE) return
+        val bones = controller.preview?.gameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton?.getAllBones()?.map { it.name }
+        ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
+        if (bones.isNullOrEmpty()) {
+            ui.textCommit("layer_bone:${layer.name}", "##bone", mask.rootBone)?.let { edits.setMask(layer.name, mask.copy(rootBone = it.trim())) }
+        } else if (ImGui.beginCombo("##bone", mask.rootBone.ifBlank { strings.getString("lbl.animator.select") })) {
+            for (bone in bones) if (ImGui.selectable("$bone###bone:$bone", bone == mask.rootBone)) edits.setMask(layer.name, mask.copy(rootBone = bone))
+            ImGui.endCombo()
+        }
+        Tooltips.always(strings.getString("lbl.animator.mask_bone.tooltip"))
     }
 
     /**
