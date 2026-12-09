@@ -11,7 +11,9 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.cooked.CookedFontFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
+import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.loaders.ModelCooker
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
@@ -27,7 +29,10 @@ import com.pafoid.skate.engine.assets.navigation.NavFormat
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
+import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.render.vegetation.FoliageType
+import com.pafoid.skate.engine.ui.isFontFile
+import com.pafoid.skate.engine.ui.readFontImportSettings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -190,14 +195,35 @@ class AssetsPacker(
      * The pack path of [path] (absolute, project-relative or `engine:`), or null when it is not a readable file the
      * pack can hold. A project copy of an engine default keeps its `engine:` reference, as saved projects do.
      */
-    /** AST-72: each model and animation file cooked to a `.skmodel` beside it, so the game needs no Assimp. */
-    private fun cookedInputs(inputs: List<PackInput>): List<PackInput> = inputs.mapNotNull { input ->
-        val file = File(input.path)
-        if (!ModelCooker.canCook(file)) return@mapNotNull null
-        val bytes = runCatching { ModelCooker.cook(file) }
-            .onFailure { logger.logEngine("Could not cook ${input.relativePath}: ${it.message}", LoggerService.LogLevel.WARN) }
-            .getOrNull() ?: return@mapNotNull null
-        PackInput(input.path, CookedModelFormat.cookedPath(input.relativePath), input.type, bytes)
+    /**
+     * Engine formats beside the files they come from, so the game needs no Assimp, image codec or font rasterizer
+     * (TLG-12 §6): models and animations to `.skmodel` (AST-72); images to ASTC `.ktx2` when [cookTextures], fonts to
+     * baked `.sdffont` atlases, plus the default UI font's (AST-73). A file that fails to cook is logged and skipped.
+     */
+    private fun cookedInputs(inputs: List<PackInput>, cookTextures: Boolean): List<PackInput> {
+        val cooked = inputs.mapNotNull { input ->
+            val file = File(input.path)
+            val (path, cook) = when {
+                ModelCooker.canCook(file) -> CookedModelFormat.cookedPath(input.relativePath) to { ModelCooker.cook(file) }
+                cookTextures && TextureCooker.isCookable(file.name) -> TextureCooker.cookedPath(input.relativePath) to { TextureCooker.cook(file) }
+                isFontFile(file) -> CookedFontFormat.cookedPath(input.relativePath) to {
+                    CookedFontFormat.encode(SdfFont.generate(file, readFontImportSettings(file)))
+                }
+                else -> return@mapNotNull null
+            }
+            cook(input.relativePath, path, input.path, input.type, cook)
+        }
+        val defaultFont = cook(DEFAULT_FONT_SOURCE, CookedFontFormat.DEFAULT_PATH, DEFAULT_FONT_SOURCE, FileType.FONT.name) {
+            CookedFontFormat.encode(SdfFont.generate(null))
+        }
+        return cooked + listOfNotNull(defaultFont)
+    }
+
+    private fun cook(source: String, path: String, from: String, type: String, cook: () -> ByteArray?): PackInput? {
+        val bytes = runCatching(cook)
+            .onFailure { logger.logEngine("Could not cook $source: ${it.message}", LoggerService.LogLevel.WARN) }
+            .getOrNull() ?: return null
+        return PackInput(from, path, type, bytes)
     }
 
     private fun packPath(path: String, projectDir: File, resolver: EngineDefaultResolver): String? {
@@ -250,6 +276,7 @@ class AssetsPacker(
      * the report always goes to the log. [onProgress] gets the current step, its completed fraction (0..1) and the
      * file being read, if any. The packed project file carries the export's resolved icon, splash and frame cap
      * ([art], [packedProject]), so the game needs no fallback logic of its own.
+     * [cookTextures] adds each image's ASTC `.ktx2` (AST-73).
      */
     fun pack(
         project: Project,
@@ -259,6 +286,7 @@ class AssetsPacker(
         excludedScenes: Set<String> = emptySet(),
         writeReport: Boolean = true,
         writeDir: File = outputDir,
+        cookTextures: Boolean = true,
         onProgress: (ExportStep, Float, String) -> Unit = { _, _, _ -> },
     ): Boolean {
         atlas = Atlas()
@@ -291,7 +319,7 @@ class AssetsPacker(
         lastPackedIds = guids.keys
         // AST-52 / AST-45: sounds and textures keep their import settings through a packed sidecar.
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
-        val cooked = cookedInputs(projectInputs + engineInputs)
+        val cooked = cookedInputs(projectInputs + engineInputs, cookTextures)
         val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectInputs) + PackedGuids.input(guids)
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
@@ -348,6 +376,7 @@ class AssetsPacker(
         const val MANIFEST_FILE = "manifest.json"
         const val BUILDS_DIR = ProjectLayout.BUILDS_DIR
         private val MODEL_COMPANIONS = setOf("mtl", "bin")
+        private const val DEFAULT_FONT_SOURCE = "default UI font"
         private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION)
 
         /** Raw OpenStreetMap snapshots stay in the project (ODbL, AST-17 §7): never packed, referenced or not. */

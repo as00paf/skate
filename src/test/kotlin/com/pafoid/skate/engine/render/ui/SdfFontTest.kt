@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.awt.Font
+import com.pafoid.skate.engine.assets.decode.desktop.AwtFontSource
 
 class SdfFontTest {
 
@@ -22,7 +22,7 @@ class SdfFontTest {
 
     @Test
     fun SdfGenerator_GeneratesGlyphsWithMetricsAndInsideOutsideDistances() {
-        val data = SdfGenerator.generate(Font(Font.SANS_SERIF, Font.BOLD, 1), intArrayOf('I'.code, ' '.code, 'é'.code), basePx = 32, spread = 4, atlasWidth = 256)
+        val data = SdfGenerator.generate(AwtFontSource().open(null, 32), intArrayOf('I'.code, ' '.code, 'é'.code), spread = 4, atlasWidth = 256)
         val i = data.glyphs.getValue('I'.code)
         assertTrue(i.advance > 0f)
         val values = (0 until i.h).flatMap { y -> (0 until i.w).map { x -> data.distances[(i.y + y) * data.width + i.x + x].toInt() and 0xFF } }
