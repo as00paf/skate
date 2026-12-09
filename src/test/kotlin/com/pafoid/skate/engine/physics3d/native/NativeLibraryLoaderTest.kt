@@ -22,7 +22,7 @@ class NativeLibraryLoaderTest {
     private val sleeps = mutableListOf<Long>()
 
     private fun loader(spec: NativeLibrarySpec = NativeLibrarySpec.BULLET, retries: List<Long> = emptyList()) =
-        NativeLibraryLoader(service, spec, onWindows, { root }, retries) { sleeps += it }
+        NativeLibraryLoader(service, spec, onWindows, { root }, retries, systemLibraryLoader = null) { sleeps += it }
 
     @BeforeEach
     fun setup() {
@@ -91,7 +91,7 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun NativeLoader_NoBinaryForThisPlatform_ReturnsFalse() {
-        val noPlatform = NativeLibraryLoader(service, NativeLibrarySpec.BULLET, { false }, root = { root })
+        val noPlatform = NativeLibraryLoader(service, NativeLibrarySpec.BULLET, { false }, root = { root }, systemLibraryLoader = null)
 
         Assertions.assertFalse(noPlatform.loadNativeLibrary())
         verify(exactly = 0) { service.load(any()) }
@@ -179,10 +179,47 @@ class NativeLibraryLoaderTest {
 
         for ((platform, folder) in expected) {
             NativeLibraryLoader.resetForTests()
-            val loader = NativeLibraryLoader(service, NativeLibrarySpec.JOLT, { it === platform }, { root }, emptyList()) {}
+            val loader = NativeLibraryLoader(service, NativeLibrarySpec.JOLT, { it === platform }, { root }, emptyList(), null) {}
             Assertions.assertTrue(loader.loadNativeLibrary(), "$platform")
             verify { service.openResource("$folder/${System.mapLibraryName("joltjni")}") }
         }
+    }
+
+    @Test
+    fun NativeLoader_OnAndroid_LoadsEachLibraryByNameWithoutExtracting() {
+        // AND-1: the APK carries lib<name>.so; nothing is extracted and the desktop loader is never used
+        val names = mutableListOf<String>()
+        val android = { spec: NativeLibrarySpec ->
+            NativeLibraryLoader(service, spec, { false }, { root }, emptyList(), systemLibraryLoader = { names += it })
+        }
+
+        Assertions.assertTrue(android(NativeLibrarySpec.BULLET).loadNativeLibrary())
+        Assertions.assertTrue(android(NativeLibrarySpec.JOLT).loadNativeLibrary())
+        Assertions.assertTrue(android(NativeLibrarySpec.JOLT).loadNativeLibrary())
+
+        Assertions.assertEquals(listOf("bulletjme", "joltjni"), names)
+        verify(exactly = 0) { service.openResource(any()) }
+        verify(exactly = 0) { service.load(any()) }
+        Assertions.assertTrue(root.listFiles().isNullOrEmpty(), "nothing extracted on Android")
+    }
+
+    @Test
+    fun NativeLoader_OnAndroid_MissingLibrary_ReturnsFalseWithTheReason() {
+        val loader = NativeLibraryLoader(service, NativeLibrarySpec.JOLT, { false }, { root }, listOf(10L),
+            systemLibraryLoader = { throw UnsatisfiedLinkError("dlopen failed: library \"libjoltjni.so\" not found") })
+
+        Assertions.assertFalse(loader.loadNativeLibrary())
+        Assertions.assertTrue(sleeps.isEmpty(), "no Smart App Control retries on Android")
+        Assertions.assertTrue(NativeLibraryLoader.failureOf("joltjni")!!.contains("libjoltjni.so"))
+    }
+
+    @Test
+    fun NativeLoader_DetectsAndroidsRuntime() {
+        Assertions.assertTrue(NativeLibraryLoader.isAndroidRuntime("Dalvik", "The Android Project"))
+        Assertions.assertTrue(NativeLibraryLoader.isAndroidRuntime(null, "The Android Project"))
+        Assertions.assertFalse(NativeLibraryLoader.isAndroidRuntime("OpenJDK 64-Bit Server VM", "Microsoft"))
+        Assertions.assertFalse(NativeLibraryLoader.isAndroidRuntime(null, null))
+        Assertions.assertFalse(NativeLibraryLoader.isAndroidRuntime(), "the test JVM is a desktop JVM")
     }
 
     @Test

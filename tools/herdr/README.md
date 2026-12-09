@@ -98,7 +98,19 @@ tools/herdr/build.sh compile | clean [--module M] | full               # full = 
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
+tools/herdr/build.sh android compile | test | clean | assemble | device                   # the :android module (AND-1)
 ```
+
+- Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
+  includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
+  (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and
+  `clean` use the normal slots; `assemble` runs one at a time and names the APK; `device` runs one at a time and never
+  beside a GPU job. It boots the AVD `Medium_Phone_API_37.0` headless when no emulator is online, then leaves it running
+  for the next job. It reports the device's GL ES version (`android device: ...`), runs the connected tests
+  (`--tests a.Class` or `a.Class#method`) and keeps `logcat.txt` and `screenshot.png` in the job directory. An
+  emulator that never boots is a host failure (`emulator_down`, retried once). Overrides: `SKATE_BUILDER_ADB`,
+  `SKATE_BUILDER_EMULATOR`, `SKATE_BUILDER_AVD`, `SKATE_BUILDER_EMULATOR_GPU` (default `host`),
+  `SKATE_BUILDER_EMULATOR_BOOT_S` (default 300).
 
 - Test environment: `--rhi vulkan|gl` sets `SKATE_RHI` (`vulkan` / `opengl`), `--ci` sets `CI=true`, for `test`,
   `gpu` and `full`. `--profile` (`test`, `gpu`) sets `JAVA_TOOL_OPTIONS` to a JFR recording into
