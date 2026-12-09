@@ -49,8 +49,9 @@ internal object CharacterInputs {
             groundTag = ground.groundTag,
             velocityYaw = if (speed > MIN_HEADING_SPEED) kotlin.math.atan2(velocity.x, velocity.z) else Float.NaN,
             yaw = MotionMath.yawOfRotation(body.getRotation()),
-            cameraForward = Vector3f(camera.camForward),
-            cameraRight = Vector3f(camera.camRight),
+            // An AI's move is in world axes (INP-25): x along +X, y along +Z, whatever the camera.
+            cameraForward = if (input.worldMove) Vector3f(0f, 0f, 1f) else Vector3f(camera.camForward),
+            cameraRight = if (input.worldMove) Vector3f(1f, 0f, 0f) else Vector3f(camera.camRight),
             faceYaw = faceYaw,
             actions = inputSample?.actionsFor(input) ?: InputSampleSystem.readOnlyActions(input),
         )

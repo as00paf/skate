@@ -99,12 +99,12 @@ import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.glfw.GlfwInputBackend
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.RenderResourcesFactory
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
 import com.pafoid.skate.engine.render.rhi.RhiDevice
-import org.lwjgl.glfw.GLFW
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
@@ -133,7 +133,9 @@ class Engine {
     // GPL-26: character configs (`engine:Data/...` and project overrides, packed in exports) read through the assets.
     init { CharacterConfigs.reader = { assetsManager.readText(it) } }
     val audioEngine = AudioEngine(logger)
-    val inputProvider = InputProvider(logger)
+    /** The desktop input backend (INP-24); the window is given to it in [start]. */
+    private val inputBackend = GlfwInputBackend()
+    val inputProvider = InputProvider(logger, inputBackend)
     val cameraManager = CameraManager(eventSystem)
     val systemManager = SystemManager()
     val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
@@ -206,11 +208,8 @@ class Engine {
     }
 
     private fun initCallbacks(glfwWindow: Long) {
-        GLFW.glfwSetCursorPosCallback(glfwWindow, inputProvider.mouseListener::mousePosCallback)
-        GLFW.glfwSetMouseButtonCallback(glfwWindow, inputProvider.mouseListener::mouseButtonCallback)
-        GLFW.glfwSetScrollCallback(glfwWindow, inputProvider.mouseListener::mouseScrollCallback)
-        GLFW.glfwSetKeyCallback(glfwWindow, inputProvider.keyListener::keyCallback)
-        GLFW.glfwSetCharCallback(glfwWindow, inputProvider.keyListener::charCallback)
+        inputBackend.window = glfwWindow
+        inputProvider.attach()
     }
 
     /**
