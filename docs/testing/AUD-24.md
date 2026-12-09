@@ -7,8 +7,9 @@ stream instead of allocating one per read. Nothing should sound different. MP3 a
 The project has no bundled `.ogg`, so bring one (any music file, a minute or longer):
 
 1. Copy the `.ogg` into the project's `assets/Sounds/Music/`.
-2. In `FeatureShowcase`, select an object with an **Audio** component (or add one to an empty object), pick the
-   `.ogg` as its clip, tick **Loop** and set it to stream (the music bus).
+2. In `FeatureShowcase`, add an **Audio** component to an empty object. Set its sound file to the `.ogg`, tick
+   `loops` and `playOnAwake`, set `bus` to `MUSIC` and `streamMode` to `ALWAYS`, so it goes through the stream
+   decoder.
 3. Press **Play**. The music plays from the start without clicks or gaps, and loops back to the start at its end.
 4. Stop and Play again a few times: it starts each time, and the editor's memory does not climb between runs.
 5. Remove the test object and the file (or don't save the scene).
