@@ -60,3 +60,18 @@ An emulator that does not boot within 300 s is a build host failure (exit 70, re
 `DeviceToolchainTest.glesContext_reportsVersion3_2OrNewer` fails on this emulator by design. The fallbacks are in
 TLG-12 §3: a physical GL ES 3.2 phone as the rendering target, or 3.1 + AEP on the emulator only. The physics
 natives load on the emulator through `NativeLibraryLoader`.
+
+Tried on 2026-12-09 to raise it (the lead's cheap fixes). Every boot reported the same `OpenGL ES 3.0 (4.5.0 - Build
+32.0.101.8976)`, with `ro.opengles.version` = `ro.boot.opengles.version` = 196608:
+
+| Setting | Boot | GL ES |
+|---|---|---|
+| `-gpu host`, AVD `hw.gpu.mode=auto`, no feature override | builder, quick boot | 3.0 |
+| + `~/.android/advancedFeatures.ini`: `GLESDynamicVersion = on`, AVD `hw.gpu.mode=host` | builder, quick boot | 3.0 |
+| + AVD `fastboot.forceColdBoot=yes` | builder, cold boot (uptime 43 s) | 3.0 |
+| + command line `-feature GLESDynamicVersion -no-snapshot-load -verbose` | by hand, cold boot | 3.0 |
+
+The verbose log confirms the feature is on (`Feature 'GLESDynamicVersion' (54) is overridden to 'enabled'`,
+`gfxstreamFeature:GlesDynamicVersion = 1`) and still says `Graphics API Version OpenGL ES 3.0 (4.5.0 - Build
+32.0.101.8976)`. The emulator's GL translator over this host's Intel Arc driver offers no more than 3.0. Left in place:
+`advancedFeatures.ini` (`GLESDynamicVersion = on`) and `hw.gpu.mode=host`; the boot options are back to quick boot.
