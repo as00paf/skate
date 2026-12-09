@@ -5,6 +5,11 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.ComponentSettings
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.FirstPersonCameraRig
@@ -18,7 +23,9 @@ import com.pafoid.skate.engine.ui.UIButtonComponent
  *   camera of its list the active one, through [switchTo] (the engine publishes `CameraAction.SetCamera`). The
  *   current position in the cycle is the [activeCamera], so Restart or Stop/Play, which reselect the default
  *   camera, never leave the cycle out of step;
- * - drives every [FirstPersonCameraComponent] (see [FirstPersonCameraRig]).
+ * - drives every [FirstPersonCameraComponent] (see [FirstPersonCameraRig]); the active one, in a running scene, turns
+ *   its target's look input into the camera's pitch and, while the target walks, its heading, and writes them as the
+ *   target's aim ([PlayerController.aimYaw], [PlayerController.aimPitch], GPL-73).
  *
  * In edit mode nothing switches and first-person cameras stay where they were placed; in a paused Play nothing switches
  * either (clicks wait for Resume) and cameras hold still. In every mode an edit of a camera's settings shows on the
@@ -61,11 +68,36 @@ class CameraCycleSystem(
             if (edited) {
                 FirstPersonCameraRig.snap(camera, pose, transform)
                 if (!running) camera.state.initialized = false
+                aim(camera, target, looking = false, steering = false)
             } else {
-                FirstPersonCameraRig.update(camera, pose, dt, transform)
+                val looking = running && camera.look && go.getComponent<CameraComponent>().let { it != null && it === activeCamera() }
+                val steering = looking && walks(target)
+                FirstPersonCameraRig.update(camera, pose, dt, transform, looking, steering)
+                aim(camera, target, looking, steering)
             }
         }
     }
+
+    /**
+     * Writes [camera]'s look as [target]'s aim (GPL-73): the heading while it [steering] (walking), the pitch while
+     * [looking]; clears the aim this camera wrote once it stops looking.
+     */
+    private fun aim(camera: FirstPersonCameraComponent, target: GameObject, looking: Boolean, steering: Boolean) {
+        val s = camera.state
+        if (!looking && !s.aiming) return
+        val controller = target.getComponent<PlayerController>() ?: return
+        controller.aimYaw = if (steering) s.lookYaw else Float.NaN
+        controller.aimPitch = if (looking) s.lookPitch else Float.NaN
+        s.aiming = looking
+    }
+
+    /** [target] walks: its locomotion moves it (not riding, swimming or in a parkour move), so it can face the look. */
+    private fun walks(target: GameObject): Boolean =
+        target.getComponent<PlayerController>()?.enabled == true &&
+            target.getComponent<LocomotionComponent>()?.enabled == true &&
+            target.getComponent<MountRiderComponent>()?.let { it.enabled && it.mounted } != true &&
+            target.getComponent<SwimComponent>()?.let { it.enabled && it.active } != true &&
+            target.getComponent<TraversalComponent>()?.let { it.enabled && it.active } != true
 
     private fun switchCameras() {
         cycles.forEach { go ->
