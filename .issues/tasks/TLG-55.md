@@ -1,8 +1,8 @@
 id: TLG-55
-title: Android 2: Gradle split :engine-runtime / :engine-desktop / :editor
-status: todo
+title: Android 2a: runtime desktop-API ratchet guard (RuntimeDesktopApiGuardTest)
+status: done
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: ECS-48
 note: 
 created: 2026-12-08

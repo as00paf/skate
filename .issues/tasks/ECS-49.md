@@ -1,8 +1,8 @@
 id: ECS-49
 title: Android 3: NativeMemory facade over direct ByteBuffers
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-08
