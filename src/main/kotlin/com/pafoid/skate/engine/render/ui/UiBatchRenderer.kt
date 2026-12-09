@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.utils.RenderConsts2D.VERTEX_SIZE
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Matrix4f
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 
 /** Draws a [UiDrawList] with the 2D batch shader and a top-left-origin pixel ortho projection. */
@@ -73,8 +73,8 @@ class UiBatchRenderer {
         val floats = list.quadCount * 4 * VERTEX_SIZE
         val bytes = floats.toLong() * Float.SIZE_BYTES
         val buffer = staging?.takeIf { it.capacity() >= floats } ?: run {
-            staging?.let { MemoryUtil.memFree(it) }
-            MemoryUtil.memAllocFloat(maxOf(floats, (staging?.capacity() ?: 0) * 2)).also { staging = it }
+            staging?.let { NativeMemory.free(it) }
+            NativeMemory.allocFloats(maxOf(floats, (staging?.capacity() ?: 0) * 2)).also { staging = it }
         }
         if (bytes > vertexBytes) {
             vertexBytes = buffer.capacity().toLong() * Float.SIZE_BYTES
@@ -106,7 +106,7 @@ class UiBatchRenderer {
         vbo?.close()
         ebo?.close()
         input = null; vbo = null; ebo = null; indexCapacityQuads = 0
-        staging?.let { MemoryUtil.memFree(it) }
+        staging?.let { NativeMemory.free(it) }
         staging = null
         vertexBytes = 0
         pipelines.close()

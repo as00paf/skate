@@ -16,7 +16,9 @@ import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.FrameLimiter
-import org.lwjgl.glfw.GLFW
+import com.pafoid.skate.engine.core.DesktopPlatformHost
+import com.pafoid.skate.engine.platform.host.PlatformHost
+import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackSource
@@ -102,25 +104,38 @@ fun main(args: Array<String>) {
         ))
         // ECS-14: -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
-        installGameUi(window, settings, project)
-        window.show(onClose = {
-            // Engine first: on Vulkan the device and its window are released right after (VK-01 shutdown order).
-            engine.destroy()
-        }) { dt ->
-            // The framebuffer is blitted over the whole window, so UI pointer mapping uses the window's size.
-            val w = IntArray(1)
-            val h = IntArray(1)
-            GLFW.glfwGetWindowSize(window.glfwWindow, w, h)
-            engine.inputProvider.mouseListener.setViewRect(ViewRect(0f, 0f, w[0].toFloat(), h[0].toFloat()))
-            // Render (and lay out the UI) at the window's pixel size, as editor Play does for its viewport (GUI-12).
-            GLFW.glfwGetFramebufferSize(window.glfwWindow, w, h)
-            val fb = engine.renderer.frameBuffer
-            GameView.resize(w[0] to h[0], fb.width to fb.height)?.let { (fw, fh) -> engine.resizeFrameBuffer(fw, fh) }
-            engine.update(dt)
-            present()
-            frameLimiter.endFrame()
-        }
+        val host = DesktopPlatformHost(window)
+        installGameUi(host, settings, project)
+        host.run(GameLoop(host, gameLoopTarget()))
     }
+}
+
+/** [GameLoop]'s view of the engine: the frame, the present step and the pause menu (ECS-50). */
+private fun gameLoopTarget() = object : GameLoop.Target {
+    override fun setPointerArea(width: Int, height: Int) =
+        engine.inputProvider.mouseListener.setViewRect(ViewRect(0f, 0f, width.toFloat(), height.toFloat()))
+
+    override fun framebufferSize() = engine.renderer.frameBuffer.let { it.width to it.height }
+
+    override fun resizeFramebuffer(width: Int, height: Int) = engine.resizeFrameBuffer(width, height)
+
+    override fun update(dt: Float) = engine.update(dt)
+
+    override fun present() = presentFrame()
+
+    override fun frameDone() {
+        frameLimiter.endFrame()
+    }
+
+    override var pauseMenuOpen: Boolean
+        get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isOpen == true
+        set(open) {
+            val menu = engine.systemManager.getSystem<PauseMenuSystem>() ?: return
+            if (open) menu.open() else menu.close()
+        }
+
+    // Engine first: on Vulkan the device and its window are released right after (VK-01 shutdown order).
+    override fun shutdown() = engine.destroy()
 }
 
 /**
@@ -128,7 +143,7 @@ fun main(args: Array<String>) {
  * reloads the scene as it was at launch, Quit closes the window. The game adds no HUD of its own: the scene's HUD
  * shows, as in editor Play (GUI-20).
  */
-private fun installGameUi(window: Window, settings: GameSettingsStore, project: Project) {
+private fun installGameUi(host: PlatformHost, settings: GameSettingsStore, project: Project) {
     val scene = engine.sceneManager.currentScene ?: return
     loadGameStrings()
     // The player's language choice is kept in the same game.settings.json (GUI-10).
@@ -139,7 +154,7 @@ private fun installGameUi(window: Window, settings: GameSettingsStore, project: 
         // A restart replays the run: same random values as at launch.
         engine.random.restart()
     }
-    engine.pauseActions.quit = { GLFW.glfwSetWindowShouldClose(window.glfwWindow, true) }
+    engine.pauseActions.quit = host::requestClose
     applyPostProcessQuality(settings.settings.graphicsQuality)
 }
 
@@ -165,7 +180,7 @@ private fun loadGameStrings() {
  * Presents the scene framebuffer over the whole window. It has the window's framebuffer size ([GameView]); the
  * Window's own width/height are only its initial size and stay 1920x1080 after going fullscreen.
  */
-private fun present() {
+private fun presentFrame() {
     val frameBuffer = engine.renderer.frameBuffer
     presentRect = GameView.presentRect(frameBuffer.width, frameBuffer.height, presentRect)
     engine.device.commandList().blit(frameBuffer.target, null, dstRect = presentRect, filter = Filter.LINEAR)

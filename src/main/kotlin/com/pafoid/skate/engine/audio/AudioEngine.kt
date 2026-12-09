@@ -3,12 +3,8 @@ package com.pafoid.skate.engine.audio
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.assets.data.SoundSource
-import org.lwjgl.openal.AL
-import org.lwjgl.openal.ALC
-import org.lwjgl.openal.ALC10
-import java.nio.IntBuffer
 
-/** The ALC calls used by [AudioEngine]; replaceable so device lifetime is testable without natives. */
+/** The ALC (device and context) calls of an [AudioDevice]. */
 interface AlcApi {
     fun openDevice(): Long
     fun createContext(device: Long): Long
@@ -19,33 +15,18 @@ interface AlcApi {
     fun closeDevice(device: Long)
 }
 
-object OpenAlcApi : AlcApi {
-    override fun openDevice() = ALC10.alcOpenDevice(null as CharSequence?)
-    override fun createContext(device: Long) = ALC10.alcCreateContext(device, null as IntBuffer?)
-    override fun makeCurrent(context: Long) {
-        ALC10.alcMakeContextCurrent(context)
-    }
-    override fun currentContext() = ALC10.alcGetCurrentContext()
-    override fun createCapabilities(device: Long) {
-        AL.createCapabilities(ALC.createCapabilities(device))
-    }
-    override fun destroyContext(context: Long) = ALC10.alcDestroyContext(context)
-    override fun closeDevice(device: Long) {
-        ALC10.alcCloseDevice(device)
-    }
-}
-
 /**
- * Owns the OpenAL device and context. Close it (or use `use {}`) to free them. Every AL call goes through [backend],
- * so tests can run the engine (and `AudioSystem`) on fakes.
+ * Owns the OpenAL device and context. Close it (or use `use {}`) to free them. Every AL call goes through
+ * [audioDevice] (AUD-25): the platform's by default, a fake in tests (`FakeAudioBackend`), which then run the real
+ * engine and `AudioSystem`.
  */
 class AudioEngine(
     private val logger: LoggerService,
-    val backend: AudioBackend = AudioBackend()
+    val audioDevice: AudioDevice = AudioDevices.default
 ) : AutoCloseable {
 
-    private val api: AlcApi get() = backend.alc
-    val effects: EffectsManager = EffectsManager(backend.efx)
+    private val api: AlcApi get() = audioDevice
+    val effects: EffectsManager = EffectsManager(audioDevice)
 
     private var device: Long = 0L
     private var context: Long = 0L
@@ -132,22 +113,22 @@ class AudioEngine(
         if (context != 0L && api.currentContext() != context) api.makeCurrent(context)
     }
 
-    /** A new source on this engine's backend. */
-    fun createSource(looping: Boolean, relative: Boolean): SoundSource = SoundSource(looping, relative, backend.sources)
+    /** A new source on this engine's [audioDevice]. */
+    fun createSource(looping: Boolean, relative: Boolean): SoundSource = SoundSource(looping, relative, audioDevice)
 
     fun setListenerPosition(x: Float, y: Float, z: Float) {
         if (!isInitialized) return
-        backend.listener.setPosition(x, y, z)
+        audioDevice.setPosition(x, y, z)
     }
 
     fun setListenerOrientation(forward: FloatArray, up: FloatArray) {
         if (!isInitialized) return
-        backend.listener.setOrientation(forward, up)
+        audioDevice.setOrientation(forward, up)
     }
 
     fun setListenerVelocity(x: Float, y: Float, z: Float) {
         if (!isInitialized) return
-        backend.listener.setVelocity(x, y, z)
+        audioDevice.setVelocity(x, y, z)
     }
 
     /**
@@ -156,9 +137,9 @@ class AudioEngine(
      */
     fun configureSpatial(speedOfSound: Float = SpatialAudio.DEFAULT_SPEED_OF_SOUND) {
         if (!isInitialized) return
-        backend.listener.disableDistanceModel()
-        backend.listener.setDopplerFactor(0f)
-        backend.listener.setSpeedOfSound(speedOfSound)
+        audioDevice.disableDistanceModel()
+        audioDevice.setDopplerFactor(0f)
+        audioDevice.setSpeedOfSound(speedOfSound)
     }
 
     /** Master gain is applied per source through the mixer; the AL listener gain stays at 1. */

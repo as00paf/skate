@@ -27,7 +27,7 @@ import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import org.joml.Vector4f
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.FrustumIntersection
@@ -101,7 +101,7 @@ class TerrainRenderer(
         fun close() {
             input?.close(); grid?.close(); stream?.close(); indices?.close()
             input = null; grid = null; stream = null; indices = null
-            indexStaging?.let(MemoryUtil::memFree); indexStaging = null
+            indexStaging?.let(NativeMemory::free); indexStaging = null
             capacityVertices = 0; capacityIndices = 0
         }
     }
@@ -450,7 +450,7 @@ class TerrainRenderer(
             p.stream = d.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, FloatArray(p.capacityVertices * TrailPatchMesh.STREAM_FLOATS))
             p.indices = d.createBuffer(BufferUsage.INDEX, BufferUpdate.DYNAMIC, IntArray(p.capacityIndices))
             p.input = d.createVertexInput(vertexLayout, listOf(p.grid!!, p.stream!!), p.indices)
-            p.indexStaging = MemoryUtil.memAlloc(p.capacityIndices * Int.SIZE_BYTES)
+            p.indexStaging = NativeMemory.alloc(p.capacityIndices * Int.SIZE_BYTES)
         }
         p.grid!!.update(0L, m.grid)
         p.stream!!.update(0L, m.stream)

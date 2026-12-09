@@ -27,30 +27,21 @@ class NativeMemoryGuardTest {
         assertTrue(stale.isEmpty(), "migrated to NativeMemory, remove from NOT_MIGRATED: $stale")
     }
 
+    /** REN-82: the render runtime (all of `engine/render` but the desktop RHI backends) is off `org.lwjgl.system`. */
+    @Test
+    fun RenderRuntime_DoesNotImportLwjglSystem() {
+        val render = File(root, "engine/render")
+        val offenders = render.walkTopDown().filter { it.isFile && it.extension == "kt" }
+            .map { it.relativeTo(root).invariantSeparatorsPath }
+            .filterNot { it.startsWith("engine/render/rhi/") }
+            .filter { path -> File(root, path).readLines().any { it.trimStart().startsWith("import org.lwjgl.system.") } }
+            .toList()
+        assertTrue(render.isDirectory && offenders.isEmpty(), "use NativeMemory instead of org.lwjgl.system (TLG-12 §6): $offenders")
+    }
+
     private companion object {
         val HEAP_HELPER = Regex("""\bmem(Alloc\w*|Calloc\w*|Realloc|Free)\s*\(""")
         val DESKTOP = listOf("engine/render/rhi/", "engine/platform/memory/LwjglNativeAllocator.kt")
-        val NOT_MIGRATED = setOf(
-            // AST
-            "engine/assets/AssetsManager.kt",
-            "engine/assets/loaders/AssimpLoader.kt",
-            "engine/assets/loaders/SoundLoader.kt",
-            "engine/assets/loaders/WebpDecoder.kt",
-            "engine/utils/AssetsResolver.kt",
-            // AUD
-            "engine/audio/StreamingPlayer.kt",
-            // REN
-            "engine/render/instancing/InstanceBatch.kt",
-            "engine/render/renderer/DebugRenderer.kt",
-            "engine/render/renderer/passes/ParticlePass.kt",
-            "engine/render/terrain/FarFieldRenderer.kt",
-            "engine/render/terrain/TerrainRenderer.kt",
-            "engine/render/terrain/TerrainTextures.kt",
-            "engine/render/terrain/deform/TrailFieldTexture.kt",
-            "engine/render/ui/UiBatchRenderer.kt",
-            "engine/render/water/OceanRenderer.kt",
-            "engine/utils/testing/FrameCapture.kt",
-            "engine/utils/testing/VisualAssertion.kt",
-        )
+        val NOT_MIGRATED = emptySet<String>() // AST-70, REN-82, AUD-24 migrated the last callers
     }
 }

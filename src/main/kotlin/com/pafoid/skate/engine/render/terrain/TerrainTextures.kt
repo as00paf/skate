@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainWeights
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import kotlin.math.log2
 
 /**
@@ -30,7 +30,7 @@ class TerrainLayerArrays(private val device: RhiDevice, layers: List<TerrainLaye
     val averageColors: List<FloatArray> = layers.map { it.averageColor }
 
     init {
-        val buffer = MemoryUtil.memAlloc(size * size * 4)
+        val buffer = NativeMemory.alloc(size * size * 4)
         try {
             for ((i, layer) in layers.withIndex()) {
                 for ((texture, pixels) in listOf(albedo to layer.albedo, normal to layer.normal, orm to layer.orm)) {
@@ -39,7 +39,7 @@ class TerrainLayerArrays(private val device: RhiDevice, layers: List<TerrainLaye
                 }
             }
         } finally {
-            MemoryUtil.memFree(buffer)
+            NativeMemory.free(buffer)
         }
         albedo.generateMips(); normal.generateMips(); orm.generateMips()
     }
@@ -67,7 +67,7 @@ class SplatAtlas(private val device: RhiDevice, val chunkQuads: Int, capacity: I
     val first: RhiTexture = array()
     val second: RhiTexture = array()
     private val free = ArrayDeque((0 until this.capacity).toList())
-    private val staging = MemoryUtil.memAlloc(samples * samples * 4)
+    private val staging = NativeMemory.alloc(samples * samples * 4)
 
     val freeLayers: Int get() = free.size
 
@@ -87,5 +87,5 @@ class SplatAtlas(private val device: RhiDevice, val chunkQuads: Int, capacity: I
         }
     }
 
-    override fun close() { first.close(); second.close(); MemoryUtil.memFree(staging) }
+    override fun close() { first.close(); second.close(); NativeMemory.free(staging) }
 }

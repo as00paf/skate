@@ -28,7 +28,7 @@ import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.joml.Vector4f
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -153,12 +153,12 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
                         .also { it.upload(0, 0, null); maskTexture = it }
                 }
                 val bytes = mask.texels(shoalingDepth)
-                val buffer = MemoryUtil.memAlloc(bytes.size)
+                val buffer = NativeMemory.alloc(bytes.size)
                 try {
                     buffer.put(bytes).flip()
                     texture.uploadRegion(0, 0, mask.side, mask.side, buffer)
                 } finally {
-                    MemoryUtil.memFree(buffer)
+                    NativeMemory.free(buffer)
                 }
             }
         }
