@@ -154,10 +154,14 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         val known = ControllerParameters.effective(this).map { it.name }
         require(old in known) { "Unknown parameter '$old'" }
         require(new == old || new !in known) { "Parameter '$new' already exists" }
+        fun renamed(list: List<TransitionDef>) =
+            list.map { t -> t.copy(conditions = t.conditions.map { if (it.parameter == old) it.copy(parameter = new) else it }) }
         copy(
             parameters = parameters.map { if (it.name == old) it.copy(name = new) else it },
-            transitions = transitions.map { t -> t.copy(conditions = t.conditions.map { if (it.parameter == old) it.copy(parameter = new) else it }) },
+            transitions = renamed(transitions),
             motions = motions.mapValues { (_, m) -> ControllerParameters.renameIn(m, old, new) },
+            tilts = tilts.map { if (it.parameter == old) it.copy(parameter = new) else it },
+            layers = layers.map { it.copy(transitions = renamed(it.transitions)) },
         )
     }
 

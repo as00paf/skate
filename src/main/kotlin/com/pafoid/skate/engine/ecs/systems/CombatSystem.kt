@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
@@ -16,6 +17,8 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import org.joml.Vector3f
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.reflect.KClass
 
 /**
@@ -79,7 +82,8 @@ class CombatSystem(
 
     /**
      * [a] made by [go] now: from [AttackComponent.height] above its origin, along its forward (+Z); the attacker is
-     * [go]'s character ([characterOf]).
+     * [go]'s character ([characterOf]). A RANGED ray tilts to the character's aim pitch ([PlayerController.aimPitch],
+     * a first-person look, GPL-73); other attacks stay level.
      */
     fun requestOf(go: GameObject, a: AttackComponent): AttackRequest? {
         val world = go.getComponent<Transform>()?.worldMatrix ?: return null
@@ -87,7 +91,19 @@ class CombatSystem(
         val forward = world.transformDirection(Vector3f(0f, 0f, 1f))
         forward.y = 0f
         if (forward.lengthSquared() < 1e-8f) forward.set(0f, 0f, 1f)
-        return AttackRequest(characterOf(go), a.kind, origin, forward.normalize(), a.damage, a.damageType, a.range, a.radius)
+        forward.normalize()
+        val character = characterOf(go)
+        if (a.kind == AttackKind.RANGED) {
+            character.getComponent<PlayerController>()?.aimPitch?.takeUnless { it.isNaN() }?.let { pitch -> tilt(forward, pitch) }
+        }
+        return AttackRequest(character, a.kind, origin, forward, a.damage, a.damageType, a.range, a.radius)
+    }
+
+    /** Tilts the level unit [direction] down by [pitchDegrees] (negative: up), in place. */
+    internal fun tilt(direction: Vector3f, pitchDegrees: Float): Vector3f {
+        val p = Math.toRadians(pitchDegrees.toDouble())
+        val c = cos(p).toFloat()
+        return direction.set(direction.x * c, -sin(p).toFloat(), direction.z * c)
     }
 
     /** Resolves [request] now against [q]; returns its targets (also published as [AttackResolved]). */
