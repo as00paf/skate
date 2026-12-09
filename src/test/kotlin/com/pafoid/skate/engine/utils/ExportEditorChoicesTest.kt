@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer

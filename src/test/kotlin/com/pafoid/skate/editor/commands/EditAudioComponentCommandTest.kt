@@ -5,9 +5,9 @@ import com.pafoid.skate.editor.commands.objects.EditAudioComponentCommand
 import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.UndoRedoAction
-import com.pafoid.skate.editor.project.GameplaySettings
-import com.pafoid.skate.editor.project.Project
-import com.pafoid.skate.editor.settings.AudioSettings
+import com.pafoid.skate.engine.project.GameplaySettings
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.settings.AudioSettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.AudioActionHandler

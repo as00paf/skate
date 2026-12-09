@@ -4,11 +4,8 @@ import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import org.lwjgl.assimp.AIBone
-import org.lwjgl.assimp.AIColor4D
 import org.lwjgl.assimp.AIMesh
 import org.lwjgl.assimp.AIScene
-import org.lwjgl.assimp.AIVector3D
-import org.lwjgl.assimp.AIVertexWeight
 import org.lwjgl.assimp.Assimp.AI_MAX_NUMBER_OF_COLOR_SETS
 import org.lwjgl.assimp.Assimp.AI_MAX_NUMBER_OF_TEXTURECOORDS
 import org.lwjgl.assimp.Assimp.aiExportScene
@@ -20,9 +17,6 @@ import org.lwjgl.assimp.Assimp.aiProcess_SortByPType
 import org.lwjgl.assimp.Assimp.aiProcess_Triangulate
 import org.lwjgl.assimp.Assimp.aiReleaseImport
 import org.lwjgl.assimp.Assimp.aiReturn_SUCCESS
-import org.lwjgl.system.MemoryUtil.memCopy
-import org.lwjgl.system.MemoryUtil.memPutFloat
-import org.lwjgl.system.MemoryUtil.memPutInt
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -133,18 +127,15 @@ object ModelReducer {
         var kept = 0
         for (v in 0 until vertexCount) if (newIndex[v] == 0) newIndex[v] = kept++
 
-        val arrays = ArrayList<Pair<Long, Int>>()
-        arrays += mesh.mVertices().address() to AIVector3D.SIZEOF
-        mesh.mNormals()?.let { arrays += it.address() to AIVector3D.SIZEOF }
-        mesh.mTangents()?.let { arrays += it.address() to AIVector3D.SIZEOF }
-        mesh.mBitangents()?.let { arrays += it.address() to AIVector3D.SIZEOF }
-        for (ch in 0 until AI_MAX_NUMBER_OF_TEXTURECOORDS) mesh.mTextureCoords(ch)?.let { arrays += it.address() to AIVector3D.SIZEOF }
-        for (ch in 0 until AI_MAX_NUMBER_OF_COLOR_SETS) mesh.mColors(ch)?.let { arrays += it.address() to AIColor4D.SIZEOF }
+        val vectors = listOfNotNull(mesh.mVertices(), mesh.mNormals(), mesh.mTangents(), mesh.mBitangents()) +
+            (0 until AI_MAX_NUMBER_OF_TEXTURECOORDS).mapNotNull { mesh.mTextureCoords(it) }
+        val colors = (0 until AI_MAX_NUMBER_OF_COLOR_SETS).mapNotNull { mesh.mColors(it) }
         // Ascending order keeps each destination at or before its source, so the copy works in place.
         for (v in 0 until vertexCount) {
             val n = newIndex[v]
             if (n < 0 || n == v) continue
-            for ((base, size) in arrays) memCopy(base + v.toLong() * size, base + n.toLong() * size, size.toLong())
+            for (a in vectors) a.get(n).set(a.get(v))
+            for (a in colors) a.get(n).set(a.get(v))
         }
 
         val faces = mesh.mFaces()
@@ -164,9 +155,7 @@ object ModelReducer {
                     val id = newIndex[src.mVertexId()]
                     if (id < 0) continue
                     val weight = src.mWeight()
-                    val dst = weights.get(w++).address()
-                    memPutInt(dst + AIVertexWeight.MVERTEXID, id)
-                    memPutFloat(dst + AIVertexWeight.MWEIGHT, weight)
+                    weights.get(w++).set(id, weight)
                 }
                 AIBone.nmNumWeights(bone.address(), w)
             }

@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.events
 
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.ReverbZoneSettings
-import com.pafoid.skate.editor.settings.AudioSettings
+import com.pafoid.skate.engine.settings.AudioSettings
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.events.Event

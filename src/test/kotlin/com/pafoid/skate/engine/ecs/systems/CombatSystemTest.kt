@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
@@ -229,5 +230,34 @@ class CombatSystemTest {
         Combat.bindDefaults(map)
         Combat.bindDefaults(map)
         assertEquals(listOf(Combat.MELEE, Combat.RANGED, Combat.AREA), map.definitions().map { it.id })
+    }
+
+    @Test
+    fun AShot_FollowsTheAimPitch_AMeleeSwingStaysLevel() {
+        val shooter = GameObject("Shooter").addComponent(Transform()).addComponent(PlayerController())
+        scene.addChild(shooter)
+        val gun = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 1.2f)
+        shooter.addComponent(gun)
+        val low = target("Low", 1.2f)
+
+        val level = combat.requestOf(shooter, gun)!!
+        assertEquals(0f, level.direction.y, 1e-6f, "no aim: level")
+        events.publish(level)
+        combat.update(0.016f)
+        assertTrue(hits.isEmpty(), "a level shot at 1.2 m passes over the low target")
+
+        shooter.getComponent<PlayerController>()!!.aimPitch = 45f
+        val aimed = combat.requestOf(shooter, gun)!!
+        assertEquals(-0.7071f, aimed.direction.y, 1e-3f)
+        assertEquals(0.7071f, aimed.direction.z, 1e-3f)
+        assertEquals(1f, aimed.direction.length(), 1e-5f)
+        events.publish(aimed)
+        combat.update(0.016f)
+        assertEquals(listOf(low), hits.map { it.target }, "aimed 45 degrees down it hits the target at the shooter's feet ahead")
+
+        shooter.getComponent<PlayerController>()!!.aimPitch = -30f
+        assertEquals(0.5f, combat.requestOf(shooter, gun)!!.direction.y, 1e-4f, "a negative pitch aims up")
+        val sword = AttackComponent(kind = AttackKind.MELEE)
+        assertEquals(0f, combat.requestOf(shooter, sword)!!.direction.y, 1e-6f)
     }
 }

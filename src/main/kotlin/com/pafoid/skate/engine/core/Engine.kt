@@ -55,6 +55,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.MountSystem
+import com.pafoid.skate.engine.ecs.systems.NavigationSystem
 import com.pafoid.skate.engine.ecs.systems.InputContextSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.LocomotionSystem
@@ -99,12 +100,12 @@ import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.glfw.GlfwInputBackend
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.RenderResourcesFactory
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
 import com.pafoid.skate.engine.render.rhi.RhiDevice
-import org.lwjgl.glfw.GLFW
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
@@ -133,7 +134,9 @@ class Engine {
     // GPL-26: character configs (`engine:Data/...` and project overrides, packed in exports) read through the assets.
     init { CharacterConfigs.reader = { assetsManager.readText(it) } }
     val audioEngine = AudioEngine(logger)
-    val inputProvider = InputProvider(logger)
+    /** The desktop input backend (INP-24); the window is given to it in [start]. */
+    private val inputBackend = GlfwInputBackend()
+    val inputProvider = InputProvider(logger, inputBackend)
     val cameraManager = CameraManager(eventSystem)
     val systemManager = SystemManager()
     val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
@@ -206,11 +209,8 @@ class Engine {
     }
 
     private fun initCallbacks(glfwWindow: Long) {
-        GLFW.glfwSetCursorPosCallback(glfwWindow, inputProvider.mouseListener::mousePosCallback)
-        GLFW.glfwSetMouseButtonCallback(glfwWindow, inputProvider.mouseListener::mouseButtonCallback)
-        GLFW.glfwSetScrollCallback(glfwWindow, inputProvider.mouseListener::mouseScrollCallback)
-        GLFW.glfwSetKeyCallback(glfwWindow, inputProvider.keyListener::keyCallback)
-        GLFW.glfwSetCharCallback(glfwWindow, inputProvider.keyListener::charCallback)
+        inputBackend.window = glfwWindow
+        inputProvider.attach()
     }
 
     /**
@@ -364,6 +364,7 @@ class Engine {
             debrisSystem,
             // GPL-28: melee, ranged and area attacks through the physics scene queries (HealthSystem applies the hits)
             EngineWiring.combat(eventSystem, physicsSystem),
+            NavigationSystem { physicsSystem.queries },
             GroundProbeSystem(physicsSystem.groundQueries),
             // GPL-50: wheel lines, footprints and bail craters pressed into sand and snow each fixed step.
             TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem),

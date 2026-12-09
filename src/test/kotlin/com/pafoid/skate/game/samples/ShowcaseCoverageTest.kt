@@ -26,6 +26,7 @@ private val EXCLUDED = mapOf(
     ComponentType.MOTION_INTENT to "runtime only: the character systems add and consume it, nothing is saved",
     ComponentType.NATIVE_SCRIPT to "Kotlin lambdas set from code, not saved data; scenes use ScriptComponent (.kts)",
     ComponentType.SWIM to "swimming needs a basin deeper than the Nature pool (1.5 m): TLG adds it in GPL-29 slice t1",
+    ComponentType.NAVIGATION to "nothing to see until agents walk on it (GPL-74b); the showcase's [AI] area places it with them (GPL-74 slice TLG-a)",
     ComponentType.SPRITE_RENDERER to "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet (docs/samples.md, missing)",
 ).keys
 

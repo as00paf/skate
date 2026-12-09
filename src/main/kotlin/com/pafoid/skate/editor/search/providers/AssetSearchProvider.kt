@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.search.providers
 
-import com.pafoid.skate.editor.data.FileType
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.search.BaseSearchProvider
 import com.pafoid.skate.editor.search.data.SearchCategory

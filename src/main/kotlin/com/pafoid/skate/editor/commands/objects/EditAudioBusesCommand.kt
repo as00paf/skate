@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.settings.AudioSettings
+import com.pafoid.skate.engine.settings.AudioSettings
 
 /** Changes the project's mixer settings (volume, mute, bus low-pass, reverb send) and applies them to the live mixer. */
 class EditAudioBusesCommand(

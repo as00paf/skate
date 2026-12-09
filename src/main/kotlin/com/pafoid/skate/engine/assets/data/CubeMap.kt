@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.assets.data
 
+import com.pafoid.skate.engine.assets.decode.ImageDecoder
+import com.pafoid.skate.engine.assets.decode.PlatformDecoders
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -9,14 +11,13 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
-import org.lwjgl.BufferUtils
-import org.lwjgl.stb.STBImage.stbi_image_free
-import org.lwjgl.stb.STBImage.stbi_load
-import org.lwjgl.stb.STBImage.stbi_set_flip_vertically_on_load
 import java.nio.ByteBuffer
 
 /** Six-face sky texture (+X, -X, +Y, -Y, +Z, -Z) on the RHI device. */
-class CubeMap(private val device: () -> RhiDevice = RhiContext::require) : AutoCloseable {
+class CubeMap(
+    private val images: () -> ImageDecoder = { PlatformDecoders.image },
+    private val device: () -> RhiDevice = RhiContext::require,
+) : AutoCloseable {
     var texture: RhiTexture? = null
         private set
 
@@ -26,13 +27,9 @@ class CubeMap(private val device: () -> RhiDevice = RhiContext::require) : AutoC
         texture?.close()
         texture = null
         val faces = filePaths.map { path ->
-            val width = BufferUtils.createIntBuffer(1)
-            val height = BufferUtils.createIntBuffer(1)
-            val channels = BufferUtils.createIntBuffer(1)
-            stbi_set_flip_vertically_on_load(false)
-            val image = stbi_load(path, width, height, channels, 0)
+            val image = images().decodeFile(path, flip = false, channels = 0)
             assert(image != null) { "Error: (CubeMap) Unable to load image: $path" }
-            image?.let { Face(width.get(0), height.get(0), channels.get(0), it) }
+            image?.let { Face(it.width, it.height, it.channels, it.pixels) }
         }
         try {
             val first = faces.firstOrNull { it != null } ?: return this
@@ -45,7 +42,7 @@ class CubeMap(private val device: () -> RhiDevice = RhiContext::require) : AutoC
             faces.forEachIndexed { i, face -> if (face != null) cube.upload(0, i, face.pixels) }
             texture = cube
         } finally {
-            faces.forEach { face -> face?.let { stbi_image_free(it.pixels) } }
+            faces.forEach { face -> face?.let { images().free(it.pixels) } }
         }
         return this
     }

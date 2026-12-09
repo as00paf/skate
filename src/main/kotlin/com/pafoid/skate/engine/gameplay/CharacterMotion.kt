@@ -32,6 +32,8 @@ data class CharacterInput(
     val yaw: Float = 0f,
     val cameraForward: Vector3f = Vector3f(0f, 0f, -1f),
     val cameraRight: Vector3f = Vector3f(1f, 0f, 0f),
+    /** Heading the body faces whatever the move (a first-person aim, GPL-73), radians; NaN: it faces the move. */
+    val faceYaw: Float = Float.NaN,
     /** This frame's actions for steps with their own (a ride or vehicle), and their input contexts (INP-10). */
     val actions: ActionQuery = ActionQuery.NONE,
 )

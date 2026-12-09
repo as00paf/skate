@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
