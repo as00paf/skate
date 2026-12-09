@@ -8,11 +8,10 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.decode.FontFace
+import com.pafoid.skate.engine.assets.decode.PlacedGlyph
+import com.pafoid.skate.engine.assets.decode.PlatformDecoders
 import com.pafoid.skate.engine.ui.FontImportSettings
-import java.awt.Color
-import java.awt.Font
-import java.awt.RenderingHints
-import java.awt.image.BufferedImage
 import java.io.File
 import org.lwjgl.BufferUtils
 
@@ -35,7 +34,7 @@ class SdfFontData(
     val spread: Int,
 )
 
-/** Signed-distance-field generation; pure, no GL. */
+/** Signed-distance-field generation; pure, no GL. Glyphs come from a platform [FontFace] (`PlatformDecoders.fonts`). */
 object SdfGenerator {
     /**
      * Converts an 8-bit coverage image to a distance field. Output 128 lies on the outline, 255 is [spread] texels
@@ -68,23 +67,17 @@ object SdfGenerator {
     /** Where each glyph sits in the atlas, and the atlas size: the cheap half of [generate] (no rasterizing), for estimates. */
     class Layout(val glyphs: Map<Int, SdfGlyph>, val atlasWidth: Int, val atlasHeight: Int, val lineHeight: Int, val ascent: Int)
 
-    fun layout(font: Font, chars: IntArray, basePx: Int = 48, spread: Int = 8, atlasWidth: Int = 1024): Layout {
-        System.setProperty("java.awt.headless", "true")
-        val scaled = font.deriveFont(basePx.toFloat())
-        val probe = BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY).createGraphics()
-        probe.font = scaled
-        val metrics = probe.fontMetrics
-        val ascent = metrics.ascent
-        val lineHeight = ascent + metrics.descent
-        val frc = probe.fontRenderContext
-        probe.dispose()
+    /** Lays out [chars] of [face] (already at its base pixel size); characters it cannot draw are left out. */
+    fun layout(face: FontFace, chars: IntArray, spread: Int = 8, atlasWidth: Int = 1024): Layout {
+        val ascent = face.ascent
+        val lineHeight = ascent + face.descent
 
         val cellH = lineHeight + 2 * spread
         val glyphs = LinkedHashMap<Int, SdfGlyph>()
         var penX = 0
         var penY = 0
-        for (code in chars.distinct().filter { scaled.canDisplay(it) }) {
-            val adv = scaled.getStringBounds(String(Character.toChars(code)), frc).width.toFloat()
+        for (code in chars.distinct().filter(face::canDisplay)) {
+            val adv = face.advance(code)
             val cellW = kotlin.math.ceil(adv).toInt() + 2 * spread
             if (penX + cellW > atlasWidth) { penX = 0; penY += cellH }
             glyphs[code] = SdfGlyph(penX, penY, cellW, cellH, adv)
@@ -93,27 +86,17 @@ object SdfGenerator {
         return Layout(glyphs, atlasWidth, penY + cellH, lineHeight, ascent)
     }
 
-    /** Rasterizes [chars] with Java2D at [basePx] and packs their distance fields into one atlas. */
-    fun generate(font: Font, chars: IntArray, basePx: Int = 48, spread: Int = 8, atlasWidth: Int = 1024): SdfFontData {
-        val layout = layout(font, chars, basePx, spread, atlasWidth)
-        val scaled = font.deriveFont(basePx.toFloat())
+    /** Rasterizes [chars] with [face] and packs their distance fields into one atlas. */
+    fun generate(face: FontFace, chars: IntArray, spread: Int = 8, atlasWidth: Int = 1024): SdfFontData {
+        val layout = layout(face, chars, spread, atlasWidth)
         val glyphs = layout.glyphs
         val ascent = layout.ascent
         val lineHeight = layout.lineHeight
         val atlasHeight = layout.atlasHeight
 
-        val image = BufferedImage(atlasWidth, atlasHeight, BufferedImage.TYPE_BYTE_GRAY)
-        val g = image.createGraphics()
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
-        g.font = scaled
-        g.color = Color.WHITE
-        for ((code, glyph) in glyphs) {
-            g.drawString(String(Character.toChars(code)), (glyph.x + spread).toFloat(), (glyph.y + spread + ascent).toFloat())
-        }
-        g.dispose()
-        val coverage = ByteArray(atlasWidth * atlasHeight)
-        image.raster.getDataElements(0, 0, atlasWidth, atlasHeight, coverage)
+        val coverage = face.rasterize(atlasWidth, atlasHeight, glyphs.map { (code, glyph) ->
+            PlacedGlyph(code, (glyph.x + spread).toFloat(), (glyph.y + spread + ascent).toFloat())
+        })
 
         // Fields are computed per cell so neighbouring glyphs never bleed into each other.
         val distances = ByteArray(atlasWidth * atlasHeight)
@@ -142,7 +125,7 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
 
     companion object {
         /**
-         * Default UI font: proportional SDF atlas (Latin, Latin-1, Latin Extended-A) generated once with Java2D;
+         * Default UI font: proportional SDF atlas (Latin, Latin-1, Latin Extended-A) generated once with the platform's font source;
          * pass a TTF/OTF [file] for a custom typeface. Must run on the GL thread.
          */
         fun create(file: File? = null, settings: FontImportSettings = FontImportSettings()): SdfFont {
@@ -152,16 +135,14 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
 
         /** The atlas size and glyph count [file] would get under [settings], without rasterizing it (GUI-22). */
         fun estimate(file: File?, settings: FontImportSettings = FontImportSettings()): SdfGenerator.Layout {
-            val awt = if (file != null) Font.createFont(Font.TRUETYPE_FONT, file) else Font(Font.SANS_SERIF, Font.BOLD, 1)
             val s = settings.sanitized()
-            return SdfGenerator.layout(awt, s.charset.chars, s.basePx, s.spread, s.atlasWidth)
+            return SdfGenerator.layout(PlatformDecoders.fonts.open(file, s.basePx), s.charset.chars, s.spread, s.atlasWidth)
         }
 
         /** The CPU-side atlas for [file] (the default font when null) under [settings] (GUI-22); no GL. */
         fun generate(file: File?, settings: FontImportSettings = FontImportSettings()): SdfFontData {
-            val awt = if (file != null) Font.createFont(Font.TRUETYPE_FONT, file) else Font(Font.SANS_SERIF, Font.BOLD, 1)
             val s = settings.sanitized()
-            return SdfGenerator.generate(awt, s.charset.chars, s.basePx, s.spread, s.atlasWidth)
+            return SdfGenerator.generate(PlatformDecoders.fonts.open(file, s.basePx), s.charset.chars, s.spread, s.atlasWidth)
         }
 
         private fun upload(data: SdfFontData): Texture {
