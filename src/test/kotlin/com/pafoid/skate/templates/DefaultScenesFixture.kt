@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import java.io.File
 
 /**

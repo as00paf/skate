@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 

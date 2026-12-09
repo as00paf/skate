@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.Assets

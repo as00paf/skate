@@ -1,5 +1,6 @@
-package com.pafoid.skate.editor.assetstore
+package com.pafoid.skate.engine.assets.attribution
 
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -63,7 +64,7 @@ data class AttributionLedger(val schema: Int = CURRENT_SCHEMA, val entries: List
 
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
-        fun file(projectDir: File): File = File(projectDir, "${StorePaths.PROJECT_HIDDEN_DIR}/$FILE_NAME")
+        fun file(projectDir: File): File = File(projectDir, "${ProjectLayout.HIDDEN_DIR}/$FILE_NAME")
 
         fun encode(ledger: AttributionLedger): String = json.encodeToString(serializer(), ledger)
 
@@ -108,7 +109,7 @@ data class AttributionLedger(val schema: Int = CURRENT_SCHEMA, val entries: List
         }
 
         fun save(projectDir: File, ledger: AttributionLedger) {
-            StorePaths.ensureHiddenDir(projectDir)
+            ProjectLayout.ensureHiddenDir(projectDir)
             file(projectDir).writeText(encode(ledger))
         }
     }

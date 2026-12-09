@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 
 /**
  * Sets the project's random seed (ECS-14); undo restores the previous one. [apply] pushes the seed to the running

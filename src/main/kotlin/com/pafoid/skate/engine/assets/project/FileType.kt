@@ -1,4 +1,4 @@
-package com.pafoid.skate.editor.data
+package com.pafoid.skate.engine.assets.project
 
 /**
  * Categorized file types for icon display and filtering.
