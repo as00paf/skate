@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 
 /** The terrain tool chosen in the terrain inspector (EDT-92); NONE leaves the viewport to the usual gizmos. */
 enum class TerrainTool(val sculpt: Boolean) {
-    NONE(false), RAISE(true), LOWER(true), SMOOTH(true), FLATTEN(true), PAINT_BIOME(false), STAMP(false);
+    NONE(false), RAISE(true), LOWER(true), SMOOTH(true), FLATTEN(true), NOISE(true), RAMP(true), PAINT_BIOME(false), STAMP(false);
 }
 
 /**
@@ -30,6 +30,9 @@ class TerrainToolState {
     /** Raise/Lower: metres per second at the centre. Smooth/Flatten: blend rate per second (1 = most of the way). */
     var strength: Float = 2f
         set(value) { field = value.coerceIn(MIN_STRENGTH, MAX_STRENGTH) }
+    /** Noise brush (EDT-97): size in metres of the bumps it adds. */
+    var noiseScale: Float = 8f
+        set(value) { field = value.coerceIn(MIN_NOISE_SCALE, MAX_NOISE_SCALE) }
     /** Biome index painted by [TerrainTool.PAINT_BIOME]. */
     var biome: Int = 0
     /** Index in the terrain's stamp list shown with handles (-1: none). */
@@ -46,6 +49,8 @@ class TerrainToolState {
         const val MAX_RADIUS = 200f
         const val MIN_STRENGTH = 0.05f
         const val MAX_STRENGTH = 50f
+        const val MIN_NOISE_SCALE = 0.5f
+        const val MAX_NOISE_SCALE = 200f
 
         val shared = TerrainToolState()
     }
@@ -176,16 +181,86 @@ object TerrainBrush {
     }
 
     /**
+     * Global samples within [radius] of the segment ([ax], [az]) → ([bx], [bz]), as (gx, gz, weight, t): t is the
+     * sample's position along the segment (0 at a, 1 at b). The weight is 1 within half the radius of the segment (a
+     * flat core, so a ramp is level across) and falls off smoothly to 0 at [radius].
+     */
+    fun segmentSamples(layout: TerrainLayout, ax: Float, az: Float, bx: Float, bz: Float, radius: Float): List<RampSample> {
+        val s = layout.spacing
+        val half = layout.half
+        val n = lastSample(layout)
+        val out = ArrayList<RampSample>()
+        if (radius <= 0f) return out
+        val core = radius * 0.5f
+        val ex = bx - ax; val ez = bz - az
+        val len2 = ex * ex + ez * ez
+        val gx0 = max(0, floor((min(ax, bx) - radius + half) / s).toInt()); val gx1 = min(n, ceil((max(ax, bx) + radius + half) / s).toInt())
+        val gz0 = max(0, floor((min(az, bz) - radius + half) / s).toInt()); val gz1 = min(n, ceil((max(az, bz) + radius + half) / s).toInt())
+        for (gz in gz0..gz1) for (gx in gx0..gx1) {
+            val px = -half + gx * s; val pz = -half + gz * s
+            val t = if (len2 < 1e-8f) 0f else (((px - ax) * ex + (pz - az) * ez) / len2).coerceIn(0f, 1f)
+            val cx = ax + ex * t; val cz = az + ez * t
+            val d = sqrt((px - cx) * (px - cx) + (pz - cz) * (pz - cz))
+            val w = if (d <= core) 1f else falloff(d - core, radius - core)
+            if (w > 0f) out += RampSample(gx, gz, w, t)
+        }
+        return out
+    }
+
+    data class RampSample(val gx: Int, val gz: Int, val weight: Float, val t: Float)
+
+    /**
+     * Smooth value noise in [-1, 1] at ([x], [z]) with features about [scale] metres across: three octaves, each half
+     * the size and half the amplitude of the last. Pure function of the position, so a brush passed twice over the
+     * same ground deepens the same bumps rather than blurring them.
+     */
+    fun noise(x: Float, z: Float, scale: Float): Float {
+        var sum = 0f; var amp = 1f; var norm = 0f
+        var f = 1f / max(scale, 1e-3f)
+        repeat(3) { octave ->
+            sum += amp * valueNoise(x * f, z * f, octave)
+            norm += amp
+            amp *= 0.5f; f *= 2f
+        }
+        return sum / norm
+    }
+
+    private fun valueNoise(x: Float, z: Float, octave: Int): Float {
+        val x0 = floor(x).toInt(); val z0 = floor(z).toInt()
+        val fx = x - x0; val fz = z - z0
+        val sx = fx * fx * (3f - 2f * fx); val sz = fz * fz * (3f - 2f * fz)
+        val a = lattice(x0, z0, octave); val b = lattice(x0 + 1, z0, octave)
+        val c = lattice(x0, z0 + 1, octave); val d = lattice(x0 + 1, z0 + 1, octave)
+        val top = a + (b - a) * sx
+        val bottom = c + (d - c) * sx
+        return top + (bottom - top) * sz
+    }
+
+    /** A fixed pseudo-random value in [-1, 1] for lattice point ([ix], [iz]). */
+    private fun lattice(ix: Int, iz: Int, octave: Int): Float {
+        var h = ix * 374761393 + iz * 668265263 + octave * 1274126177
+        h = (h xor (h ushr 13)) * 1274126177
+        h = h xor (h ushr 16)
+        return (h and 0xFFFF) / 32767.5f - 1f
+    }
+
+    /**
      * One frame of a sculpt [tool] at ([x], [z]) over [dt] seconds: computes every new height from the heights before
      * this frame, then writes each to all chunk copies (recording first touches in [recorder]). [flattenTo] is the
      * Flatten target. Returns the number of samples changed. The caller then calls `runtime.markEdited()`.
+     *
+     * EDT-97: Noise adds bumps [noiseScale] metres across, at most `strength` metres per second. Ramp blends the ground
+     * between [rampFrom] (the stroke's start: x, height, z) and the brush (height [rampTo]) towards the straight slope
+     * joining them, at the Flatten rate.
      */
     fun sculpt(
         runtime: TerrainRuntime, tool: TerrainTool, x: Float, z: Float, radius: Float, strength: Float, dt: Float,
         flattenTo: Float, recorder: TerrainEditRecorder,
+        noiseScale: Float = TerrainToolState().noiseScale, rampFrom: Vector3f? = null, rampTo: Float = flattenTo,
     ): Int {
         require(tool.sculpt) { "$tool is not a sculpt tool" }
         val layout = runtime.layout ?: return 0
+        if (tool == TerrainTool.RAMP) return ramp(runtime, layout, rampFrom ?: Vector3f(x, flattenTo, z), x, rampTo, z, radius, strength, dt, recorder)
         val writes = ArrayList<Triple<Int, Int, Float>>()
         for ((gx, gz, w) in samples(layout, x, z, radius)) {
             val h = heightAt(runtime, gx, gz) ?: continue
@@ -193,6 +268,7 @@ object TerrainBrush {
                 TerrainTool.RAISE -> h + strength * dt * w
                 TerrainTool.LOWER -> h - strength * dt * w
                 TerrainTool.FLATTEN -> h + (flattenTo - h) * min(1f, strength * dt * w)
+                TerrainTool.NOISE -> h + strength * dt * w * noise(-layout.half + gx * layout.spacing, -layout.half + gz * layout.spacing, noiseScale)
                 TerrainTool.SMOOTH -> {
                     var sum = 0f; var count = 0
                     for (oz in -1..1) for (ox in -1..1) heightAt(runtime, gx + ox, gz + oz)?.let { sum += it; count++ }
@@ -202,6 +278,25 @@ object TerrainBrush {
             }
             if (next != h) writes += Triple(gx, gz, next)
         }
+        return write(runtime, writes, recorder)
+    }
+
+    private fun ramp(
+        runtime: TerrainRuntime, layout: TerrainLayout, from: Vector3f, x: Float, y: Float, z: Float, radius: Float,
+        strength: Float, dt: Float, recorder: TerrainEditRecorder,
+    ): Int {
+        val writes = ArrayList<Triple<Int, Int, Float>>()
+        for (s in segmentSamples(layout, from.x, from.z, x, z, radius)) {
+            val h = heightAt(runtime, s.gx, s.gz) ?: continue
+            val target = from.y + (y - from.y) * s.t
+            val next = h + (target - h) * min(1f, strength * dt * s.weight)
+            if (next != h) writes += Triple(s.gx, s.gz, next)
+        }
+        return write(runtime, writes, recorder)
+    }
+
+    /** Writes each (gx, gz, height) to every resident copy of the sample; returns the samples written. */
+    private fun write(runtime: TerrainRuntime, writes: List<Triple<Int, Int, Float>>, recorder: TerrainEditRecorder): Int {
         for ((gx, gz, value) in writes) {
             forEachCopy(runtime, gx, gz, ownOnly = false) { chunk, i, j ->
                 recorder.touch(chunk)

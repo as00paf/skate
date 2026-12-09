@@ -187,7 +187,7 @@ private fun TerrainComponent.assetSection(engine: Engine) {
 }
 
 /** The tools in the order of the radio row; NONE gives the viewport back to the usual gizmos. */
-private val TOOLS = listOf(TerrainTool.NONE, TerrainTool.RAISE, TerrainTool.LOWER, TerrainTool.SMOOTH, TerrainTool.FLATTEN, TerrainTool.PAINT_BIOME, TerrainTool.STAMP)
+private val TOOLS = listOf(TerrainTool.NONE, TerrainTool.RAISE, TerrainTool.LOWER, TerrainTool.SMOOTH, TerrainTool.FLATTEN, TerrainTool.NOISE, TerrainTool.RAMP, TerrainTool.PAINT_BIOME, TerrainTool.STAMP)
 
 fun toolKey(tool: TerrainTool): String = "component.TerrainComponent.tool.${tool.name.lowercase()}"
 
@@ -211,6 +211,13 @@ private fun TerrainComponent.toolsSection(strings: StringManager, state: Terrain
             if (ImGui.dragFloat("##strength", strength, 0.05f, TerrainToolState.MIN_STRENGTH, TerrainToolState.MAX_STRENGTH)) state.strength = strength[0]
         }
         Tooltips.show(strings, "component.TerrainComponent.brush.strength.tooltip")
+    }
+    if (state.tool == TerrainTool.NOISE) {
+        val scale = floatArrayOf(state.noiseScale)
+        MImGui.field(strings.getString("component.TerrainComponent.brush.noiseScale"), "component.TerrainComponent.brush.noiseScale") {
+            if (ImGui.dragFloat("##noiseScale", scale, 0.1f, TerrainToolState.MIN_NOISE_SCALE, TerrainToolState.MAX_NOISE_SCALE)) state.noiseScale = scale[0]
+        }
+        Tooltips.show(strings, "component.TerrainComponent.brush.noiseScale.tooltip")
     }
     if (state.tool == TerrainTool.PAINT_BIOME) {
         val names = biomes.map { it.name }.toTypedArray()

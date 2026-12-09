@@ -119,6 +119,7 @@ class TerrainInspectorRenderTest {
             "component.TerrainComponent.asset.none", "component.TerrainComponent.asset.create",
             "component.TerrainComponent.preset", "component.TerrainComponent.applyPreset", "component.TerrainComponent.reroll",
             "component.TerrainComponent.brush.radius", "component.TerrainComponent.brush.strength", "component.TerrainComponent.brush.biome",
+            "component.TerrainComponent.brush.noiseScale",
             "component.TerrainComponent.showBiomes", "component.TerrainComponent.stamp.row", "component.TerrainComponent.stamp.add",
             "component.TerrainComponent.stamp.remove", "component.TerrainComponent.stamp.radius", "component.TerrainComponent.stamp.width",
             "component.TerrainComponent.stamp.falloff", "component.TerrainComponent.tool.hint.brush", "component.TerrainComponent.tool.hint.stamp",
