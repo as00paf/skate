@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.editor.project.GameplaySettings
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.GameplaySettings
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta

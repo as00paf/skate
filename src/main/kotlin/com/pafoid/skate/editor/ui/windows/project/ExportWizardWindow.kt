@@ -18,7 +18,7 @@ import com.pafoid.skate.editor.project.ExportMemory
 import com.pafoid.skate.editor.project.ExportSummary
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.ExportWizard.Phase
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine

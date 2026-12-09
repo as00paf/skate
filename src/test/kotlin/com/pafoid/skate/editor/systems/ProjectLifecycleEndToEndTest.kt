@@ -11,7 +11,7 @@ import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.project.ExportWizard
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -92,6 +92,7 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.nio.ByteBuffer
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 /**
  * QA-14: the editor project lifecycle end to end, the way the human goes through it, on real files:

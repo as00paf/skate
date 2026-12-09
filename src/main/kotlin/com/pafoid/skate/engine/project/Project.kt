@@ -1,9 +1,9 @@
-package com.pafoid.skate.editor.project
+package com.pafoid.skate.engine.project
 
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
-import com.pafoid.skate.editor.settings.GraphicsQuality
-import com.pafoid.skate.editor.settings.ShadowQuality
-import com.pafoid.skate.editor.settings.TextureQuality
+import com.pafoid.skate.engine.settings.GraphicsQuality
+import com.pafoid.skate.engine.settings.ShadowQuality
+import com.pafoid.skate.engine.settings.TextureQuality
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
