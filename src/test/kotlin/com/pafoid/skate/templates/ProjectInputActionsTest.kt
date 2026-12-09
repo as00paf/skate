@@ -1,7 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.events.KeyBindingsAction
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager

@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk

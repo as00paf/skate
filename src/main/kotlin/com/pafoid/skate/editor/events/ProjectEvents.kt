@@ -2,14 +2,14 @@ package com.pafoid.skate.editor.events
 
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
-import com.pafoid.skate.editor.project.Project
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportResult
-import com.pafoid.skate.editor.settings.GraphicsQuality
-import com.pafoid.skate.editor.settings.ShadowQuality
-import com.pafoid.skate.editor.settings.TextureQuality
+import com.pafoid.skate.engine.settings.GraphicsQuality
+import com.pafoid.skate.engine.settings.ShadowQuality
+import com.pafoid.skate.engine.settings.TextureQuality
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.net.NetConfig

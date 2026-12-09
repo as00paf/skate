@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.audio
 
-import com.pafoid.skate.editor.settings.AudioSettings
+import com.pafoid.skate.engine.settings.AudioSettings
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -81,7 +81,7 @@ class BusEffectsConfigTest {
 
     @org.junit.jupiter.api.Test
     fun Mixer_AudioSettingsEffectsAreValidatedAndMapped() {
-        val config = com.pafoid.skate.editor.settings.AudioSettings(
+        val config = com.pafoid.skate.engine.settings.AudioSettings(
             musicLowPass = -1f, sfxReverbSend = 3f, uiLowPass = 0.3f
         ).toConfig()
         assertEquals(0f, config.musicLowPass, eps)
