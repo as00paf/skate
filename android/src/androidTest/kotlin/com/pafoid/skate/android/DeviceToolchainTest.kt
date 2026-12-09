@@ -2,6 +2,8 @@ package com.pafoid.skate.android
 
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.physics3d.native.NativeLibrarySpec
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,9 +23,12 @@ class DeviceToolchainTest {
     }
 
     @Test
-    fun physicsNatives_loadFromTheApk() {
-        // The names NativeLibrarySpec gives them: on Android, NativeLibraryLoader loads them with System.loadLibrary
-        System.loadLibrary("bulletjme")
-        System.loadLibrary("joltjni")
+    fun physicsNatives_loadFromTheApkThroughNativeLibraryLoader() {
+        // PHY-62: the engine's own loader, on its Android branch (System.loadLibrary by name, nothing extracted)
+        assertTrue("ART not detected", NativeLibraryLoader.isAndroidRuntime())
+        for (spec in listOf(NativeLibrarySpec.BULLET, NativeLibrarySpec.JOLT)) {
+            val loaded = NativeLibraryLoader(spec = spec).loadNativeLibrary()
+            assertTrue("${spec.name}: ${NativeLibraryLoader.failureOf(spec.name)}", loaded)
+        }
     }
 }

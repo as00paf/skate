@@ -51,3 +51,12 @@ The builder sets `ANDROID_HOME` and passes `-Pskate.android=true`. A `device` jo
 4. keeps `logcat.txt` and `screenshot.png` in the job directory (paths in the result).
 
 An emulator that does not boot within 300 s is a build host failure (exit 70, retried once).
+
+## GL ES on the emulator (measured 2026-12-09, AND-1)
+
+`build.sh android device` on `Medium_Phone_API_37.0` (`-gpu host`, Intel Arc Pro B390 host GPU) reports
+**GL ES 3.0**: `Android Emulator OpenGL ES Translator (Intel(R) Arc(TM) Pro B390 GPU), OpenGL ES 3.0 (4.5.0 - Build
+32.0.101.8976)`, and `ro.opengles.version` says 3.0 too. The engine needs 3.2 (TLG-12 §9 Q2), so
+`DeviceToolchainTest.glesContext_reportsVersion3_2OrNewer` fails on this emulator by design. The fallbacks are in
+TLG-12 §3: a physical GL ES 3.2 phone as the rendering target, or 3.1 + AEP on the emulator only. The physics
+natives load on the emulator through `NativeLibraryLoader`.

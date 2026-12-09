@@ -26,9 +26,11 @@ leave it running: the device lane reuses an online emulator.
    Expected:
    - If no emulator was running, the log shows `[android-device] no emulator running: booting Medium_Phone_API_37.0
      headless` and no emulator window opens.
-   - A line `android device: emulator-5554, API 37, x86_64, GL ES 3.2 (...)`. If it says `GL ES 3.1`, the emulator's
-     renderer does not offer 3.2: see TLG-12 §3 (the fallback is a device or 3.1+AEP on the emulator only).
-   - `tests: 2 run, 0 failures` (`DeviceToolchainTest`: the GL ES probe and the physics natives).
+   - A line `android device: emulator-5554, API 37, x86_64, GL ES x.y (...)`. On the herd's host it says
+     `GL ES 3.0` (measured 2026-12-09): the emulator's renderer does not offer 3.2 (TLG-12 §3; `docs/android.md`).
+   - `tests: 2 run`: `physicsNatives_loadFromTheApkThroughNativeLibraryLoader` passes; `glesContext_reportsVersion3_2OrNewer`
+     passes only on a GL ES 3.2 device, and on the emulator fails with `the device reports GL ES 3.0, the engine
+     needs 3.2`.
    - `logcat:` and `screenshot:` lines; the logcat holds `SkateGles: GL ES probe: OpenGL ES 3.2 ...`.
 7. Run step 6 again. Expected: no boot message this time, and the device line no longer ends with
    `booted by this job` (the emulator was reused).

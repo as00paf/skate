@@ -51,6 +51,19 @@ dependencies {
     }
 
     testImplementation(libs.junit4)
+    // PHY-62: DeviceToolchainTest loads the natives through the engine's NativeLibraryLoader, which needs snaploader
+    androidTestImplementation(libs.snaploader)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }
+
+// PHY-62: until the engine runtime is a module this app can depend on (TLG-12 slice 2), the instrumented tests compile
+// the engine's native loader from its sources: the physics3d/native package and the Hashing helper it uses, nothing more.
+val engineNativeLoaderSources = tasks.register<Sync>("engineNativeLoaderSources") {
+    from(rootProject.file("src/main/kotlin")) {
+        include("com/pafoid/skate/engine/physics3d/native/**", "com/pafoid/skate/engine/utils/Hashing.kt")
+    }
+    into(layout.buildDirectory.dir("generated/engineNativeLoader"))
+}
+android.sourceSets.getByName("androidTest").kotlin.srcDir(layout.buildDirectory.dir("generated/engineNativeLoader"))
+tasks.matching { it.name.endsWith("AndroidTestKotlin") }.configureEach { dependsOn(engineNativeLoaderSources) }
