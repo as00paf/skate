@@ -55,3 +55,6 @@ obliges the game's author to let players replace it.
      stb_vorbis.
    - Add JOrbis (LGPL) as a dependency and use it on Android.
    - Port stb_vorbis (public domain) to Kotlin: about 5,000 lines of C, a large and risky task.
+
+   **Decision (lead, 2026-12-08):** Android decodes Ogg Vorbis with `MediaExtractor` + `MediaCodec` in AND's
+   `AudioDecoder`. No JOrbis, no port. AST-73 closes with textures, fonts and WebP.
