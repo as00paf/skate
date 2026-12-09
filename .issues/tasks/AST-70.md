@@ -1,8 +1,8 @@
 id: AST-70
 title: Android 3a: asset loaders off org.lwjgl.system (NativeMemory)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-assets
 deps: ECS-49
 note: 
 created: 2026-12-08

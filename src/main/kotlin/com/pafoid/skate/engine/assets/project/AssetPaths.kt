@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.project
 
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.GltfReferences
@@ -117,6 +118,8 @@ class AssetPaths {
         val target = extract(path)
         // Sound (AST-52) and texture (AST-45) import settings are read from the sidecar next to the file.
         PackedImportSettings.sidecarPath(path).takeIf(::packed)?.let(::extract)
+        // AST-72: a model or animation file's cooked `.skmodel`, read instead of the source (no Assimp in the game).
+        if (CookedModelFormat.isCookable(path)) CookedModelFormat.cookedPath(path).takeIf(::packed)?.let(::extract)
         // Model files load their companions (.mtl, .bin, textures) from the same folder.
         if (path.substringAfterLast('.').lowercase() in MODEL_EXTENSIONS) siblingsInPack(path).forEach(::extract)
         // A .gltf may also reference files in subfolders (textures/...): extract exactly those (AST-22)

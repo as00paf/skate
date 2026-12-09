@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.SoundSource
+import com.pafoid.skate.engine.assets.decode.PlatformDecoders
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
@@ -10,7 +11,6 @@ import com.pafoid.skate.engine.audio.DestructionAudioConfig
 import com.pafoid.skate.engine.audio.DestructionSoundKind
 import com.pafoid.skate.engine.audio.DestructionSounds
 import com.pafoid.skate.engine.audio.ReverbZoneResolver
-import com.pafoid.skate.engine.audio.PcmDecoders
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
 import com.pafoid.skate.engine.audio.StreamMode
@@ -68,7 +68,7 @@ import kotlin.math.atan2
 /**
  * Plays [AudioComponent]s. Sources with `playOnAwake` start when the scene starts running (Play) and every voice is
  * released when it stops, which also re-arms `playOnAwake` for the next Play. Explicit `play()` works in both modes
- * (the inspector previews sounds while editing). All OpenAL access goes through [audioEngine]'s backend.
+ * (the inspector previews sounds while editing). All OpenAL access goes through [audioEngine]'s `AudioDevice`.
  *
  * In Play it also plays the water sounds ([waterAudio]): a splash on every [WaterEntered] from [eventSystem]
  * and a looping ambience from the nearest edge of each `WaterComponent` within reach of the listener; and the surface
@@ -557,7 +557,8 @@ class AudioSystem(
         val source = audioEngine.createSource(!stream && ac.loops, !ac.is3D)
         try {
             if (stream) {
-                val decoder = PcmDecoders.open(clip, mono = ac.is3D)
+                // The platform's decoder (TLG-12 §6): stb_vorbis and JavaMP3 on the desktop
+                val decoder = PlatformDecoders.audio.openStream(clip, mono = ac.is3D)
                 val region = settings.loopFrames(decoder.sampleRate, null)
                 val player = StreamingPlayer(decoder, source.asStreamSink(), ac.loops, loopRegion = region)
                 return Playback(clip, source, player)
@@ -581,7 +582,7 @@ class AudioSystem(
     private fun applyLoopPoints(clip: String, bufferId: Int, settings: SoundImportSettings) {
         val applied = bufferLoops[bufferId]
         if (!settings.hasLoopRegion && applied == null) return
-        val buffers = audioEngine.backend.buffers
+        val buffers = audioEngine.audioDevice
         val info = buffers.info(bufferId) ?: return
         val wanted = settings.loopFrames(info.sampleRate, info.frames)?.let { it.start to it.end }
         if (wanted == applied) return

@@ -1,8 +1,8 @@
 id: ECS-50
 title: Android 4e: PlatformHost seam (loop, time, surface, lifecycle, back)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-ecs
 deps: ECS-49
 note: 
 created: 2026-12-08

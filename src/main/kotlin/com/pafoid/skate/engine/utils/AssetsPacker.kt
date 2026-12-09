@@ -11,6 +11,8 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
+import com.pafoid.skate.engine.assets.loaders.ModelCooker
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
 import com.pafoid.skate.engine.assets.pack.PackManifest
@@ -188,6 +190,16 @@ class AssetsPacker(
      * The pack path of [path] (absolute, project-relative or `engine:`), or null when it is not a readable file the
      * pack can hold. A project copy of an engine default keeps its `engine:` reference, as saved projects do.
      */
+    /** AST-72: each model and animation file cooked to a `.skmodel` beside it, so the game needs no Assimp. */
+    private fun cookedInputs(inputs: List<PackInput>): List<PackInput> = inputs.mapNotNull { input ->
+        val file = File(input.path)
+        if (!ModelCooker.canCook(file)) return@mapNotNull null
+        val bytes = runCatching { ModelCooker.cook(file) }
+            .onFailure { logger.logEngine("Could not cook ${input.relativePath}: ${it.message}", LoggerService.LogLevel.WARN) }
+            .getOrNull() ?: return@mapNotNull null
+        PackInput(input.path, CookedModelFormat.cookedPath(input.relativePath), input.type, bytes)
+    }
+
     private fun packPath(path: String, projectDir: File, resolver: EngineDefaultResolver): String? {
         if (EngineDefaults.isReference(path)) return path.takeIf { resolver.resolve(it) != null }
         val file = File(path).let { if (it.isAbsolute) it else File(projectDir, path) }.canonicalFile
@@ -279,7 +291,8 @@ class AssetsPacker(
         lastPackedIds = guids.keys
         // AST-52 / AST-45: sounds and textures keep their import settings through a packed sidecar.
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
-        val inputs = projectInputs + engineInputs + importSidecars + gameStringInputs(projectInputs) + PackedGuids.input(guids)
+        val cooked = cookedInputs(projectInputs + engineInputs)
+        val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectInputs) + PackedGuids.input(guids)
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
             val type = FileType.valueOf(input.type)

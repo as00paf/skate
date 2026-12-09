@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.awt.Font
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.ceil
@@ -66,9 +65,9 @@ class DesktopDecodersTest {
     fun Java2DFace_RasterizesTheSameAtlasAsSdfGenerator() {
         val chars = (32..126).toList().toIntArray()
         val px = 32; val spread = 4; val atlasWidth = 512
-        val expected = SdfGenerator.generate(Font(Font.SANS_SERIF, Font.BOLD, 1), chars, px, spread, atlasWidth)
-
         val face = AwtFontSource().open(null, px)
+        val expected = SdfGenerator.generate(face, chars, spread, atlasWidth)
+
         val lineHeight = face.ascent + face.descent
         val cellH = lineHeight + 2 * spread
         val cells = LinkedHashMap<Int, IntArray>()
