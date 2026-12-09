@@ -70,8 +70,11 @@ Tried on 2026-12-09 to raise it (the lead's cheap fixes). Every boot reported th
 | + `~/.android/advancedFeatures.ini`: `GLESDynamicVersion = on`, AVD `hw.gpu.mode=host` | builder, quick boot | 3.0 |
 | + AVD `fastboot.forceColdBoot=yes` | builder, cold boot (uptime 43 s) | 3.0 |
 | + command line `-feature GLESDynamicVersion -no-snapshot-load -verbose` | by hand, cold boot | 3.0 |
+| `-gpu angle_indirect -feature GLESDynamicVersion -no-snapshot-load` | by hand, cold boot | 3.0 (`Google SwiftShader`, `OpenGL ES 3.0 SwiftShader 4.0.0.1`) |
+| `-gpu swiftshader_indirect -feature GLESDynamicVersion -no-snapshot-load` | by hand, cold boot | 3.0 (`Google SwiftShader`, `OpenGL ES 3.0 SwiftShader 4.0.0.1`) |
 
 The verbose log confirms the feature is on (`Feature 'GLESDynamicVersion' (54) is overridden to 'enabled'`,
 `gfxstreamFeature:GlesDynamicVersion = 1`) and still says `Graphics API Version OpenGL ES 3.0 (4.5.0 - Build
-32.0.101.8976)`. The emulator's GL translator over this host's Intel Arc driver offers no more than 3.0. Left in place:
+32.0.101.8976)`. No emulator renderer on this host offers more than 3.0: the GL translator over the Intel Arc driver, and
+SwiftShader (which `angle_indirect` also falls back to). Rendering on Android needs a physical GL ES 3.2 device. Left in place:
 `advancedFeatures.ini` (`GLESDynamicVersion = on`) and `hw.gpu.mode=host`; the boot options are back to quick boot.
