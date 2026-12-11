@@ -11,7 +11,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-/** GUI-11: reloads on one thread while others look strings up; lookups never lock, allocate or see a half table. */
 class StringManagerConcurrencyTest {
 
     private fun memory(label: String, vararg files: Pair<String, String>) =
@@ -51,7 +50,6 @@ class StringManagerConcurrencyTest {
                 }
             }.apply { start() }
         }
-        // Writer: what the editor's IO thread and the game's language button do, over and over.
         repeat(60) { i ->
             sm.setLocale(if (i % 2 == 0) "fr" else "en")
             if (i % 5 == 0) sm.addStrings(game)
@@ -93,7 +91,6 @@ class StringManagerConcurrencyTest {
     }
 }
 
-/** Prints the bytes allocated by 300k string lookups (hits, a cached miss, hasString) after warm-up; -1 if unmeasurable. */
 object StringLookupAllocationProbe {
     @JvmStatic
     fun main(args: Array<String>) {
