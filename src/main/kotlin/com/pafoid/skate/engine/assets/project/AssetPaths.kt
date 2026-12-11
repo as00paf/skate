@@ -133,12 +133,12 @@ class AssetPaths {
     }
 
     /**
-     * AST-73: a pack that carries only an image's cooked `.ktx2`: it is extracted beside where the image would be, whose
+     * AST-73: a pack that carries only an image's cooked `.ktx2` (ASTC, else ETC2, AST-76): it is extracted beside where the image would be, whose
      * path is returned (the texture loader falls back to the companion when the image is missing).
      */
     private fun cookedTextureOnly(path: String): String? {
         if (!TextureCooker.isCookable(path)) return null
-        val cooked = TextureCooker.cookedPath(path).takeIf(::packed) ?: return null
+        val cooked = TextureCooker.cookedPaths(path).firstOrNull(::packed) ?: return null
         extract(cooked)
         PackedImportSettings.sidecarPath(path).takeIf(::packed)?.let(::extract)
         return targetOf(path).path

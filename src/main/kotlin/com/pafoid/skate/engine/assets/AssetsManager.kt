@@ -422,8 +422,9 @@ class AssetsManager(
 
     fun resolveTexture(path: String): Texture? {
         textures[path]?.let { return it }
-        // AST-73: a pack with only the cooked `.ktx2` of an image (the desktop decodes it; a packed image wins).
-        val cooked = if (assetsResolver.takeIf { it.initialized }?.find(path) == null) packedBytes(TextureCooker.cookedPath(path)) else null
+        // AST-73: a pack with only the cooked `.ktx2` (ASTC, else ETC2, AST-76) of an image (the desktop decodes it; a
+        // packed image wins).
+        val cooked = if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
         val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
         val texture = textureLoader.loadFromBuffer(data)
         textures[path] = texture

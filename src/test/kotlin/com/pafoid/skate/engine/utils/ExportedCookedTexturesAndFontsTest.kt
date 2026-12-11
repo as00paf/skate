@@ -28,7 +28,10 @@ import java.io.File
 import java.nio.ByteBuffer
 import javax.imageio.ImageIO
 
-/** AST-73: an exported pack carries cooked textures and baked fonts, and the desktop loads them through the fallback. */
+/**
+ * AST-73: an exported pack carries cooked textures (ASTC, and ETC2 since AST-76) and baked fonts, and the desktop loads
+ * them through the fallback.
+ */
 class ExportedCookedTexturesAndFontsTest {
     @TempDir
     lateinit var dir: File
@@ -74,7 +77,7 @@ class ExportedCookedTexturesAndFontsTest {
     @Test
     fun Export_PacksCookedTexturesBakedFontsAndTheDefaultFont() {
         val packed = export().entries
-        listOf("$texture.ktx2", "$font.sdffont", CookedFontFormat.DEFAULT_PATH).forEach { assertTrue(it in packed, "$it missing from $packed") }
+        listOf("$texture.ktx2", "$texture.etc2.ktx2", "$font.sdffont", CookedFontFormat.DEFAULT_PATH).forEach { assertTrue(it in packed, "$it missing from $packed") }
         project.deleteRecursively()
         assertFalse(export(cookTextures = false).entries.any { it.endsWith(".ktx2") }, "texture cooking can be turned off")
     }
@@ -84,6 +87,25 @@ class ExportedCookedTexturesAndFontsTest {
         val exported = export()
         project.deleteRecursively()
         exported.atlas.remove("png")
+        val paths = AssetPaths().apply { pack = resolver(exported) }
+
+        val data = TextureLoader().decodeFromFile(paths.localPath(texture))
+        assertEquals(16 to 8, data.width to data.height)
+        assertEquals(255, data.pixels.get(0).toInt() and 0xFF, "white first texel")
+        assertEquals(0, data.pixels.get(4).toInt() and 0xFF, "black second texel")
+
+        val assets = AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
+        assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
+        assertEquals(16, assets.resolveTexture(texture)!!.width)
+    }
+
+    @Test
+    fun PackWithOnlyTheEtc2Texture_LoadsItThroughTheDesktopFallback() {
+        val exported = export()
+        project.deleteRecursively()
+        exported.atlas.remove("png")
+        exported.atlas["ktx2"] = exported.atlas.getValue("ktx2").filter { it.path.endsWith(".etc2.ktx2") }
+        assertTrue("$texture.etc2.ktx2" in exported.atlas.getValue("ktx2").map { it.path })
         val paths = AssetPaths().apply { pack = resolver(exported) }
 
         val data = TextureLoader().decodeFromFile(paths.localPath(texture))

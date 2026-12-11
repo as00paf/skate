@@ -52,17 +52,17 @@ class TextureLoader(
     }
 
     /**
-     * AST-73: the cooked `.ktx2` to read for [filePath]: the file itself, or its companion when the image is missing (a
-     * pack that carries only cooked textures). A present image wins: the desktop keeps full quality.
+     * AST-73: the cooked `.ktx2` to read for [filePath]: the file itself, or its companion (ASTC, else ETC2, AST-76) when
+     * the image is missing (a pack that carries only cooked textures). A present image wins: the desktop keeps full quality.
      */
     private fun cookedFile(filePath: String): File? {
         val file = File(filePath)
         if (file.extension.equals(TextureCooker.EXTENSION, ignoreCase = true)) return file
         if (file.isFile || !TextureCooker.isCookable(filePath)) return null
-        return File(TextureCooker.cookedPath(filePath)).takeIf { it.isFile }
+        return TextureCooker.cookedPaths(filePath).map(::File).firstOrNull { it.isFile }
     }
 
-    /** The desktop fallback for ASTC, which its GPUs lack: level 0 decoded to RGBA8 (mips are generated on upload). */
+    /** The desktop fallback for ASTC and ETC2, which its GPUs lack: level 0 decoded to RGBA8 (mips are generated on upload). */
     private fun decodeCooked(bytes: ByteArray, flip: Boolean, filePath: String?, settings: TextureImportSettings?): TextureData {
         val (decoded, pixels) = TextureCooker.decodeToNative(bytes, flip)
         // In memory there is no sidecar: the cooked file says whether it is sRGB and has mips.

@@ -200,15 +200,16 @@ class AssetsPacker(
      */
     /**
      * Engine formats beside the files they come from, so the game needs no Assimp, image codec or font rasterizer
-     * (TLG-12 §6): models and animations to `.skmodel` (AST-72); images to ASTC `.ktx2` when [cookTextures], fonts to
-     * baked `.sdffont` atlases, plus the default UI font's (AST-73). A file that fails to cook is logged and skipped.
+     * (TLG-12 §6): models and animations to `.skmodel` (AST-72); images to ASTC `.ktx2` (AST-73) and ETC2 `.etc2.ktx2`
+     * (AST-76) when [cookTextures], fonts to baked `.sdffont` atlases, plus the default UI font's (AST-73). A file that
+     * fails to cook is logged and skipped.
      */
     private fun cookedInputs(inputs: List<PackInput>, cookTextures: Boolean): List<PackInput> {
+        val textures = if (!cookTextures) emptyList() else inputs.filter { TextureCooker.isCookable(File(it.path).name) }.flatMap(::cookedTextures)
         val cooked = inputs.mapNotNull { input ->
             val file = File(input.path)
             val (path, cook) = when {
                 ModelCooker.canCook(file) -> CookedModelFormat.cookedPath(input.relativePath) to { ModelCooker.cook(file) }
-                cookTextures && TextureCooker.isCookable(file.name) -> TextureCooker.cookedPath(input.relativePath) to { TextureCooker.cook(file) }
                 isFontFile(file) -> CookedFontFormat.cookedPath(input.relativePath) to {
                     CookedFontFormat.encode(SdfFont.generate(file, readFontImportSettings(file)))
                 }
@@ -219,7 +220,15 @@ class AssetsPacker(
         val defaultFont = cook(DEFAULT_FONT_SOURCE, CookedFontFormat.DEFAULT_PATH, DEFAULT_FONT_SOURCE, FileType.FONT.name) {
             CookedFontFormat.encode(SdfFont.generate(null))
         }
-        return cooked + listOfNotNull(defaultFont)
+        return textures + cooked + listOfNotNull(defaultFont)
+    }
+
+    /** Every cooked format of an image, from one decode and mip chain; none when it cannot be cooked (logged). */
+    private fun cookedTextures(input: PackInput): List<PackInput> {
+        val cooked = runCatching { TextureCooker.cookAll(File(input.path)) ?: error("not a decodable image") }
+            .onFailure { logger.logEngine("Could not cook ${input.relativePath}: ${it.message}", LoggerService.LogLevel.WARN) }
+            .getOrNull() ?: return emptyList()
+        return cooked.map { (format, bytes) -> PackInput(input.path, TextureCooker.cookedPath(input.relativePath, format), input.type, bytes) }
     }
 
     private fun cook(source: String, path: String, from: String, type: String, cook: () -> ByteArray?): PackInput? {
@@ -279,7 +288,7 @@ class AssetsPacker(
      * the report always goes to the log. [onProgress] gets the current step, its completed fraction (0..1) and the
      * file being read, if any. The packed project file carries the export's resolved icon, splash and frame cap
      * ([art], [packedProject]), so the game needs no fallback logic of its own.
-     * [cookTextures] adds each image's ASTC `.ktx2` (AST-73).
+     * [cookTextures] adds each image's ASTC `.ktx2` (AST-73) and ETC2 `.etc2.ktx2` (AST-76).
      */
     fun pack(
         project: Project,
