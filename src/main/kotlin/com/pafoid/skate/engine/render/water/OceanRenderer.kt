@@ -95,6 +95,8 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
         shader.uploadFloat(Uniforms.OCEAN_SEA_LEVEL, ocean.seaLevel)
         shader.uploadVec3f(Uniforms.OCEAN_CAMERA, cameraPosition)
         uploadMask(shader, runtime, ocean.shoalingDepth)
+        shader.uploadFloat(Uniforms.OCEAN_SHOALING, ocean.shoalingDepth)
+        shader.uploadFloat(Uniforms.OCEAN_BREAK_DEPTH, breakingDepth(waves.totalAmplitude))
         uploadCuts(shader, cuts)
 
         val seaLevel = ocean.seaLevel
@@ -198,6 +200,15 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
     companion object {
         /** Bounded waters with `cutsOcean` beyond this are ignored (REN-29 §6.7). */
         const val MAX_CUTS = 8
+
+        /**
+         * Depth under which the sea's waves break into surf (REN-84): a wave breaks once it is higher than about 0.78
+         * times the depth, so with every wave's crest on one another (height 2 × [totalAmplitude]) the surf starts at
+         * 1.28 × that height. A calm sea has no surf.
+         */
+        fun breakingDepth(totalAmplitude: Float): Float = BREAKER_DEPTH_PER_HEIGHT * 2f * totalAmplitude.coerceAtLeast(0f)
+
+        const val BREAKER_DEPTH_PER_HEIGHT = 1.28f
 
         /** Absorption depth where nothing is behind the sea surface (open ocean), in metres. */
         const val FALLBACK_DEPTH = 60f

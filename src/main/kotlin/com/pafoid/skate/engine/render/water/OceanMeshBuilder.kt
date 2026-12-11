@@ -133,14 +133,16 @@ object OceanMeshBuilder {
 
     /**
      * How far a vertex at world ([x], [z]) of [ring] has geomorphed onto the next ring's grid, 0..1: 0 in the inner
-     * 40 % of the ring, 1 from 80 % out, measured from the camera: the next ring's hole edge is never closer than 81 %,
-     * so the overlap is always fully morphed (mirrors the `OCEAN` vertex shader).
+     * 55 % of the ring, 1 from 80 % out, measured from the camera (mirrors the `OCEAN` vertex shader). Where two rings
+     * overlap, the inner one must be fully morphed and the outer one not at all, or their edges differ and the sky
+     * shows through (REN-84): the overlap lies 13 to 17 outer quads from the camera, which is at least 81 % of the
+     * inner ring and at most 53 % of the outer one.
      */
     fun morph(ring: Ring, cameraX: Float, cameraZ: Float, x: Float, z: Float): Float {
         val d = maxOf(abs(x - cameraX), abs(z - cameraZ)) / ring.halfExtent
         return ((d - MORPH_START) / MORPH_RANGE).coerceIn(0f, 1f)
     }
 
-    const val MORPH_START = 0.4f
-    const val MORPH_RANGE = 0.4f
+    const val MORPH_START = 0.55f
+    const val MORPH_RANGE = 0.25f
 }

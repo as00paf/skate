@@ -24,7 +24,7 @@ import com.pafoid.skate.engine.terrain.TerrainChunkData
 /**
  * Draws terrain chunks (REN-28 §4) into the scene colour and depth after the geometry pass, lit by the frame's
  * [SceneFrame] (sun, lights, shadows, IBL). Also feeds the picking pass ([drawPicking], LOD 2) and the shadow pass
- * ([shadowCaster], one LOD coarser). No terrain: nothing happens.
+ * ([shadowCaster], at the drawn LOD). No terrain: nothing happens.
  */
 class TerrainPass(
     private val shader: () -> Shader?,
@@ -161,7 +161,11 @@ class TerrainPass(
 
     private val pickable = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<GameObject, Boolean>())
 
-    /** Terrain as a shadow caster: chunks overlapping the light's frustum, one LOD coarser, depth only. */
+    /**
+     * Terrain as a shadow caster: chunks overlapping the light's frustum, depth only, at the LOD the camera draws. A
+     * coarser caster stands above the drawn surface wherever that surface is concave, and the terrain shadows itself in
+     * blotches along its slopes (REN-84).
+     */
     val shadowCaster = object : ShadowCasterSource {
         private val casters = ArrayList<TerrainRenderer.Draw>()
         private val camera = Vector3f()
@@ -190,7 +194,7 @@ class TerrainPass(
             program.start()
             program.uploadMat4f(Uniforms.LIGHT_SPACE_MATRIX, lightMatrix)
             renderer.setFrustum(lightMatrix)
-            for (d in casters) renderer.drawChunks(program, d, renderer.sync(d), camera, scale, lodBias = 1, shadow = true)
+            for (d in casters) renderer.drawChunks(program, d, renderer.sync(d), camera, scale, shadow = true)
             val s = scatter ?: return
             val itemProgram = scatterShadowShader() ?: return
             itemProgram.start()

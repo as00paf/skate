@@ -102,6 +102,17 @@ class OceanRendererTest {
     }
 
     @Test
+    fun surf_StartsAt1_28TimesTheWaveHeight_AndACalmSeaHasNone() {
+        assertEquals(1.28f * 2f * 0.99f, OceanRenderer.breakingDepth(0.99f), 1e-5f)
+        assertEquals(0f, OceanRenderer.breakingDepth(0f))
+        assertEquals(0f, OceanRenderer.breakingDepth(-1f))
+        val ocean = OceanComponent().apply { shoalingDepth = 6f }
+        renderer.draw(shader, ocean, camera, position, 0f, emptyList())
+        verify { shader.uploadFloat(Uniforms.OCEAN_SHOALING, 6f) }
+        verify { shader.uploadFloat(Uniforms.OCEAN_BREAK_DEPTH, OceanRenderer.breakingDepth(ocean.runtime.waves.totalAmplitude)) }
+    }
+
+    @Test
     fun aHighCamera_DrawsFewerRings() {
         renderer.draw(shader, OceanComponent(), camera, Vector3f(0f, 3000f, 0f), 0f, emptyList())
         assertEquals(listOf(16f, 32f, 64f), (0 until renderer.lastPlacement.count).map { renderer.lastPlacement.rings[it].quadSize }, "quads under 15 m skipped at 3 km")
