@@ -1,6 +1,6 @@
 id: ANI-60
 title: Comment cleanup (ANI files, rule 13)
-status: doing
+status: done
 priority: P0
 assignee: skate-animation
 deps: 

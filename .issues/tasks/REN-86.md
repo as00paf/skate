@@ -1,8 +1,8 @@
 id: REN-86
 title: Review AND-2's rhi/glcommon move and UniformCache.relocate
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-render
 deps: AND-2
 note: 
 created: 2026-12-11
