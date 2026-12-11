@@ -39,13 +39,16 @@ class FeatureShowcaseVulkanParityGpuTest {
     }
 
     private fun view(name: String, scene: String, passes: (String) -> Boolean = allButDebug, setup: (Engine) -> Unit) =
-        ParityView(name, scene, passes) { e -> e.defaults(); setup(e); if (scene == SHOWCASE) e.settleTerrain() }
+        ParityView(name, scene, passes) { e -> e.defaults(); setup(e); if (scene == SHOWCASE) settled[name] = e.settleTerrain() }
+
+    /** Settled terrain state by view, from the last backend rendered; compared across backends before the pixels. */
+    private val settled = LinkedHashMap<String, Any?>()
 
     /**
      * Terrain streams on worker threads at a backend- and machine-dependent pace, so a fixed frame count could capture
      * the hill half built. Zero-length frames keep water and other timed content put.
      */
-    private fun Engine.settleTerrain() {
+    private fun Engine.settleTerrain(): Any? {
         val terrains = sceneManager.currentScene!!.getAllComponents<TerrainComponent>()
         var stable = 0
         var last: Any? = null
@@ -60,6 +63,7 @@ class FeatureShowcaseVulkanParityGpuTest {
             last = now
         }
         check(stable >= SETTLE_FRAMES) { "terrain streaming did not settle in $MAX_SETTLE_FRAMES frames" }
+        return last
     }
 
     private val special = setOf("animation", "physics", "particles")
@@ -131,8 +135,12 @@ class FeatureShowcaseVulkanParityGpuTest {
         assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
         val errorsBefore = VulkanDevice.validationErrors
         val harness = BackendParityHarness(File("build/qa16"))
+        settled.clear()
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
+        val glTerrain = settled.toMap()
+        settled.clear()
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views)
+        assertEquals(glTerrain, settled.toMap(), "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends")
         val (report, failures) = harness.compare("QA-16 full-frame parity (every pass)", views, gl, vk, ::tolerance)
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
