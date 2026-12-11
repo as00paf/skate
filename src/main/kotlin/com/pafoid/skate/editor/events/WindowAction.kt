@@ -9,15 +9,15 @@ sealed class WindowAction(eventName: String) : Event(eventName) {
     object ResetLayout : WindowAction("window.resetLayout")
     object HideAll : WindowAction("window.hideAll")
 
-    /** EDT-88: the maximize shortcut; maximizes or restores the focused tool window. */
+    /** The maximize shortcut; maximizes or restores the focused tool window. */
     object ToggleMaximizeFocused : WindowAction("window.toggleMaximizeFocused")
 
-    /** EDT-101: the Help shortcut (F1); opens the focused window's article. */
+    /** The Help shortcut (F1); opens the focused window's article. */
     object HelpForFocused : WindowAction("window.helpForFocused")
 
-    /** EDT-88: puts the layout back as it was before maximizing (Search Everywhere). */
+    /** Puts the layout back as it was before maximizing (Search Everywhere). */
     object RestoreMaximized : WindowAction("window.restoreMaximized")
 
-    /** EDT-84: a tool window's side-bar button or shortcut: open it, bring it to the front, or close it. */
+    /** A tool window's side-bar button or shortcut: open it, bring it to the front, or close it. */
     data class ToggleToolWindow(val name: String) : WindowAction("window.toggleToolWindow")
 }

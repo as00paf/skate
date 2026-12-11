@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.commands.objects
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 
-/** Replaces a [ScriptComponent]'s parameter values (SCR-08) as one undoable step. */
+/** Replaces a [ScriptComponent]'s parameter values as one undoable step. */
 class EditScriptPropertiesCommand(private val component: ScriptComponent, properties: Map<String, String>) : Command {
     private val before = LinkedHashMap(component.properties)
     private val after = LinkedHashMap(properties)

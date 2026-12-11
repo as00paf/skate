@@ -3,13 +3,13 @@ package com.pafoid.skate.editor.events
 import com.pafoid.skate.engine.events.Event
 
 /**
- * A long operation (create or open a project, open a scene, export) for the loading screen (EDT-56). Published on
- * the main thread only.
+ * A long operation (create or open a project, open a scene, export) for the loading screen. Published on the main
+ * thread only.
  */
 sealed class LoadingEvent(name: String) : Event(name) {
     /**
      * [titleKey] names the operation; [detail] is what it works on (project name, file name). [showAtOnce] skips the
-     * screen's show delay: an operation with a long main-thread step would otherwise end before it ever showed (EDT-171).
+     * screen's show delay: an operation with a long main-thread step would otherwise end before it ever showed.
      */
     data class Started(val titleKey: String, val detail: String = "", val showAtOnce: Boolean = false) : LoadingEvent("loading.started")
 

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.lwjgl.glfw.GLFW
 import java.io.File
 
-/** EDT-84 Q6: one rebindable Alt shortcut per tool window. */
+/** One rebindable Alt shortcut per tool window. */
 class ToolWindowShortcutsTest {
     @TempDir
     lateinit var dir: File

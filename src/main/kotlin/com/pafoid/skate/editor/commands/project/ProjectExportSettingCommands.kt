@@ -6,8 +6,8 @@ import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 
 /**
- * Sets [project]'s icon (EDT-91, AST-29): a project image or an `engine:` reference; blank falls back to the engine icon
- * at export (with a warning). Undo restores the previous icon. Saved with the project.
+ * Sets [project]'s icon: a project image or an `engine:` reference; blank falls back to the engine icon at export (with
+ * a warning). Undo restores the previous icon. Saved with the project.
  */
 class SetProjectIconCommand(private val project: Project, private val iconPath: String) : Command {
     private val before = project.iconPath
@@ -21,8 +21,8 @@ class SetProjectIconCommand(private val project: Project, private val iconPath: 
 }
 
 /**
- * Sets the exported game's splash (EDT-91, AST-29): [splashPath] (blank = the engine splash) shown for [seconds]
- * (0 = no splash, clamped by [Project.normalizedSplashSeconds]). Undo restores both.
+ * Sets the exported game's splash: [splashPath] (blank = the engine splash) shown for [seconds] (0 = no splash, clamped
+ * by [Project.normalizedSplashSeconds]). Undo restores both.
  */
 class SetProjectSplashCommand(private val project: Project, private val splashPath: String, seconds: Float) : Command {
     private val seconds = Project.normalizedSplashSeconds(seconds)
@@ -37,7 +37,7 @@ class SetProjectSplashCommand(private val project: Project, private val splashPa
     override fun getTargetName(): String = project.name
 }
 
-/** Sets the exported game's frame cap (EDT-91, AST-29): 0 is uncapped, else clamped to 15..240. */
+/** Sets the exported game's frame cap: 0 is uncapped, else clamped to 15..240. */
 class SetProjectTargetFpsCommand(private val project: Project, fps: Int) : Command {
     private val fps = Project.normalizedTargetFps(fps)
     private val before = project.targetFps
@@ -50,7 +50,7 @@ class SetProjectTargetFpsCommand(private val project: Project, fps: Int) : Comma
     override fun getTargetName(): String = project.name
 }
 
-/** Sets the physics backend the exported game and Play use (EDT-91, AST-29). */
+/** Sets the physics backend the exported game and Play use. */
 class SetProjectPhysicsBackendCommand(private val project: Project, private val backend: PhysicsBackend) : Command {
     private val before = project.physicsBackend
 
@@ -67,7 +67,7 @@ class SetProjectPhysicsBackendCommand(private val project: Project, private val 
     override fun getTargetName(): String = project.name
 }
 
-/** Frame caps offered in the export dialog (EDT-91): 0 = uncapped; anything else is "Custom". */
+/** Frame caps offered in the export dialog: 0 = uncapped; anything else is "Custom". */
 object TargetFpsChoices {
     val PRESETS = listOf(0, 30, 60, 120, 144)
 

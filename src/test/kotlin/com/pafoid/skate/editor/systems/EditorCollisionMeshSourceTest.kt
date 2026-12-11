@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-35: the editor resolves meshRef GUIDs from the open project's registry, which it does not scan on open. */
+/** The editor resolves meshRef GUIDs from the open project's registry, which it does not scan on open. */
 class EditorCollisionMeshSourceTest {
     @TempDir
     lateinit var dir: File

@@ -7,9 +7,9 @@ import com.pafoid.skate.engine.ui.FontImportSettings
 import java.io.File
 
 /**
- * Applies the font section of the Properties window (GUI-22): writes [value] into [font]'s `.meta` sidecar, registered
- * with a GUID first when it has none. The settings apply the next time the font's atlas is generated. Undo puts the
- * previous sidecar back; the GUID created for a font without a sidecar stays. A failed write opens the error dialog.
+ * Applies the font section of the Properties window: writes [value] into [font]'s `.meta` sidecar, registered with a
+ * GUID first when it has none. The settings apply the next time the font's atlas is generated. Undo puts the previous
+ * sidecar back; the GUID created for a font without a sidecar stays. A failed write opens the error dialog.
  */
 class SaveFontImportSettingsCommand(
     private val font: File,

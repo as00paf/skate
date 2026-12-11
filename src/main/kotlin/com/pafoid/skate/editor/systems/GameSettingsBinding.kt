@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /**
- * Keeps the game's own locale (GUI-10) on the current project's `game.settings.json` (EDT-39).
+ * Keeps the game's own locale on the current project's `game.settings.json`.
  *
  * Opening **or creating** a project attaches its file (creating publishes only [ProjectEvent.Created]); closing
  * detaches, so the pause menu's Language never writes into another project's settings.

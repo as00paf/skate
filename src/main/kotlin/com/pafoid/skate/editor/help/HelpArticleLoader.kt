@@ -12,7 +12,7 @@ data class HelpArticle(
     val blocks: List<Block>,
 )
 
-/** Loads and caches articles from a [HelpArticleSource], with English as the fallback language (EDT-68). */
+/** Loads and caches articles from a [HelpArticleSource], with English as the fallback language. */
 class HelpArticleLoader(private val source: HelpArticleSource) {
     private val cache = HashMap<Pair<String, String>, HelpArticle?>()
 

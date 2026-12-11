@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.environment.WaterWaves
 import org.joml.Vector2f
 
 /**
- * The parts of a [WaterComponent] a preset or the per-wave editor changes (EDT-90): the waves (deep copies), the flow
- * and the material. The other fields are plain values the inspector's edit tracker already makes undoable.
+ * The parts of a [WaterComponent] a preset or the per-wave editor changes: the waves (deep copies), the flow and the
+ * material. The other fields are plain values the inspector's edit tracker already makes undoable.
  */
 data class WaterWaveSettings(val waves: List<GerstnerWave>, val flow: Vector2f, val material: String) {
 

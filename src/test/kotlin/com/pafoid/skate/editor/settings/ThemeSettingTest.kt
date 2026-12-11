@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempFile
 
-/** EDT-07: the chosen theme is saved in the editor settings and read back on the next start. */
+/** The chosen theme is saved in the editor settings and read back on the next start. */
 class ThemeSettingTest {
     private val file: File = createTempFile("editor", ".config").toFile().also { it.delete() }
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }

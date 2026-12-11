@@ -7,9 +7,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Editor-only files (strings, themes, help) ship in the jar under `/editor/<name>/` (AST-26 NQ1, §0.3). Dev runs read
- * them live from `src/main/resources/editor/<name>`, so edits show without a rebuild; otherwise the classpath folder
- * is used directly (a classes directory) or copied once out of the jar to a temporary folder.
+ * Editor-only files (strings, themes, help) ship in the jar under `/editor/<name>/`. Dev runs read them
+ * live from `src/main/resources/editor/<name>`, so edits show without a rebuild; otherwise the classpath folder is used
+ * directly (a classes directory) or copied once out of the jar to a temporary folder.
  */
 object EditorResources {
     const val CLASSPATH_DIR = "/editor"

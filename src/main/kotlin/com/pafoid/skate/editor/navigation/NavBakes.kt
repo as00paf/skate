@@ -18,9 +18,9 @@ import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
 /**
- * The editor's navigation bakes (EDT-167): the Navigation inspector's Bake button starts one with [start]; the editor
- * calls [update] every frame, which answers the bakes' physics queries within a few milliseconds and finishes the
- * bakes that are done:
+ * The editor's navigation bakes: the Navigation inspector's Bake button starts one with [start]; the editor calls
+ * [update] every frame, which answers the bakes' physics queries within a few milliseconds and finishes the bakes that
+ * are done:
  * - the grid is saved as a `.nav` asset beside the scene (`Scenes/<scene>.nav`, or the file the component already
  *   names);
  * - the component gets the grid at once, so the Navigation overlay and Play use it;

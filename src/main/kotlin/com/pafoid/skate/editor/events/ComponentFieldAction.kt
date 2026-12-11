@@ -8,8 +8,8 @@ import java.lang.reflect.Field
 /** Edits from the generic (reflected) component inspector; handled with undoable commands. */
 sealed class ComponentFieldAction(eventName: String) : Event(eventName) {
     /**
-     * A finished inspector gesture on [component] (EDT-10). [mirrors] copy it to the same component type on the other
-     * objects of a multi-selection (EDT-74); all of it is one undo step.
+     * A finished inspector gesture on [component]. [mirrors] copy it to the same component type on the other objects of
+     * a multi-selection; all of it is one undo step.
      */
     data class Edited(
         val component: Component,

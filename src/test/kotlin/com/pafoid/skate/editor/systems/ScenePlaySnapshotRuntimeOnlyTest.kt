@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
-/** EDT-94: runtime-only children before a selected object do not shift its selection path across Stop. */
+/** Runtime-only children before a selected object do not shift its selection path across Stop. */
 class ScenePlaySnapshotRuntimeOnlyTest {
     @Test
     fun Selection_SurvivesRestore_WhenRuntimeOnlySiblingsComeFirst() {

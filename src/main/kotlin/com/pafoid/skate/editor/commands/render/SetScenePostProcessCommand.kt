@@ -8,9 +8,9 @@ import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessOverrides
 
 /**
- * Sets a scene's post-processing overrides (REN-45 §5.3). `null` means the scene has no [PostProcessComponent]: a
- * null [before] adds one (Add scene override), a null [after] removes it (Remove scene override). Undo restores the
- * previous state, re-attaching the same component instance.
+ * Sets a scene's post-processing overrides. `null` means the scene has no [PostProcessComponent]: a null [before] adds
+ * one (Add scene override), a null [after] removes it (Remove scene override). Undo restores the previous state,
+ * re-attaching the same component instance.
  */
 class SetScenePostProcessCommand(
     private val scene: Scene,
@@ -25,7 +25,7 @@ class SetScenePostProcessCommand(
     private fun current(): PostProcessComponent? = scene.components.firstOrNull { it is PostProcessComponent } as PostProcessComponent?
 
     private fun apply(state: PostProcessOverrides?) {
-        // Execute, undo and redo all change what the scene file holds (EDT-120 review).
+        // Execute, undo and redo all change what the scene file holds.
         scene.isDirty = true
         val existing = current()
         if (state == null) {

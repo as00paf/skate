@@ -9,8 +9,8 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.getAllComponents
 
 /**
- * Raises each camera's far plane to [target] metres (EDT-163, REN-29 §15.2); a camera already at or past it keeps its
- * value. Undo puts every camera back. Built by [DrawDistance.raise], which leaves out the cameras already far enough.
+ * Raises each camera's far plane to [target] metres; a camera already at or past it keeps its value. Undo puts every
+ * camera back. Built by [DrawDistance.raise], which leaves out the cameras already far enough.
  */
 class RaiseFarPlaneCommand(cameras: List<CameraComponent>, val target: Float = DrawDistance.FAR_PLANE) : Command {
     private val before: List<Pair<CameraComponent, Float>> = cameras.distinct().map { it to it.farPlane }
@@ -25,12 +25,12 @@ class RaiseFarPlaneCommand(cameras: List<CameraComponent>, val target: Float = D
 }
 
 /**
- * The draw distance an ocean or a streamed terrain wants (EDT-163, REN-29 §15.2): the far plane of the scene's camera
- * and of the editor's viewport camera goes up to 4 km when one is added, as part of the same undo step, and their
- * inspectors show the distance with a button to raise it again.
+ * The draw distance an ocean or a streamed terrain wants: the far plane of the scene's camera and of the editor's
+ * viewport camera goes up to 4 km when one is added, as part of the same undo step, and their inspectors show the
+ * distance with a button to raise it again.
  */
 object DrawDistance {
-    /** 4 km: the open sea and REN-28's far field reach the horizon (REN-29 §6.8). */
+    /** 4 km: the open sea and the terrain's far field reach the horizon. */
     const val FAR_PLANE = 4000f
 
     /** True for the components that need a long draw distance: an ocean, a terrain that streams. */

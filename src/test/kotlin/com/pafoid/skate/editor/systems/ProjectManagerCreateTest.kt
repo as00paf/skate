@@ -70,9 +70,9 @@ class ProjectManagerCreateTest {
     }
 
     /**
-     * EDT-111: the background half of Create Project writes and decodes the new project's files with its own
-     * serializer, so the project open meanwhile (and the scenes the editor shows) stay as they are until the main
-     * thread opens the new one.
+     * The background half of Create Project writes and decodes the new project's files with its own serializer, so the
+     * project open meanwhile (and the scenes the editor shows) stay as they are until the main thread opens the new
+     * one.
      */
     @Test
     fun ProjectManager_BuildProject_LeavesTheOpenProjectAlone_UntilOpened() {
@@ -292,12 +292,12 @@ class ProjectManagerCreateTest {
         assertTrue(!File(dir, "P/Scenes/MainScene.scene").exists())
         val showcase = sceneManager.openScenes.single { it.name == "FeatureShowcase" }
         assertTrue(showcase.children.any { it.name == "[Vehicle] Car" })
-        // AUD-10: the audio emitter's MP3 resolves to the project's copy of the bundled track.
+        // The audio emitter's MP3 resolves to the project's copy of the bundled track.
         val music = showcase.children.single { it.name == "[Audio] Emitter3D" }.components
             .filterIsInstance<AudioComponent>().single()
         assertTrue(File(music.soundFilePath).isFile, music.soundFilePath)
         assertTrue(music.soundFilePath.startsWith(File(dir, "P/Assets").absolutePath))
-        // EDT-142 (rule 12): the model the human tries Reduce mesh on is in the project, and it reduces.
+        // The model the human tries Reduce mesh on is in the project, and it reduces.
         val board = File(dir, "P/Assets/Models/skateboard.obj")
         assertTrue(board.isFile, board.path)
         val reduction = ModelReducer.preview(board, 0.5f)

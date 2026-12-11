@@ -2,12 +2,12 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.engine.ecs.Scene
 
-/** Kinds of document the close prompt lists (EDT-82), each with its translated label `lbl.unsaved_assets.kind.<key>`. */
+/** Kinds of document the close prompt lists, each with its translated label `lbl.unsaved_assets.kind.<key>`. */
 enum class UnsavedKind(val key: String) {
     SCENE("scene"),
     ANIMATION_CLIP("animation_clip"),
     ANIMATOR_CONTROLLER("animator_controller"),
-    /** The project file's own settings (EDT-120: post-processing defaults). */
+    /** The project file's own settings (post-processing defaults). */
     PROJECT("project"),
 }
 
@@ -24,9 +24,9 @@ class UnsavedAsset(
 )
 
 /**
- * Dirty-document registry (EDT-82): every back end that keeps documents open in the editor (scenes, animation clips,
- * animator controllers...) registers a source listing its unsaved ones. The close prompt asks it, never the windows.
- * Sources are asked each time, so the list is always current. Pure: no ImGui, no files.
+ * Dirty-document registry: every back end that keeps documents open in the editor (scenes, animation clips, animator
+ * controllers...) registers a source listing its unsaved ones. The close prompt asks it, never the windows. Sources are
+ * asked each time, so the list is always current. Pure: no ImGui, no files.
  */
 class UnsavedAssetRegistry {
     private val sources = ArrayList<() -> List<UnsavedAsset>>()
@@ -58,13 +58,12 @@ class UnsavedAssetRegistry {
     fun discardAll() = unsaved().forEach { runCatching(it.discard) }
 }
 
-/** What is being closed. */
 enum class CloseTarget { PROJECT, EDITOR }
 
 /**
- * The editor-wide close prompt's state (EDT-82). [request] closes at once when nothing is unsaved; otherwise the
- * prompt opens ([pending]) and the close runs only after Save all succeeds or Discard. Cancel keeps everything open.
- * Pure, so the flow is unit-tested; `UnsavedAssetsModal` is the view.
+ * The editor-wide close prompt's state. [request] closes at once when nothing is unsaved; otherwise the prompt opens
+ * ([pending]) and the close runs only after Save all succeeds or Discard. Cancel keeps everything open. Pure, so the
+ * flow is unit-tested; `UnsavedAssetsModal` is the view.
  */
 class CloseGuard(private val registry: UnsavedAssetRegistry) {
     /** The close waiting for an answer, or null when the prompt is not up. */
@@ -73,7 +72,6 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
     var failed: List<UnsavedAsset> = emptyList(); private set
     private var proceed: (() -> Unit)? = null
 
-    /** The documents the prompt lists. */
     fun unsaved(): List<UnsavedAsset> = registry.unsaved()
 
     /** Closes [target] through [close] now if nothing is unsaved (returns true), else opens the prompt (false). */
@@ -95,7 +93,6 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
         return true
     }
 
-    /** Drops the unsaved changes and closes. */
     fun discard() {
         if (pending == null) return
         registry.discardAll()
@@ -115,7 +112,7 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
     }
 }
 
-/** The open project's entry of the registry (EDT-120): listed while [dirty] says its file is behind. */
+/** The open project's entry of the registry: listed while [dirty] says its file is behind. */
 object UnsavedProject {
     /**
      * The project named [name] while [dirty]; Save runs [save], Discard runs [discard] (the edits stay in the editor
@@ -128,7 +125,7 @@ object UnsavedProject {
     }
 }
 
-/** The open scenes' entries of the registry (EDT-82). */
+/** The open scenes' entries of the registry. */
 object UnsavedScenes {
     /**
      * Dirty scenes among [openScenes]. Save asks the scene handler through [save] (refused during Play, so the scene

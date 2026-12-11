@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-56: the background halves of create and open leave the open project alone. */
+/** The background halves of create and open leave the open project alone. */
 class ProjectManagerPrepareTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-prepare").toFile()
@@ -81,7 +81,7 @@ class ProjectManagerPrepareTest {
         val loader = Thread({ prepared = projects.prepareProject(projectFile("B")) }, "loader").apply { start(); join() }
         assertFalse(loader.isAlive)
         val scene = prepared!!.scenes.scenes.single()
-        // ECS-36: components are set up in the background step, not when the project opens.
+        // Components are set up in the background step, not when the project opens.
         assertTrue(scene.isPrepared)
         val player = scene.children.first { it.name == "Player" }
         assertTrue(player.components.all { it.gameObject === player })

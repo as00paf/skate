@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.vcs
 
-/** Groups of the Changes list, in display order (EDT-60 §2). */
+/** Groups of the Changes list, in display order. */
 enum class ChangeGroup(val labelKey: String) {
     CONFLICTS("vcs.group.conflicts"),
     SCENES("vcs.group.scenes"),
@@ -18,8 +18,8 @@ data class ChangeEntry(val change: FileChange, val meta: FileChange? = null) {
 }
 
 /**
- * EDT-60: pure logic behind the Version Control window. Groups changed files, pairs each asset with its `.meta`
- * and decides whether Commit is allowed. No JGit, no ImGui.
+ * Pure logic behind the Version Control window. Groups changed files, pairs each asset with its `.meta` and decides
+ * whether Commit is allowed. No JGit, no ImGui.
  */
 object VcsStatusModel {
     private const val META = ".meta"
@@ -35,7 +35,7 @@ object VcsStatusModel {
     fun entries(changes: List<FileChange>): List<ChangeEntry> {
         val visible = changes.filter { !isIgnored(it.path) }
         val byPath = visible.associateBy { it.path }
-        // A conflicted file or .meta stays its own row, so each can be resolved on its own.
+        // A conflicted file or.meta stays its own row, so each can be resolved on its own.
         val paired = visible.filter { meta ->
             meta.path.endsWith(META) && meta.kind != ChangeKind.CONFLICTING &&
                 byPath[meta.path.removeSuffix(META)]?.let { it.kind != ChangeKind.CONFLICTING } == true
@@ -78,8 +78,8 @@ object VcsStatusModel {
     }
 
     /**
-     * Why a Git action is refused before it starts (a `vcs.error.*` key), or null. Nothing runs during Play (EDT-45,
-     * same rule as saving), and an action that rewrites project files ([changesFiles]) waits for unsaved scenes.
+     * Why a Git action is refused before it starts (a `vcs.error.*` key), or null. Nothing runs during Play (same rule
+     * as saving), and an action that rewrites project files ([changesFiles]) waits for unsaved scenes.
      */
     fun actionRefusal(changesFiles: Boolean, playing: Boolean, unsavedScenes: Boolean): String? = when {
         playing -> "vcs.error.playing"
@@ -88,8 +88,8 @@ object VcsStatusModel {
     }
 
     /**
-     * EDT-83: the Commit dialog's message for a merge, from Git's prepared one ([VcsMerge.message]): Git's `#`
-     * comment lines (the conflict list) are left out.
+     * The Commit dialog's message for a merge, from Git's prepared one ([VcsMerge.message]): Git's `#` comment lines
+     * (the conflict list) are left out.
      */
     fun mergeCommitMessage(prepared: String): String =
         prepared.lines().filterNot { it.trimStart().startsWith("#") }.joinToString("\n").trim()

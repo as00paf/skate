@@ -4,9 +4,9 @@ import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import java.io.File
 
 /**
- * Saves a generated fracture (PHY-53): the pieces' model [obj] with [objText], then the `.skfracture` [fracture], whose
- * text [fractureText] names the model by the reference [register] gave it (its GUID). One undo step: undo puts back
- * what both files held, or deletes the ones this command created.
+ * Saves a generated fracture: the pieces' model [obj] with [objText], then the `.skfracture` [fracture], whose text
+ * [fractureText] names the model by the reference [register] gave it (its GUID). One undo step: undo puts back what
+ * both files held, or deletes the ones this command created.
  */
 class GenerateFractureCommand(
     private val obj: File,

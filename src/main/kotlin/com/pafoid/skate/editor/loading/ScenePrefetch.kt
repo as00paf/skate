@@ -7,10 +7,10 @@ import com.pafoid.skate.engine.ecs.Scene
 import java.io.File
 
 /**
- * EDT-117: the textures, models and clips of scenes about to open are decoded on a loading step's worker
- * ([AssetsManager.prefetch], AST-47), then uploaded on the main thread a frame-sized batch at a time, so opening the
- * scenes only finds them in the caches. Whatever is left when the operation ends (it failed, the open was refused,
- * a scene was dropped) is freed by [discard]. One loading operation runs at a time, so one instance is enough.
+ * The textures, models and clips of scenes about to open are decoded on a loading step's worker
+ * ([AssetsManager.prefetch]), then uploaded on the main thread a frame-sized batch at a time, so opening the scenes
+ * only finds them in the caches. Whatever is left when the operation ends (it failed, the open was refused, a scene was
+ * dropped) is freed by [discard]. One loading operation runs at a time, so one instance is enough.
  */
 class ScenePrefetch(
     private val assets: () -> AssetsManager,
@@ -48,7 +48,7 @@ class ScenePrefetch(
     }
 }
 
-/** Adds the EDT-117 upload step: [prefetch]'s decoded assets reach the GPU over as many frames as they need. */
+/** Adds the upload step: [prefetch]'s decoded assets reach the GPU over as many frames as they need. */
 fun LoadingOperation.Builder.uploadPrefetched(prefetch: ScenePrefetch, weight: Float = 1f) =
     mainRepeating("loading.step.upload_assets", weight) { prefetch.uploadTick() }
 

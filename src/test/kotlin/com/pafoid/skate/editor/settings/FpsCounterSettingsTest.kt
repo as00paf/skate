@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempFile
 
-/** EDT-134: the Game Viewport counter's FPS and frame-time toggles default on and survive a restart. */
+/** The Game Viewport counter's FPS and frame-time toggles default on and survive a restart. */
 class FpsCounterSettingsTest {
     private val file: File = createTempFile("editor", ".config").toFile().also { it.delete() }
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }

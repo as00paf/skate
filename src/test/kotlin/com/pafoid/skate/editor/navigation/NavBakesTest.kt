@@ -38,8 +38,8 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeUnit
 
 /**
- * EDT-167: the Navigation inspector's Bake runs off the UI thread. The worker bakes; every physics query it makes is
- * run on the main thread within a per-frame budget; the grid is saved beside the scene and the component points at it.
+ * The Navigation inspector's Bake runs off the UI thread. The worker bakes; every physics query it makes is run on the
+ * main thread within a per-frame budget; the grid is saved beside the scene and the component points at it.
  */
 class NavBakesTest {
     @TempDir

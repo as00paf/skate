@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 /**
- * EDT-45: Stop and Reset restore everything Play can change: transforms, physics bodies, animators, audio,
- * scripts, day/night and UI, and drop objects spawned in Play.
+ * Stop and Reset restore everything Play can change: transforms, physics bodies, animators, audio, scripts, day/night
+ * and UI, and drop objects spawned in Play.
  */
 class PlayModeRestoreTest {
     private val serializer = Serializer()

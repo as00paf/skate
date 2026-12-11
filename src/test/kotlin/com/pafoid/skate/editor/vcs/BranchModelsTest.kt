@@ -41,7 +41,7 @@ class BranchModelsTest {
             assertEquals(listOf<Any>("main"), it.args)
             assertEquals(Click.POPUP, it.click)
         }
-        // A .meta goes with its asset: two files, one entry.
+        // A.meta goes with its asset: two files, one entry.
         val changed = clean.copy(changes = listOf(change("Assets/a.png"), change("Assets/a.png.meta"), change("Scenes/A.scene")))
         assertEquals("vcs.button.changes", label(changed).textKey)
         assertEquals(listOf<Any>("main", 2), label(changed).args)

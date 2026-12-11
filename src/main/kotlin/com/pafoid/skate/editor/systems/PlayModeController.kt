@@ -2,11 +2,11 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.engine.platform.PlatformRuntime
 
-/** Where the editor's simulation is (EDT-45). */
+/** Where the editor's simulation is. */
 enum class PlayMode { EDIT, PLAYING, PAUSED }
 
 /**
- * The editor's Play/Pause/Stop/Reset state machine (EDT-45).
+ * The editor's Play/Pause/Stop/Reset state machine.
  *
  * - **Play** (Edit): captures the scene, then starts the simulation. From Paused it resumes.
  * - **Pause** (Playing): freezes simulation, animation and audio; the scene keeps its current state.
@@ -15,9 +15,9 @@ enum class PlayMode { EDIT, PLAYING, PAUSED }
  *
  * The mode is read from the [Host] (the engine), so a pause made elsewhere (the in-game pause menu) shows as Paused.
  *
- * [platform] (NET-13, NET-14): Play from Edit starts a platform run (Steam from the project's settings, reused when
- * already running), Stop ends the run and leaves Steam running for the next Play. Pause, resume and Reset keep the
- * run. The owner shuts the platform down at editor exit.
+ * [platform]: Play from Edit starts a platform run (Steam from the project's settings, reused when already running),
+ * Stop ends the run and leaves Steam running for the next Play. Pause, resume and Reset keep the run. The owner shuts
+ * the platform down at editor exit.
  */
 class PlayModeController(private val host: Host, private val platform: PlatformRuntime? = null) {
 

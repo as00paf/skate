@@ -15,7 +15,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 
 private fun named(name: String): Command = mockk(relaxed = true) { every { getDisplayName() } returns name }
 
-/** EDT-06: Command History shows translated command names. */
+/** Command History shows translated command names. */
 class CommandNamesTest {
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {

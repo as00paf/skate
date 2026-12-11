@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.imgui.data.Theme
 import org.joml.Vector4f
 
 /**
- * EDT-79 Q7: the graph column of the Git log. Commits come newest first (as `git log --all`). For each row the layout
- * gives the lane of the commit's dot and three sets of lanes, so the window only draws a circle and straight lines:
+ * The graph column of the Git log. Commits come newest first (as `git log --all`). For each row the layout gives the
+ * lane of the commit's dot and three sets of lanes, so the window only draws a circle and straight lines:
  * - [Row.up]: lanes coming from the row's top edge into the dot (the children's lines);
  * - [Row.down]: lanes going from the dot to the row's bottom edge (one per parent);
  * - [Row.through]: lanes crossing the row from top to bottom without touching the dot.
@@ -56,7 +56,7 @@ object CommitGraph {
     }
 }
 
-/** EDT-79: the Git log graph's colours, all from the theme (lanes cycle through a theme palette). */
+/** The Git log graph's colours, all from the theme (lanes cycle through a theme palette). */
 object GraphStyle {
     fun palette(theme: Theme): List<Vector4f> = listOf(theme.accent, theme.success, theme.danger, theme.accentHover, theme.textDisabled)
 
@@ -66,7 +66,7 @@ object GraphStyle {
     fun tagColor(current: Boolean, theme: Theme): Vector4f = if (current) theme.warning else theme.accent
 }
 
-/** EDT-79 Q7: the Git log's filters, a branch and a text, free of ImGui. */
+/** The Git log's filters, a branch and a text, free of ImGui. */
 object GitLogFilter {
     /** The commits reachable from [tip] by parent links, within the loaded [commits]. */
     fun reachable(commits: List<VcsCommit>, tip: String): Set<String> {
@@ -99,8 +99,8 @@ object GitLogFilter {
 }
 
 /**
- * EDT-79 §4.3: the Conflicts dialog opens by itself when a refresh first sees conflicts, and not again for files the
- * user was already shown (resolving one of them leaves the rest; that is no reason to reopen).
+ * The Conflicts dialog opens by itself when a refresh first sees conflicts, and not again for files the user was
+ * already shown (resolving one of them leaves the rest; that is no reason to reopen).
  */
 class ConflictPrompt {
     private var offered: Set<String> = emptySet()

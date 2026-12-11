@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.vcs
 
 /**
- * EDT-79 §2: what the status-bar branch button shows for a [VcsSession.State]. Pure, so every label state is tested;
- * the button only draws [Label].
+ * What the status-bar branch button shows for a [VcsSession.State]. Pure, so every label state is tested; the button
+ * only draws [Label].
  */
 object BranchButtonModel {
     enum class Tone { NORMAL, DIM, WARNING, DANGER }
@@ -34,7 +34,7 @@ object BranchButtonModel {
                 "vcs.button.conflicts", listOf(name, conflicts), Tone.DANGER, "vcs.button.conflicts.tooltip", listOf(conflicts),
                 click = Click.CONFLICTS,
             )
-            // EDT-83: conflicts resolved, merge commit still to make (or abort)
+            // Conflicts resolved, merge commit still to make (or abort)
             state.merging != null -> Label(
                 "vcs.button.merging", listOf(name), Tone.WARNING, "vcs.button.merging.tooltip", listOf(state.merging.theirs, name),
             )

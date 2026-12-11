@@ -5,8 +5,8 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.surface.TrailStateService
 
 /**
- * Clears every trail pressed into a terrain (EDT-150, REN-44 §8). Trails are runtime state, not scene data, so undo
- * restores them from a snapshot taken when the command is made (the save section format, [TrailStateService]).
+ * Clears every trail pressed into a terrain. Trails are runtime state, not scene data, so undo restores them from a
+ * snapshot taken when the command is made (the save section format, [TrailStateService]).
  */
 class ClearTrailsCommand(private val terrain: TerrainComponent) : Command {
     private val trails = terrain.runtime.trails

@@ -10,7 +10,7 @@ import java.io.File
 import java.util.Properties
 import kotlin.reflect.full.memberProperties
 
-/** EDT-10: one shortcut catalog for the handler, menus, tooltips and the Key Bindings window. */
+/** One shortcut catalog for the handler, menus, tooltips and the Key Bindings window. */
 class EditorShortcutsTest {
 
     @Test

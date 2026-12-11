@@ -12,8 +12,7 @@ sealed class KeyBindingsAction(eventName: String) : Event(eventName) {
     data class SaveProfile(val name: String) : KeyBindingsAction("key_bindings.save_profile")
 
     /**
-     * Replaces the project's actions asset with [after] (INP-11) as one undoable edit, named by [labelKey] in
-     * Command History.
+     * Replaces the project's actions asset with [after] as one undoable edit, named by [labelKey] in Command History.
      */
     data class EditProjectActions(
         val after: ProjectActionSet,

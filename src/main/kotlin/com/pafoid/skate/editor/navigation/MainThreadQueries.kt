@@ -14,7 +14,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Physics queries for a worker thread that are run on the main thread (EDT-167, rule 10).
+ * Physics queries for a worker thread that are run on the main thread (rule 10).
  *
  * The editor's physics world changes every frame in edit mode (bodies follow edits, the world is rebuilt), so a
  * worker must never query it directly. Each query the worker makes waits here until the main thread runs it in

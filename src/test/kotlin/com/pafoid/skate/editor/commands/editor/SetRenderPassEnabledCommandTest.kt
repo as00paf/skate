@@ -23,11 +23,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-54 §6, EDT-120: render graph toggles as undoable commands run by the handler. */
+/** Render graph toggles as undoable commands run by the handler. */
 class SetRenderPassEnabledCommandTest {
     private class Pass(override val name: String, override val canDisable: Boolean = true) : BaseRenderPass()
 
-    /** Stands for the post-processing pass: two stages whose flags are saved data (REN-45 §4.1). */
+    /** Stands for the post-processing pass: two stages whose flags are saved data. */
     private class Staged(override val name: String) : BaseRenderPass(), StagedRenderPass {
         val flags = booleanArrayOf(true, false)
         override val stageCount: Int get() = 2
@@ -133,7 +133,7 @@ class SetRenderPassEnabledCommandTest {
 
     @Test
     fun StageToggle_MarksTheSceneUnsaved_OnlyWhenTheSceneOverridesTheEffect() {
-        // REN-45 §4.1: a stage toggle writes the scene when it overrides that flag, else the project defaults.
+        // A stage toggle writes the scene when it overrides that flag, else the project defaults.
         val scene = Scene("s")
         val overrides = PostProcessComponent(overrides = setOf(PostProcessParam.SSAO_ENABLED))
         scene.attachComponent(overrides)

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-131: choosing a template pre-fills its own project name, unique in the location, and the user can change it. */
+/** Choosing a template pre-fills its own project name, unique in the location, and the user can change it. */
 class ProjectWizardNameTest {
     @TempDir
     lateinit var dir: File

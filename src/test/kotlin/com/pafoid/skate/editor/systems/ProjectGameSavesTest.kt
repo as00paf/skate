@@ -34,8 +34,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-148: opening or creating a project points the engine's GameSaves at the project's save slots, so scripts'
- * `ctx.saves` (and the pause menu) can save; closing the project closes them.
+ * Opening or creating a project points the engine's GameSaves at the project's save slots, so scripts' `ctx.saves` (and
+ * the pause menu) can save; closing the project closes them.
  */
 class ProjectGameSavesTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-68: the Help window's topic list (order, titles, search) and its back/forward history. */
+/** The Help window's topic list (order, titles, search) and its back/forward history. */
 class HelpWindowModelTest {
 
     @Test

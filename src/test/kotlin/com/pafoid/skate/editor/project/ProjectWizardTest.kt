@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-114: the wizard model collects the template and settings and validates them without ImGui. */
+/** The wizard model collects the template and settings and validates them without ImGui. */
 class ProjectWizardTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-wizard").toFile()
 

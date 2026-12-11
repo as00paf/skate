@@ -5,8 +5,8 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 
 /**
- * Changes the model of an existing [RenderComponent] (REN-47). The material override and its `.skmat` link are
- * untouched: the override applies to every mesh part, so it carries over to the new model whatever its slot names.
+ * Changes the model of an existing [RenderComponent]. The material override and its `.skmat` link are untouched: the
+ * override applies to every mesh part, so it carries over to the new model whatever its slot names.
  */
 class SetRenderModelCommand(
     private val component: RenderComponent,

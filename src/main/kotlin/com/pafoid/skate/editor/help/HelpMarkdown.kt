@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.help
 
-/** A run of an article's inline text (EDT-68). */
+/** A run of an article's inline text. */
 sealed class Inline {
     data class Text(val text: String, val bold: Boolean = false, val italic: Boolean = false) : Inline()
     data class Code(val text: String) : Inline()
@@ -42,10 +42,10 @@ sealed class Block {
 }
 
 /**
- * The Markdown subset of help articles (docs/design/EDT-68.md): `#`–`###` headings, paragraphs and hard line breaks,
- * ordered and unordered (nested) lists, **bold**, *italic*, `inline code`, fenced code blocks, links to topics
- * (`[Console](console.md)`) and web pages, block quotes and horizontal rules. Anything else (tables, images) stays
- * plain text. Pure Kotlin: the ImGui side is [HelpMarkdownRenderer].
+ * The Markdown subset of help articles: `#`–`###` headings, paragraphs and hard line breaks, ordered and unordered
+ * (nested) lists, **bold**, *italic*, `inline code`, fenced code blocks, links to topics (`[Console](console.md)`) and
+ * web pages, block quotes and horizontal rules. Anything else (tables, images) stays plain text. Pure Kotlin: the ImGui
+ * side is [HelpMarkdownRenderer].
  */
 object HelpMarkdown {
     private val HEADING = Regex("""^(#{1,6})\s+(.*?)\s*#*\s*$""")

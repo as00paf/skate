@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-40: fixes from the review of round-16 editor work by other agents. */
+/** Fixes from the review of round-16 editor work by other agents. */
 class Round16ReviewFixesTest {
 
     private val events = EventSystem(mockk(relaxed = true))
@@ -41,8 +41,6 @@ class Round16ReviewFixesTest {
     data class Named(var label: String = "a") : Component()
 
     private val labelField = Named::class.java.getDeclaredField("label")
-
-    // EDT-36 ---------------------------------------------------------------------------------------------------------
 
     @Test
     fun StringField_BeingTyped_IsCommittedWhenItStopsBeingDrawn() {
@@ -84,8 +82,6 @@ class Round16ReviewFixesTest {
         assertEquals("a", c.label)
     }
 
-    // EDT-17 / EDT-14 ------------------------------------------------------------------------------------------------
-
     @Test
     fun MaterialGesture_KeepsItsTargetEvenIfSettledLater() {
         val session = MaterialEditSession()
@@ -121,8 +117,6 @@ class Round16ReviewFixesTest {
 
     private enum class Fallback { NOT_A_KEY }
 
-    // EDT-09 ---------------------------------------------------------------------------------------------------------
-
     private fun project(dir: File) = Project(
         name = "P", projectPath = File(dir, "P.skateproject").path, defaultScene = "", scenesPath = emptyList(),
     )
@@ -143,8 +137,6 @@ class Round16ReviewFixesTest {
         val issues = w.issues(project(dir), gameJar = null)
         assertTrue(ExportWizard.Issue.INVALID_OUTPUT in issues || issues.isNotEmpty())
     }
-
-    // EDT-08 ---------------------------------------------------------------------------------------------------------
 
     @Test
     fun Shell_CommandWaitingForInput_GetsEndOfInputInsteadOfHanging() {

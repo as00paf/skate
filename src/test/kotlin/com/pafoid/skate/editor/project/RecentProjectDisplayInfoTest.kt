@@ -6,7 +6,7 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** EDT-06: "last opened" follows the editor language, with plural forms. */
+/** "last opened" follows the editor language, with plural forms. */
 class RecentProjectDisplayInfoTest {
     private val now = 10_000_000_000L
     private fun info(agoMs: Long) = RecentProjectDisplayInfo("p", "p", now - agoMs, true)

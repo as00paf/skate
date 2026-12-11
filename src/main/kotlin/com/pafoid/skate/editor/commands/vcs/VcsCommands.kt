@@ -9,15 +9,15 @@ import com.pafoid.skate.editor.vcs.VcsService
 import com.pafoid.skate.editor.vcs.VcsSession
 
 /**
- * EDT-60, EDT-79: Git actions of the branch button and the VCS dialogs. Git history cannot be undone with Ctrl+Z, so
- * every one is execute-only (listed in `UndoCoverageGuardTest`). Each runs in the background through
- * [VcsSession.run]; refusals and failures go to [VcsSession.onActionFailed]. [onSuccess] runs on the main side once
- * Git is done (reload the project, show a toast).
+ * Git actions of the branch button and the VCS dialogs. Git history cannot be undone with Ctrl+Z, so every one is
+ * execute-only (listed in `UndoCoverageGuardTest`). Each runs in the background through [VcsSession.run]; refusals and
+ * failures go to [VcsSession.onActionFailed]. [onSuccess] runs on the main side once Git is done (reload the project,
+ * show a toast).
  */
 abstract class VcsCommand(
     private val session: VcsSession,
     private val onSuccess: () -> Unit = {},
-    /** A background action (EDT-105 auto-fetch): failures and a busy session are dropped, not shown. */
+    /** A background action (auto-fetch): failures and a busy session are dropped, not shown. */
     private val quiet: Boolean = false,
 ) : ExecuteOnlyCommand {
     /** False when another Git action was still running, so this one did not start. */
@@ -111,14 +111,14 @@ class ResolveConflictCommand(
     override fun getTargetName(): String = paths.joinToString()
 }
 
-/** EDT-60 phase 2: sets `origin` to [url] (already stripped of credentials). */
+/** Sets `origin` to [url] (already stripped of credentials). */
 class SetRemoteCommand(session: VcsSession, private val url: String, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.setRemote(url)
     override fun getDisplayName(): String = "Set Remote"
     override fun getTargetName(): String? = url
 }
 
-/** [quiet]: the automatic fetch of Version Control's interval (EDT-105), which never shows an error. */
+/** [quiet]: the automatic fetch of Version Control's interval, which never shows an error. */
 class FetchCommand(private val session: VcsSession, quiet: Boolean = false, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess, quiet) {
     override fun action(vcs: VcsService) = vcs.fetch(session.credentialFor(vcs))
     override fun getDisplayName(): String = "Fetch"
@@ -151,7 +151,7 @@ class PushCommand(private val session: VcsSession, onSuccess: () -> Unit = {}) :
     override fun getTargetName(): String? = null
 }
 
-/** EDT-83: merges [branch] into the current branch; [onMerged] gets what the merge did, on the main side. */
+/** Merges [branch] into the current branch; [onMerged] gets what the merge did, on the main side. */
 class MergeBranchCommand(
     private val session: VcsSession,
     private val branch: String,
@@ -172,7 +172,7 @@ class MergeBranchCommand(
     override fun getTargetName(): String = branch
 }
 
-/** EDT-83: puts the branch, the index and the files back to before the merge in progress. */
+/** Puts the branch, the index and the files back to before the merge in progress. */
 class AbortMergeCommand(session: VcsSession, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.abortMerge()
     override fun getDisplayName(): String = "Abort Merge"

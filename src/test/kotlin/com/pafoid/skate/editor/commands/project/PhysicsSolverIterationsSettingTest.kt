@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-40: Project Settings › Physics › Solver iterations. */
+/** Project Settings › Physics › Solver iterations. */
 class PhysicsSolverIterationsSettingTest {
     @AfterEach
     fun reset() {

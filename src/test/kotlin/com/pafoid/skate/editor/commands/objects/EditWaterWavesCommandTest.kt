@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-90: water presets and wave edits are one undo step each. */
+/** Water presets and wave edits are one undo step each. */
 class EditWaterWavesCommandTest {
 
     @Test

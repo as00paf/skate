@@ -42,9 +42,9 @@ import java.io.File
 import java.util.Collections
 
 /**
- * QA-19: timings of the editor operations the human reported as sluggish (create project, Play) and the other heavy
+ * Timings of the editor operations the human reported as sluggish (create project, Play) and the other heavy
  * main-thread paths, measured on the real code with only GPU work faked. Results go to stdout and to
- * `build/qa19-timings.txt`; docs/design/QA-19.md records them.
+ * `build/qa19-timings.txt`.
  *
  * The budgets are guards against regressions on paths that must stay on the main thread (Play capture and Stop
  * restore). They are about 10 times the measured value and take the best of several runs, so a slow CI machine
@@ -107,7 +107,7 @@ class EditorResponsivenessTimingTest {
 
     /**
      * Create Project: the background steps (folder, then scenes generated, saved and decoded back), then the two
-     * main-thread steps of the loading screen: close the open project, open the new one. EDT-111 moved the scene work
+     * main-thread steps of the loading screen: close the open project, open the new one. The scene work moved
      * off the main thread (it took 230-250 ms warm, 1-1.3 s cold there). A wall-clock budget on the main steps failed
      * on a busy shared build host (105-115 ms against 100 ms), so this asserts the split instead: the build runs on
      * another thread, and the open step opens the very scenes it built, with no generation or decoding of its own. The

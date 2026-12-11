@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.removeComponent
 class AddAudioComponentCommand(
     private val gameObject: GameObject,
     private val soundPath: String,
-    /** The sound's default bus from its import settings (AUD-14); null keeps the component's bus. */
+    /** The sound's default bus from its import settings; null keeps the component's bus. */
     private val bus: BusId? = null,
 ) : Command {
     private var createdComponent: AudioComponent? = null

@@ -5,9 +5,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.settings.graphicsSettings
 import com.pafoid.skate.engine.settings.TextureQuality
 
-/**
- * Sets the texture quality for [project] (REN-30); undo restores the previous value.
- */
+/** Sets the texture quality for [project]; undo restores the previous value. */
 class SetProjectTextureQualityCommand(private val project: Project, private val quality: TextureQuality) : Command {
     private val before = project.textureQuality
 

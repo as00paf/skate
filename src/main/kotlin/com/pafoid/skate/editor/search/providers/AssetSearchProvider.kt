@@ -15,9 +15,9 @@ import java.io.File
 import com.pafoid.skate.editor.systems.FileTypeResolver
 
 /**
- * Finds asset files of the open project by file name (EDT-61): models, textures, animations, sounds, prefabs and
- * scripts anywhere under [projectDirectory], skipping the folders the Project window skips. Also lists the built-in
- * prefab catalog. Opening a file result asks [reveal] to show it in the Project window.
+ * Finds asset files of the open project by file name: models, textures, animations, sounds, prefabs and scripts
+ * anywhere under [projectDirectory], skipping the folders the Project window skips. Also lists the built-in prefab
+ * catalog. Opening a file result asks [reveal] to show it in the Project window.
  *
  * @param projectDirectory Root of the open project; null when no project is open (only the catalog is searched).
  * @param reveal Shows an absolute file path in the Project window.

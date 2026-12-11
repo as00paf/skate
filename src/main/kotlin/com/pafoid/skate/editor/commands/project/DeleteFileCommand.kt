@@ -10,8 +10,8 @@ import java.io.File
 
 /**
  * Deletes a file or folder (moved to a temp trash, with its `.meta` sidecars) and restores it on undo. With a
- * [registry], the deleted files' GUIDs also leave the project's attribution ledger (AST-25), so store credits stay
- * correct; undo puts the ledger entries back.
+ * [registry], the deleted files' GUIDs also leave the project's attribution ledger, so store credits stay correct; undo
+ * puts the ledger entries back.
  */
 class DeleteFileCommand(
     private val filePath: String,

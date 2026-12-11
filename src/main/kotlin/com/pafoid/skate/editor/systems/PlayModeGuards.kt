@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.engine.input.ActionBinding
 
-/** Editor shortcuts that must step aside while the scene is in Play (GUI-09 review). */
+/** Editor shortcuts that must step aside while the scene is in Play. */
 object PlayModeGuards {
 
     /**

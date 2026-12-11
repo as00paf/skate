@@ -6,8 +6,8 @@ import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.RumbleProfile
 
 /**
- * Replaces the project's rumble profiles (INP-17) with [after]; undo restores [before]. The lists are immutable
- * snapshots. Persistence is handled by the caller (the project is saved after execution).
+ * Replaces the project's rumble profiles with [after]; undo restores [before]. The lists are immutable snapshots.
+ * Persistence is handled by the caller (the project is saved after execution).
  */
 class SetRumbleProfilesCommand(
     private val target: InputMappings,

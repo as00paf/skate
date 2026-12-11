@@ -17,14 +17,13 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-83 slice 2: Merge into current from the branch popup to Git and back: the popup's refusals, the session's merge
- * state and preview, and the handler's commands, toasts, reloads and refusals on a real repository.
+ * Merge into current from the branch popup to Git and back: the popup's refusals, the session's merge state and
+ * preview, and the handler's commands, toasts, reloads and refusals on a real repository.
  */
 class MergeFlowTest {
     @TempDir
     lateinit var dir: File
 
-    // --- Popup and button models (no Git) ---
 
     private val root = File("p")
     private val branches = VcsBranches("main", listOf("main", "feature"), head = "a1b2c3d4e5f6")
@@ -74,7 +73,6 @@ class MergeFlowTest {
         assertEquals("vcs.button.conflicts", BranchButtonModel.label(conflicted, hasProject = true)!!.textKey, "conflicts first")
     }
 
-    // --- Session and handler on a real repository ---
 
     private val events = EventSystem(mockk(relaxed = true))
     private val undo = UndoRedoManager(events, mockk(relaxed = true))

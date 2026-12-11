@@ -95,11 +95,11 @@ import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 /**
- * QA-14: the editor project lifecycle end to end, the way the human goes through it, on real files:
- * create a new project, change and save it, close it, reopen it from File > Recent Projects and from the startup
- * "last project" path (a fresh settings manager reading the user-data file, like a restarted editor), move the
- * folder and open it there, switch scenes, Play/Stop, export through the export wizard and open the exported
- * `game.bin` headless with GameMain's own readers.
+ * The editor project lifecycle end to end, the way the human goes through it, on real files: create a new project,
+ * change and save it, close it, reopen it from File > Recent Projects and from the startup "last project" path (a fresh
+ * settings manager reading the user-data file, like a restarted editor), move the folder and open it there, switch
+ * scenes, Play/Stop, export through the export wizard and open the exported `game.bin` headless with GameMain's own
+ * readers.
  *
  * Real: [ProjectManager], [EditorSettingsManager] (settings file in a temp user-data dir), `ProjectFileReader`,
  * [SceneManager] and [Serializer]/`AssetPaths`, [ProjectActionHandler] + [ExportWizard] + [ProjectExporter], the
@@ -111,13 +111,13 @@ import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
  * Steps share one editor session and run in order; every step also fails on any ERROR log. Known bugs are stepped
  * over only through [KNOWN_ISSUES] (remove the entry when fixed).
  *
- * Steps 9-10 (QA-16) repeat create/save/reopen/export for a project whose exported game runs on Vulkan, then start
- * that export the way GameMain does. Step 10 needs a GPU and `SKATE_RHI=vulkan` ([GpuTest], docs/testing/QA-16.md).
+ * Steps 9-10 repeat create/save/reopen/export for a project whose exported game runs on Vulkan, then start that export
+ * the way GameMain does. Step 10 needs a GPU and `SKATE_RHI=vulkan` ([GpuTest]).
  *
  * **Extend this test when a workflow changes** (project/scene file format, paths, settings, export, game startup):
  * add the human's new step here, through the same managers, instead of a narrower test that skips the disk.
- * Regressions it would have caught: EDT-41 (recent/startup reopen after AST-09 made projectPath relative; verified by
- * reverting the fix) and AUD-09 (silent showcase audio in Play).
+ * Regressions it would have caught: the recent and startup reopen after projectPath became relative (verified by
+ * reverting the fix) and silent showcase audio in Play.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
@@ -384,7 +384,7 @@ class ProjectLifecycleEndToEndTest {
         val hidden = File(dir, "Hidden")
         assertTrue(projectDir.renameTo(hidden), "could not move the project away")
 
-        // GPL-18: GameMain's own lookup, as when the exported jar is double-clicked or started from another folder.
+        // GameMain's own lookup, as when the exported jar is double-clicked or started from another folder.
         val launchedFrom = File(dir, "Elsewhere").also { it.mkdirs() }
         val exportedJar = File(exportDir, "skate-game.jar").also { it.writeText("stand-in: the PACK_ONLY export has no jar") }
         val bin = (GameBin.read(LoggerService(), GameBin.candidates(null, exportedJar, launchedFrom)) ?: fail("game.bin not found next to the jar")).bytes
@@ -414,7 +414,7 @@ class ProjectLifecycleEndToEndTest {
         assertNotNull(main!!.children.singleOrNull { it.name == ADDED_OBJECT }, "saved scene edit missing from the export")
         gameSkater = main.children.flatMap { listOf(it) + it.children }.first { it.getComponent<Animator>()?.controllerPath != null }
 
-        // The other exported scene, with the .skmat material and the sound, resolves from the pack too.
+        // The other exported scene, with the.skmat material and the sound, resolves from the pack too.
         val showcasePath = packed.scenesPath.single { it.endsWith("${FeatureShowcase.SCENE_NAME}.scene") }
         val showcase = gameSerializer.decodeFile<Scene>(FileKind.SCENE, gameAssets.readText(showcasePath)!!)
         gameScenes.resolveSceneReferences(showcase)
@@ -431,8 +431,8 @@ class ProjectLifecycleEndToEndTest {
     }
 
     /**
-     * BUG-021 (ANI): fails until fixed. `ProjectManager.openProject` loads the clips from the pack, then
-     * `SceneManager.openScene` runs `Animator.resolveAnimationsFromPaths`, which checks `File(path).exists()` on the
+     * Known animation bug: fails until fixed. `ProjectManager.openProject` loads the clips from the pack, then
+     * `SceneManager.openScene` runs `Animator.resolveAnimationsFromPaths`, which checks `File(path).exists` on the
      * pack-relative paths and drops every clip, so the controller is rejected and the exported skater does not animate.
      */
     @Test
@@ -447,9 +447,9 @@ class ProjectLifecycleEndToEndTest {
     @Test
     @Order(9)
     fun Lifecycle_9_VulkanProjectSavesReopensAndExportsWithItsBackend() {
-        // New Project wizard with "Graphics backend: Vulkan" (EDT-43), saved, closed and reopened from Recent Projects.
-        // AST-27 / EDT-70: this one references the engine defaults instead of copying them ("Copy engine default
-        // assets" off; only the basic shaders and skater configs are copied). Steps 1-8 cover the copy mode.
+        // New Project wizard with "Graphics backend: Vulkan", saved, closed and reopened from Recent Projects. This one
+        // references the engine defaults instead of copying them ("Copy engine default assets" off;
+        // only the basic shaders and skater configs are copied). Steps 1-8 cover the copy mode.
         val created = createWithShowcase(VK_PROJECT, NewProjectSettings(graphicsBackend = GraphicsBackend.VULKAN, copyEngineDefaults = false))
         assertTrue(created.isSuccess, created.exceptionOrNull()?.toString())
         vkProjectFile = File(workspace, "$VK_PROJECT/$VK_PROJECT.skateproject").absoluteFile
@@ -463,7 +463,7 @@ class ProjectLifecycleEndToEndTest {
         assertTrue(projects.openProjectFile(File(recent.projectPath)))
         assertEquals(GraphicsBackend.VULKAN, projects.currentProject!!.graphicsBackend, "backend lost on reopen")
         assertReferencesResolve("open Vulkan project")
-        // EDT-70: a project made without copying the engine defaults plays like a copied one.
+        // A project made without copying the engine defaults plays like a copied one.
         playShowcaseThenStop("Play/Stop, engine defaults not copied")
 
         vkExportDir = exportWithWizard(File(dir, "ExportVulkan"))
@@ -471,13 +471,13 @@ class ProjectLifecycleEndToEndTest {
         val (atlas, headerSize) = readFileHeader(bin)
         val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
         assertEquals(GraphicsBackend.VULKAN, packed!!.graphicsBackend, "packed project")
-        // Every engine default the scenes reference ships in the pack under its `engine:` reference (AST-26 §4.6).
+        // Every engine default the scenes reference ships in the pack under its `engine:` reference.
         val entries = atlas.values.flatten().associateBy { it.path }
         fun packedText(path: String) = entries.getValue(path).let { PackBuilder.extract(bin, it.position + headerSize, it.size, it.compressed) }.toString(Charsets.UTF_8)
         val sceneRefs = packed.scenesPath.flatMap { path -> Regex("\"(engine:[^\"]+)\"").findAll(packedText(path)).map { it.groupValues[1] }.toList() }.toSet()
         val packedPaths = entries.keys
         assertTrue(EngineDefaults.Models.JAMES in sceneRefs, "scenes reference engine defaults: $sceneRefs")
-        // Built-in references (water material presets, AST-37) have no file: the game resolves them in code.
+        // Built-in references (water material presets) have no file: the game resolves them in code.
         assertEquals(emptyList<String>(), (sceneRefs - packedPaths).filterNot(EngineDefaults::isBuiltIn).sorted(), "engine defaults missing from the reference-mode pack")
         val store = GameSettingsStore(gameSettingsFileIn(vkExportDir), logger)
         assertEquals(GraphicsBackend.VULKAN, store.settings.graphicsBackend, "game.settings.json")
@@ -498,7 +498,7 @@ class ProjectLifecycleEndToEndTest {
     fun Lifecycle_10_VulkanExportStartsOnVulkanOrFallsBackWithTheDocumentedLog() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
         assumeTrue(glfwInit(), "no GLFW")
-        // :testGpu runs the gpu-tagged steps alone (VK-07): build the Vulkan export here when step 9 ran elsewhere
+        // :testGpu runs the gpu-tagged steps alone: build the Vulkan export here when step 9 ran elsewhere
         if (!::vkExportDir.isInitialized) Lifecycle_9_VulkanProjectSavesReopensAndExportsWithItsBackend()
         val validationErrors = VulkanDevice.validationErrors
         val bin = File(vkExportDir, "game.bin").readBytes()
@@ -548,7 +548,7 @@ class ProjectLifecycleEndToEndTest {
             runCatching { window.device.close() }
             glfwDestroyWindow(window.glfwWindow)
         }
-        // VK-07: with the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message
+        // With the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message
         assertEquals(validationErrors, VulkanDevice.validationErrors, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 

@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.ui.UiRectF
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** EDT-75: one viewport drag (rect, pivot or anchors) is one undo step that restores everything it changed. */
+/** One viewport drag (rect, pivot or anchors) is one undo step that restores everything it changed. */
 class UiRectCommandTest {
     private val parent = UiRectF(0f, 0f, 1000f, 500f)
 

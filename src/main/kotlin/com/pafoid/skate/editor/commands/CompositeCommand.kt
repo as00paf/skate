@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 
 /**
- * Several commands as one undo step (EDT-74: delete, duplicate, paste, reparent or edit a multi-selection).
+ * Several commands as one undo step (delete, duplicate, paste, reparent or edit a multi-selection).
  *
  * Each step is built just before it runs, the first time: a step that captures where its object is (a reparent's
  * old sibling index) sees the effect of the steps before it, so undo, which runs in reverse, restores the order

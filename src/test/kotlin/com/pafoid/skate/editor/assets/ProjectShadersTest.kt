@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-80: the material Shader field's choices, New Shader's file, and create → assign → undo. */
+/** The material Shader field's choices, New Shader's file, and create → assign → undo. */
 class ProjectShadersTest {
     @TempDir
     lateinit var project: File
@@ -89,7 +89,7 @@ class ProjectShadersTest {
         val command = EditMaterialCommand(edit.material, edit.before, edit.after)
         assertFalse(command.isNoOp)
 
-        // Saved into the .skmat
+        // Saved into the.skmat
         assertEquals(reference, MaterialAsset.from(material).shader)
 
         command.undo()

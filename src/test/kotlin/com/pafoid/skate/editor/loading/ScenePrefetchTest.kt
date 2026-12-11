@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-117: decoded assets reach the GPU over several frames, and a failed operation frees what is left. */
+/** Decoded assets reach the GPU over several frames, and a failed operation frees what is left. */
 class ScenePrefetchTest {
     @TempDir
     lateinit var project: File

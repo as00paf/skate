@@ -16,7 +16,7 @@ class WindowCategoryTest {
         )
         assertEquals(listOf(WindowCategory.SCENE, WindowCategory.DEBUG, WindowCategory.SCRIPTING), grouped.keys.toList())
         assertFalse(grouped.values.flatten().any { it.name == "window.search" })
-        // Dialogs open from the gear and Settings menus, not View > Windows (EDT-64).
+        // Dialogs open from the gear and Settings menus, not View > Windows.
         assertFalse(grouped.values.flatten().any { it.name == "window.keybindings" })
     }
 

@@ -5,8 +5,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 
 /**
- * EDT-160 (REN-38, AST-65): tells [FoliageSystem] which scene file is open, so it finds the scene's foliage sidecars
- * (`<scene>.foliage/<entity guid>/<layer>.png` density masks and placement caches).
+ * Tells [FoliageSystem] which scene file is open, so it finds the scene's foliage sidecars (`<scene>.foliage/<entity
+ * guid>/<layer>.png` density masks and placement caches).
  *
  * The editor saves a scene to `Scenes/<name>.scene` in the project, so the path follows the
  * current scene: opening one, switching tabs, renaming, Save As and closing all change it. [sync] runs every editor

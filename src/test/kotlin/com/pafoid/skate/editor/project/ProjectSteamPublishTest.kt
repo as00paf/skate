@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.engine.project.Project
 
-/** NET-07: the Steam target is saved with the project; credentials never are. */
+/** The Steam target is saved with the project; credentials never are. */
 class ProjectSteamPublishTest {
     @TempDir
     lateinit var dir: File

@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ui.UIElementComponent
 
-/** Undoable viewport edit of a UI element: move/resize (x, y, width, height), pivot and anchors (EDT-75). */
+/** Undoable viewport edit of a UI element: move/resize (x, y, width, height), pivot and anchors. */
 class UiRectCommand(
     private val gameObject: GameObject,
     private val element: UIElementComponent,

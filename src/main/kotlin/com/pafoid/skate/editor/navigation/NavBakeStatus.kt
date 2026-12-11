@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 import java.util.WeakHashMap
 
-/** Whether a Navigation's grid matches the level (EDT-167). */
+/** Whether a Navigation's grid matches the level. */
 enum class NavBakeState {
     /** No grid and no saved `.nav`: Play bakes one when it starts. */
     NOT_BAKED,

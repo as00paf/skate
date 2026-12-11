@@ -19,11 +19,11 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
     }
 
     /**
-     * Opens the last project behind the loading screen (EDT-171): the frames keep drawing while it is read, and the
-     * windows show once it is open. False when there is none to open; a failure shows the wizard, and the error.
+     * Opens the last project behind the loading screen: the frames keep drawing while it is read, and the windows show
+     * once it is open. False when there is none to open; a failure shows the wizard, and the error.
      */
     fun startLoadingLastProject(): Boolean {
-        // EDT-57: "Open the last project on startup" off starts on the project wizard.
+        // "Open the last project on startup" off starts on the project wizard.
         if (!editor.settingsManager.editorSettings.loadLastProjectOnStartup) return false
         editor.settingsManager.lastProjectFile() ?: return false
         var pending = true

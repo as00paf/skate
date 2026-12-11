@@ -39,12 +39,12 @@ import org.eclipse.jgit.treewalk.TreeWalk
 import java.io.File
 
 /**
- * EDT-60 phase 1: [VcsService] on JGit, so users need no Git install. The only file that imports `org.eclipse.jgit`
+ * [VcsService] on JGit, so users need no Git install. The only file that imports `org.eclipse.jgit`
  * (`VcsLayeringGuardTest`). The repository must sit directly in [root] (`<root>/.git`): a project inside another
  * repository (e.g. under the engine checkout) is not treated as versioned. Each call opens and closes the repository,
  * so no pack file stays locked on Windows between calls.
  */
-/** [settings] gives Initialize its branch and line endings (EDT-105); the default is `main` and Git's detection. */
+/** [settings] gives Initialize its branch and line endings; the default is `main` and Git's detection. */
 class JGitVcsService(private val root: File, private val settings: () -> VcsSettings = { VcsSettings() }) : VcsService {
     private val gitDir get() = File(root, Constants.DOT_GIT)
 
@@ -357,9 +357,9 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
     }
 
     /**
-     * The merge shared by Pull and Merge into current (EDT-83): fast-forward when possible, a clean merge commits with
-     * [author], conflicts leave the merge in progress with structured files on our version. Anything else (a file in
-     * the way) changes nothing and is refused with [blockedKey].
+     * The merge shared by Pull and Merge into current: fast-forward when possible, a clean merge commits with [author],
+     * conflicts leave the merge in progress with structured files on our version. Anything else (a file in the way)
+     * changes nothing and is refused with [blockedKey].
      */
     private fun mergeRef(g: Git, ref: Ref, message: String, author: VcsAuthor, blockedKey: String): MergeOutcome {
         val result = g.merge().include(ref).setCommit(false).setFastForward(MergeCommand.FastForwardMode.FF)
@@ -467,7 +467,7 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
             }
         }
 
-    /** EDT-60 §7.2: structured files never hold conflict markers on disk; they keep our version until resolved. */
+    /** Structured files never hold conflict markers on disk; they keep our version until resolved. */
     private fun keepOursOnDisk(g: Git, conflicted: Set<String>) {
         conflicted.filter { isStructured(it) }.forEach { path ->
             val ours = stageBytes(g, path, 2)

@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.vcs
 
 /**
- * EDT-83 §2.2: what the Merge confirmation says about a [MergePreview], free of ImGui. Each line is a string key and
- * its arguments; files that will conflict are listed up to [MAX_LISTED], then counted.
+ * What the Merge confirmation says about a [MergePreview], free of ImGui. Each line is a string key and its arguments;
+ * files that will conflict are listed up to [MAX_LISTED], then counted.
  */
 object MergeConfirmModel {
     const val MAX_LISTED = 10

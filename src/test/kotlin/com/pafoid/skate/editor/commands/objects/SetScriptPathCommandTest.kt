@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** EDT-123: the Script inspector's path field changes the script as one undoable command, not per keystroke. */
+/** The Script inspector's path field changes the script as one undoable command, not per keystroke. */
 class SetScriptPathCommandTest {
     @Test
     fun SetScriptPath_ExecuteAndUndo() {

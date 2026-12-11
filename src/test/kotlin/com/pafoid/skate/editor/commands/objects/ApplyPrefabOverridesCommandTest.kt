@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-23: Apply writes an instance's override into its prefab, every open instance follows, and undo restores both. */
+/** Apply writes an instance's override into its prefab, every open instance follows, and undo restores both. */
 class ApplyPrefabOverridesCommandTest {
     @TempDir
     lateinit var project: File

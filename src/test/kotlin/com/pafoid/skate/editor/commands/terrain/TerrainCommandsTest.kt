@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-92 commands: strokes, stamps, presets, painted biomes and asset creation, with undo. */
+/** Terrain commands: strokes, stamps, presets, painted biomes and asset creation, with undo. */
 class TerrainCommandsTest {
     @TempDir
     lateinit var projectDir: File

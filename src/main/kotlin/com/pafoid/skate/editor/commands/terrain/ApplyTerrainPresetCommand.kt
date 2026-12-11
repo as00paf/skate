@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 
-/** Replaces a terrain's recipe with a preset's (`TerrainComponent.applyPreset`, EDT-92 §1). */
+/** Replaces a terrain's recipe with a preset's (`TerrainComponent.applyPreset`). */
 class ApplyTerrainPresetCommand(private val terrain: TerrainComponent, private val preset: TerrainPreset) : Command {
     private val before: TerrainRecipe = terrain.recipe
 

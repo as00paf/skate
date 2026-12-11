@@ -5,9 +5,9 @@ import com.pafoid.skate.engine.render.graph.RenderGraph
 import com.pafoid.skate.editor.commands.CommandNames
 
 /**
- * Switches a render pass, or one stage of it ([stageId], e.g. a post effect), on or off from the Render Graph window
- * (EDT-54 §6). Undoable (EDT-120): a post-processing stage is the saved enable flag of its effect, in the project
- * defaults or in the scene's override (REN-45 §4.1), so the toggle changes project or scene data.
+ * Switches a render pass, or one stage of it ([stageId], e.g. a post effect), on or off from the Render Graph window.
+ * Undoable: a post-processing stage is the saved enable flag of its effect, in the project defaults or in the scene's
+ * override, so the toggle changes project or scene data.
  *
  * Undo puts back the state read before [execute], not the opposite of [enabled]: toggling to the value a pass already
  * has changes nothing, and its undo changes nothing either.

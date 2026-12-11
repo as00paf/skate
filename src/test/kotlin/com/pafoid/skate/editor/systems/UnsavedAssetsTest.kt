@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.ecs.Scene
 
-/** EDT-82: the dirty-document registry and the close prompt's flow. */
+/** The dirty-document registry and the close prompt's flow. */
 class UnsavedAssetsTest {
     /** A fake document: dirty until saved (or until a failing save is fixed). */
     private class Doc(val kind: UnsavedKind, val name: String, var dirty: Boolean = true, var saveWorks: Boolean = true) {
@@ -120,7 +120,7 @@ class UnsavedAssetsTest {
     }
 }
 
-/** EDT-82 review: Discard really discards scenes, and the prompt is drawn whatever the layout. */
+/** Discard really discards scenes, and the prompt is drawn whatever the layout. */
 class UnsavedAssetsReviewTest {
     @Test
     fun SceneDiscard_ClearsTheDirtyFlagSoClosingTheProjectDoesNotSaveIt() {
@@ -151,7 +151,7 @@ class UnsavedAssetsReviewTest {
 
     @Test
     fun Prompt_IsDrawnOutsideTheDockedLayout() {
-        // F12 viewport full screen skips setupDockSpace(): the prompt must be drawn by update() itself.
+        // F12 viewport full screen skips setupDockSpace: the prompt must be drawn by update itself.
         val src = java.io.File("src/main/kotlin/com/pafoid/skate/editor/imgui/ImGuiLayer.kt").readText()
         val update = src.substring(src.indexOf("fun update(dt: Float)"), src.indexOf("private fun loadThemes()"))
         val dock = src.substring(src.indexOf("private fun setupDockSpace()"))

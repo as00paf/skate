@@ -5,9 +5,9 @@ import kotlinx.serialization.Serializable
 import org.joml.Vector2f
 
 /**
- * The editor's spacing, in pixels before the UI scale (EDT-76): the padding inside windows and popups (menus),
- * inside frames (buttons, fields) and the spacing between items (menu items get half of [itemSpacingY] above and
- * below their highlight).
+ * The editor's spacing, in pixels before the UI scale: the padding inside windows and popups (menus), inside frames
+ * (buttons, fields) and the spacing between items (menu items get half of [itemSpacingY] above and below their
+ * highlight).
  */
 @Serializable
 data class Spacing(
@@ -31,7 +31,7 @@ data class Spacing(
     }
 }
 
-/** Spacing presets (EDT-76). [THEME] keeps the theme file's own values; [CUSTOM] uses the user's values. */
+/** Spacing presets. [THEME] keeps the theme file's own values; [CUSTOM] uses the user's values. */
 enum class Density(val labelKey: String, val spacing: Spacing?) {
     THEME("settings.editor.interface.density.theme", null),
     COMPACT("settings.editor.interface.density.compact", Spacing(6f, 6f, 4f, 2f, 6f, 3f)),
@@ -41,9 +41,9 @@ enum class Density(val labelKey: String, val spacing: Spacing?) {
 }
 
 /**
- * Editor Settings › Interface › Appearance (EDT-76), applied over the theme by `ImGuiStyleManager` and saved with
- * the editor settings. The default, [Density.COMFORTABLE], gives menus and buttons room around their text.
- * [rounding] null keeps the theme's corner rounding. The font size is [EditorSettings.fontSize] (the UI scale).
+ * Editor Settings › Interface › Appearance, applied over the theme by `ImGuiStyleManager` and saved with the editor
+ * settings. The default, [Density.COMFORTABLE], gives menus and buttons room around their text. [rounding] null keeps
+ * the theme's corner rounding. The font size is [EditorSettings.fontSize] (the UI scale).
  */
 @Serializable
 data class AppearanceSettings(

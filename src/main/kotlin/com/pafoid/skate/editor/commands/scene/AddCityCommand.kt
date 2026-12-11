@@ -6,8 +6,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 
 /**
- * Adds a generated city's prefab instance to [scene] and selects it (AST-17 §3, EDT-71). Undo takes it out of the
- * scene; the generated files stay in the project (they are assets, like an import), so redo adds it back.
+ * Adds a generated city's prefab instance to [scene] and selects it. Undo takes it out of the scene; the generated
+ * files stay in the project (they are assets, like an import), so redo adds it back.
  */
 class AddCityCommand(
     private val city: GameObject,

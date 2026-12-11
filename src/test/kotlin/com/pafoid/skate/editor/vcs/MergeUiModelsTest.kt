@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-83 slice 3: the pure parts of the merge UI: the confirmation's text, the locked Commit selection, strings. */
+/** The pure parts of the merge UI: the confirmation's text, the locked Commit selection, strings. */
 class MergeUiModelsTest {
     private fun preview(incoming: Int = 2, files: Int = 3, conflicts: Int = 0, fastForward: Boolean = false) =
         MergePreview("feature", incoming, (1..files).map { "f$it" }, (1..conflicts).map { "c$it" }, fastForward)

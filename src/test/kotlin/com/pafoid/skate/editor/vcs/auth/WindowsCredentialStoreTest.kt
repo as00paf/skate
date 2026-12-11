@@ -9,7 +9,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import java.util.UUID
 
-/** EDT-60 §5: a real round trip through Windows Credential Manager, under a throwaway entry it deletes again. */
+/** A real round trip through Windows Credential Manager, under a throwaway entry it deletes again. */
 @EnabledOnOs(OS.WINDOWS)
 class WindowsCredentialStoreTest {
     @Test

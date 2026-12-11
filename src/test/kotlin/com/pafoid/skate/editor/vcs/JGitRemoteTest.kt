@@ -10,7 +10,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-60 phase 2: remotes, fetch, pull, push and clone, against a local bare repository as `file://` (no network). */
+/** Remotes, fetch, pull, push and clone, against a local bare repository as `file://` (no network). */
 class JGitRemoteTest {
     @TempDir
     lateinit var tmp: File
@@ -158,7 +158,7 @@ class JGitRemoteTest {
         assertEquals(MergeOutcome.CONFLICTS, bobVcs.pull(null, bob))
         val conflicted = bobVcs.status().filter { it.kind == ChangeKind.CONFLICTING }.map { it.path }
         assertEquals(listOf("Assets/notes.txt", "Scenes/Main.scene"), conflicted)
-        // §7.2: the scene holds no markers (ours); a plain text file keeps them for the Script Editor.
+        // The scene holds no markers (ours); a plain text file keeps them for the Script Editor.
         assertEquals("{\n  \"x\": 3\n}\n", File(bobRoot, "Scenes/Main.scene").readText())
         assertTrue(ConflictMarkers.hasMarkers(File(bobRoot, "Assets/notes.txt").readText()))
 

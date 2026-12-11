@@ -12,10 +12,10 @@ import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.RebindResult
 
 /**
- * Snapshot edit of the project's actions asset (INP-11). Execute and undo write the asset (through [write], an
- * atomic file write in the editor) and apply it to the live [ActionMap]; a failed write changes nothing and is
- * reported. The first edit of a project without an asset gives it [ProjectActionSet.DEFAULT_PATH].
- * [afterProfile] carries the code-action overrides of a binding edit that also touched code actions (a swap).
+ * Snapshot edit of the project's actions asset. Execute and undo write the asset (through [write], an atomic file write
+ * in the editor) and apply it to the live [ActionMap]; a failed write changes nothing and is reported. The first edit
+ * of a project without an asset gives it [ProjectActionSet.DEFAULT_PATH]. [afterProfile] carries the code-action
+ * overrides of a binding edit that also touched code actions (a swap).
  */
 class EditProjectActionsCommand(
     private val map: ActionMap,

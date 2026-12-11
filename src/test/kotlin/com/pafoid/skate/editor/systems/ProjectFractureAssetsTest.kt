@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AST-61 / EDT-154: an open project reads `.skfracture` assets from its registry; closing it stops that. */
+/** An open project reads `.skfracture` assets from its registry; closing it stops that. */
 class ProjectFractureAssetsTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-fracture").toFile()

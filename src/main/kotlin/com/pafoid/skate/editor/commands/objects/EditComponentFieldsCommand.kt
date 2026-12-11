@@ -5,13 +5,13 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.Component
 import java.lang.reflect.Field
 
-/** One finished inspector gesture on [component] (EDT-10): each field goes from its before to its after value. */
+/** One finished inspector gesture on [component]: each field goes from its before to its after value. */
 class EditComponentFieldsCommand(
     component: Component,
     private val changes: Map<Field, Change>,
 ) : Command {
     private val componentRef = ComponentRef(component)
-    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    /** Found again by guid after a prefab instance rebuild. */
     private val component: Component get() = componentRef.get()
     data class Change(val before: Any?, val after: Any?)
 
@@ -31,10 +31,10 @@ class EditComponentFieldsCommand(
     override fun getTargetName(): String? = component.gameObject?.name ?: component.name
 }
 
-/** Reset to default (EDT-10): runs [Component.reset]; undo puts the previous values back. */
+/** Reset to default: runs [Component.reset]; undo puts the previous values back. */
 class ResetComponentCommand(component: Component) : Command {
     private val componentRef = ComponentRef(component)
-    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    /** Found again by guid after a prefab instance rebuild. */
     private val component: Component get() = componentRef.get()
     private val before = ComponentValues.snapshot(component, structured = true)
     private var after: Map<Field, Any?> = emptyMap()

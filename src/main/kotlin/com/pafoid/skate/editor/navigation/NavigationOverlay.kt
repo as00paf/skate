@@ -22,8 +22,8 @@ import org.joml.Vector3f
 import kotlin.math.atan2
 
 /**
- * The editor's navigation and AI drawing (EDT-167, GPL-74 §5), in edit mode and in Play, through the engine's own
- * debug drawing (`NavDebugDraw`, `AiDebugDraw`):
+ * The editor's navigation and AI drawing, in edit mode and in Play, through the engine's own debug drawing
+ * (`NavDebugDraw`, `AiDebugDraw`):
  * - with the viewport's **Navigation** toggle ([enabled]) on: every Navigation's walkable floor round the camera (its
  *   baked grid, else its saved `.nav`) and every Nav Agent's path;
  * - always, for the selected objects: a Navigation's bake box, and an Enemy AI's sight cone, hearing circle and patrol

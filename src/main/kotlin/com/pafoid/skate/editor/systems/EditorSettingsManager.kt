@@ -30,20 +30,20 @@ class EditorSettingsManager(
 
     /**
      * Recent projects that still exist, newest first. The absolute `.skateproject` path kept in the settings is the
-     * source of truth for [Project.projectPath] (EDT-41): the file itself stores it project-relative (AST-09).
+     * source of truth for [Project.projectPath]: the file itself stores it project-relative.
      */
     val recentProjects: List<Project>
         get() = editorSettings.recentProjects.mapNotNull { path -> ProjectFileReader.readOrNull(serializer, File(path)) }.take(5)
 
-    /** The most recent project file that still exists, as stored in the settings, or null (EDT-41). */
+    /** The most recent project file that still exists, as stored in the settings, or null. */
     fun lastProjectFile(): File? = editorSettings.recentProjects.asSequence().map(::File).firstOrNull { it.isFile }
 
     init {
         eventSystem.subscribe<ProjectEvent.Closed> { event -> setLastClosedProjectPath(event.project.projectPath) }
         eventSystem.subscribe<ProjectEvent.Opened> { event ->
             addToRecentProjects(event.project.projectPath)
-            // REN-30 / EDT-120: the viewport follows the project's graphics settings (post-processing quality too)
-            // from the moment it opens, not only after one of them is changed.
+            // The viewport follows the project's graphics settings (post-processing quality too) from the moment it
+            // opens, not only after one of them is changed.
             event.project.graphicsSettings().applyToEngine()
         }
         eventSystem.subscribe<ProjectEvent.Created> { event ->
@@ -134,7 +134,7 @@ class EditorSettingsManager(
         }
     }
 
-    /** Applies [change] to the settings and saves them (EDT-57); values are clamped to their editable ranges. */
+    /** Applies [change] to the settings and saves them; values are clamped to their editable ranges. */
     fun update(change: (EditorSettings) -> EditorSettings) {
         val next = change(editorSettings)
         editorSettings = next.copy(
@@ -150,7 +150,7 @@ class EditorSettingsManager(
         saveSettings()
     }
 
-    /** The Settings ▸ Show tooltips checkbox and Editor Settings › Interface (EDT-57). */
+    /** The Settings ▸ Show tooltips checkbox and Editor Settings › Interface. */
     fun setShowTooltips(show: Boolean) = update { it.copy(showTooltips = show) }
 
     /** Stores the export's game jar override ([EditorSettings.gameJarPath]); blank clears it. */
@@ -159,7 +159,7 @@ class EditorSettingsManager(
         saveSettings()
     }
 
-    /** Stores the mocap tool setup (ANI-17); a blank model path clears it. */
+    /** Stores the mocap tool setup; a blank model path clears it. */
     fun updateMocapSettings(settings: MocapSettings) {
         editorSettings = editorSettings.copy(mocap = settings.copy(
             pythonPath = settings.pythonPath.trim().ifEmpty { "python" },

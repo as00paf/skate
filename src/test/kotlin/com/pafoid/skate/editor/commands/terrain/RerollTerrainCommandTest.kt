@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-95 (REN-28 §5.1): rerolling a terrain with edits, keeping or discarding them, with undo. */
+/** Rerolling a terrain with edits, keeping or discarding them, with undo. */
 class RerollTerrainCommandTest {
     @TempDir
     lateinit var dir: File

@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.scripting
 
-/** UI-free text search for the script editor's find/replace bar (EDT-55). Offsets are 0-based characters. */
+/** UI-free text search for the script editor's find/replace bar. Offsets are 0-based characters. */
 object TextSearch {
     /** Start offsets of every non-overlapping match of [query], in order. */
     fun findAll(text: String, query: String, matchCase: Boolean = false): List<Int> {
@@ -48,7 +48,7 @@ object TextSearch {
     }
 }
 
-/** Parses the go-to-line input (EDT-55): `12` or `12:5` (line:column, 1-based), clamped to the document. */
+/** Parses the go-to-line input: `12` or `12:5` (line:column, 1-based), clamped to the document. */
 object GoToLine {
     data class Target(val line: Int, val column: Int)
 
@@ -80,15 +80,15 @@ data class GutterMarker(val line: Int, val diagnostics: List<ScriptDiagnostic>) 
     val tooltip: String get() = diagnostics.joinToString("\n") { it.message.lineSequence().first() }
 }
 
-/** Error gutter markers per line (EDT-55); diagnostics without a line are only in the error list. */
+/** Error gutter markers per line; diagnostics without a line are only in the error list. */
 fun ScriptDocument.gutterMarkers(): Map<Int, GutterMarker> =
     diagnostics.filter { it.line != null }
         .groupBy { it.line!! }
         .mapValues { (line, list) -> GutterMarker(line, list.sortedBy { it.source.ordinal }) }
 
 /**
- * Open tabs of the script editor (EDT-55): open, select, close, and a confirmation step before a tab with unsaved
- * changes is closed.
+ * Open tabs of the script editor: open, select, close, and a confirmation step before a tab with unsaved changes is
+ * closed.
  */
 class ScriptTabs {
     private val open = ArrayList<ScriptDocument>()

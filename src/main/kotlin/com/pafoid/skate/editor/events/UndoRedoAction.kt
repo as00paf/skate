@@ -21,6 +21,5 @@ sealed class UndoRedoAction(eventName: String) : Event(eventName) {
      */
     data class RedoTo(val targetSize: Int) : UndoRedoAction("undoredo.redo_to")
 
-    /** Clear all undo/redo history. */
     object ClearHistory : UndoRedoAction("undoredo.clear_history")
 }

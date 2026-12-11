@@ -6,7 +6,7 @@ import kotlin.reflect.KMutableProperty1
 
 /**
  * A key with its modifiers. Modifiers must match exactly: Ctrl+Shift+S is not Ctrl+S. A negative [key] is unbound: it
- * never fires and conflicts with nothing (EDT-84 tool window shortcuts that have no default).
+ * never fires and conflicts with nothing (tool window shortcuts that have no default).
  */
 data class KeyCombo(val key: Int, val ctrl: Boolean = false, val shift: Boolean = false, val alt: Boolean = false) {
     val isBound: Boolean get() = key >= 0
@@ -40,8 +40,8 @@ class PropertyBinding(private val property: KMutableProperty1<EditorInputMapping
 }
 
 /**
- * EDT-84: a tool window's key, in [EditorInputMappings.toolWindows]. Settings saved before a window existed have no
- * entry: the window's default ([ToolWindowShortcuts.defaultKey]) applies.
+ * A tool window's key, in [EditorInputMappings.toolWindows]. Settings saved before a window existed have no entry: the
+ * window's default ([ToolWindowShortcuts.defaultKey]) applies.
  */
 class ToolWindowBinding(val window: String) : ShortcutBinding {
     override val name: String get() = "toolWindows.$window"
@@ -60,13 +60,13 @@ enum class ShortcutGroup(val labelKey: String) {
     EDITOR("tab.keybindings.editor"),
     CAMERA("tab.keybindings.camera"),
     HIERARCHY("tab.keybindings.hierarchy"),
-    /** EDT-84: one shortcut per tool window, like a click on its side-bar button. */
+    /** One shortcut per tool window, like a click on its side-bar button. */
     TOOL_WINDOWS("tab.keybindings.tool_windows"),
 }
 
 /**
- * One editor shortcut (EDT-10). A rebindable one reads its key from [binding] in [EditorInputMappings]; its
- * modifiers ([ctrl], [shift]) are fixed. A fixed one always uses [fixedKey].
+ * One editor shortcut. A rebindable one reads its key from [binding] in [EditorInputMappings]; its modifiers ([ctrl],
+ * [shift]) are fixed. A fixed one always uses [fixedKey].
  */
 class EditorShortcut internal constructor(
     val id: String,
@@ -91,8 +91,8 @@ class EditorShortcut internal constructor(
 }
 
 /**
- * Every editor shortcut, in one place (EDT-10). The input handler, menus, tooltips and the Key Bindings window read
- * combos from here, so a rebinding shows up everywhere and conflicts can be found.
+ * Every editor shortcut, in one place. The input handler, menus, tooltips and the Key Bindings window read combos from
+ * here, so a rebinding shows up everywhere and conflicts can be found.
  */
 object EditorShortcuts {
     /** Where the live mappings come from; the editor points this at its settings on start. */
@@ -117,10 +117,9 @@ object EditorShortcuts {
     val SAVE_SCENE_AS = fixed("save_scene_as", "menu.file.save_scene_as", GLFW.GLFW_KEY_S, shift = true)
     val OPEN_PROJECT = fixed("open_project", "menu.file.open_project_menu", GLFW.GLFW_KEY_O)
     val INPUT_TESTING = fixed("input_testing", "menu.input.testing", GLFW.GLFW_KEY_I, shift = true)
-    /** EDT-79: opens the Commit dialog, as in IntelliJ. */
+    /** Opens the Commit dialog, as in IntelliJ. */
     val VCS_COMMIT = fixed("vcs_commit", "vcs.popup.commit", GLFW.GLFW_KEY_K)
 
-    // Rebindable shortcuts.
     val SEARCH = key("search", "lbl.keybindings.search", ShortcutGroup.EDITOR, EditorInputMappings::openSearchWindow, ctrl = true)
     val DUPLICATE = key("duplicate", "lbl.hierarchy.duplicate", ShortcutGroup.HIERARCHY, EditorInputMappings::hierarchyDuplicate, ctrl = true)
     val PLAY_TOGGLE = key("play_toggle", "lbl.keybindings.play_toggle", ShortcutGroup.EDITOR, EditorInputMappings::playToggle)
@@ -133,11 +132,11 @@ object EditorShortcuts {
     val DESELECT = key("deselect", "lbl.keybindings.deselect", ShortcutGroup.EDITOR, EditorInputMappings::deselectAll)
     val FOCUS = key("focus", "lbl.keybindings.focus", ShortcutGroup.EDITOR, EditorInputMappings::focusSelected)
     /**
-     * EDT-88: maximizes or restores the focused tool window. Shift+Space; ignored while typing and while the Game
-     * Viewport is focused, where Shift and Space move the camera.
+     * Maximizes or restores the focused tool window. Shift+Space; ignored while typing and while the Game Viewport is
+     * focused, where Shift and Space move the camera.
      */
     val MAXIMIZE_WINDOW = key("maximize_window", "lbl.keybindings.maximize_window", ShortcutGroup.EDITOR, EditorInputMappings::maximizeWindow, shift = true)
-    /** EDT-101: opens the Help article of the focused window (F1); ignored while typing. */
+    /** Opens the Help article of the focused window (F1); ignored while typing. */
     val HELP = key("help", "lbl.keybindings.help", ShortcutGroup.EDITOR, EditorInputMappings::openHelp)
 
     val CAMERA_FORWARD = key("camera_forward", "lbl.keybindings.move_forward", ShortcutGroup.CAMERA, EditorInputMappings::moveForward, scope = ShortcutScope.CAMERA)
@@ -159,14 +158,13 @@ object EditorShortcuts {
     val SELECT_LAST = key("select_last", "lbl.hierarchy.select_last", ShortcutGroup.HIERARCHY, EditorInputMappings::hierarchySelectLast, scope = ShortcutScope.HIERARCHY)
 
     /**
-     * EDT-84: one shortcut per tool window (Alt + a key, like IntelliJ's Alt+1…9), labelled with the window's title.
-     * Pressed, it does what a click on the window's side-bar button does.
+     * One shortcut per tool window (Alt + a key, like IntelliJ's Alt+1…9), labelled with the window's title. Pressed,
+     * it does what a click on the window's side-bar button does.
      */
     val TOOL_WINDOWS: List<EditorShortcut> = ToolWindowShortcuts.WINDOWS.map { window ->
         EditorShortcut("tool_window.${window.removePrefix("window.")}", window, ShortcutGroup.TOOL_WINDOWS, binding = ToolWindowBinding(window), alt = true)
     }
 
-    /** The tool window shortcut of [window], or null. */
     fun toolWindow(window: String): EditorShortcut? = TOOL_WINDOWS.firstOrNull { (it.binding as ToolWindowBinding).window == window }
 
     val fixedShortcuts: List<EditorShortcut> = listOf(UNDO, REDO, REDO_ALT, CUT, COPY, PASTE, NEW_SCENE, SAVE_SCENE, SAVE_SCENE_AS, OPEN_PROJECT, INPUT_TESTING, VCS_COMMIT)
@@ -195,16 +193,15 @@ object EditorShortcuts {
         return result
     }
 
-    /** The shortcuts [shortcut] conflicts with. */
     fun conflictsOf(shortcut: EditorShortcut, mappings: EditorInputMappings = mappings()): List<EditorShortcut> =
         conflicts(mappings).mapNotNull { (a, b) -> if (a === shortcut) b else if (b === shortcut) a else null }
 }
 
 /**
- * Key combos claimed by the focused window for one frame (EDT-10). A window that handles a key itself (Ctrl+C in the
- * console, Ctrl+S in the script editor, Home in the hierarchy) claims it while focused, and the global shortcut
- * handler skips that combo, so one key press does one thing. Windows draw after the handler runs, so a claim applies
- * from the next frame.
+ * Key combos claimed by the focused window for one frame. A window that handles a key itself (Ctrl+C in the console,
+ * Ctrl+S in the script editor, Home in the hierarchy) claims it while focused, and the global shortcut handler skips
+ * that combo, so one key press does one thing. Windows draw after the handler runs, so a claim applies from the next
+ * frame.
  */
 object EditorFocus {
     private var current: Set<KeyCombo> = emptySet()

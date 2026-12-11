@@ -9,7 +9,7 @@ sealed class InputSettingsAction(eventName: String) : Event(eventName) {
     data class SetDeadZones(val before: DeadZoneSettings, val after: DeadZoneSettings, val label: String) :
         InputSettingsAction("input_settings.set_dead_zones")
 
-    /** INP-17: the project's rumble profiles go from [before] to [after]; [labelKey] names the edit (save or delete). */
+    /** The project's rumble profiles go from [before] to [after]; [labelKey] names the edit (save or delete). */
     data class SetRumbleProfiles(val before: List<RumbleProfile>, val after: List<RumbleProfile>, val labelKey: String) :
         InputSettingsAction("input_settings.set_rumble_profiles")
 }

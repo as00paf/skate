@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.vcs
 import com.pafoid.skate.editor.vcs.auth.RemoteUrls
 
 /**
- * EDT-79 §3: the branch popup's entries and their enabling rules, free of ImGui. The rules reuse
- * [VcsStatusModel.actionRefusal], so the popup, the dialogs and `VcsActionHandler` agree on what is refused.
+ * The branch popup's entries and their enabling rules, free of ImGui. The rules reuse [VcsStatusModel.actionRefusal],
+ * so the popup, the dialogs and `VcsActionHandler` agree on what is refused.
  */
 object BranchPopupModel {
     enum class Action { UPDATE, PUSH, COMMIT, CHANGES, RESOLVE, ABORT_MERGE, HISTORY, NEW_BRANCH, REMOTE, SIGN_IN, INITIALIZE, CLONE }
@@ -14,7 +14,7 @@ object BranchPopupModel {
 
     data class BranchRow(val name: String, val current: Boolean)
 
-    /** The action rows for [state], top to bottom (EDT-51 §2.3 order: actions first, destructive last). */
+    /** The action rows for [state], top to bottom (actions first, destructive last). */
     fun actions(state: VcsSession.State, playing: Boolean): List<Entry> {
         val busy = state.busy
         fun gate(action: Action, count: Int = 0, refusal: String? = null) =
@@ -31,7 +31,7 @@ object BranchPopupModel {
         }
         val playRefusal = VcsStatusModel.actionRefusal(false, playing, false)
         return buildList {
-            // EDT-60 phase 2: Update (pull) shows how many commits are behind, Push how many are ahead.
+            // Update (pull) shows how many commits are behind, Push how many are ahead.
             val tracking = state.branches?.tracking
             if (state.origin == null) {
                 add(Entry(Action.UPDATE, false, "vcs.popup.needs_remote"))
@@ -45,7 +45,7 @@ object BranchPopupModel {
             add(gate(Action.COMMIT, state.entries.count { it.change.kind != ChangeKind.CONFLICTING }, playRefusal))
             add(Entry(Action.CHANGES, true))
             if (state.hasConflicts) add(Entry(Action.RESOLVE, true, count = state.conflicts.size))
-            // EDT-83 (Q4): a merge in progress, from the menu or a conflicting Update Project, can be abandoned
+            // A merge in progress, from the menu or a conflicting Update Project, can be abandoned
             if (state.merging != null) add(gate(Action.ABORT_MERGE, refusal = playRefusal))
             add(Entry(Action.HISTORY, true))
             add(gate(Action.NEW_BRANCH, refusal = playRefusal ?: "vcs.error.no_commits".takeIf { state.history.isEmpty() }))
@@ -78,8 +78,8 @@ object BranchPopupModel {
     }
 
     /**
-     * EDT-83: why merging [branch] into the current branch is refused right now, or null. The service checks again
-     * when it runs (the state may be a second old).
+     * Why merging [branch] into the current branch is refused right now, or null. The service checks again when it runs
+     * (the state may be a second old).
      */
     fun mergeRefusal(state: VcsSession.State, branch: String, playing: Boolean, unsavedScenes: Boolean): String? = when {
         state.busy -> "vcs.busy"
@@ -100,8 +100,8 @@ object BranchPopupModel {
 }
 
 /**
- * EDT-79 §4.5: branch-name rules checked live in the New Branch modal. They follow `git check-ref-format` closely
- * enough for a hint; JGit's own check still runs when the branch is created.
+ * Branch-name rules checked live in the New Branch modal. They follow `git check-ref-format` closely enough for a hint;
+ * JGit's own check still runs when the branch is created.
  */
 object BranchNames {
     private val FORBIDDEN = Regex("""[\s~^:?*\[\\\u0000-\u001f\u007f]""")

@@ -7,9 +7,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 
 /**
- * Sets the transforms of one or more objects (a gizmo drag on a multi-selection is one undo step).
- * Old and new states are deep copies taken at construction: `Transform` is a data class whose `copy()` shares
- * the live vectors, so a shallow copy would follow later edits and leave redo nothing to reapply.
+ * Sets the transforms of one or more objects (a gizmo drag on a multi-selection is one undo step). Old and new states
+ * are deep copies taken at construction: `Transform` is a data class whose `copy` shares the live vectors, so a shallow
+ * copy would follow later edits and leave redo nothing to reapply.
  */
 class TransformCommand(entries: List<Entry>) : Command {
 
@@ -17,7 +17,7 @@ class TransformCommand(entries: List<Entry>) : Command {
     class Entry(gameObject: GameObject, oldTransform: Transform, newTransform: Transform) {
         private val ref = GameObjectRef(gameObject)
 
-        /** ECS-34: found again by guid after a prefab instance rebuild. */
+        /** Found again by guid after a prefab instance rebuild. */
         val gameObject: GameObject get() = ref.get()
         val old: Transform = snapshot(oldTransform)
         val new: Transform = snapshot(newTransform)

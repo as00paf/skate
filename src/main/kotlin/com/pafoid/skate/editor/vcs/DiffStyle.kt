@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.vcs
 import com.pafoid.skate.editor.imgui.data.Theme
 import org.joml.Vector4f
 
-/** EDT-79 §4.4: how the shared diff view draws each line kind, free of ImGui. */
+/** How the shared diff view draws each line kind, free of ImGui. */
 object DiffStyle {
     enum class Role { HUNK, ADDED, REMOVED, PLAIN }
 

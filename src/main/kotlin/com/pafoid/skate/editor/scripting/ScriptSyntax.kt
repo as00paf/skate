@@ -4,7 +4,7 @@ enum class TokenKind { PLAIN, KEYWORD, STRING, COMMENT, NUMBER, ANNOTATION }
 
 data class Token(val start: Int, val end: Int, val kind: TokenKind)
 
-/** Languages the Script Editor highlights; picked from the file extension (SCR-09). */
+/** Languages the Script Editor highlights; picked from the file extension. */
 enum class ScriptLanguage {
     KOTLIN, GLSL;
 

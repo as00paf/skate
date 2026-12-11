@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** ECS-16: the inspector's Add Component offers Water and adds it to a GameObject; undo removes it. */
+/** The inspector's Add Component offers Water and adds it to a GameObject; undo removes it. */
 class AddWaterComponentCommandTest {
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
 

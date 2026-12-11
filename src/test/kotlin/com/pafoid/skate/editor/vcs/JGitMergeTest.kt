@@ -10,9 +10,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-83: Merge into current on real repositories. Each case of the design's work-loss table (R1-R10) that the service
- * guards: the preview changes nothing, a refused merge changes nothing, conflicts keep structured files loadable, and
- * Abort puts everything back as it was.
+ * Merge into current on real repositories. Each case of the design's work-loss table (R1-R10) that the service guards:
+ * the preview changes nothing, a refused merge changes nothing, conflicts keep structured files loadable, and Abort
+ * puts everything back as it was.
  */
 class JGitMergeTest {
     @TempDir

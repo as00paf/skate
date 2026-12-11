@@ -6,8 +6,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 
 /**
- * Adds an object that [build] creates once, on the first execute (EDT-10). Undo removes that object; redo adds the
- * same object back, so later commands that refer to it keep working.
+ * Adds an object that [build] creates once, on the first execute. Undo removes that object; redo adds the same object
+ * back, so later commands that refer to it keep working.
  */
 abstract class AddBuiltObjectCommand(
     protected val scene: Scene,

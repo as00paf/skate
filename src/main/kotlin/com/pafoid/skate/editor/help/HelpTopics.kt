@@ -8,9 +8,9 @@ import com.pafoid.skate.editor.imgui.WindowRegistry
 data class HelpTopic(val id: String, val title: String)
 
 /**
- * The Help window's topic list (EDT-68): the general topics first (Getting started, Keyboard shortcuts), then every
- * other topic by title in the current language. A topic's title is its article's `#` heading, else [fallbackTitle]
- * (the window's translated title), else its id.
+ * The Help window's topic list: the general topics first (Getting started, Keyboard shortcuts), then every other topic
+ * by title in the current language. A topic's title is its article's `#` heading, else [fallbackTitle] (the window's
+ * translated title), else its id.
  */
 object HelpTopics {
     const val GETTING_STARTED = "getting_started"
@@ -51,7 +51,7 @@ object HelpTopics {
 }
 
 /**
- * What the Help window shows and its back/forward history (decision 5 of EDT-68). [current] null is the topic list
+ * What the Help window shows and its back/forward history. [current] null is the topic list
  * alone, as the Help menu opens it.
  */
 class HelpNavigation {
@@ -90,8 +90,8 @@ class HelpNavigation {
 }
 
 /**
- * Routes "show help" from anywhere in the editor to the Help window (EDT-68): a window's `?`, its tab menu's Help,
- * the Help menu. [WindowRegistry] connects it to the window.
+ * Routes "show help" from anywhere in the editor to the Help window: a window's `?`, its tab menu's Help, the Help
+ * menu. [WindowRegistry] connects it to the window.
  */
 object HelpRouter {
     /** Opens the Help window on a topic, or on the topic list when null. */

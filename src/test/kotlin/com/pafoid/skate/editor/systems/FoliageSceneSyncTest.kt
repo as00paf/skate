@@ -24,8 +24,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-160 (REN-38, AST-65): the editor gives FoliageSystem the open scene's file, so a patch reads its density masks
- * from `Scenes/<scene>.scene.foliage/<guid>/<layer>.png`, and a repaint shows after invalidateMasks().
+ * The editor gives FoliageSystem the open scene's file, so a patch reads its density masks from
+ * `Scenes/<scene>.scene.foliage/<guid>/<layer>.png`, and a repaint shows after invalidateMasks.
  */
 class FoliageSceneSyncTest {
     @TempDir

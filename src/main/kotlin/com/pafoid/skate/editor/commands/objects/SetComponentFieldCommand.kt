@@ -7,14 +7,14 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.Component
 import java.lang.reflect.Field
 
-/** Sets one reflected field of [component] (generic inspector, EDT-36); undo restores the previous value. */
+/** Sets one reflected field of [component] (generic inspector); undo restores the previous value. */
 class SetComponentFieldCommand(
     component: Component,
     private val field: Field,
     private val newValue: Any?,
 ) : Command {
     private val componentRef = ComponentRef(component)
-    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    /** Found again by guid after a prefab instance rebuild. */
     private val component: Component get() = componentRef.get()
     private val oldValue: Any? = read()
 

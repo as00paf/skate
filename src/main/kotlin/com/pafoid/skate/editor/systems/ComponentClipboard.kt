@@ -14,9 +14,9 @@ import java.lang.reflect.Field
 import kotlin.reflect.KClass
 
 /**
- * Copy and paste of component values (EDT-110). [copy] keeps the component as saved (its JSON), so later edits of the
- * original do not change what is pasted. A paste decodes a fresh component and has [resolve] load its assets (models,
- * materials, textures, clips) on a holder object of its own, as opening a scene does; then:
+ * Copy and paste of component values. [copy] keeps the component as saved (its JSON), so later edits of the original do
+ * not change what is pasted. A paste decodes a fresh component and has [resolve] load its assets (models, materials,
+ * textures, clips) on a holder object of its own, as opening a scene does; then:
  *
  * - [valueChanges]: the field changes that make a component of the same class match it (its `name` is kept), for one
  *   undoable `EditComponentFieldsCommand`;

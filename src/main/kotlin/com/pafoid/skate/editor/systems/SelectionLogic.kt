@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 
 /**
- * EDT-74: multi-selection rules, free of ImGui. A selection is an ordered list whose last element is the primary
- * object (the one Properties and the gizmo pivot follow), like [Scene.selectedGameObjects].
+ * Multi-selection rules, free of ImGui. A selection is an ordered list whose last element is the primary object (the
+ * one Properties and the gizmo pivot follow), like [Scene.selectedGameObjects].
  */
 object SelectionLogic {
 

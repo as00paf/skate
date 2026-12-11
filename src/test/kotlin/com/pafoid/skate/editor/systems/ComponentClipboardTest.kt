@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Field
 
-/** EDT-110: copy a component, paste its values onto the same type or as a new component, each one undo step. */
+/** Copy a component, paste its values onto the same type or as a new component, each one undo step. */
 class ComponentClipboardTest {
     init {
         SkateGameplay.register()

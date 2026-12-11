@@ -5,7 +5,7 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 
-/** The edits of the Animator window (ANI-21 §3.2); [key] is the action part of `command.ControllerEditCommand.<key>`. */
+/** The edits of the Animator window; [key] is the action part of `command.ControllerEditCommand.<key>`. */
 enum class ControllerAction(val key: String) {
     ADD_STATE("add_state"),
     RENAME_STATE("rename_state"),
@@ -38,9 +38,9 @@ enum class ControllerAction(val key: String) {
 }
 
 /**
- * One edit of a controller in the Animator window (ANI-21 §5.1). It swaps the whole [AnimationControllerAsset]
- * (immutable and small, already validated by `ControllerEditor`), so every action undoes the same way. A drag is
- * previewed live and committed once on release, so it is one undo step.
+ * One edit of a controller in the Animator window. It swaps the whole [AnimationControllerAsset] (immutable and small,
+ * already validated by `ControllerEditor`), so every action undoes the same way. A drag is previewed live and committed
+ * once on release, so it is one undo step.
  */
 class ControllerEditCommand(
     private val document: ControllerDocument,

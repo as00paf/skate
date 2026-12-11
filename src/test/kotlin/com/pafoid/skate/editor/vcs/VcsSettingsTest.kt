@@ -22,8 +22,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-105: Editor Settings › Version Control. The Git settings persist in the editor settings file, and Git uses them:
- * the commit author, the first branch and `.gitattributes` of Initialize, and the quiet background fetch.
+ * Editor Settings › Version Control. The Git settings persist in the editor settings file, and Git uses them: the
+ * commit author, the first branch and `.gitattributes` of Initialize, and the quiet background fetch.
  */
 class VcsSettingsTest {
     @TempDir
@@ -106,7 +106,6 @@ class VcsSettingsTest {
         assertEquals(GitIgnoreTemplate.gitattributes, GitIgnoreTemplate.gitattributes(GitLineEndings.AUTO))
     }
 
-    // --- Auto-fetch ---
 
     private var now = 0L
     private var settings = VcsSettings(autoFetchMinutes = 5)

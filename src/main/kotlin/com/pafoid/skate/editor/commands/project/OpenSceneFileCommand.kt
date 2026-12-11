@@ -16,7 +16,7 @@ class OpenSceneFileCommand(
     private val serializer: Serializer,
     private val sceneManager: SceneManager,
     private val eventSystem: EventSystem,
-    /** The scene decoded off the main thread by the loading screen (EDT-56); null decodes it here. */
+    /** The scene decoded off the main thread by the loading screen; null decodes it here. */
     private val decoded: Result<Scene?>? = null,
 ) : AsyncCommand {
     var openedScene: Scene? = null
@@ -60,7 +60,7 @@ class OpenSceneFileCommand(
         /** Reads and decodes [sceneFile]; touches no scene state, so it can run off the main thread. */
         fun decode(sceneFile: File, serializer: Serializer): Result<Scene?> =
             runCatching {
-                // EDT-60: a scene with Git conflict markers is refused with a clear message, not a JSON error
+                // A scene with Git conflict markers is refused with a clear message, not a JSON error
                 serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(sceneFile.name, sceneFile.readText()))
             }
     }

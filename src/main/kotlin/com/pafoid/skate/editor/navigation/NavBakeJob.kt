@@ -18,7 +18,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 
 /**
- * One editor bake of a [NavigationComponent] (EDT-167, GPL-74 §5), run off the UI thread (rule 10).
+ * One editor bake of a [NavigationComponent], run off the UI thread (rule 10).
  *
  * What a bake reads from the scene is taken on the main thread when it starts: the bake box and agent, the hash of the
  * static level (to tell later whether the bake is stale) and which objects are static. The worker then runs the

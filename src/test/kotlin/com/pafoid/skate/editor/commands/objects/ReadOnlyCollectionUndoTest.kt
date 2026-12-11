@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test
 import java.util.Collections
 
 /**
- * EDT-144 (from PHY-33): a list or map field holding a read-only collection (`listOf`, `emptyList`, `Arrays.asList`,
- * `mapOf`) made undo throw, because the value was refilled in place with clear()/addAll(). It is now replaced by a
- * mutable copy; a mutable collection is still refilled in place.
+ * A list or map field holding a read-only collection (`listOf`, `emptyList`, `Arrays.asList`, `mapOf`) made undo throw,
+ * because the value was refilled in place with clear/addAll. It is now replaced by a mutable copy; a mutable collection
+ * is still refilled in place.
  */
 class ReadOnlyCollectionUndoTest {
     @Serializable

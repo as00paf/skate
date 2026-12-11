@@ -10,7 +10,7 @@ import java.io.File
 class OpenProjectFileCommand(
     private val projectManager: ProjectManager,
     private val projectFile: File,
-    /** Read off the main thread by the loading screen (EDT-56); null reads it here. */
+    /** Read off the main thread by the loading screen; null reads it here. */
     private val prepared: PreparedProject? = null,
 ) : ExecuteOnlyCommand, ReportsFailure {
     override val errorTitleKey = "error.open_project.title"

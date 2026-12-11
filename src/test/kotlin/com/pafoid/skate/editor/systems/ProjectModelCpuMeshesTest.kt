@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AST-63 / EDT-156: an open project reads models' CPU meshes (runtime fracture) from its files; closing it stops that. */
+/** An open project reads models' CPU meshes (runtime fracture) from its files; closing it stops that. */
 class ProjectModelCpuMeshesTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-cpumesh").toFile()

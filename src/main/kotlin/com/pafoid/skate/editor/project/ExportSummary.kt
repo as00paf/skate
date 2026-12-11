@@ -10,9 +10,9 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.project.Project
 
 /**
- * The export dialog's Summary (EDT-91, AST-15 §3): asset count, estimated size, the icon and splash that will ship
- * and the warnings, computed on a worker whenever an input changes (the files are read there, never on the main
- * thread). [runAsync] runs the computation off the main thread and [runOnMain] publishes it back; no ImGui here.
+ * The export dialog's Summary: asset count, estimated size, the icon and splash that will ship and the warnings,
+ * computed on a worker whenever an input changes (the files are read there, never on the main thread). [runAsync] runs
+ * the computation off the main thread and [runOnMain] publishes it back; no ImGui here.
  */
 class ExportSummary(
     private val runAsync: (() -> Unit) -> Unit,

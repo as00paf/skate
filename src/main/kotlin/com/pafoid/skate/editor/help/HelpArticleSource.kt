@@ -7,9 +7,8 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 
 /**
- * Where help articles live: `<root>/<locale>/<topic>.md` (EDT-68). The editor ships them in its jar under
- * `editor/help`; a dev run reads `src/main/resources/editor/help` directly so an edited article shows on the next
- * open without a rebuild.
+ * Where help articles live: `<root>/<locale>/<topic>.md`. The editor ships them in its jar under `editor/help`; a dev
+ * run reads `src/main/resources/editor/help` directly so an edited article shows on the next open without a rebuild.
  */
 interface HelpArticleSource {
     /** Topic ids available in [locale]. */

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-57: the new editor settings persist with safe defaults and drive tooltips, UI scale, snapping and the camera. */
+/** The new editor settings persist with safe defaults and drive tooltips, UI scale, snapping and the camera. */
 class EditorSettingsEdt57Test {
     private val serializer = Serializer()
 

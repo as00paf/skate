@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-27 (AST-26 NQ1): editor strings and themes live in src/main/resources/editor and ship on the classpath. */
+/** Editor strings and themes live in src/main/resources/editor and ship on the classpath. */
 class EditorResourcesTest {
     @TempDir
     lateinit var dir: File

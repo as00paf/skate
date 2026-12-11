@@ -20,9 +20,9 @@ import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.settings.graphicsSettings
 
 /**
- * REN-53: Project Settings › Graphics edits the terrain and water LOD (REN-76 `LodSettings`): an error scale and a
- * level bias, each following the graphics quality until set. They are saved with the project, applied at once, kept in
- * range, and each change is one undo step.
+ * Project Settings › Graphics edits the terrain and water LOD (`LodSettings`): an error scale and a level bias,
+ * each following the graphics quality until set. They are saved with the project, applied at once, kept in range, and
+ * each change is one undo step.
  */
 class ProjectLodSettingsTest {
     private fun project() = Project(name = "p", projectPath = "p.skateproject", defaultScene = "s", scenesPath = emptyList())

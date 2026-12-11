@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.vcs
 
 /**
- * EDT-60 §7.2: a scene or prefab with Git conflict markers is not JSON. Loaders check for markers first, so the user
- * sees "resolve the conflict" instead of a JSON parse error (this also covers merges made outside the editor).
+ * A scene or prefab with Git conflict markers is not JSON. Loaders check for markers first, so the user sees "resolve
+ * the conflict" instead of a JSON parse error (this also covers merges made outside the editor).
  */
 object ConflictMarkers {
     private val marker = Regex("""^(<{7}|>{7})( |$)""", RegexOption.MULTILINE)

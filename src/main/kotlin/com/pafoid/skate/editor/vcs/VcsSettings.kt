@@ -2,12 +2,12 @@ package com.pafoid.skate.editor.vcs
 
 import kotlinx.serialization.Serializable
 
-/** EDT-105: how Initialize writes `.gitattributes`: Git's own detection, or LF for every text file. */
+/** How Initialize writes `.gitattributes`: Git's own detection, or LF for every text file. */
 @Serializable
 enum class GitLineEndings { AUTO, LF }
 
 /**
- * EDT-105: the Git settings of Editor Settings › Version Control (EDT-60, EDT-79), saved in `editor.config`.
+ * The Git settings of Editor Settings › Version Control, saved in `editor.config`.
  *
  * - [authorName] / [authorEmail]: who new commits are by. Blank means Git's own `user.name` / `user.email`, then the
  *   OS user name.

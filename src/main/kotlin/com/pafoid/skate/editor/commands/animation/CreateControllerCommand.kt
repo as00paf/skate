@@ -6,8 +6,8 @@ import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import java.io.File
 
 /**
- * Writes a new `.controller.json` (ANI-21 §5.2): New in the Animator window, or the project copy of an engine
- * default. Execute-only: undo never deletes files. The file is always new: callers pick a free name with [freeFile].
+ * Writes a new `.controller.json`: New in the Animator window, or the project copy of an engine default. Execute-only:
+ * undo never deletes files. The file is always new: callers pick a free name with [freeFile].
  */
 class CreateControllerCommand(private val asset: AnimationControllerAsset, val file: File) : ExecuteOnlyCommand, ReportsFailure {
     private var failure: String? = null
@@ -32,7 +32,7 @@ class CreateControllerCommand(private val asset: AnimationControllerAsset, val f
     companion object {
         const val EXTENSION = ".controller.json"
 
-        /** `<dir>/<base>.controller.json`, or `<base> 2.controller.json`, ... when taken. */
+        /** `<dir>/<base>.controller.json`, or `<base> 2.controller.json`,... when taken. */
         fun freeFile(dir: File, base: String): File {
             val clean = base.replace(Regex("""[\\/:*?"<>|]+"""), "_").trim().ifEmpty { "Controller" }
             var file = File(dir, "$clean$EXTENSION")

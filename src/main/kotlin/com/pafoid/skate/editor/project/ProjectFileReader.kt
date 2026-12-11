@@ -8,10 +8,9 @@ import java.io.File
 import com.pafoid.skate.engine.project.Project
 
 /**
- * Reads a `.skateproject` file (EDT-41). Saved projects store their paths relative to the project folder (AST-09),
- * so they are resolved against the folder [file] is in now, not against the open project or the working directory,
- * and [Project.projectPath] always comes from [file] itself: the file on disk is the source of truth, which keeps
- * a moved project working.
+ * Reads a `.skateproject` file. Saved projects store their paths relative to the project folder, so they are resolved
+ * against the folder [file] is in now, not against the open project or the working directory, and [Project.projectPath]
+ * always comes from [file] itself: the file on disk is the source of truth, which keeps a moved project working.
  */
 object ProjectFileReader {
     fun read(serializer: Serializer, file: File): Project {

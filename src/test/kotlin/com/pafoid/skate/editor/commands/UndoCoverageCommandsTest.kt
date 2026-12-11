@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-10: commands that used to be execute-only (or had an empty undo) now undo and redo. */
+/** Commands that used to be execute-only (or had an empty undo) now undo and redo. */
 class UndoCoverageCommandsTest {
     private val scene = Scene("Park")
     private val objects = GameObjectManager().also { it.init(scene) }

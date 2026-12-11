@@ -6,8 +6,8 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 /**
- * Keeps images the project points at inside the project (EDT-91 review): an icon or splash picked outside the
- * project folder would be saved as an absolute path, so the project would not open the same on another machine.
+ * Keeps images the project points at inside the project: an icon or splash picked outside the project folder would be
+ * saved as an absolute path, so the project would not open the same on another machine.
  */
 object ProjectImages {
     /**

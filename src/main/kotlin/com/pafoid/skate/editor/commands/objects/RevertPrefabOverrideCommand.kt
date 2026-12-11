@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import kotlinx.serialization.json.JsonElement
 
 /**
- * Sets overridden properties of a prefab instance back to the prefab's values (ECS-28: one row's Revert; ECS-23:
- * Revert all, as one undo step).
+ * Sets overridden properties of a prefab instance back to the prefab's values (one row's Revert; Revert all, as
+ * one undo step).
  *
  * The instance's live changes are captured as its overrides first, so the rebuild ([PrefabService.update]) keeps
  * every other change, including ones made in the inspector since the instance was placed. Undo restores those captured

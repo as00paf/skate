@@ -15,8 +15,8 @@ import org.joml.Vector4f
 import java.io.File
 
 /**
- * Every editable value of a [Material] (EDT-17). Immutable: vectors are copied in [of] and on [applyTo], so a state
- * kept for undo never aliases the live material. Textures are shared references (they are GPU resources).
+ * Every editable value of a [Material]. Immutable: vectors are copied in [of] and on [applyTo], so a state kept for
+ * undo never aliases the live material. Textures are shared references (they are GPU resources).
  */
 data class MaterialState(
     val baseColor: Vector4f = Vector4f(1f),
@@ -32,9 +32,9 @@ data class MaterialState(
     val metallicRoughnessTexture: Texture? = null,
     val aoTexture: Texture? = null,
     val emissiveTexture: Texture? = null,
-    /** Custom colour-pass shader reference (REN-31, EDT-80); null uses the schema's shader. */
+    /** Custom colour-pass shader reference; null uses the schema's shader. */
     val shader: String? = null,
-    /** Surface type id (REN-44, EDT-138): grip, sounds and trails of what is drawn with this material. */
+    /** Surface type id: grip, sounds and trails of what is drawn with this material. */
     val surface: String = DEFAULT_MATERIAL_SURFACE,
 ) {
     /** Clamps to the ranges the PBR shader expects. */
@@ -109,7 +109,7 @@ class AssignMaterialCommand(
     private val kind: Kind = Kind.ASSIGN,
 ) : Command, KeyedCommand {
     private val componentRef = ComponentRef(component)
-    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    /** Found again by guid after a prefab instance rebuild. */
     private val component: RenderComponent get() = componentRef.get()
     /** Which inspector action this is; shown translated in Command History (`command.AssignMaterialCommand.<kind>`). */
     enum class Kind(val englishName: String) {
@@ -146,7 +146,7 @@ class AssignMaterialCommand(
 class SaveMaterialAssetCommand(
     private val material: Material,
     private val file: File,
-    /** Texture paths inside this folder are saved relative to it (AST-09). */
+    /** Texture paths inside this folder are saved relative to it. */
     private val projectRoot: File? = null,
 ) : ExecuteOnlyCommand {
     override fun execute() {

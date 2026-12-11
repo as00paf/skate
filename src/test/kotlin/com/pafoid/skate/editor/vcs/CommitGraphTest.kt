@@ -17,11 +17,9 @@ class CommitGraphTest {
 
     @Test
     fun Layout_ABranchSplitsAndAMergeJoins() {
-        // m merges f into the main line; f and b both come from a.
-        //  m        lane 0, parents b (lane 0) and f (lane 1)
+        // m merges f into the main line; f and b both come from a. m lane 0, parents b (lane 0) and f (lane 1)
         //  | f      f in lane 1, b passes in lane 0
-        //  b |      b in lane 0, f's line passes in lane 1
-        //  a-+      a takes lane 0; lane 1 also waited for a and ends there
+        // b | b in lane 0, f's line passes in lane 1 a-+ a takes lane 0; lane 1 also waited for a and ends there
         val rows = CommitGraph.layout(listOf(c("m", "b", "f"), c("f", "a"), c("b", "a"), c("a")))
         assertEquals(Row(0, emptyList(), listOf(0, 1), emptyList()), rows[0])
         assertEquals(Row(1, listOf(1), listOf(1), listOf(0)), rows[1])

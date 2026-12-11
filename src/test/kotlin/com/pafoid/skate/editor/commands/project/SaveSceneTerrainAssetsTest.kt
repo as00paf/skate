@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-96: Save Scene also writes the inspector's terrain settings into the terrain assets, and reports their failure. */
+/** Save Scene also writes the inspector's terrain settings into the terrain assets, and reports their failure. */
 class SaveSceneTerrainAssetsTest {
     private val scene = Scene("Main")
     private val project = mockk<Project> { every { getProjectDirectory() } returns File("proj") }

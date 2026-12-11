@@ -10,9 +10,9 @@ import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
 
 /**
- * Draws parsed help articles with ImGui (EDT-68). The editor has one font, so headings are scaled, **bold** is
- * overstruck by one pixel and *italic* is tinted. Text wraps word by word at the window's right edge.
- * [onLink] runs when a link is clicked; [linkTooltip] gives a link's hover text.
+ * Draws parsed help articles with ImGui. The editor has one font, so headings are scaled, **bold** is overstruck by one
+ * pixel and *italic* is tinted. Text wraps word by word at the window's right edge. [onLink] runs when a link is
+ * clicked; [linkTooltip] gives a link's hover text.
  */
 class HelpMarkdownRenderer(
     private val onLink: (LinkTarget) -> Unit,
@@ -166,7 +166,7 @@ class HelpMarkdownRenderer(
 object HelpTextFlow {
     private val TOKEN = Regex("""\S+\s*|\s+""")
 
-    /** Words with their trailing spaces, so wrapping happens between words: `"a  b"` -> `["a  ", "b"]`. */
+    /** Words with their trailing spaces, so wrapping happens between words: `"a b"` -> `["a ", "b"]`. */
     fun tokens(text: String): List<String> = TOKEN.findAll(text).map { it.value }.toList()
 
     /** [a] moved toward [b] by [t] (0..1), alpha included. */

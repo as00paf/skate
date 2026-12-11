@@ -10,7 +10,7 @@ import com.pafoid.skate.editor.systems.ProjectManager
 class LoadLastProjectCommand(
     private val projectManager: ProjectManager,
     private val settingsManager: EditorSettingsManager,
-    /** The last project, read off the main thread by the loading screen (EDT-56); null reads it here. */
+    /** The last project, read off the main thread by the loading screen; null reads it here. */
     private val prepared: PreparedProject? = null,
 ) : ExecuteOnlyCommand, ReportsFailure {
     override val errorTitleKey = "error.open_project.title"

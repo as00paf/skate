@@ -12,11 +12,11 @@ import com.pafoid.skate.engine.ui.UiRequirements
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 
 /**
- * Adds a new component made by [create] to [gameObject] (an engine type or a game's registered component, EDT-124),
- * replacing one of the same class; undo restores the replaced one.
+ * Adds a new component made by [create] to [gameObject] (an engine type or a game's registered component), replacing
+ * one of the same class; undo restores the replaced one.
  *
  * [followUp] may return a command to run right after the add, in the same undo step: adding an ocean or a streamed
- * terrain raises the camera's draw distance (EDT-163). It is asked again on redo, for the new component.
+ * terrain raises the camera's draw distance. It is asked again on redo, for the new component.
  */
 class AddComponentCommand(
     private val gameObject: GameObject,
@@ -47,7 +47,7 @@ class AddComponentCommand(
         gameObject.attachComponent(component)
         component.generateId()
         component.init(gameObject)
-        // REN-42: an editor-created terrain keeps its ground when the object is renamed later (EDT-92)
+        // An editor-created terrain keeps its ground when the object is renamed later
         if (component is TerrainComponent && component.seedName.isEmpty()) {
             component.seedName = "terrain/${gameObject.name}"
         }

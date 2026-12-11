@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.events.Event
 
-/** Animator inspector edits (EDT-16), turned into undoable commands by AnimatorActionHandler. */
+/** Animator inspector edits, turned into undoable commands by AnimatorActionHandler. */
 sealed class AnimatorAction(eventName: String) : Event(eventName) {
     /** [path] null removes the controller. */
     data class SetController(val animator: Animator, val path: String?) : AnimatorAction("animator.set_controller")

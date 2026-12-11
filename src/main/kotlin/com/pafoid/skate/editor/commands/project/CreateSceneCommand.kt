@@ -10,8 +10,8 @@ import java.io.File
 /**
  * Creates the scene file `<sceneDir>/<name>.scene` and opens the new scene (via [SceneAction.Created]).
  *
- * Undo closes the scene, deletes the file it wrote and returns to the scene that was active before (EDT-99). Redo
- * creates it again.
+ * Undo closes the scene, deletes the file it wrote and returns to the scene that was active before. Redo creates it
+ * again.
  */
 class CreateSceneCommand(
     private val name: String,

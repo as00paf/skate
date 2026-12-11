@@ -13,7 +13,7 @@ fun interface FormPoster {
     fun post(url: String, form: Map<String, String>): Map<String, String>
 }
 
-/** [FormPoster] on `java.net.http` (no new library, EDT-60 §3). */
+/** [FormPoster] on `java.net.http` (no new library). */
 object JavaNetFormPoster : FormPoster {
     private val client by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build() }
 
@@ -36,8 +36,8 @@ object JavaNetFormPoster : FormPoster {
 }
 
 /**
- * EDT-60 §5 phase 2: GitHub sign-in with the OAuth *device flow*. The editor shows [State.WaitingForUser.userCode]
- * and [State.WaitingForUser.verificationUri]; the user approves in the browser; [poll] (every
+ * GitHub sign-in with the OAuth *device flow*. The editor shows [State.WaitingForUser.userCode] and
+ * [State.WaitingForUser.verificationUri]; the user approves in the browser; [poll] (every
  * [State.WaitingForUser.intervalSeconds]) ends in [State.SignedIn] with a token for the OS store. No password ever
  * reaches Skate. Pure state machine: [poster] does the HTTP, the caller does the waiting (off the frame).
  *
@@ -136,8 +136,8 @@ class GitHubDeviceFlow(
 /** The "Skate" GitHub OAuth App. */
 object GitHubOAuth {
     /**
-     * Null until the human registers the app (EDT-60 phase 2: "set up with the human"). While null, browser sign-in
-     * is hidden and GitHub works with a pasted personal access token.
+     * Null until the human registers the app ("set up with the human"). While null, browser sign-in is hidden and
+     * GitHub works with a pasted personal access token.
      */
     val CLIENT_ID: String? = System.getProperty("skate.github.clientId")?.takeIf { it.isNotBlank() }
 

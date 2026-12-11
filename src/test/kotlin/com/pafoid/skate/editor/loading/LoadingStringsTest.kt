@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-56: every export step has a loading-screen label in English and French. */
+/** Every export step has a loading-screen label in English and French. */
 class LoadingStringsTest {
     private fun keys(file: String): Set<String> = File("src/main/resources/editor/strings/$file").readLines(Charsets.UTF_8)
         .map { it.trim() }

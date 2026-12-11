@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import java.io.File
 
 /**
- * The shaders a material can use (EDT-80, REN-31) and where "New Shader" writes. GL- and ImGui-free.
+ * The shaders a material can use and where "New Shader" writes. GL- and ImGui-free.
  *
  * A material shader replaces the colour pass of a mesh, so the engine choices are the two basic mesh shaders. The
  * other basic shaders (includes, post-processing, sky, particles, shadows) are not material shaders. The project's

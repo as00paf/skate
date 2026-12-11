@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import java.io.File
 
 /**
- * Rerolls a terrain that has sculpted or painted chunks (EDT-95, REN-28 §5.1), after the inspector's warning.
+ * Rerolls a terrain that has sculpted or painted chunks, after the inspector's warning.
  *
  * - Keeping the edits: the terrain and its asset are saved with the new seed offset, so unsaved edits survive the
  *   rebuild and the edited chunks keep their heights on the new ground (with seams at their borders).

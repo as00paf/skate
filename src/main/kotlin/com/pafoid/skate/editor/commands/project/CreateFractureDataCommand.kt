@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import java.io.File
 
 /**
- * Writes [content] to [file], creating it or replacing what it held (EDT-154: a model's `.skfracture`, made again
- * after the model changes). Undo restores the old text, or deletes a file this command created.
+ * Writes [content] to [file], creating it or replacing what it held (a model's `.skfracture`, made again after the
+ * model changes). Undo restores the old text, or deletes a file this command created.
  */
 class CreateFractureDataCommand(
     private val file: File,

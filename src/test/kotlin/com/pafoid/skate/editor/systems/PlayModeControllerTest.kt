@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-45: Play/Pause/Stop/Reset state machine. */
+/** Play/Pause/Stop/Reset state machine. */
 class PlayModeControllerTest {
 
     /** Engine stand-in: a "scene" value that Play mutates and a snapshot restores. */
@@ -235,8 +235,8 @@ class PlayModeControllerTest {
     }
 
     /**
-     * NET-13, NET-14: Play from Edit starts the platform services from the project's Steam settings; Stop ends the run
-     * but keeps Steam, and a second Play reuses it; the platform is shut down once, at editor exit.
+     * Play from Edit starts the platform services from the project's Steam settings; Stop ends the run but keeps Steam,
+     * and a second Play reuses it; the platform is shut down once, at editor exit.
      */
     @Test
     fun Play_StartsPlatformServicesFromTheProjectSettings_ASecondPlayReusesThem() {
@@ -280,7 +280,6 @@ class PlayModeControllerTest {
             PlayModeController(FakeHost(hasScene = false), runtime).play()
             assertFalse(runtime.isRunning)
 
-            // Editor exit.
             runtime.shutdown()
             assertEquals(listOf(services), shutdowns)
         } finally {

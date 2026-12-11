@@ -8,8 +8,8 @@ data class GitCredential(val username: String, val secret: String) {
 }
 
 /**
- * EDT-60 §5: where Git credentials live. Only the OS credential store is [persistent]; nothing secret is ever written
- * to project files, `.git/config`, a remote URL, `editor.config` or a log.
+ * Where Git credentials live. Only the OS credential store is [persistent]; nothing secret is ever written to project
+ * files, `.git/config`, a remote URL, `editor.config` or a log.
  */
 interface CredentialStore {
     /** False for the in-memory fallback: credentials are forgotten when the editor closes (the UI says so). */
@@ -38,7 +38,7 @@ object CredentialStores {
     fun platformDefault(): CredentialStore = WindowsCredentialStore.createOrNull() ?: SessionCredentialStore()
 }
 
-/** Git credentials per host, under the OS-store entry `skate:git:<host>` (EDT-60 §5). */
+/** Git credentials per host, under the OS-store entry `skate:git:<host>`. */
 class GitCredentials(val store: CredentialStore) {
     fun forUrl(url: String): GitCredential? = RemoteUrls.host(url)?.let { store.get(credentialKey(it)) }
 

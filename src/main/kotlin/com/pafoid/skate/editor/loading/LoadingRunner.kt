@@ -14,8 +14,8 @@ enum class StepThread { BACKGROUND, MAIN }
 class OperationStep(val step: LoadingStep, val thread: StepThread, val run: () -> Unit, val repeat: (() -> Float)? = null)
 
 /**
- * A long operation shown on the loading screen (EDT-56). Steps run in order; values flow between them through the
- * caller's closures (each step starts after the previous one has finished, so they see its writes).
+ * A long operation shown on the loading screen. Steps run in order; values flow between them through the caller's
+ * closures (each step starts after the previous one has finished, so they see its writes).
  */
 class LoadingOperation(val titleKey: String, val detail: String, val steps: List<OperationStep>, val showAtOnce: Boolean = false) {
     class Builder(private val titleKey: String, private val detail: String, private val showAtOnce: Boolean = false) {
@@ -30,8 +30,8 @@ class LoadingOperation(val titleKey: String, val detail: String, val steps: List
         }
 
         /**
-         * Main-thread work split over frames (EDT-117): [tick] does one bounded batch and returns the step's fraction
-         * done; the step ends when it returns 1 or more.
+         * Main-thread work split over frames: [tick] does one bounded batch and returns the step's fraction done; the
+         * step ends when it returns 1 or more.
          */
         fun mainRepeating(labelKey: String, weight: Float = 1f, tick: () -> Float) = apply {
             steps += OperationStep(LoadingStep(labelKey, weight), StepThread.MAIN, run = {}, repeat = tick)
@@ -59,9 +59,9 @@ interface StepExecutor {
 }
 
 /**
- * Runs [LoadingOperation]s one at a time and reports them as [LoadingEvent]s (EDT-56). Background steps leave the UI
- * thread free, so the loading screen keeps drawing. Call [run] and [publish] on the main thread; every event and
- * callback is delivered there.
+ * Runs [LoadingOperation]s one at a time and reports them as [LoadingEvent]s. Background steps leave the UI thread
+ * free, so the loading screen keeps drawing. Call [run] and [publish] on the main thread; every event and callback is
+ * delivered there.
  */
 class LoadingRunner(private val events: EventSystem, private val executor: StepExecutor) {
     /** True from [run] until the operation's last callback (or [track]'s finish). */

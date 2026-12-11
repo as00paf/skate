@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-120 (REN-45 §3.3, §6): the project's post-processing defaults go into the runtime config when it opens, edits
- * come back into the project and mark it unsaved, saving writes them to the project file, closing resets the config.
+ * The project's post-processing defaults go into the runtime config when it opens, edits come back into the project and
+ * mark it unsaved, saving writes them to the project file, closing resets the config.
  */
 class ProjectPostProcessWiringTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-pp").toFile()
@@ -93,7 +93,7 @@ class ProjectPostProcessWiringTest {
 
     @Test
     fun AProjectFileWithoutPostProcess_LoadsTheDefaults() {
-        // Projects saved before EDT-120 have no `postProcess` field.
+        // Older projects have no `postProcess` field.
         val project = projects.createProject("P", dir).getOrThrow()
         config.projectDefaults = tuned
         projects.saveProject()

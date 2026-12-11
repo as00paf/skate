@@ -72,14 +72,14 @@ class UndoRedoManager(
         redoStack.clear()
     }
 
-    /** Undoes the last command; false when there was none or its undo failed (ECS-35). */
+    /** Undoes the last command; false when there was none or its undo failed. */
     fun undo(): Boolean {
         synchronized(historyLock) {
             if (undoStack.isNotEmpty()) {
                 val command = undoStack.removeAt(undoStack.size - 1)
                 CommandClock.tick()
                 command.undo()
-                // ECS-35: an undo that failed changed nothing, so it stays undoable and the user sees why.
+                // An undo that failed changed nothing, so it stays undoable and the user sees why.
                 val undoFailure = (command as? ReportsFailure)?.undoFailure()
                 if (command is ReportsFailure && undoFailure != null) {
                     eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
@@ -131,7 +131,6 @@ class UndoRedoManager(
     fun getUndoCount(): Int = synchronized(historyLock) { undoStack.size }
     fun getRedoCount(): Int = synchronized(historyLock) { redoStack.size }
 
-    // Clear all history
     fun clear() {
         synchronized(historyLock) {
             undoStack.clear()
@@ -251,7 +250,7 @@ class UndoRedoManager(
     private fun didCommandSucceed(command: Command): Boolean {
         val trackedCommand = command as? ExecutionTrackedCommand ?: return true
         val ok = trackedCommand.wasSuccessful()
-        // EDT-10: failures the user must see open the error dialog, not only a console line.
+        // Failures the user must see open the error dialog, not only a console line.
         if (!ok && command is ReportsFailure) eventSystem.publish(EditorError(command.errorTitleKey, command.getFailureReason()))
         return ok
     }

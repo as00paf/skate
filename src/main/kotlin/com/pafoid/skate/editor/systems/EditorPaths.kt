@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.systems
 import java.io.File
 
 /**
- * Where the editor keeps per-user files (EDT-18), instead of the working directory:
+ * Where the editor keeps per-user files, instead of the working directory:
  * - Windows: `%APPDATA%\Skate`
  * - macOS: `~/Library/Application Support/Skate`
  * - Linux/other: `$XDG_CONFIG_HOME/skate` or `~/.config/skate`
@@ -19,7 +19,7 @@ object EditorPaths {
     const val SETTINGS_FILE = "editor.config"
     const val IMGUI_INI = "imgui.ini"
     const val OPEN_WINDOWS_FILE = "imgui.windows"
-    /** EDT-84: which tool window button sits on which side bar. */
+    /** Which tool window button sits on which side bar. */
     const val TOOL_BARS_FILE = "imgui.toolbars"
     const val SEARCH_HISTORY_FILE = "search_history.json"
 

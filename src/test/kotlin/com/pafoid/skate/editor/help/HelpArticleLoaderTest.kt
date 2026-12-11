@@ -11,7 +11,7 @@ import java.net.URLClassLoader
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 
-/** EDT-68: help articles are discovered and loaded from disk, the classpath or a jar, with English as fallback. */
+/** Help articles are discovered and loaded from disk, the classpath or a jar, with English as fallback. */
 class HelpArticleLoaderTest {
 
     private fun write(root: File, locale: String, topic: String, text: String) =
