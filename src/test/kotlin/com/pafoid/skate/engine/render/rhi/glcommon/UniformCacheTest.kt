@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.rhi.opengl
+package com.pafoid.skate.engine.render.rhi.glcommon
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

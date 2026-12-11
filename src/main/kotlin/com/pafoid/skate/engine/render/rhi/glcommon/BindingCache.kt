@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.rhi.opengl
+package com.pafoid.skate.engine.render.rhi.glcommon
 
 /**
  * Tracks the bound VAO and the texture bound to each unit per target kind (2D, 2D array, cube), so redundant binds

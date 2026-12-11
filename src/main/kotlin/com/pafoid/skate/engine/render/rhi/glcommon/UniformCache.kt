@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.rhi.opengl
+package com.pafoid.skate.engine.render.rhi.glcommon
 
 /**
  * Location and last uploaded value of each named uniform of one program, so [GlShaderParams] uploads only values that
@@ -7,7 +7,9 @@ package com.pafoid.skate.engine.render.rhi.opengl
  */
 internal class UniformCache(private val locate: (String) -> Int) {
 
-    class Slot(val location: Int) {
+    class Slot(location: Int) {
+        var location: Int = location
+            internal set
         internal var bits = IntArray(4)
         internal var kind = UNSET
         internal var count = 0
@@ -16,6 +18,23 @@ internal class UniformCache(private val locate: (String) -> Int) {
     private val slots = HashMap<String, Slot>()
 
     fun slot(name: String): Slot = slots.getOrPut(name) { Slot(locate(name)) }
+
+    /**
+     * Resolves every known name again (a relinked program) and hands each uniform that holds a value to [replay], so a
+     * rebuilt program gets the values the lost one had.
+     */
+    fun relocate(replay: (Slot, UniformValue) -> Unit) {
+        for ((name, slot) in slots) {
+            slot.location = locate(name)
+            if (slot.location >= 0 && slot.kind != UNSET) replay(slot, UniformValue(slot.kind == FLOATS, slot.count, slot.bits))
+        }
+    }
+
+    /**
+     * The last value of a uniform: [count] floats ([isFloat]) or ints, as raw bits in [bits]. One to four floats are a
+     * vector, more are column-major 4x4 matrices.
+     */
+    class UniformValue(val isFloat: Boolean, val count: Int, val bits: IntArray)
 
     /**
      * True when the uniform exists and was not last set to the first [count] of [a]..[d]; records the value.

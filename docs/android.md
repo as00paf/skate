@@ -98,3 +98,31 @@ is the device lane's default target. `DeviceToolchainTest` checks GL ES 3.0 or n
 system image. The `google_apis` image was installed with `cmdline-tools/latest/bin/android.exe sdk install
 system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
 when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.
+
+## The GL ES 3.2 backend (AND-2)
+
+`render/rhi/gles/` implements the RHI over `GlesApi`, an interface of plain GL ES calls. It holds no LWJGL and no
+`android.*`, so the same code runs on the phone (AND-3 binds `GlesApi` to `android.opengl.GLES32`). On the desktop,
+the tests bind it to LWJGL `opengles` on a GLFW ES 3.2 context (`LwjglGlesApi`, `GlesTestContext`, test sources
+only; dependency `lwjgl-opengles`, BSD-3-Clause, test scope).
+
+- **Shaders.** `GlslToGles` rewrites the engine's GLSL 330 to `#version 320 es` and adds highp precision. Without
+  `GL_EXT_depth_clamp`, it adds a `gl_Position.z` clamp behind the `skate_DepthClamp` uniform.
+- **Format fallbacks.** GL ES has no S3TC, so BC1/BC3 textures are stored decompressed as RGBA8 or SRGB8_ALPHA8. An
+  RGB32F attachment becomes RGBA32F. Float textures sample NEAREST without `OES_texture_float_linear`. Readback
+  reads RGBA and repacks it. GPU timers use `EXT_disjoint_timer_query` when it is present, and are off otherwise.
+- **Context loss.** `GlesDevice.onContextLost()` drops every GL name. `restore()` rebuilds every live object, in
+  creation order, on the new context:
+  - buffers, from a CPU copy;
+  - textures, from their retained levels;
+  - shaders, which are relinked with their uniforms replayed;
+  - vertex arrays, render targets and timers.
+
+  Render-target contents are not kept: the next frame redraws them. A target read before it is redrawn is logged to
+  `skate.rhi.gles` and listed in `targetsReadWithLostContents`.
+
+  The CPU copies cost about as much RAM as the GPU data they mirror. That is the usual price on Android, where the
+  driver gives no way to read GPU memory back after a loss.
+- **Tests.** `GlesShowcaseParityGpuTest` renders every QA-16 view on GL ES and compares it with GL 3.3. On
+  2026-12-11, most views matched exactly and the largest difference was 41. The same test class also checks that
+  frames rendered after a context loss match frames rendered without one. Steps: `docs/testing/AND-2.md`.

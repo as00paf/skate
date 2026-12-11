@@ -80,7 +80,8 @@ class FeatureShowcaseVulkanParityGpuTest {
     /** Showcase area keys covered by the views below, besides the generic focus views. */
     private val special = setOf("animation", "physics", "particles")
 
-    private val views: List<ParityView> = buildList {
+    /** Also rendered on the GL ES backend (AND-2, `GlesShowcaseParityGpuTest`). */
+    internal val views: List<ParityView> = buildList {
         add(view("main-scene", MAIN) { e ->
             // Runtime UI text (legend, HUD) from the game's string tables, as in an exported game; first view only.
             e.gameStrings.addStrings(Assets.Strings.GAME_STRINGS)
@@ -114,7 +115,7 @@ class FeatureShowcaseVulkanParityGpuTest {
         add(view("showcase-particles", SHOWCASE) { e -> e.focus(area("particles")); e.simulateParticles() })
     }
 
-    private fun tolerance(view: ParityView): FrameDiff.Tolerance = when (view.name) {
+    internal fun tolerance(view: ParityView): FrameDiff.Tolerance = when (view.name) {
         "main-post-all" -> VulkanPostProcessParityGpuTest.SSAO_TOLERANCE
         "showcase-physics" -> VulkanOverlayParityGpuTest.DEBUG_TOLERANCE
         else -> VulkanGeometryParityGpuTest.TOLERANCE
@@ -154,7 +155,7 @@ class FeatureShowcaseVulkanParityGpuTest {
         val harness = BackendParityHarness(File("build/qa16"))
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views)
-        val (report, failures) = harness.compare("QA-16 full-frame parity (every pass)", views, gl, vk, ::tolerance)
+        val (report, failures) = harness.compare("QA-16 full-frame parity (every pass)", views, gl, vk, tolerance = ::tolerance)
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }

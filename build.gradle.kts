@@ -59,6 +59,9 @@ dependencies {
     implementation(libs.lwjgl.shaderc) { artifact { classifier = lwjglNatives } }
     implementation(libs.lwjgl.vma)
     implementation(libs.lwjgl.vma) { artifact { classifier = lwjglNatives } }
+    // AND-2: the GL ES backend's desktop tests (LwjglGlesApi on a GLFW ES 3.2 context); Android uses GLES32
+    testImplementation(libs.lwjgl.opengles)
+    testImplementation(libs.lwjgl.opengles) { artifact { classifier = lwjglNatives } }
     
     // Bullet Physics
     implementation(libs.libbulletjme)

@@ -47,11 +47,16 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
         out.mkdirs()
     }
 
-    /** Renders every view with one backend; returns RGBA8 frames in GL row order, by view name. */
-    fun renderAll(createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>): Map<String, ByteArray> {
+    /**
+     * Renders every view with one backend; returns RGBA8 frames in GL row order, by view name. [contextHints] replaces
+     * the OpenGL 3.3 / no-API window hints (the GL ES backend asks for an ES context, AND-2).
+     */
+    fun renderAll(createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>, contextHints: (() -> Unit)? = null): Map<String, ByteArray> {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
-        if (gl) {
+        if (contextHints != null) {
+            contextHints()
+        } else if (gl) {
             glfwWindowHint(GLFW_SAMPLES, 4)
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3)
             glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3)
@@ -60,7 +65,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
         }
         val window = glfwCreateWindow(64, 64, "parity", 0, 0)
         check(window != 0L) { "no window" }
-        if (gl) glfwMakeContextCurrent(window)
+        if (gl || contextHints != null) glfwMakeContextCurrent(window)
         val device = createDevice()
         val engine = Engine()
         val dir = kotlin.io.path.createTempDirectory("skate-parity").toFile()
@@ -95,8 +100,11 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
      * Compares the frames of every view against its [tolerance]; writes the images and the report titled [title]. Returns
      * the report and the names of the views outside tolerance (or with a flat Vulkan frame).
      */
-    fun compare(title: String, views: List<ParityView>, gl: Map<String, ByteArray>, vk: Map<String, ByteArray>, tolerance: (ParityView) -> FrameDiff.Tolerance): Pair<String, List<String>> {
-        val report = StringBuilder("$title, ${width}x$height, Vulkan vs OpenGL\n")
+    fun compare(
+        title: String, views: List<ParityView>, gl: Map<String, ByteArray>, vk: Map<String, ByteArray>, backend: String = "Vulkan",
+        tolerance: (ParityView) -> FrameDiff.Tolerance,
+    ): Pair<String, List<String>> {
+        val report = StringBuilder("$title, ${width}x$height, $backend vs OpenGL\n")
         val failures = ArrayList<String>()
         for (view in views) {
             val a = gl.getValue(view.name)
@@ -108,7 +116,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
             report.append("%-30s %s, colours %d (mean <= %.2f, %.1f%% within %d)%s\n".format(
                 view.name, d.summary(), colours, t.maxMean, 100 * t.minShareWithin, t.channel, if (ok) "" else "  <-- FAIL"))
             if (!ok) failures += view.name
-            png("${view.name}-gl", a); png("${view.name}-vulkan", b)
+            png("${view.name}-gl", a); png("${view.name}-${backend.lowercase().replace(' ', '-')}", b)
             png("${view.name}-diff", ByteArray(a.size).also { img ->
                 for (p in d.perPixel.indices) { val v = minOf(255, d.perPixel[p] * 16).toByte(); img[p * 4] = v; img[p * 4 + 1] = v; img[p * 4 + 2] = v; img[p * 4 + 3] = -1 }
             })

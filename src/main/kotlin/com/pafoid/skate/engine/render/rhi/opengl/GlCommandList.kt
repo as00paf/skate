@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.opengl
 
+import com.pafoid.skate.engine.render.rhi.glcommon.GlTimer
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.BlitMask
 import com.pafoid.skate.engine.render.rhi.Filter
