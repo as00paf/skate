@@ -25,13 +25,11 @@ import com.pafoid.skate.engine.gameplay.RespawnParticipant
 import com.pafoid.skate.engine.getComponent
 import kotlin.reflect.KClass
 
-/** The components every skater system queries. */
 private val SKATER = arrayOf(
     PlayerController::class, SkateStateComponent::class, SkateComboComponent::class, SkateTrickInputComponent::class,
     InputStateComponent::class, GroundStateComponent::class, RigidBody3D::class,
 )
 
-/** Calls [block] for each enabled skater of [query] with its components, body and a builder of this frame's input. */
 private inline fun forEachSkater(
     query: Iterable<GameObject>,
     cameras: CameraManager,
@@ -47,13 +45,7 @@ private inline fun forEachSkater(
     block(go, skater, body) { CharacterInputs.build(input, ground, body, cameras.camera, inputSample, rider, controller.aimYaw) }
 }
 
-/**
- * What each skater asks for this frame (GPL-40e §2.2, step 2): reads its [InputStateComponent] actions (filled by
- * [InputSampleSystem]) through [SkateCharacter.readIntent]: the mount toggle against the distance to its board
- * (written to the `MountRiderComponent`), the skate input context while riding, the control scheme's tricks
- * ([SkateTrickInputComponent]) and the [SkateStateComponent.intent]. Runs after the respawns, before
- * [SkateStateSystem].
- */
+/** Runs after the respawns, before [SkateStateSystem]. */
 class SkateIntentSystem(
     private val cameraManager: CameraManager,
     private val inputSample: InputSampleSystem? = null,
@@ -75,18 +67,15 @@ class SkateIntentSystem(
 }
 
 /**
- * The skater's state machine (GPL-40e §2.2, step 5, replaces `SkateBehavior`): applies the mount request, walks off
- * the board ([SkateCharacter.locomotion]) or rides ([SkateStep]), writes the result as the skater's `MotionIntent`
- * (applied by [CharacterMotionSystem], completed by [MountSystem]; [LocomotionSystem] then leaves the skater alone)
- * and its animation request and parameters on its `CharacterAnimationComponent` (applied by [CharacterAnimationSystem]). Also bails and resets skaters for the
- * [RespawnSystem] ([RespawnParticipant]).
+ * Writes the skater's `MotionIntent` (applied by [CharacterMotionSystem], completed by [MountSystem]; [LocomotionSystem]
+ * then leaves the skater alone) and its animation request. Also bails and resets skaters for the [RespawnSystem].
  */
 class SkateStateSystem(
     private val cameraManager: CameraManager,
     private val inputSample: InputSampleSystem? = null,
 ) : System(priority = ExecutionPriority.DEFAULT), RespawnParticipant {
 
-    // GPL-67: a swimming skater (WaterResponse.SWIM) is moved by SwimSystem; the skate state waits.
+    // A swimming skater (WaterResponse.SWIM) is moved by SwimSystem; the skate state waits.
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, SwimSystem::class)
     override val runsBefore: List<KClass<out System>> get() =
         listOf(

@@ -10,17 +10,13 @@ import kotlin.math.PI
 import kotlin.math.abs
 
 /**
- * The riding rules (GPL-40e, the state machine and motion of the former `SkateBehavior`): advances a
- * [SkateStateComponent] and its [ComboTracker] by one frame from the rider's intent ([SkateStateComponent.intent])
- * and the body's [CharacterInput], and returns the motion to apply. All state is in the components: the
- * [StateMachine] is restored from the component on every call and written back, so one instance serves every skater
- * (main thread only). No ECS, window or GL.
+ * All state is in the components: the [StateMachine] is restored from the component on every call and written back,
+ * so one instance serves every skater (main thread only).
  */
 class SkateStep {
 
     private val machine = buildMachine()
 
-    /** Advances a mounted skater [s] by [dt] and returns the motion to apply. */
     fun update(s: SkateStateComponent, combo: ComboTracker, input: CharacterInput, dt: Float): CharacterMotion {
         fill(s, input, dt)
         s.ollie = false
@@ -36,7 +32,7 @@ class SkateStep {
         return solve(s, input, dt)
     }
 
-    /** Puts [s] in [state] at once, running its enter hook (stepping on: IDLE; a bail: BAIL). */
+    /** Runs the state's enter hook. */
     fun force(s: SkateStateComponent, state: SkateState) {
         restore(s)
         machine.force(state, s)
@@ -51,7 +47,7 @@ class SkateStep {
         s.previousState = machine.previous
     }
 
-    /** Feeds the combo (GPL-23): a landed trick, then the grind or manual it led into, or a flat landing. */
+    /** A landed trick, then the grind or manual it led into, or a flat landing. */
     private fun changed(s: SkateStateComponent, combo: ComboTracker, from: SkateState, to: SkateState) {
         if (from == SkateState.AIR) {
             s.landingImpact = s.fallSpeed
@@ -93,7 +89,7 @@ class SkateStep {
         else Math.toDegrees(abs(MotionMath.wrapAngle(input.velocityYaw - input.yaw)).toDouble()).toFloat()
     }
 
-    /** In the air: the trick goes on; a flip asked after the pop (THPS, or off a ledge) replaces a plain ollie. */
+    /** A flip asked after the pop (THPS, or off a ledge) replaces a plain ollie. */
     private fun airTrick(s: SkateStateComponent, dt: Float) = with(s) {
         trickTime += dt
         val asked = requestedTrick ?: return@with
@@ -103,10 +99,7 @@ class SkateStep {
         }
     }
 
-    /**
-     * Touchdown: a trick that was finished joins the combo with its body spin (a bail does not); the board is caught
-     * either way. Landing backward on the ground rides fakie.
-     */
+    /** A finished trick joins the combo with its spin (a bail does not). Landing backward rides fakie. */
     private fun land(s: SkateStateComponent, combo: ComboTracker, to: SkateState) = with(s) {
         val done = trick
         if (done != null && to != SkateState.BAIL) {
@@ -155,7 +148,7 @@ class SkateStep {
 
         return when (state) {
             SkateState.IDLE -> CharacterMotion(state.name, animation = clip, impulse = impulse)
-            // GPL-49: the surface slows the wheels, and a slippery one lets the carve slide (travel lags the heading).
+            // The surface slows the wheels, and a slippery one lets the carve slide (travel lags the heading).
             SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
                 val pushed = if (state == SkateState.PUSH && SkateSurfaceResponse.canPush(surface)) {
                     MotionMath.approach(speed, s.push.maxSpeed, s.push.acceleration * dt)
@@ -199,7 +192,6 @@ class SkateStep {
             }
             onEnter(SkateState.GRIND) { it.grindType = GrindType.of(it.move.y, it.landingErrorDeg, it.tricks) }
 
-            // Airborne and grind entry
             (onGround + SkateState.MANUAL).forEach { from ->
                 transition(from, SkateState.AIR, 20) { it.grounded && it.jumpPressed }
                 transition(from, SkateState.AIR, 10) { !it.grounded && it.airborneTime > it.air.coyoteTime }
@@ -212,7 +204,6 @@ class SkateStep {
                 it.jumpPressed || !it.nearGrindable || timeInState >= it.grind.maxDurationSec
             }
 
-            // Landing
             val landed = { c: SkateStateComponent -> c.grounded && timeInState >= c.air.minAirTime }
             // Backward (fakie) counts as straight; a board across a rail locks into a boardslide instead.
             transition(SkateState.AIR, SkateState.BAIL, 20) {
@@ -222,8 +213,7 @@ class SkateStep {
             transition(SkateState.AIR, SkateState.RIDE, 10) { landed(it) && it.speed >= it.ride.idleSpeed }
             transition(SkateState.AIR, SkateState.IDLE, 5) { landed(it) }
 
-            // Ground movement
-            // A push needs a pushable surface (GPL-49): on deep snow or sand the skater rolls on what it has.
+            // A push needs a pushable surface: on deep snow or sand the skater rolls on what it has.
             val pushing = { c: SkateStateComponent -> c.pushHeld && SkateSurfaceResponse.canPush(c.responseSurface) }
             transition(SkateState.IDLE, SkateState.PUSH) { pushing(it) && it.speed < it.push.maxSpeed }
             transition(SkateState.IDLE, SkateState.RIDE) { it.speed >= it.ride.idleSpeed }
@@ -232,12 +222,10 @@ class SkateStep {
             transition(SkateState.RIDE, SkateState.PUSH) { pushing(it) && it.speed < it.push.maxSpeed }
             transition(SkateState.RIDE, SkateState.IDLE) { !it.pushHeld && it.speed < it.ride.idleSpeed }
 
-            // Manual
             transition(SkateState.RIDE, SkateState.MANUAL, 8) { it.grounded && it.manualHeld && it.speed >= it.manual.minSpeed }
             transition(SkateState.MANUAL, SkateState.BAIL, 20) { abs(it.manualAngle) >= it.manual.bailAngleDeg }
             transition(SkateState.MANUAL, SkateState.RIDE, 5) { !it.manualHeld }
 
-            // Bail recovery
             transition(SkateState.BAIL, SkateState.IDLE) { timeInState >= it.bail.recoverySec }
         }
     }

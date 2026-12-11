@@ -8,42 +8,31 @@ import kotlinx.serialization.Serializable
 import org.joml.Vector2f
 import kotlin.math.abs
 
-/** Thresholds of [SkateTrickInput], per [ControlScheme]; serializable so a scheme can be tuned from a config. */
 @Serializable
 data class TrickInputSettings(
     val flick: FlickSettings = FlickSettings(),
-    /** Flick-it: the trick stick must have been pulled back at least this far (y, 0..1) for a flick to count. */
+    /** Flick-it: how far back (y, 0..1) the stick must have been pulled for a flick to count. */
     val preload: Float = 0.6f,
-    /** Feet: the back foot pops when it goes this far down (y, 0..1). */
+    /** Feet: y 0..1. */
     val popThreshold: Float = 0.8f,
-    /** Feet: seconds after the pop in which the front foot's flick picks the trick. */
+    /** Feet: the front foot's flick picks the trick within this. */
     val popWindowSec: Float = 0.3f,
-    /** A half circle waits until the stick has stopped turning for this long, to see whether it becomes a 360. */
+    /** Waits this long after the stick stops turning to see whether a half circle becomes a 360. */
     val shoveGraceSec: Float = 0.1f,
-    /** The trick stick counts as still turning while its angle moves more than this per frame (degrees). */
+    /** Degrees per frame. */
     val turningDegPerFrame: Float = 3f,
-    /** A turn of at least this many degrees is a 360 shove-it. */
     val fullTurnDeg: Float = 270f,
     /** Buttons: stick deflection that picks a flip direction. */
     val directionThreshold: Float = 0.5f,
 )
 
 /**
- * Reads the skate actions of the selected scheme into a trick request and, for the feet schemes, the stick that
- * steers (GPL-21). One per rider (it keeps a short [InputHistory] of the sticks); call [update] every frame.
- *
- * - [TrickStyle.FLICK_IT] (EA Skate): pull the trick stick back, then flick it: straight up ollie, up-left kickflip,
- *   up-right heelflip; a half circle is a shove-it, a full turn a 360 shove-it.
- * - [TrickStyle.FEET] (Session, Skater XL): pop with the back foot (trick stick down), then flick the front foot up
- *   (ollie), up-left (kickflip) or up-right (heelflip). Scooping the back foot round is a shove-it / 360 shove-it.
- * - [TrickStyle.BUTTONS] (THPS): the ollie button ollies; the flip button flips by the stick direction: left
- *   kickflip, right heelflip, down shove-it, up 360 shove-it, centred kickflip.
- *
- * A trick fires once; the sticks must come back to the centre before the next one.
+ * One per rider: it keeps a short [InputHistory] of the sticks. A trick fires once; the sticks must come back to the
+ * centre before the next one.
  */
 class SkateTrickInput {
 
-    /** This frame's trick request (null: none) and the stick that steers and leans when the scheme moves it. */
+    /** [move] is the stick that steers and leans when the scheme moves it. */
     data class Frame(val trick: TrickType? = null, val move: Vector2f? = null)
 
     private val history = InputHistory(capacity = 64)
@@ -121,7 +110,7 @@ class SkateTrickInput {
         else -> TrickType.KICKFLIP
     }
 
-    /** Straight flick by end sector (0 up, 7 up-left, 1 up-right); other directions are no trick. */
+    /** By end sector (0 up, 7 up-left, 1 up-right); other directions are no trick. */
     private fun upFlick(sector: Int): TrickType? = when (sector) {
         0 -> TrickType.OLLIE
         7 -> TrickType.KICKFLIP
@@ -129,17 +118,14 @@ class SkateTrickInput {
         else -> null
     }
 
-    /** A half circle: a 360 at once when it already turned that far, otherwise wait briefly for more. */
+    /** A 360 at once when it already turned that far, otherwise wait briefly for more. */
     private fun shove(flick: Flick, s: TrickInputSettings): TrickType? {
         if (abs(flick.sweepDeg) >= s.fullTurnDeg) return fire(TrickType.THREE_SIXTY_SHOVE_IT)
         shoveUntil = time + s.shoveGraceSec
         return null
     }
 
-    /**
-     * While a half circle waits: a 360 as soon as it has turned far enough; a shove-it once the stick has stopped
-     * turning for [TrickInputSettings.shoveGraceSec] or was let go.
-     */
+    /** A shove-it once the stick stopped turning for [TrickInputSettings.shoveGraceSec] or was let go. */
     private fun pendingShove(s: TrickInputSettings): TrickType? {
         if (shoveUntil < 0f) return null
         if (turning) shoveUntil = time + s.shoveGraceSec
@@ -151,7 +137,6 @@ class SkateTrickInput {
         }
     }
 
-    /** Whether the trick stick's angle moved this frame (outside the dead zone). */
     private fun trackTurning(s: TrickInputSettings) {
         if (trickStick.length() < s.flick.deadZone) {
             lastAngle = Float.NaN
@@ -169,7 +154,7 @@ class SkateTrickInput {
         return pulled
     }
 
-    /** After a trick: true (keep waiting) until every stick is back in the centre. */
+    /** True (keep waiting) until every stick is back in the centre. */
     private fun rearm(s: TrickInputSettings, vararg sticks: Vector2f): Boolean {
         if (!latched) return false
         if (sticks.all { it.length() < s.flick.deadZone }) {
