@@ -20,12 +20,9 @@ import org.lwjgl.opengl.GL30.glFramebufferTextureLayer
 import org.lwjgl.opengl.GL30.glGenFramebuffers
 
 /**
- * A framebuffer object with its attachment textures. A layered target attaches one layer at a time
- * ([attachLayer], called by `beginPass`).
- *
- * When [msaaSamples] > 0, the target tracks the MSAA sample count but uses standard 2D textures
- * (full multisampled FBO support requires GL extensions that aren't bound in this LWJGL configuration).
- * The [msaaSamples] value is used by the editor's FrameBuffer recreation logic to signal when MSAA changes.
+ * A layered target attaches one layer at a time ([attachLayer], called by `beginPass`). MSAA uses plain 2D textures
+ * (multisampled FBOs need GL extensions this LWJGL configuration does not bind); [msaaSamples] only tells the editor's
+ * FrameBuffer when MSAA changes.
  */
 internal class GlRenderTarget(
     desc: RenderTargetDesc,
@@ -59,7 +56,6 @@ internal class GlRenderTarget(
         allocate()
     }
 
-    /** Attaches [layer] of every attachment when the target is layered and another layer is attached. */
     fun attachLayer(layer: Int) {
         if (!desc.layered || layer == attachedLayer) return
         require(layer in 0 until desc.layers) { "Layer $layer outside 0..${desc.layers - 1}" }
@@ -97,9 +93,8 @@ internal class GlRenderTarget(
         else glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, texture.id, 0)
     }
 
-    /** Resolves the MSAA renderbuffers into the resolve texture. Call before sampling. */
     fun resolve() {
-        // No-op: MSAA renderbuffers are not created (GL extension not available)
+        // No MSAA renderbuffers exist
     }
 
     private fun release() {

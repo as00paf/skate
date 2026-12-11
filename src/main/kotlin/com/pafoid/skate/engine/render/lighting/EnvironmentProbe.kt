@@ -33,15 +33,9 @@ import kotlin.math.max
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 
 /**
- * Image-based lighting from the scene's sky (REN-27): reflections and sky light for every mesh.
- *
- * When the sky changes (texture, tint, exposure or fog colour) the probe draws the sky texture into a small target,
- * reads it back and bakes it on the CPU ([EnvironmentBake]): a GGX-prefiltered radiance mip chain and SH irradiance.
- * [bind] then gives `shader_3d_default.glsl` the prefiltered map, the full-resolution sky (mirror reflections at
- * roughness 0), the split-sum BRDF table and the SH coefficients. Scenes without a sky get no IBL and keep the plain
- * ambient term. The sky's rotation (day/night) is a uniform, so turning the sky never re-bakes.
- *
- * @param captureShader `ibl_capture.glsl`; null disables IBL (tests without shaders).
+ * When the sky changes (texture, tint, exposure or fog colour) the probe draws the sky into a small target, reads it
+ * back and bakes it on the CPU ([EnvironmentBake]). Scenes without a sky keep the plain ambient term. The sky's
+ * rotation is a uniform, so turning the sky never re-bakes. A null [captureShader] disables IBL.
  */
 class EnvironmentProbe(
     private val captureShader: Shader?,
@@ -55,7 +49,6 @@ class EnvironmentProbe(
     private val pipelines = PipelineCache(PipelineStates.FULLSCREEN)
     private var sh: FloatArray? = null
 
-    // Cache key of the current bake
     private var bakedSky: RhiTexture? = null
     private val bakedTint = Vector3f(-1f)
     private var bakedExposure = -1f
@@ -70,14 +63,10 @@ class EnvironmentProbe(
     private val skyScale = Vector3f()
     private val shValue = Vector4f()
 
-    /** Number of bakes so far (tests and stats). */
     var bakeCount = 0
         private set
 
-    /**
-     * Re-bakes when the sky changed and records this frame's state. Call outside any render pass (it draws into its
-     * own target and reads it back).
-     */
+    /** Call outside any render pass: it draws into its own target and reads it back. */
     fun update(environment: EnvironmentComponent?, dayNight: DayNightCycleComponent?) {
         val skyTexture = environment?.takeIf { it.enabled && it.renderSky }?.skyTexture?.rhi
         active = skyTexture != null && captureShader != null && device() != null
@@ -91,7 +80,7 @@ class EnvironmentProbe(
         skyScale.set(environment.skyTint).mul(environment.skyExposure)
     }
 
-    /** Uploads the IBL uniforms and textures for this frame to [shader] (the mesh shader, already started). */
+    /** [shader] is already started. */
     fun bind(shader: Shader) {
         val enabled = active && prefiltered != null && sh != null
         shader.uploadInt(Uniforms.ENV_ENABLED, if (enabled) 1 else 0)
@@ -131,7 +120,7 @@ class EnvironmentProbe(
         bakeCount++
     }
 
-    /** Draws [skyTexture] into the capture target and reads its RGBA8 texels back (rows of `v` 0 upward). */
+    /** Rows of `v` 0 upward. */
     private fun captureSky(d: RhiDevice, skyTexture: RhiTexture): ByteArray? {
         val shader = captureShader ?: return null
         val w = EnvironmentBake.BASE_WIDTH
@@ -192,8 +181,8 @@ class EnvironmentProbe(
 
     companion object {
         /**
-         * Points the IBL samplers at their own units, also while IBL is off: left on unit 0 they alias a material sampler
-         * of another type (terrain's sampler2DArray splat), which fails program validation and drops draws (REN-55).
+         * Also while IBL is off: left on unit 0 they alias a material sampler of another type (terrain's sampler2DArray
+         * splat), which fails program validation and drops draws.
          */
         fun uploadSamplerUnits(shader: Shader) {
             shader.uploadInt(Uniforms.ENV_PREFILTERED, Uniforms.ENV_PREFILTERED_UNIT)
@@ -205,23 +194,23 @@ class EnvironmentProbe(
         private val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, -1f, 1f, 1f, -1f, 1f)
         private val SH_NAMES = Array(9) { "${Uniforms.ENV_SH}[$it]" }
 
-        /** Night floor of the environment light, so a night scene is not pitch black. */
+        /** So a night scene is not pitch black. */
         const val NIGHT_LIGHT = 0.15f
 
-        /** Rotation of the sky dome around Y (radians): follows the time of day, plus the environment's offset. */
+        /** Radians: the time of day plus the environment's offset. */
         fun skyRotation(environment: EnvironmentComponent, dayNight: DayNightCycleComponent?): Float {
             val timeOfDay = dayNight?.takeIf { it.enabled }?.timeOfDay ?: 12f
             val angle = (timeOfDay / 24f - 0.5f) * 2f * PI.toFloat()
             return -angle + Math.toRadians(environment.skyRotation.toDouble()).toFloat()
         }
 
-        /** Scale of the sky's light: dims with the day/night cycle (the sun and auto ambient do too), 1 without one. */
+        /** Dims with the day/night cycle like the sun; 1 without one. */
         fun environmentLightScale(dayNight: DayNightCycleComponent?): Float {
             val cycle = dayNight?.takeIf { it.enabled } ?: return 1f
             return NIGHT_LIGHT + (1f - NIGHT_LIGHT) * daylight(cycle.timeOfDay)
         }
 
-        /** Mip level of a [width]-wide sky texture whose texels match the capture width (clamped to its mips). */
+        /** Clamped to its mips. */
         fun captureLod(width: Int, mipLevels: Int): Float =
             (ln(max(1f, width.toFloat() / EnvironmentBake.BASE_WIDTH)) / ln(2f)).coerceIn(0f, (mipLevels - 1).toFloat())
     }

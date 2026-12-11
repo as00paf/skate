@@ -16,39 +16,34 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Image-based lighting math (REN-27), GL-free and unit-tested. [EnvironmentProbe] bakes the sky with it;
- * `shader_3d_default.glsl` mirrors the encoding, the sky mapping and the spherical-harmonics evaluation.
+ * GL-free; `shader_3d_default.glsl` mirrors the encoding, the sky mapping and the SH evaluation.
  *
  * - **Radiance encoding.** The sky texture holds display values (the sky shader draws them as is), while meshes are lit
  *   in linear radiance and then tonemapped (Reinhard) and gamma-corrected. [decode] inverts that, so a perfect mirror
- *   shows the sky exactly as the dome draws it. [encode] is the forward curve, used to store the baked radiance in
- *   RGBA8 textures, which upload the same way on every backend.
- * - **Sky mapping.** [skyUv]/[skyDir] use the sky dome's UV sphere convention: `v` 0 at the nadir, 1 at the zenith.
- * - **Specular.** GGX importance sampling ([importanceSampleGgx], [prefilter]) for one roughness per mip level, and the
- *   split-sum BRDF lookup table ([integrateBrdf], [brdfLut]).
- * - **Diffuse.** Irradiance as 9 spherical-harmonic coefficients ([shProject], [shIrradiance]).
+ *   shows the sky exactly as the dome draws it; [encode] stores baked radiance in RGBA8, which uploads the same on
+ *   every backend.
+ * - **Sky mapping.** The sky dome's UV sphere: `v` 0 at the nadir, 1 at the zenith.
+ * - **Specular.** GGX importance sampling, one roughness per mip level, and the split-sum BRDF table.
+ * - **Diffuse.** Irradiance as 9 spherical-harmonic coefficients.
  */
 object IblMath {
-    /** Brightest radiance the encoding keeps (a display value of about 0.98). */
+    /** A display value of about 0.98. */
     const val MAX_RADIANCE = 16f
     private const val GAMMA = 2.2f
     private val MAX_LINEAR = MAX_RADIANCE / (1f + MAX_RADIANCE)
 
-    /** Display value (0..1) whose Reinhard + gamma output is [radiance]'s; the inverse of [decode]. */
+    /** Display value (0..1) whose Reinhard + gamma output is [radiance]. */
     fun encode(radiance: Float): Float {
         val r = radiance.coerceIn(0f, MAX_RADIANCE)
         return (r / (1f + r)).pow(1f / GAMMA)
     }
 
-    /** Linear radiance that the mesh shader's tonemap turns into display value [display]. */
     fun decode(display: Float): Float {
         val linear = display.coerceIn(0f, 1f).pow(GAMMA).coerceAtMost(MAX_LINEAR)
         return linear / (1f - linear)
     }
 
-    // ---- Sky mapping (SkyDomeRenderer's UV sphere) ----
-
-    /** Sky texture coordinates of the sky-local direction [dir] (any length) into [out] (u, v). */
+    /** [dir] may have any length. */
     fun skyUv(dir: Vector3f, out: FloatArray): FloatArray {
         val len = dir.length()
         val y = (dir.y / len).coerceIn(-1f, 1f)
@@ -59,7 +54,6 @@ object IblMath {
         return out
     }
 
-    /** Unit sky-local direction of texture coordinates ([u], [v]). */
     fun skyDir(u: Float, v: Float, out: Vector3f): Vector3f {
         val elevation = -PI / 2 + PI * v
         val azimuth = 2 * PI * u
@@ -70,22 +64,16 @@ object IblMath {
         )
     }
 
-    /**
-     * World direction [world] in sky-local space, for a dome turned by [rotation] radians around Y (the dome's model
-     * matrix is `rotateY(rotation)`, so this applies the inverse).
-     */
+    /** The dome's model matrix is `rotateY(rotation)`, so this applies the inverse. */
     fun toSkyLocal(world: Vector3f, rotation: Float, out: Vector3f): Vector3f {
         val c = cos(rotation)
         val s = sin(rotation)
         return out.set(c * world.x - s * world.z, world.y, s * world.x + c * world.z)
     }
 
-    /** How much of the sky (vs the fog colour) the dome shows at [v]: it fades to fog below the horizon. */
+    /** The dome fades to fog below the horizon. */
     fun horizonBlend(v: Float): Float = smoothstep(0.4f, 0.55f, v)
 
-    // ---- Sampling ----
-
-    /** Point [i] of [n] of the Hammersley set into [out] (x, y in 0..1). */
     fun hammersley(i: Int, n: Int, out: FloatArray): FloatArray {
         var bits = i
         bits = (bits shl 16) or (bits ushr 16)
@@ -98,7 +86,7 @@ object IblMath {
         return out
     }
 
-    /** GGX half vector around unit normal [n] for sample ([x1], [x2]) and perceptual [roughness], into [out]. */
+    /** Perceptual [roughness]. */
     fun importanceSampleGgx(x1: Float, x2: Float, n: Vector3f, roughness: Float, out: Vector3f): Vector3f {
         val a = roughness * roughness
         val phi = 2f * PI.toFloat() * x1
@@ -106,7 +94,6 @@ object IblMath {
         val sinTheta = sqrt(max(0f, 1f - cosTheta * cosTheta))
         val hx = sinTheta * cos(phi)
         val hy = sinTheta * sin(phi)
-        // Tangent frame around n
         val upX: Float; val upY: Float; val upZ: Float
         if (abs(n.z) < 0.999f) { upX = 0f; upY = 0f; upZ = 1f } else { upX = 1f; upY = 0f; upZ = 0f }
         var tx = upY * n.z - upZ * n.y
@@ -124,16 +111,13 @@ object IblMath {
         ).normalize()
     }
 
-    /** GGX normal distribution for perceptual [roughness]. */
     fun ggx(nDotH: Float, roughness: Float): Float {
         val a2 = (roughness * roughness).let { it * it }
         val d = nDotH * nDotH * (a2 - 1f) + 1f
         return a2 / (PI.toFloat() * d * d)
     }
 
-    // ---- Radiance images ----
-
-    /** Linear RGB radiance over the sky's (u, v) square: [rgb] holds rows of `v` 0 (nadir) upward. */
+    /** [rgb] holds rows of `v` 0 (nadir) upward. */
     class RadianceImage(val width: Int, val height: Int, val rgb: FloatArray = FloatArray(width * height * 3)) {
         init {
             require(rgb.size == width * height * 3) { "${rgb.size} floats for ${width}x$height" }
@@ -144,7 +128,7 @@ object IblMath {
             rgb[i] = r; rgb[i + 1] = g; rgb[i + 2] = b
         }
 
-        /** Bilinear sample at ([u], [v]): `u` wraps around, `v` clamps at the poles. Adds [weight] times it to [acc]. */
+        /** `u` wraps around, `v` clamps at the poles. */
         fun sampleAdd(u: Float, v: Float, weight: Float, acc: FloatArray) {
             val fx = u * width - 0.5f
             val fy = (v * height - 0.5f).coerceIn(0f, height - 1f)
@@ -162,7 +146,6 @@ object IblMath {
             }
         }
 
-        /** Half the size, each texel the average of four. */
         fun downsample(): RadianceImage {
             val w = max(1, width / 2)
             val h = max(1, height / 2)
@@ -180,7 +163,7 @@ object IblMath {
         }
     }
 
-    /** [base] and its successive [RadianceImage.downsample]s down to 8 texels wide. */
+    /** Down to 8 texels wide. */
     fun pyramid(base: RadianceImage): List<RadianceImage> {
         val levels = arrayListOf(base)
         while (levels.last().width > 8) levels += levels.last().downsample()
@@ -188,9 +171,8 @@ object IblMath {
     }
 
     /**
-     * GGX-prefiltered radiance ([width] x [height]) for [roughness]: each texel integrates the environment around its
-     * mirror direction (N = V = R) with [samples] importance samples, reading coarser [source] levels for wide
-     * samples (filtered importance sampling) so few samples stay smooth.
+     * Each texel integrates the environment around its mirror direction (N = V = R), reading coarser [source] levels
+     * for wide samples (filtered importance sampling) so few samples stay smooth.
      */
     fun prefilter(source: List<RadianceImage>, width: Int, height: Int, roughness: Float, samples: Int): RadianceImage {
         val out = RadianceImage(width, height)
@@ -222,18 +204,13 @@ object IblMath {
         return out
     }
 
-    // ---- BRDF lookup table (split sum) ----
-
-    /** Smith geometry term for image-based lighting (k = alpha / 2). */
+    /** k = alpha / 2. */
     private fun geometrySmithIbl(nDotV: Float, nDotL: Float, roughness: Float): Float {
         val k = roughness * roughness / 2f
         return (nDotV / (nDotV * (1f - k) + k)) * (nDotL / (nDotL * (1f - k) + k))
     }
 
-    /**
-     * Split-sum scale and bias (A, B) into [out]: specular IBL = prefiltered * (F0 * A + B), for a view at [nDotV] to
-     * the normal and perceptual [roughness].
-     */
+    /** Specular IBL = prefiltered * (F0 * A + B). */
     fun integrateBrdf(nDotV: Float, roughness: Float, samples: Int, out: FloatArray): FloatArray {
         val v = Vector3f(sqrt(max(0f, 1f - nDotV * nDotV)), 0f, nDotV)
         val n = Vector3f(0f, 0f, 1f)
@@ -256,7 +233,7 @@ object IblMath {
         return out
     }
 
-    /** [size] x [size] table of (A, B): x = NdotV, y = roughness, at texel centres; 2 floats per texel, row-major. */
+    /** x = NdotV, y = roughness, at texel centres; 2 floats per texel, row-major. */
     fun brdfLut(size: Int, samples: Int): FloatArray {
         val out = FloatArray(size * size * 2)
         val ab = FloatArray(2)
@@ -268,9 +245,7 @@ object IblMath {
         return out
     }
 
-    // ---- Spherical harmonics (irradiance) ----
-
-    /** The 9 real SH basis functions (bands 0-2) of unit direction (x, y, z) into [out]. */
+    /** Bands 0-2. */
     fun shBasis(x: Float, y: Float, z: Float, out: FloatArray): FloatArray {
         out[0] = 0.282095f
         out[1] = 0.488603f * y
@@ -284,7 +259,7 @@ object IblMath {
         return out
     }
 
-    /** Projects [image] onto 9 SH coefficients per channel: 27 floats, coefficient-major (c0 r, g, b, c1 r, ...). */
+    /** 27 floats, coefficient-major (c0 r, g, b, c1 r, ...). */
     fun shProject(image: RadianceImage): FloatArray {
         val sh = FloatArray(27)
         val dir = Vector3f(); val basis = FloatArray(9)
@@ -303,14 +278,13 @@ object IblMath {
         return sh
     }
 
-    /** Cosine-lobe convolution weights per band (Ramamoorthi and Hanrahan). */
+    /** Ramamoorthi and Hanrahan. */
     private val BAND_WEIGHT = floatArrayOf(PI.toFloat(), 2f * PI.toFloat() / 3f, PI.toFloat() / 4f)
     private val BAND_OF = intArrayOf(0, 1, 1, 1, 2, 2, 2, 2, 2)
 
-    /** Coefficients scaled by their band's cosine weight, so evaluating them gives irradiance (what the shader gets). */
+    /** Evaluating the scaled coefficients gives irradiance (what the shader gets). */
     fun shConvolve(sh: FloatArray): FloatArray = FloatArray(27) { sh[it] * BAND_WEIGHT[BAND_OF[it / 3]] }
 
-    /** Irradiance E arriving at a surface facing unit direction [n] from convolved coefficients [convolved]. */
     fun shIrradiance(convolved: FloatArray, n: Vector3f, out: Vector3f): Vector3f {
         val basis = shBasis(n.x, n.y, n.z, FloatArray(9))
         var r = 0f; var g = 0f; var b = 0f

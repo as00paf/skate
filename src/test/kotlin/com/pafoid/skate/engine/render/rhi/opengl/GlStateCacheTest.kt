@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.render.state.PipelineStates
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** GlStateCache issues only the GL calls that change state (REN-12 step 6). */
 class GlStateCacheTest {
     private val calls = ArrayList<String>()
     private val cache = GlStateCache(object : GlStateOps {
