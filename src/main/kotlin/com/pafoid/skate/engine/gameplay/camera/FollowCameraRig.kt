@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.deltaDegrees
 import com.pafoid.skate.engine.ecs.components.freeFlyForward
 import com.pafoid.skate.engine.gameplay.CameraPreset
 import com.pafoid.skate.engine.utils.CameraMotion
+import kotlin.math.abs
 import org.joml.Vector2f
 import org.joml.Vector3f
 
@@ -153,10 +154,11 @@ object FollowCameraRig {
             return
         }
         s.idle += dt
-        if (camera.autoAlign && s.idle >= camera.autoAlignDelay && target.speed >= camera.autoAlignMinSpeed) {
-            val k = CameraMotion.smoothing(camera.autoAlignSharpness, dt)
-            s.yaw += deltaDegrees(s.yaw, yawBehind(target.yaw)) * k
-            s.pitch += (camera.clampPitch(camera.pitch) - s.pitch) * k
-        }
+        if (!camera.autoAlign || s.idle < camera.autoAlignDelay || target.speed < camera.autoAlignMinSpeed) return
+        val behind = deltaDegrees(s.yaw, yawBehind(target.yaw))
+        if (abs(behind) > camera.autoAlignMaxAngle) return
+        val k = CameraMotion.smoothing(camera.autoAlignSharpness, dt)
+        s.yaw += behind * k
+        s.pitch += (camera.clampPitch(camera.pitch) - s.pitch) * k
     }
 }

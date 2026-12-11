@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -26,6 +27,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.sqrt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -144,16 +146,18 @@ class LocomotionSystemTest {
     }
 
     @Test
-    fun Walker_JumpAppliesTheImpulseOnceAfterTheWindUp() {
-        val (go, body) = character(locomotion = LocomotionComponent(takeOffTime = 0.1f, jumpImpulse = 123f))
+    fun Walker_JumpLeavesAtTheSpeedForItsHeight_UnderTheScenesGravity_WithNoImpulse() {
+        scene.addComponent(ScenePhysicsComponent(gravity = Vector3f(0f, -20f, 0f)))
+        val (go, body) = character(locomotion = LocomotionComponent(jumpHeight = 1.25f))
         chain.init(scene)
         val input = go.getComponent<InputStateComponent>()!!
         input.jumpPressed = true
+        input.jumpHeld = true
         chain.update(dt)
         input.jumpPressed = false
-        repeat(20) { chain.update(dt) }
-        assertEquals(1, body.impulses.size)
-        assertEquals(123f, body.impulses[0].y)
+        repeat(3) { chain.update(dt) }
+        assertEquals(sqrt(2f * 20f * 1.25f), body.linearVelocity.y, 1e-3f)
+        assertTrue(body.impulses.isEmpty())
     }
 
     @Test

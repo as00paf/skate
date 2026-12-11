@@ -14,7 +14,7 @@ import org.joml.Vector3f
  *   [usePlayerPresets] blends to that preset's distance and height.
  * - **Orbit:** the target's look input (right stick / captured mouse) turns the camera around the pivot, pitch kept
  *   within [minPitch]..[maxPitch] (degrees, + looks down). After [autoAlignDelay] s without look input, while the
- *   target moves, the camera swings back behind it.
+ *   target moves away from the camera (within [autoAlignMaxAngle]), the camera swings back behind it.
  * - **Spring arm:** a sphere of [probeRadius] is swept from the pivot to the camera. The arm shortens at once to stay
  *   in front of whatever it hits (never below [minDistance]), then eases back out at [returnSharpness].
  * - **Shake:** [shake] adds trauma. Impacts on the target at or above [impactShakeImpulse] add [impactShake].
@@ -41,6 +41,11 @@ class FollowCameraComponent(
     @Range(min = 0.0) var autoAlignSharpness: Float = 2.5f,
     /** Target speed (m/s) below which the camera does not swing behind it. */
     @Range(min = 0.0) var autoAlignMinSpeed: Float = 0.5f,
+    /**
+     * The camera swings behind the target only while the target faces within this many degrees of the camera's view:
+     * running sideways or toward the camera leaves it where it is.
+     */
+    @Range(min = 0.0, max = 180.0) var autoAlignMaxAngle: Float = 40f,
     var collision: Boolean = true,
     @Range(min = 0.0, max = 2.0) var probeRadius: Float = 0.25f,
     @Range(min = 0.0) var minDistance: Float = 0.6f,

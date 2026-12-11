@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
@@ -66,7 +67,8 @@ object ParkourTemplate : ProjectTemplate {
     /** Half the course's width (m): every obstacle spans it. */
     const val HALF_WIDTH = 6f
     const val RUNNER_MASS = 80f
-    val RUNNER_HALF_EXTENTS: Vector3f get() = Vector3f(0.2f, 0.91f, 0.2f)
+    const val RUNNER_HEIGHT = 1.82f
+    const val RUNNER_RADIUS = 0.25f
 
     // Course stations along -Z (near faces)
     const val VAULT_1_Z = -8f
@@ -136,10 +138,10 @@ object ParkourTemplate : ProjectTemplate {
         "parkour.best=Best  %s",
         "parkour.ready=Run to start the clock",
         "parkour.finished=Finished in %s!  R to run again",
-        "parkour.controls=W A S D move,  Shift run,  Space jump / vault / grab / climb,  Ctrl drop,  A / D shimmy,  R restart",
+        "parkour.controls=W A S D move,  Shift run,  Space jump / vault / grab / climb,  Ctrl drop,  A / D shimmy,  right mouse drag camera,  R restart",
         "parkour.hint.vault=Run into the boxes to vault them (or jump close to them)",
         "parkour.hint.stairs=Stairs: the feet stay on the treads",
-        "parkour.hint.climb=Walk into the wall and press Space to grab it, then W or Space to climb up",
+        "parkour.hint.climb=Press Space at the wall (or jump at it) to grab the edge, then W or Space to climb up",
         "parkour.hint.shimmy=Low roof: grab the wall, shimmy right with D to the open end, then climb",
         "parkour.hint.goal=Reach the yellow pad",
     )
@@ -198,8 +200,8 @@ object ParkourTemplate : ProjectTemplate {
         scene.children.add(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
             // Facing -Z, down the course
             getComponent<Transform>()?.rotation?.y = 180f
-            addComponent(RigidBody3D(RUNNER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
-            addComponent(BoxCollider3D(RUNNER_HALF_EXTENTS, Vector3f(0f, RUNNER_HALF_EXTENTS.y, 0f), 0.01f))
+            // An upright capsule (PHY-19 §5.5): a box rigid body tipped over, caught on edges and stuck to walls by friction.
+            addComponent(CharacterBody3D(radius = RUNNER_RADIUS, height = RUNNER_HEIGHT - 2f * RUNNER_RADIUS, mass = RUNNER_MASS))
             addComponent(InputStateComponent(source = InputSource.LOCAL))
             addComponent(PlayerController())
             addComponent(GroundStateComponent())

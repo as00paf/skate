@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.gameplay.traversal.VaultRefusal
 import com.pafoid.skate.engine.gameplay.traversal.VaultTuning
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Vector3f
 
 /**
  * Parkour moves for a player character (GPL-55, ANI-33 §4.4): which moves are allowed, how they trigger, the sensor's
@@ -28,7 +29,8 @@ import kotlinx.serialization.Transient
  * - **Vault:** jump near a box between the step and vault heights; with [autoVault], running into one at
  *   [autoVaultSpeed] or faster vaults on its own (human decision Q5).
  * - **Ledge (GPL-56):** jump near a ledge between the vault and ledge heights to grab it and hang; then shimmy
- *   sideways along it, climb up (jump or push toward the wall) or drop (crouch or pull away).
+ *   sideways along it, climb up (jump or push toward the wall) or drop (crouch or pull away). With [airGrab]
+ *   (GPL-80) a ledge that comes within that band ahead while airborne is caught on its own.
  * - **Step-up, wall run, climbing (GPL-61):** walking into a knee-high step steps up onto it; a jump at a ledge while
  *   running runs up the wall onto its top; a jump at a wall or ladder with a `ClimbableComponent` climbs it (a ladder
  *   also by walking into it): the stick toward it climbs up, away climbs down, crouch lets go, and at the top it climbs
@@ -53,6 +55,10 @@ class TraversalComponent(
     var ledge: Boolean = true,
     /** How ledge moves move the body. */
     var ledgeTuning: LedgeTuning = LedgeTuning(),
+    /** In the air (a jump, a fall), a ledge at hand height ahead is caught without a press. */
+    var airGrab: Boolean = true,
+    /** Seconds after a move ends (a drop, a let-go) before a ledge can be caught in the air again. */
+    @Range(min = 0.0, max = 5.0) var regrabDelay: Float = 0.5f,
     /** Step up onto knee-high steps while walking into them. */
     var stepUp: Boolean = true,
     /** Run up walls onto their top with a jump at a ledge while running. */
@@ -98,6 +104,10 @@ class TraversalComponent(
     @Transient var lastClimbRefusal: ClimbRefusal? = null
     /** Where moves find their clips (the Animator's, set by `TraversalSystem`); null: built-in paths. */
     @Transient var clipSource: MoveClipSource? = null
+    /** Seconds left before the next catch in the air ([regrabDelay]). */
+    @Transient var regrabIn: Float = 0f
+    /** Where the move last put the feet: a body found far from it was teleported, which ends the move. */
+    @Transient var placedFeet: Vector3f? = null
     /** Clips read from [clipSource], by clip name. */
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
 
@@ -124,6 +134,8 @@ class TraversalComponent(
         move = null
         pose = ""
         lastClimbRefusal = null
+        regrabIn = 0f
+        placedFeet = null
         clipCache.clear()
     }
 

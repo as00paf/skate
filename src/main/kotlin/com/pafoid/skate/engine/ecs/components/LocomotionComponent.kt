@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * On-foot movement of a character (GPL-40 §2.1): idle, walk, run and jump with a wind-up. The serialized fields are
+ * On-foot movement of a character (GPL-40 §2.1): idle, walk, run and jump (coyote time, buffered press, held height). The serialized fields are
  * the tuning, edited in the inspector (or copied from a `*.character.json` preset); `LocomotionSystem` (or the
  * character's behavior while it walks) writes the `@Transient` state each frame.
  */
@@ -22,12 +22,19 @@ class LocomotionComponent(
     @Range(min = 0.0, max = 1.0) var moveDeadZone: Float = 0.15f,
     /** Stick deflection (0..1) from which the character runs. */
     @Range(min = 0.0, max = 1.0) var runInputThreshold: Float = 0.65f,
-    @Range(min = 0.0) var jumpImpulse: Float = 300f,
-    @Range(min = 0.0) var takeOffTime: Float = 0.9f,
-    @Range(min = 0.0) var coyoteTime: Float = 0.1f,
+    /** Height of a held jump's apex above the take-off point (m), whatever the mass. */
+    @Range(min = 0.0) var jumpHeight: Float = 1f,
+    /** Wind-up between the jump press and leaving the ground (s). */
+    @Range(min = 0.0) var takeOffTime: Float = 0f,
+    /** After walking off an edge, a jump still takes off for this long (s). */
+    @Range(min = 0.0) var coyoteTime: Float = 0.12f,
+    /** A jump pressed this long before landing takes off on landing (s). */
+    @Range(min = 0.0) var jumpBufferTime: Float = 0.15f,
+    /** Share of the rising speed kept when jump is released early (1: every jump reaches [jumpHeight]). */
+    @Range(min = 0.0, max = 1.0) var jumpReleaseScale: Float = 0.5f,
     @Range(min = 0.0) var minAirTime: Float = 0.15f,
-    /** Share of ground steering kept in the air (0: none, 1: full). */
-    @Range(min = 0.0, max = 1.0) var airControl: Float = 0.2f,
+    /** Share of ground acceleration kept in the air (0: none, 1: full). */
+    @Range(min = 0.0, max = 1.0) var airControl: Float = 0.3f,
     /** Share of the walk and run speeds while crouched (a `CharacterBody3D` in its crouching capsule, GPL-60). */
     @Range(min = 0.0, max = 1.0) var crouchSpeedScale: Float = 0.5f,
     /** How far AIs hear each running stride (m; 0: silent). */
@@ -63,6 +70,14 @@ class LocomotionComponent(
     @Transient
     var airborneTime: Float = 0f
 
+    /** Seconds the last jump press stays buffered. */
+    @Transient
+    var jumpBuffer: Float = 0f
+
+    /** Rising from a jump that releasing the button may still cut short. */
+    @Transient
+    var jumpRising: Boolean = false
+
     /** Share of the walk and run speeds reachable now (GPL-49: deep snow is slower), set by the game each frame. */
     @Transient
     var speedScale: Float = 1f
@@ -77,9 +92,11 @@ class LocomotionComponent(
         rotationSpeed = config.rotationSpeed
         moveDeadZone = config.moveDeadZone
         runInputThreshold = config.runInputThreshold
-        jumpImpulse = config.jumpImpulse
+        jumpHeight = config.jumpHeight
         takeOffTime = config.takeOffTime
         coyoteTime = config.coyoteTime
+        jumpBufferTime = config.jumpBufferTime
+        jumpReleaseScale = config.jumpReleaseScale
         minAirTime = config.minAirTime
         airControl = config.airControl
         lookStickSensitivity = config.look.stickSensitivity
@@ -89,8 +106,8 @@ class LocomotionComponent(
 
     /** The tuning as a preset, with [ground] for its ground section. */
     fun toPreset(ground: GroundConfig = GroundConfig()): LocomotionConfig = LocomotionConfig(
-        walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpImpulse, takeOffTime,
-        coyoteTime, minAirTime, airControl, ground, look, LinkedHashMap(animations),
+        walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpHeight, takeOffTime,
+        coyoteTime, jumpBufferTime, jumpReleaseScale, minAirTime, airControl, ground, look, LinkedHashMap(animations),
     )
 
     /** Standing still in IDLE (respawn, Play start). */
@@ -100,6 +117,8 @@ class LocomotionComponent(
         previousState = null
         speed = 0f
         airborneTime = 0f
+        jumpBuffer = 0f
+        jumpRising = false
         speedScale = 1f
     }
 }

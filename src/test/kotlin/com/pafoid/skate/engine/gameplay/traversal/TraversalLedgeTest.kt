@@ -76,7 +76,50 @@ class TraversalLedgeTest {
         repeat(10) { assertEquals(TraversalEvent.NONE, step.update(c, b, input(b), dt)) }
         assertEquals(TraversalMove.LEDGE, c.lastReading.move, "the sensor sees the ledge")
         assertEquals(TraversalEvent.NONE, step.update(TraversalComponent(ledge = false), b, input(b, jump = true), dt))
-        assertEquals(TraversalEvent.NONE, step.update(c, b, input(b, jump = true).copy(grounded = false), dt))
+        c.airGrab = false
+        assertEquals(TraversalEvent.NONE, step.update(c, b, input(b, jump = true).copy(grounded = false), dt), "air grab off")
+    }
+
+    @Test
+    fun `in the air a ledge at hand height ahead is caught without a press`() {
+        // GPL-80: a jump at the wall, or a fall past its edge, catches the edge (the edge 1.7 m above the feet).
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, 0.3f, 2.6f), Vector3f(0f, 0f, 1f))
+        val events = (1..10).map { step.update(c, b, input(b), dt) }
+        assertTrue(TraversalEvent.STARTED in events, "caught: ${c.lastReading}, ${c.lastLedgeRefusal}")
+        repeat(120) { if (c.state == TraversalState.GRAB) step.update(c, b, input(b), dt) }
+        assertEquals(TraversalState.HANG, c.state)
+    }
+
+    @Test
+    fun `in the air an edge below the hands is not caught`() {
+        listOf(1.2f).forEach { y ->
+            val c = TraversalComponent()
+            val b = SlidingBody(Vector3f(0f, y, 2.6f), Vector3f())
+            repeat(10) { assertEquals(TraversalEvent.NONE, step.update(c, b, input(b).copy(grounded = false), dt), "feet at $y") }
+        }
+    }
+
+    @Test
+    fun `after a drop the edge is caught again in the air only after the regrab delay`() {
+        val c = TraversalComponent(regrabDelay = 0.5f)
+        val b = hang(c)
+        assertEquals(TraversalEvent.FINISHED, play(c, b, 300, drop = true).last())
+        b.place(Vector3f(0f, 0.3f, 2.6f), Vector3f())
+        repeat(((0.5f - 0.05f) / dt).toInt()) { assertEquals(TraversalEvent.NONE, step.update(c, b, input(b), dt), "too soon after letting go") }
+        val later = (1..20).map { step.update(c, b, input(b), dt) }
+        assertTrue(TraversalEvent.STARTED in later, "caught once the delay is over")
+    }
+
+    @Test
+    fun `a body teleported away while hanging lets go and is dynamic again`() {
+        val c = TraversalComponent()
+        val b = hang(c)
+        b.position.set(0f, 0f, -5f)
+        assertEquals(TraversalEvent.FINISHED, step.update(c, b, input(b), dt))
+        assertFalse(c.active)
+        assertFalse(b.kinematic)
+        assertEquals(Vector3f(0f, 0f, -5f), b.position, "left where the teleport put it")
     }
 
     @Test

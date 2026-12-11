@@ -24,6 +24,10 @@ data class CharacterInput(
     val horizontalSpeed: Float = 0f,
     /** Vertical speed of the body in m/s, + up. */
     val verticalSpeed: Float = 0f,
+    /** Horizontal velocity of the body in m/s: x along +X, y along +Z. */
+    val horizontalVelocity: Vector2f = Vector2f(),
+    /** Strength of the gravity on the body (m/s², positive). */
+    val gravity: Float = STANDARD_GRAVITY,
     /** [GameObject.tag] of the surface under the feet (rails, ledges...), null when none or untagged. */
     val groundTag: String? = null,
     /** Heading of the horizontal velocity in radians, NaN when (almost) standing still. */
@@ -56,3 +60,6 @@ data class CharacterMotion(
     /** World vertical velocity to set (swimming, GPL-29); NaN leaves it to gravity and the ground following. */
     val verticalVelocity: Float = Float.NaN,
 )
+
+/** Earth gravity (m/s²): the default world gravity's strength. */
+const val STANDARD_GRAVITY = 9.81f

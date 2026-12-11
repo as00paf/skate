@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import org.joml.Vector2f
 import org.joml.Vector3f
+import kotlin.math.sqrt
 
 /** Pure on-foot rules (GPL-40c), shared by [LocomotionStep] and its tests. No ECS, window or GL. */
 object LocomotionMath {
@@ -36,26 +38,57 @@ object LocomotionMath {
     /** Seconds airborne after this frame. */
     fun airborneTime(previous: Float, grounded: Boolean, dt: Float): Float = if (grounded) 0f else previous + dt
 
+    /** Upward speed that rises [height] metres against [gravity] (m/s²). */
+    fun jumpSpeed(height: Float, gravity: Float): Float = sqrt(2f * gravity.coerceAtLeast(0f) * height.coerceAtLeast(0f))
+
     /** The jump leaves the ground exactly when the wind-up ends. */
-    fun jumpImpulse(changed: Boolean, from: LocomotionState?, to: LocomotionState, c: LocomotionComponent): Vector3f? =
-        if (changed && from == LocomotionState.TAKEOFF && to == LocomotionState.AIR) Vector3f(0f, c.jumpImpulse, 0f) else null
+    fun launches(changed: Boolean, from: LocomotionState?, to: LocomotionState): Boolean =
+        changed && from == LocomotionState.TAKEOFF && to == LocomotionState.AIR
+
+    /** On the ground, or off an edge for no longer than the coyote time. */
+    fun canJump(grounded: Boolean, airborneTime: Float, c: LocomotionComponent): Boolean = grounded || airborneTime <= c.coyoteTime
+
+    /** The press buffer after this frame: refilled by a press, else counting down. */
+    fun jumpBuffer(previous: Float, pressed: Boolean, dt: Float, c: LocomotionComponent): Float =
+        if (pressed) c.jumpBufferTime.coerceAtLeast(0f) else (previous - dt).coerceAtLeast(0f)
+
+    /**
+     * Airborne steering: [velocity] (x, z) eased toward [direction] at the larger of [target] and its own speed, by at
+     * most [maxDelta] m/s. The run-up's momentum is kept; the stick bends the flight path instead of snapping it.
+     */
+    fun airVelocity(velocity: Vector2f, direction: Vector3f, target: Float, maxDelta: Float, dest: Vector2f = Vector2f()): Vector2f {
+        val speed = maxOf(target, velocity.length())
+        val dx = direction.x * speed - velocity.x
+        val dz = direction.z * speed - velocity.y
+        val gap = sqrt(dx * dx + dz * dz)
+        if (gap <= maxDelta || gap < 1e-6f) return dest.set(direction.x * speed, direction.z * speed)
+        val k = maxDelta / gap
+        return dest.set(velocity.x + dx * k, velocity.y + dz * k)
+    }
 }
 
 /**
  * Generic on-foot controller (replaces `LocomotionBehavior`, GPL-40c): reads the tuning of a [LocomotionComponent]
  * and keeps its state there, so nothing outlives a frame here. The [StateMachine] is restored from the component on
  * every [update]. One instance per caller (main thread only).
+ *
+ * The jump (GPL-80): a press is buffered for `jumpBufferTime`, so one made just before landing still jumps; it takes
+ * off on the ground or within `coyoteTime` of walking off an edge; after `takeOffTime` the body leaves at the speed
+ * that reaches `jumpHeight`, and releasing the button while rising keeps `jumpReleaseScale` of the rising speed. In the
+ * air the stick bends the flight path (`airControl`) without losing the run-up's speed.
  */
 class LocomotionStep {
 
     private class Context {
         var input = CharacterInput()
         var magnitude = 0f
+        var jumpRequested = false
         var c = LocomotionComponent()
     }
 
     private val context = Context()
     private val direction = Vector3f()
+    private val air = Vector2f()
     private val machine = buildMachine()
 
     /** Advances [c] by [dt] from [input] and returns the motion to apply. */
@@ -64,6 +97,8 @@ class LocomotionStep {
         context.c = c
         context.magnitude = LocomotionMath.moveMagnitude(input)
         c.airborneTime = LocomotionMath.airborneTime(c.airborneTime, input.grounded, dt)
+        c.jumpBuffer = LocomotionMath.jumpBuffer(c.jumpBuffer, input.jumpPressed, dt, c)
+        context.jumpRequested = input.jumpPressed || c.jumpBuffer > 0f
 
         machine.restore(c.state, c.stateTime, c.previousState)
         val changed = machine.update(context, dt)
@@ -71,7 +106,8 @@ class LocomotionStep {
         c.state = current
         c.stateTime = machine.timeInState
         c.previousState = machine.previous
-        val impulse = LocomotionMath.jumpImpulse(changed, machine.previous, current, c)
+        if (changed && current == LocomotionState.TAKEOFF) c.jumpBuffer = 0f
+        val verticalVelocity = verticalVelocity(c, input, changed, current)
 
         val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove, input.crouched)
         val accel = LocomotionMath.acceleration(input.grounded, c)
@@ -82,8 +118,14 @@ class LocomotionStep {
         if (controllable) {
             MotionMath.cameraRelativeDirection(input.cameraForward, input.cameraRight, input.move, direction)
             if (direction.lengthSquared() > 0f) {
-                c.speed = MotionMath.approach(c.speed, target, accel * dt)
-                velocity = Vector3f(direction).mul(c.speed)
+                if (input.grounded) {
+                    c.speed = MotionMath.approach(c.speed, target, accel * dt)
+                    velocity = Vector3f(direction).mul(c.speed)
+                } else {
+                    LocomotionMath.airVelocity(input.horizontalVelocity, direction, target, accel * dt, air)
+                    c.speed = air.length()
+                    velocity = Vector3f(air.x, 0f, air.y)
+                }
                 targetYaw = MotionMath.yawOfDirection(direction)
             }
         } else if (input.grounded) {
@@ -98,9 +140,24 @@ class LocomotionStep {
             targetYaw = if (aimed) input.faceYaw else targetYaw,
             yawRate = c.rotationSpeed,
             snapYaw = aimed,
-            impulse = impulse,
             animation = c.animations[current.name],
+            verticalVelocity = verticalVelocity,
         )
+    }
+
+    /** The take-off speed on the frame the jump leaves; a cut while rising when jump is let go; else NaN. */
+    private fun verticalVelocity(c: LocomotionComponent, input: CharacterInput, changed: Boolean, current: LocomotionState): Float {
+        if (LocomotionMath.launches(changed, machine.previous, current)) {
+            c.jumpRising = true
+            return LocomotionMath.jumpSpeed(c.jumpHeight, input.gravity)
+        }
+        if (current != LocomotionState.AIR || input.verticalSpeed <= 0f) {
+            c.jumpRising = false
+            return Float.NaN
+        }
+        if (!c.jumpRising || input.jumpHeld) return Float.NaN
+        c.jumpRising = false
+        return input.verticalSpeed * c.jumpReleaseScale.coerceIn(0f, 1f)
     }
 
     /** Standing still in IDLE at the respawn point (GPL-32). */
@@ -110,11 +167,12 @@ class LocomotionStep {
         val grounded = { x: Context -> x.input.grounded }
         val hasInput = { x: Context -> LocomotionMath.hasInput(x.magnitude, x.c) }
         val wantsRun = { x: Context -> LocomotionMath.wantsRun(x.magnitude, x.input.sprint, x.c, x.input.digitalMove) }
+        val jumps = { x: Context -> x.jumpRequested && LocomotionMath.canJump(x.input.grounded, x.c.airborneTime, x.c) }
         val ground = listOf(LocomotionState.IDLE, LocomotionState.WALK, LocomotionState.RUN)
 
         return StateMachine<LocomotionState, Context>(LocomotionState.IDLE).apply {
             ground.forEach { from ->
-                transition(from, LocomotionState.TAKEOFF, priority = 20) { grounded(it) && it.input.jumpPressed }
+                transition(from, LocomotionState.TAKEOFF, priority = 20) { jumps(it) }
                 transition(from, LocomotionState.AIR, priority = 10) { !grounded(it) && it.c.airborneTime > it.c.coyoteTime }
             }
             transition(LocomotionState.IDLE, LocomotionState.RUN) { wantsRun(it) }

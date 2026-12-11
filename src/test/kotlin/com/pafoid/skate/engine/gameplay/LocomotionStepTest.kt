@@ -6,11 +6,13 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import org.joml.Vector2f
+import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.sqrt
 
 /** GPL-40c: on-foot rules (moved from `LocomotionBehaviorTest`) on a [LocomotionComponent], no window or GL. */
 class LocomotionStepTest {
@@ -48,20 +50,118 @@ class LocomotionStepTest {
     }
 
     @Test
-    fun Locomotion_JumpWindsUpThenAppliesImpulseOnce() {
+    fun Jump_TakesOffOnTheNextFrame_AtTheSpeedThatReachesJumpHeight_Once() {
         assertEquals("TAKEOFF", step.update(c, stick(0f, 0f, jump = true), dt).state)
-        var impulses = 0
+        val launch = step.update(c, stick(0f, 0f), dt)
+        assertEquals("AIR", launch.state)
+        assertEquals(sqrt(2f * STANDARD_GRAVITY * c.jumpHeight), launch.verticalVelocity, 1e-4f)
+        assertNull(launch.impulse, "a set speed, not an impulse: the same height whatever the mass")
+        repeat(30) { assertTrue(step.update(c, stick(0f, 0f, grounded = false), dt).verticalVelocity.isNaN(), "launched once") }
+    }
+
+    @Test
+    fun Jump_WindUp_DelaysTheTakeOffByTakeOffTime() {
+        c.takeOffTime = 0.1f
+        step.update(c, stick(0f, 0f, jump = true), dt)
         var t = 0f
-        while (t < c.takeOffTime + 0.1f) {
-            val m = step.update(c, stick(0f, 0f), dt)
-            if (m.impulse != null) {
-                impulses++
-                assertEquals(c.jumpImpulse, m.impulse!!.y)
-                assertEquals("AIR", m.state)
+        var launchedAt = Float.NaN
+        while (t < 0.3f && launchedAt.isNaN()) {
+            t += dt
+            if (!step.update(c, stick(0f, 0f), dt).verticalVelocity.isNaN()) launchedAt = t
+        }
+        assertEquals(0.1f, launchedAt, dt + 1e-4f)
+    }
+
+    /** Peak height of a jump on flat ground, the button held for [holdFor] s, with the step's speeds and simple gravity. */
+    private fun apex(holdFor: Float, gravity: Float = STANDARD_GRAVITY): Float {
+        var y = 0f
+        var vy = 0f
+        var top = 0f
+        var t = 0f
+        var pressed = true
+        repeat(240) {
+            val grounded = y <= 0f && vy <= 0f
+            val m = step.update(c, CharacterInput(grounded = grounded, jumpPressed = pressed, jumpHeld = t < holdFor, verticalSpeed = vy, gravity = gravity), dt)
+            pressed = false
+            if (!m.verticalVelocity.isNaN()) vy = m.verticalVelocity
+            if (!grounded || vy > 0f) {
+                vy -= gravity * dt
+                y = (y + vy * dt).coerceAtLeast(0f)
             }
+            top = maxOf(top, y)
             t += dt
         }
-        assertEquals(1, impulses)
+        return top
+    }
+
+    @Test
+    fun JumpArc_AHeldJumpPeaksAtJumpHeight_WhateverTheGravity() {
+        assertEquals(c.jumpHeight, apex(holdFor = 10f), 0.05f)
+        c.jumpHeight = 1.6f
+        assertEquals(1.6f, apex(holdFor = 10f, gravity = 20f), 0.08f)
+        assertEquals(LocomotionState.IDLE, c.state, "lands")
+    }
+
+    @Test
+    fun JumpArc_ReleasingEarly_CutsTheRiseToJumpReleaseScale() {
+        val full = apex(holdFor = 10f)
+        c.reset()
+        val tap = apex(holdFor = 0.05f)
+        assertTrue(tap < full * 0.6f, "a tap jumps lower: $tap vs $full")
+        c.reset()
+        c.jumpReleaseScale = 1f
+        assertEquals(full, apex(holdFor = 0.05f), 1e-3f, "scale 1: every jump is the full height")
+    }
+
+    @Test
+    fun CoyoteTime_AJumpJustAfterWalkingOffAnEdgeStillTakesOff() {
+        repeat(3) { step.update(c, stick(0f, 1f), dt) }
+        step.update(c, stick(0f, 1f, grounded = false), c.coyoteTime / 2f)
+        assertEquals(LocomotionState.RUN, c.state, "inside the coyote time")
+        assertEquals("TAKEOFF", step.update(c, stick(0f, 1f, grounded = false, jump = true), dt).state)
+        assertFalse(step.update(c, stick(0f, 1f, grounded = false), dt).verticalVelocity.isNaN(), "it leaves with the jump's speed")
+    }
+
+    @Test
+    fun CoyoteTime_OnceOver_AJumpInTheAirDoesNothing() {
+        step.update(c, stick(0f, 0f, grounded = false), c.coyoteTime + 0.01f)
+        assertEquals(LocomotionState.AIR, c.state)
+        val m = step.update(c, stick(0f, 0f, grounded = false, jump = true), dt)
+        assertEquals("AIR", m.state)
+        assertTrue(m.verticalVelocity.isNaN())
+    }
+
+    @Test
+    fun JumpBuffer_APressJustBeforeLanding_JumpsOnLanding() {
+        repeat(2) { step.update(c, stick(0f, 0f, grounded = false), 0.5f) }
+        step.update(c, stick(0f, 0f, grounded = false, jump = true), dt)
+        repeat(5) { step.update(c, stick(0f, 0f, grounded = false), dt) }
+        assertEquals("IDLE", step.update(c, stick(0f, 0f), dt).state, "lands")
+        assertEquals("TAKEOFF", step.update(c, stick(0f, 0f), dt).state, "the buffered press jumps")
+        assertFalse(step.update(c, stick(0f, 0f), dt).verticalVelocity.isNaN())
+        repeat(3) { step.update(c, stick(0f, 0f, grounded = false), dt) }
+        assertEquals(0f, c.jumpBuffer, "the press is used once")
+    }
+
+    @Test
+    fun JumpBuffer_APressTooLongBeforeLanding_IsDropped() {
+        step.update(c, stick(0f, 0f, grounded = false), 0.5f)
+        step.update(c, stick(0f, 0f, grounded = false, jump = true), dt)
+        step.update(c, stick(0f, 0f, grounded = false), c.jumpBufferTime + 0.05f)
+        step.update(c, stick(0f, 0f), dt)
+        assertEquals("IDLE", step.update(c, stick(0f, 0f), dt).state)
+    }
+
+    @Test
+    fun AirControl_BendsTheFlight_KeepsTheRunUpSpeed_AndCannotSnapBack() {
+        step.update(c, stick(0f, 0f, grounded = false), 0.5f)
+        val running = Vector2f(0f, -c.runSpeed)
+        val forward = step.update(c, CharacterInput(move = Vector2f(0f, 1f), digitalMove = true, grounded = false, horizontalVelocity = running), dt)
+        assertEquals(c.runSpeed, forward.horizontalVelocity!!.length(), 1e-3f, "keys without sprint keep the run-up's speed in the air")
+        val back = step.update(c, CharacterInput(move = Vector2f(0f, -1f), grounded = false, horizontalVelocity = running), dt)
+        val v = back.horizontalVelocity!!
+        assertTrue(v.z < -c.runSpeed + c.acceleration * c.airControl * dt + 1e-3f, "one frame of stick back only slows it a little: $v")
+        assertTrue(v.z < 0f, "still flying forward")
     }
 
     @Test
@@ -162,12 +262,42 @@ class LocomotionMathTest {
     }
 
     @Test
-    fun AirTime_AndJumpImpulseOnlyAtTakeOffEnd() {
+    fun AirTime_AndLaunchOnlyAtTakeOffEnd() {
         assertEquals(0f, LocomotionMath.airborneTime(1f, true, 0.1f))
         assertEquals(1.1f, LocomotionMath.airborneTime(1f, false, 0.1f), 1e-5f)
-        assertEquals(c.jumpImpulse, LocomotionMath.jumpImpulse(true, LocomotionState.TAKEOFF, LocomotionState.AIR, c)!!.y)
-        assertNull(LocomotionMath.jumpImpulse(true, LocomotionState.WALK, LocomotionState.AIR, c))
-        assertNull(LocomotionMath.jumpImpulse(false, LocomotionState.TAKEOFF, LocomotionState.AIR, c))
+        assertTrue(LocomotionMath.launches(true, LocomotionState.TAKEOFF, LocomotionState.AIR))
+        assertFalse(LocomotionMath.launches(true, LocomotionState.WALK, LocomotionState.AIR))
+        assertFalse(LocomotionMath.launches(false, LocomotionState.TAKEOFF, LocomotionState.AIR))
+    }
+
+    @Test
+    fun JumpSpeed_ReachesTheHeight() {
+        val v = LocomotionMath.jumpSpeed(1.2f, 9.81f)
+        assertEquals(1.2f, v * v / (2f * 9.81f), 1e-4f)
+        assertEquals(0f, LocomotionMath.jumpSpeed(-1f, 9.81f))
+    }
+
+    @Test
+    fun CanJump_OnTheGround_OrWithinCoyoteTime() {
+        assertTrue(LocomotionMath.canJump(true, 5f, c))
+        assertTrue(LocomotionMath.canJump(false, c.coyoteTime, c))
+        assertFalse(LocomotionMath.canJump(false, c.coyoteTime + 0.01f, c))
+    }
+
+    @Test
+    fun JumpBuffer_RefilledByAPress_CountsDown() {
+        assertEquals(c.jumpBufferTime, LocomotionMath.jumpBuffer(0f, true, 0.1f, c))
+        assertEquals(0.05f, LocomotionMath.jumpBuffer(0.15f, false, 0.1f, c), 1e-5f)
+        assertEquals(0f, LocomotionMath.jumpBuffer(0.05f, false, 0.1f, c))
+    }
+
+    @Test
+    fun AirVelocity_TurnsTowardTheStick_ByAtMostTheStep() {
+        val v = LocomotionMath.airVelocity(Vector2f(0f, -6f), Vector3f(1f, 0f, 0f), 2f, 1f)
+        assertEquals(1f, Vector2f(v).sub(0f, -6f).length() , 1e-4f, "moves by the step")
+        assertTrue(v.x > 0f && v.y < 0f)
+        val reached = LocomotionMath.airVelocity(Vector2f(0f, 0f), Vector3f(0f, 0f, 1f), 2f, 10f)
+        assertEquals(Vector2f(0f, 2f), reached, "from a standstill: the stick's direction at the target speed")
     }
 }
 
@@ -176,14 +306,14 @@ class LocomotionComponentTest {
 
     @Test
     fun Serialization_RoundTripKeepsTuning_NotRuntimeState() {
-        val c = LocomotionComponent(walkSpeed = 1.5f, jumpImpulse = 250f, lookStickSensitivity = 3f, animations = mapOf("IDLE" to "stand"))
+        val c = LocomotionComponent(walkSpeed = 1.5f, jumpHeight = 1.4f, lookStickSensitivity = 3f, animations = mapOf("IDLE" to "stand"))
         c.state = LocomotionState.RUN
         c.speed = 4f
         val json = Serializer().json
         val text = json.encodeToString(Component.serializer(), c)
         val back = json.decodeFromString(Component.serializer(), text) as LocomotionComponent
         assertEquals(1.5f, back.walkSpeed)
-        assertEquals(250f, back.jumpImpulse)
+        assertEquals(1.4f, back.jumpHeight)
         assertEquals(3f, back.lookStickSensitivity)
         assertEquals(mapOf("IDLE" to "stand"), back.animations)
         assertEquals(LocomotionState.IDLE, back.state)
@@ -193,7 +323,7 @@ class LocomotionComponentTest {
 
     @Test
     fun Preset_AppliesAndExportsEveryTuningValue() {
-        val preset = LocomotionConfig(walkSpeed = 1f, runSpeed = 9f, airControl = 0.5f, look = LookTuning(4f, 0.2f), animations = mapOf("IDLE" to "x"))
+        val preset = LocomotionConfig(walkSpeed = 1f, runSpeed = 9f, jumpHeight = 1.3f, jumpBufferTime = 0.2f, jumpReleaseScale = 0.4f, airControl = 0.5f, look = LookTuning(4f, 0.2f), animations = mapOf("IDLE" to "x"))
         val c = locomotionOf(preset)
         val ground = GroundConfig(stepHeight = 0.5f)
         assertEquals(preset.copy(ground = ground), c.toPreset(ground))

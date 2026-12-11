@@ -79,6 +79,7 @@ data class TraversalInput(
  *   ladder (LADDER; walking into it also climbs it) climbs it: the stick toward it goes up, away goes down (down to the
  *   ground, where it ends), crouch lets go, and once the wall ends under the hands it climbs up onto the top when there
  *   is room. These moves follow their clip's root movement ([MoveClip]) with the clip's warp windows.
+ * - (GPL-80) in the air, with `airGrab`, a LEDGE ahead is grabbed without a press, `regrabDelay` after the last move.
  */
 class TraversalStep(private val queries: ScenePhysicsQueries) {
 
@@ -86,21 +87,29 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
     private val point = Vector3f()
     private val velocity = Vector3f()
 
-    /** Advances [c] by [dt] for [body] from [input]. */
-    fun update(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent = when (c.state) {
-        TraversalState.VAULT -> advance(c, body, dt)
-        TraversalState.GRAB -> grabbing(c, body, dt)
-        TraversalState.HANG, TraversalState.SHIMMY -> hanging(c, body, input, dt)
-        TraversalState.CLIMB_UP -> climbing(c, body, dt)
-        TraversalState.DROP, TraversalState.STEP_UP, TraversalState.WALL_RUN -> following(c, body, dt)
-        TraversalState.WALL_CLIMB, TraversalState.LADDER -> onWall(c, body, input, dt)
-        TraversalState.NONE -> idle(c, body, input)
+    /** Advances [c] by [dt] for [body] from [input]. A body moved away from the move (a teleport) ends it. */
+    fun update(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
+        c.regrabIn = (c.regrabIn - dt).coerceAtLeast(0f)
+        val placed = c.placedFeet
+        if (c.active && placed != null && placed.distance(body.feet) > TELEPORT_DISTANCE) return finish(c, body, null, null)
+        val event = when (c.state) {
+            TraversalState.VAULT -> advance(c, body, dt)
+            TraversalState.GRAB -> grabbing(c, body, dt)
+            TraversalState.HANG, TraversalState.SHIMMY -> hanging(c, body, input, dt)
+            TraversalState.CLIMB_UP -> climbing(c, body, dt)
+            TraversalState.DROP, TraversalState.STEP_UP, TraversalState.WALL_RUN -> following(c, body, dt)
+            TraversalState.WALL_CLIMB, TraversalState.LADDER -> onWall(c, body, input, dt)
+            TraversalState.NONE -> idle(c, body, input)
+        }
+        c.placedFeet = if (c.active) Vector3f(body.feet) else null
+        return event
     }
 
     private fun idle(c: TraversalComponent, body: TraversalBody, input: TraversalInput): TraversalEvent {
         val sensor = c.sensor ?: TraversalSensor(probes, c.bands.sanitized()).also { c.sensor = it }
         sensor.bands = c.bands.sanitized()
-        if (!(c.vault || c.ledge || c.stepUp || c.wallRun || c.climb) || !input.grounded) return TraversalEvent.NONE
+        if (!(c.vault || c.ledge || c.stepUp || c.wallRun || c.climb)) return TraversalEvent.NONE
+        if (!input.grounded) return airborne(c, body, input, sensor)
         val feet = body.feet
         if (c.climb) {
             val ahead = ClimbPlanner.find(feet, input.forward, c.climbTuning, queries, input.layerMask, input.exclude)
@@ -123,6 +132,14 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
                 startStepUp(c, body, input, reading)
             else -> TraversalEvent.NONE
         }
+    }
+
+    /** In the air: a ledge at hand height ahead is caught (GPL-80), unless the last move ended under `regrabDelay` ago. */
+    private fun airborne(c: TraversalComponent, body: TraversalBody, input: TraversalInput, sensor: TraversalSensor): TraversalEvent {
+        if (!c.ledge || !c.airGrab || c.regrabIn > 0f) return TraversalEvent.NONE
+        val reading = sensor.sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
+        c.lastReading = sensor.lastReading
+        return if (reading?.move == TraversalMove.LEDGE) startGrab(c, body, input, reading) else TraversalEvent.NONE
     }
 
     /** The stick pushes toward a face whose normal is [normal] (away from it toward the character). */
@@ -419,6 +436,8 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         c.pose = ""
         c.time = 0f
         c.sensor?.reset()
+        c.regrabIn = c.regrabDelay
+        c.placedFeet = null
         return TraversalEvent.FINISHED
     }
 
@@ -426,6 +445,8 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         const val MIN_DT = 1e-4f
         /** Climbing down, the ground this close under the feet ends the climb (m). */
         const val GROUND_REACH = 0.05f
+        /** A body this far (m) from where its move put it last frame was moved by something else. */
+        const val TELEPORT_DISTANCE = 1.5f
         /** A fresh zero vector (the body keeps what it is given). */
         val ZERO: Vector3f get() = Vector3f()
     }

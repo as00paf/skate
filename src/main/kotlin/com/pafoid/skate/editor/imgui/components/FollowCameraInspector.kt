@@ -25,8 +25,8 @@ object FollowCameraSections {
         ),
         Section(
             "orbit",
-            listOf("pitch", "minPitch", "maxPitch", "orbitSensitivity", "autoAlign", "autoAlignDelay", "autoAlignSharpness", "autoAlignMinSpeed"),
-            switch = "autoAlign", dependents = setOf("autoAlignDelay", "autoAlignSharpness", "autoAlignMinSpeed"),
+            listOf("pitch", "minPitch", "maxPitch", "orbitSensitivity", "autoAlign", "autoAlignDelay", "autoAlignSharpness", "autoAlignMinSpeed", "autoAlignMaxAngle"),
+            switch = "autoAlign", dependents = setOf("autoAlignDelay", "autoAlignSharpness", "autoAlignMinSpeed", "autoAlignMaxAngle"),
         ),
         Section(
             "springArm", listOf("collision", "probeRadius", "minDistance", "returnSharpness"),

@@ -18,15 +18,20 @@ data class LocomotionConfig(
     val moveDeadZone: Float = 0.15f,
     /** Stick magnitude above which the character runs without sprint held. */
     val runInputThreshold: Float = 0.65f,
-    val jumpImpulse: Float = 300f,
+    /** Height of a held jump's apex above the take-off point, in metres, whatever the mass. */
+    val jumpHeight: Float = 1f,
     /** Wind-up between pressing jump and leaving the ground. */
-    val takeOffTime: Float = 0.9f,
-    /** Grace time after leaving the ground before the character counts as airborne. */
-    val coyoteTime: Float = 0.1f,
-    /** Minimum time airborne before landing can be detected (ground probe lags behind the impulse). */
+    val takeOffTime: Float = 0f,
+    /** After walking off an edge, a jump still takes off for this long. */
+    val coyoteTime: Float = 0.12f,
+    /** A jump pressed this long before landing takes off on landing. */
+    val jumpBufferTime: Float = 0.15f,
+    /** Share of the rising speed kept when jump is released early (1: every jump reaches [jumpHeight]). */
+    val jumpReleaseScale: Float = 0.5f,
+    /** Minimum time airborne before landing can be detected (ground probe lags behind the take-off). */
     val minAirTime: Float = 0.15f,
     /** Fraction of ground acceleration available while airborne. 0 disables air control. */
-    val airControl: Float = 0.2f,
+    val airControl: Float = 0.3f,
     /** Ground detection, slopes, steps and snapping (copied to `GroundStateComponent`). */
     val ground: GroundConfig = GroundConfig(),
     /** Camera look sensitivities of this character's input. */

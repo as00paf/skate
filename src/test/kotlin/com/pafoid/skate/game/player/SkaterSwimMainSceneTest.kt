@@ -161,21 +161,25 @@ class SkaterSwimMainSceneTest {
 
         // In the water: swimming, the board floating behind.
         until("swimming", 3f) { swim.state != SwimState.NONE }
-        until("treading at the surface", 6f, each = { jumpHeld = true }) { swim.state == SwimState.TREAD }
+        // Stick released: treading needs no move input (the fall off the board keeps its speed, GPL-80).
+        until("treading at the surface", 6f, each = { moveDirection.set(0f, 0f); jumpHeld = true }) { swim.state == SwimState.TREAD }
         assertFalse(rider.mounted)
 
-        // Dive: the breath meter shows and drains.
+        // Dive, swimming on (stick forward): the breath meter shows and drains.
+        input.moveDirection.set(0f, 1f)
+        val divesBefore = dived.size
+        val surfacedBefore = surfaced.size
         frame { crouchPressed = true }
         assertEquals(SwimState.DIVE, swim.state)
         until("under water", 2f) { swim.state.underwater && swim.state != SwimState.DIVE }
         repeat(120) { frame() }
         assertTrue(meterShown, "the breath meter shows under water")
         assertTrue(meterFill < 0.95f, "and drains: $meterFill")
-        assertEquals(1, dived.size)
+        assertEquals(divesBefore + 1, dived.size, "crouch dives (falling in at speed may already have dived in)")
 
         // Surface: the breath refills and the meter hides.
         until("surfaced", 6f, each = { jumpHeld = true }) { swim.state.atSurface }
-        assertEquals(1, surfaced.size)
+        assertEquals(surfacedBefore + 1, surfaced.size)
         until("the meter hides once full", 4f) { !meterShown }
 
         // Recall the board into the hand while treading.

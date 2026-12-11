@@ -8,12 +8,15 @@ import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LocomotionStep
+import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -55,7 +58,9 @@ class LocomotionSystem(
             val input = go.getComponent<InputStateComponent>() ?: return@forEach
             val body = CharacterBodies.of(go) ?: return@forEach
 
-            val character = CharacterInputs.build(input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw)
+            val character = CharacterInputs.build(
+                input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw, gravity = gravityOn(body),
+            )
             // GPL-60: the crouch action crouches a character body (standing up waits while something is overhead).
             (body as? CharacterBody3D)?.crouching = character.crouch
             val before = locomotion.state
@@ -64,6 +69,17 @@ class LocomotionSystem(
             CharacterInputs.intentOf(go).set(motion)
             characterAnimationOf(go).request(motion)
         }
+    }
+
+    /** The scene's gravity strength times [body]'s own gravity scale. */
+    private fun gravityOn(body: IPhysicsBody3D): Float {
+        val world = scene.getComponent<ScenePhysicsComponent>()?.gravity?.length() ?: STANDARD_GRAVITY
+        val scale = when (body) {
+            is RigidBody3D -> body.gravityScale
+            is CharacterBody3D -> body.gravityScale
+            else -> 1f
+        }
+        return world * scale
     }
 
     private fun noise(go: GameObject, locomotion: LocomotionComponent, before: LocomotionState, dt: Float) {

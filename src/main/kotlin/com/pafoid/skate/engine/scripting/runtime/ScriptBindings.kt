@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
@@ -116,7 +118,9 @@ object ScriptFacades {
 
     init {
         registerWithEnv(ScriptRigidBody::class) { go, env ->
-            go.getComponent<RigidBody3D>()?.let { RigidBodyFacade(it, go, env) }
+            go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, { body.mass }, { body.mass = it }, go, env) }
+                // A walking character's body (GPL-80) moves and teleports like a rigid body.
+                ?: go.getComponent<CharacterBody3D>()?.let { body -> RigidBodyFacade(body, { body.mass }, { body.mass = it }, go, env) }
         }
         registerName("RigidBody", ScriptRigidBody::class)
 
@@ -168,13 +172,15 @@ object ScriptFacades {
 }
 
 private class RigidBodyFacade(
-    private val body: RigidBody3D,
+    private val body: IPhysicsBody3D,
+    private val getMass: () -> Float,
+    private val setMass: (Float) -> Unit,
     private val go: GameObject,
     private val env: ScriptFacadeEnv,
 ) : ScriptRigidBody {
     override var mass: Float
-        get() = body.mass
-        set(value) { body.mass = value }
+        get() = getMass()
+        set(value) = setMass(value)
     override var linearVelocity: Vector3f
         get() = Vector3f(body.linearVelocity)
         set(value) { body.linearVelocity = Vector3f(value) }
