@@ -1,8 +1,8 @@
 id: INP-27
 title: Capture the cursor during Play for third-person player scenes (Esc releases)
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-input
 deps: 
 note: 
 created: 2026-12-11
