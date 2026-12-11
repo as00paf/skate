@@ -14,7 +14,7 @@ import org.lwjgl.openal.AL10
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AUD-25 (TLG-12 §6 slice 4): every AL, ALC and EFX call goes through AudioDevice. */
+/** Every AL, ALC and EFX call goes through AudioDevice. */
 class AudioDeviceTest {
     private val logger = mockk<LoggerService>(relaxed = true)
     private val engineRoot = File("src/main/kotlin/com/pafoid/skate/engine")

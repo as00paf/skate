@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.math.PI
 
-/** AUD-01, AUD-15: the pure parts of the water sounds. */
 class WaterAudioTest {
 
     private fun assertVec(expected: Vector3f, actual: Vector3f) =

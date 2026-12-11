@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** AUD-14: a sound's import settings (stream mode, loop points) apply when it plays. */
+/** A sound's import settings (stream mode, loop points) apply when it plays. */
 class AudioImportSettingsTest {
 
     private val dir = createTempDirectory("aud14").toFile()

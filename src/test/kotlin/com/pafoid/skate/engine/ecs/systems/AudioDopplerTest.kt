@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** AUD-11: Doppler comes from physics motion only, and never applies to music. */
+/** Doppler comes from physics motion only, and never applies to music. */
 class AudioDopplerTest {
 
     private val dir = createTempDirectory("aud11").toFile()

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AUD-21 (PHY-29 §8, 29e): break and crack sound sets per destructible surface. */
 class DestructionAudioTest {
 
     @Test

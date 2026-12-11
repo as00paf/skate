@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** AUD-22 (GPL-29 §7.1): the listener (the camera) under water muffles every bus but UI, and surfacing clears it. */
+/** The listener (the camera) under water muffles every bus but UI, and surfacing clears it. */
 class AudioUnderwaterListenerTest {
 
     private val logger = mockk<LoggerService>(relaxed = true)
@@ -100,7 +100,7 @@ class AudioUnderwaterListenerTest {
     }
 }
 
-/** AUD-22 manual test (docs/testing/AUD-22.md) headless: the Showcase camera (its listener) under the real pool is muffled. */
+/** Headless: the Showcase camera (its listener) under the real pool is muffled. */
 class AudioUnderwaterShowcaseTest {
 
     @Test
