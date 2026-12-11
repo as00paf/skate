@@ -56,6 +56,7 @@ import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
 import java.io.File
+import java.io.FileNotFoundException
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
@@ -64,6 +65,11 @@ class AssetsManager(
     private val logger: LoggerService,
     /** Null uses the STB/Assimp loaders. */
     codec: AssetCodec? = null,
+    /**
+     * For headless sessions: models, textures and sounds stay path references (models keep their skeleton) and
+     * nothing reaches GL or OpenAL. Requested files that do not exist go to [missingReferences].
+     */
+    val referenceOnly: Boolean = false,
 ) {
     val vaoLoader: VAOLoader = VAOLoader()
 
@@ -127,6 +133,19 @@ class AssetsManager(
     private val reloader = AssetReloader { key, e -> logger.log("Hot reload failed for $key: ${e.message}", LogLevel.ERROR) }
     private var lastPollNanos = 0L
 
+    private val missing = Collections.synchronizedList(ArrayList<String>())
+    private val warnedMissing = ConcurrentHashMap.newKeySet<String>()
+
+    /** Reference-only mode: each request for a file or pack entry that does not exist, in request order. */
+    val missingReferences: List<String> get() = synchronized(missing) { missing.toList() }
+
+    fun clearMissingReferences() = missing.clear()
+
+    private fun reportMissing(reference: String) {
+        missing += reference
+        if (warnedMissing.add(reference)) logger.log("Missing asset: $reference", LogLevel.WARN)
+    }
+
     fun attachAsyncLoading(jobSystem: JobSystem, eventSystem: EventSystem?) {
         this.jobSystem = jobSystem
         this.eventSystem = eventSystem
@@ -140,7 +159,7 @@ class AssetsManager(
     fun pollHotReload(intervalMs: Long = 500, nowNanos: Long = System.nanoTime()): List<String> {
         if (nowNanos - lastPollNanos < intervalMs * 1_000_000) return emptyList()
         lastPollNanos = nowNanos
-        syncWatches()
+        if (!referenceOnly) syncWatches()
         FractureAssets.poll()
         FoliageAssets.poll(paths)
         NavAssets.poll(paths)
@@ -169,6 +188,7 @@ class AssetsManager(
     fun reimportTexture(file: File): Boolean {
         val key = file.absolutePath
         val texture = textures[key] ?: return false
+        if (referenceOnly) return true
         if (jobSystem != null) reloadTexture(key, file) else textureLoader.replace(texture, codec.decodeTexture(file.path))
         return true
     }
@@ -196,6 +216,7 @@ class AssetsManager(
     fun reimportModel(file: File): Boolean {
         val key = file.absolutePath
         val model = models[key] ?: return false
+        if (referenceOnly) return true
         if (jobSystem != null) reloadModel(key, file) else swapModel(model, codec.buildModel(codec.decodeModel(file.path), key))
         return true
     }
@@ -289,8 +310,8 @@ class AssetsManager(
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): Int {
         fun keyed(refs: Set<String>) = refs.map { resolver.localPath(it) }.associateBy { File(it).absolutePath }
-        val textureJobs = keyed(refs.textures).filterKeys { textures[it] == null && !prefetchedTextures.containsKey(it) }
-        val modelJobs = keyed(refs.models).filterKeys { models[it] == null && !prefetchedModels.containsKey(it) }
+        val textureJobs = if (referenceOnly) emptyMap() else keyed(refs.textures).filterKeys { textures[it] == null && !prefetchedTextures.containsKey(it) }
+        val modelJobs = if (referenceOnly) emptyMap() else keyed(refs.models).filterKeys { models[it] == null && !prefetchedModels.containsKey(it) }
         val animationJobs = keyed(refs.animations).filterKeys { animations[it] == null && !failedAnimations.containsKey(it) }
         val total = textureJobs.size + modelJobs.size + animationJobs.size
         var done = 0
@@ -375,6 +396,7 @@ class AssetsManager(
     /** Prefers the cooked `.skmodel` (no Assimp) when the pack has one. */
     fun resolveModel(path: String): `3dModel`? {
         models[path]?.let { return it }
+        if (referenceOnly) return resolveReferenceModel(path)
         val model = resolveCooked(path)?.let { cooked ->
             val decoded = modelBuilder.decode(CookedModels.model(cooked, path), path, ::packedBytes)
             modelBuilder.build(decoded, path, packedModelSettings(path))
@@ -384,6 +406,13 @@ class AssetsManager(
         }
         models[path] = model
         return model
+    }
+
+    private fun resolveReferenceModel(path: String): `3dModel`? {
+        val model = resolveCooked(path)?.let { modelBuilder.reference(CookedModels.model(it, path), path, packedModelSettings(path)) }
+            ?: packedBytes(path)?.let { referenceModelFrom(it, path, packedModelSettings(path)) }
+            ?: run { reportMissing(path); return null }
+        return model.also { models[path] = it }
     }
 
     private fun resolveCooked(path: String): CookedModel? =
@@ -399,6 +428,12 @@ class AssetsManager(
 
     fun resolveTexture(path: String): Texture? {
         textures[path]?.let { return it }
+        if (referenceOnly) {
+            val packed = assetsResolver.takeIf { it.initialized }
+                ?.let { pack -> (listOf(path) + TextureCooker.cookedPaths(path)).any { pack.find(it) != null } } == true
+            if (!packed) { reportMissing(path); return null }
+            return Texture(filePath = path).also { textures[path] = it }
+        }
         // A pack may carry only an image's cooked `.ktx2`; a packed image wins.
         val cooked = if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
         val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
@@ -410,6 +445,7 @@ class AssetsManager(
     fun resolveAnimation(path: String): Animation? {
         animations[path]?.let { return it }
         resolveCooked(path)?.clips?.firstOrNull()?.let { clip -> animations[path] = clip; return clip }
+        if (referenceOnly && assetsResolver.takeIf { it.initialized }?.find(path) == null) { reportMissing(path); return null }
         val data = assetsResolver.resolveData(path) ?: return null
         val animation = animationLoader.loadAnimations(data, path)
         animations[path] = animation[0]
@@ -420,6 +456,7 @@ class AssetsManager(
         val path = paths.localPath(requested)
         val absolutePath = File(path).absolutePath
         textures[absolutePath]?.let { return it }
+        if (referenceOnly) return referenceTexture(requested, path, absolutePath) ?: Texture(filePath = path)
 
         val texture = try {
             takePrefetchedTexture(absolutePath) ?: decodeTextureNow(path)
@@ -433,6 +470,7 @@ class AssetsManager(
 
     fun getBundledTexture(path: String): Texture {
         textures[path]?.let { return it }
+        if (referenceOnly && AssetsManager::class.java.getResource(path) != null) return Texture(filePath = path).also { textures[path] = it }
         val result = AssetsManager::class.java.getResourceAsStream(path)?.readAllBytes()
             ?: throw (MissingResourceException("Missing $path resource", "Texture", path))
         val data = NativeMemory.alloc(result.size)
@@ -447,18 +485,41 @@ class AssetsManager(
     fun loadTextureResult(path: String): AssetResult<Texture> = AssetResult.attempt(path) {
         @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
         val key = File(path).absolutePath
+        if (referenceOnly) return@attempt referenceTexture(path, path, key) ?: throw FileNotFoundException(path)
         textures[key] ?: (takePrefetchedTexture(key) ?: decodeTextureNow(path)).also { textures[key] = it }
+    }
+
+    private fun referenceTexture(requested: String, path: String, key: String): Texture? {
+        textures[key]?.let { return it }
+        if (!File(path).isFile) { reportMissing(requested); return null }
+        return Texture(filePath = path).also { textures[key] = it }
     }
 
     fun loadModelResult(path: String): AssetResult<`3dModel`> = AssetResult.attempt(path) {
         @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
         val key = File(path).absolutePath
+        if (referenceOnly) return@attempt referenceModel(path, key) ?: throw FileNotFoundException(path)
         models[key] ?: (takePrefetchedModel(key) ?: decodeModelNow(key)).also { models[key] = it }
+    }
+
+    /** A cooked `.skmodel` beside the file is read without Assimp, as [LoaderAssetCodec] does. */
+    private fun referenceModel(requested: String, key: String): `3dModel`? {
+        models[key]?.let { return it }
+        if (!File(key).isFile) { reportMissing(requested); return null }
+        val data = CookedModels.readFile(key)?.let { CookedModels.model(it, key) } ?: AssimpLoader.readFile(key)
+        return modelBuilder.reference(data, key).also { models[key] = it }
+    }
+
+    private fun referenceSound(requested: String, path: String, key: String): SoundBuffer? {
+        sounds[key]?.let { return it }
+        if (!File(path).isFile) { reportMissing(requested); return null }
+        return SoundBuffer(path).also { sounds[key] = it }
     }
 
     fun loadSoundResult(path: String): AssetResult<SoundBuffer> = AssetResult.attempt(path) {
         @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
         val key = File(path).absolutePath
+        if (referenceOnly) return@attempt referenceSound(path, path, key) ?: throw FileNotFoundException(path)
         sounds[key] ?: soundLoader.load(path).also { sounds[key] = it }
     }
 
@@ -546,6 +607,7 @@ class AssetsManager(
         val absolutePath = file.absolutePath
 
         sounds[absolutePath]?.let { return it }
+        if (referenceOnly) return referenceSound(requested, path, absolutePath) ?: SoundBuffer(path)
 
         return try {
             val sound = soundLoader.load(path)
@@ -563,7 +625,7 @@ class AssetsManager(
 
     fun loadModel(modelData: ByteArray, filePath: String): `3dModel` {
         return try {
-            val model = assimpLoader.loadModel(modelData, filePath)
+            val model = if (referenceOnly) referenceModelFrom(modelData, filePath) else assimpLoader.loadModel(modelData, filePath)
             models[model.path] = model
             model
         } catch (e: Exception) {
@@ -572,13 +634,24 @@ class AssetsManager(
         }
     }
 
+    private fun referenceModelFrom(modelData: ByteArray, filePath: String, settings: ModelImportSettings = ModelImportSettings.forPath(filePath)): `3dModel` {
+        val buffer = NativeMemory.alloc(modelData.size).put(modelData).flip()
+        return try { modelBuilder.reference(AssimpLoader.readMemory(buffer, filePath), filePath, settings) } finally { NativeMemory.free(buffer) }
+    }
+
     fun loadModel(requested: String): `3dModel` {
         val path = paths.localPath(requested)
         val file = File(path)
         val absolutePath = file.absolutePath
 
         models[absolutePath]?.let { return it }
-        
+        if (referenceOnly) return try {
+            referenceModel(requested, absolutePath) ?: `3dModel`(path = absolutePath)
+        } catch (e: Exception) {
+            logger.log("Failed to load model: $path. Error: ${e.message}", LogLevel.ERROR)
+            `3dModel`(path = absolutePath)
+        }
+
         return try {
             val model = takePrefetchedModel(absolutePath) ?: decodeModelNow(absolutePath)
             models[absolutePath] = model
@@ -605,6 +678,10 @@ class AssetsManager(
         val absolutePath = file.absolutePath
 
         animations[absolutePath]?.let { return it }
+        if (referenceOnly && !file.isFile) {
+            reportMissing(requested)
+            throw FileNotFoundException(path)
+        }
         return try {
             failedAnimations.remove(absolutePath)?.let { throw it }
             val loadedAnimation = codec.decodeAnimation(path)

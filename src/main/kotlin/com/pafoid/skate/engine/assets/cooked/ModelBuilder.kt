@@ -80,6 +80,10 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
         discard(decoded)
     }
 
+    /** No GL: the model keeps its path and skeleton, without meshes or textures. */
+    fun reference(data: ModelData, path: String, settings: ModelImportSettings = ModelImportSettings.forPath(path)): `3dModel` =
+        `3dModel`(path = path, skeleton = data.skeleton?.let { Skeleton(bone(it), data.boneCount) }).also { it.importSettings = settings }
+
     fun discard(decoded: DecodedModelData) {
         decoded.textures.values.forEach(textureLoader::discard)
         decoded.textures.clear()

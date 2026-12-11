@@ -48,6 +48,10 @@ class AssimpLoader(
         /** Thread-safe, CPU only; the scene is released. */
         fun readFile(filePath: String): ModelData = read(importFile(filePath), filePath)
 
+        /** CPU only; [buffer] stays the caller's to free. */
+        fun readMemory(buffer: ByteBuffer, path: String): ModelData =
+            read(importFromMemory(buffer, path) ?: throw RuntimeException("Error loading model $path: " + aiGetErrorString()), path)
+
         private fun importFile(filePath: String): AIScene =
             aiImportFile(filePath, IMPORT_FLAGS) ?: throw RuntimeException("Error loading model: " + aiGetErrorString())
 
