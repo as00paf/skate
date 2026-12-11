@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
-/** Components with no scene demo, each with the reason. */
 private val EXCLUDED = mapOf(
     ComponentType.MOTION_INTENT to "runtime only: the character systems add and consume it, nothing is saved",
     ComponentType.NATIVE_SCRIPT to "Kotlin lambdas set from code, not saved data; scenes use ScriptComponent (.kts)",
@@ -33,11 +32,7 @@ private val EXCLUDED = mapOf(
     ComponentType.SPRITE_RENDERER to "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet (docs/samples.md, missing)",
 ).keys
 
-/**
- * Every engine component an editor user can add appears in the Feature Showcase or in the Skate Game scene
- * (the skater, its HUD and its park), or is listed in [EXCLUDED] with the reason. A new component fails this test
- * until it has a demo or a reason, which is the "no gaps" coverage list of docs/samples.md.
- */
+/** A new component fails this test until it has a demo or a reason: the coverage list of docs/samples.md. */
 class ShowcaseCoverageTest {
     private val assets = mockk<AssetsManager>(relaxed = true).also {
         every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
