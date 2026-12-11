@@ -6,6 +6,7 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.acos
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -36,7 +37,10 @@ object IkSolvers {
      * Two-bone IK (e.g. thigh-shin-foot or upper arm-forearm-hand). Rotates [root] and [mid] so [end] reaches
      * [target] (clamped to the chain's reach). [pole] picks the bend plane (knee/elbow direction); when null the
      * current bend is kept. [endRotation] (model space) optionally orients the end bone, scaled by [endRotationWeight].
-     * [weight] 0..1 blends from the input pose to the solved pose. Returns false if the chain is degenerate.
+     * [weight] 0..1 blends from the input pose to the solved pose. [softness] (0..1, a fraction of the chain's reach)
+     * eases the last part of the reach ([softReach]), so a target at or past full reach leaves the middle joint
+     * slightly bent instead of locking the chain straight (ANI-59); a chain the input pose already holds straighter
+     * is eased only beyond that. Returns false if the chain is degenerate.
      */
     fun solveTwoBone(
         parents: IntArray,
@@ -49,6 +53,7 @@ object IkSolvers {
         weight: Float = 1f,
         endRotation: Quaternionf? = null,
         endRotationWeight: Float = 1f,
+        softness: Float = 0f,
     ): Boolean {
         val w = weight.coerceIn(0f, 1f)
         if (w <= 0f) return false
@@ -68,7 +73,7 @@ object IkSolvers {
         val rawDist = toTarget.length()
         if (rawDist < EPS) return false
         val dirT = toTarget.div(rawDist)
-        val dist = rawDist.coerceIn(abs(l1 - l2) + EPS, l1 + l2 - EPS)
+        val dist = softReach(rawDist, l1 + l2, softness, keep = a.distance(c)).coerceIn(abs(l1 - l2) + EPS, l1 + l2 - EPS)
 
         val bend = bendDirection(a, b, dirT, pole)
         val along = (l1 * l1 - l2 * l2 + dist * dist) / (2f * dist)
@@ -105,6 +110,24 @@ object IkSolvers {
         }
         return true
     }
+
+    /**
+     * Soft IK reach: [distance] unchanged up to `start`, the larger of `(1 - softness) * reach` and [keep] (the
+     * input pose's own reach, so a clip's straight leg stays as the clip has it), then eased (slope 1 at `start`, no
+     * kink) toward a ceiling [SOFT_EASE] of the way from `start` to [reach], however far the target is. So a chain
+     * reaching for a goal past its length keeps its middle joint bent instead of locking straight. [softness] 0
+     * returns [distance] as is.
+     */
+    fun softReach(distance: Float, reach: Float, softness: Float, keep: Float = 0f): Float {
+        if (softness <= 0f) return distance
+        val start = maxOf(reach * (1f - softness.coerceAtMost(1f)), keep)
+        val ease = (reach - start) * SOFT_EASE
+        if (distance <= start || ease <= EPS) return distance
+        return start + ease * (1f - exp(-(distance - start) / ease))
+    }
+
+    /** Share of the soft zone the eased distance can use: the ceiling is `start + SOFT_EASE * (reach - start)`. */
+    const val SOFT_EASE = 0.75f
 
     /**
      * Rotates [bone] so its local [axis] (its "forward") points at [target]. The turn is limited to

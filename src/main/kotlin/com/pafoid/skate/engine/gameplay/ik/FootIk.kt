@@ -285,13 +285,14 @@ class FootIkBinder {
             }
             state += FootIkLeg().also { it.resolved = resolved; it.ankleHeight = resolved?.let { r -> DeckFeet.ankleHeight(skeleton, r.endBone) } ?: 0f }
             legs += resolved?.let {
-                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true))
+                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true, softness = LEG_SOFTNESS))
             }
         }
-        // After the ground constraints, so those keep their indices.
+        // After the ground constraints, so those keep their indices. In the character's model space (ANI-59): the
+        // goal is set after this frame's animation and solved on the next, when the rider has moved on with its board.
         state.forEach { leg ->
             deck += leg.resolved?.let {
-                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = false))
+                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.MODEL, relative = false, softness = LEG_SOFTNESS))
             }
         }
         pelvis = FootIkLegs.boneName(skeleton, pelvisBone)?.let { rig.addBoneOffset(BoneOffsetConstraint(it, space = IkSpace.WORLD)) }
@@ -311,8 +312,15 @@ class FootIkBinder {
         boundSkeleton = null
     }
 
-    private companion object {
-        val logger: Logger = Logger.getLogger("FootIk")
+    companion object {
+        private val logger: Logger = Logger.getLogger("FootIk")
+
+        /**
+         * Soft reach of the leg constraints (ANI-59, `IkSolvers.softReach`): a goal past the last 5% of the leg's
+         * reach (the ground below a stair's riser, the push spot beside the board) leaves the knee slightly bent
+         * instead of locking the leg straight.
+         */
+        const val LEG_SOFTNESS = 0.05f
     }
 }
 

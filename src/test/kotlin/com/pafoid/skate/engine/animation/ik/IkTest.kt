@@ -50,6 +50,45 @@ class IkTest {
     }
 
     @Test
+    fun `SoftReach_LeavesNearTargetsAlone_AndEasesFarOnesBelowTheCeiling`() {
+        assertEquals(0.5f, IkSolvers.softReach(0.5f, 1f, 0.05f), 1e-6f, "inside the soft zone's start")
+        assertEquals(0.95f, IkSolvers.softReach(0.95f, 1f, 0.05f), 1e-6f, "at the start: unchanged")
+        val ceiling = 1f - (1f - IkSolvers.SOFT_EASE) * 0.05f
+        for (d in listOf(0.97f, 1f, 1.5f, 5f)) {
+            val eased = IkSolvers.softReach(d, 1f, 0.05f)
+            assertTrue(eased < d && eased < ceiling + 1e-6f && eased > 0.95f, "$d eased to $eased (ceiling $ceiling)")
+        }
+        assertTrue(IkSolvers.softReach(1f, 1f, 0.05f) < IkSolvers.softReach(1.5f, 1f, 0.05f), "monotonic")
+        assertEquals(1.5f, IkSolvers.softReach(1.5f, 1f, 0f), "softness 0: untouched")
+        // The input pose already holds the chain at 0.99: nothing up to there changes, a straight one stays straight.
+        assertEquals(0.985f, IkSolvers.softReach(0.985f, 1f, 0.05f, keep = 0.99f), 1e-6f)
+        assertTrue(IkSolvers.softReach(2f, 1f, 0.05f, keep = 0.99f) in 0.99f..0.998f)
+        assertEquals(1f, IkSolvers.softReach(1f, 1f, 0.05f, keep = 1f), 1e-6f)
+    }
+
+    @Test
+    fun `TwoBone_SoftReach_UnreachableTargetKeepsTheKneeBent_AndTheBoneLengths`() {
+        // ANI-59: a leg reaching past its length (stairs, the push spot) must not lock straight.
+        val (_, locals) = leg()
+        val l1 = pos(locals, 0).distance(pos(locals, 1))
+        val l2 = pos(locals, 1).distance(pos(locals, 2))
+        IkSolvers.solveTwoBone(parents, locals, 0, 1, 2, Vector3f(0.3f, 0.35f, 0.2f)) // a bent leg, as a stride has it
+        IkSolvers.solveTwoBone(parents, locals, 0, 1, 2, Vector3f(0f, -5f, 0f), softness = 0.05f)
+        val hip = pos(locals, 0); val knee = pos(locals, 1); val end = pos(locals, 2)
+        assertEquals(l1, hip.distance(knee), 1e-4f, "thigh length")
+        assertEquals(l2, knee.distance(end), 1e-4f, "shin length")
+        val ratio = hip.distance(end) / (l1 + l2)
+        assertTrue(ratio < 0.99f && ratio > 0.98f, "the knee stays bent: $ratio of the reach")
+        assertEquals(0f, end.x, 1e-3f, "still toward the target")
+
+        // A reachable target is still reached.
+        val (_, near) = leg()
+        val target = Vector3f(0.3f, 0.35f, 0.2f)
+        IkSolvers.solveTwoBone(parents, near, 0, 1, 2, target, softness = 0.05f)
+        assertEquals(0f, pos(near, 2).distance(target), 1e-3f)
+    }
+
+    @Test
     fun `TwoBone_PoleSelectsBendSide`() {
         val target = Vector3f(0f, 0.4f, 0f)
         val (_, front) = leg()

@@ -30,6 +30,8 @@ class TwoBoneIkConstraint(
     var endNormalWeight: Float = 1f,
     /** Largest roll away from the animated orientation. */
     var maxRollDegrees: Float = 35f,
+    /** Soft reach (fraction of the chain's length, `IkSolvers.softReach`): 0 locks straight at full reach. */
+    var softness: Float = 0f,
 ) {
     /** End bone position before IK in model space, written by `IkPass` on each solve of a [relative] constraint. */
     val sourceEnd = Vector3f()

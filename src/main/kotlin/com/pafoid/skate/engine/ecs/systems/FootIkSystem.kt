@@ -52,6 +52,10 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     private val boardFrame = Quaternionf()
     private val tmpScale = Vector3f()
     private val tmpSocket = Vector3f()
+    private val tmpWorldToModel = Matrix4f()
+
+    /** Each character's world position at its last update, for the rider's motion over one frame (ANI-59). */
+    private val lastPosition = IdentityHashMap<FootIkComponent, Vector3f>()
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return
@@ -70,6 +74,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         }
         // A removed component (or character) takes its constraints with it.
         binders.entries.removeIf { (ik, entry) -> (ik !in seen).also { gone -> if (gone) entry.first.detach(entry.second.ik) } }
+        lastPosition.keys.retainAll(seen)
     }
 
     private fun step(go: GameObject, ik: FootIkComponent, binder: FootIkBinder, animator: Animator, skeletonComponent: SkeletonComponent, world: Matrix4f, dt: Float) {
@@ -111,6 +116,11 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
      * ANI-41: while mounted, puts each foot on its spot of the mount's deck (an absolute target, so the clip's own foot
      * motion, a jump or a push, cannot lift it off), and turns the sole to the deck. Eases out when dismounted.
      * ANI-42: while pushing, the back foot's target steps from the deck to the ground beside the board and back.
+     *
+     * ANI-59: the goals go to the constraints in the character's model space. They are set after this frame's
+     * animation and solved on the next one, when the rider and its board have moved on: a world goal would then lie
+     * a frame behind the board (10 cm at 6 m/s) and pull the legs straight after it. In model space a deck goal moves
+     * with the rider; the planted push spot, which stays put in the world, is shifted back by the rider's last motion.
      */
     private fun deckLock(go: GameObject, ik: FootIkComponent, binder: FootIkBinder, world: Matrix4f, dt: Float) {
         val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && it.mounted }
@@ -120,6 +130,10 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         val scale = world.getScale(tmpScale).y
         ik.pushCycle = if (frame != null && ik.pushStep) pushCycle(ik, go.getComponent<Animator>()) else -1f
         ik.pushStepPhase = PushStride.phase(ik.pushCycle, ik.pushTiming)
+        val position = world.getTranslation(Vector3f())
+        val motion = lastPosition[ik]?.let { Vector3f(position).sub(it) }?.takeIf { frame != null } ?: Vector3f()
+        lastPosition.getOrPut(ik) { Vector3f() }.set(position)
+        val worldToModel = tmpWorldToModel.set(world).invert()
         ik.legStates.forEachIndexed { i, leg ->
             val constraint = binder.deck.getOrNull(i) ?: return@forEachIndexed
             val front = isFrontFoot(ik, leg, i)
@@ -139,7 +153,9 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
                 constraint.endNormal = deckNormal
                 constraint.endNormalWeight = ik.footRoll.coerceIn(0f, 1f)
                 constraint.maxRollDegrees = DECK_MAX_ROLL
-                if (!front) pushStep(go, ik, leg, i, board, frame, world, leg.ankleHeight * scale, constraint.target, deckNormal)
+                if (!front) pushStep(go, ik, leg, i, board, frame, world, leg.ankleHeight * scale, motion, constraint.target, deckNormal)
+                worldToModel.transformPosition(constraint.target)
+                worldToModel.transformDirection(deckNormal).normalize()
             } else {
                 leg.pushHeld = false
             }
@@ -174,11 +190,13 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     /**
      * ANI-42: moves the push foot's deck target ([target], [normal]) toward the ground beside the board by the push
      * cycle's blend, with a small step arc. The planted foot holds its ground spot while the board rolls on. With no
-     * ground under the spot (over a gap) the foot stays on the deck.
+     * ground under the spot (over a gap) the foot stays on the deck. [motion] is the rider's last move (world): the
+     * spot is taken back by it, so once the caller turns the goal into model space it is still the same world spot
+     * when the next frame solves it (ANI-59).
      */
     private fun pushStep(
         go: GameObject, ik: FootIkComponent, leg: FootIkLeg, index: Int, board: Matrix4f, frame: Quaternionf,
-        world: Matrix4f, ankle: Float, target: Vector3f, normal: Vector3f,
+        world: Matrix4f, ankle: Float, motion: Vector3f, target: Vector3f, normal: Vector3f,
     ) {
         val timing = ik.pushTiming
         val phase = ik.pushStepPhase
@@ -203,7 +221,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
             PushStride.hold(leg.pushGround, fresh, ik.pushMaxStride)
         }
         val blend = PushStride.groundBlend(ik.pushCycle, timing)
-        target.lerp(leg.pushGround, blend).add(0f, PushStride.stepHeight(ik.pushCycle, timing, ik.pushStepHeight), 0f)
+        target.lerp(Vector3f(leg.pushGround).sub(motion), blend).add(0f, PushStride.stepHeight(ik.pushCycle, timing, ik.pushStepHeight), 0f)
         normal.lerp(hit.normal, blend).normalize()
     }
 

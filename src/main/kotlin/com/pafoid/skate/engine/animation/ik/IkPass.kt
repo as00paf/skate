@@ -90,7 +90,7 @@ object IkPass {
             else toModel(c.target, c.space, worldToModel)
             val pole = c.pole?.let { toModel(it, c.space, worldToModel) }
             val rotation = c.endRotation?.let { toModel(it, c.space, worldToModel) }
-            if (IkSolvers.solveTwoBone(parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight)) solved++
+            if (IkSolvers.solveTwoBone(parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight, c.softness)) solved++
             c.endNormal?.let { n ->
                 val up = toModelDirection(WORLD_UP, c.space, worldToModel)
                 val normal = toModelDirection(n, c.space, worldToModel)
