@@ -543,8 +543,8 @@ object FeatureShowcase {
     fun island(): TerrainComponent = showcaseIslandTerrain(ISLAND_PAD_X, ISLAND_PAD_Z, ISLAND_PAD_HEIGHT).apply { rerollButton = REROLL_BUTTON }
 
     /**
-     * TLG-53 (REN-39): the sea around [ISLAND]. Its Auto shore follows the largest terrain, the island: the island's
-     * edge (-1.6 m, the recipe's floor) is flooded into a shallow shelf and its beaches rise out of it, while the floor
+     * The sea around [ISLAND]. Its Auto shore follows the largest terrain, the island: a shallow shelf (-1.6 m) runs
+     * off its beaches, so the surf stays a band along them, then drops to -33 m before the terrain's edge, while the floor
      * stands above the water like a pier. The waves are [OCEAN_WAVE_SCALE] of the ocean swell and follow the scene wind
      * (the Cycle wind button): flat when calm, rough in the storm, the crests still [OCEAN_CLEARANCE] m under the floor.
      */
