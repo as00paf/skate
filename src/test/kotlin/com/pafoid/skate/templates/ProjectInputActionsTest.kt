@@ -29,7 +29,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** EDT-112 (INP-11): a new project has an input actions asset, which Key Bindings opens and edits. */
 class ProjectInputActionsTest {
     private val dir: File = Files.createTempDirectory("skate-actions").toFile()
     private val prefabs = mockk<PrefabsGenerator>(relaxed = true).also {
@@ -67,13 +66,12 @@ class ProjectInputActionsTest {
         val warnings = ArrayList<String>()
         val input = InputSystem(mockk(relaxed = true), EventSystem(), readText = { File(projectDir, it).takeIf(File::isFile)?.readText() }, warn = { warnings += it })
             .also { it.init(Scene("Main")) }
-        // What opening the project does (ProjectManager.applyInputMappings)
+        // What opening the project does
         input.mappings = project.gameplaySettings.inputMappings
         assertFalse(input.projectActions.loadPending, "the asset is there")
         assertEquals(ProjectActionSet(), input.projectActions.current)
         assertEquals(emptyList(), warnings)
 
-        // Key Bindings > New Action
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val projects = mockk<ProjectManager>(relaxed = true).also {
@@ -101,7 +99,6 @@ class ProjectInputActionsTest {
         assertTrue(custom.readText().contains("fire"))
         assertFalse(File(projectDir, ProjectActionSet.DEFAULT_PATH).exists())
 
-        // An asset already at the default path (written by the template's files) is not replaced either
         val defaultFile = File(projectDir, ProjectActionSet.DEFAULT_PATH).apply { writeText("{\"actions\":[{\"id\":\"dash\"}]}") }
         val other = project("Other")
         ProjectCreator.ensureInputActions(projectDir, other)

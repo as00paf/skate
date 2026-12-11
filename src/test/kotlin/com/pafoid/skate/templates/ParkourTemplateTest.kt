@@ -38,16 +38,10 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * TLG-41 (ANI-33 §7 i9): the Parkour template's course is playable with the engine's traversal moves. The scene has a
- * locally driven runner with the traversal, foot IK and follow camera components, and every obstacle is solid. The
- * engine's own traversal rules ([TraversalStep], GPL-55 / GPL-56) are then run over the template's exact course boxes:
- * each obstacle is crossed with the move it is built for, and the shimmy wall only lets the runner climb at its open end.
- */
+/** The engine's own traversal rules ([TraversalStep]) are run over the template's exact course boxes. */
 class ParkourTemplateTest {
 
     private val dt = 1f / 60f
-    /** Down the course. */
     private val forward = Vector3f(0f, 0f, -1f)
     /** Facing -Z, the runner's right is +X. */
     private val right = Vector3f(1f, 0f, 0f)
@@ -68,7 +62,6 @@ class ParkourTemplateTest {
     private fun input(b: SlidingBody, jump: Boolean = false, move: Vector3f = Vector3f()) =
         TraversalInput(forward, b.speed, grounded = !b.kinematic && b.position.y < 0.01f, jumpPressed = jump, move = move)
 
-    /** Frames of the traversal rules (and the sliding body) until the move ends or [frames] pass. */
     private fun play(c: TraversalComponent, b: SlidingBody, frames: Int, jump: Boolean = false, move: Vector3f = Vector3f()): List<TraversalEvent> {
         val events = ArrayList<TraversalEvent>()
         repeat(frames) { i ->
@@ -80,7 +73,7 @@ class ParkourTemplateTest {
         return events
     }
 
-    /** Stands 0.4 m in front of the wall whose face is at [faceZ], at [x], jumps, and plays the grab until it hangs. */
+    /** Stands 0.4 m in front of the wall's face. */
     private fun hang(c: TraversalComponent, faceZ: Float, x: Float): SlidingBody {
         val b = SlidingBody(Vector3f(x, 0f, faceZ + 0.4f), Vector3f())
         assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, jump = true), dt), "jump at the wall grabs (${c.lastLedgeRefusal}, ${c.lastReading})")
