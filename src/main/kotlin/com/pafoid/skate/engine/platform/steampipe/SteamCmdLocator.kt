@@ -7,7 +7,7 @@ enum class SteamCmdSource { SETTING, MANAGED, PATH }
 data class SteamCmdInstall(val executable: File, val source: SteamCmdSource)
 
 /**
- * Finds `steamcmd.exe` (docs/design/NET-07.md §4). Order: the editor setting (a file, or a folder holding it, such as
+ * Finds `steamcmd.exe`. Order: the editor setting (a file, or a folder holding it, such as
  * the Steamworks SDK's `tools\ContentBuilder\builder`), the managed install, then `PATH`. Only checks that the file
  * exists; the installer's first `+quit` run is what proves it works.
  */

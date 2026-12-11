@@ -4,15 +4,11 @@ package com.pafoid.skate.engine.platform.steampipe
 data class DepotMapping(val depotId: Long, val exclusions: List<String> = emptyList())
 
 /**
- * A SteamPipe app build script (`app_build_<appid>.vdf`, docs/design/NET-07.md §2), written by [toVdf].
+ * A SteamPipe app build script. It never contains `SetLive`: the user sets builds live in Steamworks.
  *
- * It never contains `SetLive`: Skate uploads builds and the user sets them live in Steamworks (Q3). [preview] makes
- * steamcmd scan and report without uploading (`"Preview" "1"`).
- *
- * Values are written without escape sequences, as in Valve's samples (`"ContentRoot" "..\content\"`, with a raw
- * backslash before the closing quote), because steamcmd reads the file without escape processing (⚠ UNVERIFIED, spike
- * NET-07a). So a value must not contain `"` or a control character: [description] is sanitized, and paths that hold
- * them are refused.
+ * Values are written without escape sequences, as in Valve's samples (`"ContentRoot" "..\content\"`), because
+ * steamcmd reads the file without escape processing (not verified against steamcmd). So a value must not contain
+ * `"` or a control character: [description] is sanitized, and paths that hold them are refused.
  */
 data class AppBuildScript(
     val appId: Long,
@@ -59,7 +55,6 @@ data class AppBuildScript(
         line(0, "}")
     }
 
-    /** File name steamcmd conventions use for this script. */
     val fileName: String get() = "app_build_$appId.vdf"
 
     private fun StringBuilder.line(indent: Int, text: String) {

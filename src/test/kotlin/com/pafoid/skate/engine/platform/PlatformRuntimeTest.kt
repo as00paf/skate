@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** NET-13, NET-14: platform services for each run, created from the project's Steam settings, Steam kept between runs. */
+/** Platform services for each run, created from the project's Steam settings, Steam kept between runs. */
 class PlatformRuntimeTest {
     private val systems = ArrayList<System>()
     private val created = ArrayList<SteamSettings>()
@@ -111,7 +111,6 @@ class PlatformRuntimeTest {
         runtime.shutdown()
     }
 
-    /** NET-14: the runtime passes the factory's app ID file warning on, instead of staying silent. */
     @Test
     fun RealFactory_ReadOnlyWorkingFolder_IsAWarning() {
         val warned = ArrayList<String>()
