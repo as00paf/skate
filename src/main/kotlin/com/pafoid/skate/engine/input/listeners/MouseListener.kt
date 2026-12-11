@@ -25,6 +25,12 @@ class MouseListener {
     private var mouseButtonPressed = BooleanArray(9)
     private var mouseButtonPressedLastFrame = BooleanArray(9)
 
+    /**
+     * Set while the cursor is captured: the game owns every click then, wherever the hidden pointer is (the editor's
+     * ImGui pointer reads as off-screen while GLFW has the cursor disabled).
+     */
+    var pointerLocked: Boolean = false
+
     /** Per button: whether the current press started inside [viewRect] ([PRESS_UNKNOWN] until first resolved). */
     private val viewPress = ByteArray(9)
 
@@ -159,7 +165,9 @@ class MouseListener {
 
     /** Resolved lazily (first query or [endFrame] of the press frame), so GLFW callbacks never read the pointer source. */
     private fun pressStartedInView(button: Int): Boolean {
-        if (viewPress[button] == PRESS_UNKNOWN) viewPress[button] = if (isInsideView()) PRESS_IN_VIEW else PRESS_OUTSIDE
+        if (viewPress[button] == PRESS_UNKNOWN) {
+            viewPress[button] = if (pointerLocked || isInsideView()) PRESS_IN_VIEW else PRESS_OUTSIDE
+        }
         return viewPress[button] == PRESS_IN_VIEW
     }
 

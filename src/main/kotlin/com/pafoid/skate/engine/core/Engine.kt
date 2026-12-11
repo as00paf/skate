@@ -232,6 +232,7 @@ class Engine {
         readText = assetsManager::readText,
         warn = { logger.log(it, LogLevel.WARN) },
         schemes = inputSchemes,
+        activeCamera = { cameraManager.camera },
     )
 
     /**

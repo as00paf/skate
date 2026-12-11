@@ -2,20 +2,30 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.ActionEvent
 import com.pafoid.skate.engine.events.ActionPhase
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.events.GamepadConnected
 import com.pafoid.skate.engine.events.GamepadDisconnected
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.CursorCapture
+import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputHistory
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.profile
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.ProviderRawInput
@@ -33,6 +43,7 @@ class InputSystem(
     readText: (String) -> String? = { null },
     warn: (String) -> Unit = {},
     val schemes: InputSchemeTracker = InputSchemeTracker(),
+    private val activeCamera: () -> CameraComponent? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
 
     /** So the pause menu can be driven. */
@@ -57,6 +68,9 @@ class InputSystem(
 
     /** A no-op until a backend is assigned: GLFW has no haptics API. */
     val rumble = RumbleManager()
+
+    /** Mouse look without a held button in player scenes; a game that manages the cursor itself turns it off. */
+    val cursorCapture = CursorCapture()
 
     /**
      * Plays the project's rumble profile [id] ([InputMappings.rumbleProfiles]) on [pad]. False when no profile has
@@ -118,6 +132,27 @@ class InputSystem(
         history.sample(time)
         rumble.update(dt)
         publishActionEvents()
+        syncCursorCapture()
+    }
+
+    private fun syncCursorCapture() {
+        val mode = cursorCapture.update(
+            wanted = playerLooking(),
+            escapePressed = actionReader.wasKeyPressed(Keys.ESCAPE),
+            clickedInView = actionReader.wasMouseButtonPressed(MouseButtons.LEFT),
+        ) ?: return
+        inputProvider.setCursorMode(mode)
+    }
+
+    /** The scene plays and the active camera follows (or is the eyes of) an enabled, locally driven character. */
+    private fun playerLooking(): Boolean {
+        if (!scene.isRunning || scene.isPaused || !actionReader.isContextActive(InputContext.GAMEPLAY)) return false
+        val camera = activeCamera()?.gameObject ?: return false
+        val target = camera.getComponent<FollowCameraComponent>()?.takeIf { it.enabled }?.targetName
+            ?: camera.getComponent<FirstPersonCameraComponent>()?.takeIf { it.enabled && it.look }?.targetName
+            ?: return false
+        val state = scene.findFirstByName(target, exclude = camera)?.getComponent<InputStateComponent>() ?: return false
+        return state.enabled && state.source == InputSource.LOCAL
     }
 
     /** Holds the project's "active at start" contexts exactly while the scene plays (editor Play or export). */

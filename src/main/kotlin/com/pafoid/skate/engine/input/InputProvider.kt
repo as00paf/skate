@@ -97,7 +97,9 @@ class InputProvider(
     /** Sets the cursor mode; the first mouse move afterwards is not reported as a delta, so the camera doesn't jump. */
     fun setCursorMode(mode: CursorMode) {
         if (getCursorMode() == mode) return
-        if (backend.setCursorMode(mode)) mouseListener.discardNextDelta()
+        if (!backend.setCursorMode(mode)) return
+        mouseListener.discardNextDelta()
+        mouseListener.pointerLocked = mode == CursorMode.CAPTURED
     }
 
     fun isCursorDisabled(): Boolean = getCursorMode() == CursorMode.CAPTURED
