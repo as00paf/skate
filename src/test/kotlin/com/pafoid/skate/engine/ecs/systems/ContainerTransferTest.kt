@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-64: F on a chest opens it, and items move between the chest's inventory and the player's, both ways. */
 class ContainerTransferTest {
     private val events = EventSystem()
     private val items = ItemDatabase().apply {
@@ -67,12 +66,10 @@ class ContainerTransferTest {
         assertSame(player, open.opener)
         assertSame(chest, open.container)
 
-        // Take: the coins go from the chest to the player.
         events.publish(InventoryRequest.Transfer(chest, slot = 0, to = player))
         assertEquals(0, box.count("coin"))
         assertEquals(7, bag.count("coin"))
 
-        // Put: the board goes from the player to the chest, its wear kept.
         val board = bag.slots.indexOfFirst { it?.itemId == "board" }
         events.publish(InventoryRequest.Transfer(player, board, to = chest))
         assertNull(bag.slots[board])

@@ -7,9 +7,9 @@ import org.joml.Vector4f
 import java.lang.reflect.Modifier
 
 /**
- * A comparable snapshot of a component's own settings (ECS-21): the values of its declared instance fields plus
- * `enabled`, with mutable vectors copied. Systems compare it frame to frame to apply an inspector edit at once instead
- * of easing toward it. [skip] names runtime fields (e.g. `state`) that are not settings.
+ * The values of a component's declared instance fields plus `enabled`, with mutable vectors copied. Systems compare it
+ * frame to frame to apply an inspector edit at once instead of easing toward it. [skip] names runtime fields (e.g.
+ * `state`) that are not settings.
  */
 object ComponentSettings {
     fun of(component: Component, skip: Set<String> = emptySet()): List<Any?> {

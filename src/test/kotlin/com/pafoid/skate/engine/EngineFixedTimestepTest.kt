@@ -34,8 +34,6 @@ class EngineFixedTimestepTest {
 
         val deltaTime = 0.016f // ~60fps
 
-        // Engine now passes the actual delta time to the scene
-        // Physics stepping is handled internally by the scene's physics system
         engine.update(deltaTime)
 
         verify(exactly = 1) { mockScene.update(deltaTime) }
@@ -54,11 +52,9 @@ class EngineFixedTimestepTest {
         val deltaTime1 = 0.016f
         val deltaTime2 = 0.032f
 
-        // First update
         engine.update(deltaTime1)
         verify(exactly = 1) { mockScene.update(deltaTime1) }
 
-        // Second update with different delta time
         engine.update(deltaTime2)
         verify(exactly = 1) { mockScene.update(deltaTime2) }
     }

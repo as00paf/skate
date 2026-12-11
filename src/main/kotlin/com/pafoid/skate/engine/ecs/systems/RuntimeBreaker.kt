@@ -34,25 +34,15 @@ import org.joml.Vector3f
 import kotlin.math.abs
 
 /**
- * The runtime break path of [DestructionSystem] (PHY-29 slice 29o, `docs/design/PHY-29.md` §6.4): a SHATTER prop with
- * no `.skfracture` (or a runtime piece breaking again) is cut on a worker by `RuntimeFracture`, and its pieces go to the
- * debris system when the result arrives.
- *
  * - **Waiting:** the prop stays visible and solid until its pieces are ready (normally 1–3 fixed steps). After
  *   [DestructionSettings.fallbackSteps] steps of a running job without a result it is removed instead; the job still
- *   finishes and its result is cached. A model that can't be cut (not watertight, over 4096 triangles, unreadable) is
- *   removed too, warned once per model.
- * - **Seed and point:** a first break draws its seed from the ECS-14 stream `destruction/<GUID>/0` (or takes the one
+ *   finishes and its result is cached.
+ * - **Seed and point:** a first break draws its seed from the random stream `destruction/<GUID>/0` (or takes the one
  *   passed to `breakNow`, a server's) and snaps the impact point, in the prop's frame, to 5 cm. The seed also carries
- *   the piece count (its low 6 bits), so the saved `fractureSeed` and `fracturePoint` give the same cut again. A break
- *   that leaves nothing in the scene clears them (nothing to show on load).
- * - **Base piece (§6.4.5):** a prop held in place (static or kinematic body, a parent, or resting on support found by a
- *   ray below it) keeps the cell of an anchor site on its support side as static remains. The prop itself then stays
- *   in the scene as an invisible, bodiless marker that keeps `broken`, the seed and the point; on load ([restore]) its
- *   remains are cut again from them.
- * - **Re-fracture (§6.4.6):** every runtime piece gets a destructible with the original's toughness scaled by its
- *   volume share, one level deeper. Past the depth limit, under the size limit, or past the family piece budget, a
- *   breaking piece turns to dust (removed) instead.
+ *   the piece count (its low 6 bits), so the saved `fractureSeed` and `fracturePoint` give the same cut again.
+ * - **Base piece:** a prop held in place keeps the cell of an anchor site on its support side as static remains, and
+ *   stays in the scene as an invisible, bodiless marker that keeps `broken`, the seed and the point; on load
+ *   ([restore]) its remains are cut again from them.
  */
 internal class RuntimeBreaker(
     private val host: Host,
@@ -60,7 +50,6 @@ internal class RuntimeBreaker(
     private val settings: () -> DestructionSettings,
     private val cpuMeshes: (String) -> CpuMesh?,
 ) {
-    /** What the breaker needs from [DestructionSystem]. */
     interface Host {
         val scene: Scene
         val debris: DebrisSpawner?
@@ -68,11 +57,9 @@ internal class RuntimeBreaker(
         fun seed(stream: String): Long
         fun warnOnce(key: String, message: String)
         fun publish(event: Fractured)
-        /** Takes [target] out for good (a debris piece goes back to its pool). */
         fun remove(target: GameObject)
     }
 
-    /** A prop's frame when it broke: where its mesh is placed. */
     private class Frame(val position: Vector3f, val rotation: Quaternionf, val scale: Vector3f)
 
     private class Waiting(
@@ -97,7 +84,6 @@ internal class RuntimeBreaker(
     private val waiting = ArrayList<Waiting>()
     private val familyPieces = HashMap<String, Int>()
 
-    /** Breaks waiting for their pieces (tests, stats). */
     val waitingCount: Int get() = waiting.size
 
     fun reset() {
@@ -106,7 +92,6 @@ internal class RuntimeBreaker(
         familyPieces.clear()
     }
 
-    /** True when [target] breaks through this path: runtime source, or a runtime piece breaking again. */
     fun handles(target: GameObject, destructible: DestructibleComponent): Boolean {
         if (destructible.mode != DestructionMode.SHATTER || host.debris == null) return false
         host.debris?.pieceOf(target)?.let { return true }
@@ -114,7 +99,6 @@ internal class RuntimeBreaker(
             (destructible.fractureSource == FractureSource.AUTO && destructible.fracture.isBlank())
     }
 
-    /** Starts the break of [target] (already marked broken), cut with [seed] when given; it resolves in a later [step]. */
     fun start(
         target: GameObject, parent: GameObject, destructible: DestructibleComponent, point: Vector3f, impulse: Float, excess: Float,
         maxIntegrity: Float, seed: Long? = null,
@@ -178,7 +162,6 @@ internal class RuntimeBreaker(
         )
     }
 
-    /** Polls the jobs: finished breaks spawn their pieces, failed or late ones are removed. Once per fixed step. */
     fun step() {
         service.pump()
         if (waiting.isEmpty()) return
@@ -285,11 +268,7 @@ internal class RuntimeBreaker(
         debris.shatter(request)
     }
 
-    /**
-     * Shows [target], a broken runtime SHATTER prop (depth 0), as broken without events (§9, PHY-55): it becomes a
-     * marker again and its base is cut again from its `fractureSeed` and `fracturePoint`. With no seed (its break left
-     * nothing), no model or no support it is removed.
-     */
+    /** With no seed (its break left nothing), no model or no support it is removed. */
     fun restore(target: GameObject, parent: GameObject, d: DestructibleComponent) {
         val ref = modelRefOf(target)
         val body = target.getComponent<RigidBody3D>()
@@ -313,7 +292,6 @@ internal class RuntimeBreaker(
         if (!target.isDead && target.parent != null) host.remove(target)
     }
 
-    /** A break that left nothing in the scene: nothing to show again on load. */
     private fun forget(d: DestructibleComponent) {
         if (d.fractureDepth != 0) return
         d.fractureSeed = 0L
@@ -321,8 +299,8 @@ internal class RuntimeBreaker(
     }
 
     /**
-     * The world direction to the prop's support (§6.4.5), or null when it has no base: towards a parent's origin; else
-     * down, when the body is static, kinematic or nearly still and (outside a [rebuild]) a ray finds support just below.
+     * Towards a parent's origin; else down, when the body is static, kinematic or nearly still and (outside a
+     * [rebuild]) a ray finds support just below.
      */
     private fun supportOf(
         target: GameObject, parent: GameObject, body: RigidBody3D?, frame: Frame, rebuild: Boolean,
@@ -344,7 +322,6 @@ internal class RuntimeBreaker(
         return if (queries.raycast(Vector3f(frame.position), to, ALL_LAYERS, body) != null) down else null
     }
 
-    /** How far the mesh reaches along world [dir] from the frame's origin, and its height along it; for the support ray. */
     private fun extentOf(positions: FloatArray, dir: Vector3f, frame: Frame): Pair<Float, Float>? {
         if (positions.isEmpty()) return null
         val p = Vector3f()
@@ -359,7 +336,6 @@ internal class RuntimeBreaker(
         return hi to (hi - lo)
     }
 
-    /** [extentOf] over the vertices the prop's model keeps on the CPU; null when it keeps none. */
     private fun extentOfModel(target: GameObject, dir: Vector3f, frame: Frame): Pair<Float, Float>? {
         val parts = target.getComponent<RenderComponent>()?.model?.mesh ?: return null
         val positions = parts.flatMap { it.vertices.asList() }.toFloatArray()
@@ -402,7 +378,6 @@ internal class RuntimeBreaker(
     private fun Float.nonZero() = if (abs(this) < 1e-6f) 1e-6f else this
 
     companion object {
-        /** The prop stays as an invisible, bodiless object that keeps its saved break state (§6.4.5, §9). */
         fun makeMarker(go: GameObject) {
             go.removeComponent(RigidBody3D::class)
             go.components.filter { it is Collider3D }.forEach { go.removeComponent(it) }
@@ -417,7 +392,6 @@ internal class RuntimeBreaker(
 
         fun toFractureMesh(mesh: CpuMesh) = FractureMesh(mesh.positions, mesh.normals, mesh.uvs, mesh.indices, mesh.triangleMaterials)
 
-        /** [mesh] moved by −[center], into its piece object's frame. */
         fun recentred(mesh: FractureMesh, center: Vector3f): FractureMesh {
             val p = mesh.positions.copyOf()
             for (i in 0 until p.size / 3) { p[i * 3] -= center.x; p[i * 3 + 1] -= center.y; p[i * 3 + 2] -= center.z }

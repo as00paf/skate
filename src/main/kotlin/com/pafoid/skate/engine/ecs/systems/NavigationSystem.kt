@@ -17,11 +17,8 @@ import kotlin.reflect.KClass
 import kotlin.system.measureNanoTime
 
 /**
- * Navigation at runtime: when Play starts, gives every [NavigationComponent] a grid of the current level: its saved
- * `.nav` asset (found through [assetPaths]) when that was baked from the same level, else a bake through the physics
- * scene [queries] (no grid, or the level changed since: static colliders added, moved or edited; its settings edited);
- * then answers path requests, spending at most the component's `maxExpansionsPerFrame` search steps per
- * frame across all of them, oldest first, so a burst of requests spreads over frames.
+ * Path requests share at most the component's `maxExpansionsPerFrame` search steps per frame, oldest first, so a burst
+ * of requests spreads over frames.
  */
 class NavigationSystem(
     private val assetPaths: () -> AssetPaths? = { null },
@@ -47,10 +44,6 @@ class NavigationSystem(
         serve()
     }
 
-    /**
-     * Bakes [go]'s navigation unless its grid, or else its saved `.nav` asset, is already baked from the current level;
-     * true when it baked.
-     */
     fun bakeIfStale(go: GameObject): Boolean {
         val nav = go.getComponent<NavigationComponent>()?.takeIf { it.enabled } ?: return false
         val hash = NavSources.hash(scene, nav.bakeSettings(center(go)))
@@ -73,7 +66,6 @@ class NavigationSystem(
         return NavAssets.get(nav.navData, paths)
     }
 
-    /** Bakes [go]'s navigation now (the editor's Bake button, a level change); null without a navigation or physics. */
     fun bake(go: GameObject): NavGrid? {
         val nav = go.getComponent<NavigationComponent>() ?: return null
         val q = queries() ?: return null
@@ -86,7 +78,6 @@ class NavigationSystem(
         return grid
     }
 
-    /** The baked grid covering [position] (its column inside the grid), else the first baked one; null when none. */
     fun navigationAt(position: Vector3f): NavGrid? {
         var first: NavGrid? = null
         navigations.forEach { go ->
@@ -97,7 +88,6 @@ class NavigationSystem(
         return first
     }
 
-    /** Queues a path search from [from] to [to]; the request is done within a few frames (at once without a grid). */
     fun requestPath(from: Vector3f, to: Vector3f): NavPathRequest {
         val grid = navigationAt(from) ?: return NavPathRequest(null)
         return NavPathRequest(NavPathQuery(grid, from, to)).also { pending += it }

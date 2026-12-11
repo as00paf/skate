@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
-/** GPL-51 (EDT-121 review): inspector limits on the tuning, and an animations map of each component's own. */
 class LocomotionComponentTest {
 
     private fun range(field: String): Range {

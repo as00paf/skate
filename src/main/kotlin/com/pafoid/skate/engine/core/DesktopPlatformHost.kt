@@ -6,9 +6,7 @@ import com.pafoid.skate.engine.platform.host.SurfaceSize
 import org.lwjgl.glfw.GLFW
 
 /**
- * The desktop's [PlatformHost] (ECS-50): [window]'s frame loop, GLFW's clock and the window's sizes. A desktop window
- * keeps running when minimized and has no back button, so it sends no lifecycle or back events, as before the seam.
- * It moves to the desktop module with TLG-12 slice 2.
+ * A desktop window keeps running when minimized and has no back button, so it sends no lifecycle or back events.
  */
 class DesktopPlatformHost(private val window: Window) : PlatformHost {
     private val w = IntArray(1)

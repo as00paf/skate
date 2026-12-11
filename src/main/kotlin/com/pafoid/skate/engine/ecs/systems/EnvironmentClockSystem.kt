@@ -5,11 +5,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import kotlin.reflect.KClass
 
-/**
- * Steps the wind and water animation clock ([EnvironmentComponent.runtime], REN-29 §5.3) once per fixed step, before
- * physics, so buoyancy and rendering read the same time. Ticks in Play, previews in edit mode while
- * [EnvironmentComponent.animateInEditor] is on, and freezes while paused (fixed steps do not run).
- */
+/** Before physics, so buoyancy and rendering read the same time. Freezes while paused (fixed steps do not run). */
 class EnvironmentClockSystem : System(priority = ExecutionPriority.DEFAULT) {
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
     override val runsBefore: List<KClass<out System>> get() = listOf(PhysicsSystem::class)

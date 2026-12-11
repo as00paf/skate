@@ -15,7 +15,6 @@ import kotlin.math.atan2
 data class Transform(
     /** Local position in metres. */
     @Contextual val translation: Vector3f = Vector3f(),
-    /** Local scale factors (unitless). */
     @Contextual val scale: Vector3f = Vector3f(1f, 1f, 1f),
     /** Local Euler rotation in degrees (X pitch, Y yaw, Z roll). */
     @Contextual val rotation: Vector3f = Vector3f()
@@ -33,18 +32,15 @@ data class Transform(
     @Transient
     val worldMatrix: Matrix4f = Matrix4f()
 
-    /** The parent object [cachedParentTransform] was looked up on; see `TransformSystem.parentTransformOf`. */
     @Transient
     internal var cachedParentObject: GameObject? = null
 
-    /** The parent's [Transform] from the last lookup, at [cachedParentIndex] in the parent's components. */
     @Transient
     internal var cachedParentTransform: Transform? = null
 
     @Transient
     internal var cachedParentIndex: Int = -1
 
-    /** `EcsChanges.version` when the cache was filled. */
     @Transient
     internal var cachedParentVersion: Long = -1L
 

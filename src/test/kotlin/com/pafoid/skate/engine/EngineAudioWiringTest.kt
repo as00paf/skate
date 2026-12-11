@@ -8,7 +8,6 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** AUD-20: the engine's AudioSystem reads surfaces from the physics system's SurfaceQueries (AUD-19, REN-44 §6). */
 class EngineAudioWiringTest {
 
     @Test

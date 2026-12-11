@@ -25,7 +25,6 @@ class WindowController(val glfwWindow: Long) {
     var isFixingMaximize = false
     var onToggleMaximize: ((Boolean) -> Unit)? = null
 
-    // Store window size before maximizing for proper restore
     private var preMaximizeWidth = 1920
     private var preMaximizeHeight = 1080
     private var preMaximizeX = 0
@@ -117,7 +116,6 @@ class WindowController(val glfwWindow: Long) {
         return glfwGetPrimaryMonitor()
     }
 
-    /** Set fullscreen mode (default: true) */
     fun setFullscreen(enabled: Boolean) {
         val monitor = glfwGetPrimaryMonitor()
         val vidMode = glfwGetVideoMode(monitor) ?: return
@@ -128,7 +126,6 @@ class WindowController(val glfwWindow: Long) {
         }
     }
 
-    /** Set V-Sync (default: false) */
     fun setVSync(enabled: Boolean) {
         glfwSwapInterval(if (enabled) 1 else 0)
     }

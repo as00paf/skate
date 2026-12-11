@@ -10,11 +10,7 @@ import kotlinx.serialization.Transient
 import kotlin.jvm.Transient as JvmTransient
 
 /**
- * An enemy brain: on a character with a Health, a Nav Agent (character mode, AI input) and a Player
- * Controller, it sees and hears, picks a target of another [faction], and patrols, chases, attacks with the
- * character's own Attacks, or flees (`AiSystem`). Its tuning is its [tuningAsset] (an `.aiprofile` profile); a value changed
- * in [tuning] overrides the profile's. Sight is checked [perceptionHz] times a second. Dead, it goes ragdoll (with a
- * Ragdoll) and is removed [removeAfterDeath] s later (negative: never). [debugDraw] draws its senses.
+ * A value changed in [tuning] overrides the [tuningAsset] profile's. [removeAfterDeath] is in seconds; negative: never.
  */
 @Serializable
 class AiComponent(
@@ -26,27 +22,20 @@ class AiComponent(
     var debugDraw: Boolean = false,
 ) : Component() {
 
-    /** What it is doing now. */
     @Transient @Readout var state: AiState = AiState.IDLE
 
-    /** Seconds in [state]. */
     @Transient @Readout var stateTime: Float = 0f
 
-    /** Name of the object it is after (blank: none). */
     @Transient @Readout var targetName: String = ""
 
-    /** It sees its target now. */
     @Transient @Readout var seesTarget: Boolean = false
 
-    /** Where it last knew its target to be (x, y, z). */
     @Transient @Readout val lastKnownPosition: FloatArray = FloatArray(3)
 
-    /** The object it is after; null with none. */
     @Transient @JvmTransient var target: GameObject? = null
 
     @Transient @JvmTransient val brain = AiBrain()
 
-    /** Makes [target] its target at once, as when hit by it or alerted by an ally. */
     fun alert(target: GameObject) {
         brain.given = target
     }

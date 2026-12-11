@@ -15,9 +15,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * Marks an entity spawned from a prefab scatter rule (REN-28 §15.10.3): which placed item it is ([key]) and where
- * placement put it ([originX], [originZ], terrain-local). `TerrainScatterEntitySystem` adds it on spawn; gameplay
- * uses it to tell the terrain what happened to the item, so the item stays that way when its chunk reloads:
+ * Gameplay uses it to tell the terrain what happened to the item, so the item stays that way when its chunk reloads:
  *
  * - destroying the entity (`GameObject.destroy`, `GameObjectManager.removeGameObject`) records `DESTROYED`;
  * - [detach] records `TAKEN` and turns the entity into an ordinary scene object (picked up, kept by the player);
@@ -28,12 +26,11 @@ import org.joml.Vector3f
  */
 @Serializable
 class ScatterItem : Component() {
-    /** The placed item this entity is (rule id, chunk, ordinal); null until spawned. */
     @Transient
     var key: ScatterItemKey? = null
         internal set
 
-    /** The rule's prefab reference, kept for foreign items (§15.10.2). */
+    /** Kept for foreign items. */
     @Transient
     var prefab: String = ""
         internal set
@@ -46,7 +43,6 @@ class ScatterItem : Component() {
     var originZ: Float = 0f
         internal set
 
-    /** Set when the entity rests, as a foreign item, in chunk (cx, cz) other than its origin. */
     @Transient
     internal var foreignChunk: Long? = null
 
@@ -54,7 +50,6 @@ class ScatterItem : Component() {
     @Transient
     internal var store: ScatterStateStore? = null
 
-    /** Game time of the terrain, for respawn times. */
     @Transient
     internal var clock: () -> Float = { 0f }
 
@@ -66,13 +61,12 @@ class ScatterItem : Component() {
     @Transient
     internal var released = false
 
-    /** True while the terrain manages this entity and records what happens to it. */
     val isRecording: Boolean get() = store.let { it != null && it.generation == generation } && key != null && !released
 
     /**
-     * The item leaves terrain management (REN-28 §15.10.3): records `TAKEN`, moves the entity under the scene with the
-     * same world transform (its terrain's translation, rotation and scale applied), makes it a saved scene object and
-     * removes this component. Returns false when the entity was not a managed scatter item.
+     * Records `TAKEN`, moves the entity under the scene with the same world transform (its terrain's translation,
+     * rotation and scale applied), makes it a saved scene object and removes this component. Returns false when the
+     * entity was not a managed scatter item.
      */
     fun detach(): Boolean {
         val go = gameObject ?: return false
@@ -90,7 +84,6 @@ class ScatterItem : Component() {
         return true
     }
 
-    /** Records `TAKEN` (when recording) and stops recording; the entity itself is left where it is. */
     internal fun detachRecordOnly() {
         val s = store
         val k = key
@@ -112,7 +105,6 @@ class ScatterItem : Component() {
         released = true
     }
 
-    /** Called by streaming: binds this entity to item [key] of [store] (null in edit mode). */
     internal fun bind(key: ScatterItemKey, prefab: String, originX: Float, originZ: Float, foreignChunk: Long?, store: ScatterStateStore?, clock: () -> Float) {
         this.key = key
         this.prefab = prefab
@@ -126,11 +118,9 @@ class ScatterItem : Component() {
     }
 
     internal companion object {
-        /** The [ScatterItem] of [go], added when missing. */
         fun of(go: GameObject): ScatterItem = go.getComponent<ScatterItem>()
             ?: ScatterItem().also { go.addComponent(ScatterItem::class, it) }
 
-        /** Sets [t] (local to a parent at [parentWorld]) to the same transform in world space. */
         fun toWorld(t: Transform, parentWorld: Matrix4fc) {
             val r = t.rotation
             val world = Matrix4f(parentWorld).mul(

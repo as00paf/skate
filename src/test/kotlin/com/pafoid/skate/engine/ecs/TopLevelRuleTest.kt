@@ -16,7 +16,6 @@ class TopLevelRuleTest {
 
     private fun obj(name: String) = GameObject(name).also { it.components.add(Transform()) }
 
-    /** Saves [scene] to JSON and opens it like the editor does (decode + SceneManager). */
     private fun saveAndLoad(scene: Scene): Scene {
         val serializer = Serializer()
         val loaded = serializer.decode<Scene>(serializer.encode(scene))

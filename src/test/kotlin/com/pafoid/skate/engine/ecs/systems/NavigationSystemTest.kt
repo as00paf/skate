@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The runtime navigation: bakes when Play starts if missing or stale, and spreads path searches over frames. */
 class NavigationSystemTest {
 
     private val dt = 1f / 60f

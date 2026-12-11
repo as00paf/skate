@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** ECS-33: opening a scene gives animated skinned objects a bind-pose [SkeletonComponent]. */
 class SceneManagerBindPoseTest {
     private val skeleton = Skeleton(Bone(0, "root").also { it.children.add(Bone(1, "spine")) }, 2)
     private val boneless = Skeleton(Bone(0, "root"), 0)

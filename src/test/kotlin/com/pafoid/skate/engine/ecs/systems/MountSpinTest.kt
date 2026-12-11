@@ -6,7 +6,6 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** GPL-21: a ridden mount's trick spin is applied in its own frame, on top of the rider's heading. */
 class MountSpinTest {
 
     private val system = MountFollowSystem()

@@ -23,14 +23,8 @@ import kotlin.math.sqrt
 import kotlin.reflect.KClass
 
 /**
- * Moves every [NavAgentComponent] along the scene's navigation ([navigation]): asks for a path to its destination,
- * re-plans on its interval, when the destination moves or when the way to the next corner is blocked, follows the
- * corners, and steers round the other agents ([Avoidance]) without leaving the walkable floor.
- *
- * A CHARACTER agent drives its Input State through `driveAi` (world axes, sprint when it runs), before on-foot
- * movement reads it; a KINEMATIC agent is placed directly on the floor, facing where it goes. With [debugLines] it
- * draws every Navigation whose `debugDraw` is on (within [DEBUG_RADIUS] of [cameraPosition]) and every agent whose
- * `debugDraw` is on, in edit mode too.
+ * A CHARACTER agent drives its Input State before on-foot movement reads it; a KINEMATIC agent is placed directly on
+ * the floor.
  */
 class NavAgentSystem(
     private val navigation: NavigationSystem,

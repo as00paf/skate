@@ -26,10 +26,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-65: with two characters that have an inventory, B (equip screen) and F (interact) act only on the one under
- * control, not the first one found.
- */
 class ControlledCharacterTest {
     private val events = EventSystem()
     private val items = ItemDatabase().apply { register(ItemDef("hat")) }
@@ -66,7 +62,6 @@ class ControlledCharacterTest {
         assertSame(driven, screen.owner, "not the first character with an inventory")
         screen.close()
 
-        // Take Control moves to the other character.
         driven.getComponent<InputStateComponent>()!!.source = InputSource.NONE
         waiting.getComponent<InputStateComponent>()!!.source = InputSource.LOCAL
         screen.open()

@@ -21,11 +21,8 @@ import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
- * Presses trails into deformable ground (GPL-50, REN-44 §4.1, §11 task 6). Each fixed step, after [PhysicsSystem]
- * refreshed [surfaces], every [TrailWriterComponent] queues its wheel contacts and automatic foot plants
- * ([TrailWriters]) and the stamps queued since the last step (footstep markers from [AnimationEvent], bail craters from
- * the game) are pressed into the terrain under them through [SurfaceQueries.stamp]. A stamp lands only where a ray
- * down from it meets a terrain within the writer's contact distance, so ramps, rails and boxes over sand shield it.
+ * Runs after [PhysicsSystem] refreshed [surfaces]. A stamp lands only where a ray down from it meets a terrain within
+ * the writer's contact distance, so ramps, rails and boxes over sand shield it.
  */
 class TrailStampSystem(
     private val queries: ScenePhysicsQueries,
@@ -37,7 +34,6 @@ class TrailStampSystem(
     override val runsAfter: List<KClass<out System>> get() = listOf(PhysicsSystem::class)
 
     private val writers = query(TrailWriterComponent::class, Transform::class, topLevelOnly = true)
-    /** Game time of the fixed steps, for footstep markers and decay. */
     private var time = 0f
     private val feet = Vector3f()
     private val forward = Vector3f()
@@ -47,7 +43,6 @@ class TrailStampSystem(
         events?.subscribe<AnimationEvent> { e -> onMarker(e.gameObject, e.name) }
     }
 
-    /** A footstep marker of [go]'s animation: plants that foot (queued for the next fixed step). */
     fun onMarker(go: GameObject, marker: String) {
         if (!isFootstep(marker)) return
         val c = go.getComponent<TrailWriterComponent>()?.takeIf { it.enabled && it.feet } ?: return
@@ -81,7 +76,6 @@ class TrailStampSystem(
 
     private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -> surfaces.stamp(ax, az, bx, bz, radius, strength, kind) }
 
-    /** Terrain under a point, ignoring the writer's own [body]. */
     private fun groundFor(body: IPhysicsBody3D?) = TrailGround { x, y, z, reach ->
         val hit = queries.raycast(Vector3f(x, y, z), Vector3f(x, y - reach, z), ALL, body) ?: return@TrailGround false
         hit.gameObject == null || hit.gameObject.getComponent<TerrainComponent>() != null
@@ -95,7 +89,6 @@ class TrailStampSystem(
     companion object {
         private const val ALL = -1
 
-        /** Animation markers that plant a foot (the same names footstep sounds use). */
         fun isFootstep(marker: String): Boolean = marker.startsWith("footstep", ignoreCase = true)
     }
 }

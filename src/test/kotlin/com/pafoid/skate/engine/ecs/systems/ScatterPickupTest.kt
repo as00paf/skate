@@ -25,10 +25,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-57 (ECS-37 review points 3 and 5): a scatter item the player picks up is detached and recorded `TAKEN`, and it
- * does not come back when its chunk reloads, even past its rule's respawn time; a destroyed one does.
- */
 class ScatterPickupTest {
     private val events = EventSystem()
     private val items = ItemDatabase().apply { register(ItemDef("coin", maxStack = 99)) }
@@ -72,7 +68,6 @@ class ScatterPickupTest {
         settle()
     }
 
-    /** Walks the player onto [coin] for one frame of play. */
     private fun walkOnto(coin: GameObject) {
         transforms.update(0f)
         player.getComponent<Transform>()!!.translation.set(coin.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()))

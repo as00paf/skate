@@ -26,11 +26,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.math.abs
 
-/** ECS-22: new scenes start with a default camera that sees the origin, next to their sun. */
 class SceneCameraTest {
 
     companion object {
-        /** True when [scene]'s Play camera (what [CameraManager] picks) has the origin inside its view. */
         fun seesOrigin(scene: Scene): Boolean {
             TransformSystem().apply { init(scene); update(0f) }
             val cameras = CameraManager(EventSystem()).apply { init(scene); update(0f) }

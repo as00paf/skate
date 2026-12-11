@@ -16,7 +16,6 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-/** ECS-47: a scene save survives another process holding the scene file open for a moment (Windows sharing errors). */
 class SceneWriterTest {
     @TempDir
     lateinit var dir: File

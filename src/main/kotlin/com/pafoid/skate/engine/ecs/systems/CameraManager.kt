@@ -36,7 +36,6 @@ class CameraManager(
         return interpolator!!
     }
 
-    /** Smoothly moves the active camera's fov/zoom to [preset] over [duration] seconds. */
     fun lerpToPreset(preset: CameraPreset, duration: Float) = interpolator().lerpToPreset(preset, duration)
 
     init {

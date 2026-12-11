@@ -36,7 +36,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-18: engine-level wiring every host gets, without game-specific code. */
 class EngineWiringTest {
 
     @Test
@@ -94,7 +93,6 @@ class EngineWiringTest {
         assertSame(items, (systems[0] as InventorySystem).items, "one database for every item system")
     }
 
-    /** A character as a scene file stores it: what it wears, no `Equip:*` children. */
     private fun savedCharacter(): GameObject {
         val hips = Bone(0, "Hips", Matrix4f().translation(0f, 1f, 0f))
         val neck = Bone(1, "Neck", Matrix4f().translation(0f, 0.5f, 0f)).also(hips::addChild)

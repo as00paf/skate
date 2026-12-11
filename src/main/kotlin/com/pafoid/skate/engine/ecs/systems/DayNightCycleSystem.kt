@@ -11,10 +11,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Drives the scene's sun ([SceneSun]) and ambient light from a [DayNightCycleComponent] (REN-26).
- *
- * Time only advances in Play; the sun direction, colour and intensity and (with [DayNightCycleComponent.autoAmbient])
- * the environment's ambient colour follow the time of day in the editor too, so changing the time moves the sun.
+ * Time only advances in Play; the sun and (with [DayNightCycleComponent.autoAmbient]) the ambient colour follow the
+ * time of day in the editor too, so changing the time moves the sun.
  */
 class DayNightCycleSystem : System(priority = ExecutionPriority.EARLY) {
 
@@ -37,7 +35,6 @@ const val SUN_ARC_TILT_DEGREES = 35f
  */
 const val SUN_ARC_AZIMUTH_DEGREES = 45f
 
-/** Applies [cycle]'s time of day to [sun] and, with auto ambient, to [environment]'s ambient colour. */
 fun applyDayNightCycle(cycle: DayNightCycleComponent, sun: DirectionalLightComponent?, environment: EnvironmentComponent?) {
     val time = cycle.timeOfDay
     cycle.isDaytime = time in 6f..18f
@@ -79,7 +76,6 @@ fun daylight(timeOfDay: Float): Float = when {
     else -> 0f
 }
 
-/** Writes the sun colour at [time] into [out] and returns its intensity ([daylight]). */
 private fun sunColor(cycle: DayNightCycleComponent, time: Float, out: Vector3f): Float {
     when {
         time < 6f -> out.set(cycle.nightColor).lerp(cycle.dawnColor, daylight(time))

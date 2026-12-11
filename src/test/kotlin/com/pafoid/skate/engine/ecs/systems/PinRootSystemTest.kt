@@ -21,10 +21,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * ANI-56: through [AnimationSystem], the skater (root motion off) climbing out plays `climb_up` with its hips held
- * where the body is, instead of rising 2 m off it while gameplay lifts the body.
- */
 class PinRootSystemTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
 

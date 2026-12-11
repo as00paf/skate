@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-28: prefab assets of the open project, found by id for the inspector's overrides list. */
 class PrefabLibraryTest {
     private val serializer = Serializer()
     private val service = PrefabService(serializer)

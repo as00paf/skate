@@ -7,11 +7,6 @@ import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/**
- * On-foot movement of a character (GPL-40 §2.1): idle, walk, run and jump with a wind-up. The serialized fields are
- * the tuning, edited in the inspector (or copied from a `*.character.json` preset); `LocomotionSystem` (or the
- * character's behavior while it walks) writes the `@Transient` state each frame.
- */
 @Serializable
 class LocomotionComponent(
     @Range(min = 0.0) var walkSpeed: Float = 2.5f,
@@ -28,7 +23,6 @@ class LocomotionComponent(
     @Range(min = 0.0) var minAirTime: Float = 0.15f,
     /** Share of ground steering kept in the air (0: none, 1: full). */
     @Range(min = 0.0, max = 1.0) var airControl: Float = 0.2f,
-    /** Share of the walk and run speeds while crouched (a `CharacterBody3D` in its crouching capsule, GPL-60). */
     @Range(min = 0.0, max = 1.0) var crouchSpeedScale: Float = 0.5f,
     /** How far AIs hear each running stride (m; 0: silent). */
     @Range(min = 0.0, max = 100.0) var runNoise: Float = 6f,
@@ -36,18 +30,16 @@ class LocomotionComponent(
     @Range(min = 0.0, max = 100.0) var landNoise: Float = 8f,
     var lookStickSensitivity: Float = 2.0f,
     var lookMouseSensitivity: Float = 0.1f,
-    /** Animation clip per [LocomotionState] name. Each component holds its own copy (GPL-51), never a shared map. */
+    /** Each component holds its own copy, never a shared map. */
     var animations: Map<String, String> = LinkedHashMap(LocomotionConfig.DEFAULT_ANIMATIONS),
 ) : Component() {
 
     @Transient
     var state: LocomotionState = LocomotionState.IDLE
 
-    /** Seconds spent in [state]. */
     @Transient
     var stateTime: Float = 0f
 
-    /** The state before the last change (null: none yet). */
     @Transient
     var previousState: LocomotionState? = null
 
@@ -55,21 +47,17 @@ class LocomotionComponent(
     @Transient
     var speed: Float = 0f
 
-    /** Seconds until the next running stride is heard. */
     @Transient
     var strideNoiseIn: Float = 0f
 
-    /** Seconds since the feet left the ground (0 while grounded). */
     @Transient
     var airborneTime: Float = 0f
 
-    /** Share of the walk and run speeds reachable now (GPL-49: deep snow is slower), set by the game each frame. */
     @Transient
     var speedScale: Float = 1f
 
     val look: LookTuning get() = LookTuning(lookStickSensitivity, lookMouseSensitivity)
 
-    /** Copies the tuning of a preset (its ground part goes to `GroundStateComponent`). */
     fun applyPreset(config: LocomotionConfig) {
         walkSpeed = config.walkSpeed
         runSpeed = config.runSpeed
@@ -87,13 +75,11 @@ class LocomotionComponent(
         animations = LinkedHashMap(config.animations)
     }
 
-    /** The tuning as a preset, with [ground] for its ground section. */
     fun toPreset(ground: GroundConfig = GroundConfig()): LocomotionConfig = LocomotionConfig(
         walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpImpulse, takeOffTime,
         coyoteTime, minAirTime, airControl, ground, look, LinkedHashMap(animations),
     )
 
-    /** Standing still in IDLE (respawn, Play start). */
     override fun reset() {
         state = LocomotionState.IDLE
         stateTime = 0f

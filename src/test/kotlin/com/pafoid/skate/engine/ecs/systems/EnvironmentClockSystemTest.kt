@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-29 §5.3: the clock steps with fixed updates, before physics, and freezes while paused. */
 class EnvironmentClockSystemTest {
     @Test
     fun ClockSystem_RunsInFixedUpdateBeforePhysics() {

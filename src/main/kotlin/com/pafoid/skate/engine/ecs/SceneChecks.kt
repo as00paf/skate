@@ -11,8 +11,8 @@ object SceneChecks {
     fun warnings(scene: Scene): List<String> = listOfNotNull(secondOcean(scene))
 
     /**
-     * More than one enabled Ocean (ECS-45, REN-29 §3.5): only the first one in hierarchy order (depth-first, parents
-     * before children, as `OceanRuntime.find` picks it) is drawn and simulated; the others are ignored.
+     * Only the first enabled Ocean in hierarchy order (depth-first, parents before children, as `OceanRuntime.find`
+     * picks it) is drawn and simulated; the others are ignored.
      */
     fun secondOcean(scene: Scene): String? {
         val oceans = ArrayList<GameObject>()

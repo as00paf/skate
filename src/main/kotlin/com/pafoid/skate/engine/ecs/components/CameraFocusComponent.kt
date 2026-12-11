@@ -11,7 +11,6 @@ import kotlin.math.abs
 @Serializable
 class CameraFocusTarget(
     var name: String = "",
-    /** Name of a runtime UI button (anywhere in the scene) that flies the camera here when clicked; empty for none. */
     var buttonName: String = "",
     @Contextual val position: Vector3f = Vector3f(),
     @Contextual val rotation: Vector3f = Vector3f(),
@@ -19,11 +18,8 @@ class CameraFocusTarget(
 }
 
 /**
- * Put on a camera object to fly it between named viewpoints while the scene runs (Play in the editor, or the game).
- * Each [targets] entry can be bound to a runtime UI button by name; clicking it calls [focus]. `CameraControlSystem`
- * binds the buttons (by name, from the scene, so it also works after a scene is loaded from disk) and moves the
- * camera: exponential smoothing of position and rotation at [sharpness] per second (frame-rate independent, frame
- * delta clamped for hitches), yaw taking the short way round. Free-fly input ([FreeFlyCameraComponent]) cancels it.
+ * Smoothing is exponential and frame-rate independent, with the frame delta clamped for hitches; yaw takes the short
+ * way round. Free-fly input ([FreeFlyCameraComponent]) cancels it.
  */
 @Serializable
 class CameraFocusComponent(
@@ -32,16 +28,13 @@ class CameraFocusComponent(
     @Range(min = 0.0) var sharpness: Float = 4f,
 ) : Component() {
 
-    /** The viewpoint being approached, or null when the camera is left alone. */
     @Transient var active: CameraFocusTarget? = null
 
-    /** Starts flying to the target called [name]; false when there is no such target. */
     fun focus(name: String): Boolean {
         active = targets.firstOrNull { it.name == name } ?: return false
         return true
     }
 
-    /** Advances the active move on [transform] by one frame of [dt] seconds; clears [active] on arrival. */
     fun advance(transform: Transform, dt: Float) {
         val target = active ?: return
         if (stepCameraFocus(transform, target, focusSmoothing(sharpness, dt))) active = null
@@ -68,7 +61,6 @@ fun deltaDegrees(from: Float, to: Float): Float {
     return d
 }
 
-/** Moves [transform] the fraction [k] towards [target]; snaps and returns true once there. */
 fun stepCameraFocus(transform: Transform, target: CameraFocusTarget, k: Float): Boolean {
     transform.translation.lerp(target.position, k)
     val r = transform.rotation
