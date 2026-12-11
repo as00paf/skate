@@ -12,16 +12,14 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * QA-26, GameEngine.md rule 14: (a) no Java sources, (b) no fully qualified `com.pafoid` names in code (import types
- * instead), (d) no `TODO` (open an issue). Covers every `src/main` of the build: the engine and the tools modules.
- * Comments and string literals are not code for (b): a KDoc link or a class name in a message may stay qualified.
+ * GameEngine.md rule 14: no Java sources, no fully qualified `com.pafoid` names in code, no `TODO`. A KDoc link or a
+ * class name in a message may stay qualified.
  */
 class KotlinCodeQualityGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
     private val mainRoots = listOf("src/main", "tools/cli/src/main", "tools/mcp/src/main").map(root::resolve).filter { it.isDirectory() }
 
-    /** Text files a TODO can hide in; resources such as images and fonts are skipped. */
     private val textExtensions = setOf("kt", "kts", "java", "py", "js", "glsl", "vert", "frag", "txt", "md", "properties", "json")
 
     private fun mainFiles(): List<Path> = mainRoots.flatMap { r -> Files.walk(r).use { s -> s.filter { it.isRegularFile() }.toList() } }
@@ -33,7 +31,6 @@ class KotlinCodeQualityGuardTest {
     private val qualified = Regex("""\bcom\.pafoid\.""")
     private val todo = Regex("""\bTODO\b""")
 
-    /** `line: text` of every fully qualified com.pafoid name in [text]'s code, outside package and import lines. */
     private fun qualifiedNames(text: String): List<String> {
         val code = scanKotlinSource(text).code.lines()
         val source = text.lines()
@@ -43,7 +40,6 @@ class KotlinCodeQualityGuardTest {
         }.map { "${it + 1}: ${source[it].trim()}" }
     }
 
-    /** Lines of [text] with a TODO; anywhere in a Kotlin file but its string literals, anywhere in other text. */
     private fun todos(text: String, kotlin: Boolean): List<Int> {
         val lines = if (kotlin) scanKotlinSource(text).let { s -> s.code.lines().zip(s.comments.lines()) { a, b -> "$a $b" } } else text.lines()
         return lines.indices.filter { todo.containsMatchIn(lines[it]) }.map { it + 1 }

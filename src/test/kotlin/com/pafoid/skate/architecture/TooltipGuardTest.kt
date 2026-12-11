@@ -11,10 +11,8 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * EDT-05: every button and menu item with a translated or icon label has a tooltip, either by wrapping the call in
- * `strings.tipped(...)` / `tippedWith(...)` (see editor/imgui/Tooltips.kt) or by an `isItemHovered` -> `setTooltip`
- * (or a local `tip(...)` helper) right after the statement. Labels that are data (object names, recent projects,
- * file names) and the generic dialog buttons (OK, Cancel, Apply, Close) need none.
+ * Every button and menu item with a translated or icon label has a tooltip, through `tipped(...)` or a tooltip call
+ * right after the statement. Data labels and the generic dialog buttons (OK, Cancel, Apply, Close) need none.
  */
 class TooltipGuardTest {
 
@@ -84,10 +82,8 @@ class TooltipGuardTest {
             return out
         }
 
-        /** True when a tooltip call follows the statement that contains the control (after its `if` body, if any). */
         private fun hasTooltipAfter(src: String, callEnd: Int): Boolean {
             var i = callEnd + 1
-            // Leave the enclosing condition: skip closing parens, operators and spaces on this line.
             while (i < src.length && src[i] != '{' && src[i] != '\n') i++
             if (i < src.length && src[i] == '{') i = closingBrace(src, i + 1) ?: return false
             val sameLine = src.substring(callEnd, src.indexOf('\n', callEnd).let { if (it < 0) src.length else it })
@@ -105,7 +101,6 @@ class TooltipGuardTest {
         private fun closingParen(src: String, from: Int): Int? = closing(src, from, '(', ')')
         private fun closingBrace(src: String, from: Int): Int? = closing(src, from, '{', '}')
 
-        /** Index of the bracket closing the one opened just before [from], skipping string literals and templates. */
         private fun closing(src: String, from: Int, open: Char, close: Char): Int? {
             var depth = 0
             var i = from

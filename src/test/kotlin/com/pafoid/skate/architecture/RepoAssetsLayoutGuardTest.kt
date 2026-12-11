@@ -5,10 +5,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * AST-27 (AST-26 §4.1): the engine repo's `assets/` uses the typed project layout. No source or tool may name one of
- * the old history-shaped folders (`assets/obj`, `assets/characters`, lowercase `assets/textures`...).
- */
+/** The repo's `assets/` uses the typed project layout: nothing may name the old folders (`assets/obj`, ...). */
 class RepoAssetsLayoutGuardTest {
     private val oldFolder = Regex("""assets[/\\]+(obj|characters|textures|sounds|fonts|strings[/\\]+game)\b""")
 

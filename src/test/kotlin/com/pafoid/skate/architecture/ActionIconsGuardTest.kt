@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-10: a control for a common action (delete, duplicate, save, ...) uses that action's icon everywhere. */
+/** A control for a common action (delete, duplicate, save, ...) uses that action's icon everywhere. */
 class ActionIconsGuardTest {
     private val editor = File("src/main/kotlin/com/pafoid/skate/editor")
     private val iconNames: Map<String, String> =
@@ -16,7 +16,6 @@ class ActionIconsGuardTest {
     private val iconOnLine = Regex("""Icons\.(\w+)""")
     private val keyOnLine = Regex(""""((?:menu|context|btn|search\.action|shell|lbl|window)\.[\w.]+)"""")
 
-    /** (location, key, icon name) for each control that names a key and exactly one icon. */
     private fun controls(): List<Triple<String, String, String>> = editor.walkTopDown()
         .filter { it.isFile && it.extension == "kt" && it.name != "ActionIcons.kt" }
         .flatMap { file ->

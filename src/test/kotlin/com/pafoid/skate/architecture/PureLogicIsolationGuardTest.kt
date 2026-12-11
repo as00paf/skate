@@ -39,12 +39,10 @@ class PureLogicIsolationGuardTest {
             "engine/audio/VoiceManager.kt",
             "engine/ecs/ComponentQuery.kt",
             "engine/ecs/systems/SystemOrdering.kt",
-            // REN-29: wind and water math, sampled by gameplay, physics and audio without the renderer
             "engine/environment/WindField.kt",
             "engine/environment/EnvironmentClock.kt",
             "engine/environment/WindCycle.kt",
             "engine/environment/WaterWaves.kt",
-            // REN-28 task 3: terrain data is read by physics, gameplay and rendering without GL
             "engine/terrain/TerrainLayout.kt",
             "engine/terrain/TerrainRecipe.kt",
             "engine/terrain/TerrainStamp.kt",
@@ -58,22 +56,18 @@ class PureLogicIsolationGuardTest {
             "engine/terrain/ScatterRule.kt",
             "engine/terrain/ScatterPlacer.kt",
             "engine/terrain/TerrainMacro.kt",
-            // REN-28 phase D: streaming is pure so a headless server can stream physics
             "engine/terrain/TerrainOverview.kt",
             "engine/terrain/streaming/StreamingRings.kt",
             "engine/terrain/streaming/ChunkStreamingPlanner.kt",
             "engine/terrain/streaming/TerrainStreamer.kt",
             "engine/terrain/streaming/StreamingUploadQueue.kt",
             "engine/terrain/streaming/FarFieldQuadtree.kt",
-            // REN-28 §15.10: remembered scatter state, also on a headless server
             "engine/terrain/scatter/ScatterState.kt",
             "engine/terrain/scatter/ScatterStateStore.kt",
             "engine/terrain/scatter/TerrainStateSnapshot.kt",
             "engine/terrain/scatter/TerrainScatter.kt",
-            // REN-60: surface types and queries feed physics, the skater and audio, also on a headless server
             "engine/terrain/surface/SurfaceType.kt",
             "engine/terrain/surface/SurfaceQueries.kt",
-            // REN-61: trails are the CPU source of truth (saved, server-safe); the GPU field only caches them
             "engine/terrain/surface/TrailStore.kt",
             "engine/terrain/surface/TrailStateService.kt",
         )
@@ -86,7 +80,6 @@ class PureLogicIsolationGuardTest {
 
     @Test
     fun PureLogic_RenderGraphWindowLogicHasNoImGui() {
-        // EDT-54 §4: layout, view and timing stats are tested without ImGui; only RenderGraphWindow.kt draws.
         val files = listOf(
             "editor/ui/windows/rendergraph/RenderGraphLayout.kt",
             "editor/ui/windows/rendergraph/RenderGraphView.kt",
@@ -106,7 +99,6 @@ class PureLogicIsolationGuardTest {
         }.map { sourceRoot.relativize(it).invariantSeparatorsPathString }
         val files = netFiles + listOf(
             "engine/render/shader/ShaderPreprocessor.kt",
-            // REN-31: ShaderVariantCache became ShaderLibrary (one reference-keyed cache)
             "engine/render/shader/ShaderLibrary.kt",
             "engine/render/shader/ShaderSourceResolver.kt",
             "engine/render/shader/ShaderHotReloader.kt",
@@ -156,7 +148,6 @@ class PureLogicIsolationGuardTest {
         assertTrue(violations.isEmpty(), "Shadow/particle/camera maths must stay unit-testable without GL/editor: $violations")
     }
 
-    /** ECS-48 removed the export tools' exception; RuntimeEditorIndependenceGuardTest also covers game/ and qualified names. */
     @Test
     fun EngineLayering_EngineDoesNotImportEditor() {
         val violators = Files.walk(sourceRoot.resolve("engine")).use { paths ->

@@ -5,10 +5,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * ECS-49 (docs/design/TLG-12.md §6, slice 3): runtime code allocates off-heap buffers through `NativeMemory`, not
- * LWJGL's `memAlloc*`/`memCalloc*`/`memRealloc`/`memFree`, which Android does not have. The RHI backends and
- * `LwjglNativeAllocator` are desktop code. The files below still call LWJGL; their owners migrate them (REN, AST, AUD)
- * and remove them here. New callers fail.
+ * Runtime code allocates off-heap buffers through `NativeMemory`, not LWJGL's `memAlloc*` family, which Android does
+ * not have. The listed files still call LWJGL; remove them here once migrated. New callers fail.
  */
 class NativeMemoryGuardTest {
     private val root = File("src/main/kotlin/com/pafoid/skate")
@@ -27,7 +25,6 @@ class NativeMemoryGuardTest {
         assertTrue(stale.isEmpty(), "migrated to NativeMemory, remove from NOT_MIGRATED: $stale")
     }
 
-    /** REN-82: the render runtime (all of `engine/render` but the desktop RHI backends) is off `org.lwjgl.system`. */
     @Test
     fun RenderRuntime_DoesNotImportLwjglSystem() {
         val render = File(root, "engine/render")
@@ -42,6 +39,6 @@ class NativeMemoryGuardTest {
     private companion object {
         val HEAP_HELPER = Regex("""\bmem(Alloc\w*|Calloc\w*|Realloc|Free)\s*\(""")
         val DESKTOP = listOf("engine/render/rhi/", "engine/platform/memory/LwjglNativeAllocator.kt")
-        val NOT_MIGRATED = emptySet<String>() // AST-70, REN-82, AUD-24 migrated the last callers
+        val NOT_MIGRATED = emptySet<String>()
     }
 }

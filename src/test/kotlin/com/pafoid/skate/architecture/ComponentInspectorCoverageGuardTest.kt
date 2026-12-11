@@ -21,13 +21,9 @@ import kotlin.io.path.readText
 import kotlin.reflect.KClass
 
 /**
- * QA-20: every serialized component field must have an inspector entry, a label and a tooltip, or be listed (with a
- * reason, owner and task) in `component-inspector-allowlist.txt`. Three inspector kinds exist (see `Component.kt` in
- * `editor/imgui/components`): a dedicated one per component class, the runtime-UI reflective one (`ui.inspector.*`)
- * and the generic reflective one (`component.<Type>.<field>`). The rules below mirror what each can draw.
- *
- * For dedicated inspectors the check is textual (the field name appears in the inspector source, and a string key
- * ending in `.<field>` and `.<field>.tooltip` exists); the allowlist entry is `Type.field`, optionally `Type.*`.
+ * Every serialized component field has an inspector entry, a label and a tooltip, or is listed in
+ * `component-inspector-allowlist.txt`. The rules mirror what each inspector kind (dedicated, runtime-UI reflective,
+ * generic reflective) can draw; for dedicated inspectors the check is textual.
  */
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // SerializersModuleCollector, descriptor element access
 class ComponentInspectorCoverageGuardTest {
@@ -43,7 +39,7 @@ class ComponentInspectorCoverageGuardTest {
     }
 
     private fun registeredComponents(): List<KClass<out Component>> {
-        // The game's components (GPL-40e) join the module when the game registers them; do it here so the scan always sees them.
+        // The game's components join the module only when the game registers them.
         SkateGameplay.register()
         val found = ArrayList<KClass<out Component>>()
         Serializer().engineModule.dumpTo(object : SerializersModuleCollector {
@@ -82,7 +78,6 @@ class ComponentInspectorCoverageGuardTest {
         Regex("""is (\w+) -> this\.imgui\(engine\)""").findAll(inspectorDir.resolve("Component.kt").readText())
             .map { it.groupValues[1] }.toSet()
 
-    /** Source of the file declaring `fun <type>.imgui(engine)`; its name does not always match the component's. */
     private fun dedicatedSource(type: String): String? = Files.list(inspectorDir).use { files ->
         files.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }.map { it.readText() }
             .filter { Regex("""fun $type\.imgui\(""").containsMatchIn(it) }.findFirst().orElse(null)
@@ -90,27 +85,21 @@ class ComponentInspectorCoverageGuardTest {
 
     private fun isFinal(f: Field) = Modifier.isFinal(f.modifiers)
 
-    /** What the generic reflective inspector (`Component.reflectedImgui`) draws. */
     private fun genericDraws(f: Field): Boolean = when (f.type) {
         Int::class.javaPrimitiveType, Float::class.javaPrimitiveType, Boolean::class.javaPrimitiveType -> !isFinal(f)
-        Long::class.javaPrimitiveType, Double::class.javaPrimitiveType -> !isFinal(f) // StructuredFields number input (ECS-29)
+        Long::class.javaPrimitiveType, Double::class.javaPrimitiveType -> !isFinal(f)
         String::class.java -> !isFinal(f)
         Vector2f::class.java, Vector3f::class.java, Vector4f::class.java -> true
         else -> f.type.isEnum && !isFinal(f) || structuredDraws(f)
     }
 
-    /**
-     * QA-27: the StructuredFields branch of `reflectedImgui`, classified by the inspector's own `FieldKind`. A
-     * `List<String>` gets the List<String> editor (EDT-116) and a nested `@Serializable` object its saved fields; both
-     * edit in place, so a `val` counts too.
-     */
+    // Lists and nested objects edit in place, so a `val` counts too.
     private fun structuredDraws(f: Field): Boolean = when (val kind = FieldKind.of(f.genericType)) {
         is FieldKind.ListOf -> kind.element == String::class.java
         is FieldKind.Nested -> true
         else -> false
     }
 
-    /** What the runtime-UI inspector (`Component.uiImgui`) draws. */
     private fun uiDraws(f: Field): Boolean {
         val t = f.type
         if (t == List::class.java && f.genericType.toString().contains("UiListItem")) return true // `listItems` section

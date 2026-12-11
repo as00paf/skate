@@ -11,10 +11,8 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * EDT-06: editor UI text comes from the StringManager. Fails when an ImGui call (or an MImGui text helper) gets a
- * string literal whose visible part (before `##`, without `${...}` templates and format specifiers) contains words.
- * Unit suffixes such as `ms` are allowed. EDT-50 adds table column names and input hints (the second argument of
- * `inputTextWithHint`).
+ * Editor UI text comes from the StringManager: an ImGui call that gets a string literal whose visible part (before
+ * `##`, without templates and format specifiers) contains words fails. Unit suffixes such as `ms` are allowed.
  */
 class EditorHardcodedLabelGuardTest {
 
@@ -81,7 +79,6 @@ class EditorHardcodedLabelGuardTest {
             return out
         }
 
-        /** Text of the literal opening just before [from], with every template expression replaced by NUL. */
         private fun literalVisibleText(src: String, from: Int): String {
             val sb = StringBuilder()
             var i = from
@@ -102,7 +99,6 @@ class EditorHardcodedLabelGuardTest {
             return sb.toString()
         }
 
-        /** Index just after the closing quote of the literal whose body starts at [from]. */
         private fun endOfLiteral(src: String, from: Int): Int {
             var i = from
             while (i < src.length) {
@@ -116,7 +112,6 @@ class EditorHardcodedLabelGuardTest {
             return i
         }
 
-        /** Index just after the `}` closing a template whose body starts at [from]; nested literals are skipped. */
         private fun endOfTemplate(src: String, from: Int): Int {
             var depth = 1
             var i = from

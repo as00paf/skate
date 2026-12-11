@@ -5,10 +5,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-60 §3: JGit stays inside `editor/vcs/` (only [ALLOWED] imports it), so the engine and exported games never
- * depend on it; build.gradle.kts also leaves its jars out of the game jar.
- */
+/** JGit stays inside `editor/vcs/`, so the engine and exported games never depend on it. */
 class VcsLayeringGuardTest {
     private val main = File("src/main/kotlin/com/pafoid/skate")
 

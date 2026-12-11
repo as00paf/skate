@@ -10,7 +10,7 @@ import kotlin.io.path.readText
 
 /**
  * Every concrete `@Serializable` subclass of `Component` or `SceneComponent` under `engine/` is registered in the
- * Serializer's polymorphic `Component` module; an unregistered one fails to save or load with the scene (QA-23, AST-51).
+ * Serializer's polymorphic `Component` module; an unregistered one fails to save or load with the scene.
  */
 class ComponentRegistrationGuardTest {
 
@@ -26,7 +26,7 @@ class ComponentRegistrationGuardTest {
                 .flatMap { serializableComponents(it.readText()) }
         }
 
-        // The scan itself must keep seeing the scene components (a parser regression would pass vacuously)
+        // A parser regression would otherwise pass vacuously.
         assertTrue("DayNightCycleComponent" in declared && "ScenePhysicsComponent" in declared, "scene components not found by the scan: $declared")
         val missing = declared.filter { it !in registered }
         assertTrue(missing.isEmpty(), "Components missing from Serializer polymorphic module: $missing")
@@ -84,11 +84,9 @@ class ComponentRegistrationGuardTest {
         private val CLASS_HEADER = Regex("""@Serializable\b((?:\s*@\w+(?:\([^)]*\))?)*)\s*((?:\w+\s+)*)class\s+(\w+)(\s*<[^>{(]*>)?""")
         private val SUPERTYPE = Regex("""^\s*:\s*(?:Scene)?Component\(\)""")
 
-        /** Simple names of the classes the Serializer registers (`subclass(X::class)` or `subclass(a.b.X::class)`). */
         fun registeredNames(registry: String): Set<String> =
             SUBCLASS.findAll(registry).map { it.groupValues[1].substringAfterLast('.') }.toSet()
 
-        /** Concrete `@Serializable` classes in [source] whose superclass is `Component()` or `SceneComponent()`. */
         fun serializableComponents(source: String): List<String> = CLASS_HEADER.findAll(source).mapNotNull { m ->
             val modifiers = m.groupValues[2].split(Regex("\\s+"))
             if ("abstract" in modifiers || "sealed" in modifiers) return@mapNotNull null
@@ -96,7 +94,6 @@ class ComponentRegistrationGuardTest {
             m.groupValues[3].takeIf { SUPERTYPE.containsMatchIn(source.substring(afterConstructor, minOf(source.length, afterConstructor + 200))) }
         }.toList()
 
-        /** Index after the primary constructor's `(...)` starting at [from] (or [from] when there is none). */
         private fun skipBalancedParens(source: String, from: Int): Int? {
             var i = from
             while (i < source.length && source[i].isWhitespace()) i++

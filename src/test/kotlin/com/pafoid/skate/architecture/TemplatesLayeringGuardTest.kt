@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Paths
 
-/** EDT-59 §11: the New Project templates build on the engine, never the other way round. */
 class TemplatesLayeringGuardTest {
 
     @Test

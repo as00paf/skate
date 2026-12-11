@@ -7,7 +7,7 @@ import java.nio.file.Paths
 
 class EngineGameLayeringGuardTest {
 
-    // Known legacy dependencies (ECS-06 follow-ups); this set must only shrink.
+    // Known legacy dependencies; this set must only shrink.
     private val legacy = setOf(
         "PrefabsGenerator.kt", "Animator.kt"
     )

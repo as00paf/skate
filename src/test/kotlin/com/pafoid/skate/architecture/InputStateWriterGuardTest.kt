@@ -9,10 +9,8 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.readText
 
 /**
- * GPL-40b (docs/design/GPL-40.md §3.1, decision §11.2): only `InputSampleSystem` writes the per-frame fields of
- * `InputStateComponent`; every other main-source file only reads them. Textual check over `src/main`: an assignment to
- * a runtime field through a dot (`state.jumpHeld = ...`, `state.moveDirection.set(...)`), a write to the sampled
- * actions, or a `reset()` of an input state. Named arguments (`jumpHeld = input.jumpHeld`) have no dot and pass.
+ * Only `InputSampleSystem` writes the per-frame fields of `InputStateComponent`. Textual check: an assignment through a
+ * dot, a write to the sampled actions or a `reset()` fails; named arguments have no dot and pass.
  */
 class InputStateWriterGuardTest {
 

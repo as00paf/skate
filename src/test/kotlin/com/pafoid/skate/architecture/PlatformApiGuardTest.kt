@@ -10,10 +10,8 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * Ratcheting guards for rules that other domains are still fixing.
- *
- * Each rule has an exception list of files that violate it today. The guard fails when a NEW file violates the rule
- * and also when a listed file no longer violates it, so the list can only shrink. When fixing a file, remove it here.
+ * Ratchets: each rule lists the files that violate it today and fails when a new file violates it or a listed file no
+ * longer does, so the lists only shrink.
  */
 class PlatformApiGuardTest {
 

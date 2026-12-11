@@ -14,12 +14,8 @@ import kotlin.io.path.readBytes
 import kotlin.io.path.readText
 
 /**
- * EDT-53 / EDT-68 (docs/design/EDT-68.md): every registered editor window has a beginner help article in
- * `src/main/resources/editor/help/<locale>/<topic>.md` (AST-26: editor-only files ship in the jar) for English and French, where the topic is the window name without `window.`.
- * The general topics (Getting started, Keyboard shortcuts) exist too, every article is well-formed Markdown in the
- * subset the Help window renders, and every `[text](topic.md)` link points to an existing article.
- *
- * [articleProblems] runs the Help window's own parser (`editor/help/HelpMarkdown`).
+ * Every registered editor window and general topic has a help article in English and French, in the Markdown subset
+ * the Help window renders, and every `[text](topic.md)` link points to an existing article.
  */
 class HelpArticleCoverageTest {
 
@@ -127,12 +123,10 @@ class HelpArticleCoverageTest {
 
         val LOCALES = listOf("en", "fr")
 
-        /** Topics opened from the Help menu, not tied to a window (EDT-68 "Routing and menu"). */
         val GENERAL_TOPICS = com.pafoid.skate.editor.help.HelpTopics.GENERAL.toSet()
 
         private const val REGISTRY = "src/main/kotlin/com/pafoid/skate/editor/imgui/WindowRegistry.kt"
 
-        /** The Help window's own checks (EDT-68): strict UTF-8, then [HelpMarkdown.problems]. */
         fun articleProblems(bytes: ByteArray, topics: Set<String>): List<String> {
             val text = HelpArticleSource.decode(bytes) ?: return listOf("not valid UTF-8")
             return HelpMarkdown.problems(text, topics)

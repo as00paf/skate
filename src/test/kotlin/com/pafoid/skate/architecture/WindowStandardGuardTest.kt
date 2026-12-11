@@ -12,16 +12,9 @@ import kotlin.io.path.name
 import kotlin.io.path.readText
 
 /**
- * EDT-52 (standard in docs/design/EDT-51.md §2): every editor window and dialog declares a header icon, opens with
- * `beginWindow` (title with icon, tab menu with Help / Close / Reset position), draws the header strip with `?`
- * (`header(...)`, or `WindowHeader.helpButton` in its own toolbar), and has a help article
- * `editor/help/<locale>/<id>.md` in English and French (EDT-68; `HelpArticleCoverageTest` checks the articles). `EditorDialog` subclasses get beginWindow and the header from their base class. A modal host
- * (a window whose `imgui()` only renders an `EditorModal`: New Project, Switch Project) needs neither: a modal has no
- * tab or header strip (EDT-51 §2.1, EDT-64), but it still declares an icon and has help articles, and its modal names
- * the host as `helpWindow` so the modal shows the host's `?` (EDT-67).
- *
- * [ALLOW_LIST] holds the windows not converted yet. Each EDT-52 chunk removes its windows; nobody adds any. EDT-52 is
- * done when it is empty.
+ * Every editor window declares a header icon, opens with `beginWindow`, draws the header strip with `?` and has a
+ * help article in English and French. A modal host (its `imgui()` only renders an `EditorModal`) has no tab or header
+ * strip: its modal names it as `helpWindow` to show its `?`.
  */
 class WindowStandardGuardTest {
 
@@ -33,7 +26,6 @@ class WindowStandardGuardTest {
         }.flatMap { findWindows(it.readText()) }
     }
 
-    /** Help topics with an article, by locale (EDT-68). */
     private val articles: Map<String, Set<String>> by lazy {
         HelpArticleCoverageTest.LOCALES.associateWith { locale ->
             val dir = root.resolve(HelpArticleCoverageTest.HELP_DIR).resolve(locale)
@@ -45,7 +37,7 @@ class WindowStandardGuardTest {
     @Test
     fun Guard_FindsTheEditorWindows() {
         val names = windows.map { it.className }
-        assertTrue(names.size >= 19, "found only $names") // 19 since EDT-52I deleted Input Testing
+        assertTrue(names.size >= 19, "found only $names")
         assertTrue("ExportWizardWindow" in names && "ShellWindow" in names, names.toString())
     }
 
@@ -124,11 +116,6 @@ class WindowStandardGuardTest {
         assertEquals(listOf("modal host without a `?` (override val helpWindow in its EditorModal)"), violations(withoutHelp, keys))
     }
 
-    /**
-     * A registered window that is not a dialog must be reachable from View > Windows, i.e. have a [WindowCategory];
-     * otherwise nothing can open it (Video to Animation and Asset Store were missed this way). Exempt windows are
-     * listed, with the reason, in [NO_CATEGORY].
-     */
     @Test
     fun EveryRegisteredDockableWindow_HasAWindowCategory() {
         val byClass = windows.associateBy { it.className }
@@ -145,7 +132,6 @@ class WindowStandardGuardTest {
         assertTrue(stale.isEmpty(), "NO_CATEGORY entries that are not registered or have a category now: $stale")
     }
 
-    /** EDT-67: the human found `?` on only some windows. Every registered window must draw one, with no exemption. */
     @Test
     fun EveryRegisteredWindow_HasAHelpButton() {
         val byClass = windows.associateBy { it.className }
@@ -156,7 +142,6 @@ class WindowStandardGuardTest {
         val dialog = root.resolve("src/main/kotlin/com/pafoid/skate/editor/imgui/EditorDialog.kt").readText()
         assertTrue(Regex("""\bheader\s*\(""").containsMatchIn(dialog), "EditorDialog no longer draws the header with `?`")
         val modal = root.resolve("src/main/kotlin/com/pafoid/skate/editor/imgui/EditorModal.kt").readText()
-        // EDT-101: the modal's `?` is in its title bar.
         assertTrue("helpWindow?.let" in modal && "WindowHeader.titleBar" in modal, "EditorModal no longer draws its host's `?`")
     }
 
@@ -206,12 +191,10 @@ class WindowStandardGuardTest {
     class WindowClass(val className: String, val isDialog: Boolean, val windowName: String?, val source: String)
 
     companion object {
-        /** Windows not converted to the standard yet, by EDT-52 chunk. Remove entries; never add any. */
         val ALLOW_LIST = emptySet<String>()
 
         private const val REGISTRY = "src/main/kotlin/com/pafoid/skate/editor/imgui/WindowRegistry.kt"
 
-        /** Registered non-dialog windows deliberately absent from View > Windows. Keep each entry commented. */
         val NO_CATEGORY = setOf(
             // Search Anywhere palette: transient popup, opened from Edit > Search, its shortcut and the title-bar search.
             "SearchEverywhereWindow",
@@ -219,7 +202,6 @@ class WindowStandardGuardTest {
             "ProjectWizardWindow",
         )
 
-        /** Class names constructed in `val windows ... = listOf(...)` of the registry source, in order. */
         fun registeredWindowClasses(registrySource: String): List<String> {
             val start = Regex("""val\s+windows\b[^=]*=\s*listOf\(""").find(registrySource) ?: return emptyList()
             val open = start.range.last
@@ -259,7 +241,6 @@ class WindowStandardGuardTest {
             WindowClass(m.groupValues[2], base.groupValues[1] == "EditorDialog", windowName, classBody(source, i))
         }.toList()
 
-        /** What [window] lacks; [articles] holds the help topics with an article, by locale. */
         fun violations(window: WindowClass, articles: Map<String, Set<String>>): List<String> {
             val out = mutableListOf<String>()
             if (!Regex("""override\s+val\s+icon\b""").containsMatchIn(window.source)) out += "no header icon (override val icon)"
@@ -282,11 +263,6 @@ class WindowStandardGuardTest {
 
         private val HELP_WINDOW = Regex("""override\s+val\s+helpWindow\b""")
 
-        /**
-         * How a window shows its `?` (EDT-67), or null when it does not: dialogs through `EditorDialog`'s header,
-         * modal hosts through `EditorModal.helpWindow`, every other window through `header(...)` or
-         * `WindowHeader.helpButton` in its own toolbar.
-         */
         fun helpButtonRoute(window: WindowClass): String? = when {
             window.isDialog -> "EditorDialog header"
             isModalHost(window.source) -> if (HELP_WINDOW.containsMatchIn(window.source)) "EditorModal.helpWindow" else null
@@ -295,7 +271,6 @@ class WindowStandardGuardTest {
             else -> null
         }
 
-        /** The window only renders an [EditorModal][com.pafoid.skate.editor.imgui.EditorModal] it owns. */
         fun isModalHost(source: String): Boolean =
             Regex(""":\s*EditorModal\s*\(""").containsMatchIn(source) &&
                 Regex("""override\s+fun\s+imgui\s*\(\s*\)\s*(=\s*\w+\.render\(\)|\{\s*\w+\.render\(\)\s*})""").containsMatchIn(source)
@@ -311,7 +286,6 @@ class WindowStandardGuardTest {
             return null
         }
 
-        /** From the class header to its matching closing brace (or the end of the file). */
         private fun classBody(src: String, from: Int): String {
             val open = src.indexOf('{', from).takeIf { it >= 0 } ?: return src.substring(from)
             var depth = 0
