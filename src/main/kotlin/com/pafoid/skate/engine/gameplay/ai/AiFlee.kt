@@ -3,14 +3,9 @@ package com.pafoid.skate.engine.gameplay.ai
 import com.pafoid.skate.engine.gameplay.navigation.NavGrid
 import org.joml.Vector3f
 
-/** Where a fleeing AI runs, pure. */
 object AiFlee {
 
-    /**
-     * The point farthest from [threat] that can be walked to from [position] without leaving [radius] (m, across the
-     * floor): the walkable floor connected to [position] is flooded out to [radius] and its farthest cell centre taken.
-     * [position] itself when it is not on [grid]'s floor.
-     */
+    /** Floods the walkable floor connected to [position] out to [radius] (m) and takes the cell farthest from [threat]. */
     fun point(grid: NavGrid, position: Vector3f, threat: Vector3f, radius: Float): Vector3f {
         val start = grid.nearestSpan(position, grid.cellSize * 2f)
         if (start < 0) return Vector3f(position)

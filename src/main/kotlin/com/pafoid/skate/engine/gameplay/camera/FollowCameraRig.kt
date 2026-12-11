@@ -10,49 +10,44 @@ import kotlin.math.abs
 import org.joml.Vector2f
 import org.joml.Vector3f
 
-/** What the camera follows this frame. */
 data class FollowTarget(
-    /** World position of the target's origin (feet). */
+    /** Feet. */
     val position: Vector3f,
-    /** Facing in radians, 0 = +Z (MotionMath convention). */
+    /** Radians, 0 = +Z. */
     val yaw: Float,
-    /** Horizontal speed in m/s. */
     val speed: Float = 0f,
-    /** Look input in degrees this frame (x: turn right, y: look down). */
+    /** Degrees this frame (x: turn right, y: look down). */
     val look: Vector2f = Vector2f(),
-    /** Framing asked by the target's behaviour, or null. */
     val preset: CameraPreset? = null,
-    /** The target swims (GPL-70): the pivot goes to the swim height. */
+    /** The pivot goes to the swim height. */
     val swimming: Boolean = false,
-    /** The target swims under water: the pitch range widens. */
+    /** The pitch range widens. */
     val underwater: Boolean = false,
-    /** The target's head is out of the water (the water band's side); null: the pivot is above the surface. */
+    /** Null: the pivot is above the surface. */
     val headOut: Boolean? = null,
 )
 
-/** The water's surface height at a world XZ, or null where there is no water (GPL-70). */
+/** Null where there is no water. */
 fun interface WaterSurface {
     fun surfaceAt(x: Float, z: Float): Float?
 }
 
-/** Sweeps a sphere of [radius] from [from] to [to]; returns the hit fraction (0..1) or null when clear. */
+/** Hit fraction 0..1, or null when clear. */
 fun interface SphereProbe {
     fun cast(from: Vector3f, to: Vector3f, radius: Float): Float?
 }
 
-/** Follow/orbit/spring-arm/shake maths of [FollowCameraComponent], without GL or physics (see [SphereProbe]). */
 object FollowCameraRig {
 
-    /** Camera yaw (degrees, [Transform.lookAt] convention) that looks the way a target facing [targetYaw] faces. */
+    /** Degrees, [Transform.lookAt] convention. */
     fun yawBehind(targetYaw: Float): Float = 180f - Math.toDegrees(targetYaw.toDouble()).toFloat()
 
-    /** Puts [camera] on its rest pose behind [target] at once (edit mode, a paused Play, a settings edit). */
+    /** Edit mode, a paused Play, a settings edit. */
     fun snap(camera: FollowCameraComponent, target: FollowTarget, probe: SphereProbe?, out: Transform, water: WaterSurface? = null) {
         camera.state.initialized = false
         update(camera, target, 0f, probe, out, water)
     }
 
-    /** The pitch limits [camera] blends to for [target]: the underwater ones while it swims under water. */
     fun pitchLimits(camera: FollowCameraComponent, target: FollowTarget): Pair<Float, Float> =
         if (target.underwater) {
             val low = minOf(camera.underwaterMinPitch, camera.pitchMin)
@@ -61,17 +56,13 @@ object FollowCameraRig {
             camera.pitchMin to camera.pitchMax
         }
 
-    /**
-     * The camera height [y] kept out of the band of [band] around the water's [surface], on the target's head's side:
-     * above the band when the head is out of the water ([headOut]), below it when under.
-     */
+    /** Above the band when the head is out of the water ([headOut]), below it when under. */
     fun outOfBand(y: Float, surface: Float, headOut: Boolean, band: Float): Float =
         if (headOut) maxOf(y, surface + band) else minOf(y, surface - band)
 
-    /** Easing factor for [sharpness] over [dt]; 0 or less means no easing (ECS-21: 0 used to freeze the camera). */
+    /** 0 or less means no easing rather than a frozen camera. */
     private fun ease(sharpness: Float, dt: Float): Float = if (sharpness <= 0f) 1f else CameraMotion.smoothing(sharpness, dt)
 
-    /** Advances [camera] by [dt] seconds and writes the camera pose to [out]. */
     fun update(camera: FollowCameraComponent, target: FollowTarget, dt: Float, probe: SphereProbe?, out: Transform, water: WaterSurface? = null) {
         val s = camera.state
         val step = CameraMotion.clampDt(dt)
@@ -109,7 +100,6 @@ object FollowCameraRig {
 
         orbit(camera, target, step)
 
-        // Spring arm: back from the pivot along the view direction.
         val forward = freeFlyForward(Vector3f(s.pitch, s.yaw, 0f))
         val wanted = Vector3f(s.pivot).sub(Vector3f(forward).mul(s.distance))
         val allowed = if (camera.collision && probe != null) {
@@ -117,7 +107,6 @@ object FollowCameraRig {
         } else s.distance
         s.armLength = SpringArm.smoothed(s.armLength, allowed, camera.returnSharpness, step)
 
-        // Shake.
         s.time += step
         s.trauma = CameraShake.decay(s.trauma, camera.shakeDecay, step)
         val shake = CameraShake.offset(s.trauma, s.time, camera.shakeFrequency, camera.shakeMaxOffset)
@@ -127,7 +116,6 @@ object FollowCameraRig {
         out.rotation.set(s.pitch, s.yaw, CameraShake.roll(s.trauma, s.time, camera.shakeFrequency, camera.shakeMaxRoll))
     }
 
-    /** Pushes [position] out of the water's surface band (GPL-70), easing the push at the follow sharpness. */
     private fun keepOutOfWater(camera: FollowCameraComponent, target: FollowTarget, position: Vector3f, water: WaterSurface?, dt: Float) {
         val s = camera.state
         val surface = if (camera.waterBand > 0f) water?.surfaceAt(position.x, position.z) else null

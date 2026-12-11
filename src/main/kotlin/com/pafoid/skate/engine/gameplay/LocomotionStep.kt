@@ -5,24 +5,21 @@ import org.joml.Vector2f
 import org.joml.Vector3f
 import kotlin.math.sqrt
 
-/** Pure on-foot rules (GPL-40c), shared by [LocomotionStep] and its tests. No ECS, window or GL. */
+/** Pure on-foot rules, shared by [LocomotionStep] and its tests. */
 object LocomotionMath {
 
     fun moveMagnitude(input: CharacterInput): Float = input.move.length().let { if (it.isNaN()) 0f else it }
 
     fun hasInput(magnitude: Float, c: LocomotionComponent) = magnitude > c.moveDeadZone
 
-    /** Run on sprint, or with a stick pushed past the run threshold; keys ([digital]) always reach full length, so only sprint runs. */
+    /** Keys ([digital]) always reach full length, so only sprint runs. */
     fun wantsRun(magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false) =
         hasInput(magnitude, c) && runs(magnitude, sprint, c, digital)
 
     private fun runs(magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean) =
         sprint || (!digital && magnitude > c.runInputThreshold)
 
-    /**
-     * Speed the character accelerates toward in [state], scaled by [LocomotionComponent.speedScale] (and by
-     * [LocomotionComponent.crouchSpeedScale] when [crouched]); in the air it keeps the walk or run speed it asks for.
-     */
+    /** In the air it keeps the walk or run speed it asks for. */
     fun targetSpeed(
         state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false, crouched: Boolean = false,
     ): Float = when (state) {
@@ -32,30 +29,21 @@ object LocomotionMath {
         LocomotionState.IDLE -> 0f
     } * c.speedScale.coerceAtLeast(0f) * (if (crouched) c.crouchSpeedScale.coerceIn(0f, 1f) else 1f)
 
-    /** Ground acceleration, scaled by air control while airborne. */
     fun acceleration(grounded: Boolean, c: LocomotionComponent): Float = c.acceleration * if (grounded) 1f else c.airControl
 
-    /** Seconds airborne after this frame. */
     fun airborneTime(previous: Float, grounded: Boolean, dt: Float): Float = if (grounded) 0f else previous + dt
 
-    /** Upward speed that rises [height] metres against [gravity] (m/s²). */
     fun jumpSpeed(height: Float, gravity: Float): Float = sqrt(2f * gravity.coerceAtLeast(0f) * height.coerceAtLeast(0f))
 
-    /** The jump leaves the ground exactly when the wind-up ends. */
     fun launches(changed: Boolean, from: LocomotionState?, to: LocomotionState): Boolean =
         changed && from == LocomotionState.TAKEOFF && to == LocomotionState.AIR
 
-    /** On the ground, or off an edge for no longer than the coyote time. */
     fun canJump(grounded: Boolean, airborneTime: Float, c: LocomotionComponent): Boolean = grounded || airborneTime <= c.coyoteTime
 
-    /** The press buffer after this frame: refilled by a press, else counting down. */
     fun jumpBuffer(previous: Float, pressed: Boolean, dt: Float, c: LocomotionComponent): Float =
         if (pressed) c.jumpBufferTime.coerceAtLeast(0f) else (previous - dt).coerceAtLeast(0f)
 
-    /**
-     * Airborne steering: [velocity] (x, z) eased toward [direction] at the larger of [target] and its own speed, by at
-     * most [maxDelta] m/s. The run-up's momentum is kept; the stick bends the flight path instead of snapping it.
-     */
+    /** The run-up's speed is kept: the stick bends the flight path by at most [maxDelta] m/s instead of snapping it. */
     fun airVelocity(velocity: Vector2f, direction: Vector3f, target: Float, maxDelta: Float, dest: Vector2f = Vector2f()): Vector2f {
         val speed = maxOf(target, velocity.length())
         val dx = direction.x * speed - velocity.x
@@ -68,14 +56,8 @@ object LocomotionMath {
 }
 
 /**
- * Generic on-foot controller (replaces `LocomotionBehavior`, GPL-40c): reads the tuning of a [LocomotionComponent]
- * and keeps its state there, so nothing outlives a frame here. The [StateMachine] is restored from the component on
- * every [update]. One instance per caller (main thread only).
- *
- * The jump (GPL-80): a press is buffered for `jumpBufferTime`, so one made just before landing still jumps; it takes
- * off on the ground or within `coyoteTime` of walking off an edge; after `takeOffTime` the body leaves at the speed
- * that reaches `jumpHeight`, and releasing the button while rising keeps `jumpReleaseScale` of the rising speed. In the
- * air the stick bends the flight path (`airControl`) without losing the run-up's speed.
+ * Generic on-foot controller. All state lives in the [LocomotionComponent]; the [StateMachine] is restored from it on
+ * every [update], so nothing outlives a frame here.
  */
 class LocomotionStep {
 
@@ -91,7 +73,6 @@ class LocomotionStep {
     private val air = Vector2f()
     private val machine = buildMachine()
 
-    /** Advances [c] by [dt] from [input] and returns the motion to apply. */
     fun update(c: LocomotionComponent, input: CharacterInput, dt: Float): CharacterMotion {
         context.input = input
         context.c = c
@@ -132,7 +113,7 @@ class LocomotionStep {
             c.speed = 0f
         }
 
-        // A first-person aim (GPL-73) turns the body to the look at once, moving or not: it strafes.
+        // A first-person aim turns the body to the look at once, moving or not: it strafes.
         val aimed = !input.faceYaw.isNaN()
         return CharacterMotion(
             state = current.name,
@@ -145,7 +126,6 @@ class LocomotionStep {
         )
     }
 
-    /** The take-off speed on the frame the jump leaves; a cut while rising when jump is let go; else NaN. */
     private fun verticalVelocity(c: LocomotionComponent, input: CharacterInput, changed: Boolean, current: LocomotionState): Float {
         if (LocomotionMath.launches(changed, machine.previous, current)) {
             c.jumpRising = true
@@ -160,7 +140,6 @@ class LocomotionStep {
         return input.verticalSpeed * c.jumpReleaseScale.coerceIn(0f, 1f)
     }
 
-    /** Standing still in IDLE at the respawn point (GPL-32). */
     fun respawn(c: LocomotionComponent) = c.reset()
 
     private fun buildMachine(): StateMachine<LocomotionState, Context> {
