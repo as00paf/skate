@@ -55,6 +55,10 @@ object PauseMenu {
     /** The pause menu's save slot (one quick save per game). */
     const val SAVE_SLOT = "quicksave"
     const val VOLUME = "Volume"
+    const val VOLUME_LABEL = "VolumeLabel"
+
+    /** The built-in rows a project may hide ([GameSettings.hiddenEntries]); Resume and Quit always show. */
+    val HIDEABLE_ENTRIES = listOf(RESTART, SAVE_ROW, LANGUAGE, VOLUME)
 
     /** Name prefix of the rows of game options ([GameOption]), placed after Language. */
     const val OPTION_PREFIX = "Option:"
@@ -62,6 +66,10 @@ object PauseMenu {
     /** Panel height without game options, and what each option row adds (button height + spacing). */
     const val PANEL_HEIGHT = 760f
     const val OPTION_ROW_HEIGHT = 96f
+    const val SPACING = 16f
+
+    /** The hideable entry [row] belongs to: the volume label goes with the slider. */
+    fun entryOf(row: String): String = if (row == VOLUME_LABEL) VOLUME else row
 
     fun create(): GameObject = GameObject(NAME).apply {
         addComponent(UICanvasComponent(sortOrder = 100, visible = false, modal = true))
@@ -76,7 +84,7 @@ object PauseMenu {
                     layout = UiLayoutGroup(
                         UiLayoutKind.VERTICAL,
                         paddingLeft = 32f, paddingTop = 32f, paddingRight = 32f, paddingBottom = 32f,
-                        spacing = 16f, fillCross = true,
+                        spacing = SPACING, fillCross = true,
                     )
                 ).placed(0.5f, 0.5f, 0f, 0f, 640f, PANEL_HEIGHT)
             )
@@ -92,7 +100,7 @@ object PauseMenu {
             })
             addChild(button(LANGUAGE, "pause.language"))
             addChild(button(QUIT, "pause.quit"))
-            addChild(text("VolumeLabel", "pause.volume", 36f, alignX = 0f).also { it.getComponent<UIElementComponent>()!!.height = 48f })
+            addChild(text(VOLUME_LABEL, "pause.volume", 36f, alignX = 0f).also { it.getComponent<UIElementComponent>()!!.height = 48f })
             addChild(GameObject(VOLUME).apply {
                 addComponent(UIElementComponent(height = 40f))
                 addComponent(UISliderComponent(0f, 1f, 1f, 0.05f))
@@ -199,6 +207,7 @@ class PauseMenuSystem(
     override val runsWhilePaused get() = true
 
     val menu: GameObject = PauseMenu.create()
+    private val baseRows = PauseMenu.find(menu, PauseMenu.PANEL)!!.children.toList()
     private val canvas = menu.getComponent<UICanvasComponent>()!!
     private val slider = PauseMenu.find(menu, PauseMenu.VOLUME)!!.getComponent<UISliderComponent>()!!
 
@@ -218,7 +227,11 @@ class PauseMenuSystem(
         slider.onValueChanged = { setVolume(it) }
     }
 
-    private fun button(name: String) = PauseMenu.find(menu, name)!!.getComponent<UIButtonComponent>()!!
+    private fun button(name: String) = row(name).getComponent<UIButtonComponent>()!!
+
+    /** Also finds the rows a project hides, which are out of the tree. */
+    private fun row(name: String): GameObject =
+        PauseMenu.find(menu, name) ?: baseRows.firstNotNullOf { if (it.name == name) it else PauseMenu.find(it, name) }
 
     private var modalInput: ContextHandle? = null
 
@@ -249,17 +262,20 @@ class PauseMenuSystem(
             button(name).labelKey = key
         }
         val available = actions.savesAvailable()
-        PauseMenu.find(menu, PauseMenu.SAVE)!!.getComponent<UIElementComponent>()!!.interactable = available && actions.save != null
-        PauseMenu.find(menu, PauseMenu.LOAD)!!.getComponent<UIElementComponent>()!!.interactable = available && actions.load != null
+        row(PauseMenu.SAVE).getComponent<UIElementComponent>()!!.interactable = available && actions.save != null
+        row(PauseMenu.LOAD).getComponent<UIElementComponent>()!!.interactable = available && actions.load != null
     }
 
     private val chosen = HashMap<String, String>()
     private var builtOptions = -1
     private var builtHidden: Set<String>? = null
+    private var builtHiddenEntries: Set<String>? = null
 
     fun shownOptions(): List<GameOption> = options.shown(hidden())
 
     private fun hidden(): Set<String> = settings()?.settings?.hiddenOptions.orEmpty()
+
+    private fun hiddenEntries(): Set<String> = settings()?.settings?.hiddenEntries.orEmpty()
 
     /** The current value of [option]: saved in the settings, else chosen this session, else its default. */
     fun valueOf(option: GameOption): String =
@@ -285,19 +301,29 @@ class PauseMenuSystem(
     /** Returns true when the rows were rebuilt. */
     private fun syncOptions(): Boolean {
         val hidden = hidden()
-        if (builtOptions == options.revision && builtHidden == hidden) return false
+        val hiddenEntries = hiddenEntries()
+        if (builtOptions == options.revision && builtHidden == hidden && builtHiddenEntries == hiddenEntries) return false
         builtOptions = options.revision
         builtHidden = hidden
+        builtHiddenEntries = hiddenEntries
         val panel = PauseMenu.find(menu, PauseMenu.PANEL) ?: return false
-        panel.children.filter { it.name.startsWith(PauseMenu.OPTION_PREFIX) }.forEach(panel::removeChild)
-        val at = panel.children.indexOfFirst { it.name == PauseMenu.LANGUAGE } + 1
+        panel.children.toList().forEach(panel::removeChild)
         val shown = options.shown(hidden)
-        shown.forEachIndexed { i, option ->
-            val row = PauseMenu.optionButton(option, valueOf(option))
-            row.getComponent<UIButtonComponent>()!!.onClick = { cycle(option) }
-            panel.addChild(row, at + i)
+        var height = PauseMenu.PANEL_HEIGHT + shown.size * PauseMenu.OPTION_ROW_HEIGHT
+        baseRows.forEach { row ->
+            if (PauseMenu.entryOf(row.name) in hiddenEntries) {
+                height -= (row.getComponent<UIElementComponent>()?.height ?: 0f) + PauseMenu.SPACING
+            } else {
+                panel.addChild(row)
+            }
+            // Option rows follow Language, also where a project hides Language.
+            if (row.name == PauseMenu.LANGUAGE) shown.forEach { option ->
+                panel.addChild(PauseMenu.optionButton(option, valueOf(option)).also {
+                    it.getComponent<UIButtonComponent>()!!.onClick = { cycle(option) }
+                })
+            }
         }
-        panel.getComponent<UIElementComponent>()?.height = PauseMenu.PANEL_HEIGHT + shown.size * PauseMenu.OPTION_ROW_HEIGHT
+        panel.getComponent<UIElementComponent>()?.height = height
         applyOptions()
         return true
     }

@@ -33,6 +33,8 @@ data class GameSettings(
      * player's file. A hidden option still applies its saved value or default.
      */
     val hiddenOptions: Set<String> = emptySet(),
+    /** Built-in pause menu rows ([PauseMenu.HIDEABLE_ENTRIES]) the project hides; taken from the project like [hiddenOptions]. */
+    val hiddenEntries: Set<String> = emptySet(),
     /** Supported locales for the exported game; written from [Project.supportedLanguages]. */
     val supportedLanguages: List<String> = emptyList(),
     /** The export writes the editor's game language here, so the game starts in the language editor Play shows. */
@@ -58,6 +60,7 @@ data class GameSettings(
         startupLanguage = editor.locale.takeIf { it in supported } ?: fallbackStartup,
         options = editor.options + options,
         hiddenOptions = editor.hiddenOptions,
+        hiddenEntries = editor.hiddenEntries,
     )
 
     fun withOptionShown(id: String, shown: Boolean): GameSettings =
