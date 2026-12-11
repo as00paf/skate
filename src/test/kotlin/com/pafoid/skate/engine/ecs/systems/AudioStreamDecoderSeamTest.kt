@@ -28,7 +28,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
 
-/** AUD-26: streamed sounds are opened through the platform's AudioDecoder (PlatformDecoders.audio.openStream). */
+/** Streamed sounds open through the platform's AudioDecoder (PlatformDecoders.audio.openStream). */
 class AudioStreamDecoderSeamTest {
 
     /** A stream of [frames] frames of a constant sample. */

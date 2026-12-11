@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AUD-23 (GPL-29 §6A, §7): the swim clips and the breath state behind the gasp and the heartbeat. */
 class SwimAudioTest {
 
     @Test

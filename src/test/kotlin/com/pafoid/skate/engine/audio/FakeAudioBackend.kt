@@ -38,7 +38,6 @@ class FakeAudioBackend {
         val processed = ArrayDeque<Int>()
     }
 
-    /** One buffer upload: what a streaming source sent to OpenAL. */
     class Upload(val bufferId: Int, val stereo: Boolean, val samples: Int, val sampleRate: Int)
 
     val uploads = mutableListOf<Upload>()
@@ -50,7 +49,6 @@ class FakeAudioBackend {
         s.queued.clear()
     }
 
-    /** Live (not yet deleted) sources by id. */
     val sources = linkedMapOf<Int, Source>()
     val listenerPosition = Vector3f()
     val listenerForward = Vector3f(0f, 0f, -1f)

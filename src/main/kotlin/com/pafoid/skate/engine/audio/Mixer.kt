@@ -22,17 +22,14 @@ data class AudioConfig(
     val musicReverbSend: Float = 0f,
     val sfxReverbSend: Float = 1f,
     val uiReverbSend: Float = 0f,
-    /** Muffle every bus but UI while the listener is under water (AUD-22, GPL-29 §7.1). */
     val underwaterEnabled: Boolean = true,
     /** Low-pass every bus but UI reaches under water (1 = off, lower = duller). */
     val underwaterLowPass: Float = UnderwaterFilter.DEFAULT_LOW_PASS,
     /** Seconds to fade the filter in on diving and out on surfacing. */
     val underwaterFade: Float = UnderwaterFilter.DEFAULT_FADE,
-    /** Extra reverb send of every bus but UI under water. */
     val underwaterReverbSend: Float = UnderwaterFilter.DEFAULT_REVERB_SEND,
 )
 
-/** The underwater listener filter's settings and the reverb it uses where no reverb zone is active. */
 object UnderwaterFilter {
     const val DEFAULT_LOW_PASS = 0.12f
     const val DEFAULT_FADE = 0.2f
@@ -58,7 +55,6 @@ class AudioBus(val id: BusId, val parent: AudioBus? = null) {
             field = if (value.isNaN()) 1f else value.coerceIn(0f, 1f)
         }
 
-    /** How much of this bus feeds the active reverb zone. */
     var reverbSend: Float = 0f
         set(value) {
             field = if (value.isNaN()) 0f else value.coerceIn(0f, 1f)
@@ -71,7 +67,6 @@ class AudioBus(val id: BusId, val parent: AudioBus? = null) {
     private val chainLowPassGainHF: Float
         get() = lowPassGainHF * (parent?.chainLowPassGainHF ?: 1f)
 
-    /** This bus's and its parents' low-pass, and the underwater filter. */
     val effectiveLowPassGainHF: Float
         get() = chainLowPassGainHF * underwaterGainHF
 
@@ -127,7 +122,7 @@ class Mixer {
         for ((id, bus) in buses) bus.underwaterGainHF = if (id == BusId.UI) 1f else gainHF
     }
 
-    /** The reverb send of a source on [id] with the active zone's [zoneSend], plus the underwater send. */
+    /** The zone's send plus the underwater send. */
     fun reverbSend(id: BusId, zoneSend: Float): Float {
         val extra = if (id == BusId.UI) 0f else underwater * underwaterReverbSend
         return (bus(id).reverbSend * zoneSend + extra).coerceIn(0f, 1f)
@@ -148,7 +143,6 @@ class Mixer {
         underwaterReverbSend = config.underwaterReverbSend
     }
 
-    /** Current bus state as a config, so editors can capture it for undo or persistence. */
     fun snapshot(): AudioConfig = AudioConfig(
         masterVolume = bus(BusId.MASTER).volume,
         musicVolume = bus(BusId.MUSIC).volume,
@@ -178,7 +172,6 @@ class Mixer {
         }
     }
 
-    /** Final source gain for a sound with the given own volume played on [id]. */
     fun sourceGain(id: BusId, sourceVolume: Float): Float {
         val own = if (sourceVolume.isNaN()) 0f else sourceVolume.coerceIn(0f, 1f)
         return own * bus(id).effectiveGain

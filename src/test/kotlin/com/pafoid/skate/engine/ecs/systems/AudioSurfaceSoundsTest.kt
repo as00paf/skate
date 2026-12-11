@@ -36,8 +36,8 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 
 /**
- * AUD-19 (REN-44 §6, §10): footsteps from animation markers and landings play the set of the surface under them, and
- * a board's roll loop cross-fades between sand and rock at their border, on a fake OpenAL device.
+ * Footsteps from animation markers and landings play the set of the surface under them, and a board's roll loop
+ * cross-fades between sand and rock at their border, on a fake OpenAL device.
  */
 class AudioSurfaceSoundsTest {
 

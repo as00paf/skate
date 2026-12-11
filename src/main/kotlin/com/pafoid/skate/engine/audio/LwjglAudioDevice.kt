@@ -11,13 +11,8 @@ import java.nio.ByteBuffer
 import java.nio.IntBuffer
 import java.nio.ShortBuffer
 
-/**
- * The desktop's [AudioDevice]: LWJGL's OpenAL (OpenAL Soft), the same calls the engine made before the seam. The only
- * runtime file that imports `org.lwjgl.openal`; registered in `META-INF/services` and moved to the desktop module with
- * TLG-12 slice 2.
- */
+/** The only runtime file that imports `org.lwjgl.openal`; registered in `META-INF/services`. */
 class LwjglAudioDevice : AudioDevice {
-    // ALC
     override fun openDevice() = ALC10.alcOpenDevice(null as CharSequence?)
     override fun createContext(device: Long) = ALC10.alcCreateContext(device, null as IntBuffer?)
     override fun makeCurrent(context: Long) {
@@ -32,7 +27,6 @@ class LwjglAudioDevice : AudioDevice {
         ALC10.alcCloseDevice(device)
     }
 
-    // Listener
     override fun setPosition(x: Float, y: Float, z: Float) = AL10.alListener3f(AL10.AL_POSITION, x, y, z)
     override fun setVelocity(x: Float, y: Float, z: Float) = AL10.alListener3f(AL10.AL_VELOCITY, x, y, z)
     override fun setOrientation(forward: FloatArray, up: FloatArray) = AL10.alListenerfv(AL10.AL_ORIENTATION, forward + up)
@@ -40,7 +34,6 @@ class LwjglAudioDevice : AudioDevice {
     override fun setDopplerFactor(factor: Float) = AL10.alDopplerFactor(factor)
     override fun setSpeedOfSound(speed: Float) = AL11.alSpeedOfSound(speed)
 
-    // Sources and streamed buffers
     override fun genSource() = AL10.alGenSources()
     override fun deleteSource(id: Int) = AL10.alDeleteSources(id)
     override fun sourceInt(id: Int, param: Int, value: Int) = AL10.alSourcei(id, param, value)
@@ -57,7 +50,6 @@ class LwjglAudioDevice : AudioDevice {
     override fun queueBuffer(source: Int, buffer: Int) = AL10.alSourceQueueBuffers(source, buffer)
     override fun unqueueBuffer(source: Int) = AL10.alSourceUnqueueBuffers(source)
 
-    // Static buffers
     override fun info(buffer: Int): BufferInfo? {
         val rate = AL10.alGetBufferi(buffer, AL10.AL_FREQUENCY)
         val bytesPerFrame = AL10.alGetBufferi(buffer, AL10.AL_CHANNELS) * AL10.alGetBufferi(buffer, AL10.AL_BITS) / 8
@@ -78,7 +70,6 @@ class LwjglAudioDevice : AudioDevice {
     override fun bufferData(buffer: Int, format: Int, data: ShortBuffer, sampleRate: Int) =
         AL10.alBufferData(buffer, format, data, sampleRate)
 
-    // EFX
     override fun isSupported(): Boolean {
         return runCatching {
             val device = ALC10.alcGetContextsDevice(ALC10.alcGetCurrentContext())

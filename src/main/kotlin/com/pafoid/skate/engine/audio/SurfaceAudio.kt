@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.audio
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 
-/** The four sound sets of a surface (REN-44 §6): `surface.<id>.footstep|roll|land|slide`. */
+/** Set names are `surface.<id>.footstep|roll|land|slide`. */
 enum class SurfaceSoundKind(val suffix: String, val looping: Boolean) {
     FOOTSTEP("footstep", false),
     ROLL("roll", true),
@@ -11,19 +11,14 @@ enum class SurfaceSoundKind(val suffix: String, val looping: Boolean) {
     SLIDE("slide", true),
 }
 
-/**
- * Surface sounds (AUD-19, REN-44 §6) played by `AudioSystem`: footsteps from animation `footstep` markers, landings
- * from `SurfaceLanded`, and per-body wheel roll and slide loops from `SurfaceContact`. All on the SFX bus, in 3D.
- */
+/** All on the SFX bus, in 3D. */
 data class SurfaceAudioConfig(
     val enabled: Boolean = true,
     val footstepVolume: Float = 0.6f,
     val landVolume: Float = 1f,
     val rollVolume: Float = 0.7f,
     val slideVolume: Float = 0.8f,
-    /** Full volume within this distance of the sound. */
     val minDistance: Float = 2f,
-    /** Silent beyond this distance. */
     val maxDistance: Float = 35f,
     val oneShotPriority: Int = 80,
     val loopPriority: Int = 90,
@@ -44,7 +39,6 @@ data class SurfaceAudioConfig(
     /** Clips by set name (`surface.sand.footstep`), replacing the built-in placeholders; an empty list mutes the set. */
     val clips: Map<String, List<String>> = emptyMap(),
 ) {
-    /** The clips of [surface]'s [kind] set: an override from [clips], else the built-in placeholders. */
     fun clips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> =
         clips[SurfaceSounds.setName(surface, kind)] ?: SurfaceSounds.placeholderClips(surface, kind)
 }
@@ -59,12 +53,11 @@ object SurfaceSounds {
         SurfaceSoundKind.ROLL, SurfaceSoundKind.SLIDE -> 1
     }
 
-    /** `surface.<id>.<kind>`, from the surface's `audio` prefix. */
     fun setName(surface: SurfaceType, kind: SurfaceSoundKind): String = "${surface.audio}.${kind.suffix}"
 
     /**
-     * The built-in clips of [surface]'s [kind] set. Water has no files of its own: footsteps and landings in water
-     * are the water splashes (AUD-01 wins, REN-44 §6) and nothing rolls or slides on it.
+     * Water has no files of its own: footsteps and landings in water are the water splashes, and nothing rolls or slides
+     * on it.
      */
     fun placeholderClips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> {
         if (surface.id == SurfaceTypes.WATER.id) {
@@ -85,7 +78,6 @@ object SurfaceSounds {
     /** True for animation markers that are footsteps: `footstep`, `footstep_l`, `Footstep.Right`, ... */
     fun isFootstep(markerName: String): Boolean = markerName.startsWith("footstep", ignoreCase = true)
 
-    /** Quietest landing (a hop off a kerb). */
     const val MIN_LAND_GAIN = 0.3f
 
     /** Landing loudness for an impact at [speed] m/s: [MIN_LAND_GAIN] at rest, 1 at [full]. */
@@ -94,10 +86,8 @@ object SurfaceSounds {
         return MIN_LAND_GAIN + (1f - MIN_LAND_GAIN) * t
     }
 
-    /** Loop level for a [speed] against the speed of full volume [full]: 0 at rest, 1 at and above [full]. */
     fun speedLevel(speed: Float, full: Float): Float = if (full <= 0f) 1f else (speed / full).coerceIn(0f, 1f)
 
-    /** Roll loop pitch: [SurfaceAudioConfig.minRollPitch] at rest up to the max at full speed. */
     fun rollPitch(speed: Float, config: SurfaceAudioConfig): Float =
         config.minRollPitch + (config.maxRollPitch - config.minRollPitch) * speedLevel(speed, config.fullRollSpeed)
 }
@@ -127,12 +117,10 @@ class SurfaceLoopMix {
         else layer(first).target += level * (1f - a)
     }
 
-    /** Fades everything out (airborne, stopped, gone). */
     fun silence() {
         for (l in layers) l.target = 0f
     }
 
-    /** Moves each gain towards its target by at most [fadePerSecond] × [dt]. */
     fun step(dt: Float, fadePerSecond: Float) {
         val max = fadePerSecond * dt
         for (l in layers) {
@@ -141,7 +129,6 @@ class SurfaceLoopMix {
         }
     }
 
-    /** Removes the layers that faded out and are not wanted, calling [onRemoved] for each (to release its voice). */
     inline fun removeSilent(onRemoved: (Layer) -> Unit) {
         val it = layers.iterator()
         while (it.hasNext()) {

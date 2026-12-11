@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.assets.data.SoundSource
 
-/** The ALC (device and context) calls of an [AudioDevice]. */
 interface AlcApi {
     fun openDevice(): Long
     fun createContext(device: Long): Long
@@ -16,9 +15,8 @@ interface AlcApi {
 }
 
 /**
- * Owns the OpenAL device and context. Close it (or use `use {}`) to free them. Every AL call goes through
- * [audioDevice] (AUD-25): the platform's by default, a fake in tests (`FakeAudioBackend`), which then run the real
- * engine and `AudioSystem`.
+ * Close it (or use `use {}`) to free the device and context. Tests pass a fake [audioDevice] (`FakeAudioBackend`) to
+ * run the real engine and `AudioSystem`.
  */
 class AudioEngine(
     private val logger: LoggerService,
@@ -113,7 +111,6 @@ class AudioEngine(
         if (context != 0L && api.currentContext() != context) api.makeCurrent(context)
     }
 
-    /** A new source on this engine's [audioDevice]. */
     fun createSource(looping: Boolean, relative: Boolean): SoundSource = SoundSource(looping, relative, audioDevice)
 
     fun setListenerPosition(x: Float, y: Float, z: Float) {
