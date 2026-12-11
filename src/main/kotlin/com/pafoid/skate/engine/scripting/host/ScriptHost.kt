@@ -32,7 +32,6 @@ data class ScriptError(
     }
 }
 
-/** Creates one [Script] instance per attached entity. Hosts adapt foreign languages to [Script]. */
 interface ScriptFactory {
     fun instantiate(): Script
 }
@@ -49,10 +48,9 @@ interface ScriptHost {
     /** Compiles (with caching) and returns a factory. Must never throw. */
     fun load(source: ScriptSource): ScriptLoadResult
 
-    /** Recompiles ignoring caches for [source] (used by hot reload). */
+    /** Ignores caches (hot reload). */
     fun reload(source: ScriptSource): ScriptLoadResult = load(source)
 
-    /** Code-completion for this language; null when the host offers none. */
     val completionProvider: CompletionProvider? get() = null
 
     fun close() {}

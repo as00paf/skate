@@ -31,7 +31,6 @@ import org.lwjgl.openal.AL10.AL_STOPPED
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** AUD-01, AUD-15: a splash on PHY-16's WaterEntered and a looping ambience near water volumes, on a fake OpenAL device. */
 class AudioWaterSoundsTest {
 
     private val dir = createTempDirectory("aud01").toFile()
@@ -182,7 +181,7 @@ class AudioWaterSoundsTest {
 
     @Test
     fun Ambience_StillPlaysWithAnAudioComponent_AndStopsWhenDisabled() {
-        // AUD-15: an AudioComponent on the water plays its own sounds and no longer silences the water
+        // An AudioComponent on the water plays its own sounds and no longer silences the water
         pool().addComponent(AudioComponent(splashClip, playOnAwake = false))
         frame()
         assertEquals(1, ambiences.size)

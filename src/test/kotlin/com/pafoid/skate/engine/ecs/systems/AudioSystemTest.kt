@@ -44,42 +44,30 @@ class AudioSystemTest {
 
     @Test
     fun `update - initializes audio engine if not initialized`() {
-        // Arrange
         every { audioEngine.init() } returns true
         every { audioEngine.isInitialized } returns true
 
-        // Act
         audioSystem.update(0.16f)
 
-        // Assert
         verify { audioEngine.init() }
         verify { logger.log(any<String>(), any<LogLevel>(), any()) }
     }
 
     @Test
     fun `update - stops if initialization fails`() {
-        // Arrange
         every { audioEngine.init() } returns false
 
-        // Act
         audioSystem.update(0.16f)
 
-        // Assert
         verify { audioEngine.init() }
         verify { logger.log("AudioSystem: Failed to initialize - audio disabled", any<LogLevel>(), any()) }
-        // Should not try to update listener
         verify(exactly = 0) { audioEngine.setListenerPosition(any(), any(), any()) }
     }
 
     @Test
     fun `destroy - cleans up resources and engine`() {
-        // Act
         audioSystem.destroy()
 
-        // Assert
-        // In this basic test, we just ensure it doesn't crash when empty
-        // Further tests could mock activeSources if we had access to it.
-        // It's internal state, so we just verify it completes.
         verify(exactly = 0) { audioEngine.close() } // The system doesn't destroy the engine, just itself
     }
 
@@ -97,10 +85,8 @@ class AudioSystemTest {
         every { audioEngine.init() } returns true
         every { audioEngine.isInitialized } returns true
 
-        // First update initializes system.
         audioSystem.update(0.16f)
 
-        // Set volume via system API and verify subsequent update keeps that value.
         audioSystem.masterVolume = 0.35f
         clearMocks(audioEngine, answers = false, recordedCalls = true)
         every { audioEngine.isInitialized } returns true

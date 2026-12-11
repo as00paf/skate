@@ -23,7 +23,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptNavigation
 import org.joml.Vector3f
 
 /**
- * [ScriptNavigation] over the scene's baked grids (GPL-74): [navigationAt] is the grid under a point
+ * [ScriptNavigation] over the scene's baked grids: [navigationAt] is the grid under a point
  * (`NavigationSystem.navigationAt`), null when the scene has none. A path is searched at once, outside the agents'
  * per-frame budget. NaN or infinite input finds nothing without searching.
  */
@@ -50,7 +50,6 @@ private class NavPathFacade(path: NavPath) : ScriptNavPath {
     override val length: Float = path.length
 }
 
-/** The scene object [go] belongs to: the top of its parents. */
 private fun rootOf(go: GameObject): GameObject = generateSequence(go) { it.parent }.last()
 
 /** The object named [name] in [go]'s scene; null for a blank name or none. */

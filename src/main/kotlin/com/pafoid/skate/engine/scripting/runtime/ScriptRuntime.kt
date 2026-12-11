@@ -29,11 +29,8 @@ import java.util.concurrent.atomic.AtomicInteger
 class ScriptErrorEvent(val error: ScriptError) : Event("ScriptError")
 
 /**
- * Language-blind lifecycle driver: loads scripts through [hosts], creates them once, then
- * dispatches fixed updates and updates. A failing script is disabled and reported; others keep running.
- *
- * Host `load`/`reload` run on [compileExecutor]; the result is picked up by a later [update], which
- * instantiates the script and calls `onCreate` on the caller's thread. The inline default finishes in the same frame.
+ * A failing script is disabled and reported; others keep running. Host `load`/`reload` run on [compileExecutor];
+ * a later [update] instantiates the script and calls `onCreate` on the caller's thread.
  */
 class ScriptRuntime(
     private val hosts: ScriptHostRegistry,
@@ -63,7 +60,6 @@ class ScriptRuntime(
         var announced = false
         /** Bumped per compile request; a result from an older request is dropped. */
         var generation = 0
-        /** This instance's input; owns the contexts the script pushed. */
         var input: ScriptInputScope? = null
         val state = mutableMapOf<String, Any?>()
         val live get() = script != null && !failed
@@ -86,7 +82,6 @@ class ScriptRuntime(
     /** Engine events for the scripts' handlers ([post]), sent at the next [update]. */
     private val engineEvents = ConcurrentLinkedQueue<Pair<String, Any>>()
 
-    /** True while a precompile runs or any script of this runtime waits for its host to compile it. */
     val isCompiling: Boolean get() = precompiling.get() > 0 || instances.values.any { it.compiling }
 
     /** Warms the hosts' caches for [paths] on [compileExecutor]; results and errors are discarded. */

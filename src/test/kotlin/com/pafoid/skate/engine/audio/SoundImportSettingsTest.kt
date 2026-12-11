@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** AUD-14: sound import settings in the `.meta` sidecar. */
 class SoundImportSettingsTest {
 
     private val dir = createTempDirectory("aud14").toFile()

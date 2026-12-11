@@ -6,7 +6,7 @@ import java.io.File
 import java.util.jar.JarInputStream
 
 /**
- * Compiles a project's `.kts` scripts at export into [PrecompiledScripts] pack entries (SCR-19): one jar per distinct
+ * Compiles a project's `.kts` scripts at export into [PrecompiledScripts] pack entries: one jar per distinct
  * source plus the index. Compiles go through a [KotlinScriptHost] whose disk cache is [cacheDir] (the project's
  * script cache), so scripts the editor already compiled are not compiled again.
  */
@@ -56,13 +56,12 @@ class KotlinScriptCooker(private val cacheDir: File) {
         JarInputStream(ByteArrayInputStream(jar)).use { it.manifest?.mainAttributes?.getValue("Main-Class") }
 }
 
-/** Pack entry types are `FileType` names. */
 private const val ARTIFACT_TYPE = "UNKNOWN"
 private const val INDEX_TYPE = "JSON"
 
 /**
- * Script sources an Android export cannot run (TLG-12 Q3): TypeScript and JavaScript, which need GraalJS. Kotlin is
- * precompiled and Lua interpreted. The Android export (AND-6, TLG slice 15) stops with [androidUnsupportedMessage].
+ * Script sources an Android export cannot run: TypeScript and JavaScript, which need GraalJS. Kotlin is
+ * precompiled and Lua interpreted. The Android export stops with [androidUnsupportedMessage].
  */
 fun androidUnsupportedScripts(paths: Collection<String>): List<String> =
     paths.filter { it.substringAfterLast('.').lowercase() in ScriptLanguage.TYPESCRIPT.extensions }.sorted()

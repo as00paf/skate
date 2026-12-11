@@ -29,7 +29,6 @@ import org.lwjgl.openal.AL10.AL_STOPPED
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** AUD-23 (GPL-29 §6A, §7): strokes, the underwater ambience, the gasp and the heartbeat. */
 class AudioSwimSoundsTest {
 
     private val dir = createTempDirectory("aud23").toFile()

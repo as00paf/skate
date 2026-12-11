@@ -23,7 +23,6 @@ interface StreamSink {
     fun upload(bufferId: Int, pcm: ShortArray, sampleCount: Int, channels: Int, sampleRate: Int)
     fun queue(bufferId: Int)
 
-    /** Removes and returns the buffers the source has finished playing. */
     fun unqueueProcessed(): IntArray
     fun queuedCount(): Int
     fun isStopped(): Boolean
@@ -34,7 +33,7 @@ interface StreamSink {
  * Keeps a small ring of buffers queued on a source so long music is never fully decoded:
  * memory use is bounded by `bufferCount * chunkSamples`.
  *
- * With a [loopRegion] (AUD-14) a looping stream plays from the start once, then repeats the region; when it is not
+ * With a [loopRegion] a looping stream plays from the start once, then repeats the region; when it is not
  * looping the region is ignored and the stream plays to its end.
  */
 class StreamingPlayer(
@@ -122,8 +121,8 @@ class StreamingPlayer(
 }
 
 /**
- * Ogg Vorbis through LWJGL's stb_vorbis (desktop). Its native scratch memory comes from [NativeMemory] (TLG-12 §6),
- * and the sample buffer is kept between [read]s, grown when a larger [read] asks for more.
+ * Native scratch memory comes from [NativeMemory]; the sample buffer is kept between [read]s, grown when a larger
+ * [read] asks for more.
  */
 class StbVorbisDecoder(path: String) : PcmStreamDecoder {
     private val handle: Long

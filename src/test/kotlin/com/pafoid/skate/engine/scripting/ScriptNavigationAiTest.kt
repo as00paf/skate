@@ -40,10 +40,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * SCR-20 (GPL-74 slice SCR-a): a game script finds paths, steers a Nav Agent, reads and drives enemy AIs, hears their
- * events and makes noises they hear, the same way in Kotlin Script and Lua, against the real AI and navigation systems.
- */
 class ScriptNavigationAiTest {
 
     /**
@@ -100,7 +96,6 @@ class ScriptNavigationAiTest {
             listOf(navigation, combat, ai, scripting).forEach { it.update(1f / 60f) }
         }
 
-        /** What the script logged, without the `[path] ` prefix. */
         fun said(): List<String> = logger.logs.map { it.message.substringAfter("] ") }
     }
 

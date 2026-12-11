@@ -25,7 +25,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** SCR-19: Kotlin scripts compiled at export run from their classes, without the compiler. */
 class PrecompiledScriptsTest {
     @TempDir
     lateinit var cache: File
