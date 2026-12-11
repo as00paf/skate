@@ -41,7 +41,7 @@ walking or running. In the pool the runner swims without a swim animation.
      the ladder.
 4. Select `Runner`.
    - Expected: it has **Player Controller** with **Water Response** set to **Swim**, a **Swim** component,
-     **Locomotion**, **Traversal (Parkour)** (Vault, Auto Vault, Ledges, Step Up, Wall Run, Climb and Climb Out of Water of Water
+     **Locomotion**, **Traversal (Parkour)** (Vault, Auto Vault, Ledges, Step Up, Wall Run, Climb and Climb Out of Water
      ticked), **Foot IK**, and an **Input State** with Source **Local**.
 
 ## In Play
