@@ -33,13 +33,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Draws the infinite ocean (REN-29 §6.7) with the `water.glsl` OCEAN variant: the clipmap meshes of
- * [OceanMeshBuilder] (static, built once), placed around the camera each frame by uniforms only, each ring's
- * quadrants frustum-culled, then the flat horizon skirt out to the far plane. The [OceanMask] becomes an R8 texture,
- * uploaded again only when the mask changes ([OceanRuntime.maskVersion]).
+ * The static clipmap meshes are placed around the camera by uniforms only, each ring's quadrants frustum-culled, then
+ * the horizon skirt. The [OceanMask] R8 texture is uploaded again only when the mask changes.
  */
 class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
-    /** A bounded water that cuts the ocean: world centre, half size and yaw. */
+    /** World centre, half size and yaw. */
     class Cut(val centerX: Float, val centerZ: Float, val halfX: Float, val halfZ: Float, val yaw: Float)
 
     private class GpuMesh(val mesh: OceanMeshBuilder.Mesh, val vertices: RhiBuffer, val indices: RhiBuffer, val input: RhiVertexInput) : AutoCloseable {
@@ -64,19 +62,15 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
     private val vec3 = Vector3f()
     private val vec4 = Vector4f()
 
-    /** Draw calls and culled quadrants of the last [draw] (stats, tests). */
+    /** Stats, tests. */
     var drawsIssued = 0
         private set
     var quadrantsCulled = 0
         private set
 
-    /** The placement of the last [draw]. */
     val lastPlacement: OceanMeshBuilder.Placement get() = placement
 
-    /**
-     * Uploads the ocean uniforms and the mask to [shader] (bound, frame and material uniforms already uploaded; the
-     * waves configured in [OceanRuntime.waves]) and draws the rings and the skirt.
-     */
+    /** [shader] is bound with the frame and material uniforms uploaded. */
     fun draw(shader: Shader, ocean: OceanComponent, camera: CameraComponent, cameraPosition: Vector3f, time: Float, cuts: List<Cut>) {
         val runtime = ocean.runtime
         val waves = runtime.waves
@@ -123,7 +117,7 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
                 drawsIssued++
             }
         }
-        // Horizon skirt: from just inside the last ring to past the far plane, flat at sea level
+        // From just inside the last ring to past the far plane, flat at sea level
         val last = placement.last
         val outer = maxOf(camera.farPlane * SKIRT_FAR_MARGIN, placement.skirtInner * 2f)
         shader.uploadVec4f(Uniforms.OCEAN_RING, vec4.set(last.originX, last.originZ, last.quadSize, 1f))
@@ -139,7 +133,7 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
         return GpuMesh(mesh, vbo, ibo, d.createVertexInput(layout, listOf(vbo), ibo))
     }
 
-    /** The mask texture, uploaded again when the mask or the shoaling depth changed; no mask: sea everywhere. */
+    /** No mask: sea everywhere. */
     private fun uploadMask(shader: Shader, runtime: OceanRuntime, shoalingDepth: Float) {
         val mask = runtime.mask
         if (mask !== maskSource || runtime.maskVersion != maskVersion || shoalingDepth != maskShoaling) {
@@ -150,7 +144,8 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
                 val current = maskTexture
                 val texture = if (current != null && current.desc.width == mask.side) current else {
                     current?.close()
-                    // createTexture allocates no storage: allocate level 0, then fill it with an (unaligned) region upload
+                    // createTexture allocates no storage: allocate level 0, then fill it with an (unaligned) region
+                    // upload
                     device().createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, mask.side, mask.side, sampler = MASK_SAMPLER))
                         .also { it.upload(0, 0, null); maskTexture = it }
                 }
@@ -198,27 +193,25 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
     }
 
     companion object {
-        /** Bounded waters with `cutsOcean` beyond this are ignored (REN-29 §6.7). */
         const val MAX_CUTS = 8
 
         /**
-         * Depth under which the sea's waves break into surf (REN-84): a wave breaks once it is higher than about 0.78
-         * times the depth, so with every wave's crest on one another (height 2 × [totalAmplitude]) the surf starts at
-         * 1.28 × that height. A calm sea has no surf.
+         * A wave breaks once it is higher than about 0.78 times the depth, so with every crest on one another (height 2
+         * × [totalAmplitude]) the surf starts at 1.28 × that height. A calm sea has no surf.
          */
         fun breakingDepth(totalAmplitude: Float): Float = BREAKER_DEPTH_PER_HEIGHT * 2f * totalAmplitude.coerceAtLeast(0f)
 
         const val BREAKER_DEPTH_PER_HEIGHT = 1.28f
 
-        /** Absorption depth where nothing is behind the sea surface (open ocean), in metres. */
+        /** Metres, where nothing is behind the sea surface (open ocean). */
         const val FALLBACK_DEPTH = 60f
 
-        /** The skirt reaches past the far plane so its square covers the far-plane circle. */
+        /** So the skirt's square covers the far-plane circle. */
         const val SKIRT_FAR_MARGIN = 1.5f
 
         private val MASK_SAMPLER = SamplerDesc(Filter.LINEAR, Filter.LINEAR, Wrap.CLAMP_TO_EDGE)
 
-        /** The ocean cut-outs of the bounded waters drawn this frame (those with `cutsOcean`), at most [MAX_CUTS]. */
+        /** At most [MAX_CUTS]. */
         fun cutsOf(draws: List<WaterRenderer.Draw>, out: MutableList<Cut>): MutableList<Cut> {
             out.clear()
             for (draw in draws) {

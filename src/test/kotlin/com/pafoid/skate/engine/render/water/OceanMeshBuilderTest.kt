@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.random.Random
 
-/** REN-39 (REN-29 §6.7): the ocean clipmap meshes and ring placement. */
 class OceanMeshBuilderTest {
     @Test
     fun patch_IsTheFullGrid_SplitInQuadrants() {
@@ -65,7 +64,7 @@ class OceanMeshBuilderTest {
                     assertEquals(1f, OceanMeshBuilder.morph(inner, cx, cz, ring.originX + s * hole, cz), 1e-4f)
                     assertEquals(1f, OceanMeshBuilder.morph(inner, cx, cz, cx, ring.originZ + s * hole), 1e-4f)
                 }
-                // REN-84: ...while ring r has not morphed at all there, so both draw the same vertices (no crack)
+                // ...while ring r has not morphed at all there, so both draw the same vertices (no crack)
                 for (s in listOf(-1f, 1f)) {
                     var x = ring.originX + s * hole
                     while (abs(x - inner.originX) <= inner.halfExtent + 1e-3f) {

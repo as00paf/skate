@@ -4,11 +4,9 @@ import kotlin.math.ceil
 import kotlin.math.min
 
 /**
- * One chunk of a water surface grid (REN-29 §6.1), in the water's local XZ (centred on the entity).
- *
- * [vertices] holds xyz triples: the grid on y = 0, then the skirt copies of the border vertices on y = -1 (the vertex
- * shader drops them by the skirt depth, hiding cracks between chunks drawn at different LODs). [lodIndices] holds one
- * triangle list per LOD (vertex step 1, 2, 4), skirts included.
+ * In the water's local XZ. [vertices] holds the grid on y = 0, then skirt copies of the border vertices on y = -1 (the
+ * vertex shader drops them, hiding cracks between chunks at different LODs). [lodIndices] holds one triangle list per
+ * LOD (vertex step 1, 2, 4).
  */
 class WaterChunk(
     val minX: Float,
@@ -26,20 +24,19 @@ class WaterChunk(
     val vertexCount: Int get() = vertices.size / 3
 }
 
-/** A water surface: its chunks and the grid spacing they were built with. */
 class WaterGrid(val sizeX: Float, val sizeZ: Float, val quadSize: Float, val chunks: List<WaterChunk>)
 
-/** Builds water surface grids (REN-29 §6.1). Pure: the GPU side is `WaterSurfaceMesh`. */
+/** Pure: the GPU side is `WaterSurfaceMesh`. */
 object WaterMeshBuilder {
     const val CHUNK_QUADS = 32
     val LOD_STEPS = intArrayOf(1, 2, 4)
 
-    /** Smallest quad size accepted, so a typo can't build millions of vertices. */
+    /** So a typo can't build millions of vertices. */
     const val MIN_QUAD_SIZE = 0.05f
 
     /**
-     * A [sizeX] × [sizeZ] m grid centred on the origin with quads of [quadSize] m, in chunks of up to
-     * [CHUNK_QUADS] × [CHUNK_QUADS] quads. The last quad of a side is shorter when the size is not a multiple.
+     * Centred on the origin, in chunks of up to [CHUNK_QUADS] × [CHUNK_QUADS] quads. The last quad of a side is shorter
+     * when the size is not a multiple.
      */
     fun build(sizeX: Float, sizeZ: Float, quadSize: Float): WaterGrid {
         require(sizeX > 0f && sizeZ > 0f) { "Water size must be positive, got $sizeX x $sizeZ" }
@@ -66,7 +63,7 @@ object WaterMeshBuilder {
         return WaterGrid(sizeX, sizeZ, quad, chunks)
     }
 
-    /** Sampled grid lines for a side of [n] quads at vertex step [step]: 0, step, 2·step, …, always ending on [n]. */
+    /** Always ending on [n]. */
     fun samples(n: Int, step: Int): IntArray {
         val out = ArrayList<Int>()
         var i = 0
@@ -77,7 +74,7 @@ object WaterMeshBuilder {
 
     private fun chunk(i0: Int, j0: Int, nx: Int, nz: Int, x: (Int) -> Float, z: (Int) -> Float): WaterChunk {
         val grid = (nx + 1) * (nz + 1)
-        // Skirt vertices: one per border vertex, per side (corners appear on two sides)
+        // One per border vertex, per side (corners appear on two sides)
         val skirtCount = 2 * (nx + 1) + 2 * (nz + 1)
         val v = FloatArray((grid + skirtCount) * 3)
         fun gridIndex(i: Int, j: Int) = j * (nx + 1) + i
@@ -85,7 +82,6 @@ object WaterMeshBuilder {
             val o = gridIndex(i, j) * 3
             v[o] = x(i0 + i); v[o + 1] = 0f; v[o + 2] = z(j0 + j)
         }
-        // Skirt rows: bottom (j = 0), top (j = nz), left (i = 0), right (i = nx)
         val bottom = grid
         val top = bottom + (nx + 1)
         val left = top + (nx + 1)
@@ -119,7 +115,7 @@ object WaterMeshBuilder {
         return WaterChunk(x(i0), z(j0), x(i0 + nx), z(j0 + nz), nx, nz, v, lods)
     }
 
-    /** A vertical quad hanging from the surface edge a→b down to its skirt copies sa→sb. */
+    /** Hangs from the surface edge a→b down to its skirt copies sa→sb. */
     private fun skirt(out: MutableList<Int>, a: Int, b: Int, sa: Int, sb: Int) {
         out += listOf(a, sa, b, b, sa, sb)
     }

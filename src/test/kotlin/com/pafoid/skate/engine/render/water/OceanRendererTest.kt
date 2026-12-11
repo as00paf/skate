@@ -23,7 +23,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** REN-39 (REN-29 §6.7): the ocean's draws, culling, mask texture and cut-outs, without GL. */
 class OceanRendererTest {
     private val device = FakeRhiDevice()
     private val shader = mockk<Shader>(relaxed = true)

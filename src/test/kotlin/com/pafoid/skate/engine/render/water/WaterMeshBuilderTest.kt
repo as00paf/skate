@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-29 §6.1: chunked water grids with 3 LODs and skirts. */
 class WaterMeshBuilderTest {
 
     @Test
