@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 private const val R = 82
 
 /**
- * TLG-41: `skate sample parkour` makes a valid project that loads and runs headless, and its course script times a
+ * `skate sample parkour` makes a valid project that loads and runs headless, and its course script times a
  * run: the clock starts when the runner leaves the start, stops on the goal pad (best time kept), and R or a fall puts
  * the runner back at the start. The runner is moved by hand here; `ParkourTemplateTest` checks the moves.
  */
@@ -103,9 +103,12 @@ class ParkourSampleTest {
         runner.set(0f, 0f, -5f)
         repeat(10) { frame() }
         assertEquals("parkour.hint.vault", hud("HintText").key, "the clock runs; the first obstacle's hint shows")
-        runner.set(0f, 2f, -40f)
+        runner.set(0f, 2f, ParkourTemplate.SHIMMY_WALL_Z + 2f)
         frame()
         assertEquals("parkour.hint.shimmy", hud("HintText").key)
+        runner.set(0f, -1f, ParkourTemplate.POOL_NEAR_Z - 4f)
+        frame()
+        assertEquals("parkour.hint.pool", hud("HintText").key, "swimming in the pool is not a fall")
 
         runner.set(0f, 0f, ParkourTemplate.GOAL_Z)
         frame()
