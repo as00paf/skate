@@ -38,6 +38,7 @@ class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
     var stepDetail: String = ""
         private set
     private var startedAtMs = 0L
+    private var showAtOnce = false
 
     val isActive: Boolean get() = titleKey != null
 
@@ -50,6 +51,7 @@ class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
                 stepKey = null
                 stepDetail = ""
                 startedAtMs = nowMs
+                showAtOnce = event.showAtOnce
             }
             is LoadingEvent.Progressed -> if (isActive) {
                 // Never moves back: a late progress report from an earlier step must not shrink the bar.
@@ -61,7 +63,7 @@ class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
         }
     }
 
-    fun isVisible(nowMs: Long): Boolean = isActive && nowMs - startedAtMs >= showDelayMs
+    fun isVisible(nowMs: Long): Boolean = isActive && (showAtOnce || nowMs - startedAtMs >= showDelayMs)
 
     fun elapsedSeconds(nowMs: Long): Float = if (isActive) (nowMs - startedAtMs) / 1000f else 0f
 }

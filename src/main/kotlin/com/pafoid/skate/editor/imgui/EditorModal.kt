@@ -141,6 +141,9 @@ abstract class EditorModal(
     }
 
     fun render() {
+        // EDT-171: ImGui keeps one modal per level, so a second root modal opened each frame would close this one.
+        val over = ModalPriority.holder
+        if (over != null && over !== this) return
         val key = titleKey
         val title = ImGuiIds.stable((icon?.let { "$it " } ?: "") + strings.getString(key), key)
         if ((requested || wantsOpen) && !ImGui.isPopupOpen(title)) ImGui.openPopup(title)
@@ -171,4 +174,13 @@ abstract class EditorModal(
         /** Height of the article pane a modal's `?` opens; it scrolls. */
         const val INLINE_HELP_HEIGHT = 260f
     }
+}
+
+/**
+ * The modal that stands over every other while it shows (EDT-171): the loading screen. ImGui opens one root modal at a
+ * time, and the project wizard re-opens itself every frame, so without this the two closed each other. The others skip
+ * their frames meanwhile and open again afterwards if they still want to. Main thread only.
+ */
+object ModalPriority {
+    var holder: EditorModal? = null
 }

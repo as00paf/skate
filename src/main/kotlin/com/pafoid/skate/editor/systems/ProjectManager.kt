@@ -194,6 +194,9 @@ class ProjectManager(
         } catch (e: Exception) {
             return failed("Could not read $path: ${e.message ?: e.javaClass.simpleName}")
         }
+        // Unchanged copies of the basic shaders follow the engine (AST-26 §5.2): refreshed silently, off the UI thread (EDT-171).
+        runCatching { engineAssetCopier.refreshUnchangedShaders(projectFile.absoluteFile.parentFile) }
+            .onSuccess { if (it.isNotEmpty()) logger.logEditor("Updated ${it.size} unchanged engine shader copies") }
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectFile.absoluteFile.parentFile })
         val decoded = decodeScenes(project, serializer)
         // ECS-36: component setup and prefab refresh happen here too, so opening only uploads assets and swaps scenes.
@@ -208,9 +211,6 @@ class ProjectManager(
         if (hasProject()) closeProject()
         // References in the project file and its scenes are relative to the folder the project is in now (AST-09).
         assetPaths.projectRoot = projectFile.absoluteFile.parentFile
-        // Unchanged copies of the basic shaders follow the engine (AST-26 §5.2): refresh them silently.
-        runCatching { engineAssetCopier.refreshUnchangedShaders(projectFile.absoluteFile.parentFile) }
-            .onSuccess { if (it.isNotEmpty()) logger.logEditor("Updated ${it.size} unchanged engine shader copies") }
         assetPaths.engineDefaults.invalidate()
         return try {
             openProject(ready.project, scenes = ready.scenes)

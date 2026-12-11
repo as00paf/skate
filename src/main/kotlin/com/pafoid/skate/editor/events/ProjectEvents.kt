@@ -89,6 +89,8 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     object SaveRequested : ProjectEvent("project.action.save_project_requested")
     object SaveAsRequested : ProjectEvent("project.action.save_project_as_requested")
     object LoadLastProjectRequested : ProjectEvent("project.action.load_last_project_requested")
+    /** The last project's load behind the loading screen ended (EDT-171); [opened] is false when there was none or it failed. */
+    data class LoadLastProjectFinished(val opened: Boolean) : ProjectEvent("project.action.load_last_project_finished")
 
     /** Saves the project, then exports it in the background with [options] (EDT-09 export wizard). */
     data class ExportRequested(val options: ExportOptions = ExportOptions()) : ProjectEvent("project.action.export_project_requested")

@@ -17,8 +17,8 @@ class OperationStep(val step: LoadingStep, val thread: StepThread, val run: () -
  * A long operation shown on the loading screen (EDT-56). Steps run in order; values flow between them through the
  * caller's closures (each step starts after the previous one has finished, so they see its writes).
  */
-class LoadingOperation(val titleKey: String, val detail: String, val steps: List<OperationStep>) {
-    class Builder(private val titleKey: String, private val detail: String) {
+class LoadingOperation(val titleKey: String, val detail: String, val steps: List<OperationStep>, val showAtOnce: Boolean = false) {
+    class Builder(private val titleKey: String, private val detail: String, private val showAtOnce: Boolean = false) {
         private val steps = mutableListOf<OperationStep>()
 
         fun background(labelKey: String, weight: Float = 1f, run: () -> Unit) = apply {
@@ -37,7 +37,7 @@ class LoadingOperation(val titleKey: String, val detail: String, val steps: List
             steps += OperationStep(LoadingStep(labelKey, weight), StepThread.MAIN, run = {}, repeat = tick)
         }
 
-        fun build() = LoadingOperation(titleKey, detail, steps.toList())
+        fun build() = LoadingOperation(titleKey, detail, steps.toList(), showAtOnce)
     }
 }
 
@@ -75,7 +75,7 @@ class LoadingRunner(private val events: EventSystem, private val executor: StepE
     fun run(operation: LoadingOperation, onDone: () -> Unit = {}, onFailed: (Throwable) -> Unit = {}): Boolean {
         if (isRunning) return false
         isRunning = true
-        events.publish(LoadingEvent.Started(operation.titleKey, operation.detail))
+        events.publish(LoadingEvent.Started(operation.titleKey, operation.detail, operation.showAtOnce))
         runStep(operation, 0, onDone, onFailed)
         return true
     }

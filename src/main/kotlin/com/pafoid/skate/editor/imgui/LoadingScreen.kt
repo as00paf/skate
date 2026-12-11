@@ -39,6 +39,13 @@ class LoadingScreen(
 
     override val wantsOpen: Boolean get() = state.isVisible(clock())
 
+    /** Draws the screen, holding [ModalPriority] while it shows so no other modal closes it. */
+    fun draw() {
+        val visible = wantsOpen
+        if (visible) ModalPriority.holder = this else if (ModalPriority.holder === this) ModalPriority.holder = null
+        render()
+    }
+
     override fun content() {
         if (!state.isActive) {
             ImGui.closeCurrentPopup()

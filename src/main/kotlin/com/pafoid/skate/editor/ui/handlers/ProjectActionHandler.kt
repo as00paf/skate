@@ -260,8 +260,11 @@ class ProjectActionHandler(
                 val file = settingsManager.lastProjectFile()
                 if (file == null) {
                     undoRedoManager.executeCommand(LoadLastProjectCommand(projectManager, settingsManager))
+                    eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened = false))
                 } else {
-                    openWithLoading(file, { LoadLastProjectCommand(projectManager, settingsManager, it) }) {}
+                    openWithLoading(file, { LoadLastProjectCommand(projectManager, settingsManager, it) }) { opened ->
+                        eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened))
+                    }
                 }
             }
         }
@@ -344,7 +347,8 @@ class ProjectActionHandler(
     ) {
         var prepared: PreparedProject? = null
         var opened = false
-        val operation = LoadingOperation.Builder("loading.open_project.title", file.nameWithoutExtension)
+        // EDT-171: shown at once; the scenes open in one main-thread step, which a small project reached within the delay.
+        val operation = LoadingOperation.Builder("loading.open_project.title", file.nameWithoutExtension, showAtOnce = true)
             .background("loading.step.read_project", weight = 2f) { prepared = projectManager.prepareProject(file) }
             .background("loading.step.decode_assets", weight = 2f) {
                 // EDT-117: textures and models decode here, so opening the scenes below only finds them uploaded.
@@ -354,6 +358,10 @@ class ProjectActionHandler(
                 }
             }
             .uploadPrefetched(prefetch)
+            .main("loading.step.close_project") {
+                // A frame of its own: the open project's dirty scenes are saved here. A failed read keeps it open.
+                if (prepared != null && projectManager.hasProject()) projectManager.closeProject()
+            }
             .main("loading.step.open_scenes") {
                 // Without a prepared project the command reads the file again and reports why it failed.
                 val open = command(prepared)
@@ -382,7 +390,7 @@ class ProjectActionHandler(
         var preparedDir: Result<File>? = null
         var prepared: PreparedProject? = null
         var command: CreateProjectCommand? = null
-        val operation = LoadingOperation.Builder("loading.create_project.title", event.name)
+        val operation = LoadingOperation.Builder("loading.create_project.title", event.name, showAtOnce = true)
             .background("loading.step.copy_assets", weight = 3f) {
                 preparedDir = projectManager.prepareProjectFolder(event.name, File(event.folderPath), event.settings)
             }
