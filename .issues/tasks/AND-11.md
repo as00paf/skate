@@ -1,6 +1,6 @@
 id: AND-11
 title: Comment cleanup (AND files, rule 13)
-status: doing
+status: done
 priority: P0
 assignee: skate-android
 deps: 

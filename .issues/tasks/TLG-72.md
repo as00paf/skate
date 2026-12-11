@@ -1,8 +1,8 @@
 id: TLG-72
 title: Feature Showcase island shelf: deeper and sloping down before the terrain edge
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-11

@@ -1,8 +1,8 @@
 id: AND-12
 title: GL ES texture path picks ASTC or ETC2 cooked files
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-android
 deps: AST-76, AND-2
 note: 
 created: 2026-12-11
