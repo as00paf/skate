@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 
 /**
- * Server-side history of replicated states, one entry per tick, for lag compensation (NET-01 §7): hit tests for a
+ * Server-side history of replicated states, one entry per tick, for lag compensation: hit tests for a
  * client are run against the world as that client saw it (its interpolation view tick), not the present.
  */
 class StateHistory(private val schema: ReplicationSchema, val maxTicks: Int) {

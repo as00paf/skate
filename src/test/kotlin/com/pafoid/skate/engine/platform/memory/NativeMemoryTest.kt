@@ -10,7 +10,6 @@ import org.lwjgl.system.MemoryUtil
 import java.net.URLClassLoader
 import java.nio.ByteOrder
 
-/** ECS-49: the NativeMemory facade (TLG-12 §6 slice 3). */
 class NativeMemoryTest {
     @Test
     fun Desktop_UsesLwjglsAllocator() {

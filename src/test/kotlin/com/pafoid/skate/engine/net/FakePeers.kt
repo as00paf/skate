@@ -14,7 +14,6 @@ class FakePeerHub {
     var nextLobbyId = 9000L
     var failCreate = false
 
-    /** Return true to drop a datagram. */
     var dropFilter: (from: Long, to: Long, data: ByteArray) -> Boolean = { _, _, _ -> false }
     val sentSizes = ArrayList<Int>()
 

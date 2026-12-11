@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * Tunables approved in NET-01, saved in the project (NET-08) and edited in Project Settings > Network.
+ * Networking tunables, saved in the project and edited in Project Settings > Network.
  * [protocolVersion] is the engine's wire format, not a project setting, so project files do not save it.
  */
 @Serializable
@@ -21,7 +21,6 @@ data class NetConfig(
     val inputRedundancy: Int = 3,
     /** Longest round trip prediction covers: the client keeps this much unacknowledged input for replays. */
     val maxPredictionMs: Int = 3000,
-    /** Which transport [LobbySession] uses: the platform's lobbies and peer networking when present, or direct UDP. */
     val transport: NetTransportMode = NetTransportMode.AUTO,
     /** UDP port a direct host listens on and direct clients connect to by default. */
     val port: Int = 27_015,

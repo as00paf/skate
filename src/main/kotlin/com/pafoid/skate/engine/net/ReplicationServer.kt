@@ -76,7 +76,7 @@ class ReplicationServer(
     fun addClientJoinedListener(listener: (clientId: Int) -> Unit) { joinListeners += listener }
 
     /**
-     * Sends a game event (NET-15) reliably, in order with spawns and despawns: to client [toClientId], or to every
+     * Sends a game event reliably, in order with spawns and despawns: to client [toClientId], or to every
      * joined client when null. [type] is a [NetEventType]; [payload] is read by the client's [ReplicationClient.onEvent].
      */
     fun sendEvent(type: Int, payload: ByteArray, toClientId: Int? = null) {
@@ -85,14 +85,10 @@ class ReplicationServer(
             .forEach { it.connection.send(Channel.RELIABLE_ORDERED, msg) }
     }
 
-    /** Objects owned by [clientId] (e.g. its player), in net id order. */
     fun ownedBy(clientId: Int): List<GameObject> = // objects is in spawn order = net id order
         objects.values.filter { it.getComponent<NetworkIdentity>()?.ownerClientId == clientId }
 
-    /**
-     * Applies at most one queued input per connected client: calls [handler] with the client id and the game-defined
-     * payload. Clients without a queued input this tick are skipped. Call between [poll] and [tick].
-     */
+    /** Applies at most one queued input per client through [handler]. Call between [poll] and [tick]. */
     fun processInputs(handler: (clientId: Int, payload: ByteArray) -> Unit) {
         for (slot in slots.values) {
             if (!slot.ready) continue
@@ -101,7 +97,6 @@ class ReplicationServer(
         }
     }
 
-    /** Last input sequence applied for [clientId], or 0. */
     fun lastProcessedInput(clientId: Int): Int = slotOf(clientId)?.inputs?.lastProcessedSeq ?: 0
 
     /** Server tick [clientId] was rendering when it sent the input applied last, clamped to the lag compensation window. */
@@ -119,7 +114,6 @@ class ReplicationServer(
 
     private fun slotOf(clientId: Int): Slot? = slots.values.firstOrNull { it.clientId == clientId }
 
-    /** Advances one fixed step and sends snapshots when due. */
     fun tick() {
         currentTick++
         val record = config.lagCompensationMs > 0

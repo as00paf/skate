@@ -31,7 +31,7 @@ internal object NetEventCodec {
 }
 
 /**
- * Replicated [DestructibleComponent] state (PHY-29 §10, NET-15): `integrity` at 1/16 point and `broken`. Clients
+ * Replicated [DestructibleComponent] state: `integrity` at 1/16 point and `broken`. Clients
  * mirror `integrity` for hit feedback and UI; they never break a prop from a snapshot: breaks arrive as a
  * [FracturedMessage], and a broken prop stops being replicated. Add it to the [ReplicationSchema] of a game with
  * networked destructibles, on the server and every client.
@@ -54,8 +54,8 @@ object DestructibleReplicator : ComponentReplicator {
 }
 
 /**
- * A replicated prop broke on the server (PHY-29 §10): its [netId], the break [point] in the prop's own frame in
- * millimetres (so every client computes the same runtime pieces, §6.4.4), the [impulse] that broke it and its runtime
+ * A replicated prop broke on the server: its [netId], the break [point] in the prop's own frame in
+ * millimetres (so every client computes the same runtime pieces), the [impulse] that broke it and its runtime
  * fracture [seed]. [late] marks a replay for a client that joined after the break: it shows the remains, never
  * debris; it then carries what the client's spawner needs to find the object ([ownerClientId], [prefabId]).
  */
@@ -117,7 +117,6 @@ data class FracturedMessage(
             return mm(local)
         }
 
-        /** [local] in millimetres. */
         fun mm(local: Vector3f): IntArray = intArrayOf(mm(local.x), mm(local.y), mm(local.z))
 
         /** [local] (in [prop]'s frame) in world space, with [prop]'s pose on this peer. */
@@ -131,7 +130,7 @@ data class FracturedMessage(
 }
 
 /**
- * Server half of replicated destruction (PHY-29 §10, NET-15). Only the server damages and breaks props. When a
+ * Server half of replicated destruction. Only the server damages and breaks props. When a
  * replicated prop (one [ReplicationServer.spawn]ed) breaks, every client gets a reliable [FracturedMessage] before
  * the prop's despawn, and clients that join later get it as a replay ([FracturedMessage.late]). Listens to
  * [Fractured] on the server's [events] (the bus its `DestructionSystem` publishes on).
@@ -172,14 +171,9 @@ class DestructionReplicationServer(private val server: ReplicationServer, events
 }
 
 /**
- * Client half of replicated destruction (PHY-29 §10, NET-15, NET-16): a [FracturedMessage] breaks the local copy of
- * the prop through the client's own [destruction] service with the server's impulse and runtime seed, so it spawns the
- * same pieces locally (each client simulates its own cosmetic debris). A replay for a late joiner shows the remains
- * through [DestructionService.showBroken] (anchored pieces, broken prefab or a rebuilt runtime base), without debris
- * or effects.
- *
- * The client's `DestructionSystem` must not break props on its own: build it on [clientDestructionEvents], so it never
- * hears local collisions.
+ * Client half of replicated destruction: a [FracturedMessage] breaks the local prop with the server's impulse and
+ * seed, so every client spawns the same pieces as its own cosmetic debris; a late-join replay only shows the remains.
+ * Build the client's `DestructionSystem` on [clientDestructionEvents] so it never breaks props on its own.
  */
 class DestructionReplicationClient(
     private val client: ReplicationClient,
@@ -187,7 +181,6 @@ class DestructionReplicationClient(
     /** Takes a broken prop out of the scene when the destruction service can't break or show it (not destructible here). */
     private val removeRemains: (GameObject) -> Unit = ::removeFromScene,
 ) {
-    /** Breaks received live, and late-join replays applied (tests, stats). */
     var liveBreaks = 0
         private set
     var lateRemains = 0
@@ -218,7 +211,7 @@ class DestructionReplicationClient(
 }
 
 /**
- * The event bus for a client's `DestructionSystem` (NET-15): it carries no collisions or hits, so the client never
+ * The event bus for a client's `DestructionSystem`: it carries no collisions or hits, so the client never
  * damages or breaks a prop itself, and it forwards the system's [Fractured] and [DestructibleDamaged] to [main] for
  * sounds and effects.
  */

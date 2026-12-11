@@ -6,23 +6,16 @@ import kotlinx.serialization.Serializable
 enum class SteamSettingsIssue { APP_ID_INVALID, ACHIEVEMENT_ID_INVALID, ACHIEVEMENT_ID_DUPLICATE }
 
 /**
- * One achievement the game unlocks (NET-11): [id] is its API name in Steamworks (letters, digits and `_`), the name
+ * One achievement the game unlocks: [id] is its API name in Steamworks (letters, digits and `_`), the name
  * game code passes to [Achievements.unlock]. [note] is a free description for the team; Steam shows its own text.
  */
 @Serializable
 data class SteamAchievement(val id: String = "", val note: String = "")
 
 /**
- * The project's Steam setup (NET-11), saved in the project and edited in Project Settings > Steam.
- *
- * - [enabled] and [appId]: Steam starts only when both are set; otherwise the game runs on [NoOpPlatformServices].
- *   During development Steam also needs `steam_appid.txt` (written by [SteamAppIdFile]); a game launched by Steam
- *   gets its app ID from the client.
- * - [achievements]: the API names the game unlocks, so they are checked in one place.
- * - Networking (Steam lobbies and peer-to-peer) follows Project Settings > Network > Transport (NET-10).
- *
- * The upload target (`SteamPublishTarget`, NET-07) keeps its own app ID: a game may upload to a different app
- * (a playtest app, for example) than the one it runs as.
+ * The project's Steam setup. Steam starts only when [enabled] and [appId] are set; development runs also need
+ * `steam_appid.txt` ([SteamAppIdFile]). `SteamPublishTarget` keeps its own app ID because a game may upload to a
+ * different app (a playtest app) than the one it runs as.
  */
 @Serializable
 data class SteamSettings(
@@ -38,7 +31,6 @@ data class SteamSettings(
         if (ids.size != ids.toSet().size) add(SteamSettingsIssue.ACHIEVEMENT_ID_DUPLICATE)
     }
 
-    /** True when the game should try to start Steam. */
     val startsSteam: Boolean get() = enabled && isValidSteamAppId(appId)
 
     fun hasAchievement(id: String): Boolean = achievements.any { it.id == id }
@@ -58,7 +50,6 @@ fun SteamSettings.nextAchievementId(): String =
 /** [text] as the app ID: digits only, blank or unreadable gives 0 (not set). Out-of-range values stay so [SteamSettings.issues] reports them. */
 fun SteamSettings.withAppId(text: String): SteamSettings = copy(appId = text.trim().toLongOrNull()?.coerceAtLeast(0) ?: 0)
 
-/** Adds an achievement with a free ID (see [nextAchievementId]). */
 fun SteamSettings.withAchievementAdded(): SteamSettings = copy(achievements = achievements + SteamAchievement(nextAchievementId()))
 
 /** Replaces entry [index]; the ID is trimmed. Out-of-range indexes change nothing. */
@@ -93,7 +84,7 @@ object SteamAppIdFile {
     }
 
     /**
-     * [ensure], or the warning to log when [dir] cannot hold the file (NET-14: a read-only working folder). Steam
+     * [ensure], or the warning to log when [dir] cannot hold the file (a read-only working folder). Steam
      * still gets a chance to start then: a game launched by the Steam client does not need the file.
      */
     fun ensureOrWarning(dir: java.io.File, appId: Long): String? =
