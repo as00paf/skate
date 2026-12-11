@@ -14,7 +14,7 @@ import imgui.flag.ImGuiWindowFlags
 
 /**
  * The bottom status bar: FPS, memory and the latest toast on the left; the scene name and, as the last item, the Git
- * branch button on the right. The VCS confirmation modals are drawn after it, once per frame.
+ * branch button on the right.
  */
 class EditorStatusBar(
     engine: Engine,

@@ -7,11 +7,9 @@ import kotlin.math.pow
 
 /**
  * The area picked on the map: drawn by dragging (in "Select area" mode), resized by its corner and edge handles, moved
- * by dragging inside. While dragging it is kept within [maxKm2] by pulling the moving sides back towards the fixed
- * ones, so the size shown is always one that can be fetched. Pure state over a [MapView].
+ * by dragging inside.
  */
 class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
-    /** What a press grabbed. */
     enum class Handle(val west: Boolean = false, val east: Boolean = false, val south: Boolean = false, val north: Boolean = false) {
         NW(west = true, north = true), N(north = true), NE(east = true, north = true), E(east = true),
         SE(east = true, south = true), S(south = true), SW(west = true, south = true), W(west = true),
@@ -21,7 +19,6 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
     var box: GeoBox? = null
         private set
 
-    /** True while a draw, resize or move is in progress. */
     val isDragging: Boolean get() = mode != Mode.NONE
 
     private enum class Mode { NONE, DRAW, RESIZE, MOVE }
@@ -31,7 +28,6 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
     private var start: GeoPoint? = null
     private var original: GeoBox? = null
 
-    /** Replaces the area (link, search, size preset), clamped to the maximum size. */
     fun set(box: GeoBox?) {
         this.box = box?.clamped(maxKm2)
         mode = Mode.NONE
@@ -53,8 +49,7 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
     }
 
     /**
-     * A press at ([sx], [sy]): grabs a handle or the inside of the area, else starts drawing a new one when
-     * [drawing]. False when the press is not for the selection (the map pans instead).
+     * A press at ([sx], [sy]): grabs a handle or the inside of the area, else starts drawing a new one when [drawing].
      */
     fun begin(view: MapView, w: Double, h: Double, sx: Double, sy: Double, drawing: Boolean): Boolean {
         val g = view.geoAt(sx, sy, w, h)
@@ -71,7 +66,6 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
         return true
     }
 
-    /** The cursor moved to ([sx], [sy]) during a drag. */
     fun drag(view: MapView, w: Double, h: Double, sx: Double, sy: Double) {
         val g = view.geoAt(sx, sy, w, h)
         val s = start ?: return

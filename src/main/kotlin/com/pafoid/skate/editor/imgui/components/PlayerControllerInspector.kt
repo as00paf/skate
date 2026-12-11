@@ -22,29 +22,18 @@ import java.util.WeakHashMap
 private const val PLAYER = "component.PlayerController"
 private const val LOCOMOTION = "component.LocomotionComponent"
 
-/** Runtime fields of [LocomotionComponent], shown read-only instead of as editable rows. */
 private val LOCOMOTION_RUNTIME = setOf("state", "stateTime", "previousState", "speed", "airborneTime")
 
-/** The preset each locomotion component was last loaded from, so "Save preset" writes it back. */
 private val presetPaths = WeakHashMap<LocomotionComponent, String>()
 
-/** The animations map each locomotion component owns (see [ownAnimations]). */
 private val ownedAnimations = WeakHashMap<LocomotionComponent, Map<String, String>>()
 
-/**
- * Only `*.character.json` files are locomotion presets. Any other JSON object of the Data folder parses as a default
- * preset (unknown keys are ignored), so offering it would silently reset the tuning, and Save would replace that file
- * with a preset.
- */
 internal fun isLocomotionPreset(path: String): Boolean = path.lowercase().endsWith(LOCOMOTION_PRESET_SUFFIX)
 
 private const val LOCOMOTION_PRESET_SUFFIX = ".character.json"
 
 /**
  * Gives this component its own copy of [LocomotionComponent.animations] before the inspector edits the map in place.
- * The component copies the default and presets itself; this covers what it cannot, such as a map handed to its
- * constructor or assigned by code and still shared with others, where an edit would change them too. Copies once per
- * map, so the map editor keeps its key draft.
  */
 internal fun LocomotionComponent.ownAnimations() {
     if (ownedAnimations[this] === animations) return
@@ -57,8 +46,7 @@ internal fun PlayerController.respawnDelayApplies(): Boolean = waterResponse != 
 
 /**
  * PlayerController inspector: a Water section with the water response (a dropdown of [WaterResponse]'s translated
- * values), the respawn delay (greyed out when water does nothing) and the time left before a pending respawn. Edits go
- * through the shared edit tracker, so each change is one undo step.
+ * values), the respawn delay (greyed out when water does nothing) and the time left before a pending respawn.
  */
 fun PlayerController.imgui(engine: Engine) {
     val strings = engine.stringManager

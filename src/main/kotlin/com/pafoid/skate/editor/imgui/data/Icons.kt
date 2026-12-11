@@ -85,6 +85,5 @@ object Icons {
     const val ROUTE = "\uf4d7"
     const val CARET_DOWN = "\uf0d7"
     const val QUESTION_CIRCLE = "\uf059"
-    /** Triangle with "!": conflicts and other warnings. */
     const val WARNING = "\uf071"
 }

@@ -8,8 +8,7 @@ import imgui.ImGui
 
 /**
  * The editor-wide "unsaved assets" prompt: shown when the project or the editor closes while scenes, animation clips or
- * animator controllers have unsaved changes. Save all, Discard or Cancel; a save that fails keeps the prompt up with
- * what is still unsaved. The state lives in [CloseGuard].
+ * animator controllers have unsaved changes.
  */
 class UnsavedAssetsModal(strings: StringManager, private val guard: CloseGuard) : EditorModal(strings, Icons.SAVE, minWidth = 420f) {
     override val titleKey = "dialog.unsaved_assets.title"

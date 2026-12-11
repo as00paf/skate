@@ -62,36 +62,24 @@ import imgui.flag.ImGuiCol.TitleBgActive
 import imgui.flag.ImGuiCol.TitleBgCollapsed
 import imgui.flag.ImGuiCol.WindowBg
 
-/**
- * Applies editor themes. Themes come from [library] (the `*.theme.json` files); [sync] applies the effective one
- * ([preview] while the settings window shows a choice, else the saved one) whenever it changes, so a switch takes
- * effect on the next frame without a restart.
- */
 object ImGuiStyleManager {
 
     var library: ThemeLibrary = ThemeLibrary(emptyList())
 
-    /** Theme id the settings window is previewing; null when none (the saved theme applies). */
     var preview: String? = null
 
-    /** Id of the theme currently applied to ImGui, if any. */
     var appliedId: String? = null
         private set
 
-    /** The theme that should be showing: the previewed one, else [savedId], resolved through [library]. */
     fun effective(savedId: String): EditorTheme = library.resolve(preview ?: savedId)
 
-    /** The editor's UI scale setting, multiplied with the theme's font scale. */
     var uiScale: () -> Float = { 1f }
     private var appliedScale = 1f
 
-    /** The saved spacing and rounding over the theme; the theme's own values unless the editor wires it. */
     var appearance: () -> AppearanceSettings = { AppearanceSettings.THEME_ONLY }
 
-    /** Appearance the settings window is previewing; null when none (the saved one applies). */
     var previewAppearance: AppearanceSettings? = null
 
-    /** UI scale the settings window is previewing; null when none. */
     var previewUiScale: Float? = null
 
     private var appliedAppearance: AppearanceSettings? = null
@@ -99,17 +87,12 @@ object ImGuiStyleManager {
     private fun effectiveAppearance() = previewAppearance ?: appearance()
     private fun effectiveScale() = previewUiScale ?: uiScale()
 
-    /**
-     * Applies [effective] (with the appearance and the UI scale) when any of them differs from what is showing.
-     * Call between frames (before `newFrame`).
-     */
     fun sync(savedId: String) {
         val theme = effective(savedId)
         if (theme.id == appliedId && effectiveScale() == appliedScale && effectiveAppearance() == appliedAppearance) return
         apply(theme)
     }
 
-    /** The font scale ImGui uses: the theme's own times the UI scale setting. */
     fun fontScale(themeScale: Float, uiScale: Float): Float = themeScale * uiScale
 
     /** Forgets what is applied (a new ImGui context starts with ImGui's default style), so [sync] reapplies. */
@@ -229,5 +212,4 @@ object ImGuiStyleManager {
     }
 }
 
-/** Copy of this colour with alpha [a]. */
 private fun org.joml.Vector4f.withAlpha(a: Float) = org.joml.Vector4f(x, y, z, a)

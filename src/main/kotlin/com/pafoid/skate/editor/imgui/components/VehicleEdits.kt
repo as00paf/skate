@@ -11,10 +11,6 @@ import com.pafoid.skate.engine.ecs.components.WheelConfig
 import java.lang.reflect.Field
 import kotlin.math.abs
 
-/**
- * Pure logic of the vehicle inspector's drivetrain sections: curve points, differentials, anti-roll bars, per-wheel
- * numbers and removing a wheel. Every edit returns new objects; the inspector writes them.
- */
 internal object VehicleEdits {
     /**
      * How a curve is edited: the bounds of its input ([x]) and value ([y]), and [key], the label key of the curve
@@ -37,7 +33,6 @@ internal object VehicleEdits {
         return LinearCurves.copyOf(points).also { it[index] = CurvePoint(spec.x.clamp(x).coerceIn(lo, hi), spec.y.clamp(y)) }
     }
 
-    /** [points] with a point halfway between the last two (or one past the last, within the range). */
     fun addPoint(points: List<CurvePoint>, spec: CurveSpec): List<CurvePoint> {
         val out = LinearCurves.copyOf(points)
         if (points.size < 2) {
@@ -57,7 +52,6 @@ internal object VehicleEdits {
         if (!canRemovePoint(points) || index !in points.indices) LinearCurves.copyOf(points)
         else LinearCurves.copyOf(points).also { it.removeAt(index) }
 
-    /** [count] values of the curve evenly spread over its points' x span, for the preview plot. */
     fun samples(points: List<CurvePoint>, count: Int = 48): FloatArray {
         if (points.isEmpty()) return FloatArray(count)
         val x0 = points.first().x
@@ -66,11 +60,6 @@ internal object VehicleEdits {
     }
 
 
-    /**
-     * The differentials after Add. With none set and some derived from the driven wheels, Add sets those (what is
-     * simulated now, made editable). Otherwise it adds one on the next two wheels no differential uses, and the engine
-     * torque shares are spread evenly (they must add up to 1).
-     */
     fun addDifferential(vehicle: VehicleComponent): List<VehicleDifferential> {
         if (vehicle.differentials.isEmpty()) {
             val derived = vehicle.effectiveDifferentials().map { it.copy() }
@@ -86,15 +75,12 @@ internal object VehicleEdits {
     fun removeDifferential(list: List<VehicleDifferential>, index: Int): List<VehicleDifferential> =
         evenShares(list.filterIndexed { i, _ -> i != index }.map { it.copy() })
 
-    /** Copies of [list] with the engine torque shared evenly. */
     fun evenShares(list: List<VehicleDifferential>): List<VehicleDifferential> =
         list.map { it.copy(engineTorqueRatio = if (list.isEmpty()) 0f else 1f / list.size) }
 
-    /** True when the set differentials' engine torque shares do not add up to 1 (shown as a warning). */
     fun sharesOff(list: List<VehicleDifferential>): Boolean = list.isNotEmpty() && abs(list.sumOf { it.engineTorqueRatio.toDouble() } - 1.0) > 0.01
 
 
-    /** The bars after Add: a bar on the next pair of wheels (0-1, 2-3,...) without one, else on wheels 0 and 1. */
     fun addAntiRollBar(vehicle: VehicleComponent): List<VehicleAntiRollBar> {
         val bars = vehicle.antiRollBars.map { it.copy() }
         val taken = bars.map { it.leftWheel to it.rightWheel }.toSet()
@@ -103,11 +89,9 @@ internal object VehicleEdits {
     }
 
 
-    /** The wheel indices a picker offers: every wheel, and -1 (none) when [allowNone]. */
     fun wheelChoices(wheelCount: Int, allowNone: Boolean): List<Int> = (if (allowNone) listOf(-1) else emptyList()) + (0 until wheelCount)
 
 
-    /** Number fields of a wheel drawn in its groups (radius, offset and the flags have their own rows). */
     val SUSPENSION = listOf("suspensionMinLength", "suspensionMaxLength", "suspensionFrequency", "suspensionDampingRatio")
     val BRAKES = listOf("maxBrakeTorque", "maxHandBrakeTorque")
     val TYRE = listOf("width", "inertia", "angularDamping")
@@ -131,7 +115,6 @@ internal object VehicleEdits {
         return wheel.deepCopy().also { wheelFields.getValue(name).setFloat(it, v) }
     }
 
-    /** A copy of [wheel] with one of its friction curves replaced by [points]. */
     fun withCurve(wheel: WheelConfig, lateral: Boolean, points: List<CurvePoint>): WheelConfig = wheel.deepCopy().also {
         val target = if (lateral) it.lateralFriction else it.longitudinalFriction
         target.clear()
@@ -145,8 +128,7 @@ internal object VehicleEdits {
 
     /**
      * The one-command edit removing wheel [index]: the wheel goes, and the differentials and anti-roll bars, which name
-     * wheels by position, follow. A bar on the removed wheel goes; a differential loses that side, and goes when it has
-     * no wheel left (the others keep their share of the torque in proportion). Higher indices move down.
+     * wheels by position, follow.
      */
     fun removeWheel(vehicle: VehicleComponent, index: Int): Map<Field, Change> {
         val changes = LinkedHashMap(VehicleWheels.changes(vehicle, VehicleWheels.removed(vehicle.wheels, index)))

@@ -28,8 +28,8 @@ private const val IK_CHAIN = "component.IkChainDef"
 internal var ikSetupInspectorExpandAll = false
 
 /**
- * Pure edits of an [IkSetup]'s chains. [IkChainDef] is immutable, so every edit returns a copy that the inspector
- * stores back in the list; nothing here touches ImGui.
+ * [IkChainDef] is immutable, so every edit returns a copy that the inspector stores back in the list; nothing here
+ * touches ImGui.
  */
 object IkChainEditing {
     /**
@@ -45,7 +45,6 @@ object IkChainEditing {
         IkChainKind.CHAIN -> listOf(HumanoidBone.SPINE, HumanoidBone.NECK)
     }
 
-    /** The string key naming bone [index] of a [kind] chain in the inspector. */
     fun boneRoleKey(kind: IkChainKind, index: Int) = when (kind) {
         IkChainKind.LIMB -> "component.IkChainDef.bone.limb.$index"
         IkChainKind.LOOK -> "component.IkChainDef.bone.look"
@@ -53,14 +52,12 @@ object IkChainEditing {
         IkChainKind.CHAIN -> "component.IkChainDef.bone.chain.$index"
     }
 
-    /** [base], or `base 2`, `base 3`... when [existing] already has a chain of that name. */
     fun uniqueName(existing: List<IkChainDef>, base: String): String {
         val used = existing.map { it.name }.toSet()
         if (base !in used) return base
         return generateSequence(2) { it + 1 }.map { "$base $it" }.first { it !in used }
     }
 
-    /** A new left-leg chain named from [baseName]. */
     fun newChain(existing: List<IkChainDef>, baseName: String) =
         IkChainDef(uniqueName(existing, baseName), IkChainKind.LIMB, slots = defaultSlots(IkChainKind.LIMB))
 
@@ -93,7 +90,6 @@ object IkChainEditing {
         return existing[index].copy(name = trimmed)
     }
 
-    /** The [Range] of an [IkChainDef] number field, for the widget and its tests. */
     fun range(field: String): FieldRange = FieldRange.of(runCatching { IkChainDef::class.java.getDeclaredField(field) }.getOrNull())
 
     private fun <T> fit(list: List<T>, n: Int, pad: List<T>): List<T> = (list + pad.drop(list.size)).take(n)
@@ -104,8 +100,7 @@ object IkChainEditing {
 /**
  * IkSetup inspector: the chains as a list (add, remove, reorder), each with its name, kind, bones (humanoid slots, or
  * bone names picked from the character's skeleton), target, pole, goal, weight, ramp, end alignment, look angle and
- * axis, and its enabled toggle; then the chains the rig could not set up. Edits replace the immutable chain, and the
- * inspector edit tracker turns each finished gesture into one undoable command.
+ * axis, and its enabled toggle; then the chains the rig could not set up.
  */
 fun IkSetup.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -161,7 +156,6 @@ fun IkSetup.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** Preset picker: choosing one replaces the chains (one undoable edit); "Custom" shows when the chains match none. */
 private fun presetRow(strings: StringManager, setup: IkSetup) {
     val presets = IkPreset.entries
     val labels = (listOf(strings.getString("$IK_SETUP.preset.custom")) + EnumLabels.all(strings, presets)).toTypedArray()
@@ -174,7 +168,6 @@ private fun presetRow(strings: StringManager, setup: IkSetup) {
     }
 }
 
-/** One chain's rows; returns the (possibly edited) chain. */
 private fun chainFields(engine: Engine, chains: List<IkChainDef>, index: Int, skeletonBones: List<String>): IkChainDef {
     val strings = engine.stringManager
     var def = chains[index]

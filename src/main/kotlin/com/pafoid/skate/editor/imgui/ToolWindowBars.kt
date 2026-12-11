@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.data.ToolWindowShortcuts
 
-/** A section of the tool window bars: each side bar has a top and a bottom section. */
 enum class BarSection(val labelKey: String, val isLeft: Boolean, val isBottom: Boolean, val zone: DefaultDockLayout.Zone) {
     LEFT_TOP("lbl.toolbars.left_top", isLeft = true, isBottom = false, zone = DefaultDockLayout.Zone.LEFT),
     LEFT_BOTTOM("lbl.toolbars.left_bottom", isLeft = true, isBottom = true, zone = DefaultDockLayout.Zone.BOTTOM),
@@ -10,7 +9,6 @@ enum class BarSection(val labelKey: String, val isLeft: Boolean, val isBottom: B
     RIGHT_BOTTOM("lbl.toolbars.right_bottom", isLeft = false, isBottom = true, zone = DefaultDockLayout.Zone.BOTTOM),
 }
 
-/** A tool window as its button sees it, from the last frame. */
 enum class ToolWindowState {
     CLOSED,
     /** Open, but behind another tab, or not focused. */
@@ -19,13 +17,8 @@ enum class ToolWindowState {
     FOCUSED,
 }
 
-/** What a click on a button (or the window's shortcut) does. */
 enum class ToolWindowClick { OPEN, FOCUS, CLOSE }
 
-/**
- * Which tool window button sits where on the side bars, with no ImGui calls. The windows are
- * [ToolWindowShortcuts.WINDOWS]; each is in exactly one [BarSection].
- */
 class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WINDOWS) {
     private val sections = BarSection.entries.associateWith { mutableListOf<String>() }
 
@@ -33,21 +26,15 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
         reset()
     }
 
-    /** The buttons of [section], top to bottom. */
     fun windows(section: BarSection): List<String> = sections.getValue(section).toList()
 
     fun sectionOf(window: String): BarSection? = sections.entries.firstOrNull { window in it.value }?.key
 
-    /** Every window back to its default section, in [windows] order. */
     fun reset() {
         sections.values.forEach { it.clear() }
         windows.forEach { w -> defaultSection(w)?.let { sections.getValue(it) += w } }
     }
 
-    /**
-     * Moves [window] to [index] of [section] (clamped; an index counts the other buttons). Returns true when its side
-     * changed (left/right, top/bottom), so its window should be re-docked (design Q3).
-     */
     fun move(window: String, section: BarSection, index: Int): Boolean {
         val from = sectionOf(window) ?: return false
         sections.getValue(from).remove(window)
@@ -56,11 +43,10 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
         return from != section
     }
 
-    /** One line per section: `LEFT_TOP=window.project,window.hierarchy`. */
     fun encode(): String = BarSection.entries.joinToString("\n") { "${it.name}=${sections.getValue(it).joinToString(",")}" }
 
     companion object {
-        /** §3 (design Q2): the window's default dock zone gives its side; bottom-zone windows split by category. */
+        /** The window's default dock zone gives its side; bottom-zone windows split by category. */
         fun defaultSection(window: String): BarSection? = when (DefaultDockLayout.zoneOf(window)) {
             DefaultDockLayout.Zone.LEFT -> BarSection.LEFT_TOP
             DefaultDockLayout.Zone.RIGHT -> BarSection.RIGHT_TOP
@@ -73,8 +59,7 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
 
         /**
          * Reads [text] saved by [encode]: unknown names are dropped, a window listed twice keeps its first place, and a
-         * window missing from the file is appended to its default section. Null or unreadable text gives the default
-         * placement.
+         * window missing from the file is appended to its default section.
          */
         fun decode(text: String?, windows: List<String> = ToolWindowShortcuts.WINDOWS): ToolWindowBars {
             val bars = ToolWindowBars(windows)
@@ -102,7 +87,7 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
 
 /**
  * What every window reported about itself in the last frame: whether its `begin` was visible (in front) and whether it
- * had focus. A click on the bar moves ImGui's focus to the host, so the bar reads the frame before.
+ * had focus.
  */
 object ToolWindowStates {
     private data class Report(val visible: Boolean, val focused: Boolean)
@@ -110,12 +95,10 @@ object ToolWindowStates {
     private var current: Map<String, Report> = emptyMap()
     private val next = HashMap<String, Report>()
 
-    /** Called by `EditorWindow.beginWindow`. */
     fun report(window: String, visible: Boolean, focused: Boolean) {
         next[window] = Report(visible, focused)
     }
 
-    /** Called once per frame after every window drew. */
     fun endFrame() {
         current = next.toMap()
         next.clear()
@@ -127,7 +110,6 @@ object ToolWindowStates {
         return if (r.visible && r.focused) ToolWindowState.FOCUSED else ToolWindowState.OPEN
     }
 
-    /** In front (its tab selected or floating), focused or not: the button's "open and in front" look. */
     fun inFront(window: String): Boolean = current[window]?.visible == true
 
     fun reset() {

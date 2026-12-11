@@ -74,10 +74,6 @@ fun Animator.imgui(engine: Engine) {
     playbackSection(engine, skeletonComponent)
 }
 
-/**
- * Play/Pause, Reset and the clip timeline. Without the game running they animate the object in the scene view; while it
- * runs, Play/Pause freezes the controller (or the clip). See [AnimatorControls].
- */
 private fun Animator.playbackSection(engine: Engine, skeletonComponent: SkeletonComponent?) {
     val strings = engine.stringManager
     val running = engine.sceneManager.currentScene?.isRunning == true
@@ -125,7 +121,6 @@ private fun Animator.playbackSection(engine: Engine, skeletonComponent: Skeleton
     }
 }
 
-/** Controller asset picker (bundled + project `*.controller.json`, or drop one from the Project window). */
 private fun Animator.controllerSection(engine: Engine) {
     val strings = engine.stringManager
     val catalog = AnimatorControllerCatalog.shared
@@ -179,7 +174,6 @@ private fun Animator.controllerSection(engine: Engine) {
     }
 }
 
-/** Bone mask picker: preset, and the subtree root bone for [MaskPreset.SUBTREE]. */
 private fun Animator.maskSection(engine: Engine, skeletonComponent: SkeletonComponent?) {
     val strings = engine.stringManager
     fun presetName(p: MaskPreset) = strings.getString("lbl.animator.mask.${p.name.lowercase()}")
@@ -210,7 +204,6 @@ private fun Animator.maskSection(engine: Engine, skeletonComponent: SkeletonComp
     }
 }
 
-/** Root motion: on/off, the root bone (default: the hips), the axes, and whether the object moves itself. */
 private fun Animator.rootMotionSection(engine: Engine, skeletonComponent: SkeletonComponent?) {
     val strings = engine.stringManager
     val open = ImGui.collapsingHeader("${strings.getString("lbl.animator.rootMotion")}###animator_root_motion")

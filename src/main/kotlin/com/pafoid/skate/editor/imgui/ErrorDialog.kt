@@ -25,8 +25,7 @@ class ErrorQueue(private val capacity: Int = 20) {
 
 /**
  * The editor's error dialog: a modal for failed user actions (open, save, export, missing files), fed by [EditorError]
- * events. It shows the title, an explanation, the detail (path or exception text) with a copy button, and OK. Errors
- * that arrive while one is shown wait their turn. Built on [EditorModal].
+ * events.
  */
 class ErrorDialog(eventSystem: EventSystem, strings: StringManager) : EditorModal(strings, Icons.INFO) {
     val queue = ErrorQueue()

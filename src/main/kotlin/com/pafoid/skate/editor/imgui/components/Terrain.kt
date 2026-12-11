@@ -35,9 +35,7 @@ import imgui.type.ImInt
 /**
  * Terrain inspector: the terrain's settings (reflected, undone by the inspector tracker), a note when the sample
  * spacing is capped, presets and reroll, then the recipe, material layers, biomes and climate
- * ([TerrainSettingsInspector]), the terrain asset, the sculpt / paint / stamp tools and the stamp list. Stamp edits and
- * asset creation go through [TerrainAction] to undoable commands; the rest is written into the component and undone by
- * the inspector edit tracker.
+ * ([TerrainSettingsInspector]), the terrain asset, the sculpt / paint / stamp tools and the stamp list.
  */
 fun TerrainComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -104,13 +102,8 @@ private fun TerrainComponent.memoryNote(engine: Engine) {
 
 private const val MB = 1024L * 1024L
 
-/** TerrainStreamingSystem's default CPU budget, when the system is not running. */
 private const val DEFAULT_TERRAIN_BUDGET = 256L * 1024L * 1024L
 
-/**
- * The warning before rerolling a terrain with sculpted or painted chunks. Keep rerolls and keeps the edits (seams at
- * their borders); Discard drops them, saved records included, and regenerates everything.
- */
 internal class TerrainRerollModal(private val engine: Engine) : EditorModal(engine.stringManager) {
     override val titleKey = "dialog.terrain_reroll.title"
     var terrain: TerrainComponent? = null
@@ -152,10 +145,8 @@ private fun sectionHeader(strings: StringManager, labelKey: String): Boolean {
     return open
 }
 
-/** Fields the terrain inspector draws itself (the reflected inspector has no widget for them). */
 private val SKIPPED_FIELDS = setOf("asset", "biomeSource", "recipe", "stamps", "layers", "biomes", "climate")
 
-/** Preset combo selection, per editor session (not saved). */
 private val presetIndex = ImInt(TerrainPreset.ISLAND.ordinal)
 
 private fun TerrainComponent.presetRow(engine: Engine) {
@@ -278,11 +269,9 @@ private fun toolRadio(strings: StringManager, label: String, key: String, active
     return clicked
 }
 
-/** Width of a radio button labelled [label]: the circle, the inner spacing and the visible text. */
 private fun radioWidth(label: String): Float =
     ImGui.getFrameHeight() + ImGui.getStyle().itemInnerSpacingX + ImGui.calcTextSize(label, true).x
 
-/** A stamp being edited in the inspector: committed as one command when its widget is released. */
 internal object TerrainStampDraft {
     var terrain: TerrainComponent? = null
     var index = -1

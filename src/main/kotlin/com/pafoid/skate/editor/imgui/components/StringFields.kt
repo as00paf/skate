@@ -18,18 +18,6 @@ import java.util.IdentityHashMap
 import com.pafoid.skate.engine.input.InputActionRef
 import com.pafoid.skate.engine.net.PredictionModelRef
 
-/**
- * String fields in the generic inspector. Every saved `String` field gets a text field; the edit is applied through
- * [ComponentFieldAction.Set] (one undoable command) when the field loses focus or Enter is pressed. Fields annotated
- * [GameObjectRef] also get an object picker: a dropdown of the scene's object names and a drop target for objects
- * dragged from the hierarchy. Fields annotated [AssetRef] get an [AssetRefPicker] (filtered list, Asset Browser drops,
- * missing-file flag). Fields annotated [InputActionRef] get an [InputActionRefPicker] (known actions grouped by
- * context, unknown-id flag). Fields annotated [PredictionModelRef] get a [PredictionModelRefPicker] (registered models,
- * unknown-id flag).
- *
- * A field being typed in that stops being drawn (another object selected, header collapsed, window closed) is committed
- * by [endFrame] instead of being lost.
- */
 object StringFields {
 
     private val savedNames = HashMap<Class<*>, Set<String>?>()
@@ -37,10 +25,7 @@ object StringFields {
     /** Below this width (in font sizes) a GameObject reference's picker goes under its text field. */
     private const val MIN_SIDE_BY_SIDE_EMS = 16f
 
-    /**
-     * True when [field] of [type] is a String the scene file saves. `kotlinx.serialization.Transient` runtime state
-     * (e.g. `PlayerController.state`) is not JVM-transient, so the serializer's element names are the reference.
-     */
+    /** True when [field] of [type] is a String the scene file saves. */
     @OptIn(ExperimentalSerializationApi::class) // serializerOrNull(Class) is the only lookup for a runtime Class
     fun isEditable(type: Class<*>, field: Field): Boolean {
         if (field.type != String::class.java) return false
@@ -53,7 +38,6 @@ object StringFields {
 
     fun isGameObjectRef(field: Field): Boolean = field.isAnnotationPresent(GameObjectRef::class.java)
 
-    /** Distinct object names under [root] in hierarchy order (pre-order, any depth), for the picker. */
     fun objectNames(root: GameObject): List<String> {
         val out = LinkedHashSet<String>()
         fun walk(node: GameObject) {
@@ -66,7 +50,6 @@ object StringFields {
     /** Value to store for [text] typed into a field that held [old]: an emptied nullable (null) field stays null. */
     fun valueFor(old: String?, text: String): String? = if (old == null && text.isEmpty()) null else text
 
-    /** Text being edited for one field; [frame] is the last ImGui frame it was drawn in. */
     private class Draft(val field: Field, val text: ImString, var editing: Boolean = false, var frame: Int = -1)
 
     /** Keyed by identity: many components are data classes whose equals/hashCode change while edited. */
@@ -78,7 +61,6 @@ object StringFields {
         drafts.getOrPut(component) { HashMap() }
             .getOrPut(field.name) { Draft(field, ImString(read(component, field).orEmpty(), 256)) }
 
-    /** Records what the inspector drew for [field] this [frame] ([text] typed so far, [editing] while focused). */
     internal fun track(component: Component, field: Field, text: String, editing: Boolean, frame: Int) {
         draftFor(component, field).apply { this.text.set(text); this.editing = editing; this.frame = frame }
     }
@@ -165,13 +147,12 @@ object StringFields {
         objectPicker(engine, field.name, current, pickerBeside) { set(engine.eventSystem, component, field, it) }
     }
 
-    /** Called with the picker's id and its setter each time an object picker is drawn (tests). */
     internal var pickerProbe: ((String, (String?) -> Unit) -> Unit)? = null
 
     /**
      * The GameObject reference picker, after the reference's text field (the last item): that field accepts objects
      * dragged from the hierarchy, then a dropdown of the scene's object names (beside it when [beside]), then a note
-     * when the named object is not in the scene. [set] gets the picked name (null for None on a nullable field).
+     * when the named object is not in the scene.
      */
     internal fun objectPicker(engine: Engine, id: String, current: String?, beside: Boolean, set: (String?) -> Unit) {
         val strings = engine.stringManager

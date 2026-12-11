@@ -10,19 +10,9 @@ import org.joml.Vector3f
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
-/**
- * Editing a multi-selection in Properties. The window shows the primary object's components whose type every selected
- * object has ([shared]) and registers the matching components of the other objects as its mirrors ([inspect]). A
- * finished inspector edit on a primary component is then copied to its mirrors, field by field (and axis by axis for a
- * Transform), so each object keeps the values the user did not touch. One undo step covers all.
- *
- * Only edits that go through the edit trackers are mirrored; inspectors that run their own command (text fields,
- * materials, drafts) still edit the primary object only.
- */
 object MultiEdit {
     private val mirrors = IdentityHashMap<Component, List<Component>>()
 
-    /** The primary's components (last of [objects]) whose type every other object also has, sorted by type name. */
     fun shared(objects: List<GameObject>): List<Component> {
         val primary = objects.lastOrNull() ?: return emptyList()
         val others = objects.dropLast(1)
@@ -31,7 +21,6 @@ object MultiEdit {
             .sortedBy { it.javaClass.simpleName }
     }
 
-    /** Registers this frame's mirrors for [objects] (the last is primary); fewer than two objects clears them. */
     fun inspect(objects: List<GameObject>) {
         mirrors.clear()
         if (objects.size < 2) return
@@ -43,13 +32,11 @@ object MultiEdit {
 
     fun mirrorsOf(component: Component): List<Component> = mirrors[component].orEmpty()
 
-    /** The field edits that copy [changes] (made on [component]) to its mirrors; each mirror keeps its own "before". */
     fun mirrorFields(component: Component, changes: Map<Field, Change>): List<Pair<Component, Map<Field, Change>>> =
         mirrorsOf(component).map { other ->
             other to changes.mapValues { (field, change) -> Change(ComponentValues.capture(other, field), change.after) }
         }.filter { (_, c) -> c.values.any { it.before != it.after } }
 
-    /** The Transform edits that copy what [entry] changed (per vector axis) to the mirrors of its Transform. */
     fun mirrorTransform(entry: TransformCommand.Entry): List<TransformCommand.Entry> {
         val primary = entry.gameObject.components.firstOrNull { it is Transform } ?: return emptyList()
         return mirrorsOf(primary).filterIsInstance<Transform>().mapNotNull { other ->

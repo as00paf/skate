@@ -62,10 +62,6 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.lang.reflect.Modifier
 
-/**
- * The inspector of a component. Every inspector runs inside [InspectorEditTracker.track], so values it writes directly
- * still become one undoable command per gesture. This is the only entry point; UndoCoverageGuardTest checks that.
- */
 fun Component.imgui(engine: Engine) {
     InspectorEditTracker.shared.track(this) { dispatchInspector(engine) }
 }
@@ -142,7 +138,6 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
 fun usesReflectedInspector(type: Class<*>): Boolean =
     CUSTOM_INSPECTORS.none { it.isAssignableFrom(type) } && !type.name.startsWith(UI_COMPONENT_PACKAGE)
 
-/** Inspector built from the component's declared fields (numbers, booleans, strings, vectors, enums); [skip] hides fields by name. */
 fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
     try {
         ImGui.pushID(this.javaClass.simpleName + this.name)

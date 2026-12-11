@@ -7,7 +7,6 @@ import imgui.ImGui
 
 private const val TRAVERSAL = "component.TraversalComponent"
 
-/** Runtime fields of [TraversalComponent], shown read-only instead of as editable rows. */
 internal val TRAVERSAL_RUNTIME = setOf("state", "time", "plan", "lastRefusal", "lastReading", "sensor", "hold", "path", "lastLedgeRefusal",
     "climbHold", "move", "pose", "lastClimbRefusal", "clipSource", "clipCache", "poseName", "active")
 

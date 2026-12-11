@@ -18,55 +18,42 @@ abstract class EditorWindow(
 
     /**
      * Called once when the window goes from open to closed by any path (title-bar X, View > Windows, Hide All, code).
-     * Closed windows get no [imgui] call, so per-session state (previews, drafts) must be dropped here.
      */
     open fun onClosed() {}
 
-    /** The icon in front of the title. Null for windows not converted yet. */
     open val icon: String? = null
 
-    /** Windows the Help window offers to open below this window's article ("Related windows"), by [name]. */
     open val relatedWindows: List<String> = emptyList()
 
-    /** Help topic: the article `editor/help/<locale>/<helpId>.md`; `window.console` -> `console`. */
     val helpId: String get() = helpIdOf(name)
 
-    /** Opens the Help window on this window's article (the `?` and the tab menu's Help). */
     fun openHelp() = HelpRouter.open(helpId)
 
-    /** Set by the tab menu's Reset position; applied before the next `begin`. */
     internal var resetPositionRequested = false
 
-    /** A dock node to move into before the next `begin` (a side-bar button moved to another side). */
     internal var dockRequest: Int? = null
 
-    /** From the last `beginWindow`: whether the window has a title bar and a close button there. */
     internal var hasTitleBar: Boolean = true
     internal var hasCloseButton: Boolean = true
 
-    /** The title the last `beginWindow` used (the full-editor host has its own ID). */
     internal var lastTitle: String? = null
 
-    /** The corner buttons drawn this frame, painted over the content by [WindowHeader.drawCornerOverlay]. */
     internal var cornerOverlay: WindowHeader.CornerOverlay? = null
 
-    /** Dialogs float: no dock to reset to. */
     open val isDialog: Boolean get() = false
 
-    /** Every docked standard window can be maximized, except the Game Viewport. */
     open val canMaximize: Boolean get() = MaximizeSession.canMaximize(this)
 
     /**
-     * Window title: the [icon], then translated text (of [textKey], [name] by default) with [name] as its stable
-     * ImGui ID, so docking, imgui.ini and the open state survive a language change. Every `begin` of this window must
-     * use it.
+     * Window title: the [icon], then translated text (of [textKey], [name] by default) with [name] as its stable ImGui
+     * ID, so docking, imgui.ini and the open state survive a language change.
      */
     fun title(strings: StringManager, prefix: String = "", textKey: String = name, id: String = name): String =
         ImGuiIds.stable(prefix + (icon?.let { "$it " } ?: "") + strings.getString(textKey), id)
 
     /**
      * The standard `begin`: the title with its icon and the tab / title-bar right-click menu (Help, Close, Reset
-     * position). As with `ImGui.begin`, call `ImGui.end` whatever this returns. Draw [header] first in the content.
+     * position).
      */
     protected fun beginWindow(strings: StringManager, flags: Int = 0, closable: Boolean = true): Boolean {
         // Maximized over the whole editor, the window is drawn in a host over the dock space under its own ID, so its
@@ -112,7 +99,6 @@ abstract class EditorWindow(
         return visible
     }
 
-    /** The one-line header strip: the window's own [tools] on the left, `?` on the right. */
     protected fun header(strings: StringManager, tools: (() -> Unit)? = null) = WindowHeader.render(strings, this, tools)
 
     companion object {
@@ -120,10 +106,8 @@ abstract class EditorWindow(
         @Volatile
         var lastFocused: String? = null
 
-        /** `window.console` -> `console`. */
         fun helpIdOf(windowName: String): String = windowName.removePrefix("window.")
 
-        /** The full-editor host: fixed over the dock space, not docked, not saved. */
         const val HOST_FLAGS = ImGuiWindowFlags.NoDocking or ImGuiWindowFlags.NoMove or ImGuiWindowFlags.NoResize or
             ImGuiWindowFlags.NoCollapse or ImGuiWindowFlags.NoSavedSettings
     }

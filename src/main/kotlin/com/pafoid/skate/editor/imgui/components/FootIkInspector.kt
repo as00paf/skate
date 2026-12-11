@@ -29,11 +29,9 @@ fun FootIkComponent.imgui(engine: Engine) {
     }
 }
 
-/** "Hips, -3.0 cm", or the missing-bone note. */
 internal fun footIkPelvisText(strings: StringManager, bone: String?, offset: Float): String =
     bone?.let { strings.getString("$FOOT_IK.pelvis.value", it, offset * 100f) } ?: strings.getString("$FOOT_IK.bone.missing")
 
-/** "1: LeftUpLeg > LeftLeg > LeftFoot, ground +5.0 cm, weight 1.00", or why the leg does nothing. */
 internal fun footIkLegText(strings: StringManager, index: Int, leg: FootIkLeg): String {
     val bones = leg.resolved ?: return strings.getString("$FOOT_IK.leg.unresolved", index + 1)
     val chain = "${bones.rootBone} > ${bones.midBone} > ${bones.endBone}"

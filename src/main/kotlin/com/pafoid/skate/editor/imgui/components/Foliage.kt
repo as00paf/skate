@@ -10,14 +10,9 @@ import com.pafoid.skate.engine.ecs.components.FoliageLayer
 import imgui.ImGui
 import imgui.flag.ImGuiDir
 
-/**
- * The edits of a Foliage patch's layers list. Pure; each writes the component's list in place, which the inspector edit
- * tracker records as one undoable edit (FoliageComponent is in `InspectorEditTracker.STRUCTURED`).
- */
 object FoliageLayersEdits {
     fun canAdd(layers: List<FoliageLayer>): Boolean = layers.size < FoliageComponent.MAX_LAYERS
 
-    /** Adds a built-in grass layer, unless the patch has [FoliageComponent.MAX_LAYERS] already. */
     fun add(layers: MutableList<FoliageLayer>): Boolean = canAdd(layers).also { if (it) layers += FoliageLayer() }
 
     fun remove(layers: MutableList<FoliageLayer>, index: Int) {
@@ -36,16 +31,9 @@ object FoliageLayersEdits {
     const val MAX_SPACING = 100f
     const val MAX_SCALE = 100f
 
-    /** Tests and the narrow-dock checks: every layer node drawn open. */
     internal var expandAll = false
 }
 
-/**
- * The Foliage inspector. The patch's own fields come from the reflected inspector; the layers list is
- * drawn here: each layer is a node with its `.skfoliage` picker (built-in grass and the project's files, drop target)
- * and its placement drags, which keep Scale Min ≤ Scale Max. Layers move up and down, are removed, and are added up to
- * [FoliageComponent.MAX_LAYERS]. Every edit is in place and undoable through the edit tracker.
- */
 fun FoliageComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("layers"))
     val strings = engine.stringManager

@@ -7,36 +7,22 @@ import kotlinx.serialization.json.Json
 import org.joml.Vector2f
 import org.joml.Vector4f
 
-/** An editor theme loaded from a `*.theme.json` file: colors, sizes and font scale. */
 data class EditorTheme(
     val id: String,
-    /** String key of the name shown in the theme picker. */
     val nameKey: String,
     val style: Style,
-    /** ImGui global font scale. */
     val fontScale: Float = 1f,
 ) {
     companion object {
         const val DEFAULT_ID = "dark"
 
-        /** The built-in look, used when no theme file can be read. */
         val BUILT_IN = EditorTheme(DEFAULT_ID, "settings.theme.dark", Style())
     }
 }
 
 class ThemeParseException(message: String) : IllegalArgumentException(message)
 
-/**
- * Reads theme files. Every field except `id` and `nameKey` is optional and falls back to the built-in look; unknown
- * color names and malformed values are errors, so a typo never passes silently.
- *
- * ```json
- * { "id": "dark", "nameKey": "settings.theme.dark", "font": { "scale": 1.0 },
- *   "sizes": { "rounding": 6, "windowPadding": [8, 8] },
- *   "colors": { "text": "#D9D9D9", "accent": "#4296FAFF" } }
- * ```
- * Colors are `#RRGGBB` or `#RRGGBBAA`; size pairs are `[x, y]`.
- */
+/** A filled triangle fan, CCW in the space of [right]/[up]. */
 object ThemeParser {
     @Serializable
     private class FontSpec(val scale: Float = 1f)
@@ -67,7 +53,6 @@ object ThemeParser {
 
     private val json = Json { ignoreUnknownKeys = false }
 
-    /** Names accepted under `colors`, one per [Theme] property. */
     val COLOR_NAMES: List<String> = colorMap(Theme()).keys.toList()
 
     fun parse(text: String): EditorTheme {
@@ -145,7 +130,6 @@ object ThemeParser {
 /** The themes found in a directory (`*.theme.json`), sorted by file name; unreadable files are skipped and reported. */
 class ThemeLibrary(val themes: List<EditorTheme>, val errors: List<String> = emptyList()) {
 
-    /** [id]'s theme, else the default one, else the built-in look. */
     fun resolve(id: String?): EditorTheme =
         themes.firstOrNull { it.id == id } ?: themes.firstOrNull { it.id == EditorTheme.DEFAULT_ID } ?: EditorTheme.BUILT_IN
 

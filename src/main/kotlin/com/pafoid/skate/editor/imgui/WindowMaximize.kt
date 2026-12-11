@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.imgui
 
-/** Where a maximized tool window goes. */
 @kotlinx.serialization.Serializable
 enum class MaximizeMode(val labelKey: String) {
     /** Fills the editor between the menu bar and the status bar; the other panels are hidden until restored. */
@@ -10,10 +9,6 @@ enum class MaximizeMode(val labelKey: String) {
     OVER_VIEWPORT("settings.editor.interface.maximize_mode.over_viewport"),
 }
 
-/**
- * What [WindowMaximize] asks of the dock layout. `ImGuiLayer` does it with ImGui calls; each call is queued and runs
- * at a safe point of the frame (a reload before `newFrame`, a dock before the windows draw, a focus after them).
- */
 interface MaximizeLayout {
     /** Writes the layout to disk and returns it as ini text. */
     fun snapshot(): String
@@ -21,17 +16,15 @@ interface MaximizeLayout {
     /** Loads [snapshot] before the next frame. */
     fun reload(snapshot: String)
 
-    /** Docks [window] into the Game Viewport's node. */
     fun dockOverViewport(window: String)
 
-    /** Brings [window] to the front (of its tab, when docked). */
     fun focus(window: String)
 }
 
 /**
  * The maximize state: at most one window is maximized, either over the editor ([State.Full], the dock layout is not
  * touched) or over the Game Viewport ([State.OverViewport], restored from the layout
- * [snapshot][MaximizeLayout.snapshot] taken before docking). Free of ImGui calls.
+ * [snapshot][MaximizeLayout.snapshot] taken before docking).
  */
 class WindowMaximize(private val layout: MaximizeLayout) {
 
@@ -65,10 +58,6 @@ class WindowMaximize(private val layout: MaximizeLayout) {
 
     fun isMaximized(window: String): Boolean = this.window == window
 
-    /**
-     * Maximizes [window] in [mode], or restores it when it is the maximized one. Maximizing another window restores
-     * the current one first.
-     */
     fun toggle(window: String, mode: MaximizeMode) {
         if (this.window == window) {
             restore()
@@ -89,11 +78,6 @@ class WindowMaximize(private val layout: MaximizeLayout) {
         layout.focus(window)
     }
 
-    /**
-     * Puts the layout back as it was before maximizing. From the full editor the window keeps the focus, back in its
-     * tab (the dock layout never changed). Over the viewport the snapshot alone decides which tabs are in front, so
-     * the layout comes back exactly.
-     */
     fun restore() = restore(focusWindow = true)
 
     private fun restore(focusWindow: Boolean) {
@@ -108,7 +92,7 @@ class WindowMaximize(private val layout: MaximizeLayout) {
 
     /**
      * Play started: a full-editor window is restored so the game is visible; over the viewport, the Game Viewport's tab
-     * comes to the front. Stop does not re-maximize.
+     * comes to the front.
      */
     fun onPlay(viewportWindow: String) {
         when (state) {
@@ -118,7 +102,6 @@ class WindowMaximize(private val layout: MaximizeLayout) {
         }
     }
 
-    /** [window] was closed: restore the layout if it was the maximized one. */
     fun onWindowClosed(window: String) {
         if (this.window == window) restore(focusWindow = false)
     }

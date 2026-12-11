@@ -13,8 +13,7 @@ import java.lang.reflect.Field
 
 /**
  * The settings of an AI profile (`.aiprofile`) as inspector rows: grouped as the design lists them, each with its range
- * (the profile is a plain data class, without the `@Range` the generic rows read). Pure metadata; [AiProfileRows] draws
- * it.
+ * (the profile is a plain data class, without the `@Range` the generic rows read).
  */
 object AiProfileFields {
     enum class Group { SIGHT, HEARING, COMBAT, COURAGE, PATROL }
@@ -26,7 +25,6 @@ object AiProfileFields {
 
         fun get(profile: AiProfile): Any? = field.get(profile)
 
-        /** A copy of [profile] with this setting at [value] (clamped to the range). */
         fun with(profile: AiProfile, value: Any?): AiProfile {
             val clamped = when (value) {
                 is Float -> range.clamp(value)
@@ -36,7 +34,6 @@ object AiProfileFields {
             return profile.copy().also { field.set(it, clamped) }
         }
 
-        /** String key of its label (`component.AiProfile.<name>`, with a `.tooltip`). */
         val labelKey: String get() = "$PROFILE.$name"
     }
 
@@ -65,15 +62,12 @@ object AiProfileFields {
         Spec("idleTime", Group.PATROL, Kind.FLOAT, range(0.0, 60.0, 0.1)),
     )
 
-    /** Profile fields that are not settings (the file's format version). */
     val NOT_SETTINGS = setOf("version")
 
     fun spec(name: String): Spec = ALL.first { it.name == name }
 
-    /** String key of [group]'s section title. */
     fun groupKey(group: Group): String = "$PROFILE.group.${group.name.lowercase()}"
 
-    /** The settings whose values differ between [a] and [b]. */
     fun changed(a: AiProfile, b: AiProfile): List<Spec> = ALL.filter { it.get(a) != it.get(b) }
 
     /** The settings [own] sets apart from the defaults: those that override a profile (`AiTuning.resolve`). */
@@ -89,16 +83,13 @@ object AiProfileFields {
     private const val PROFILE = "component.AiProfile"
 }
 
-/** Draws [AiProfileFields]. */
 internal object AiProfileRows {
 
-    /** Called with each row's setting name as it is drawn (tests). */
     internal var probe: ((String) -> Unit)? = null
 
     /**
      * The rows of [profile], under one section title per group; returns the edited profile, or null when nothing
-     * changed this frame. [overridden] marks the settings that override a profile. [objectPicker] draws a scene object
-     * picker after the patrol route's text field (the component inspector), or nothing (the profile file).
+     * changed this frame.
      */
     fun draw(
         strings: StringManager,
@@ -179,7 +170,6 @@ internal object AiProfileRows {
 
     private fun tip(strings: StringManager, spec: AiProfileFields.Spec) = Tooltips.showIfPresent(strings, spec.labelKey + Tooltips.SUFFIX)
 
-    /** Marks a setting that overrides the profile. */
     const val OVERRIDE_MARK = "*"
 
     private const val TEXT_CAPACITY = 256

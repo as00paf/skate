@@ -31,34 +31,25 @@ internal class PostProcessGesture<T : Any> {
         if (before == null) before = current
     }
 
-    /** Ends the gesture: the state from before it, or null when none was open. */
     fun finish(): T? = before.also { before = null }
 
-    /** Drops an open gesture without an edit (scope or scene switched). */
     fun cancel() {
         before = null
     }
 }
 
-/** What a row of [postProcessRows] reports; the caller applies it to the project or the scene. */
 internal interface PostProcessRowSink {
-    /** [param] got a new value (live, during a drag). */
     fun value(param: PostProcessParam, edited: PostProcessProfile)
 
-    /** The current gesture ended (slider released, checkbox clicked). */
     fun end()
 
-    /** The scene override box of [param] was ticked or unticked. */
     fun override(param: PostProcessParam, on: Boolean) {}
 }
 
 internal const val POST_PROCESS_KEY = "lbl.post_process"
 
 /**
- * The effect sections and parameter rows shared by the Post-Processing window and the [PostProcessComponent]
- * inspector. [overrides] is null in project scope; in scene scope every row starts with its override box, and rows
- * the scene does not override are greyed and show [shown]'s (project) value. An effect the [quality] cap switches off
- * says so under its title.
+ * The effect sections and parameter rows shared by the Post-Processing window and the [PostProcessComponent] inspector.
  */
 internal fun postProcessRows(
     strings: StringManager,
@@ -119,8 +110,7 @@ private const val DRAG_STEPS = 400f
 
 /**
  * Scene-scope editing of [scene]'s overrides, shared by the window's This scene tab and the inspector: Add / Remove
- * scene override, per-field override boxes and values. Every change is published as a [PostProcessAction.SetScene] (an
- * undoable command); slider drags preview live and publish once when they end.
+ * scene override, per-field override boxes and values.
  */
 internal fun postProcessSceneEditor(
     engine: Engine,
@@ -177,11 +167,6 @@ internal fun postProcessSceneEditor(
 
 private val INSPECTOR_GESTURE = PostProcessGesture<PostProcessOverrides>()
 
-/**
- * Inspector of the scene's post-processing overrides: the same rows as the Post-Processing window's This scene tab. The
- * `overrides` and `values` fields are edited only through undoable commands ([PostProcessAction.SetScene]), so the
- * shared edit tracker records nothing twice.
- */
 fun PostProcessComponent.imgui(engine: Engine) {
     val scene = gameObject as? Scene ?: return
     ImGui.pushID(System.identityHashCode(this))

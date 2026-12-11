@@ -10,10 +10,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.editor.systems.SelectionLogic
 import imgui.ImGui
 
-/**
- * The objects waiting for a delete confirmation. Requests made in the same frame (a multi-selection) form one question.
- * An object whose ancestor is also requested is dropped, since deleting the ancestor removes it too.
- */
 class DeleteObjectsConfirmation {
     class Request(val gameObject: GameObject, val scene: Scene)
 
@@ -27,12 +23,10 @@ class DeleteObjectsConfirmation {
         requests += Request(gameObject, scene)
     }
 
-    /** Confirm: returns the objects to delete and clears the request. */
     fun confirm(): List<Request> = requests.toList().also { requests.clear() }
 
     fun cancel() = requests.clear()
 
-    /** The message: its string key and arguments (object name or count, then the number of children deleted with it). */
     fun message(): Pair<String, List<Any>> {
         val children = requests.sumOf { descendantCount(it.gameObject) }
         val single = requests.singleOrNull()
@@ -44,7 +38,6 @@ class DeleteObjectsConfirmation {
     }
 
     companion object {
-        /** Every object below [gameObject], at any depth. */
         fun descendantCount(gameObject: GameObject): Int = gameObject.persistentChildren.sumOf { 1 + descendantCount(it) }
 
         private fun isAncestor(ancestor: GameObject, of: GameObject): Boolean {
@@ -60,8 +53,6 @@ class DeleteObjectsConfirmation {
 
 /**
  * Deleting an object asks first, whatever the path: the Hierarchy and Viewport menus, the Delete key, Search Anywhere.
- * [ViewportAction.Delete] with `confirm = true` lands here; Delete runs [ViewportAction.DeleteConfirmed] (one undo step
- * for all the objects), Cancel and Esc drop the request. Cut deletes without asking (`confirm = false`).
  */
 class DeleteObjectsDialog(
     private val eventSystem: EventSystem,

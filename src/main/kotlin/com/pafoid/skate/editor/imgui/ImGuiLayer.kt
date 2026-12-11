@@ -63,7 +63,6 @@ class ImGuiLayer(
     private val settingsManager = editor.settingsManager
     private val closeGuard = editor.closeGuard
 
-    /** The editor-wide unsaved-assets prompt, drawn after the windows. */
     private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard)
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
@@ -76,7 +75,6 @@ class ImGuiLayer(
 
     private val tempVec2 = ImVec2()
 
-    /** F12 full screen (view state, not an undoable command). */
     val fullScreen = ViewportFullScreen()
     var isViewportMaximized: Boolean
         get() = fullScreen.on
@@ -162,14 +160,12 @@ class ImGuiLayer(
         eventSystem.subscribe<EditorEvent.ToggleMaximize> { windowController.toggleMaximize() }
     }
 
-    /** Reopens the windows that were open when the layout was last saved. Returns false if none were saved. */
     fun restoreWindowState(): Boolean {
         val open = layoutStore.loadOpenWindows() ?: return false
         windowRegistry.windows.forEach { it.isOpen.set(it !is EditorDialog && it.name in open) }
         return true
     }
 
-    /** Writes the layout on screen, or [ini] (the layout from before maximizing), and the open windows. */
     private fun saveLayout(ini: String? = null) {
         if (ini == null) ImGui.saveIniSettingsToDisk(layoutStore.iniFile.path) else layoutStore.iniFile.writeText(ini)
         layoutStore.saveOpenWindows(windowRegistry.dockableWindows.filter { it.isOpen.get() }.map { it.name })
@@ -241,7 +237,6 @@ class ImGuiLayer(
         endFrame()
     }
 
-    /** Reads the theme files and shows the saved theme. */
     private fun loadThemes() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(EditorResources.path("themes")))
         ImGuiStyleManager.invalidate()
@@ -316,7 +311,6 @@ class ImGuiLayer(
         end()
     }
 
-    /** The maximize shortcut acts on the last focused tool window; it turns F12 full screen off first. */
     private fun toggleMaximizeFocused() {
         val target = maximize.model.window ?: MaximizeSession.focused ?: return
         if (isViewportMaximized) eventSystem.publish(ViewportAction.ToggleFullScreen)

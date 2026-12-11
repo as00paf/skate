@@ -15,7 +15,6 @@ private const val FOLLOW = "component.FollowCameraComponent"
  */
 object FollowCameraSections {
 
-    /** One inspector section: its [key] (`component.FollowCameraComponent.section.<key>`) and its [fields] in order. */
     class Section(val key: String, val fields: List<String>, val switch: String? = null, val dependents: Set<String> = emptySet())
 
     val ALL: List<Section> = listOf(
@@ -37,10 +36,8 @@ object FollowCameraSections {
         Section("water", listOf("waterBand", "swimPivotHeight", "underwaterMinPitch", "underwaterMaxPitch")),
     )
 
-    /** Every field drawn by some section. */
     val fields: List<String> get() = ALL.flatMap { it.fields }
 
-    /** Whether [field] of [camera] can be edited now: false while the switch it depends on is off. */
     fun enabled(camera: FollowCameraComponent, field: String): Boolean {
         val section = ALL.firstOrNull { field in it.dependents } ?: return true
         return when (section.switch) {
@@ -60,8 +57,7 @@ object FollowCameraSections {
 
 /**
  * FollowCameraComponent inspector: the generic rows grouped into Follow, Orbit, Spring Arm, Shake and Water, with the
- * fields of a switched-off option (player presets, auto align, spring-arm collision) greyed out. The Shake section has
- * a "Test shake" button and the live trauma while playing.
+ * fields of a switched-off option (player presets, auto align, spring-arm collision) greyed out.
  */
 fun FollowCameraComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

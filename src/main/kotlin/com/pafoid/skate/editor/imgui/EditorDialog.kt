@@ -5,12 +5,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiWindowFlags
 
-/**
- * Floating, non-dockable tool dialog. It closes with the title-bar X, Esc or its footer, is not listed in View >
- * Windows and is not part of the docked layout (ImGui still remembers its size and position). The base draws the
- * standard parts: icon title, tab menu (Help, Close), header strip with `?`, and the standard footer (a lone Close
- * unless [footerButtons] says otherwise). Subclasses implement [content].
- */
 abstract class EditorDialog(
     name: String,
     private val stringManager: StringManager,

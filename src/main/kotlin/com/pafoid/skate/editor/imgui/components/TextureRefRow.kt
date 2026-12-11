@@ -9,8 +9,7 @@ import imgui.ImGui
 /**
  * A texture field as an asset reference: label with its tooltip, the current file, the Textures picker
  * ([AssetRefPicker]: project files and engine defaults, with a filter) and a drop target for textures dragged from the
- * Asset Browser. [load] turns the picked path into a texture; [onPick] gets it, or null for None, and should publish an
- * undoable command. Nothing is reported when the same file is picked again.
+ * Asset Browser.
  */
 internal fun textureRefRow(
     engine: Engine,

@@ -10,21 +10,17 @@ import java.io.File
 /**
  * The picker of a `.skfoliage` reference (a Foliage layer's type, a terrain scatter rule's foliage type): the built-in
  * grass and the project's `.skfoliage` files, with a drop target for files dragged from the Asset Browser or Project
- * window. `.skfoliage` has no asset folder of its own yet (AST task 5), so the files are found anywhere under `Assets/`
- * and referenced by their project path, which is how the vegetation pass reads them.
+ * window.
  */
 object FoliageTypePicker {
     private const val CACHE_MS = 2000L
 
-    /** Tests: told of each picker drawn (its id and value) with its setter, as a pick or a drop would call it. */
     internal var probe: ((id: String, value: String, set: (String) -> Unit) -> Unit)? = null
     private var cache: Triple<File?, Long, List<String>>? = null
 
-    /** True for a value that names a foliage type: the built-in grass, or a `.skfoliage` path. */
     fun accepts(path: String): Boolean =
         path == FoliageType.DEFAULT_GRASS_ID || path.lowercase().endsWith(".${FoliageType.EXTENSION}")
 
-    /** The project's `.skfoliage` files under `Assets/`, as project paths with `/`, sorted. */
     fun projectFiles(projectRoot: File?): List<String> {
         val root = projectRoot ?: return emptyList()
         val assets = ProjectLayout.assetsDir(root).takeIf { it.isDirectory } ?: return emptyList()
@@ -35,7 +31,6 @@ object FoliageTypePicker {
             .toList()
     }
 
-    /** The picker's entries: the built-in grass, then the project's files. */
     fun candidates(projectRoot: File?): List<String> = listOf(FoliageType.DEFAULT_GRASS_ID) + projectFiles(projectRoot)
 
     private fun cachedCandidates(projectRoot: File?): List<String> {
@@ -44,21 +39,15 @@ object FoliageTypePicker {
         return candidates(projectRoot).also { cache = Triple(projectRoot, now, it) }
     }
 
-    /** What the picker shows for [value]: "Grass (built-in)", the file name, or "None" for a blank value when [blankIsGrass] is off. */
     fun displayName(engine: Engine, value: String, blankIsGrass: Boolean): String = when {
         value == FoliageType.DEFAULT_GRASS_ID || (value.isBlank() && blankIsGrass) -> engine.stringManager.getString("component.FoliageLayer.foliageType.grass")
         value.isBlank() -> engine.stringManager.getString("inspector.asset_ref.none")
         else -> File(value).nameWithoutExtension
     }
 
-    /** True when [value] names a file that isn't there (the built-in grass and a blank value always are). */
     fun missing(engine: Engine, value: String): Boolean =
         value.isNotBlank() && value != FoliageType.DEFAULT_GRASS_ID && !AssetRefs.exists(engine.assetsManager.paths, value)
 
-    /**
-     * The combo on the current line, then the drop target. [allowNone] adds "None" (a blank value: a scatter rule
-     * without foliage); a Foliage layer has no None, since its blank value is the built-in grass. [set] gets the pick.
-     */
     fun combo(engine: Engine, id: String, value: String, allowNone: Boolean, set: (String) -> Unit) {
         probe?.invoke(id, value, set)
         val strings = engine.stringManager
@@ -83,7 +72,6 @@ object FoliageTypePicker {
         AssetRefPicker.dropTarget(AssetRefs.DROP_PAYLOADS, ::accepts) { set(it) }
     }
 
-    /** The orange note under a field whose `.skfoliage` file is missing. */
     fun flag(engine: Engine, value: String) {
         if (!missing(engine, value)) return
         ImGui.pushTextWrapPos(0f)

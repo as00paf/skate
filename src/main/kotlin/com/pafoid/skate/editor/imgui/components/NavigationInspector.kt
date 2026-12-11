@@ -17,15 +17,10 @@ import imgui.ImGui
 
 private const val NAV = "component.NavigationComponent"
 
-/** Fields of [NavigationComponent] the Bake section shows instead of the generic rows. */
 internal val NAVIGATION_SKIP = setOf("bakedCells", "bakeMillis")
 
 /**
  * Navigation inspector: the generic rows (bake box, agent, walkable layers, the saved `.nav`), then the Bake section:
- * - the state, baked / stale / not baked, with its walkable cells and spans;
- * - **Bake**, run off the UI thread with a progress bar and **Cancel** ([NavBakes]); the grid is saved beside the
- *   scene and the component points at it (one undo step);
- * - **Clear**, which forgets the saved grid (undoable; the `.nav` file stays).
  */
 fun NavigationComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

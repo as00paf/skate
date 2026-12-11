@@ -6,12 +6,6 @@ import com.pafoid.skate.editor.assetstore.CancelToken
 /**
  * The map's tile textures: each frame the widget asks for the tiles in view ([frame]); missing ones are loaded on a
  * worker ([load]: fetch, decode, rasterise, pixels) and uploaded on the main thread ([upload]).
- *
- * The tile usage policy in code: only the tiles asked for this frame are requested, nearest the centre first (the
- * order of `wanted`), at most [maxInFlight] at a time; a request whose tile left the view is cancelled; a tile that
- * could not be loaded is retried after [retryMs] at the earliest (no retry storm offline). Textures live in an LRU of
- * [capacity] tiles; evicted ones are [release]d. [P] is the worker's result (pixels), [T] the texture.
- * Main thread, except [load].
  */
 class MapTileTextures<P : Any, T : Any>(
     private val load: (TileKey, CancelToken) -> P?,
@@ -29,10 +23,8 @@ class MapTileTextures<P : Any, T : Any>(
     private val inFlight = HashMap<TileKey, CancelToken>()
     private val failedAt = HashMap<TileKey, Long>()
 
-    /** Tiles being loaded (tests, the "loading" spinner). */
     val loading: Set<TileKey> get() = inFlight.keys
 
-    /** Textures held (tests). */
     val size: Int get() = textures.size
 
     /**
@@ -82,7 +74,6 @@ class MapTileTextures<P : Any, T : Any>(
         }
     }
 
-    /** Releases every texture and cancels every request (the dialog closed, or the tile source changed). */
     fun clear() {
         inFlight.values.forEach { it.cancel() }
         inFlight.clear()

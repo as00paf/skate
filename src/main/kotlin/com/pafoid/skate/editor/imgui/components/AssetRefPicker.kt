@@ -9,8 +9,7 @@ import imgui.type.ImString
 /**
  * The picker half of an asset reference: a combo listing the project's and the engine defaults' files of one
  * [AssetFolder] with a filter box, a drop target for files dragged from the Asset Browser or Project window, and the
- * "file not found" flag. It only reports the chosen path through `onPick`, so any field can reuse it, whether the value
- * is a `String` (see [StringFields]) or something derived from a path, such as a RenderComponent's model.
+ * "file not found" flag.
  */
 object AssetRefPicker {
     private const val CACHE_MS = 2000L
@@ -31,7 +30,6 @@ object AssetRefPicker {
     fun combo(engine: Engine, id: String, current: String?, kind: AssetFolder, onPick: (String?) -> Unit) =
         combo(engine, id, current, kind, { true }, onPick)
 
-    /** [combo] offering only the [kind] files [accept] takes. */
     fun combo(engine: Engine, id: String, current: String?, kind: AssetFolder, accept: (String) -> Boolean, onPick: (String?) -> Unit) {
         val strings = engine.stringManager
         ImGui.setNextItemWidth(-1f)
@@ -48,10 +46,8 @@ object AssetRefPicker {
         ImGui.endCombo()
     }
 
-    /** Makes the last item a drop target for [kind] files; true and [onPick] when one is dropped. */
     fun dropTarget(kind: AssetFolder, onPick: (String) -> Unit) = dropTarget(kind, { true }, onPick)
 
-    /** [dropTarget] taking only the [kind] files [accept] takes. */
     fun dropTarget(kind: AssetFolder, accept: (String) -> Boolean, onPick: (String) -> Unit) {
         if (!ImGui.beginDragDropTarget()) return
         for (payload in AssetRefs.DROP_PAYLOADS) {
@@ -61,7 +57,6 @@ object AssetRefPicker {
         ImGui.endDragDropTarget()
     }
 
-    /** A drop target over [payloads] for paths [accept] takes, whatever their asset folder. */
     fun dropTarget(payloads: List<String>, accept: (String) -> Boolean, onPick: (String) -> Unit) {
         if (!ImGui.beginDragDropTarget()) return
         for (payload in payloads) {
@@ -71,7 +66,6 @@ object AssetRefPicker {
         ImGui.endDragDropTarget()
     }
 
-    /** The orange flag under a field whose [current] file is missing or of another type. */
     fun flag(engine: Engine, current: String?, kind: AssetFolder) {
         if (current.isNullOrEmpty()) return
         val strings = engine.stringManager

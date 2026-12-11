@@ -15,9 +15,6 @@ import java.util.Locale
  * The embedded slippy map, generic: one region of the window drawing, in order, the tiles of [MapView] (a neutral grid
  * where a tile is not ready), an optional [MapOverlay], the [AreaSelection] with its handles and size, and the
  * attribution, bottom-right and always visible.
- *
- * Input: left-drag pans, or draws an area while [selecting] is on; dragging the area's handles resizes it, dragging
- * inside moves it; the wheel zooms around the cursor, a double-click zooms in, the arrow keys pan while it is focused.
  */
 class MapWidget(
     private val view: MapView,
@@ -31,10 +28,6 @@ class MapWidget(
 
     private enum class DragKind { NONE, PAN, SELECTION }
 
-    /**
-     * Draws the map [width] × [height] at the cursor. [attribution] is the tile source's line (clicking it calls
-     * [onAttribution]); [offline] shows the cached-tiles notice. Returns true when the selection changed this frame.
-     */
     fun render(
         id: String,
         width: Float,
@@ -153,7 +146,6 @@ class MapWidget(
         draw.addText(x, y, LABEL_TEXT, text)
     }
 
-    /** The attribution, bottom-right; true when clicked. */
     private fun drawAttribution(draw: ImDrawList, text: String, ox: Float, oy: Float, width: Float, height: Float, hovered: Boolean): Boolean {
         val size = ImGui.calcTextSize(text)
         val x = ox + width - size.x - 6f
@@ -182,7 +174,6 @@ class MapWidget(
     companion object {
         const val ARROW_PAN_PX = 64.0
 
-        /** "640 m × 480 m (0.31 km²)". */
         fun sizeLabel(widthMetres: Double, heightMetres: Double): String =
             String.format(Locale.ROOT, "%d m × %d m (%.2f km²)", widthMetres.toLong(), heightMetres.toLong(), widthMetres * heightMetres / 1e6)
 

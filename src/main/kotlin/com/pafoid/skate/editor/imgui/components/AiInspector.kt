@@ -22,20 +22,9 @@ import java.util.Locale
 
 private const val AI = "component.AiComponent"
 
-/** Fields of [AiComponent] drawn by its own sections instead of the generic rows. */
 internal val AI_SKIP = setOf("tuning", "state", "stateTime", "targetName", "seesTarget", "lastKnownPosition")
 
-/**
- * Enemy AI inspector:
- * - the generic rows: the profile (`.aiprofile`), faction, perception rate, removal after death, Debug Draw;
- * - **Save Profile** (writes the values shown into the profile file) and **Save as New Profile** (a new
- *   `Data/AI/<object>.aiprofile` the AI then uses); **Use Profile Values** drops the AI's own changes;
- * - the tuning rows ([AiProfileRows]), showing the values the AI plays with: its profile's, except those changed here,
- *   which are marked;
- * - the live state, read-only (it changes during Play).
- *
- * Every change to the component is written in place, so the inspector tracker makes it one undo step.
- */
+/** Enemy AI inspector: */
 fun AiComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine, skip = AI_SKIP)
@@ -86,7 +75,6 @@ private fun AiComponent.profileButtons(engine: Engine, profile: AiProfile?, show
     ImGui.endDisabled()
 }
 
-/** The project file of this AI's profile; null without one (or for a GUID nothing knows). */
 internal fun AiComponent.profileFile(paths: AssetPaths): ProfileFile? {
     if (tuningAsset.isBlank()) return null
     val root = paths.projectRoot ?: return null
@@ -101,7 +89,7 @@ private val profilePaths = HashMap<String, String?>()
 
 /**
  * Writes [shown] (the values the AI plays with) into its profile [file]; the AI's own changes are then dropped, since
- * the profile holds them. Called inside the inspector, so the tracker makes the component change one undo step.
+ * the profile holds them.
  */
 internal fun AiComponent.saveProfile(file: File, shown: AiProfile, failed: (Throwable) -> Unit = {}): Boolean {
     if (!writeProfile(file, shown, failed)) return false
@@ -110,7 +98,6 @@ internal fun AiComponent.saveProfile(file: File, shown: AiProfile, failed: (Thro
     return true
 }
 
-/** Writes [shown] into a new `Data/AI/<object>.aiprofile` of the project at [root], which the AI then uses. */
 internal fun AiComponent.saveAsNewProfile(root: File, shown: AiProfile, failed: (File, Throwable) -> Unit = { _, _ -> }): File? {
     val file = newProfileFile(root, gameObject?.name ?: "Enemy")
     if (!writeProfile(file, shown) { failed(file, it) }) return null
@@ -119,7 +106,6 @@ internal fun AiComponent.saveAsNewProfile(root: File, shown: AiProfile, failed: 
     return file
 }
 
-/** Drops the AI's own values, so it plays with its profile's. */
 internal fun AiComponent.useProfileValues() {
     tuning = AiProfile()
 }
@@ -132,7 +118,6 @@ private fun writeProfile(file: File, profile: AiProfile, failed: (Throwable) -> 
 private fun reportSaveFailure(engine: Engine, file: File, e: Throwable) =
     engine.logger.logError(engine.stringManager.getString("$AI.profile.save.failed", file.name), e, source = "editor")
 
-/** A free `Assets/Data/AI/<name>.aiprofile` (numbered when taken). */
 internal fun newProfileFile(root: File, name: String): File {
     val dir = File(ProjectLayout.assetsDir(root), "Data/AI")
     val base = name.trim().replace(Regex("[^A-Za-z0-9 _.-]"), "_").ifBlank { "Enemy" }

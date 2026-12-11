@@ -7,7 +7,6 @@ import imgui.ImGui
 
 private const val MOUNT_RIDER = "component.MountRiderComponent"
 
-/** MountRiderComponent inspector: the generic tuning rows, then the live mount state read-only. */
 fun MountRiderComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine)

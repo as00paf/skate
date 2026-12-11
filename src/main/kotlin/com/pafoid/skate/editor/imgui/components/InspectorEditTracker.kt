@@ -28,11 +28,6 @@ import java.util.IdentityHashMap
  * [track] snapshots the component's saved value fields around its inspector call and remembers, per field, the
  * value from before the gesture. [settle] turns each finished gesture (no widget active any more) into one edit,
  * which is published and run as an undoable command.
- *
- * - A command run during the call (string fields, drafts, materials, controllers) is already undoable. The call's
- *   changes are then taken as the new baseline, so nothing is recorded twice.
- * - [Transform] has its own gesture tracker (TransformEditTracker). Animator playback (time, play state) is preview
- *   state. Neither is tracked.
  */
 class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value }) {
 
@@ -60,7 +55,6 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
         return result
     }
 
-    /** Ends the gestures once no widget is active; returns the edits that still change something. */
     fun settle(anyItemActive: Boolean): List<Edit> {
         if (anyItemActive || pending.isEmpty()) return emptyList()
         val edits = pending.mapNotNull { (component, changes) ->
@@ -105,7 +99,6 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             AiComponent::class.java,
         )
 
-        /** The tracker the editor's inspectors use; settled by [InspectorDrafts.endFrame]. */
         val shared = InspectorEditTracker()
     }
 }

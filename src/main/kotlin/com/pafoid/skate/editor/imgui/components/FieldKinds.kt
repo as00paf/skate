@@ -13,10 +13,6 @@ import java.lang.reflect.Type
 import java.lang.reflect.WildcardType
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 
-/**
- * How the generic inspector draws a saved field. Free of ImGui so a guard test can ask, for every component, which
- * saved fields have no widget instead of letting the inspector skip them silently.
- */
 sealed interface FieldKind {
     object IntField : FieldKind
     object LongField : FieldKind
@@ -35,7 +31,6 @@ sealed interface FieldKind {
     data class ListOf(val element: Type) : FieldKind
     data class MapOf(val value: Type) : FieldKind
 
-    /** A `@Serializable` class drawn field by field. */
     data class Nested(val type: Class<*>) : FieldKind
 
     /** A raw JSON value (prefab overrides): shown as text, removable with its map entry. */
@@ -44,17 +39,14 @@ sealed interface FieldKind {
     /** A primitive or object array: shown read-only as its length (arrays are baked or replicated data). */
     data class ArrayOf(val element: Class<*>) : FieldKind
 
-    /** No widget. */
     data class Unsupported(val reason: String) : FieldKind
 
     companion object {
         /** Saved fields hidden on purpose (`Class.field` to the reason); the guard test allows exactly these. */
         val NOT_EDITABLE: Map<String, String> = emptyMap()
 
-        /** True for a field name that holds a color (`color`, `skyColor`, `tint`, `skyTint`). */
         fun isColorName(name: String): Boolean = name.endsWith("color", ignoreCase = true) || name.endsWith("tint", ignoreCase = true)
 
-        /** [of] for a saved [field]: a color-named vector is a [ColorRgb] / [ColorRgba] instead of a plain vector. */
         fun ofField(field: Field): FieldKind {
             val kind = of(field.genericType)
             if (!isColorName(field.name)) return kind
@@ -109,7 +101,6 @@ sealed interface FieldKind {
             return if (argument is WildcardType) argument.upperBounds.firstOrNull() ?: Any::class.java else argument
         }
 
-        /** Saved fields of the class a [Nested] value is drawn from. */
         fun nestedFields(type: Class<*>): List<Field> = ComponentValues.fields(type)
     }
 }

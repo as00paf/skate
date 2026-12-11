@@ -22,7 +22,6 @@ fun CharacterAnimationComponent.imgui(engine: Engine) {
     readOnly(engine, "parameters", runtimeParameters())
 }
 
-/** The parameters written this frame as `name = value` lines ("-" when none). */
 internal fun CharacterAnimationComponent.runtimeParameters(): String =
     floats.entries.joinToString("\n") { (name, value) -> "$name = %.2f".format(value) }.ifEmpty { "-" }
 

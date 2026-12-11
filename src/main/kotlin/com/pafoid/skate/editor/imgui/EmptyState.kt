@@ -7,13 +7,8 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/**
- * Empty states: what a panel shows when it has nothing to show, instead of a blank area. A dimmed icon and message, an
- * optional hint, and optional action buttons, centred in the remaining space of the current window.
- */
 object EmptyState {
 
-    /** A button under the message: [labelKey] is its label (its tooltip is `<labelKey>.tooltip`). */
     class Action(val labelKey: String, val icon: String? = null, val onClick: () -> Unit)
 
     fun render(strings: StringManager, icon: String, messageKey: String, hintKey: String? = null, actions: List<Action> = emptyList()) {
@@ -43,7 +38,6 @@ object EmptyState {
         }
     }
 
-    /** The "no project open" state, with New Project and Open Project buttons. */
     fun noProject(strings: StringManager, eventSystem: EventSystem) = render(
         strings, Icons.FOLDER_OPEN, "empty.no_project", "empty.no_project.hint",
         listOf(
@@ -52,24 +46,19 @@ object EmptyState {
         ),
     )
 
-    /** The "no scene open" state; [hintKey] says where to get one in this window. */
     fun noScene(strings: StringManager, hintKey: String = "empty.no_scene.hint", actions: List<Action> = emptyList()) =
         render(strings, Icons.CUBE, "empty.no_scene", hintKey, actions)
 
-    /** "Nothing selected": [messageKey] says what selecting shows here. */
     fun nothingSelected(strings: StringManager, messageKey: String) = render(strings, Icons.MOUSE_POINTER, messageKey)
 
-    /** "No results" for a search, with a Clear search button when [onClear] is given. */
     fun noResults(strings: StringManager, onClear: (() -> Unit)? = null) = render(
         strings, Icons.SEARCH, "empty.search", "empty.search.hint",
         onClear?.let { listOf(Action("empty.search.clear", Icons.WINDOW_CLOSE, it)) } ?: emptyList(),
     )
 
-    /** An empty list: [messageKey] says what is missing ("No commands yet"). */
     fun nothingYet(strings: StringManager, icon: String, messageKey: String, hintKey: String? = null) =
         render(strings, icon, messageKey, hintKey)
 
-    /** Centred when it fits on one line; wrapped at the window's edge when it does not. */
     private fun centredDisabled(text: String) {
         val width = ImGui.calcTextSize(text).x
         if (width <= ImGui.getContentRegionAvailX()) {

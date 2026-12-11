@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.imgui
 
-/** Default dock zones and split ratios used on first run and by Reset Layout. */
 object DefaultDockLayout {
     enum class Zone { LEFT, CENTER, RIGHT, BOTTOM }
 
@@ -34,26 +33,15 @@ object DefaultDockLayout {
         "window.version_control" to Zone.BOTTOM,
     )
 
-    /**
-     * The tab shown in front of its zone after the layout is built (first run, Reset Layout). Other default windows of
-     * the zone, such as the Render Graph, join as background tabs.
-     */
     val ACTIVE_TABS = listOf("window.console")
 
     /** Dialogs, popups and settings windows have no zone and stay floating. */
     fun zoneOf(windowName: String): Zone? = zones[windowName]
 
-    /** Windows that share [zone] in the default layout. */
     fun windowsIn(zone: Zone): List<String> = zones.filterValues { it == zone }.keys.toList()
 
-    /** Where each window was last docked, for the tab menu's Reset position. */
     val docks = DockMemory()
 
-    /**
-     * The dock node each window was seen in. Windows report it every frame from inside `begin`, so this needs no
-     * access to the layout builder. Reset position docks a window back with a window of its default zone, or, when
-     * none of those is docked, into the first node the window itself was docked in.
-     */
     class DockMemory {
         private val current = HashMap<String, Int>()
         private val home = HashMap<String, Int>()
@@ -68,13 +56,11 @@ object DefaultDockLayout {
             home.putIfAbsent(window, dockId)
         }
 
-        /** The dock id to put [window] back into, or null when it has no default zone or nowhere is known. */
         fun resetTarget(window: String): Int? {
             val zone = zoneOf(window) ?: return null
             return windowsIn(zone).filter { it != window }.firstNotNullOfOrNull { current[it] } ?: home[window]
         }
 
-        /** The dock node of the first of [windows] that is docked now, or null (re-docking next to them). */
         fun dockOfAny(windows: List<String>): Int? = windows.firstNotNullOfOrNull { current[it] }
 
         fun clear() {

@@ -7,13 +7,8 @@ import com.pafoid.skate.engine.input.InputActionRef
 import com.pafoid.skate.engine.input.ProjectActionSet
 import java.lang.reflect.Field
 
-/** Pure logic of input action reference fields: which fields are refs, the picker list, unknown ids. */
 object InputActionRefs {
 
-    /**
-     * One picker row: the stored [id], the shown [name], and its [context] / [category] for grouping. [contextLabel] is
-     * the context's shown name, as in Key Bindings.
-     */
     data class Entry(
         val id: String,
         val name: String,
@@ -23,10 +18,8 @@ object InputActionRefs {
         val contextLabel: String = context,
         val categoryLabel: String = category,
     ) {
-        /** Row text: the name, plus the id when the name hides it. */
         val label: String get() = if (name == id) id else "$name ($id)"
 
-        /** Row tooltip: where the action lives (`Gameplay / Camera`). */
         val where: String get() = "$contextLabel / $categoryLabel"
     }
 
@@ -34,8 +27,7 @@ object InputActionRefs {
 
     /**
      * Picker entries for [definitions]: grouped by context (built-in contexts first, like Key Bindings), then by
-     * category, then by shown name. [translate] returns a translation key's text, or null when the key is missing;
-     * [project] names the project's own contexts.
+     * category, then by shown name.
      */
     fun entries(definitions: Collection<ActionDefinition>, translate: (String) -> String?, project: ProjectActionSet? = null): List<Entry> =
         definitions
@@ -52,7 +44,6 @@ object InputActionRefs {
                 )
             }
 
-    /** Entries whose name or id contains [filter] (case-insensitive); all of them for a blank filter. */
     fun filter(entries: List<Entry>, filter: String): List<Entry> {
         val f = filter.trim()
         if (f.isEmpty()) return entries

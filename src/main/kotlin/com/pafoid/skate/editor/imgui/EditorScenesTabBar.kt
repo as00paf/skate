@@ -23,11 +23,9 @@ class EditorScenesTabBar(
     private val eventSystem: EventSystem,
     private val stringManager: StringManager
 ) {
-    /** Closing a scene with unsaved changes asks first (the standard modal). */
     private val closeModal = CloseSceneModal()
     private val tabSync = SceneTabSync()
 
-    /** Rename asks for the new name (the tab menu and the Rename scene search action). */
     internal val renameModal = RenameSceneModal(stringManager, eventSystem)
 
     init {

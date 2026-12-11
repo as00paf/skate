@@ -54,10 +54,8 @@ class WindowManager(
     /** Long operations; before the error dialog, so an error from a failed load shows on top. */
     private val loadingScreen = LoadingScreen(eventSystem, stringManager)
 
-    /** Asks before deleting objects, from any path. */
     private val deleteDialog = DeleteObjectsDialog(eventSystem, stringManager)
 
-    /** Asset Browser › Generate Fracture…. */
     private val fractureGenerator = FractureGeneratorModal(eventSystem, stringManager)
 
     fun update() {

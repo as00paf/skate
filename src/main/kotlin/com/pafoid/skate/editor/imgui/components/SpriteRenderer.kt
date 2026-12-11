@@ -20,7 +20,6 @@ fun SpriteRenderer.imgui(engine: Engine) {
     }
 }
 
-/** A copy of this sprite drawing [texture], with the same texture coordinates and size. */
 internal fun Sprite.withTexture(texture: Texture?): Sprite =
     Sprite(texture, Array(texCoords.size) { Vector2f(texCoords[it]) }).also {
         it.width = width

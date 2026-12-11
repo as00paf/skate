@@ -10,28 +10,19 @@ import imgui.flag.ImGuiWindowFlags
 
 /**
  * Draws one side bar: the top section's buttons from the top, the bottom section's from the bottom, each an icon-only
- * button with the window's title and shortcut as a tooltip. Buttons can be dragged within and between sections; the gap
- * between the sections is a drop target for the end of the top section and the start of the bottom one. Right-click:
- * Move to, then the window's own tab-menu items.
+ * button with the window's title and shortcut as a tooltip.
  */
 class ToolWindowBarView(
     private val strings: StringManager,
     private val controller: ToolWindowBarsController,
     private val windowOf: (String) -> EditorWindow?,
 ) {
-    /**
-     * The window's state when its button was pressed. Pressing moves ImGui's focus to the bar before the click lands
-     * on release, so the click acts on what the user saw (a focused window closes).
-     */
     private val pressedState = HashMap<String, ToolWindowState>()
 
-    /** Last drawn button rectangles by window, for tests. */
     val drawn = LinkedHashMap<String, MaximizeSession.Area>()
 
-    /** Last drawn icon ink boxes (the glyph's visible pixels) by window, for tests. */
     val drawnIcons = LinkedHashMap<String, MaximizeSession.Area>()
 
-    /** Last drawn separator lines of both bars as (x1, y1, x2, y2), for tests. */
     val drawnSeparators = ArrayList<FloatArray>()
 
     fun render(left: Boolean, x: Float, y: Float, height: Float) {
@@ -99,7 +90,6 @@ class ToolWindowBarView(
         contextMenu(editorWindow)
     }
 
-    /** [icon] with its ink box centered in the button at ([minX], [minY]). */
     private fun drawIcon(window: String, icon: String, minX: Float, minY: Float, size: Float) {
         if (icon.isEmpty()) return
         val font = ImGui.getFont()
@@ -115,7 +105,6 @@ class ToolWindowBarView(
         drawnIcons[window] = MaximizeSession.Area(origin[0] + ink[0], origin[1] + ink[1], ink[2] - ink[0], ink[3] - ink[1])
     }
 
-    /** The lines between neighbouring buttons and along the bar's inner edge. */
     private fun separators(l: Layout) {
         val drawList = ImGui.getWindowDrawList()
         val color = ImGui.getColorU32(ImGuiCol.Separator)
@@ -134,7 +123,6 @@ class ToolWindowBarView(
         }
     }
 
-    /** Move to (the other sections), then the window's tab-menu items (Maximize, Help, Reset position, Close). */
     private fun contextMenu(window: EditorWindow) {
         if (!ImGui.beginPopupContextItem("##tool_window_menu_${window.name}")) return
         val current = controller.bars.sectionOf(window.name)
@@ -157,7 +145,6 @@ class ToolWindowBarView(
         ImGui.endPopup()
     }
 
-    /** The window's title, and its shortcut when it has one (`Console (Alt+4)`). */
     fun tooltip(window: String): String {
         val title = strings.getString(window)
         val shortcut = EditorShortcuts.toolWindow(window)?.display()?.takeIf { it != KeyCombo.UNBOUND }
@@ -166,20 +153,17 @@ class ToolWindowBarView(
 
     companion object {
         const val PAYLOAD = "TOOL_WINDOW_BUTTON"
-        /** Space between a button and every neighbour: the bar's edges, the next button's separator. */
         const val PADDING = 6f
         private const val MARKER = 2f
         private const val SEPARATOR = 1f
 
-        /** A square button: the icon with room around it at the current font size (scales with the UI scale). */
         fun buttonSize(): Float = kotlin.math.ceil(ImGui.getFontSize() * 1.9f)
 
-        /** The bar's width: one button and its padding on both sides. */
         fun width(): Float = buttonSize() + PADDING * 2f
 
         /**
          * One bar's geometry: every button has [PADDING] on all four sides, to the bar's edges or to the separator line
-         * centred in the `2 * PADDING` space between two buttons. [top] / [bottom] are the buttons' y.
+         * centred in the `2 * PADDING` space between two buttons.
          */
         class Layout(
             val x: Float,
@@ -218,7 +202,6 @@ class ToolWindowBarView(
             kotlin.math.round(minY + (size - (ink[3] - ink[1])) / 2f - ink[1]),
         )
 
-        /** Where the bars and the dock space go in the host's content rect; [barWidth] 0 when the bars are hidden. */
         data class Frame(val left: MaximizeSession.Area?, val dock: MaximizeSession.Area, val right: MaximizeSession.Area?)
 
         fun frame(x: Float, y: Float, width: Float, height: Float, barWidth: Float): Frame {

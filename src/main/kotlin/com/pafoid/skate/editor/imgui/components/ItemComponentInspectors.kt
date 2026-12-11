@@ -22,10 +22,6 @@ private const val HEALTH = "component.HealthComponent"
 private const val INVENTORY = "component.InventoryComponent"
 private const val EQUIPMENT = "component.EquipmentComponent"
 
-/**
- * Edits of the health, inventory and equipment maps and lists, free of ImGui so they are tested. They change the
- * component in place; the inspector's edit tracker turns each change into one undo step.
- */
 object ItemComponentEdits {
     private val RESISTANCE = 0f..DamageMath.MAX_RESISTANCE
 
@@ -33,7 +29,6 @@ object ItemComponentEdits {
         health.resistances[type] = value.coerceIn(RESISTANCE)
     }
 
-    /** Adds [type] at 0; unchanged when it is blank or already there. */
     fun addResistance(health: HealthComponent, type: String) {
         if (type.isNotBlank() && type !in health.resistances) health.resistances[type] = 0f
     }
@@ -42,7 +37,6 @@ object ItemComponentEdits {
         health.resistances.remove(type)
     }
 
-    /** The damage types of [types] the component has no resistance to yet, for Add Resistance. */
     fun missingResistances(health: HealthComponent, types: List<String>): List<String> = types.filter { it !in health.resistances }
 
     /** Puts one [itemId] in slot [index] (its full durability), or empties it (null); an unknown item is refused. */
@@ -74,10 +68,8 @@ object ItemComponentEdits {
 
     fun stackLimit(itemId: String, items: ItemDatabase): Int = items[itemId]?.stackLimit ?: 1
 
-    /** Items that can be worn in [slot]. */
     fun equipChoices(slot: String, items: ItemDatabase): List<ItemDef> = items.all.filter { it.equip?.slot == slot }
 
-    /** Wears [itemId] in [slot] (one of it, full durability), or takes the slot's item off (null). */
     fun equip(equipment: EquipmentComponent, slot: String, itemId: String?, items: ItemDatabase) {
         if (itemId == null) {
             equipment.equipped.remove(slot)
@@ -87,7 +79,6 @@ object ItemComponentEdits {
         equipment.equipped[slot] = ItemStack(def.id, 1, def.maxDurability)
     }
 
-    /** The slots to show: the character's (its skeleton config's), then any other slot something is worn in. */
     fun equipSlots(character: GameObject?, equipment: EquipmentComponent): List<String> {
         val offered = character?.let { runCatching { SkeletonConfigs.configOf(it).slotIds }.getOrNull() }.orEmpty()
         return (offered + equipment.equipped.keys).distinct()
@@ -115,7 +106,6 @@ internal object InspectorItems {
     }
 }
 
-/** Health inspector: the generic rows, then the resistances by damage type with Add Resistance. */
 fun HealthComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("resistances"))
     val strings = engine.stringManager
@@ -145,7 +135,6 @@ fun HealthComponent.imgui(engine: Engine) {
     Tooltips.showIfPresent(strings, "$HEALTH.resistances.add.tooltip")
 }
 
-/** Inventory inspector: capacity, then one row per slot with an item picker, its count and durability. */
 fun InventoryComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("slots"))
     val strings = engine.stringManager
@@ -180,7 +169,6 @@ fun InventoryComponent.imgui(engine: Engine) {
     }
 }
 
-/** Equipment inspector: one row per slot of the character, each with the items that can be worn there. */
 fun EquipmentComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("equipped"))
     val strings = engine.stringManager
@@ -200,7 +188,6 @@ fun EquipmentComponent.imgui(engine: Engine) {
     wrappedHint(strings.getString("$EQUIPMENT.equipped.hint"))
 }
 
-/** A title with the entry count and its tooltip; it wraps in a narrow dock. */
 private fun listHeader(strings: StringManager, key: String, count: Int) {
     ImGui.spacing()
     ImGui.pushTextWrapPos(0f)
@@ -211,8 +198,8 @@ private fun listHeader(strings: StringManager, key: String, count: Int) {
 }
 
 /**
- * An item picker: [current] (or the [emptyKey] text), the [choices] listed when it opens (read then), and an entry
- * that empties it. A missing item stays shown, marked, so it can be replaced.
+ * An item picker: [current] (or the [emptyKey] text), the [choices] listed when it opens (read then), and an entry that
+ * empties it.
  */
 private fun itemCombo(
     engine: Engine, strings: StringManager, current: String?, emptyKey: String,

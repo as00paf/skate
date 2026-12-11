@@ -38,13 +38,7 @@ import imgui.type.ImString
 
 /**
  * The terrain's recipe, material layers, biomes (layer and scatter rules), biome source and climate in the terrain
- * inspector. Terrain data is immutable, so each widget returns a new value and the section writes it into the component
- * when it differs; the inspector edit tracker snapshots these fields (`InspectorEditTracker.STRUCTURED`) and makes each
- * finished gesture one undo step. Every list can add, remove and reorder; removing or moving a layer or a biome remaps
- * the indices that point at it (see [TerrainInspectorEdits]).
- *
- * Labels are `component.TerrainComponent.<key>` with a `.tooltip` sibling; helpers take the key, so the string-key
- * scan resolves every call.
+ * inspector.
  */
 internal class TerrainSettingsInspector(private val engine: Engine) {
     private val strings = engine.stringManager
@@ -176,7 +170,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         }
     }
 
-    /** Noise settings; the octave, cellular, ping-pong and warp values only show when they apply. */
     private fun noise(settings: NoiseSettings): NoiseSettings {
         var n = settings.copy(kind = NoiseKind.entries[choice("noise.kind", settings.kind, NoiseKind.entries)])
         n = n.copy(frequency = float("noise.frequency", n.frequency, TerrainRanges.FREQUENCY, format = "%.4f"))
@@ -214,7 +207,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return l.copy(surface = surface("layer.surface", l.surface, index))
     }
 
-    /** A combo over the built-in surfaces; the first entry follows the layer's role in the default set. */
     private fun surface(key: String, value: String, index: Int): String {
         fun name(s: SurfaceType) = strings.getString("component.TerrainComponent.surface.${s.id}")
         val labels = arrayOf(strings.getString("component.TerrainComponent.layer.surface.byRole", name(SurfaceTypes.forLayerRole(index)))) +
@@ -298,14 +290,12 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
     }
 
 
-    /** A collapsing section header with its tooltip. */
     private fun section(key: String): Boolean {
         val open = fittedHeader(strings.getString("component.TerrainComponent.$key"), "component.TerrainComponent.$key")
         Tooltips.showIfPresent(strings, "component.TerrainComponent.$key.tooltip")
         return open
     }
 
-    /** A tree node with its tooltip; the caller pops it when it returns true. */
     private fun node(key: String, count: Int? = null): Boolean {
         val text = strings.getString("component.TerrainComponent.$key").let { if (count == null) it else "$it ($count)" }
         val room = ImGui.getContentRegionAvailX() - ImGui.getTreeNodeToLabelSpacing()
@@ -315,7 +305,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return open
     }
 
-    /** A labelled row (the shared row layout) with the field's tooltip. */
     private fun row(key: String, control: () -> Unit) {
         MImGui.row(strings.getString("component.TerrainComponent.$key"), key) {
             control()
@@ -358,7 +347,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return out
     }
 
-    /** A combo over [values]; returns the picked index. */
     private fun choice(key: String, value: Enum<*>, values: List<Enum<*>>): Int {
         val labels = EnumLabels.all(strings, values)
         val index = ImInt(value.ordinal)
@@ -373,7 +361,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return out
     }
 
-    /** A material layer picked by its number and material name. */
     private fun layerIndex(key: String, value: Int, layers: List<TerrainLayer>): Int {
         val labels = layers.mapIndexed { i, l -> layerTitle(i, l) }.toTypedArray()
         if (labels.isEmpty()) return value
@@ -383,8 +370,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return out
     }
 
-    /** An asset path: the current file, a picker and a drop target for files dragged from the Asset Browser. */
-    /** A scatter rule's `.skfoliage` (None: the rule scatters its model or prefab). */
     private fun foliage(key: String, value: String): String {
         var out = value
         row(key) { FoliageTypePicker.combo(engine, "terrain.$key", value, allowNone = true) { out = it } }
@@ -405,7 +390,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return out
     }
 
-    /** The Whittaker grid: one biome combo per cell, rows by moisture, columns by temperature. */
     private fun grid(key: String, climate: BiomeClimate, biomes: List<Biome>): BiomeClimate {
         val names = biomes.mapIndexed { i, b -> "${i + 1}. ${b.name}" }.toTypedArray()
         val label = strings.getString("component.TerrainComponent.$key")
@@ -431,7 +415,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return out
     }
 
-    /** Curve points as (x, y) pairs; x stays between its neighbours. */
     private fun curve(key: String, points: List<CurvePoint>): List<CurvePoint> {
         if (!node(key, points.size)) return points
         var out = points
@@ -459,7 +442,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return out
     }
 
-    /** The "add step" combo and button; returns the kind to add. */
     private fun stepAdder(): StepKind? {
         val labels = EnumLabels.all(strings, StepKind.entries)
         ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() * 0.5f)
@@ -471,8 +453,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
 
     /**
      * One list item: up, down and remove buttons, then a tree node titled [title] whose body is [body]; in a narrow
-     * dock the node goes under the buttons. Returns the button pressed (the caller applies it after the loop, so the
-     * list is never changed while it is drawn).
+     * dock the node goes under the buttons.
      */
     private fun item(index: Int, size: Int, title: String, canRemove: Boolean, body: () -> Unit): ListOp? {
         var op: ListOp? = null
@@ -507,16 +488,11 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
     }
 
     companion object {
-        /**
-         * A collapsing header showing [text] shortened to the width ("..."), with the stable ID [id] (`text###id`).
-         * ImGui sizes a header by its whole label, so a long title in a narrow dock widened the window.
-         */
         fun fittedHeader(text: String, id: String): Boolean {
             val room = ImGui.getContentRegionAvailX() - ImGui.getTreeNodeToLabelSpacing() - ImGui.getStyle().framePaddingX
             return ImGui.collapsingHeader(ImGuiIds.stable(InspectorLayout.fit(text, room) { ImGui.calcTextSize(it).x }, id))
         }
 
-        /** Kind picked in the "add step" combo, per editor session (not saved). */
         private val newStepKind = ImInt(0)
 
         /** Opens every tree node and list item, so headless layout tests see the whole inspector. */

@@ -12,11 +12,10 @@ import imgui.ImGui
 
 /**
  * Inspector widget for a [LayerMask] field: a combo with one checkbox per layer, named from the project's collision
- * layers. It lists layer 0, the named layers and any other layer set in the mask.
+ * layers.
  */
 object LayerMaskField {
 
-    /** The project's name for [layer], else "Default" for layer 0 and "Layer N" for the others. */
     fun layerName(strings: StringManager, layer: Int, table: CollisionLayerTable = Physics3DFactory.collisionLayers): String =
         table.nameOf(layer) ?: if (layer == 0) strings.getString("physics.layer.default") else strings.getString("physics.layer.name", layer)
 
@@ -28,7 +27,6 @@ object LayerMaskField {
         many = { strings.getString("physics.layer.many", it) },
     )
 
-    /** Draws the row and returns the possibly edited mask. */
     fun draw(strings: StringManager, label: String, id: String, mask: Int): Int {
         val table = Physics3DFactory.collisionLayers
         var result = mask

@@ -10,17 +10,14 @@ import java.util.Locale
 
 private const val INPUT_STATE = "component.InputStateComponent"
 
-/** Pure text of the live rows of the InputStateComponent inspector. */
 object InputStateReadout {
     fun vector(x: Float, y: Float): String = String.format(Locale.ROOT, "%.2f, %.2f", x, y)
 
-    /** "down" / "pressed" / "released" flags then the value, e.g. `down pressed 1.00`. */
     fun action(a: ActionValue): String {
         val flags = listOfNotNull("down".takeIf { a.down }, "pressed".takeIf { a.pressed }, "released".takeIf { a.released })
         return (flags + String.format(Locale.ROOT, "%.2f", a.value)).joinToString(" ")
     }
 
-    /** Held and edge buttons of the legacy fields, e.g. `sprint jump(pressed)`; [none] when nothing is down. */
     fun buttons(c: InputStateComponent, none: String): String {
         val parts = buildList {
             if (c.sprintPressed) add("sprint")

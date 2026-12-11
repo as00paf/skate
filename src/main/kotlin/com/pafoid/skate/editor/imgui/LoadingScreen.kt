@@ -9,9 +9,7 @@ import imgui.ImGui
 
 /**
  * The loading screen: a modal with the operation, a progress bar and the current step, fed by [LoadingEvent]s while a
- * project is created or opened, a scene opens, or the project exports. It blocks the editor but not the UI thread: the
- * work runs in steps (see `LoadingRunner`), so the screen keeps drawing. It has no buttons and closes itself when the
- * operation finishes.
+ * project is created or opened, a scene opens, or the project exports.
  */
 class LoadingScreen(
     eventSystem: EventSystem,

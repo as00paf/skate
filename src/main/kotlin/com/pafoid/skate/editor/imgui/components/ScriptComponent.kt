@@ -74,7 +74,6 @@ fun ScriptComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** One widget per parameter the script declares; every change is one undoable command. */
 private fun ScriptComponent.parametersImgui(engine: Engine) {
     val strings = engine.stringManager
     val declared = ScriptParameterCache.of(path)

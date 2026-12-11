@@ -22,19 +22,15 @@ import com.pafoid.skate.editor.imgui.components.DestructibleInspectorModel.Fract
 import imgui.ImGui
 import org.joml.Vector3f
 
-/** Pure parts of the Destructible inspector (slice 29f): what the fracture field resolves to, the preview clock. */
 object DestructibleInspectorModel {
     private const val KEY = "component.DestructibleComponent"
 
-    /** What a SHATTER prop's pieces come from, as the inspector reports it. */
     sealed interface FractureStatus {
-        /** Not a SHATTER prop: no fracture needed. */
         data object NotShatter : FractureStatus
 
-        /** Cut at runtime (`RUNTIME`, or `AUTO` with no asset), slice 29o. */
+        /** Cut at runtime (`RUNTIME`, or `AUTO` with no asset). */
         data object Runtime : FractureStatus
 
-        /** The asset can't be read; [reason] says why. */
         data class Missing(val reason: String) : FractureStatus
 
         data class Ready(val data: FractureData) : FractureStatus {
@@ -59,7 +55,6 @@ object DestructibleInspectorModel {
         private var holder: DestructibleComponent? = null
         private var since = 0.0
 
-        /** Preview time for [component] this frame, or null when its button isn't held. */
         fun update(component: DestructibleComponent, held: Boolean, now: Double): Float? {
             if (!held) {
                 if (holder === component) holder = null
@@ -73,7 +68,6 @@ object DestructibleInspectorModel {
         }
     }
 
-    /** The preview of [go] shattering into [data] (its world pose, its scene's gravity). */
     fun preview(go: GameObject, c: DestructibleComponent, data: FractureData): BreakPreview {
         val pose = WorldPose.of(go)
         val gravity = sceneOf(go)?.getComponent<ScenePhysicsComponent>()?.gravity ?: Vector3f(0f, -9.81f, 0f)
@@ -92,11 +86,8 @@ object DestructibleInspectorModel {
 private val previewClock = DestructibleInspectorModel.PreviewClock()
 
 /**
- * DestructibleComponent inspector (slice 29f): the saved fields (the fracture picker offers `.skfracture` files only),
- * then the shatter section: what the pieces come from, "Break now", and the live debris count. In edit mode "Break now"
- * is held to preview the break as wireframes in the viewport, pieces flying apart from the prop's centre; nothing in
- * the scene changes. In play mode a click breaks the prop for real (when the destruction system runs). Field edits are
- * undoable through the inspector's edit tracker.
+ * DestructibleComponent inspector: the saved fields (the fracture picker offers `.skfracture` files only),
+ * then the shatter section: what the pieces come from, "Break now", and the live debris count.
  */
 fun DestructibleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -128,7 +119,6 @@ fun DestructibleComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** "Break now" in play mode (a real break), "Preview Break" held in edit mode (wireframes only). */
 private fun DestructibleComponent.breakControls(engine: Engine, go: GameObject, status: FractureStatus) {
     val strings = engine.stringManager
     val model = DestructibleInspectorModel
