@@ -10,11 +10,19 @@ FORBIDDEN = ("taskid", "banner", "code")
 
 
 def classify(lines):
-    """Yields (line number, kind, stripped text) for every comment line of a Kotlin source."""
+    """Yields (line number, kind, stripped text) for every comment line of a Kotlin source.
+
+    Lines inside a raw string (triple quotes) are string content, such as a guard test's fixture source, not comments.
+    """
     in_block = False
+    in_raw = False
     for i, raw in enumerate(lines, 1):
         s = raw.strip()
         kind = None
+        if in_raw:
+            if s.count('"""') % 2:
+                in_raw = False
+            continue
         if in_block:
             kind = "kdoc"
             if "*/" in s:
@@ -25,6 +33,8 @@ def classify(lines):
         elif s.startswith("//"):
             kind = "line"
         if not kind:
+            if s.count('"""') % 2:
+                in_raw = True
             continue
         if TASK.search(s):
             kind = "taskid"

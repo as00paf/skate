@@ -90,6 +90,12 @@ fun d(): Int {
 
 try "script file (.kts)" reject "$repo" scripts/E.kts '// ======' "scripts/E.kts:1: banner"
 
+try "comment-like text in a raw string fixture" pass "$repo" src/Fixture.kt 'package a
+val src = """
+    // val y = compute()
+    // REN-12 in the fixture
+"""'
+
 try "task ID outside Kotlin" pass "$repo" docs/notes.md 'REN-12 notes // ---'
 
 try "unchanged context with an old task comment" pass "$repo" src/Old.kt 'package a
