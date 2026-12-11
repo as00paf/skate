@@ -5,20 +5,10 @@ import com.pafoid.skate.engine.platform.LobbyVisibility
 import com.pafoid.skate.engine.platform.PlatformServices
 
 /**
- * Lobby flow on top of [PlatformServices]: picks the transport and the address a [ReplicationServer] listens on or a
- * [ReplicationClient] connects to.
- *
- * - Platform with lobbies and a [PeerNetwork] (Steam): [host] creates a lobby and publishes the host's peer id and
- *   protocol version as lobby data; [join] enters a lobby, checks the protocol and connects to that peer over
- *   [PeerTransport].
- * - Otherwise (no Steam): [host] is ready at once with a direct transport (UDP) on the given port, and clients use
- *   [joinDirect] with an IP and port. [join] fails because there are no lobbies to join.
- *
- * [config] (the project's Project Settings > Network by default) gives the transport choice, the direct port, the
- * lobby visibility and the player limit; [NetTransportMode.DIRECT] uses UDP even when a platform is available.
- *
- * Platform callbacks arrive from [PlatformServices.update]. The transport in [State.Ready] belongs to the
- * replication object that uses it, which closes it on stop/disconnect.
+ * Lobby flow on [PlatformServices]: picks the transport and address for a [ReplicationServer] or [ReplicationClient].
+ * With platform lobbies and a [PeerNetwork], [host] publishes the host's peer id and protocol version as lobby data and
+ * [join] checks the protocol, then connects over [PeerTransport]. Without them, [host] uses direct UDP and clients call
+ * [joinDirect]. The transport in [State.Ready] belongs to the replication object that uses it, which closes it.
  */
 class LobbySession(
     private val platform: PlatformServices,
@@ -34,10 +24,7 @@ class LobbySession(
         object Creating : State
         object Joining : State
 
-        /**
-         * Hosts call `ReplicationServer(transport).start(port)`; clients call
-         * `ReplicationClient(transport, ...).connect(address, port)`. [lobby] is null in direct (no platform) mode.
-         */
+        /** [lobby] is null in direct (no platform) mode. */
         data class Ready(val role: Role, val transport: Transport, val address: String, val port: Int, val lobby: LobbyInfo?) : State
 
         data class Failed(val reason: String) : State

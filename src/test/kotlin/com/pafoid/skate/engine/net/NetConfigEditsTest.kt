@@ -12,7 +12,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** NET-08: project network settings are saved, always valid when edited, and the net components are addable. */
 class NetConfigEditsTest {
     private val serializer = Serializer()
 

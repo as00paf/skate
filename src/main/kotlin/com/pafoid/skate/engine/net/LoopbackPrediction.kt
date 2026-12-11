@@ -45,10 +45,8 @@ class LoopbackPredictionSession(
     var lastInputSeq = 0
         private set
 
-    /** The player as the predicting client shows it (its own, predicted). */
     val predictedPlayer: GameObject? get() = predicting.gameObject(predicting.predictedNetId)
 
-    /** The player as the observing client shows it (remote, interpolated). */
     val interpolatedPlayer: GameObject? get() = serverPlayer?.getComponent<NetworkIdentity>()?.netId?.let(observing::gameObject)
 
     init {
@@ -115,11 +113,9 @@ private const val TICK_EPSILON_SECONDS = 1e-6
 private const val PLAYER_PREFAB = "player"
 
 /**
- * Feature Showcase / test bench for client-side prediction: in Play, runs a [LoopbackPredictionSession]
- * with the [PredictionModels] entry [modelId] and mirrors its three views of the player onto scene objects, placed
- * relative to this object: the server's authoritative state ([serverView]), the owning client's prediction
- * ([predictedView]) and another client's interpolated copy ([interpolatedView]). Changing [latencyMs],
- * [lossPercent] or the project's [NetSettings] in Play restarts the session.
+ * Test bench for client-side prediction: in Play, runs a [LoopbackPredictionSession] with model [modelId] and mirrors
+ * the server, predicted and interpolated views of the player onto scene objects placed relative to this object.
+ * Changing [latencyMs], [lossPercent] or the project's [NetSettings] in Play restarts the session.
  */
 @Serializable
 class LoopbackPredictionComponent(
