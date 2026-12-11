@@ -16,11 +16,8 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import kotlinx.serialization.Serializable
 
 /**
- * The authored look of the post-processing stack (REN-45 §3.2): every [PostProcessParam], saved as project defaults
- * (`Project.postProcess`) and as per-scene override values ([PostProcessComponent.values]). Immutable, so an undo
- * command just keeps the before and after profiles. Defaults match the engine's historical defaults.
- *
- * Not in here: SSR steps, which only the quality preset decides ([PostProcessQualityCap]).
+ * Saved as project defaults and as per-scene override values. Immutable, so an undo command just keeps the before and
+ * after profiles. SSR steps are not in here: only the quality preset decides them.
  */
 @Serializable
 data class PostProcessProfile(
@@ -39,7 +36,6 @@ data class PostProcessProfile(
     val fxaaStrength: Float = 0.9f,
 ) {
 
-    /** The on/off value of a toggle [param]. */
     fun getBoolean(param: PostProcessParam): Boolean = when (param) {
         SSAO_ENABLED -> ssaoEnabled
         BLOOM_ENABLED -> bloomEnabled
@@ -49,7 +45,6 @@ data class PostProcessProfile(
         else -> throw IllegalArgumentException("$param is not a toggle")
     }
 
-    /** The value of a float [param]. */
     fun getFloat(param: PostProcessParam): Float = when (param) {
         SSAO_RADIUS -> ssaoRadius
         SSAO_INTENSITY -> ssaoIntensity
@@ -61,7 +56,6 @@ data class PostProcessProfile(
         else -> throw IllegalArgumentException("$param is a toggle")
     }
 
-    /** A copy with toggle [param] set to [value]. */
     fun with(param: PostProcessParam, value: Boolean): PostProcessProfile = when (param) {
         SSAO_ENABLED -> copy(ssaoEnabled = value)
         BLOOM_ENABLED -> copy(bloomEnabled = value)
@@ -71,7 +65,7 @@ data class PostProcessProfile(
         else -> throw IllegalArgumentException("$param is not a toggle")
     }
 
-    /** A copy with float [param] set to [value], clamped to the param's range. */
+    /** Clamped to the param's range. */
     fun with(param: PostProcessParam, value: Float): PostProcessProfile {
         val v = param.clamp(value)
         return when (param) {
@@ -86,19 +80,17 @@ data class PostProcessProfile(
         }
     }
 
-    /** A copy with [param] taken from [source] (either kind). */
     fun withValueOf(param: PostProcessParam, source: PostProcessProfile): PostProcessProfile =
         if (param.isToggle) with(param, source.getBoolean(param)) else with(param, source.getFloat(param))
 
-    /** True when [param] has the same value here and in [other]. */
     fun sameValue(param: PostProcessParam, other: PostProcessProfile): Boolean =
         if (param.isToggle) getBoolean(param) == other.getBoolean(param) else getFloat(param) == other.getFloat(param)
 
-    /** A copy with every float value clamped to its param's range (a hand-edited file may hold anything). */
+    /** A hand-edited file may hold anything. */
     fun clamped(): PostProcessProfile = PostProcessParam.entries.filterNot { it.isToggle }
         .fold(this) { profile, p -> profile.with(p, profile.getFloat(p)) }
 
-    /** Writes every value into [out] (the pass's resolved state); SSR steps are left alone. */
+    /** SSR steps are left alone. */
     fun writeTo(out: PostProcessSettings) {
         out.ssaoEnabled = ssaoEnabled
         out.ssaoRadius = ssaoRadius
@@ -114,7 +106,6 @@ data class PostProcessProfile(
         out.fxaaStrength = fxaaStrength
     }
 
-    /** Writes the value of [param] into [out]. */
     fun writeParam(param: PostProcessParam, out: PostProcessSettings) {
         when (param) {
             SSAO_ENABLED -> out.ssaoEnabled = ssaoEnabled
@@ -135,7 +126,6 @@ data class PostProcessProfile(
     companion object {
         val DEFAULT = PostProcessProfile()
 
-        /** The profile holding [settings]' values (tools and tests that configure the stack as settings). */
         fun from(settings: PostProcessSettings): PostProcessProfile = PostProcessProfile(
             ssaoEnabled = settings.ssaoEnabled,
             ssaoRadius = settings.ssaoRadius,

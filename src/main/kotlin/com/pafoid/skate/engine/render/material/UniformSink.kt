@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.assets.data.Shader
 import org.joml.Vector3f
 import org.joml.Vector4f
 
-/** Destination for material uniform uploads; keeps [MaterialBinder] GL-free. */
+/** Keeps [MaterialBinder] GL-free. */
 interface UniformSink {
     fun setFloat(name: String, value: Float)
     fun setInt(name: String, value: Int)

@@ -8,14 +8,14 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.tan
 
-/** Cascade split distances (view-space depth, positive) using the practical split scheme (PSSM). */
+/** Practical split scheme (PSSM); view-space depth, positive. */
 object CascadeSplits {
     const val MAX_CASCADES = 4
     const val DEFAULT_LAMBDA = 0.75f
 
     /**
-     * Fills [out] with `count + 1` distances: `out[0] = near`, `out[count] = far`, and each inner split a blend of the
-     * logarithmic (`lambda = 1`) and uniform (`lambda = 0`) schemes.
+     * `count + 1` distances from near to far; each inner split blends the logarithmic (`lambda = 1`) and uniform
+     * (`lambda = 0`) schemes.
      */
     fun compute(near: Float, far: Float, count: Int, lambda: Float = DEFAULT_LAMBDA, out: FloatArray = FloatArray(count + 1)): FloatArray {
         require(count in 1..MAX_CASCADES) { "cascade count $count not in 1..$MAX_CASCADES" }
@@ -34,22 +34,20 @@ object CascadeSplits {
     }
 }
 
-/** Result of fitting one cascade. [texelWorldSize] drives the normal-offset bias, [depthRange] converts world bias to depth. */
+/** [texelWorldSize] drives the normal-offset bias, [depthRange] converts world bias to depth. */
 class CascadeFit {
     val matrix = Matrix4f()
 
-    /** Half extent of the light-space box (world units). */
+    /** World units. */
     var radius = 0f
     var texelWorldSize = 0f
     var depthRange = 0f
 }
 
 /**
- * Fits a stable orthographic light matrix around a camera frustum slice.
- *
  * The slice is enclosed in its bounding sphere (rotation-invariant size, so cascades do not "breathe" as the camera
- * turns) and the sphere centre is snapped to whole shadow texels in a fixed light frame (so shadow edges do not
- * shimmer as the camera moves). Allocation-free after construction.
+ * turns) and the sphere centre is snapped to whole shadow texels in a fixed light frame (so shadow edges do not shimmer
+ * as the camera moves). Allocation-free after construction.
  */
 class CascadeFitter {
     private val corners = Array(8) { Vector3f() }
@@ -59,7 +57,7 @@ class CascadeFitter {
     private val dir = Vector3f()
     private val lightCenter = Vector3f()
 
-    /** Corners of the perspective slice `[sliceNear, sliceFar]` in world space (camera looks down -Z in view space). */
+    /** The camera looks down -Z in view space. */
     fun perspectiveSliceCorners(inverseView: Matrix4f, fovY: Float, aspect: Float, sliceNear: Float, sliceFar: Float): Array<Vector3f> {
         val t = tan(fovY * 0.5f)
         var i = 0
@@ -72,7 +70,6 @@ class CascadeFitter {
         return corners
     }
 
-    /** Corners of an orthographic slice with half extents [halfWidth] x [halfHeight]. */
     fun orthographicSliceCorners(inverseView: Matrix4f, halfWidth: Float, halfHeight: Float, sliceNear: Float, sliceFar: Float): Array<Vector3f> {
         var i = 0
         for (k in 0..1) {
@@ -83,10 +80,8 @@ class CascadeFitter {
     }
 
     /**
-     * Fits [corners] for a light shining along [lightDirection].
-     *
-     * @param casterExtension How far towards the light the depth range extends, so casters outside the slice still
-     * land in the map (prevents missing shadows from tall objects behind the camera).
+     * @param casterExtension How far towards the light the depth range extends, so casters outside the slice (tall
+     * objects behind the camera) still land in the map.
      */
     fun fit(corners: Array<Vector3f>, lightDirection: Vector3f, resolution: Int, casterExtension: Float, out: CascadeFit): CascadeFit {
         center.zero()
@@ -99,14 +94,12 @@ class CascadeFitter {
         return fitSphere(center, radius, lightDirection, resolution, casterExtension, out)
     }
 
-    /** Fits a sphere directly (used for manual bounds). */
     fun fitSphere(sphereCenter: Vector3f, radius: Float, lightDirection: Vector3f, resolution: Int, casterExtension: Float, out: CascadeFit): CascadeFit {
         require(resolution > 2 && radius > 0f)
         lightBasis(lightDirection)
         // Pad by one texel per side so snapping the centre never pushes the sphere off the map.
         val texel = 2f * radius / (resolution - 2)
         val half = radius + texel
-        // Light-space centre, snapped to the texel grid of the fixed light frame.
         val lc = lightRotation.transformPosition(sphereCenter, lightCenter)
         val cx = floor(lc.x / texel) * texel
         val cy = floor(lc.y / texel) * texel
