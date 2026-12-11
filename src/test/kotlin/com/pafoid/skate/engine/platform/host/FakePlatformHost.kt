@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.platform.host
 
 /**
- * A scripted [PlatformHost] for tests (ECS-50): [run] plays [events] in order, timing frames with its own clock, then
+ * A scripted [PlatformHost] for tests: [run] plays [events] in order, timing frames with its own clock, then
  * closes. A [requestClose] stops it before the next event.
  */
 class FakePlatformHost(

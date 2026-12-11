@@ -15,15 +15,14 @@ class SteamCmdCancel {
 data class SteamCmdRun(val exitCode: Int, val cancelled: Boolean = false)
 
 /**
- * Starts steamcmd (docs/design/NET-07.md §8). Behind an interface so tests never start a process. Blocking: call it
- * from a JobSystem IO worker. [onLine] receives raw output lines; callers pass them through [SteamLogFilter] before
- * showing or keeping them.
+ * Starts steamcmd; blocking, so call it from a JobSystem IO worker. [onLine] receives raw output lines: pass them
+ * through [SteamLogFilter] before showing or keeping them.
  */
 fun interface SteamCmdRunner {
     fun run(command: List<String>, workingDir: File, cancel: SteamCmdCancel, onLine: (String) -> Unit): SteamCmdRun
 }
 
-/** [ProcessBuilder] runner: merged output, stdin closed (sign-in over stdin comes with NET-07d), cancel kills the tree. */
+/** [ProcessBuilder] runner: merged output, stdin closed, cancel kills the tree. */
 class JdkSteamCmdRunner : SteamCmdRunner {
     override fun run(command: List<String>, workingDir: File, cancel: SteamCmdCancel, onLine: (String) -> Unit): SteamCmdRun {
         val process = ProcessBuilder(command).directory(workingDir).redirectErrorStream(true).start()

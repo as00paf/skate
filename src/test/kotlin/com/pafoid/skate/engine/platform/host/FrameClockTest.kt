@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.platform.host
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** ECS-50: frame times from a host's clock. */
 class FrameClockTest {
     @Test
     fun Tick_GivesTheSecondsSinceThePreviousTick() {

@@ -10,7 +10,6 @@ interface PeerNetwork {
     /** The local user's peer id (e.g. the SteamID). */
     val localPeerId: Long
 
-    /** Largest datagram [send] accepts. */
     val maxDatagramSize: Int get() = 1200
 
     /** Sends one unreliable datagram; false if the platform refused it. */
@@ -19,12 +18,11 @@ interface PeerNetwork {
     /** Returns every datagram received since the last call. */
     fun receive(): List<PeerPacket>
 
-    /** Releases platform session resources for [peer]. */
     fun closePeer(peer: Long)
 }
 
 /**
- * NET-02 [Transport] over a [PeerNetwork]. Handshake, reliability and timeouts come from [DatagramTransport], so the
+ * [Transport] over a [PeerNetwork]. Handshake, reliability and timeouts come from [DatagramTransport], so the
  * wire format inside each platform datagram is the same as over UDP.
  *
  * Addressing: [listen] ignores the port (peers are reached by id); [connect] takes the host's peer id as a decimal

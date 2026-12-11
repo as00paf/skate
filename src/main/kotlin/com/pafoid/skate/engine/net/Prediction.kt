@@ -17,15 +17,9 @@ fun interface PredictionStep {
 }
 
 /**
- * Client-side prediction and reconciliation for the locally owned object (NET-01 §7).
- *
- * [predict] runs [step] immediately for each local input and remembers it. [reconcile] takes an authoritative
- * snapshot state together with the last input sequence the server processed, drops acknowledged inputs, resets to
- * the server state and replays the rest. The positional difference between the old and new prediction becomes a
- * visual offset that decays over [smoothingTimeS] (or is dropped when larger than [snapDistance]).
- *
- * The object's simulation state is kept quantized ([predictedState]); [render] writes it plus the offset to the
- * [GameObject].
+ * [reconcile] resets to the server state, drops acknowledged inputs and replays the rest. The difference between the
+ * old and new prediction becomes a visual offset that decays over [smoothingTimeS], or is dropped past [snapDistance].
+ * The simulation state stays quantized ([predictedState]) so server and client replays match.
  */
 class ClientPredictor(
     val schema: ReplicationSchema,
@@ -85,7 +79,6 @@ class ClientPredictor(
         pending.clear()
     }
 
-    /** Applies [cmd] locally right away. */
     fun predict(cmd: InputCommand) {
         if (!active) return
         pending.addLast(cmd)
@@ -115,7 +108,6 @@ class ClientPredictor(
         else for (i in 0 until 3) correction[i] += (previous[posOffset + i] - state[posOffset + i]) / TransformReplicator.POS_SCALE
     }
 
-    /** Decays the visual correction and writes the predicted state to the object. */
     fun render(dt: Float) {
         val go = gameObject ?: return
         if (!active) return

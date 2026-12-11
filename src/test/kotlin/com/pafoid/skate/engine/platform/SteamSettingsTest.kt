@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** NET-11: the project's Steam setup, its checks and edits, and steam_appid.txt. */
 class SteamSettingsTest {
     @TempDir
     lateinit var dir: File
@@ -72,7 +71,6 @@ class SteamSettingsTest {
         assertEquals("12345", file.readText())
     }
 
-    /** NET-14: a working folder that cannot take the file gives a warning naming the folder and the app ID. */
     @Test
     fun AppIdFile_UnwritableFolder_GivesAWarning() {
         val notAFolder = File(dir, "plain-file").apply { writeText("x") }

@@ -3,18 +3,10 @@ package com.pafoid.skate.engine.platform
 import com.pafoid.skate.engine.ecs.systems.System
 
 /**
- * Platform services across runs (NET-13, NET-14): the exported game from launch to exit, or each editor Play session.
- *
- * - [start] begins a run: it registers a [PlatformSystem] that pumps the services' callbacks each frame and
- *   publishes the services as [Platform.services] for game code. Services already backed by a real platform (Steam)
- *   are **reused**: Steamworks does not reliably initialize twice in one process, so Steam stays up between editor
- *   Plays. Otherwise (no services yet, or the no-op fallback because Steam was off or not running) they are created
- *   from the project's [SteamSettings] ([PlatformSettings.steam] by default), so a later Play retries Steam.
- * - [stop] ends the run: the pump is unregistered, the services keep running.
- * - [shutdown] releases the services (editor exit). The exported game never calls it: the engine destroys the
- *   registered [PlatformSystem] when the window closes, which shuts the services down.
- *
- * The system goes through [addSystem] / [removeSystem] (the engine's `SystemManager`).
+ * Platform services across runs: the exported game from launch to exit, or each editor Play session. Steam services
+ * are reused by later runs because Steamworks does not reliably initialize twice in one process; the no-op fallback
+ * is recreated on each [start], so a later Play retries Steam. The exported game never calls [shutdown]: destroying
+ * the registered [PlatformSystem] when the window closes shuts the services down.
  */
 class PlatformRuntime(
     private val addSystem: (System) -> Unit,
@@ -34,10 +26,8 @@ class PlatformRuntime(
     /** The services of the current or last run, until [shutdown]. */
     val services: PlatformServices? get() = current
 
-    /** True during a run (between [start] and [stop]). */
     val isRunning: Boolean get() = system != null
 
-    /** Begins a run, reusing running platform services (see the class comment). Returns the run's services. */
     fun start(settings: SteamSettings = PlatformSettings.steam): PlatformServices {
         stop()
         val running = current
