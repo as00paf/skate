@@ -1,6 +1,9 @@
 # TLG-62: CLI and MCP parity with the editor (audit and design)
 
-Status: **draft, awaiting approval** (skate-lead / human). Author: skate-tooling, 2026-12-10.
+Status: **approved by skate-lead, 2026-12-10: Q1 (a), Q2 (a), Q3 (a), Q4 (a), Q5 (a).** Author: skate-tooling.
+Slices filed: TLG-70 (1), AST-78 (2), EDT-175..183 (3-9), TLG-71 (10). Lead's notes for slice 1: the headless
+factory is a top-level function or a plain object factory, not a companion (rule 14c); comments follow rule 13
+(no task IDs).
 Rule: GameEngine.md rule 15 (human, Discord 2026-12-10). Measured on master `7b9a38a36` + master merge of 2026-12-10.
 
 Rule 15 says the CLI and MCP server can do everything the editor can do with project data, **through the same
@@ -132,13 +135,14 @@ object EditorOperations { val all: List<Operation<*>> }   // built from per-area
 ### 4.2 Headless session
 
 ```kotlin
-class EditorSession(val engine: Engine, val projects: ProjectManager, val undoRedo: UndoRedoManager, …) {
-    companion object { fun headless(projectFile: File): EditorSession }   // no window, no GL, no ImGui
-}
+class EditorSession(val engine: Engine, val projects: ProjectManager, val undoRedo: UndoRedoManager, …)
+
+/** No window, no GL, no ImGui. Top-level, not a companion (rule 14c). */
+fun headlessEditorSession(projectFile: File): EditorSession
 ```
 
 - The editor builds its `EditorSession` from the instances it already owns (`Editor.kt`). The tools call
-  `EditorSession.headless`, which opens the project through **`ProjectManager.openProjectFile`**, the editor's
+  `headlessEditorSession`, which opens the project through **`ProjectManager.openProjectFile`**, the editor's
   loader. `SkateCliService.loadProject/loadScenes/locate` are deleted.
 - Prerequisite (**AST**): an `AssetsManager` reference-only mode, the production version of the test's
   `gpuFreeAssets`. Models, textures, clips and sounds stay path references (as `PrefabsGenerator(loadAssets =
@@ -198,7 +202,7 @@ order, 10 last.
 | # | Slice | Owner | Contents | Size |
 |---|---|---|---|---|
 | 1 | Operation framework | TLG (+EDT review; see Q1) | `Operation`, `OpParam`, `OpResult`, `EditorOperations`, `EditorSession` (editor + headless factory); query ops (`project.info`, `scene.list`, `scene.entities`, `entity.get`, `logs`, `project.validate`, `pack`); generated MCP tools + session tools; CLI `ops`/`op`/`batch`, old commands as aliases; `CliMcpParityGuardTest` with full `exempt`/`pending` lists | M |
-| 2 | Reference-only assets | AST | `AssetsManager` reference-only mode (promote `gpuFreeAssets`), used by `EditorSession.headless`; QA-14's test uses it instead of its stub | S |
+| 2 | Reference-only assets | AST | `AssetsManager` reference-only mode (promote `gpuFreeAssets`), used by `headlessEditorSession`; QA-14's test uses it instead of its stub | S |
 | 3 | Project lifecycle, settings, files, export | EDT | open/save/close/create through `ProjectManager`; ~20 `Set*` settings; input settings; file create/rename/move/delete; `project.export` via `ExportWizard` + `ProjectExporter` (TLG then deletes the CLI's pack+copy, in slice 10); Swing dialogs out of the operation path | L (split 3a settings / 3b lifecycle+files+export if > 50 files) |
 | 4 | Scenes and entities | EDT (+ECS) | scene create/rename/delete/save/save-as (dialog out of `SaveSceneAsCommand`); entity create (empty, child, primitive, light, camera, UI), duplicate, delete, rename, reparent, enable, visibility, lock, transform, UI rect | M |
 | 5 | Components and prefabs | EDT (+ECS) | add/remove/rename/enable component, generic `component.set` / `component.reset`; prefab spawn/apply/revert, built objects | M |
@@ -211,7 +215,9 @@ order, 10 last.
 After slice 10 the guard's `pending` list is empty and rule 15 is enforced by the build: a new command without an
 operation fails `CliMcpParityGuardTest`.
 
-## 7. Questions for the human
+## 7. Questions for the human (answered)
+
+Answered by skate-lead on 2026-12-10: **(a) for all five**, the recommended options below.
 
 1. **Who owns `editor/operations/**`?** (a, recommended) TLG owns the framework files (`Operation`, `EditorSession`,
    registry, guard); each area's operation file belongs to the domain that owns the commands (EDT). (b) EDT owns all
