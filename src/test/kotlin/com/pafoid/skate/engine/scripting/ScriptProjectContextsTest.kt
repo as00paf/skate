@@ -31,7 +31,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** SCR-10: `pushContext(id)` pushes a project context (INP-11) with the priority and blocking the project sets. */
 class ScriptProjectContextsTest {
 
     private val vehicle = ProjectContext("vehicle", "Vehicle", priority = 50, blocking = ContextBlocking.ALL)

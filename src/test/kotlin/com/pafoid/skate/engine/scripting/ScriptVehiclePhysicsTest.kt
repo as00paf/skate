@@ -28,7 +28,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** SCR-12: scripts drive a VehicleComponent and run overlap queries. */
 class ScriptVehiclePhysicsTest {
 
     /** Records the last overlap query and answers it with [found]. */
@@ -142,7 +141,7 @@ class ScriptVehiclePhysicsTest {
 
         assertEquals(0, facade.groundedWheels)
         assertEquals(0f, facade.speed)
-        // PHY-61: one entry per wheel, zero before the first step, then a copy of each state
+        // One entry per wheel, zero before the first step, then a copy of each state
         assertEquals(4, facade.wheels.size)
         assertTrue(facade.wheels.none { it.grounded || it.compression != 0f })
         vehicle.wheelStates = vehicle.wheels.map { WheelState() }

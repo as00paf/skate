@@ -226,7 +226,7 @@ class ScriptAsyncCompileTest {
         }
     }
 
-    /** SCR-12: a cold compile that outlasts a second is announced in the console, then reported when it runs. */
+    /** A cold compile that outlasts a second is announced in the console, then reported when it runs. */
     @Test
     fun SlowCompile_IsAnnouncedInTheConsole_ThenReportedWhenItRuns() {
         val calls = mutableListOf<String>()

@@ -33,7 +33,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** INP-10 step 7: scripts read actions and hold input contexts that never outlive the script. */
 class ScriptInputContextsTest {
 
     private val vehicle = InputContext("vehicle")
