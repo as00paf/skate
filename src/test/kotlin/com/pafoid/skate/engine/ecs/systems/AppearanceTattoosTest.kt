@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-28 (GPL-24g): tattoos baked into a per-character texture when the list changes, no GL (the bake is REN-32's). */
 class AppearanceTattoosTest {
     private val textures = HashMap<String, Texture>()
     private fun texture(path: String) = textures.getOrPut(path) { Texture(filePath = path) }
@@ -153,7 +152,6 @@ class AppearanceTattoosTest {
         assertTrue(hero.getComponent<RenderComponent>()!!.materialOverrides.getValue("skin").baseColorTexture !== skinTexture)
     }
 
-    /** The composite whose texture is [texture] (found through the compositor's queue of requests). */
     private fun compositeOf(texture: Texture) =
         com.pafoid.skate.engine.render.material.TextureCompositor.requests.first { it.texture === texture }
 }

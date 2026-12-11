@@ -32,7 +32,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-28 (GPL-24c): attacks resolved through the scene queries (a fake here), hits applied by HealthSystem. */
 class CombatSystemTest {
 
     /** Objects on the +Z axis, each a 0.5 m sphere at its position; answers rays, sweeps and overlaps from that list. */

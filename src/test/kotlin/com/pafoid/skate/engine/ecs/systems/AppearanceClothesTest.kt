@@ -37,7 +37,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-28 (GPL-24f §6.6): skinned clothes, hidden body parts, material overrides and the body's appearance, no GL. */
 class AppearanceClothesTest {
     private val events = EventSystem()
     private val items = ItemDatabase().apply {
@@ -54,7 +53,6 @@ class AppearanceClothesTest {
         return Skeleton(root, names.size)
     }
 
-    /** One vertex weighted half on each of [a] and [b] (indices into the clothing's own skeleton). */
     private fun part(name: String, material: String, a: Int, b: Int) = MeshPart(
         vertices = floatArrayOf(0f, 0f, 0f), joints = intArrayOf(a, b, 0, 0), weights = floatArrayOf(0.5f, 0.5f, 0f, 0f),
         material = Material(baseColor = Vector4f(0f, 0f, 1f, 1f), name = material),

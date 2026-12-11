@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-50: TrailStampSystem presses queued stamps into a real terrain's trails each fixed step. */
 class TrailStampSystemTest {
 
     private val dt = 1f / 60f

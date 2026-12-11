@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** ECS-31: the parent [Transform] cached by [TransformSystem.parentTransformOf] never goes stale. */
 class TransformSystemParentCacheTest {
 
     private val system = TransformSystem()

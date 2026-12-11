@@ -7,23 +7,13 @@ import kotlinx.serialization.Transient
 import org.joml.Vector3f
 import kotlin.jvm.Transient as JvmTransient
 
-/** How a [NavAgentComponent] moves its object. */
 enum class NavAgentMode {
-    /** Drives the object's own character controller (its Locomotion) through an AI input: walk, run, stairs, animation. */
     CHARACTER,
 
-    /** Moves the object directly at [NavAgentComponent.speed] along the floor (drones, simple movers). */
     KINEMATIC,
 }
 
-/**
- * Walks its object to a destination over the scene's Navigation (`NavAgentSystem`): finds the path, follows its
- * corners, re-plans every [repathInterval] s or when the destination moves [repathDistance], and steers round other
- * agents within [neighborDistance] (looking [avoidanceTime] s ahead; an agent gives way to a higher
- * [avoidancePriority]). The destination is [targetName]'s position when set, else what [setDestination] asks.
- *
- * In [NavAgentMode.CHARACTER] mode the object needs an Input State whose source is AI, and a Locomotion; [run] runs.
- */
+/** In [NavAgentMode.CHARACTER] mode the object needs an Input State whose source is AI, and a Locomotion. */
 @Serializable
 class NavAgentComponent(
     var mode: NavAgentMode = NavAgentMode.CHARACTER,
@@ -42,7 +32,6 @@ class NavAgentComponent(
 
     @Transient @JvmTransient val state = NavAgentState()
 
-    /** What the agent is doing now. */
     @Transient @Readout var status: NavAgentStatus = NavAgentStatus.IDLE
 
     /** Walking distance left along the path (m); 0 with no path. */
@@ -55,7 +44,6 @@ class NavAgentComponent(
         this.run = run
     }
 
-    /** Stops where it is and forgets the destination. */
     fun stop() {
         state.clear()
         status = NavAgentStatus.IDLE

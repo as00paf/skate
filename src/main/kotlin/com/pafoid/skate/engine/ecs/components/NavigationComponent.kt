@@ -12,11 +12,7 @@ import org.joml.Vector3f
 import kotlin.jvm.Transient as JvmTransient
 
 /**
- * Walkable space for agents: put on one object; the box [size] centred on the object's position is
- * baked into a grid of [cellSize] cells for an agent [agentRadius] wide and [agentHeight] tall that climbs steps up to
- * [stepHeight] and slopes up to [maxSlope]. Only static colliders on [walkableLayers] count. `NavigationSystem` bakes it
- * when Play starts if it has no grid or the level changed, and answers path queries with [maxExpansionsPerFrame]
- * search steps per frame shared by all of them. [debugDraw] outlines the walkable floor round the camera.
+ * Only static colliders on [walkableLayers] count. Path queries share [maxExpansionsPerFrame] search steps per frame.
  */
 @Serializable
 class NavigationComponent(
@@ -33,16 +29,12 @@ class NavigationComponent(
     @field:AssetRef(AssetFolder.DATA, endsWith = ".nav") var navData: String = "",
 ) : Component() {
 
-    /** The baked grid; null until baked (rebuilt at Play when missing or stale). */
     @Transient @JvmTransient var grid: NavGrid? = null
 
-    /** Walkable cells of the last bake (0: not baked). */
     @Transient @Readout var bakedCells: Int = 0
 
-    /** Duration of the last bake (ms). */
     @Transient @Readout var bakeMillis: Float = 0f
 
-    /** The bake box and agent for an object at [center]. */
     fun bakeSettings(center: Vector3f): NavBakeSettings = NavBakeSettings(
         min = Vector3f(size).mul(-0.5f).add(center),
         max = Vector3f(size).mul(0.5f).add(center),

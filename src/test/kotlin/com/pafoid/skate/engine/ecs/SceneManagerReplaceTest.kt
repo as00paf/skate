@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-45 review N1: replacing a scene keeps its tab, loads systems once and publishes one event. */
 class SceneManagerReplaceTest {
     private val events = EventSystem()
     private val systems = mockk<SystemManager>(relaxed = true)

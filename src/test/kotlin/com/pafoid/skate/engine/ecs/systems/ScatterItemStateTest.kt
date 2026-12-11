@@ -33,10 +33,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * REN-68 (REN-28 §15.10.3, task 24): prefab scatter entities record what gameplay did to them in the terrain's
- * [ScatterStateStore], so a destroyed, taken or moved crate stays that way when its chunk unloads and reloads.
- */
 class ScatterItemStateTest {
     @TempDir
     lateinit var project: File
@@ -71,12 +67,10 @@ class ScatterItemStateTest {
 
         fun keyOf(go: GameObject) = go.getComponent<ScatterItem>()!!.key!!
 
-        /** Items placed in chunk ([cx], [cz]) and spawned there (foreign items resting elsewhere are left out). */
         fun inChunk(cx: Int, cz: Int) = spawned.filter { go ->
             go.getComponent<ScatterItem>()!!.foreignChunk == null && keyOf(go).let { k -> k.cx == cx && k.cz == cz }
         }
 
-        /** Streams chunk ([cx], [cz]) out and back in, letting the system despawn and respawn its items. */
         fun reload(cx: Int, cz: Int) {
             val chunk = terrain.runtime.removeChunk(cx, cz)!!
             settle()
@@ -152,7 +146,6 @@ class ScatterItemStateTest {
         val foreign = rig.spawned.single { rig.keyOf(it) == key }
         assertEquals(Vector3f(20f, 0f, 20f), foreign.getComponent<Transform>()!!.translation, "it rests where it landed")
 
-        // Destroyed where it rests: gone from there too, and from home
         foreign.destroy()
         rig.system.update(0f)
         assertTrue(rig.store.delta(3, 3)?.foreign.orEmpty().isEmpty())
@@ -212,7 +205,6 @@ class ScatterItemStateTest {
 
     @Test
     fun LoadingASaveThatDestroysAMovedItem_KeepsItDestroyed() {
-        // The save: crate destroyed
         val before = Rig()
         val key = before.keyOf(before.inChunk(1, 1).first())
         before.spawned.first { before.keyOf(it) == key }.destroy()
@@ -220,7 +212,6 @@ class ScatterItemStateTest {
         val saves = GameSaves(SaveGameStore(project))
         val save = saves.capture(before.scene)
 
-        // This run: the same crate was pushed (still live, its chunk loaded), and another one too
         val rig = Rig()
         val moved = rig.spawned.first { rig.keyOf(it) == key }
         moved.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
@@ -268,7 +259,6 @@ class ScatterItemStateTest {
         assertTrue(item.gameObject === rig.spawned.first())
     }
 
-    /** A real `Prefabs/crate.prefab` (Transform + a 1-count pickup) resolved from the temp project, as in the game. */
     private fun crateResolver(): PrefabFileResolver {
         val serializer = Serializer()
         val crate = GameObject("Crate").addComponent(Transform()).addComponent(PickupComponent(itemId = "crate", count = 1))
@@ -324,7 +314,6 @@ class ScatterItemStateTest {
 
         assertNull(rig.store.record(key))
     }
-    /** A `Prefabs/crate.prefab` that is a Swap destructible (PHY-55: a broken scatter Swap item stays as its marker). */
     private fun destructibleResolver(): PrefabFileResolver {
         val serializer = Serializer()
         val crate = GameObject("Crate").addComponent(Transform()).addComponent(DestructibleComponent(mode = DestructionMode.SWAP))
@@ -332,7 +321,6 @@ class ScatterItemStateTest {
         return PrefabFileResolver(serializer, { File(project, it).path })
     }
 
-    /** REN-75: a broken scatter item still on screen when the game is saved is broken after loading. */
     @Test
     fun ABrokenScatterItemStillOnScreen_IsSavedBroken_AndLoadsBroken() {
         val resolver = destructibleResolver()
@@ -391,13 +379,11 @@ class ScatterItemStateTest {
         rig.settle()
         assertTrue(rig.spawned.single { rig.keyOf(it) == key } === crate, "the crate stays spawned where it rests")
 
-        // Changed again after the capture: recorded again, from where it rests now
         crate.getComponent<PickupComponent>()!!.count = 4
         rig.terrain.runtime.captureScatter()
         val overrides = rig.store.delta(3, 3)!!.foreign.single().overrides
         assertTrue(overrides.values.any { it.contains("4") }, "its component state is recorded: $overrides")
 
-        // Destroyed where it rests: the foreign item goes too
         crate.destroy()
         rig.system.update(0f)
         assertTrue(rig.store.delta(3, 3)?.foreign.orEmpty().isEmpty())

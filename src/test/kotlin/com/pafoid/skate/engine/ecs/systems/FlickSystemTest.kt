@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-46: a flick reused off the board, played from a character's state on any object placed by code. */
 class FlickSystemTest {
 
     private val dt = 0.05f
@@ -75,7 +74,6 @@ class FlickSystemTest {
         restoreFlick(flick, transform)
         assertEquals(Vector3f(5f, 5f, 5f), transform.translation)
 
-        // Nothing playing: the transform is left alone.
         val idle = FlickComponent()
         val still = Transform(Vector3f(0f, 1f, 0f))
         system.apply(idle, still)

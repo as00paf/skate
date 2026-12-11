@@ -37,21 +37,9 @@ import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
- * Parkour moves of player characters (GPL-55 vault, GPL-56 ledges; ANI-33 §4.4). For each player with a
- * [TraversalComponent], runs [TraversalStep] before on-foot movement: a jump near a vaultable box, or running into one
- * fast enough, starts a vault; a jump near a ledge grabs it. While a move plays the body is kinematic and placed by it,
- * the controller is asked for the move's state (`VAULT`, `GRAB`, `HANG`, `SHIMMY`, `CLIMB_UP`), and
- * [LocomotionSystem] leaves the character alone. With an `IkSetup` (the PARKOUR preset's goals, [TraversalGoals]) the
- * hands reach for the top or the edge, and while hanging the feet go on the wall and the hips against it. The stick
- * (camera-relative, as for walking) shimmies, climbs or drops while hanging; crouch drops. Riders on their mount do not
- * start moves.
- *
- * GPL-61: step-ups, wall runs, drops and climbing (walls and ladders with a `ClimbableComponent`) follow the root
- * movement of their clip in the object's [Animator] ([AnimationClipSource]), bent by the clip's warp windows; the animation
- * asks for the state's variant (`SHIMMY_LEFT`, `WALL_CLIMB_DOWN`). While climbing, the hands and feet go on the wall.
- *
- * GPL-69: while its [SwimComponent] swims, a character starts no move, except a jump at the surface at an edge in
- * reach, which climbs out ([TraversalStep.climbOut]); swimming then stops, as for any move.
+ * While a move plays the body is kinematic and placed by it, and [LocomotionSystem] leaves the character alone. Riders
+ * on their mount do not start moves. While its [SwimComponent] swims, a character starts no move except a jump at the
+ * surface at an edge in reach, which climbs out; swimming then stops, as for any move.
  */
 class TraversalSystem(
     private val cameraManager: CameraManager,
@@ -95,7 +83,7 @@ class TraversalSystem(
                 else -> return@forEach
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
-            // GPL-69: a swimmer does no parkour, except climbing out at an edge with a jump at the surface.
+            // A swimmer does no parkour, except climbing out at an edge with a jump at the surface.
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
                 swim == null || c.active -> step.update(c, moved, traversal, dt)
@@ -132,8 +120,7 @@ class TraversalSystem(
     }
 
     /**
-     * The clips of [go]'s [Animator] for traversal moves, read through its skeleton's root bone (the Animator's
-     * root-motion bone, else the hips) and the object's scale.
+     * Read through its skeleton's root bone (the Animator's root-motion bone, else the hips) and the object's scale.
      */
     private fun animatorClips(go: GameObject) = AnimationClipSource(
         clips = { go.getComponent<Animator>()?.animations ?: emptyList() },
@@ -145,9 +132,8 @@ class TraversalSystem(
     )
 
     /**
-     * A [CharacterBody3D] (GPL-60): its position is the feet. A character has no kinematic mode, so while a move plays
-     * it is placed on the path every frame with the path's velocity (the simulation's gravity in between is undone by
-     * the next placement).
+     * Its position is the feet. A character has no kinematic mode, so while a move plays it is placed on the path every
+     * frame with the path's velocity (the simulation's gravity in between is undone by the next placement).
      */
     private class CharacterBodyTraversal(private val body: CharacterBody3D) : TraversalBody {
         override val feet: Vector3f get() = body.getWorldPosition()

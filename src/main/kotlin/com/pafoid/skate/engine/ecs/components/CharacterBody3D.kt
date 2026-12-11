@@ -16,14 +16,8 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * A walking character's body (PHY-19e), used **instead of** a [RigidBody3D]: an upright capsule that climbs steps up to
- * [stepHeight], walks slopes up to [maxSlopeAngle], sticks to the floor going down, crouches, and pushes dynamic bodies
- * with up to [maxStrength]. On Jolt it is a `CharacterVirtual` with an inner rigid body (rays, triggers and AI line of
- * sight see it); on Bullet and Simple a dynamic capsule that does not rotate.
- *
- * The object's Transform is the character's **feet** (the bottom of the capsule). Game code sets [linearVelocity]
- * (gravity is added by the simulation) and [crouching]; `PhysicsSystem` fills [groundState], [groundNormal] and
- * [isCrouched] after every fixed step.
+ * Used instead of a [RigidBody3D]. The object's Transform is the character's feet (the bottom of the capsule); the
+ * simulation adds gravity to [linearVelocity].
  */
 @Serializable
 data class CharacterBody3D(
@@ -48,7 +42,6 @@ data class CharacterBody3D(
     /** Largest force it pushes dynamic bodies with, in newtons. */
     @field:Range(min = 0.0, max = 100000.0, step = 10.0)
     var maxStrength: Float = 100f,
-    /** Layer bit flags this character belongs to. */
     @field:LayerMask
     var collisionLayer: Int = 1,
     /** Layer bit flags it collides with; the project's layer matrix narrows it ([effectiveCollisionMask]). */
@@ -56,10 +49,7 @@ data class CharacterBody3D(
     var collisionMask: Int = ALL_LAYERS,
 ) : Component(), IPhysicsBody3D {
 
-    /**
-     * Multiplies the world's gravity on this character (PHY-60, GPL-29 §4.4): 1 normal, 0 none (the swim system sets it
-     * while swimming). Takes effect at once, in Play too.
-     */
+    /** 1 normal, 0 none (the swim system sets it while swimming). Takes effect at once, in Play too. */
     @field:Range(min = -2.0, max = 4.0, step = 0.05)
     var gravityScale: Float = 1f
         set(value) {
@@ -79,17 +69,14 @@ data class CharacterBody3D(
     @Transient
     var crouching: Boolean = false
 
-    /** True while the crouching capsule is in use (after the last fixed step). */
     @Transient
     var isCrouched: Boolean = false
         internal set
 
-    /** Ground under the character after the last fixed step. */
     @Transient
     var groundState: CharacterGround = CharacterGround.IN_AIR
         internal set
 
-    /** Normal of the ground under the character after the last fixed step. */
     @Transient
     val groundNormal: Vector3f = Vector3f(WORLD_UP)
 
@@ -97,11 +84,9 @@ data class CharacterBody3D(
     @Transient
     internal val pendingForce = Vector3f()
 
-    /** [collisionMask] narrowed by the project's collision layer matrix: the mask the backend filters with. */
     fun effectiveCollisionMask(table: CollisionLayerTable = Physics3DFactory.collisionLayers): Int =
         table.effectiveMask(collisionLayer, collisionMask)
 
-    /** Total standing height of the capsule, in metres. */
     val standingHeight: Float get() = height + 2f * radius
 
     override var linearVelocity: Vector3f
@@ -119,7 +104,6 @@ data class CharacterBody3D(
         pendingForce.add(force)
     }
 
-    /** Changes the velocity by impulse / [mass] at once. */
     override fun applyImpulse(impulse: Vector3f) {
         val handle = rawCharacter ?: return
         handle.linearVelocity = handle.linearVelocity.fma(1f / handle.mass, impulse)

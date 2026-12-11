@@ -23,7 +23,7 @@ data class EnvironmentComponent(
     var skyTexture: Texture? = null,
     @Contextual
     val fogColor: Vector3f = Vector3f(0.8f, 0.8f, 0.8f),
-    /** Distance curve (REN-09): LINEAR uses [fogStart]..[fogEnd], EXP/EXP2 use [fogDensity]. */
+    /** LINEAR uses [fogStart]..[fogEnd], EXP/EXP2 use [fogDensity]. */
     var fogMode: FogMode = FogMode.EXP2,
     /** Per-metre density for EXP/EXP2; 0 means no fog. */
     var fogDensity: Float = 0.0f,
@@ -37,20 +37,16 @@ data class EnvironmentComponent(
     var fogHeightFalloff: Float = 0f,
     var renderSky: Boolean = true,
     var renderFog: Boolean = true,
-    /**
-     * Ambient light (REN-26): uniform light with no position, applied to every surface. Scene-wide, so it lives in the
-     * environment (it was a positional-looking AmbientLightComponent). [DayNightCycleComponent.autoAmbient] drives it.
-     */
+    /** Uniform light with no position; [DayNightCycleComponent.autoAmbient] drives it. */
     @Contextual
     val ambientColor: Vector3f = Vector3f(1f, 1f, 1f),
     var ambientIntensity: Float = DEFAULT_AMBIENT_INTENSITY,
-    /** Strength of sky reflections on surfaces (image-based specular, REN-27); 0 turns reflections off. */
+    /** Image-based specular; 0 turns reflections off. */
     var reflectionIntensity: Float = 1f,
-    /** Strength of the light the sky casts on surfaces (image-based diffuse, REN-27), on top of the ambient light. */
+    /** Image-based diffuse, on top of the ambient light. */
     var skyLightIntensity: Float = DEFAULT_SKY_LIGHT_INTENSITY,
-    /** Name of a runtime UI button that cycles the fog demo steps ([FogCycle]) when clicked in Play; empty = none. */
     @GameObjectRef var fogCycleButton: String = "",
-    /** Wind (REN-29 §3.1): yaw in degrees the wind blows towards (0° = +Z, 90° = +X). */
+    /** Yaw in degrees the wind blows towards (0° = +Z, 90° = +X). */
     @Range(min = 0.0, max = 360.0, step = 1.0) var windDirection: Float = DEFAULT_WIND_DIRECTION,
     /** Wind speed in m/s; 0 disables wind. Presets: calm 0.5, breeze 3, strong 8, storm 16 ([WindField]). */
     @Range(min = 0.0, max = WindField.MAX_SPEED_D, step = 0.1) var windSpeed: Float = DEFAULT_WIND_SPEED,
@@ -58,26 +54,20 @@ data class EnvironmentComponent(
     @Range(min = 0.0, max = 1.0, step = 0.01) var windGustStrength: Float = DEFAULT_WIND_GUST_STRENGTH,
     /** Gust front wavelength in metres (0 = no gusts); gusts travel along the wind at [windSpeed]. */
     @Range(min = 0.0, max = WindField.MAX_GUST_SCALE_D, step = 0.5) var windGustScale: Float = DEFAULT_WIND_GUST_SCALE,
-    /** High-frequency flutter weight (leaves, grass tips). */
     @Range(min = 0.0, max = 1.0, step = 0.01) var windTurbulence: Float = DEFAULT_WIND_TURBULENCE,
-    /** Wind and waves move in edit mode (preview); off freezes them at time 0. */
     var animateInEditor: Boolean = true,
-    /** Name of a runtime UI button that cycles the wind presets (calm, breeze, storm) when clicked in Play; empty = none. */
     @GameObjectRef var windCycleButton: String = "",
-    /** How trails and footprints fade (REN-44 §4.2): by surface (sand fills in, snow stays), never, or fast. */
+    /** By surface (sand fills in, snow stays), never, or fast. */
     var trailDecay: TrailDecay = TrailDecay.SURFACE,
     /**
-     * Global snow cover (REN-44 §7, REN-65): 0 none, 1 snowed in. Snow settles on high, flat terrain first and comes
-     * down to the terrain's origin height as the cover rises; physics and audio feel it too.
+     * 0 none, 1 snowed in. Snow settles on high, flat terrain first and comes down to the terrain's origin height as
+     * the cover rises.
      */
     @Range(min = 0.0, max = 1.0, step = 0.01) var snowCover: Float = 0f,
-    /** Raising [snowCover] in Play clears the trails in snow (fresh snowfall). */
     var freshSnowResetsTrails: Boolean = false,
-    /** Shows the terrain streaming stats overlay (REN-67) in the editor, in Play and in the exported game. */
     var streamingStatsOverlay: Boolean = false,
 ) : SceneComponent() {
 
-    /** Not serialized: the animation clock of wind and water ([EnvironmentClock]), stepped by `EnvironmentClockSystem`. */
     @Transient
     val runtime: EnvironmentClock = EnvironmentClock()
 
@@ -118,7 +108,6 @@ data class EnvironmentComponent(
         runtime.reset()
     }
 
-    /** Ambient light reaching surfaces: [ambientColor] scaled by [ambientIntensity], written into [out]. */
     fun ambient(out: Vector3f): Vector3f = out.set(ambientColor).mul(ambientIntensity)
 
     fun applyPreset(preset: EnvironmentPreset) {
@@ -135,7 +124,6 @@ data class EnvironmentComponent(
 
             EnvironmentPreset.FOGGY -> {
                 skyColor.set(0.7f, 0.7f, 0.7f)
-                // Ground fog: thick at street level, thinning with height so the sky above stays visible
                 fog(0.8f, 0.8f, 0.8f, FogMode.EXP2, density = 0.04f, falloff = 0.15f)
             }
 

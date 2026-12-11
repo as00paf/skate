@@ -159,7 +159,7 @@ abstract class Component {
 @Polymorphic
 abstract class SceneComponent : Component()
 
-/** Atomic: components are initialised on loader threads while the main thread creates others (ECS-36). */
+/** Atomic: components are initialised on loader threads while the main thread creates others. */
 private val COMPONENT_ID_COUNTER = java.util.concurrent.atomic.AtomicInteger(0)
 
 fun initComponentIdCounter(maxId: Int) {

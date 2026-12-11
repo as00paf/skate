@@ -48,7 +48,6 @@ import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
 
-/** The enemy brain in a scene (GPL-74 §4): senses, targets, allies, patrol, attacks and death, over fake physics. */
 class AiSystemTest {
 
     @TempDir

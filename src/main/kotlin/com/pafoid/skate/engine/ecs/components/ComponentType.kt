@@ -90,7 +90,7 @@ enum class ComponentType {
     VEHICLE_WHEEL,
     WATER;
 
-    /** False for code-only components (INP-14, EDT-106 Q2): the systems own them, so the editor never offers them in Add Component. */
+    /** False for code-only components: the systems own them, so the editor never offers them in Add Component. */
     val addable: Boolean get() = this !in CODE_ONLY_COMPONENT_TYPES
 
     fun instantiate(): Component? {
@@ -183,7 +183,6 @@ enum class ComponentType {
 }
 
 /**
- * Components only code sets up, so Add Component does not offer them (EDT-106 Q2): the input state is written by the
- * input system every frame (INP-14), and a native script's callbacks are code, never saved (ECS-24).
+ * The input state is written by the input system every frame, and a native script's callbacks are code, never saved.
  */
 val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(ComponentType.INPUT_STATE, ComponentType.NATIVE_SCRIPT)

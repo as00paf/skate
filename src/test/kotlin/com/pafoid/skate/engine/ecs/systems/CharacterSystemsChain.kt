@@ -4,11 +4,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.game.player.SkateIntentSystem
 import com.pafoid.skate.game.player.SkateStateSystem
 
-/**
- * Test helper (GPL-40c-e): the player systems in engine order (respawns, the skater's intent and state systems,
- * on-foot locomotion, motion applier, mount placement, animation requests: GPL-40f), so rig tests can update
- * characters as the engine does. The skate systems take part in the respawns, as `SkateGameplay.install` wires them.
- */
 class CharacterSystemsChain(cameras: CameraManager, inputSample: InputSampleSystem? = null) {
     val respawns = RespawnSystem()
     val intents = SkateIntentSystem(cameras, inputSample)

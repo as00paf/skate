@@ -5,10 +5,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemStack
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/**
- * Items carried by any object: a character, a chest or a vehicle (GPL-24 §3.2). Change it through
- * `InventoryRequest` events so the UI and appearance systems hear about it.
- */
+/** Change it through `InventoryRequest` events so the UI and appearance systems hear about it. */
 @Serializable
 class InventoryComponent(
     @Range(min = 0.0, max = 256.0) var capacity: Int = DEFAULT_INVENTORY_CAPACITY,

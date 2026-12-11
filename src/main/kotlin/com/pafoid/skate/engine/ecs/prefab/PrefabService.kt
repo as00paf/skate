@@ -10,16 +10,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.security.MessageDigest
 
-/** Immutable prefab template: the serialized [GameObject] tree, without [PrefabInstance] markers. */
 class PrefabAsset(val id: String, val template: JsonObject) {
-    /** Content hash of [template] (ECS-23): an instance stamped with another hash was captured against an older prefab. */
+    /** An instance stamped with another hash was captured against an older prefab. */
     val hash: String by lazy {
         MessageDigest.getInstance("SHA-256").digest(template.toString().toByteArray())
             .take(HASH_BYTES).joinToString("") { "%02x".format(it) }
     }
 }
 
-/** What [PrefabService.refresh] did to an instance when its scene opened. */
 class PrefabRefreshResult(val changed: Boolean, val droppedOverrides: List<String>)
 
 /**
@@ -52,7 +50,6 @@ object PrefabOverrideKey {
     }
 }
 
-/** Result of [PrefabService.update]; [droppedOverrides] targeted nodes/components removed from the prefab. */
 class PrefabUpdateResult(val droppedOverrides: List<String>)
 
 class PrefabService(private val serializer: Serializer) {
@@ -60,7 +57,6 @@ class PrefabService(private val serializer: Serializer) {
     fun createAsset(id: String, source: GameObject): PrefabAsset =
         PrefabAsset(id, referenced(stripMarkers(encode(source))))
 
-    /** Creates a new instance of [asset] (fresh ids) with the given [overrides] applied on top of the template. */
     fun instantiate(asset: PrefabAsset, overrides: Map<String, JsonElement> = emptyMap()): GameObject {
         val (json, _) = merge(asset.template, overrides)
         val go = decode(json)
@@ -71,20 +67,13 @@ class PrefabService(private val serializer: Serializer) {
         return go
     }
 
-    /**
-     * The properties [instance] currently changes from [asset], by diffing its live state against the template.
-     * Reads only: the stored [PrefabInstance.overrides] are left as they are (ECS-28, the inspector's overrides list).
-     */
+    /** Reads only: the stored [PrefabInstance.overrides] are left as they are. */
     fun liveOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {
         val out = LinkedHashMap<String, JsonElement>()
         diff(referenced(asset.template), referenced(stripMarkers(encode(instance))), "", out)
         return out
     }
 
-    /**
-     * Recomputes the instance's overrides by diffing its current state against [asset], and stores them, stamped with
-     * [asset]'s hash.
-     */
     fun captureOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {
         val out = liveOverrides(instance, asset)
         val marker = instance.marker()
@@ -93,18 +82,15 @@ class PrefabService(private val serializer: Serializer) {
         return out
     }
 
-    /**
-     * [asset] with [instance]'s live values for [keys] written into its template (ECS-23, Apply). Pure: nothing is
-     * saved and no instance changes. Keys the instance does not override are ignored.
-     */
+    /** Pure: nothing is saved and no instance changes. Keys the instance does not override are ignored. */
     fun applyOverrides(asset: PrefabAsset, instance: GameObject, keys: Collection<String>): PrefabAsset {
         val live = liveOverrides(instance, asset).filterKeys { it in keys }
         return PrefabAsset(asset.id, merge(asset.template, live).first)
     }
 
     /**
-     * The template's tree as objects to edit (ECS-23 prefab stage): same guids as the template, fresh session ids,
-     * components initialised, no [PrefabInstance] marker. [createAsset] on the result gives the template back.
+     * Same guids as the template, fresh session ids, components initialised, no [PrefabInstance] marker. [createAsset]
+     * on the result gives the template back.
      */
     fun decodeTemplate(asset: PrefabAsset): GameObject {
         val go = decode(asset.template)
@@ -117,10 +103,9 @@ class PrefabService(private val serializer: Serializer) {
     }
 
     /**
-     * Brings [instance] up to date with [asset] when its scene opens (ECS-23 Q1): nothing when its marker already has
-     * [asset]'s hash; a marker without a hash (saved before ECS-23) is captured against [asset] without a rebuild;
-     * otherwise the instance is rebuilt from [asset] with its stored overrides. [PrefabRefreshResult.changed] is true
-     * only when the rebuilt instance differs from before.
+     * Nothing when the instance's marker already has [asset]'s hash; a marker without a hash (saved before hashes
+     * existed) is captured against [asset] without a rebuild; otherwise the instance is rebuilt from [asset] with its
+     * stored overrides. [PrefabRefreshResult.changed] is true only when the rebuilt instance differs from before.
      */
     fun refresh(instance: GameObject, asset: PrefabAsset): PrefabRefreshResult {
         val marker = instance.marker()
@@ -136,7 +121,6 @@ class PrefabService(private val serializer: Serializer) {
         return PrefabRefreshResult(content(instance) != before || result.droppedOverrides.isNotEmpty(), result.droppedOverrides)
     }
 
-    /** Replaces the stored overrides with [overrides] (applied on the next [update]). */
     fun restoreOverrides(instance: GameObject, overrides: Map<String, JsonElement>) {
         instance.marker().overrides.apply { clear(); putAll(overrides) }
     }
@@ -145,15 +129,13 @@ class PrefabService(private val serializer: Serializer) {
         instance.marker().overrides[key] = value
     }
 
-    /** Removes the override so the property follows the prefab again (applied on the next [update]). */
     fun revertOverride(instance: GameObject, key: String) {
         instance.marker().overrides.remove(key)
     }
 
     /**
-     * Rebuilds [instance] in place from the (possibly edited) [asset] with its overrides re-applied.
      * The instance keeps its identity, uId, parent and sibling position. Runtime-only children (terrain scatter
-     * entities) are kept, after the rebuilt ones: they belong to the system that spawned them (ECS-37).
+     * entities) are kept, after the rebuilt ones: they belong to the system that spawned them.
      */
     fun update(instance: GameObject, asset: PrefabAsset): PrefabUpdateResult {
         val marker = instance.marker()
@@ -182,7 +164,6 @@ class PrefabService(private val serializer: Serializer) {
         return PrefabUpdateResult(dropped)
     }
 
-    /** [go]'s saved form without ids or markers, to tell whether a rebuild changed anything. */
     private fun content(go: GameObject): JsonObject = withoutIds(referenced(stripMarkers(encode(go))))
 
     private fun withoutIds(node: JsonObject): JsonObject {
@@ -209,9 +190,9 @@ class PrefabService(private val serializer: Serializer) {
     private fun referenced(node: JsonObject): JsonObject = serializer.assetPaths.relativizeJson(node) as JsonObject
 
     /**
-     * Initialises a freshly decoded instance tree. The root gets a new identity unless [rootGuid] (a rebuild keeps the
-     * instance's own). Each child's guid is derived from the root's and the template node's (ECS-34), so a rebuild
-     * gives the same child the same guid and undo entries find it again.
+     * The root gets a new identity unless [rootGuid] (a rebuild keeps the instance's own). Each child's guid is derived
+     * from the root's and the template node's, so a rebuild gives the same child the same guid and undo entries find it
+     * again.
      */
     private fun initTree(go: GameObject, rootGuid: String? = null) {
         go.generateUid()
@@ -238,7 +219,6 @@ class PrefabService(private val serializer: Serializer) {
     private fun children(node: JsonObject): List<JsonObject> =
         (node["children"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
 
-    /** `name#ordinal` keys for [items], ordinal counted per [keyOf] value. */
     private fun keyed(items: List<JsonObject>, keyOf: (JsonObject) -> String): List<Pair<String, JsonObject>> {
         val counts = HashMap<String, Int>()
         return items.map {
@@ -274,7 +254,6 @@ class PrefabService(private val serializer: Serializer) {
         }
     }
 
-    /** Applies [overrides] onto [template]; returns the merged tree and the keys that matched nothing. */
     private fun merge(template: JsonObject, overrides: Map<String, JsonElement>): Pair<JsonObject, List<String>> {
         val unused = overrides.keys.toMutableSet()
         val parsed = overrides.entries.groupBy({ PrefabOverrideKey.parse(it.key).first }) { it }
@@ -311,6 +290,5 @@ private val COMPONENT_IGNORED = setOf("uId")
 private const val TYPE_KEY = "type"
 private const val HASH_BYTES = 8
 
-/** The guid of the instance child made from template node [templateGuid] under instance root [rootGuid] (ECS-34). */
 internal fun instanceChildGuid(rootGuid: String, templateGuid: String): String =
     java.util.UUID.nameUUIDFromBytes("$rootGuid/$templateGuid".toByteArray()).toString().replace("-", "")

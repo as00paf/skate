@@ -5,7 +5,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** ECS-41: the live debris budget per graphics quality (PHY-29 §7.1). */
 class DebrisSettingsTest {
     @AfterEach
     fun reset() = DebrisSettings.applyQuality("HIGH")

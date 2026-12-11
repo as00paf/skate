@@ -6,20 +6,15 @@ import com.pafoid.skate.engine.render.vegetation.SurfaceHitMode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/** Where a foliage patch's plants stand (REN-29 §3.3). */
 @Serializable
 enum class FoliagePlacement {
-    /** On a plane at the entity's height. */
     FLAT,
 
-    /** On the terrain below (its height field and normal). */
     TERRAIN,
 
-    /** On static colliders below, by vertical rays (§4.6). */
     MESH,
 }
 
-/** One kind of plant in a patch: REN-28 §7 scatter rule fields, minus height and slope. */
 @Serializable
 data class FoliageLayer(
     /** `.skfoliage` asset; blank or [FoliageType.DEFAULT_GRASS_ID] = the built-in grass. */
@@ -36,9 +31,8 @@ data class FoliageLayer(
 )
 
 /**
- * A patch of vegetation without terrain scatter (REN-29 §3.3): grass, bushes or trees over an [areaSizeX] ×
- * [areaSizeZ] m rectangle centred on the entity (only its position and yaw are used). Placement is seeded from
- * [seedName], so a patch regenerates identically; the vegetation pass draws it instanced.
+ * Over an [areaSizeX] × [areaSizeZ] m rectangle centred on the entity (only its position and yaw are used). Placement
+ * is seeded from [seedName], so a patch regenerates identically.
  */
 @Serializable
 data class FoliageComponent(
@@ -49,15 +43,12 @@ data class FoliageComponent(
     var placement: FoliagePlacement = FoliagePlacement.FLAT,
     /** `MESH` only: rays run from the entity down by this much. */
     var areaHeight: Float = 10f,
-    /** `MESH` only: collision layer mask the rays hit. */
     var surfaceLayers: Int = -1,
-    /** `MESH` only: the first hit per ray, or every upward-facing hit. */
     var surfaces: SurfaceHitMode = SurfaceHitMode.TOP,
     /** `TERRAIN` and `MESH`: steeper surfaces get no plants (degrees). */
     var maxSlope: Float = 45f,
     /** Random stream name; blank = `"foliage/<entity name>"`. */
     var seedName: String = "",
-    /** Changes every placement without changing the name (the inspector's reroll). */
     var seedOffset: Int = 0,
 ) : Component() {
 
@@ -66,7 +57,6 @@ data class FoliageComponent(
 
     fun effectiveLayers(): List<FoliageLayer> = layers.take(MAX_LAYERS)
 
-    /** The stream name in use: [seedName], or `"foliage/<entity name>"` while it is blank. Never writes [seedName]. */
     fun resolvedSeedName(): String = seedName.ifBlank { "foliage/${gameObject?.name ?: "Foliage"}" }
 
     companion object {

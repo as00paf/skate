@@ -15,9 +15,8 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * Plays every [FlickComponent] (GPL-46): starts its flick when its character is in one of its states, starts it again
- * while they last when it repeats, and puts the pose on the object after the systems that place it (mounts, cameras),
- * before world matrices are built. [FlickRestoreSystem] takes the pose off at the start of the next frame.
+ * Puts the pose on the object after the systems that place it (mounts, cameras), before world matrices are built;
+ * [FlickRestoreSystem] takes it off at the start of the next frame.
  */
 class FlickSystem : System(priority = ExecutionPriority.LATE) {
 
@@ -41,14 +40,12 @@ class FlickSystem : System(priority = ExecutionPriority.LATE) {
         }
     }
 
-    /** The state [flick]'s character requests this frame ("" when it has none). */
     private fun characterState(go: GameObject, flick: FlickComponent): String {
         val character = if (flick.characterName.isBlank()) go else scene.findFirstByName(flick.characterName, exclude = go)
         val animation = character?.getComponent<CharacterAnimationComponent>() ?: return ""
         return animation.requestedState.ifEmpty { animation.state }
     }
 
-    /** Moves [flick] on by [dt] for a character in [state]: starts, repeats or lets the current flick finish. */
     fun step(flick: FlickComponent, state: String, dt: Float) {
         val active = flick.states.any { it.trim().equals(state, ignoreCase = true) }
         val playback = flick.playback
@@ -62,7 +59,6 @@ class FlickSystem : System(priority = ExecutionPriority.LATE) {
         flick.wasActive = true
     }
 
-    /** Puts [flick]'s pose on [transform] (its own frame), remembering the pose it had. */
     fun apply(flick: FlickComponent, transform: Transform) {
         if (!flick.playback.pose(offset, turn)) return
         flick.baseTranslation.set(transform.translation)
@@ -80,8 +76,8 @@ class FlickSystem : System(priority = ExecutionPriority.LATE) {
 }
 
 /**
- * Takes last frame's [FlickComponent] pose off its object before anything reads it (GPL-46), unless another system
- * has placed the object since. Also when the scene stops, so a flick never stays in the saved pose.
+ * Takes last frame's [FlickComponent] pose off its object before anything reads it, unless another system has placed
+ * the object since. Also when the scene stops, so a flick never stays in the saved pose.
  */
 class FlickRestoreSystem : System(priority = ExecutionPriority.EARLY) {
 

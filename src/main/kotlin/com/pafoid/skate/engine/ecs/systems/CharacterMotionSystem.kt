@@ -14,15 +14,10 @@ import org.joml.Quaternionf
 import kotlin.reflect.KClass
 
 /**
- * Applies each character's pending [MotionIntent] to its body (GPL-40c): horizontal velocity, ground following
- * (slopes, steps, snapping; hovering at ride height while mounted), heading and impulse. [MountSystem] then places a
- * ridden mount. The intent's mount request is left for [MountSystem], which consumes it.
- *
- * On a native `CharacterBody3D` (Jolt, GPL-60) the ground following is the character's own (it walks steps, holds
- * slopes and sticks to the floor), so only the horizontal velocity, heading and jump are applied; its jump impulse is
- * a velocity change of impulse / mass.
- *
- * An intent with a vertical velocity (swimming, GPL-29) sets it in place of the ground following, on any body.
+ * On a native `CharacterBody3D` the ground following is the character's own (it walks steps, holds slopes and sticks
+ * to the floor), so only the horizontal velocity, heading and jump are applied; its jump impulse is a velocity change
+ * of impulse / mass. An intent with a vertical velocity (swimming) sets it in place of the ground following, on any
+ * body. The intent's mount request is left for [MountSystem], which consumes it.
  */
 class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
 
@@ -53,7 +48,7 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
             body.linearVelocity = velocity
         }
         if (!intent.verticalVelocity.isNaN()) {
-            // Swimming (GPL-29): the swim sets the whole velocity, no ground following.
+            // The swim sets the whole velocity, no ground following.
             val velocity = CharacterBodies.velocity(body)
             velocity.y = intent.verticalVelocity
             body.linearVelocity = velocity
@@ -70,7 +65,6 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
         intent.impulse?.let { body.applyImpulse(it) }
     }
 
-    /** Follows slopes, climbs steps and snaps to the ground by adjusting vertical velocity. */
     private fun applyGround(intent: MotionIntent, body: IPhysicsBody3D, ground: GroundStateComponent, rider: MountRiderComponent?, dt: Float) {
         val velocity = CharacterBodies.velocity(body)
         if (rider != null && rider.mounted && intent.impulse == null) {

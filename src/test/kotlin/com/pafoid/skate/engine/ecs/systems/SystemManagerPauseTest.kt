@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GUI-09: the runtime pause freezes simulation systems and keeps input/UI/render ones running. */
 class SystemManagerPauseTest {
 
     private open class Counting(override val phase: SystemPhase, private val aware: Boolean = false) : System() {
@@ -109,7 +108,6 @@ class SystemManagerPauseTest {
         verify(atMost = 1) { physics3d.step(any()) }
     }
 
-    /** Which engine systems freeze: simulation freezes; input, UI, audio, derived state and gameplay cameras (ECS-21) run. */
     @Test
     fun EngineSystems_PauseClassification() {
         val events = EventSystem()
@@ -130,7 +128,7 @@ class SystemManagerPauseTest {
             PauseMenuSystem({}),
             AudioSystem(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
             CameraManager(events),
-            // ECS-21: they run to apply camera edits made while paused; they hold the camera still otherwise.
+            // They run to apply camera edits made while paused; they hold the camera still otherwise.
             FollowCameraSystem(),
             CameraCycleSystem(null, { null }) { _, _ -> },
             TransformSystem(),

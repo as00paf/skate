@@ -18,19 +18,10 @@ import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.ui.UIButtonComponent
 
 /**
- * Runtime camera switching (GPL-22), in editor Play and the game:
- * - each [CameraCycleComponent] binds its UI button by name and reads its input action; every press makes the next
- *   camera of its list the active one, through [switchTo] (the engine publishes `CameraAction.SetCamera`). The
- *   current position in the cycle is the [activeCamera], so Restart or Stop/Play, which reselect the default
- *   camera, never leave the cycle out of step;
- * - drives every [FirstPersonCameraComponent] (see [FirstPersonCameraRig]); the active one, in a running scene, turns
- *   its target's look input into the camera's pitch and, while the target walks, its heading, and writes them as the
- *   target's aim ([PlayerController.aimYaw], [PlayerController.aimPitch], GPL-73).
- *
- * In edit mode nothing switches and first-person cameras stay where they were placed; in a paused Play nothing switches
- * either (clicks wait for Resume) and cameras hold still. In every mode an edit of a camera's settings shows on the
- * next frame (ECS-21): the camera snaps to the pose for the new settings instead of easing toward it (or not moving).
- * The first frame a camera is seen only records its settings, so loading a scene never moves a placed camera.
+ * The current position in a cycle is the [activeCamera], so Restart or Stop/Play, which reselect the default camera,
+ * never leave the cycle out of step. In a paused Play nothing switches (clicks wait for Resume). An edit of a camera's
+ * settings snaps the camera to the pose for the new settings instead of easing toward it; the first frame a camera is
+ * seen only records its settings, so loading a scene never moves a placed camera.
  */
 class CameraCycleSystem(
     private val reader: InputReader?,
@@ -79,8 +70,8 @@ class CameraCycleSystem(
     }
 
     /**
-     * Writes [camera]'s look as [target]'s aim (GPL-73): the heading while it [steering] (walking), the pitch while
-     * [looking]; clears the aim this camera wrote once it stops looking.
+     * The heading while it [steering] (walking), the pitch while [looking]; clears the aim this camera wrote once it
+     * stops looking.
      */
     private fun aim(camera: FirstPersonCameraComponent, target: GameObject, looking: Boolean, steering: Boolean) {
         val s = camera.state
@@ -91,7 +82,6 @@ class CameraCycleSystem(
         s.aiming = looking
     }
 
-    /** [target] walks: its locomotion moves it (not riding, swimming or in a parkour move), so it can face the look. */
     private fun walks(target: GameObject): Boolean =
         target.getComponent<PlayerController>()?.enabled == true &&
             target.getComponent<LocomotionComponent>()?.enabled == true &&
@@ -110,10 +100,7 @@ class CameraCycleSystem(
         }
     }
 
-    /**
-     * Camera objects of [cycle] found in the scene, in cycle order (missing names and non-camera objects are skipped).
-     * Looked up by name rather than through `Component.gameObject`, which a freshly decoded scene may not have set.
-     */
+    /** Looked up by name rather than through `Component.gameObject`, which a freshly decoded scene may not have set. */
     fun camerasOf(cycle: CameraCycleComponent): List<Pair<GameObject, CameraComponent>> =
         CameraCycle.parseNames(cycle.cameraNames).mapNotNull { name ->
             scene.findFirstByName(name)?.let { go -> go.getComponent<CameraComponent>()?.let { go to it } }
@@ -131,7 +118,6 @@ class CameraCycleSystem(
         switchTo(next, go.getComponent<Transform>())
     }
 
-    /** Binds every unbound button that a cycle names (cheap: only buttons with no handler are looked at). */
     private fun bindButtons() {
         val all = cycles.entities
         if (all.isEmpty()) return
@@ -146,5 +132,4 @@ class CameraCycleSystem(
     }
 }
 
-/** Runtime state, not settings. */
 private val RUNTIME_FIELDS = setOf("state")

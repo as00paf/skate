@@ -15,10 +15,6 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/**
- * A mount held in the rider's hand (GPL-29 §6B): where the hand is, and dropping the mount. Used by [MountSystem]
- * (recall, getting on), [MountFollowSystem] (the drawn mount follows the hand) and [RespawnSystem] (a bail drops it).
- */
 object MountCarry {
 
     /** Where a carried mount sits, in the rider's heading frame, when the rider has no skeleton or no such socket (m). */
@@ -27,9 +23,8 @@ object MountCarry {
     private val ONE = Vector3f(1f, 1f, 1f)
 
     /**
-     * World pose of [rider]'s carried mount, from [go]'s Transform (top-level: local is world) and its skeleton's
-     * [MountRiderComponent.carrySocket], with the carry offset and rotation. Without a skeleton or the socket, at
-     * [FALLBACK_HAND] in the rider's heading frame.
+     * [go]'s Transform is top-level, so local is world. Without a skeleton or the socket, at [FALLBACK_HAND] in the
+     * rider's heading frame.
      */
     fun handPose(go: GameObject, rider: MountRiderComponent, position: Vector3f, rotation: Quaternionf) {
         val transform = go.getComponent<Transform>()
@@ -57,7 +52,6 @@ object MountCarry {
         return SocketMath.attachment(global, socket, rider.carryOffset, rider.carryRotation, ONE)
     }
 
-    /** Puts [mount]'s body at [position] facing [rotation], still. */
     fun place(mount: RigidBody3D, position: Vector3f, rotation: Quaternionf) {
         mount.rawBody?.setLocation(position)
         mount.setRotation(rotation)
@@ -65,10 +59,7 @@ object MountCarry {
         mount.angularVelocity = Vector3f()
     }
 
-    /**
-     * Lets go of [go]'s carried mount where it is (a bail, GPL-29 §6B): a free body again that collides with
-     * everything (water makes it float). False when nothing was carried.
-     */
+    /** A free body again that collides with everything (water makes it float). False when nothing was carried. */
     fun drop(go: GameObject): Boolean {
         val rider = go.getComponent<MountRiderComponent>() ?: return false
         if (!rider.carried) return false

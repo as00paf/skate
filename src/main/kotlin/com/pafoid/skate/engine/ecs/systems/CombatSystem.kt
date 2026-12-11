@@ -25,19 +25,10 @@ import kotlin.math.sin
 import kotlin.reflect.KClass
 
 /**
- * Resolves attacks (GPL-28, GPL-24 §4.3) with the scene queries of PHY-22 ([queries]; a fake in tests), never the
- * physics backend itself:
- * - [AttackRequest]s are queued as they are published and resolved on the next update: a ranged attack is a ray whose
- *   first hit is damaged when it can be (a wall stops it); a melee swing sweeps a sphere of the swing's radius and
- *   damages the first thing it touches; an area attack damages everything inside its sphere, falling off linearly to
- *   its edge ([Combat.falloff]). The attacker's own body is skipped, and nothing it carries is hurt.
- * - each target gets a [HitEvent] (`HealthSystem` applies it), then the request gets an [AttackResolved].
- * - every [AttackComponent] turns its action press (Local Input State only) or its [AttackComponent.interval] into a
- *   request, from its object's position and forward; an AI fires one with [fire].
- * - every attack made is a [NoiseEvent] AIs may hear ([Combat.loudness] unless the attack sets its own).
- * - an AI never hurts its own faction ([Factions]): its shot stops on an ally without harming it.
- *
- * Attacks run in Play only; a paused Play keeps them queued.
+ * Requests are queued as they are published and resolved on the next update. A ranged ray's first hit is damaged when
+ * it can be (a wall stops it); a melee swing damages the first thing it touches; an area attack falls off linearly to
+ * its edge. The attacker's own body is skipped, and nothing it carries is hurt; an AI never hurts its own faction, so
+ * its shot stops on an ally without harming it. A paused Play keeps attacks queued.
  */
 class CombatSystem(
     private val events: EventSystem,
@@ -83,9 +74,6 @@ class CombatSystem(
         if (fire) fire(go, a)
     }
 
-    /**
-     * Makes [a] (an attack of [go]) attack now unless it is cooling down, as its action would (an AI's trigger); true when it fired.
-     */
     fun fire(go: GameObject, a: AttackComponent): Boolean {
         if (!a.enabled || a.cooldownLeft > 0f) return false
         val request = requestOf(go, a) ?: return false
@@ -97,9 +85,8 @@ class CombatSystem(
     }
 
     /**
-     * [a] made by [go] now: from [AttackComponent.height] above its origin, along its forward (+Z); the attacker is
-     * [go]'s character ([characterOf]). A RANGED ray follows the character's aim ([PlayerController.aimYaw] and
-     * [PlayerController.aimPitch]: a first-person look or an AI's aim) where set; other attacks stay level.
+     * A RANGED ray follows the character's aim ([PlayerController.aimYaw], [PlayerController.aimPitch]) where set;
+     * other attacks stay level.
      */
     fun requestOf(go: GameObject, a: AttackComponent): AttackRequest? {
         val world = go.getComponent<Transform>()?.worldMatrix ?: return null
@@ -117,14 +104,12 @@ class CombatSystem(
         return AttackRequest(character, a.kind, origin, forward, a.damage, a.damageType, a.range, a.radius)
     }
 
-    /** Tilts the level unit [direction] down by [pitchDegrees] (negative: up), in place. */
     internal fun tilt(direction: Vector3f, pitchDegrees: Float): Vector3f {
         val p = Math.toRadians(pitchDegrees.toDouble())
         val c = cos(p).toFloat()
         return direction.set(direction.x * c, -sin(p).toFloat(), direction.z * c)
     }
 
-    /** Resolves [request] now against [q]; returns its targets (also published as [AttackResolved]). */
     fun resolve(q: ScenePhysicsQueries, request: AttackRequest): List<GameObject> {
         val direction = Vector3f(request.direction).let { if (it.lengthSquared() < 1e-8f) it.set(0f, 0f, 1f) else it.normalize() }
         val end = Vector3f(direction).mul(request.range).add(request.origin)
@@ -159,7 +144,6 @@ class CombatSystem(
 
     private fun sphere(radius: Float) = ColliderShape.Capsule(radius.coerceAtLeast(0.01f), 1e-3f, 1)
 
-    /** [go], or the nearest object above it with an Input State or a physics body (the character it belongs to). */
     fun characterOf(go: GameObject): GameObject {
         var at: GameObject? = go
         while (at != null) {

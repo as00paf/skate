@@ -119,16 +119,11 @@ class FollowCameraSystemTest {
         assertEquals(7f, decoded.distance)
         assertEquals(0.4f, decoded.probeRadius)
         assertTrue(!decoded.collision)
-        // Runtime state is not saved.
         assertEquals(0f, decoded.state.trauma)
         assertTrue(ComponentType.FOLLOW_CAMERA.instantiate() is FollowCameraComponent)
     }
 }
 
-/**
- * GPL-05 on the human's path: the default project is generated and saved, MainScene is decoded from disk and opened
- * with real Bullet physics, then played; the camera's spring arm hits the quarter pipe behind the skater.
- */
 class FollowCameraFromDiskTest {
 
     @Test
@@ -175,7 +170,6 @@ class FollowCameraFromDiskTest {
             scene.start()
             physics.fixedUpdate(dt())
 
-            // At the spawn the way behind the skater is clear: full arm.
             follow.update(dt())
             assertEquals(cam.state.distance, cam.state.armLength, 1e-3f)
 
