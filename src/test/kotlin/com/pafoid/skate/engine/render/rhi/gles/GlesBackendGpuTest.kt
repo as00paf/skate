@@ -39,11 +39,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * AND-2: the GL ES 3.2 backend on a desktop ES context (LWJGL `opengles`, [GlesTestContext]): it draws, compiles every
- * engine shader, applies the depth clamp fallback, and rebuilds every resource after a real context loss (a new
- * context in which none of the old objects exist).
- */
 @GpuTest
 class GlesBackendGpuTest {
     private val windows = ArrayList<Long>()
@@ -132,7 +127,7 @@ class GlesBackendGpuTest {
         assertTrue(failures.isEmpty(), failures.joinToString("\n\n"))
     }
 
-    /** Draws a triangle at NDC depth -2 (before the near plane) into a target; returns how many pixels it covered. */
+    /** Triangle at NDC depth -2, in front of the near plane; returns how many pixels it covered. */
     private fun clampProbe(device: GlesDevice, clamp: Boolean): Int {
         val shader = device.createShader(ShaderDesc("clamp", CLAMP_VERTEX, SOLID_FRAGMENT))
         val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))
@@ -158,11 +153,7 @@ class GlesBackendGpuTest {
         }
     }
 
-    /**
-     * A frame touching every kind of resource: a mipmapped 2D texture, a 2D array texture, a uniform block, vertex and
-     * index buffers, an instance buffer, set-once uniforms (sampler units, a scale), an offscreen target that a second
-     * pass samples, and a float target.
-     */
+    /** Touches every kind of resource the device rebuilds. */
     private class TestScene(private val device: GlesDevice) {
         private val texture = device.createTexture(
             TextureDesc(TextureType.TEXTURE_2D, PixelFormat.SRGBA8, 16, 16, mipLevels = TextureDesc.fullMipChain(16, 16),

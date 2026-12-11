@@ -2,11 +2,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 
 import java.nio.ByteBuffer
 
-/**
- * A GL ES context in memory for the backend's unit tests: it hands out names, keeps what was uploaded to each buffer,
- * texture level and uniform, and records every use of a name that does not exist in the current context in [stale].
- * [loseContext] drops every object, like a destroyed EGL context.
- */
+/** [loseContext] drops every object like a destroyed EGL context; later uses of the old names go to [stale]. */
 class FakeGlesApi(
     private val version: String = "OpenGL ES 3.2 Fake",
     private val extensions: List<String> = emptyList(),
@@ -14,7 +10,6 @@ class FakeGlesApi(
     private var nextName = 1
     private val names = HashMap<Int, String>()
 
-    /** Uses of names the current context does not have (`kind name`). */
     val stale = ArrayList<String>()
 
     val buffers = HashMap<Int, ByteArray>()

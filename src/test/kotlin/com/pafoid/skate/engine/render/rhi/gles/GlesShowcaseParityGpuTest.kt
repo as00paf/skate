@@ -15,11 +15,8 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * AND-2: the whole frame an exported game renders, on the GL ES 3.2 backend (desktop ES context) against OpenGL 3.3,
- * for every FeatureShowcase area and MainScene: QA-16's views and tolerances ([FeatureShowcaseVulkanParityGpuTest]).
- * Then the context-loss case on the real renderer: a few views are rendered, the context is replaced by a new one in
- * which nothing exists, the device restores, and the same views must render the same (GpuResourceCache, terrain
- * textures, render targets, the renderer's own buffers and shaders). Writes `build/and2/` and `build/and2-loss/`.
+ * Full frames of every FeatureShowcase area and MainScene on GL ES against GL 3.3, then a few after a real context
+ * loss on the renderer. Writes `build/and2/` and `build/and2-loss/`.
  */
 @GpuTest
 class GlesShowcaseParityGpuTest {

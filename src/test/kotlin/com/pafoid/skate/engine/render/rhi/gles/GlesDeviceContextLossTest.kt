@@ -29,7 +29,6 @@ import org.junit.jupiter.api.assertThrows
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** AND-2: the GL ES device over a [FakeGlesApi]: context loss and restore, uploads, the GL ES fallbacks. */
 class GlesDeviceContextLossTest {
     private val api = FakeGlesApi()
     private val device = GlesDevice.create(api)

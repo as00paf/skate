@@ -18,10 +18,8 @@ import org.lwjgl.system.FunctionProvider
 import java.nio.ByteBuffer
 
 /**
- * Desktop OpenGL ES 3.2 contexts for the GL ES backend's GPU tests (AND-2): a hidden GLFW window with an ES context
- * created through the desktop driver (WGL_EXT_create_context_es2_profile). LWJGL's GLES would load an ANGLE
- * `libGLESv2.dll`; it takes the driver's entry points from GLFW instead, which falls back to `opengl32.dll`'s exports
- * for the GL 1.1 ones.
+ * Hidden GLFW windows with an ES 3.2 context from the desktop driver. Entry points come from GLFW, not LWJGL's GLES
+ * loader, which would load an ANGLE `libGLESv2.dll`.
  */
 object GlesTestContext {
     init {
@@ -29,7 +27,6 @@ object GlesTestContext {
         Configuration.OPENGLES_EXPLICIT_INIT.set(true)
     }
 
-    /** Window hints of an ES 3.2 context; the window is hidden. */
     fun hints() {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
@@ -39,9 +36,8 @@ object GlesTestContext {
     }
 
     /**
-     * Loads LWJGL's ES entry points for the context current on this thread. LWJGL cannot hold desktop GL and GLES at
-     * once (both claim the same missing-function table), so desktop GL is unloaded first; [unloadFunctions] brings it
-     * back for the GL tests that run after these in the same fork.
+     * LWJGL cannot hold desktop GL and GLES at once (both claim the same missing-function table), so GL is unloaded
+     * first; [unloadFunctions] brings it back for later GL tests in the same fork.
      */
     fun loadFunctions() {
         if (GLES.getFunctionProvider() == null) {
@@ -51,14 +47,13 @@ object GlesTestContext {
         GLES.createCapabilities()
     }
 
-    /** Unloads GLES and loads desktop GL again. */
     fun unloadFunctions() {
         if (GLES.getFunctionProvider() == null) return
         GLES.destroy()
         GL.create()
     }
 
-    /** A new hidden window whose ES 3.2 context is current, with its functions loaded. Destroy it with glfwDestroyWindow. */
+    /** Destroy it with glfwDestroyWindow. */
     fun createWindow(width: Int = 64, height: Int = 64): Long {
         hints()
         val window = glfwCreateWindow(width, height, "gles", 0, 0)

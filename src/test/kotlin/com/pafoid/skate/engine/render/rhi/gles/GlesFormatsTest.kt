@@ -12,7 +12,6 @@ import org.junit.jupiter.api.assertThrows
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** AND-2: the GL ES 3.2 format, filter and readback differences from desktop GL 3.3. */
 class GlesFormatsTest {
     @Test
     fun Texture_CompressedFormatsAreStoredUncompressed_AndFloatTargetsRenderAsRgba32f() {
