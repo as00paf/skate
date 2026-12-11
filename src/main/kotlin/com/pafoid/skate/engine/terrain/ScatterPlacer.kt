@@ -9,21 +9,17 @@ import kotlin.math.ceil
 import kotlin.math.min
 
 /**
- * Per-chunk scatter placement (REN-28 §7), pure and deterministic: a jittered grid at the rule's `minSpacing`, every
- * cell drawing the same random numbers in the same order whatever is rejected, seeded per rule and chunk. So a chunk
- * places the same items alone, in any order, on any thread, and other rules or chunks never shift it.
+ * Pure and deterministic: a jittered grid at the rule's `minSpacing`, every cell drawing the same random numbers in the
+ * same order whatever is rejected, seeded per rule and chunk. A chunk places the same items alone, in any order, on any
+ * thread.
  */
 object ScatterPlacer {
 
-    /** One rule with the biome it belongs to. */
     class Entry(val rule: ScatterRule, val biome: Int)
 
     fun entries(biomes: List<Biome>): List<Entry> = biomes.flatMapIndexed { b, biome -> biome.scatter.map { Entry(it, b) } }
 
-    /**
-     * Places every rule's items on [chunk] (heights already final). [biomeWeight] gives a biome's weight at a local
-     * position (dithers items at borders); [stamps] are the stamps reaching the chunk.
-     */
+    /** Heights already final. [biomeWeight] dithers items at biome borders. */
     fun place(
         chunk: TerrainChunkData,
         entries: List<Entry>,
@@ -68,7 +64,7 @@ object ScatterPlacer {
         return out
     }
 
-    /** Height at fractional sample ([fi], [fj]) of [chunk], on the collider's triangle split. */
+    /** On the collider's triangle split. */
     fun heightOn(chunk: TerrainChunkData, fi: Float, fj: Float): Float {
         val q = chunk.chunkQuads
         val i = fi.toInt().coerceIn(0, q - 1); val j = fj.toInt().coerceIn(0, q - 1)

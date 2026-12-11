@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-28 task 13: flatten, raise, lower, falloff, priority and the chunk overlap index. */
 class TerrainStampTest {
     @Test
     fun Modes_FlattenRaiseLower() {
