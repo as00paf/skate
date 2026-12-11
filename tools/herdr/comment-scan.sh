@@ -3,18 +3,19 @@
 #   comment-scan.sh                 per-domain totals
 #   comment-scan.sh <PREFIX>        per-file counts for one domain (REN, EDT, ...), worst first
 #   comment-scan.sh <PREFIX> -v     also print every task-id, banner and commented-out-code line
-# Kinds: taskid (comment naming a task such as REN-12), banner (// --- or // ===), code (commented-out code),
-# kdoc (/** ... */ lines), line (other // or /* comments). Kotlin sources only (src/main, src/test, tools/*/src).
+# Kinds: taskid (comment naming a task such as REN-12, or a design section such as §4.2), banner (// --- or // ===),
+# code (commented-out code), kdoc (/** ... */ lines), line (other // or /* comments). Kotlin sources only (src/main,
+# src/test, tools/*/src).
+# Patterns: tools/herdr/comment_rules.py, shared with the pre-commit hook (hooks/pre-commit).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-exec python3 -I - "$@" <<'EOF'
+exec python3 -I -B - "$@" <<'EOF'
 import os, re, sys, collections
 
-PKG = "com/pafoid/skate/"
-TASK = re.compile(r"\b(REN|VK|AND|AST|ECS|PHY|ANI|AUD|INP|GPL|GUI|SCR|NET|EDT|TLG|QA|BUG)-\d+")
-BANNER = re.compile(r"^//\s*([-=*#~]{3,}|region\b|endregion\b)")
-CODE = re.compile(r"^//\s*(val |var |fun |if \(|for \(|while \(|return\b|import |[A-Za-z_][\w.]*\(.*\)\s*$|[A-Za-z_][\w.]*\s*=\s*\S|\}|\{$)")
+sys.path.insert(0, "tools/herdr")
+from comment_rules import FORBIDDEN, KINDS, classify
 
+PKG = "com/pafoid/skate/"
 KEYWORDS = [
     ("PHY", r"Physic|Rigid|Collider|Ragdoll|Buoyan|Joint|Vehicle|Destruct|Fractur"),
     ("ANI", r"Animat|Skelet|Bone|FootIk|Ik[A-Z]|Ik\.kt|Retarget|Mocap"),
@@ -71,29 +72,13 @@ def sources():
 
 def scan(path):
     c = collections.Counter(); hits = []
-    in_block = False
-    for i, raw in enumerate(open(path, encoding="utf-8", errors="ignore"), 1):
-        s = raw.strip()
-        kind = None
-        if in_block:
-            kind = "kdoc"
-            if "*/" in s: in_block = False
-        elif s.startswith("/*"):
-            kind = "kdoc"
-            in_block = "*/" not in s
-        elif s.startswith("//"):
-            kind = "line"
-        if not kind:
-            continue
-        if TASK.search(s): kind = "taskid"
-        elif BANNER.match(s): kind = "banner"
-        elif s.startswith("//") and CODE.match(s): kind = "code"
-        c[kind] += 1
-        if kind in ("taskid", "banner", "code"):
-            hits.append((i, kind, s[:140]))
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        for i, kind, s in classify(f):
+            c[kind] += 1
+            if kind in FORBIDDEN:
+                hits.append((i, kind, s[:140]))
     return c, hits
 
-KINDS = ("taskid", "banner", "code", "kdoc", "line")
 args = sys.argv[1:]
 want = args[0].upper() if args else None
 verbose = "-v" in args

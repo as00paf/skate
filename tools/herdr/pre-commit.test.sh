@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Offline test of hooks/pre-commit and install-hooks.sh in a throwaway repo (bash, git, python3).
+# Run: tools/herdr/pre-commit.test.sh
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+fails=0
+pass() { echo "ok   $1"; }
+fail() { echo "FAIL $1" >&2; fails=$((fails + 1)); }
+
+repo=$work/repo
+git init -q -b master "$repo"
+git -C "$repo" config user.email t@t
+git -C "$repo" config user.name t
+git -C "$repo" config core.autocrlf false
+mkdir -p "$repo/tools/herdr/hooks" "$repo/src"
+cp "$here/comment_rules.py" "$here/install-hooks.sh" "$repo/tools/herdr/"
+cp "$here/hooks/pre-commit" "$repo/tools/herdr/hooks/"
+cat >"$repo/src/Old.kt" <<'EOF'
+package a
+
+// REN-12: legacy task comment, committed before the hook
+fun old() = 1
+
+fun other() = 2
+EOF
+git -C "$repo" add -A
+git -C "$repo" commit -q --no-verify -m init
+git -C "$repo" worktree add -q -b agents/x "$work/wt"
+
+"$repo/tools/herdr/install-hooks.sh" "$repo" >/dev/null
+"$repo/tools/herdr/install-hooks.sh" "$repo" >/dev/null
+[[ "$(git -C "$repo" config --get-all core.hooksPath)" == tools/herdr/hooks ]] && pass "install sets core.hooksPath once" ||
+  fail "install: core.hooksPath is '$(git -C "$repo" config --get-all core.hooksPath)'"
+[[ "$(git -C "$work/wt" config --get core.hooksPath)" == tools/herdr/hooks ]] && pass "worktree sees core.hooksPath" ||
+  fail "worktree core.hooksPath"
+
+# try <name> <expect: pass|reject> <checkout> <file> <content> [grep pattern the rejection must print]
+try() {
+  local name=$1 expect=$2 dir=$3 file=$4 content=$5 pattern=${6:-}
+  mkdir -p "$(dirname "$dir/$file")"
+  printf '%s\n' "$content" >"$dir/$file"
+  git -C "$dir" add -A
+  local out rc=0
+  out=$(git -C "$dir" commit -q -m "$name" 2>&1) || rc=$?
+  if [[ $expect == pass ]]; then
+    ((rc == 0)) && pass "$name" || fail "$name: rejected: $out"
+  else
+    if ((rc == 0)); then
+      fail "$name: commit was accepted"
+      return
+    fi
+    if [[ $out != *"rule 13"* || ( -n $pattern && $out != *"$pattern"* ) ]]; then
+      fail "$name: message lacks 'rule 13'${pattern:+ or '$pattern'}: $out"
+    else
+      pass "$name"
+    fi
+    git -C "$dir" reset -q --hard HEAD
+  fi
+}
+
+try "clean commit with a why-comment and KDoc" pass "$repo" src/Clean.kt 'package a
+
+/** Radius in metres; Bullet expects half extents. */
+fun r() = 1
+// Native order: the shape must outlive the body.
+val x = 2 // trailing note'
+
+try "task ID comment" reject "$repo" src/A.kt 'package a
+// Fixes GPL-40e regression
+fun a() = 1' "src/A.kt:2: task ID or design section"
+
+try "design section in KDoc" reject "$repo" src/B.kt 'package a
+/**
+ * Follows the note, §4.2.
+ */
+fun b() = 1' "src/B.kt:3: task ID or design section"
+
+try "banner" reject "$repo" src/C.kt 'package a
+// ---------- helpers ----------
+fun c() = 1' "src/C.kt:2: banner"
+
+try "commented-out code" reject "$repo" src/D.kt 'package a
+fun d(): Int {
+    // val y = compute()
+    return 1
+}' "src/D.kt:3: commented-out code"
+
+try "script file (.kts)" reject "$repo" scripts/E.kts '// ======' "scripts/E.kts:1: banner"
+
+try "task ID outside Kotlin" pass "$repo" docs/notes.md 'REN-12 notes // ---'
+
+try "unchanged context with an old task comment" pass "$repo" src/Old.kt 'package a
+
+// REN-12: legacy task comment, committed before the hook
+fun old() = 1
+
+fun other() = 3'
+
+try "removing an old task comment" pass "$repo" src/Old.kt 'package a
+
+fun old() = 1
+
+fun other() = 3'
+
+git -C "$repo" checkout -q HEAD~1 -- src/Old.kt
+git -C "$repo" commit -q --no-verify -m "restore legacy comment"
+git -C "$repo" mv src/Old.kt src/Renamed.kt
+rc=0; out=$(git -C "$repo" commit -q -m rename 2>&1) || rc=$?
+((rc == 0)) && pass "renaming a file with old comments" || fail "rename rejected: $out"
+
+try "worktree commit is checked too" reject "$work/wt" src/W.kt 'package a
+// TODO(QA-7) later
+fun w() = 1' "src/W.kt:2"
+
+echo
+if ((fails)); then echo "$fails failure(s)" >&2; exit 1; fi
+echo "all pre-commit tests passed"

@@ -67,6 +67,8 @@ herdr status server >/dev/null 2>&1 || { echo "herdr server is not running (run 
 
 repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 [[ "$kind" != copilot ]] && "$repo/tools/herdr/sync-agents.sh"
+# Rule 13 pre-commit hook (comment patterns) for the main checkout and every worktree.
+"$repo/tools/herdr/install-hooks.sh" "$repo"
 
 if ((worktrees)); then
   # Worktrees only contain committed files, so the agent definitions must be committed.
