@@ -3,37 +3,22 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 import com.pafoid.skate.engine.render.rhi.IntRect
 
 /**
- * Texture orientation convention of the Vulkan backend (docs/design/VK-05.md).
- *
- * - **Offscreen render targets are stored like GL**: memory row 0 is the bottom row (NDC y = -1). Their passes use a
- *   positive viewport height, so texture coordinates, shadow-map lookups, `gl_FragCoord` and bottom-left scissor and
- *   readback rects all mean what they mean in GL, with no shader change. Seen from Vulkan the image is mirrored,
- *   which mirrors winding: front faces are clockwise there.
- * - **The back buffer is stored top row first**, as the display scans it out. Its passes keep the flipped (negative
- *   height) viewport and counter-clockwise front faces, and a blit from a target to the back buffer mirrors rows.
- *
- * So there is exactly one flip, at presentation. Pure: unit-tested without a device.
+ * Offscreen render targets are stored like GL: memory row 0 is the bottom row (NDC y = -1), with a positive viewport
+ * height, so texture coordinates, `gl_FragCoord` and bottom-left rects mean what they mean in GL with no shader change.
+ * Seen from Vulkan the image is mirrored, so front faces are clockwise there. The back buffer is stored top row first,
+ * as the display scans it out, with a flipped viewport: there is exactly one flip, at presentation.
  */
 internal object VkOrientation {
-    /**
-     * Vulkan viewport (x, y, width, height) for the bottom-left GL viewport rect: unchanged for a target, mirrored with
-     * a negative height for the back buffer ([topFirst]).
-     */
     fun viewport(x: Int, y: Int, width: Int, height: Int, targetHeight: Int, topFirst: Boolean): FloatArray =
         if (topFirst) floatArrayOf(x.toFloat(), (targetHeight - y).toFloat(), width.toFloat(), -height.toFloat())
         else floatArrayOf(x.toFloat(), y.toFloat(), width.toFloat(), height.toFloat())
 
-    /** Top-left offset (x, y) of the bottom-left GL rect in the image's own rows. */
     fun rectOffset(x: Int, y: Int, height: Int, imageHeight: Int, topFirst: Boolean): IntArray =
         if (topFirst) intArrayOf(x, imageHeight - (y + height)) else intArrayOf(x, y)
 
-    /** Whether triangles counter-clockwise in Vulkan framebuffer space are front faces (GL's CCW front faces). */
     fun frontFaceCounterClockwise(topFirst: Boolean): Boolean = topFirst
 
-    /**
-     * vkCmdBlitImage offsets for a bottom-left GL [src] rect to a bottom-left GL [dst] rect: (x0, y0, x1, y1) for the
-     * source then the destination. Swapping y0/y1 on one side mirrors rows when exactly one image is top-first.
-     */
+    /** Swapping y0/y1 on one side mirrors rows when exactly one image is top-first. */
     fun blitOffsets(
         sx: Int, sy: Int, sw: Int, sh: Int, srcHeight: Int, srcTopFirst: Boolean,
         dx: Int, dy: Int, dw: Int, dh: Int, dstHeight: Int, dstTopFirst: Boolean,
@@ -47,10 +32,8 @@ internal object VkOrientation {
     }
 
     /**
-     * GL's blit clipping for vkCmdBlitImage, which requires both rects inside their images: the part of the bottom-left
-     * [dx]..[dh] rect outside the destination's [dstWidth] x [dstHeight] is dropped with the matching part of the source,
-     * so the pixels that land keep GL's mapping. Writes (sx, sy, sw, sh, dx, dy, dw, dh) into [out]; false when nothing
-     * is left to copy.
+     * vkCmdBlitImage requires both rects inside their images, GL clips: the part outside the destination is dropped with
+     * the matching part of the source, so the pixels that land keep GL's mapping.
      */
     fun clipBlit(
         sx: Int, sy: Int, sw: Int, sh: Int,
@@ -76,11 +59,7 @@ internal object VkOrientation {
         return true
     }
 
-    /**
-     * vkCmdCopyImage region (srcX, srcY, dstX, dstY, width, height) into [out] for a target-to-target depth blit of the
-     * bottom-left GL rects (null: the whole target). Both targets are stored in GL row order, so rows copy as they
-     * are. Depth is never scaled (GL's depth blit only allows NEAREST, and the RHI asks for equal sizes).
-     */
+    /** Depth is never scaled: GL's depth blit only allows NEAREST, and the RHI asks for equal sizes. */
     fun depthCopyRegion(
         srcRect: IntRect?, srcWidth: Int, srcHeight: Int,
         dstRect: IntRect?, dstWidth: Int, dstHeight: Int,
@@ -97,9 +76,5 @@ internal object VkOrientation {
         return out
     }
 
-    /**
-     * Index of the image row (within a read rect of [rows] rows) that holds GL row [row] of the rect (0 = bottom):
-     * readback returns GL order whatever the storage.
-     */
     fun readRow(row: Int, rows: Int, topFirst: Boolean): Int = if (topFirst) rows - 1 - row else row
 }
