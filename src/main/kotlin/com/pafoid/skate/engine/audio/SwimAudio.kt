@@ -1,10 +1,8 @@
 package com.pafoid.skate.engine.audio
 
 /**
- * Swim sounds (AUD-23, GPL-29 §6A, §7) played by `AudioSystem` in Play: a stroke splash at the swimmer on every
- * `swim_stroke` animation marker, an underwater ambience while the listener is under water (faded with the underwater
- * filter, AUD-22), a gasp when a swimmer surfaces after its breath warning, and a heartbeat on a swimmer while its
- * breath is below the warning. All on the SFX bus; the strokes, gasps and heartbeats in 3D at the swimmer.
+ * All on the SFX bus; strokes, gasps and heartbeats in 3D at the swimmer. The underwater ambience fades with the
+ * underwater filter.
  */
 data class SwimAudioConfig(
     val enabled: Boolean = true,
@@ -25,14 +23,12 @@ data class SwimAudioConfig(
     val heartbeatClip: String = SwimSounds.HEARTBEAT,
     val heartbeatVolume: Float = 0.7f,
     val heartbeatPriority: Int = 90,
-    /** Gasps and heartbeats: full volume within this distance of the swimmer. */
     val breathMinDistance: Float = 2f,
-    /** Gasps and heartbeats: silent beyond this distance. */
     val breathMaxDistance: Float = 20f,
 )
 
 object SwimSounds {
-    /** The animation marker of a swim stroke (ANI-53's swim clips), any suffix. */
+    /** Any suffix matches. */
     const val STROKE_MARKER = "swim_stroke"
 
     val DEFAULT_STROKES = listOf(

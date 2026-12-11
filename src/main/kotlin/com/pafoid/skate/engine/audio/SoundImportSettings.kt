@@ -7,10 +7,7 @@ import kotlin.math.roundToLong
 /** A loop region in sample frames, `[start, end)`. [end] is [Long.MAX_VALUE] when it is the end of a stream. */
 data class LoopFrames(val start: Long, val end: Long)
 
-/**
- * Per-sound import settings, stored as `sound.*` keys in the file's `.meta` sidecar (no `AssetMeta` schema change,
- * like the Blender settings).
- */
+/** Stored as `sound.*` keys in the file's `.meta` sidecar. */
 data class SoundImportSettings(
     /** Used when an `AudioComponent` leaves its own stream mode on AUTO. WAV files are always loaded whole. */
     val streamMode: StreamMode = StreamMode.AUTO,
@@ -51,7 +48,7 @@ data class SoundImportSettings(
         return if (end - start < 1) null else LoopFrames(start, end)
     }
 
-    /** The `sound.*` sidecar keys (all of them, so the sidecar shows what is used). */
+    /** All of them, so the sidecar shows what is used. */
     fun toSettings(): Map<String, String> {
         val s = sanitized()
         return mapOf(
@@ -62,7 +59,6 @@ data class SoundImportSettings(
         )
     }
 
-    /** [meta] with these settings written over its sound keys; the GUID and other keys are kept. */
     fun applyTo(meta: AssetMeta): AssetMeta = meta.copy(settings = meta.settings + toSettings())
 }
 
@@ -83,7 +79,6 @@ fun soundImportSettingsOf(settings: Map<String, String>) = SoundImportSettings(
     loopEnd = settings[SOUND_LOOP_END_KEY]?.toFloatOrNull() ?: 0f,
 ).sanitized()
 
-/** The settings in [sound]'s sidecar; the defaults when it has none. */
 fun readSoundImportSettings(sound: File): SoundImportSettings = soundImportSettingsOf(AssetMeta.read(sound)?.settings.orEmpty())
 
 private inline fun <reified E : Enum<E>> enumOf(value: String?): E? =
