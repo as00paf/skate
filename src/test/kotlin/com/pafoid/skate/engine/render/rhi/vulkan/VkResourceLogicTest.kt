@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.lwjgl.vulkan.VK10
 
-/** GPU-free VK-02 logic: descriptor layouts from reflection, the per-frame ring, buffer versions, sampler state. */
 class VkResourceLogicTest {
     private fun ubo(binding: Int, name: String, size: Int) = Descriptor(binding, name, DescriptorKind.UNIFORM_BUFFER, size = size)
     private fun sampler(binding: Int, name: String, count: Int = 1, dim: ImageDim = ImageDim.D2, depth: Boolean = false) =

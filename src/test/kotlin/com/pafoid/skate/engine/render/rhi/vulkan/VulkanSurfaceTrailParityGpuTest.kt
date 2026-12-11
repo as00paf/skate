@@ -21,33 +21,14 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * VK-13 (REN-44 §4, §10 GPU, task 10): terrain surfaces on Vulkan match OpenGL. Deep snow trails on the Showcase Hills
- * (two wheel ruts and a line of footprints, stamped on the CPU `TrailStore`) reach the GPU through the
- * `DeformationField`: an R8 texture with REPEAT addressing filled by region uploads (`uploadRegion`), sampled in the
- * terrain fragment shader (normal, parallax, darkening) and, with real depth on, in the vertex shader (LOD 0 sinking
- * and the 25 cm trail patch, drawn per chunk piece with `drawIndexed(count, firstIndex)` from dynamic buffers rebuilt
- * mid-pass). Views:
- * - `trails-shading`: shading-only depth (`TerrainDebug.trailGeometry` off);
- * - `trails-geometry`: real depth, the trail patch under the camera;
- * - `trails-scrolled`: the camera leaves for 70 m (the field scrolls and uploads the exposed strips, the patch goes
- *   inactive) and comes back from the other side, so the field's toroidal wrap and the patch rebuild are exercised.
- *
- * Before the pixels, the driving state must be equal on both backends: trail tiles, texels uploaded into the field and
- * terrain triangles drawn (the patch adds its pieces), so a state mismatch fails as such. Opt-in (`SKATE_RHI=vulkan`),
- * GPU-only (@GpuTest). Writes `build/vk13/<view>-{gl,vulkan,diff}.png` and `build/vk13/report.txt`.
- */
+/** The driving state is compared before the pixels, so a state mismatch fails as such and not as a pixel diff. */
 @GpuTest
 class VulkanSurfaceTrailParityGpuTest {
     private val colour = { pass: String -> pass == "GeometryPass" || pass == "TerrainPass" }
 
-    /**
-     * Per view and backend (gl views first): trail tiles, texels uploaded into the field while the view settled, terrain
-     * triangles of the last frame.
-     */
     private val states = ArrayList<List<Long>>()
 
-    /** Texels uploaded into the field since the last [record] (the engine stat counts one frame only). */
+    /** The engine stat counts one frame only. */
     private var uploaded = 0L
 
     @AfterEach
@@ -57,10 +38,7 @@ class VulkanSurfaceTrailParityGpuTest {
 
     private fun Engine.hillsPosition(): Vector3f = hills().getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
 
-    /**
-     * Renders zero-length frames until nothing is queued and the Hills' resident chunk set, the terrain GPU bytes and
-     * the trail state hold for [SETTLE_FRAMES] frames (VK-11's settle: on state identity, not counts).
-     */
+    /** Settles on the identity of the resident chunk set, not on stable counts. */
     private fun Engine.settle() {
         val t = hills().getComponent<TerrainComponent>()!!
         var stable = 0
@@ -79,7 +57,6 @@ class VulkanSurfaceTrailParityGpuTest {
         check(stable >= SETTLE_FRAMES) { "terrain did not settle in $MAX_SETTLE_FRAMES frames" }
     }
 
-    /** Low over the mound's centre, looking along the ruts; [fromFar] looks back from the other side. */
     private fun Engine.closeUp(fromFar: Boolean = false) {
         val p = hillsPosition()
         val field = checkNotNull(hills().getComponent<TerrainComponent>()!!.runtime.heightField) { "the Hills never built" }
@@ -92,7 +69,6 @@ class VulkanSurfaceTrailParityGpuTest {
         }
     }
 
-    /** Records the trail state the frame was drawn with (after the harness's frames, read by the next view or the test). */
     private fun Engine.record() {
         val t = hills().getComponent<TerrainComponent>()!!
         states += listOf(t.runtime.trails.tileCount.toLong(), uploaded, EngineStats.terrainTriangles.get().toLong())
@@ -104,7 +80,7 @@ class VulkanSurfaceTrailParityGpuTest {
             val hills = e.hills().getComponent<TerrainComponent>()!!
             var frames = 0
             while (hills.runtime.heightField == null && frames++ < 600) e.update(1f / 60f)
-            // Deep snow everywhere, then let the (debounced) rebuild finish before stamping
+            // Let the debounced rebuild finish before stamping
             hills.layers.replaceAll { it.copy(surface = "snow") }
             repeat(60) { e.update(1f / 60f) }
             e.settle()
@@ -156,7 +132,6 @@ class VulkanSurfaceTrailParityGpuTest {
         assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 
-    /** Records the last view's state; renders a frame nobody compares. */
     private val last = ParityView("record", SHOWCASE, colour) { e -> e.record() }
 
     private companion object {

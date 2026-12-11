@@ -35,23 +35,11 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * VK-14 (REN-32 on Vulkan): SkinnedClothesGpuTest's views on the main scene's animated skater, geometry pass only, match
- * OpenGL: the posed skater, all its parts hidden, a red jacket child skinned by the skater's skeleton, the same mesh
- * beside it in bind pose, and the skater with a composited skin texture (white base, then a green layer over the
- * lower half of UV space).
- *
- * The composite is baked by `TextureCompositor` (`texture_composite.glsl` through SPIR-V) into an offscreen target that
- * the geometry pass then samples. Before the pixels, the driving state must match: the number of bakes per view, and
- * the baked 8x8 composite read back from its target in GL row order (row 0 = v 0, green; the top rows white), which
- * pins the target's UV orientation independently of the skater's UV layout. Opt-in (`SKATE_RHI=vulkan`), GPU-only.
- * Writes `build/vk14/<view>-{gl,vulkan,diff}.png` and `build/vk14/report.txt`.
- */
+/** The composite is read back on its own, which pins the target's UV orientation independently of the skater's UVs. */
 @GpuTest
 class VulkanSkinnedClothesParityGpuTest {
     private val geometry = { pass: String -> pass == "GeometryPass" || pass == "TransparentPass" }
 
-    /** Per backend (gl first): bakes counted while each view settled, then the tattoo composite's RGBA8 texels. */
     private val bakes = ArrayList<List<Int>>()
     private val composites = ArrayList<ByteArray>()
     private var bakesBefore = 0
@@ -81,7 +69,6 @@ class VulkanSkinnedClothesParityGpuTest {
         rc.hiddenParts += rc.model!!.mesh.map { it.name }
     }
 
-    /** Counts the bakes the previous view's frames ran, then puts the skater back. */
     private fun Engine.reset(): GameObject {
         viewBakes += EngineStats.textureComposites.get() - bakesBefore
         bakesBefore = EngineStats.textureComposites.get()
@@ -114,7 +101,6 @@ class VulkanSkinnedClothesParityGpuTest {
         skater.getComponent<RenderComponent>()!!.material = Material(baseColorTexture = c.texture)
     }
 
-    /** Reads the last composite back from its target (GL row order), then records the view bakes of this backend. */
     private fun Engine.record() {
         reset()
         val c = checkNotNull(composite) { "no composite" }
@@ -159,7 +145,6 @@ class VulkanSkinnedClothesParityGpuTest {
         ParityView("tattoo", MAIN, geometry) { e -> e.tattooed(layers = true) },
     )
 
-    /** Records the tattoo view's state; renders a frame nobody compares. */
     private val last = ParityView("record", MAIN, geometry) { e -> e.record() }
 
     @Test
