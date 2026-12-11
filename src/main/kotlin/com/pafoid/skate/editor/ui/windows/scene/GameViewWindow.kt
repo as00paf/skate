@@ -147,17 +147,12 @@ class GameViewWindow(
         ImGui.end()
     }
 
-    /**
-     * Tells the camera input whether this window is focused / hovered. ImGui focuses a window on left and right click
-     * only, so a middle click (orbit) focuses the viewport too.
-     */
     private fun reportFocus() {
         val hovered = ImGui.isWindowHovered(ImGuiHoveredFlags.RootAndChildWindows)
         if (hovered && ImGui.isMouseClicked(ImGuiMouseButton.Middle)) ImGui.setWindowFocus()
         editor.viewportFocus.report(ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows), hovered)
     }
 
-    /** Over the blank viewport when no scene is open. */
     private fun renderEmptyState(windowPos: ImVec2) {
         ImGui.setCursorPos(windowPos.x, windowPos.y + TOOLBAR_HEIGHT)
         if (ImGui.beginChild("##viewport_empty", 0f, 0f, false, ImGuiWindowFlags.NoBackground)) {

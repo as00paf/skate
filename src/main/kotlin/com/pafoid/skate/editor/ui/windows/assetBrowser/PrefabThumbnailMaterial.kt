@@ -15,7 +15,6 @@ import java.io.File
  */
 object PrefabThumbnailMaterial {
 
-    /** The surface the thumbnail shows: [requested] when [entry] offers it, else its default; null when it has none. */
     fun surfaceFor(entry: PrefabEntry, requested: MaterialType?): MaterialType? = PrefabCatalog.materialFor(entry.type, requested)
 
     /**
@@ -28,16 +27,10 @@ object PrefabThumbnailMaterial {
         engineRoot: File = File(System.getProperty("user.dir")),
     ): String? = texturePath(surface, EngineDefaultResolver(engineRoot) { projectRoot })
 
-    /**
-     * Texture file of [surface] through [resolver]. Per-frame callers pass the project's shared resolver
-     * (`AssetPaths.engineDefaults`): its override index is cached, a new resolver walks the project's `Assets/`.
-     */
     fun texturePath(surface: MaterialType, resolver: EngineDefaultResolver): String? = resolver.resolve(surface.texturePath)?.path
 
-    /** Thumbnail cache id: one thumbnail per model and surface, so changing the surface re-renders it. */
     fun cacheKey(entry: PrefabEntry, surface: MaterialType?): String = "${entry.modelPath}#${surface?.name ?: "-"}"
 
-    /** [model] with every part using [texture] as base color, or [model] itself when [texture] is null. */
     fun applyTexture(model: `3dModel`, texture: Texture?): `3dModel` {
         if (texture == null) return model
         return `3dModel`(path = model.path, mesh = model.mesh.map { it.copy(material = Material(texture)) }, skeleton = model.skeleton)

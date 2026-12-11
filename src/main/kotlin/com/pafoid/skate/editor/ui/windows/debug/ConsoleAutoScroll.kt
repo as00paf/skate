@@ -18,15 +18,13 @@ class ConsoleAutoScroll(enabled: Boolean = true) {
 
     private val lastScrollY = HashMap<String, Float>()
 
-    /** Explicit toggle from the checkbox. */
     fun setEnabled(value: Boolean) {
         enabled = value
     }
 
     /**
-     * Updates the state from this frame's scroll position and returns `true` when the caller should
-     * pin the view to the bottom this frame. [hold] suppresses pinning (e.g. while lines are selected)
-     * without changing the state.
+     * Updates the state from this frame's scroll position and returns `true` when the caller should pin the view to the
+     * bottom this frame.
      */
     fun update(region: String, scrollY: Float, scrollMaxY: Float, hold: Boolean = false): Boolean {
         val atBottom = scrollY >= scrollMaxY - BOTTOM_TOLERANCE

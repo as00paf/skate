@@ -26,13 +26,11 @@ abstract class AssetBrowserTab(
     /** Set by the window: asks for one rescan of every tab (several requests in a frame make one scan). */
     var requestRefresh: () -> Unit = {}
 
-    /** Entries shown before the search: every entry by default; the Textures tab hides model textures. */
     protected open fun visible(entries: List<BrowserEntry>): List<BrowserEntry> = entries
 
     private var scannedProject: File? = null
     private var scanned = false
 
-    /** The tab content; the search box and Refresh live in the window's header strip. */
     open fun imgui(label: String, searchText: ImString) {
         refreshOnProjectChange()
         pumpPreviews()
@@ -53,16 +51,12 @@ abstract class AssetBrowserTab(
         }
     }
 
-    /** Set by the window: creates a project shader from the template; null hides New Shader. */
     var onNewShader: (() -> Unit)? = null
 
-    /** Opens the City from OpenStreetMap dialog; set on the Models tab only. */
     var onCityImport: (() -> Unit)? = null
 
-    /** The tab's own create item (New Item, New Damage Types) and what it does; null: none. */
     var newAsset: Pair<EmptySpaceItem, () -> Unit>? = null
 
-    /** Folder listed by this tab, or null when it is not a folder on disk (the prefab catalog). */
     protected open val folder: File? get() = AssetDiscovery.root(assetsManager.paths.projectRoot)
 
     /**
@@ -92,7 +86,6 @@ abstract class AssetBrowserTab(
         runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().open(dir) }
     }
 
-    /** Rescans when a project is opened, created or closed after the tab was built (the tabs exist before it). */
     protected fun refreshOnProjectChange() {
         val root = assetsManager.paths.projectRoot
         if (scanned && root == scannedProject) return
@@ -105,10 +98,8 @@ abstract class AssetBrowserTab(
     /** Uploads previews decoded since the last frame, a few per frame. Main thread, once per frame. */
     protected open fun pumpPreviews() {}
 
-    /** Drops cached previews of the previous project. */
     protected open fun onProjectChanged() {}
 
-    /** Filters above the grid (the Textures tab's "Show model textures"). */
     protected open fun renderToolbar() {}
 
     /**
@@ -123,7 +114,6 @@ abstract class AssetBrowserTab(
 
     open fun renderFileItem(entry: BrowserEntry) {}
 
-    /** Rescans: every tab, once ([requestRefresh]). */
     open fun refreshAssets() = requestRefresh()
 
 }

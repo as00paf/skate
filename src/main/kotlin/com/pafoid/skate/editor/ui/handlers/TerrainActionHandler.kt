@@ -84,7 +84,6 @@ class TerrainActionHandler(
     }
 
     companion object {
-        /** The terrain whose square contains [world] (XZ), else the first one. */
         fun terrainUnder(terrains: List<TerrainComponent>, world: Vector3f): TerrainComponent? = terrains.firstOrNull { t ->
             val origin = t.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
             val half = (t.runtime.layout?.size ?: t.effectiveSize()) * 0.5f

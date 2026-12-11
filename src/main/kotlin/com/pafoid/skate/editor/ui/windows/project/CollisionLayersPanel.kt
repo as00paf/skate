@@ -15,11 +15,6 @@ import imgui.flag.ImGuiTableFlags
 import imgui.flag.ImGuiTableRowFlags
 import imgui.type.ImString
 
-/**
- * Project Settings › Collision Layers: layer names and the layer-vs-layer matrix. Every change publishes
- * [ProjectEvent.SetCollisionLayersRequested] with a new table, one undoable command each; a name is committed when its
- * field loses focus.
- */
 class CollisionLayersPanel(
     private val strings: StringManager,
     private val eventSystem: EventSystem,
@@ -106,7 +101,6 @@ class CollisionLayersPanel(
 private const val NAME_CAPACITY = 64
 private const val NOT_EDITING = -1
 
-/** Table edits behind the panel's buttons, free of ImGui so they can be tested. */
 object CollisionLayerEdits {
     /** Clears [layer]'s name and makes it collide with everything again, so a re-added layer starts clean. */
     fun remove(table: CollisionLayerTable, layer: Int): CollisionLayerTable =

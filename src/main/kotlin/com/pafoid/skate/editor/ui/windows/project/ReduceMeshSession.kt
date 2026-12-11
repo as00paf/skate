@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.assets.simplify.ModelReducer
 import com.pafoid.skate.engine.assets.simplify.ModelReduction
 import java.io.File
 
-/** What the Reduce mesh dialog runs: [ModelReducer] in the editor, a fake in tests. */
 interface MeshReducerOps {
     fun preview(source: File, ratio: Float): ModelReduction
     fun reduce(source: File, target: File, ratio: Float): ModelReduction
@@ -22,12 +21,6 @@ interface MeshReducerOps {
     }
 }
 
-/**
- * The state of the Reduce mesh dialog for [source], free of ImGui so it can be tested. Every [MeshReducerOps] call runs
- * on [executor]'s background thread (rule 10: imports and simplification are slow); the results land on its main
- * thread, where this state is read and written. [onWritten] gets the files Save or Generate LODs wrote, so the Project
- * window rescans.
- */
 class ReduceMeshSession(
     val source: File,
     private val executor: StepExecutor,
@@ -48,21 +41,17 @@ class ReduceMeshSession(
             field = value.coerceIn(MIN_RATIO, 1f)
         }
 
-    /** The numbers for [previewRatio], or null before the first preview. */
     var preview: ModelReduction? = null
         private set
     var previewRatio: Float? = null
         private set
 
-    /** What runs in the background, or null when idle. */
     var busy: Work? = null
         private set
 
-    /** Fraction of Generate LODs done (0..1). */
     var progress: Float = 0f
         private set
 
-    /** The last Save or Generate LODs result (or failure), until the next one starts. */
     var outcome: Outcome? = null
         private set
 
@@ -84,7 +73,6 @@ class ReduceMeshSession(
         }
     }
 
-    /** Writes the reduced copy (`<name>_<percent>pct.glb`) beside [source]. */
     fun save() {
         if (busy != null) return
         val r = ratio
@@ -102,7 +90,6 @@ class ReduceMeshSession(
         }
     }
 
-    /** Writes `<name>_lod1.glb`, `_lod2`,... beside [source], one level at a time, with [progress]. */
     fun generateLods() {
         if (busy != null) return
         val ratios = ops.lodRatios
@@ -128,7 +115,6 @@ class ReduceMeshSession(
         }
     }
 
-    /** A slider moved while Save or Generate LODs ran: preview the ratio it shows now. */
     private fun catchUpPreview() {
         if (previewRatio != ratio) requestPreview()
     }

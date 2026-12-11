@@ -35,9 +35,7 @@ import java.io.File
 
 /**
  * Video to Animation: choose a local video, see a preview, click Create: the pose estimator runs, the motion is solved,
- * retargeted onto the rig and saved as a `.skanim` that is then revealed in the Project window. Also imports
- * BVH/FBX/glTF mocap files from other tools. Python + MediaPipe are set up once (Setup section, docs/mocap-setup.md).
- * All state and work live in [VideoToAnimationController].
+ * retargeted onto the rig and saved as a `.skanim` that is then revealed in the Project window.
  */
 class VideoToAnimationWindow(
     private val engine: Engine,
@@ -108,7 +106,6 @@ class VideoToAnimationWindow(
         }
     }
 
-    /** The current video frame, with the detected pose drawn over it once landmarks exist for that frame. */
     private fun preview(file: File?, width: Int, height: Int) {
         val tex = thumbnailFor(file) ?: return
         val w = ImGui.getContentRegionAvailX().coerceAtMost(PREVIEW_WIDTH)
@@ -127,7 +124,6 @@ class VideoToAnimationWindow(
         }
     }
 
-    /** Play/pause, frame step, scrub bar with the in/out markers, and the range buttons. */
     private fun playback(player: VideoPlayer) {
         val busy = controller.busy
         if (strings.tippedWith(ImGui.button(Icons.ARROW_LEFT), "btn.mocap.prev_frame")) player.step(-1)
@@ -296,7 +292,6 @@ class VideoToAnimationWindow(
         return thumbnail
     }
 
-    /** Like [ThumbnailScaler.decode], at a size readable in the window. */
     private fun decode(file: File): ThumbnailPixels {
         val loader = TextureLoader()
         val data = loader.decodeFromFile(file.absolutePath)

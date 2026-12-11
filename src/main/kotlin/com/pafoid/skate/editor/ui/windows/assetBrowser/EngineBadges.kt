@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/** Draws an entry's engine badges under its tile or name, each with its explanation as a tooltip. */
 object EngineBadges {
     fun render(strings: StringManager, entry: BrowserEntry) {
         for (badge in entry.badges) {
@@ -14,7 +13,6 @@ object EngineBadges {
         }
     }
 
-    /** One line of text for a list row (the Sounds table): the badge labels joined. */
     fun inline(strings: StringManager, entry: BrowserEntry): String =
         entry.badges.joinToString(" · ") { strings.getString(it.labelKey) }
 

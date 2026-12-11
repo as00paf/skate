@@ -18,10 +18,6 @@ import imgui.ImGui
 import imgui.type.ImInt
 import java.io.File
 
-/**
- * Edits of one texture's import settings until Apply or Revert. Reloads the stored value when another file is shown, or
- * when the sidecar changes on disk while nothing is being edited. Pure.
- */
 class TextureSettingsDraft {
     var file: File? = null
         private set
@@ -48,12 +44,6 @@ class TextureSettingsDraft {
     }
 }
 
-/**
- * The Properties window section for a selected texture file: sRGB, filtering, mipmaps, wrap
- * and compression. Apply runs the undoable command [newCommand] makes (a [SaveTextureImportSettingsCommand]) through
- * [execute], which writes the sidecar and reloads the texture where it is loaded, so the viewport shows the change at
- * once; exported games read the packed sidecar.
- */
 class TextureImportPanel(
     private val strings: StringManager,
     private val execute: (Command) -> Unit,
@@ -87,7 +77,6 @@ class TextureImportPanel(
         ImGui.endDisabled()
     }
 
-    /** Runs the save command for the draft; public for the outcome test (the Apply button calls it). */
     fun apply(file: File): Boolean {
         val command = newCommand(file, draft.value)
         execute(command)
@@ -97,7 +86,6 @@ class TextureImportPanel(
         return true
     }
 
-    /** The draft being edited, for tests. */
     internal val editing: TextureSettingsDraft get() = draft
 
     /** The sidecar's settings, read again only when the sidecar changes on disk. */
@@ -110,7 +98,6 @@ class TextureImportPanel(
         return cachedSettings
     }
 
-    /** A checkbox row with its help tooltip; true when clicked. */
     private fun checkRow(key: String, value: Boolean): Boolean {
         var clicked = false
         MImGui.propertyRow(s(key), s("$key.desc")) { clicked = ImGui.checkbox("##$key", value) }

@@ -20,7 +20,6 @@ class HelpMenuBuilder(
         ?: if (id == "about") MenuAction { aboutModal.open() } else null
 
     companion object {
-        /** The Help window topic a Help menu item opens: "" for the topic list alone, null for other items. */
         fun topicOf(itemId: String): String? = when (itemId) {
             "help_window" -> ""
             "getting_started" -> HelpTopics.GETTING_STARTED

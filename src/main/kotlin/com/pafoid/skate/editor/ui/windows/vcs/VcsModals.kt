@@ -19,10 +19,6 @@ import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
 
-/**
- * The confirmations of the Git workflow, shared by the branch button, the Commit dialog and the Git log window. They
- * are real modals (Q4); each only publishes a [VcsAction]. [render] runs once per frame (status bar).
- */
 class VcsModals(strings: StringManager, eventSystem: EventSystem, private val session: VcsSession) {
 
     val initialize = object : EditorModal(strings, Icons.CODE_BRANCH) {
@@ -80,10 +76,6 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
         )
     }
 
-    /**
-     * Merge into current. Says what the merge will do before anything changes: the incoming commits and files, a
-     * fast-forward, and the files that will conflict (an in-memory merge, read in the background).
-     */
     private val merge = object : EditorModal(strings, Icons.CODE_MERGE, minWidth = 460f) {
         var branch: String = ""
         var refusal: () -> String? = { null }
@@ -131,7 +123,6 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
         }
     }
 
-    /** Opens the Merge confirmation for [branch]; [refusal] says why it cannot run now (re-checked every frame). */
     fun confirmMerge(branch: String, refusal: () -> String?) {
         merge.branch = branch
         merge.refusal = refusal
@@ -139,7 +130,6 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
         merge.open()
     }
 
-    /** Abort Merge, from the popup, the Conflicts dialog or the Commit dialog. */
     private val abortMerge = object : EditorModal(strings, Icons.UNDO) {
         override val titleKey = "vcs.abort_merge.title"
         override fun content() {
@@ -180,7 +170,6 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
     }
 }
 
-/** New Branch: a name checked live with [BranchNames], "from" a branch (or the current commit), and "Switch to it". */
 class NewBranchModal(
     strings: StringManager,
     private val eventSystem: EventSystem,
@@ -193,7 +182,6 @@ class NewBranchModal(
 
     override val titleKey = "vcs.new_branch.title"
 
-    /** Opens the modal for a branch from [fromBranch], a branch or commit id (null: the current commit). */
     fun show(fromBranch: String?) {
         from = fromBranch
         name.set("")
@@ -229,7 +217,6 @@ class NewBranchModal(
     )
 }
 
-/** Sets `origin`'s URL. Credentials typed into the URL are moved to the credential store. */
 class RemoteModal(
     strings: StringManager,
     private val eventSystem: EventSystem,
@@ -269,7 +256,7 @@ class RemoteModal(
 
 /**
  * Sign in to an HTTPS host with a user name and a personal access token, kept in the credential store (never in the
- * project). Browser sign-in for GitHub (`GitHubDeviceFlow`) joins it once the Skate OAuth App exists.
+ * project).
  */
 class SignInModal(
     strings: StringManager,

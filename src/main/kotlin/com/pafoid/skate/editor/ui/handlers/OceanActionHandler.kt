@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 
-/** Runs the ocean inspector's requests as undoable commands. */
 class OceanActionHandler(
     eventSystem: EventSystem,
     private val undoRedoManager: UndoRedoManager,

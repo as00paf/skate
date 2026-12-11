@@ -18,10 +18,6 @@ import imgui.type.ImFloat
 import imgui.type.ImInt
 import java.io.File
 
-/**
- * Edits of one model's import settings until Apply or Revert. Reloads the stored value when another file is shown, or
- * when the sidecar changes on disk while nothing is being edited. Pure.
- */
 class ModelSettingsDraft {
     var file: File? = null
         private set
@@ -48,12 +44,6 @@ class ModelSettingsDraft {
     }
 }
 
-/**
- * The Properties window section for a selected model file: scale, up axis, collision and
- * material extraction. Apply runs the undoable command [newCommand] makes (a [SaveModelImportSettingsCommand]) through
- * [execute], which writes the sidecar and reloads the model where it is loaded, so the viewport shows the change at
- * once; exported games read the packed sidecar.
- */
 class ModelImportPanel(
     private val strings: StringManager,
     private val execute: (Command) -> Unit,
@@ -87,7 +77,6 @@ class ModelImportPanel(
         ImGui.endDisabled()
     }
 
-    /** Runs the save command for the draft; public for the outcome test (the Apply button calls it). */
     fun apply(file: File): Boolean {
         val command = newCommand(file, draft.value)
         execute(command)
@@ -97,7 +86,6 @@ class ModelImportPanel(
         return true
     }
 
-    /** The draft being edited, for tests. */
     internal val editing: ModelSettingsDraft get() = draft
 
     /** The sidecar's settings, read again only when the sidecar changes on disk. */
@@ -120,7 +108,6 @@ class ModelImportPanel(
         return result
     }
 
-    /** A checkbox row with its help tooltip; true when clicked. */
     private fun checkRow(key: String, value: Boolean): Boolean {
         var clicked = false
         MImGui.propertyRow(s(key), s("$key.desc")) { clicked = ImGui.checkbox("##$key", value) }

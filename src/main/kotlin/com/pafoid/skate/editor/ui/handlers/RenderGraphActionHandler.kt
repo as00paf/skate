@@ -23,7 +23,6 @@ class RenderGraphActionHandler(
     eventSystem: EventSystem,
     private val undoRedoManager: UndoRedoManager,
     private val graph: () -> RenderGraph,
-    /** The scene the post-processing stage toggles edit when it overrides the effect. */
     private val currentScene: () -> Scene? = { null },
 ) {
     init {
@@ -38,7 +37,7 @@ class RenderGraphActionHandler(
 
     /**
      * A post-processing stage toggle wrote into the scene when the scene overrides that effect's flag: the scene then
-     * has unsaved changes. Otherwise it wrote the project defaults, which mark the project unsaved themselves.
+     * has unsaved changes.
      */
     private fun markSceneIfOverridden(stageId: String) {
         val scene = currentScene() ?: return

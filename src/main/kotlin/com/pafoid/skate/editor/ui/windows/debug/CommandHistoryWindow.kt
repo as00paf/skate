@@ -166,7 +166,6 @@ class CommandHistoryWindow(
         ImGui.endChild()
     }
 
-    /** Right-click on a command row: one item that jumps the history to that command. */
     private fun stepMenu(id: String, labelKey: String, icon: String, onClick: () -> Unit) {
         if (!ImGui.beginPopupContextItem(id)) return
         if (stringManager.tipped(ImGui.menuItem("$icon ${stringManager.getString(labelKey)}"), labelKey)) {

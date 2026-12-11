@@ -54,8 +54,7 @@ import java.util.concurrent.Executors
 /**
  * Text editor for `.kts` scripts: line numbers, syntax highlighting, Ctrl+S (which hot-reloads a running script),
  * compile diagnostics (off the UI thread) and runtime errors, shown inline, as gutter markers and in a list that jumps
- * to the line. Tabs mark unsaved changes and ask before closing one; Ctrl+F / Ctrl+H find and replace, Ctrl+G goes to a
- * line. Docked with the bottom panels by default.
+ * to the line.
  */
 class ScriptEditorWindow(
     private val engine: Engine,
@@ -77,7 +76,6 @@ class ScriptEditorWindow(
     private val findText = ImString(256)
     private val replaceText = ImString(256)
     private val matchCase = ImBoolean(false)
-    /** Start offset of the highlighted match, or -1. */
     private var currentMatch = -1
     private var openGoTo = false
     private var openCloseConfirm = false
@@ -291,7 +289,6 @@ class ScriptEditorWindow(
         }
     }
 
-    /** Asks before dropping a tab's unsaved changes. */
     private fun closeConfirmPopup() {
         val id = strings.label("lbl.script_editor.unsaved_title")
         if (openCloseConfirm) {
@@ -318,7 +315,6 @@ class ScriptEditorWindow(
         ImGui.endPopup()
     }
 
-    /** Ctrl+F, Ctrl+H, Ctrl+G, F3 / Shift+F3 and Escape while the editor window is focused. */
     private fun shortcuts(doc: ScriptDocument) {
         if (!ImGui.isWindowFocused(imgui.flag.ImGuiFocusedFlags.RootAndChildWindows)) return
         EditorFocus.claim(*CLAIMED)
@@ -707,11 +703,9 @@ class ScriptEditorWindow(
         }
     }
 
-    /** What the editor shows with no tab open. */
     enum class EmptyKind { NO_PROJECT, NO_SCRIPT }
 
     companion object {
-        /** Scripts live in the project, so without one the editor offers to open a project first. */
         fun emptyState(hasProject: Boolean): EmptyKind = if (hasProject) EmptyKind.NO_SCRIPT else EmptyKind.NO_PROJECT
 
         private const val BUFFER_SIZE = 1 shl 20

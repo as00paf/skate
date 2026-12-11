@@ -30,13 +30,6 @@ import imgui.flag.ImGuiFocusedFlags
 import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiWindowFlags
 
-/**
- * Animator window: builds and edits animator controllers (`*.controller.json`) as a state graph. Parameters and states
- * on the left, the graph in the middle, the inspector of the selection on the right. Every edit is undoable; Save
- * writes the file and rebuilds the characters that use it. In play mode the graph shows the preview character's active
- * state, crossfades and events, and its parameters can be changed live. All state and actions live in
- * [AnimatorWindowController]; this class only draws and forwards input.
- */
 class AnimatorWindow(
     private val engine: Engine,
     editor: Editor,
@@ -73,7 +66,6 @@ class AnimatorWindow(
         ImGui.end()
     }
 
-    /** Parameters and states | graph | inspector, sized from the font and shared out of the window's width. */
     private fun panels() {
         val widths = AnimatorLayout.panelWidths(ImGui.getContentRegionAvailX(), ImGui.getFontSize().toFloat(), ImGui.getStyle().itemSpacingX)
         val height = ImGui.getContentRegionAvailY().coerceAtLeast(ImGui.getFontSize() * AnimatorLayout.MIN_PANEL_HEIGHT_EMS)
@@ -295,7 +287,7 @@ class AnimatorWindow(
 
     /**
      * The controller's layers, played over the states above in list order: name, order, blend mode, weight and mask,
-     * with their own states listed. Every change is one undo step.
+     * with their own states listed.
      */
     private fun layersPanel() {
         val doc = controller.document ?: return
@@ -361,10 +353,6 @@ class AnimatorWindow(
         }
     }
 
-    /**
-     * Which graph the canvas shows and edits: the base states or one layer's. Shown once the controller has layers; the
-     * Layers section's graph buttons switch it too.
-     */
     private fun graphPicker() {
         val layers = controller.layers.layers()
         if (layers.isEmpty()) return
@@ -383,7 +371,6 @@ class AnimatorWindow(
 
     private fun maskName(p: MaskPreset) = strings.getString("lbl.animator.mask.${p.name.lowercase()}")
 
-    /** The layer's mask: a preset, and for a subtree its root bone (picked from the preview character when there is one). */
     private fun layerMask(layer: LayerDef) {
         val edits = controller.layers
         val mask = layer.mask
@@ -407,7 +394,7 @@ class AnimatorWindow(
 
     /**
      * Test hook: at the end of each frame, how far each panel's laid-out content reaches past its visible width
-     * (`ImGui.getScrollMaxX`, pixels; 0 when everything fits). Nothing scrolls sideways, so more is unreachable.
+     * (`ImGui.getScrollMaxX`, pixels; 0 when everything fits).
      */
     internal var layoutProbe: ((panel: String, overflowX: Float) -> Unit)? = null
 

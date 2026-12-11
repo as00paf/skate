@@ -38,14 +38,12 @@ import kotlin.math.max
 
 /**
  * Window > Asset Store: search free asset libraries, preview, read the license, import into the project's type folders
- * (`Assets/Models/<item>/`, `Assets/Textures/<item>/`, `Assets/Materials/`). Imports are published as events and run as
- * undoable commands.
+ * (`Assets/Models/<item>/`, `Assets/Textures/<item>/`, `Assets/Materials/`).
  */
 class AssetStoreWindow(
     private val engine: Engine,
     private val projectManager: ProjectManager,
     private val picker: PackFilePicker = TinyPackFilePicker(engine.stringManager),
-    /** Editor Settings Blender path, used to convert SimReady USD; null or blank: automatic search. */
     private val blenderPath: () -> String? = { null },
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager

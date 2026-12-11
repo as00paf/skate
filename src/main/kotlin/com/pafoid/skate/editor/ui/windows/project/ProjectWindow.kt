@@ -104,7 +104,6 @@ class ProjectWindow(
 
     private val reveal = ProjectReveal()
 
-    /** Reduce mesh on model files; written copies show up after a rescan. */
     private val reduceMesh = ReduceMeshModal(stringManager, StepExecutor.Jobs(engine.jobSystem)) { files ->
         needsRefresh = true
         files.forEach { logger.logEditor("Wrote ${it.path}") }
@@ -123,7 +122,6 @@ class ProjectWindow(
 
     override val relatedWindows: List<String> = listOf("window.asset_browser", "window.hierarchy")
 
-    /** The tree's horizontal scroll and its maximum after the last frame (tests). */
     internal var treeScrollXLastFrame = 0f to 0f
         private set
 
@@ -180,7 +178,6 @@ class ProjectWindow(
         reduceMesh.render()
     }
 
-    /** Header strip tools: the filter box, then Refresh; `?` is drawn after them. */
     private fun renderHeaderTools() {
         val refresh = "${Icons.ARROW_ROTATE}##project_refresh"
         ImGui.setNextItemWidth((ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(refresh)).coerceAtLeast(80f))
@@ -472,7 +469,6 @@ class ProjectWindow(
     companion object {
         private const val ITEM_MENU = "##project_item_menu"
 
-        /** A double-click opens [file] in the Animation Editor: `.skanim` clips only. */
         fun opensInAnimationEditor(file: File): Boolean = file.extension.equals("skanim", ignoreCase = true)
     }
 

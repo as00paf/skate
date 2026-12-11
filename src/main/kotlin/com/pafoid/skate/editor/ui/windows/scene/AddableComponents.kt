@@ -9,13 +9,11 @@ import com.pafoid.skate.engine.ecs.components.SceneComponent
 import java.text.Normalizer
 import kotlin.reflect.KClass
 
-/** One Add Component menu entry: a component class, how to make a new one, and its group. */
 class AddableComponent(
     val type: KClass<out Component>,
     val category: ComponentCategory = ComponentCategory.GAME,
     val create: () -> Component,
 ) {
-    /** The translated name's key, `component.<Class>` (next to its `component.<Class>.<field>` labels). */
     val nameKey: String get() = nameKey(type)
 
     companion object {
@@ -25,8 +23,7 @@ class AddableComponent(
 
 /**
  * What the Add Component menu offers: the engine's [ComponentType]s that can be created, then the components a game
- * registered in [GameComponents] (the skater's state, combo and trick input). Pure, so the menu's list is tested
- * without ImGui.
+ * registered in [GameComponents] (the skater's state, combo and trick input).
  */
 object AddableComponents {
     /** The engine's creatable component types; their classes need one instance each, so they are made once. */
@@ -38,7 +35,6 @@ object AddableComponents {
 
     fun all(): List<AddableComponent> = engine + GameComponents.all.map { AddableComponent(it.type, ComponentCategory.GAME, it.create) }
 
-    /** Whether [type] belongs on [target]: scene components on the scene, the others on objects. */
     fun fits(type: KClass<out Component>, target: GameObject): Boolean =
         SceneComponent::class.java.isAssignableFrom(type.java) == (target is Scene)
 
@@ -59,11 +55,9 @@ object AddableComponents {
             .sortedWith(compareBy({ it.first.category.ordinal }, { fold(it.second) }))
     }
 
-    /** [menu]'s rows under their group's translated name, in menu order. */
     fun grouped(target: GameObject, filter: String, name: (String) -> String): List<Pair<String, List<Pair<AddableComponent, String>>>> =
         menu(target, filter, name).groupBy { it.first.category }.map { (category, rows) -> name(category.nameKey) to rows }
 
-    /** Lower case without accents, for search. */
     private fun fold(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD).replace(DIACRITICS, "").lowercase()
 

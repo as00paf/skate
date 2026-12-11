@@ -32,13 +32,11 @@ import imgui.ImVec2
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiWindowFlags
 
-/** The viewport's toolbar: gizmos, Play/Pause/Stop, Reset, utilities, then World/Local and Snap before `?`, laid out by [ViewportToolbarLayout]. */
 class ViewportToolbar(
     private val engine: Engine,
     private val stringManager: StringManager,
     private val gizmoSystem: GizmoSystem,
     private val playMode: PlayModeController,
-    /** Draws the window's `?` button as a square of the given size (`WindowHeader.helpButton`), supplied by the Game Viewport. */
     private val helpButton: (Float) -> Unit = {},
 ) {
     private val eventSystem = engine.eventSystem
@@ -59,7 +57,6 @@ class ViewportToolbar(
         renderButtonGroups(toolbarPosY, width, groups)
     }
 
-    /** A slot's drawn width: square icon buttons, or a text button's label plus frame padding. */
     private fun slotWidth(button: ToolbarButton): Float = when (button) {
         ToolbarButton.GIZMO_SPACE -> textButtonWidth(spaceLabelKey())
         ToolbarButton.SNAP -> textButtonWidth("lbl.viewport_toolbar.snap")

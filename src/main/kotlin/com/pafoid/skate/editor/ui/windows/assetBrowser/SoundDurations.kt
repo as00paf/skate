@@ -14,7 +14,6 @@ object SoundDurations {
         else -> PcmDecoders.open(file.absolutePath).use(::count)
     }
 
-    /** Streams [decoder] to its end and returns its length in seconds. */
     fun count(decoder: PcmStreamDecoder): Float {
         val chunk = ShortArray(16_384)
         var samples = 0L

@@ -65,7 +65,6 @@ class SceneHierarchyWindow(
     private val eventSystem = engine.eventSystem
     private val stringManager = engine.stringManager
 
-    /** The search box text (internal for tests). */
     internal val searchQuery = ImString(256)
     private var isLinked = false
 
@@ -76,7 +75,6 @@ class SceneHierarchyWindow(
     /** Open or close requests from Left/Right, applied to the node on its next draw. */
     private val forcedOpen = mutableMapOf<Int, Boolean>()
 
-    /** The row to scroll into view when it is next drawn. */
     private var scrollToUid: Int? = null
     private val expandedNodes = mutableSetOf<Int>()
     private var flatObjectList: List<GameObject> = emptyList()
@@ -88,7 +86,6 @@ class SceneHierarchyWindow(
     /** Rows drawn last frame (tests). Runtime-only objects (terrain scatter) are never rows. */
     internal val drawnRowsLastFrame: List<GameObject> get() = lastDrawnRows
 
-    /** The rows table's scroll offset and maximum after the last frame, for tests. */
     internal var tableScrollLastFrame = 0f to 0f
         private set
 
@@ -101,7 +98,6 @@ class SceneHierarchyWindow(
      */
     private var pendingSingleClick: GameObject? = null
 
-    /** The viewport's create items, reused by the empty-space menu. */
     private val createMenu = ViewportContextMenu(stringManager, eventSystem)
 
     override val icon: String = Icons.SITEMAP
@@ -199,7 +195,6 @@ class SceneHierarchyWindow(
         ImGui.end()
     }
 
-    /** Search, add, show-selected and link-selection: the header strip's tools. */
     private fun toolbar(scene: Scene) {
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(Icons.PLUS, Icons.CROSSHAIRS, Icons.LINK))
         ImGui.inputTextWithHint("##Search", "${Icons.SEARCH} ${stringManager.getString("lbl.hierarchy.search")}", searchQuery)
@@ -234,10 +229,6 @@ class SceneHierarchyWindow(
         Tooltips.text(stringManager.getString("tooltip.hierarchy.link_selection"))
     }
 
-    /**
-     * Right-click on empty space: create at the top level, paste, expand/collapse, rename the scene. Objects have their
-     * own menu, so this one does not open over them.
-     */
     private fun emptySpaceMenu(scene: Scene) {
         if (!ImGui.beginPopupContextWindow("##hierarchy_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
         if (ImGui.beginMenu(stringManager.label("context.hierarchy.create", "${Icons.PLUS} "))) {
@@ -266,7 +257,7 @@ class SceneHierarchyWindow(
     /**
      * Navigation-only keyboard shortcuts, live only while the hierarchy is focused and no text field is being edited:
      * the selection follows Up/Down/PageUp/PageDown/Home/End over the visible rows, Left/Right collapse and expand (or
-     * step to the parent / first child). The selected row is scrolled into view.
+     * step to the parent / first child).
      */
     private fun handleWindowNavigation() {
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return
@@ -325,7 +316,6 @@ class SceneHierarchyWindow(
         }
     }
 
-    /** Ctrl toggles, Shift selects the range from the anchor, a plain click selects only [obj]. */
     private fun onRowClicked(obj: GameObject) {
         val scene = sceneManager.currentScene ?: return
         val io = ImGui.getIO()
@@ -594,10 +584,6 @@ class SceneHierarchyWindow(
         return false
     }
 
-    /**
-     * Opens every parent of the scene's selected object and scrolls its row into view on the next frame. A search that
-     * hides the row is cleared. False (nothing changes) when there is no row to show.
-     */
     internal fun revealSelected(scene: Scene): Boolean {
         val target = scene.selectedGameObject
         val ancestors = HierarchyReveal.ancestorsToOpen(scene, target) ?: return false

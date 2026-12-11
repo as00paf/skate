@@ -32,15 +32,6 @@ import com.pafoid.skate.editor.vcs.auth.RemoteUrls
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.events.SceneAction
 
-/**
- * Turns [VcsAction] requests into Git commands. Refuses them during Play and, for actions that rewrite project files,
- * while a scene has unsaved edits. After a branch switch, or a discard or resolve that touched scenes or project files,
- * the project is reloaded from disk.
- *
- * Results: a refusal or failure becomes an [EditorError] modal, a success a status-bar toast through [notify] (a string
- * key and its arguments). A commit also publishes [VcsCommitted]. Saves and file changes ask the session for a
- * (debounced) refresh, so the branch button's count stays current.
- */
 class VcsActionHandler(
     private val eventSystem: EventSystem,
     private val undoRedoManager: UndoRedoManager,

@@ -59,7 +59,6 @@ class KeyBindingsWindow(
         { engine.systemManager.getSystem<InputSystem>()?.projectActions.takeIf { projectManager.hasProject() } },
     )
 
-    /** Re-reads the project's actions file when it changes outside the editor. */
     private val actionsWatch = ProjectActionsWatch(
         file = {
             val path = projectManager.currentProject?.gameplaySettings?.inputMappings?.actionsPath?.takeIf { it.isNotBlank() }
@@ -68,7 +67,6 @@ class KeyBindingsWindow(
         reload = { engine.systemManager.getSystem<InputSystem>()?.reloadProjectActions() },
     )
 
-    /** Key Bindings › Test: devices, contexts and the event log with its Action column. */
     private val testPanel = InputTestPanel(
         stringManager,
         engine.eventSystem,
@@ -82,20 +80,14 @@ class KeyBindingsWindow(
     /** Read live: settings load after start-up and replace the object. */
     private val inputMappings: EditorInputMappings get() = settingsManager.editorSettings.editorInputMappings
 
-    /** The shortcut waiting for a key press, or null. */
     private var capturing: EditorShortcut? = null
 
-    /** Opens the dialog on the Test tab (Tools › Test Input…). */
     fun openTestTab() {
         keyBindingTab = TAB_TEST
         capturing = null
         open()
     }
 
-    /**
-     * Standard footer: [Reset to defaults] on the rebindable editor tabs, then [Close]. Close does not close on the Esc
-     * that cancelled a key capture.
-     */
     override fun footerButtons(): List<FooterButton> = footer(
         tab = keyBindingTab,
         escapeUsedByCapture = escapeUsedByCapture,
@@ -152,7 +144,6 @@ class KeyBindingsWindow(
         capture()
     }
 
-    /** Key Bindings › Test: live devices and the event log with the action each event fired. */
     private fun renderTest() = testPanel.render()
 
     override fun onClosed() {
@@ -177,7 +168,6 @@ class KeyBindingsWindow(
         }
     }
 
-    /** Rebindable shortcuts of [group]: label, key button, and a warning when another shortcut uses the same combo. */
     private fun renderGroup(group: ShortcutGroup) {
         val mappings = inputMappings
         val conflicts = EditorShortcuts.conflicts(mappings)
@@ -204,7 +194,6 @@ class KeyBindingsWindow(
         endTable()
     }
 
-    /** Standard shortcuts that cannot be rebound. */
     private fun renderFixed() {
         MImGui.textDisabled(stringManager.getString("lbl.keybindings.fixed_note"))
         if (!beginTable("##bindings_fixed", 2, ImGuiTableFlags.RowBg)) return
@@ -226,22 +215,18 @@ class KeyBindingsWindow(
         const val TAB_EDITOR = 1
         const val TAB_CAMERA = 2
         const val TAB_HIERARCHY = 3
-        /** One Alt shortcut per tool window. */
         const val TAB_TOOL_WINDOWS = 4
         const val TAB_FIXED = 5
         const val TAB_GAMEPAD = 6
         const val TAB_TEST = 7
 
-        /** The tabs of rebindable editor shortcuts: they get Reset to defaults. */
         val REBINDABLE_TABS = TAB_EDITOR..TAB_TOOL_WINDOWS
 
         /**
          * Window target that opens this dialog on its Test tab ([openTestTab]): publish `WindowAction.Show(TEST_TAB)`.
-         * Used by Search Anywhere's Test Input command and the Shift+I shortcut.
          */
         const val TEST_TAB = "window.keybindings#test"
 
-        /** The footer for [tab]: Reset to defaults only on the rebindable editor tabs; Close ignores a capture's Esc. */
         internal fun footer(
             tab: Int,
             escapeUsedByCapture: Boolean,

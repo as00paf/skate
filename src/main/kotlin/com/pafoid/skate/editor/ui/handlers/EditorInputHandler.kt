@@ -28,11 +28,6 @@ import com.pafoid.skate.engine.input.UiNavigationActions
 import org.joml.Vector2f
 import org.lwjgl.glfw.GLFW
 
-/**
- * The editor's global keyboard shortcuts. Combos come from [EditorShortcuts], so menus, tooltips and the Key Bindings
- * window show what this handler does. Modifiers must match exactly, and a combo the focused window claimed
- * ([EditorFocus]) is left to that window.
- */
 class EditorInputHandler(
     private val clipboardService: ClipboardService,
     private val undoRedoManager: UndoRedoManager,
@@ -41,7 +36,6 @@ class EditorInputHandler(
     private val settingsManager: EditorSettingsManager,
     /** Game Viewport focus/hover from its window; the camera moves only while the viewport is focused. */
     private val viewportFocus: ViewportFocusReport = ViewportFocusReport(),
-    /** True while an ImGui text field takes keyboard input. */
     private val textInputActive: () -> Boolean = { false },
 ) {
     private val logger = engine.logger
@@ -81,7 +75,6 @@ class EditorInputHandler(
         handleClipboardAndUndo(scene)
     }
 
-    /** The Game Viewport's focus this frame, read once by [pollEditorInput]. */
     private var viewportFocused = false
 
     private fun pollEditorInput() {
@@ -164,7 +157,6 @@ class EditorInputHandler(
         }
     }
 
-    /** The game's UI cancel bindings (Esc / gamepad B by default), which open the pause menu in Play. */
     private fun cancelBindings(): List<ActionBinding> =
         engine.systemManager.getSystem<InputSystem>()?.actionMap?.bindings(UiNavigationActions.CANCEL).orEmpty()
 

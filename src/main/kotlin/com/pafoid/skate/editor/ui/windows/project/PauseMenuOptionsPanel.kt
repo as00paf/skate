@@ -10,10 +10,7 @@ import imgui.ImGui
 
 /**
  * Project Settings › Game › Pause menu options: one checkbox per registered [GameOption]; unticked options are left out
- * of the pause menu, in editor Play and in the exported game. Each click is saved at once in the project's
- * `game.settings.json` ([com.pafoid.skate.engine.ui.GameSettings.hiddenOptions]).
- *
- * @param gameStrings the game's runtime strings, for the option labels the pause menu shows
+ * of the pause menu, in editor Play and in the exported game.
  */
 class PauseMenuOptionsPanel(
     private val strings: StringManager,
@@ -39,11 +36,9 @@ class PauseMenuOptionsPanel(
         }
     }
 
-    /** The pause menu's label for [option] at its default value, e.g. "Frame rate: Project". */
     private fun label(option: GameOption): String = gameStrings.getString(option.labelKey(option.default))
 
     companion object {
-        /** Shows option [id] in the pause menu ([shown] true) or hides it, and saves [store]. */
         fun setShown(store: GameSettingsStore, id: String, shown: Boolean) = store.update { it.withOptionShown(id, shown) }
     }
 }

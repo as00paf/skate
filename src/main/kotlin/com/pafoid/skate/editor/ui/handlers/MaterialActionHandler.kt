@@ -24,14 +24,11 @@ import java.io.File
 
 /** Picks `.skmat` files; injectable so the handler can be tested without native dialogs. */
 interface MaterialFileDialogs {
-    /** Path to save to, or null when cancelled. [suggested] is the proposed file. */
     fun saveAs(suggested: File): String?
 
-    /** Existing file to open, or null when cancelled. */
     fun open(startDir: File?): String?
 }
 
-/** Native dialogs (tinyfd), like Save Scene As; titles and filter name from [strings]. */
 class TinyMaterialFileDialogs(private val strings: StringManager) : MaterialFileDialogs {
     private val FILTER = "*.${MaterialAsset.EXTENSION}"
 
@@ -54,13 +51,6 @@ class TinyMaterialFileDialogs(private val strings: StringManager) : MaterialFile
     }
 }
 
-/**
- * Runs the material inspector's actions as commands. Value edits and (un)linking are undoable; writing the `.skmat`
- * file is execute-only (undo never deletes or rewrites files).
- *
- * @param projectDir Current project folder; new assets are suggested under `Assets/Materials/`
- * @param resolveTexture Loads the textures a `.skmat` references
- */
 class MaterialActionHandler(
     private val eventSystem: EventSystem,
     private val undoRedoManager: UndoRedoManager,

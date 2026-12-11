@@ -21,13 +21,10 @@ import imgui.ImGui
 
 /**
  * The Post-Processing window: the project defaults and the current scene's per-field overrides of every post effect.
- * Edits preview live and are published as [PostProcessAction] events, run as undoable commands by
- * `PostProcessActionHandler`; one finished slider drag is one undo step.
  */
 class PostProcessWindow(
     private val engine: Engine,
     private val config: PostProcessConfig = PostProcessConfig.shared,
-    /** Without a project the values have nowhere to be saved: the window shows the empty state. */
     private val hasProject: () -> Boolean = { true },
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
@@ -35,7 +32,6 @@ class PostProcessWindow(
     override val icon: String = Icons.SLIDERS
     override val relatedWindows: List<String> = listOf("window.render_graph", "window.project_settings")
 
-    /** Which tab is edited: the project defaults or the current scene's overrides. */
     internal enum class Scope { PROJECT, SCENE }
 
     internal var scope = Scope.PROJECT

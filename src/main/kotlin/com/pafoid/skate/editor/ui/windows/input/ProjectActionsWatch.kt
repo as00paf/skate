@@ -4,10 +4,7 @@ import java.io.File
 
 /**
  * Keeps Key Bindings in step with the project's actions file when something else changes it (a text editor, a VCS pull,
- * the CLI). Without it the window edits the set loaded when the project opened, and its next edit writes that stale set
- * over the outside change. [poll] runs while the window is open, checks at most every [INTERVAL_MS], and calls [reload]
- * when the window first looks at a file and whenever the file's time or size changes; reloading after the window's own
- * writes is harmless (the same set).
+ * the CLI).
  */
 internal class ProjectActionsWatch(
     private val file: () -> File?,

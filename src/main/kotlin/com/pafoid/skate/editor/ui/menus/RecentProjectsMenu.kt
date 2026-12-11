@@ -13,19 +13,16 @@ import java.io.File
 
 /**
  * The menu under the project name in the menu bar (it replaces the Switch Project window): the recent projects, newest
- * first, each with its folder; picking one opens it. The open project is ticked, a moved or deleted one greyed out.
- * Then Open Project... and New Project.... Names and paths are data, not translated labels.
+ * first, each with its folder; picking one opens it.
  */
 class RecentProjectsMenu(
     private val strings: StringManager,
     private val events: EventSystem,
-    /** The recent `.skateproject` paths, newest first (`EditorSettings.recentProjects`). */
     private val recentPaths: () -> List<String>,
     private val currentPath: () -> String?,
     private val read: (File) -> Project?,
 ) {
     data class Entry(val name: String, val path: String, val exists: Boolean, val current: Boolean, val lastOpened: Long?) {
-        /** What picking it does: open it, or nothing (the open project, or a missing one). */
         val opens: Boolean get() = exists && !current
     }
 
@@ -37,7 +34,6 @@ class RecentProjectsMenu(
         snapshot = entries(recentPaths(), currentPath(), read)
     }
 
-    /** The menu's items: recent projects, then Open and New. */
     fun render() {
         ImGui.textDisabled(strings.getString("lbl.recent_projects.title"))
         if (snapshot.isEmpty()) ImGui.textDisabled(strings.getString("lbl.no_recent_projects"))
@@ -56,7 +52,6 @@ class RecentProjectsMenu(
         }
     }
 
-    /** Opens [entry] when it can be opened; true when it did. */
     fun pick(entry: Entry): Boolean {
         if (!entry.opens) return false
         events.publish(WindowAction.Hide("window.project_wizard"))
@@ -77,10 +72,6 @@ class RecentProjectsMenu(
         const val POPUP = "##recent_projects_menu"
         const val MAX_PATH_CHARS = 48
 
-        /**
-         * The menu's entries for [paths] (newest first, duplicates dropped). Names come from the project files; a file
-         * that is gone or unreadable keeps its file name and is marked missing.
-         */
         fun entries(paths: List<String>, currentPath: String?, read: (File) -> Project?): List<Entry> {
             val current = currentPath?.let { File(it).absoluteFile }
             return paths.map { File(it).absoluteFile }.distinct().map { file ->
@@ -95,7 +86,6 @@ class RecentProjectsMenu(
             }
         }
 
-        /** The project's folder, shortened in the middle to [MAX_PATH_CHARS] so the menu stays narrow. */
         fun shortPath(projectFile: String, max: Int = MAX_PATH_CHARS): String {
             val folder = File(projectFile).parent ?: projectFile
             if (folder.length <= max) return folder

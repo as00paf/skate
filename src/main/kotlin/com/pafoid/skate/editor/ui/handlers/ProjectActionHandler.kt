@@ -79,19 +79,15 @@ class ProjectActionHandler(
     private val settingsManager: EditorSettingsManager,
     private val undoRedoManager: UndoRedoManager,
     private val stringManager: StringManager,
-    /** Runs project create / open with the loading screen; shared with the scene handler. */
     private val loading: LoadingRunner = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem)),
-    /** Asks before closing (or switching away from) a project with unsaved assets; null closes at once. */
     private val closeGuard: CloseGuard? = null,
 ) {
     private val jobSystem = engine.jobSystem
     private val eventSystem = engine.eventSystem
     private val random by lazy { engine.random }
     private val logger = engine.logger
-    /** Decodes the opening project's scene assets off the main thread. */
     private val prefetch = ScenePrefetch({ engine.assetsManager })
 
-    /** Runs [close] now, or once the unsaved-assets prompt allows it. */
     private fun guarded(close: () -> Unit) {
         val guard = closeGuard
         if (guard == null) close() else guard.request(CloseTarget.PROJECT, close)
@@ -338,7 +334,7 @@ class ProjectActionHandler(
 
     /**
      * Opens [file] behind the loading screen: the project file and its scenes are read in the background, then
-     * [command] opens them on the main thread. [onResult] gets whether the project opened.
+     * [command] opens them on the main thread.
      */
     private fun openWithLoading(
         file: File,
@@ -380,12 +376,6 @@ class ProjectActionHandler(
         if (!started) logger.logEditor("Busy loading; ignored opening ${file.path}", LogLevel.WARN)
     }
 
-    /**
-     * Creates a project behind the loading screen. In the background: folders, engine defaults and the template's
-     * files, then the template's scenes and the project file, decoded back, then their textures and models. On the main
-     * thread: uploads, closing the open project (its unsaved scenes are saved there, in a step of their own), then
-     * opening the new one, which only hands over what the background made.
-     */
     private fun createWithLoading(event: CreateProjectRequested) {
         var preparedDir: Result<File>? = null
         var prepared: PreparedProject? = null
@@ -449,7 +439,6 @@ class ProjectActionHandler(
     }
 
     companion object {
-        /** The loading screen's label of an export step. */
         fun exportStepKey(step: ExportStep): String = "loading.export.step.${step.name.lowercase()}"
     }
 

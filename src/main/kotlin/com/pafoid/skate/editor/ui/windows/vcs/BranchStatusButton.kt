@@ -26,10 +26,9 @@ import imgui.flag.ImGuiMouseButton
 import imgui.type.ImString
 
 /**
- * The IntelliJ-style branch button, the last item of the status bar (Q1), and its popup: Update (disabled until remotes
+ * The IntelliJ-style branch button, the last item of the status bar, and its popup: Update (disabled until remotes
  * exist), Commit…, Changes…, Resolve Conflicts…, History…, New Branch…, then the local branches with Checkout, New
- * Branch from here… and Delete…. It only publishes events ([VcsAction], [WindowAction]) and opens the shared
- * [VcsModals]; the labels and enabling rules come from [BranchButtonModel] and [BranchPopupModel].
+ * Branch from here… and Delete….
  */
 class BranchStatusButton(
     private val strings: StringManager,
@@ -46,7 +45,6 @@ class BranchStatusButton(
     private var hadUnsavedScenes = false
     private val conflictPrompt = ConflictPrompt()
 
-    /** Call every frame, before [width] and [render]: follows the project and keeps the count fresh. */
     fun update() {
         if (!hasProject()) return
         session.followProject()
@@ -68,13 +66,11 @@ class BranchStatusButton(
     private fun text(label: BranchButtonModel.Label): String =
         "${Icons.CODE_BRANCH} " + strings.getString(label.textKey, *label.args.toTypedArray())
 
-    /** The width the button takes, 0 when hidden, so the status bar can right-align it. */
     fun width(): Float {
         val label = currentLabel() ?: return 0f
         return ImGui.calcTextSize(text(label)).x + ImGui.getStyle().framePaddingX * 2f
     }
 
-    /** Draws the button at the cursor, then its popup. */
     fun render() {
         val label = currentLabel() ?: return
         val color = when (label.tone) {

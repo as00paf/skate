@@ -27,11 +27,6 @@ import java.awt.Desktop
 import java.io.File
 import com.pafoid.skate.engine.assets.project.AssetFolder
 
-/**
- * Prefab picker: every [PrefabCatalog] entry as a thumbnail tile, grouped by [PrefabCategory]. Click (or the
- * context menu) spawns at the origin, dragging onto the viewport spawns at the drop point. Obstacles use the
- * surface chosen in the Material combo when they offer it (rails stay metal).
- */
 class PrefabsTab(
     private val engine: Engine,
     stringManager: StringManager,
@@ -77,7 +72,6 @@ class PrefabsTab(
         renderProjectPrefabs(files)
     }
 
-    /** The project's own prefab files (Assets/Prefabs or anywhere else under Assets/). */
     private fun renderProjectPrefabs(files: List<BrowserEntry>) {
         if (files.isEmpty()) return
         val header = "${Icons.FOLDER} ${stringManager.getString("lbl.asset_browser.project_prefabs")}"
@@ -163,11 +157,6 @@ class PrefabsTab(
         ImGui.endGroup()
     }
 
-    /**
-     * Thumbnail of [entry] drawn with [surface], the texture the spawned prefab gets. The model and texture load
-     * asynchronously (worker decode, main-thread upload); the render waits for both and runs once per frame at most.
-     * Null until then.
-     */
     private fun thumbnailTexId(entry: PrefabEntry, surface: MaterialType?): Int? {
         val key = PrefabThumbnailMaterial.cacheKey(entry, surface)
         val model = modelTickets.getOrPut(entry.modelPath) { assetsManager.requestModel(entry.modelPath) }
@@ -187,6 +176,5 @@ class PrefabsTab(
         engine.eventSystem.publish(ViewportAction.SpawnPrefab(data.type, material = data.material))
     }
 
-    /** Tiles of the project's prefab files: the same as every other file tab. */
     private val fileTiles = FileListTab(AssetFolder.PREFABS, engine.assetsManager, stringManager)
 }

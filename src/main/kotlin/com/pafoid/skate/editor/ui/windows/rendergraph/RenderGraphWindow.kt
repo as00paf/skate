@@ -29,9 +29,7 @@ import kotlin.math.pow
 
 /**
  * The Render Graph window: passes as boxes in execution order with their resources as labelled edges, per-pass GPU/CPU
- * timings, enable/disable toggles and a details panel. It reads the graph only through `RenderGraph.info` /
- * `readTimings` and changes it through [RenderGraphAction] events (run as commands by `RenderGraphActionHandler`); it
- * never touches pass classes or the RHI (RenderGraphWindowIsolationGuardTest).
+ * timings, enable/disable toggles and a details panel.
  */
 class RenderGraphWindow(
     private val engine: Engine,
@@ -414,7 +412,6 @@ class RenderGraphWindow(
         }
     }
 
-    /** LOW/MEDIUM/HIGH selector; sets the project's shadow quality. */
     private fun shadowQuality() {
         val labels = ShadowQuality.entries.map { strings.getString("settings.graphics.shadow_quality.${it.name.lowercase()}") }.toTypedArray()
         val current = ImInt(ShadowSettings.quality.ordinal)
@@ -448,7 +445,6 @@ private const val PIN_RADIUS = 7f
 private const val DETAILS_WIDTH = 280f
 private const val BASE_FONT = 16f
 
-/** Icon per pass id, with a fallback for passes added later. */
 private fun passIcon(passId: String): String = when (passId) {
     "ShadowPass" -> Icons.SUN
     "PickingPass" -> Icons.MOUSE_POINTER

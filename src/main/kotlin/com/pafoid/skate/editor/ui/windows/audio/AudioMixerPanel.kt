@@ -9,11 +9,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/**
- * Per-bus volume, mute, low-pass and reverb-send controls, then the underwater filter. Edits are committed as one
- * command on release; while a slider is held, [preview] applies the draft to the live mixer so the change is heard at
- * once.
- */
 class AudioMixerPanel(
     private val strings: StringManager,
     private val events: EventSystem,
@@ -97,13 +92,8 @@ class AudioMixerPanel(
     }
 
     companion object {
-        /** Lines of height an empty section takes: message and hint, plus a button row [withAction]. */
         fun emptySectionLines(withAction: Boolean): Float = if (withAction) 5f else 3.5f
 
-        /**
-         * A shared empty state ([content], an `EmptyState` call) inside a collapsing section. `EmptyState` centres in
-         * the space left, so a short child keeps it from pushing the next section to the bottom of the window.
-         */
         fun emptySection(id: String, withAction: Boolean = false, content: () -> Unit) {
             ImGui.beginChild(id, 0f, ImGui.getTextLineHeightWithSpacing() * emptySectionLines(withAction), false)
             content()

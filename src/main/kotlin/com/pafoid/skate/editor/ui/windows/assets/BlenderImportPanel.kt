@@ -17,10 +17,6 @@ import imgui.type.ImBoolean
 import imgui.type.ImInt
 import java.io.File
 
-/**
- * Edits of one `.blend`'s import settings until Apply or Revert. Reloads the stored value when another file is shown,
- * or when the sidecar changes on disk while nothing is being edited. Pure.
- */
 class BlenderSettingsDraft {
     var file: File? = null
         private set
@@ -127,7 +123,6 @@ class BlenderImportPanel(
         return cachedSettings
     }
 
-    /** A checkbox row; returns the changed settings, or null when untouched. */
     private fun boolRow(key: String, value: Boolean, change: (Boolean) -> BlenderImportSettings): BlenderImportSettings? {
         var result: BlenderImportSettings? = null
         MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc")) {

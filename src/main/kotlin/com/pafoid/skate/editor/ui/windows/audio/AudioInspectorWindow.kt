@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 
-/** The selected object's audio source (same inspector as the Properties window) and the project mixer. */
 class AudioInspectorWindow(private val engine: Engine, private val projectManager: ProjectManager) : EditorWindow(NAME) {
 
     override val icon = Icons.MUSIC
@@ -25,7 +24,6 @@ class AudioInspectorWindow(private val engine: Engine, private val projectManage
         engine.audioEngine.applyConfig(settings.toConfig())
     }
 
-    /** What the "Selected object" section shows. */
     enum class SourceState { NO_SCENE, NOTHING_SELECTED, NO_AUDIO_COMPONENT, SOURCE }
 
     override fun imgui() {

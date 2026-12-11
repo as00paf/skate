@@ -40,7 +40,6 @@ import com.pafoid.skate.editor.ui.windows.assets.InspectedFile
 class PropertiesWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
-    /** Import settings of project files selected in the Project window. */
     private val fileInspectors: List<FileInspector> = emptyList(),
 ) : EditorWindow("window.properties", true) {
     private val stringManager = engine.stringManager
@@ -55,10 +54,8 @@ class PropertiesWindow(
     /** Set by the empty-space menu; the Add Component popup opens in the window's own ID scope. */
     private var openAddComponent = false
 
-    /** A drawn Add Component row: its shown [name] and rectangle (min x, min y, max x, max y). */
     internal class MenuRow(val name: String, val rect: FloatArray)
 
-    /** Last drawn Add Component rows by component class, and the add button, for tests. */
     internal val lastAddMenu = LinkedHashMap<String, MenuRow>()
     internal var lastAddButton: FloatArray? = null
 
@@ -72,7 +69,6 @@ class PropertiesWindow(
             engine.sceneManager.resolveReferences(holder)
         }
     }
-    /** The Add Component menu's group items last drawn, by translated group name, for the UI test. */
     internal val lastAddGroups = LinkedHashMap<String, MenuRow>()
 
     private fun itemRect() = floatArrayOf(ImGui.getItemRectMinX(), ImGui.getItemRectMinY(), ImGui.getItemRectMaxX(), ImGui.getItemRectMaxY())
@@ -149,10 +145,6 @@ class PropertiesWindow(
         ImGui.end()
     }
 
-    /**
-     * Several objects selected. Only the components every one of them has are shown, drawn from the primary object; an
-     * edit is copied to the same component of every selected object ([MultiEdit]), as one undo step.
-     */
     private fun multiSelection(selection: List<GameObject>) {
         MultiEdit.inspect(selection)
         ImGui.text(stringManager.getString("properties.multi.count", selection.size))
@@ -251,7 +243,6 @@ class PropertiesWindow(
         lastAddButton = itemRect()
     }
 
-    /** Right-click on empty space: add a component. */
     private fun emptySpaceMenu(go: GameObject) {
         if (ImGui.beginPopupContextWindow("##properties_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.properties.add_component")}"), "context.properties.add_component")) {
@@ -323,11 +314,6 @@ class PropertiesWindow(
         }
     }
 
-    /**
-     * The one Remove-component confirmation, on the standard modal. It used to be submitted inside every expanded
-     * component with a shared ID, so it was drawn once per component (duplicated content) and could confirm the wrong
-     * component. [ComponentRemovalConfirmation] keeps the request; the modal only shows it.
-     */
     private fun removeComponentModal(inspected: GameObject?) {
         if (removal.consumeOpenRequest()) removalModal.open()
         removalModal.inspected = inspected

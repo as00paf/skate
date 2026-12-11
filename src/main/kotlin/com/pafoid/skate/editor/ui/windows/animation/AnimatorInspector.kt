@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
 
-/** The Animator window's right panel: the inspector of the selection, else the controller's settings. */
 class AnimatorInspector(
     engine: Engine,
     projectManager: ProjectManager,

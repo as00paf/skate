@@ -26,19 +26,13 @@ import imgui.ImGui
 import imgui.type.ImString
 import com.pafoid.skate.editor.ui.windows.project.ProjectActionDialog
 
-/**
- * Rebinding UI for the action maps (keyboard, mouse and gamepad). It only reads the map; every change is
- * published as a [KeyBindingsAction] and executed as an undoable command.
- */
 class ActionBindingsPanel(
     private val strings: StringManager,
     private val events: EventSystem,
     private val actionMap: () -> ActionMap?,
     private val raw: RawInput,
     private val profileStore: () -> BindingProfileStore?,
-    /** The project's own actions; null hides the project action tools. */
     private val projectActions: () -> ProjectActions? = { null },
-    /** Preset id to the action ids it defines; `ActionPresets.actions` in the editor. */
     presets: () -> Map<String, Set<String>> = ActionPresets::actions,
 ) {
     private class CaptureTarget(val actionId: String, val index: Int?, val capture: BindingCapture)
@@ -58,7 +52,6 @@ class ActionBindingsPanel(
     private var pendingDelete: String? = null
     private var openDelete = false
 
-    /** A click-to-rebind capture is waiting for input; the dialog must not treat that key as its own (Esc). */
     val isCapturing: Boolean get() = capturing != null
 
     private fun s(key: String) = strings.getString(key)
@@ -72,7 +65,7 @@ class ActionBindingsPanel(
 
     /**
      * Entries of the project's actions file that did not load (bad or duplicate id, an id code already uses, an unknown
-     * context). They have no row of their own, so without this they vanish silently.
+     * context).
      */
     private fun renderIssues(issues: List<ProjectActionIssue>) {
         MImGui.warningText(strings.getString("lbl.keybindings.skipped", issues.size))
@@ -169,7 +162,6 @@ class ActionBindingsPanel(
         renderPresetPicker(map)
     }
 
-    /** Shows one preset's actions (or the project's) and resets that preset's bindings to its defaults. */
     private fun renderPresetPicker(map: ActionMap) {
         presetFilter.sync()
         if (projectActions() == null && presetFilter.selected == PRESET_FILTER_PROJECT) presetFilter.select(PRESET_FILTER_ALL)
@@ -277,7 +269,6 @@ class ActionBindingsPanel(
         }
     }
 
-    /** Every row shows where it is defined; project actions get Edit, Duplicate, Change id and Delete. */
     private fun renderOrigin(row: ActionRow) {
         val id = row.definition.id
         if (row.definition.origin != ActionOrigin.PROJECT) {
@@ -335,7 +326,6 @@ class ActionBindingsPanel(
         ImGui.endPopup()
     }
 
-    /** Built-in contexts read-only, project contexts editable. A context still used by an action cannot be deleted. */
     private fun renderContexts(actions: ProjectActions) {
         if (!ImGui.collapsingHeader(strings.label("lbl.keybindings.contexts"))) return
         val set = actions.current
@@ -366,7 +356,6 @@ class ActionBindingsPanel(
         tip("tip.keybindings.new_context")
     }
 
-    /** The same input is bound in another context; the higher-priority one takes it while active. */
     private fun renderSharedHint(id: String, binding: ActionBinding) {
         val map = actionMap() ?: return
         val shared = ActionBindingsModel.sharedWith(map, id, binding)

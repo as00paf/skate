@@ -1,10 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-/**
- * Width of the seed field on Project Settings › Random. The field and its Randomize button share the control column of
- * the settings row; the field takes what the button leaves. When the column is too narrow for a usable field beside the
- * button, the button wraps below and the field takes the whole column, so the row never reaches past the dialog edge.
- */
 object SeedRowLayout {
     /** Narrowest field worth keeping beside the button: about eight digits. */
     const val MIN_FIELD_WIDTH = 80f

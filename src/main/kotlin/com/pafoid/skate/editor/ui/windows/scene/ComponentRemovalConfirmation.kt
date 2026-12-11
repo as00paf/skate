@@ -3,21 +3,13 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 
-/**
- * State of the single "Remove component" confirmation modal in the Properties window, kept free of ImGui so it can be
- * unit-tested.
- *
- * Only one removal can be pending. The modal is submitted once per frame at window level, not once per component,
- * so it can't be drawn twice or confirm the wrong component.
- */
+/** Only one removal can be pending. */
 class ComponentRemovalConfirmation {
-    /** The component waiting for confirmation, or `null`. */
     var pending: Component? = null
         private set
 
     private var openRequested = false
 
-    /** Trash button clicked: ask to confirm removing [component] (replaces any earlier request). */
     fun request(component: Component) {
         pending = component
         openRequested = true
@@ -32,7 +24,6 @@ class ComponentRemovalConfirmation {
 
     /**
      * Call once per frame, after a possible open, with the object the inspector shows and whether the popup is open.
-     * Drops the request when the popup closed some other way, or when the component no longer belongs to [inspected].
      */
     fun sync(inspected: GameObject?, popupOpen: Boolean) {
         val target = pending ?: return
@@ -50,7 +41,6 @@ class ComponentRemovalConfirmation {
         return target?.takeIf { isAttached(it, inspected) }
     }
 
-    /** Cancel clicked, Esc, or the request became invalid. */
     fun cancel() {
         pending = null
         openRequested = false

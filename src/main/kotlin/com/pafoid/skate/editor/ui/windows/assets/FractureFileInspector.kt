@@ -23,10 +23,6 @@ import kotlin.math.sin
 
 private const val FRACTURE = "fracture.file"
 
-/**
- * Edits of one `.skfracture` until Apply or Revert (slice 29f): the anchored and persistent flags of its pieces.
- * Reloads when another file is shown, or when the file changes on disk while nothing is being edited. Pure.
- */
 class FractureFileDraft {
     var file: File? = null
         private set
@@ -35,7 +31,6 @@ class FractureFileDraft {
     var data: FractureData = FractureData()
         private set
 
-    /** The file can't be read (malformed, newer version): nothing to edit. */
     var error: String? = null
         private set
 
@@ -75,7 +70,6 @@ class FractureFileDraft {
     }
 }
 
-/** The small turntable view of the pieces' hulls in the file inspector: an orthographic projection fitted to a box. Pure. */
 object FractureView {
     /** Screen points (x, y pairs) of [points] seen from [yaw] radians about Y and [pitch] down, fitted into [w]×[h]. */
     fun project(points: List<Vector3f>, yaw: Float, pitch: Float, w: Float, h: Float, margin: Float = 8f): FloatArray {
@@ -103,14 +97,12 @@ object FractureView {
 }
 
 /**
- * The Properties window section for a `.skfracture` selected in the Project window (slice 29f): the model it belongs
+ * The Properties window section for a `.skfracture` selected in the Project window: the model it belongs
  * to, a turntable view of the pieces' hull wireframes (the selected piece highlighted), and the piece list with
- * anchored and persistent toggles, then Revert and Apply. Apply is a [SaveConfigFileCommand]: undoable, and a failed
- * write keeps the edits. Hulls, centres and volumes are measured from the model, so they are shown, not edited.
+ * anchored and persistent toggles, then Revert and Apply.
  */
 class FractureFileInspector(
     private val strings: StringManager,
-    /** Runs the save as an undoable command; the editor's undo manager reports a failure in the error dialog. */
     private val execute: (Command) -> Unit = { it.execute() },
 ) : FileInspector {
     internal val draft = FractureFileDraft()
@@ -133,7 +125,6 @@ class FractureFileInspector(
     /** True when [file] changed on disk since the draft read it: Revert loads that version, Apply overwrites it. */
     internal fun changedOnDisk(file: File): Boolean = draft.dirty && loadedFor?.let { it.first == file && it.second != file.lastModified() } == true
 
-    /** Saves the draft to [file]; false when the write failed. */
     internal fun apply(file: File): Boolean {
         val command = SaveConfigFileCommand(file, draft.text())
         execute(command)
@@ -179,7 +170,6 @@ class FractureFileInspector(
         ImGui.endDisabled()
     }
 
-    /** A warning that wraps at the panel's edge (the reason can be a long parser message). */
     private fun warning(text: String) {
         ImGui.pushTextWrapPos(0f)
         MImGui.warningText("${Icons.INFO} $text")

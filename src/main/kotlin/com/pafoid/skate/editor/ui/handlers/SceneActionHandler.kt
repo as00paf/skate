@@ -48,17 +48,14 @@ class SceneActionHandler(
     private val projectManager: ProjectManager,
     private val undoRedoManager: UndoRedoManager,
     private val editorCamera: EditorCamera,
-    /** Opens scene files with the loading screen; shared with the project handler. */
     private val loading: LoadingRunner = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem)),
     ) {
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
     private val serializer = engine.serializer
-    /** Decodes the opening scene's assets off the main thread. */
     private val prefetch = ScenePrefetch({ engine.assetsManager })
 
-    /** Each scene's editor camera, kept in the project's editor-only data. */
     val cameraMemory = EditorCameraMemory(
         camera = { editorCamera.camera },
         transform = { editorCamera.transform },
@@ -132,18 +129,10 @@ class SceneActionHandler(
         }
     }
 
-    /**
-     * A scene change the user asked for (tab, Open Scene, Project double-click, New Scene). During Play it stops Play
-     * first, restoring every scene; scene switches made by game scripts do not come through here and keep playing.
-     */
     private fun userSceneChange(change: () -> Unit) {
         if (engine.runtimePlaying) eventSystem.publish(PlayModeAction.StopThen(change)) else change()
     }
 
-    /**
-     * Same for switching to the open [scene]. Stopping replaces every open scene with its restored copy, so the target
-     * is found again afterwards: the same object if it survived, else the open scene with its name.
-     */
     private fun userSceneChange(scene: Scene, switch: (Scene) -> Unit) = userSceneChange {
         val target = sceneManager.openScenes.firstOrNull { it === scene }
             ?: sceneManager.openScenes.firstOrNull { it.name == scene.name }

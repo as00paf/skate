@@ -19,21 +19,15 @@ import imgui.internal.ImGui.pushStyleColor
 import imgui.internal.ImGui.pushStyleVar
 import imgui.internal.ImGui.sameLine
 
-/**
- * The buttons at the right end of the editor's top bar, left to right (Export sits left of Settings). Pure, so the
- * order and the Export rules are tested without ImGui.
- */
 object WindowControlsModel {
     enum class Button { EXPORT, SETTINGS, SEARCH, MINIMIZE, MAXIMIZE_RESTORE, CLOSE }
 
     val ORDER: List<Button> = Button.entries
 
-    /** Export needs an open project, as File › Export Project does. */
     fun exportEnabled(hasProject: Boolean): Boolean = hasProject
 
     fun exportTooltipKey(hasProject: Boolean): String = if (hasProject) "tooltip.export" else "tooltip.export.no_project"
 
-    /** What Export does: opens the export wizard. */
     fun exportAction(): WindowAction = WindowAction.Show(ExportWizardWindow.NAME)
 }
 
@@ -75,7 +69,6 @@ class WindowControlsRenderer(
         renderSettingsPopup()
     }
 
-    /** Opens the export wizard; greyed out without a project, the tooltip says why. */
     private fun renderExportButton() {
         val project = hasProject()
         ImGui.beginDisabled(!WindowControlsModel.exportEnabled(project))

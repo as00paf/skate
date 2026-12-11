@@ -11,7 +11,6 @@ import imgui.ImVec2
 
 class ViewportRenderer(
     private val engine: Engine,
-    /** Folder for screenshots, resolved at capture time (the open project's, else the user-data one). */
     private val screenshotDir: () -> File = { ScreenshotFolder.resolve(null) },
 ) {
     var imageScreenPosX = 0f
@@ -75,7 +74,6 @@ class ViewportRenderer(
     companion object {
         fun sanitizeDpiScale(scale: Float): Float = if (scale.isFinite() && scale > 0f) scale else 1f
 
-        /** Physical pixel extent for a logical (ImGui) extent at the given DPI scale. */
         fun framebufferExtent(logical: Float, dpiScale: Float): Int =
             Math.round(logical * sanitizeDpiScale(dpiScale))
     }

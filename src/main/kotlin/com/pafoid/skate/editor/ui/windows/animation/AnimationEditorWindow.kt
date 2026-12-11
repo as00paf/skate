@@ -42,8 +42,7 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs
  * Animation editor: opens a `.skanim` clip; timeline with scrubbing and playback, dope sheet (select, box-select, drag,
  * copy/paste, delete, key selected bones), curve editor with tangent modes, events track, key and clip inspector
  * (value, time, retime, trim, fps, loop), cleanup tools for mocap (resample, reduce, smooth, foot lock, mirror, trim to
- * range, loop seam) and a skeleton preview on the skater or the selected rig. Every edit is undoable. All state and
- * actions live in [AnimationEditorController].
+ * range, loop seam) and a skeleton preview on the skater or the selected rig.
  */
 class AnimationEditorWindow(
     private val engine: Engine,
@@ -81,13 +80,10 @@ class AnimationEditorWindow(
 
     private enum class SheetTab { DOPE, CURVES, IK }
 
-    /** Tab to bring to front on the next frame. */
     private var requestedTab: SheetTab? = null
 
-    /** Brings the Curves tab (or the dope sheet) to front. */
     fun showCurves(curves: Boolean = true) { requestedTab = if (curves) SheetTab.CURVES else SheetTab.DOPE }
 
-    /** Brings the IK weights tab to front. */
     fun showIkWeights() { requestedTab = SheetTab.IK }
 
     override fun imgui() {
@@ -187,7 +183,6 @@ class AnimationEditorWindow(
     private var frameLabelWidth = 0f
     private var frameLabelFor: Any? = null
 
-    /** "Frame n / last" in a fixed-width slot sized for the clip's largest frame number. */
     private fun frameIndicator() {
         val last = controller.lastFrame
         val key = controller.document to last
@@ -317,10 +312,6 @@ class AnimationEditorWindow(
     }
 
 
-    /**
-     * Warp row: each warp window is a bar. Drag along empty space to add one, drag a bar to move it, drag one of its
-     * edges to resize it; click selects it for the inspector.
-     */
     private fun warpRow(clip: SkClip, x0: Float, y: Float, width: Float, keysX: Float, keysW: Float, mouseX: Float) {
         val draw = ImGui.getWindowDrawList()
         val timeline = clipTimeline.timeline
@@ -508,7 +499,6 @@ class AnimationEditorWindow(
         }
     }
 
-    /** The selected warp window: name, frames, axes, delete, and the preview target the preview bends to. */
     private fun warpInspector(clip: SkClip) {
         val w = controller.selectedWarpWindow()
         if (w == null) {

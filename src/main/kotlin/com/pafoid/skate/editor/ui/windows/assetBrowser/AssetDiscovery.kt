@@ -5,12 +5,6 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
-/**
- * Finds the files the Asset Browser lists. With a project open it scans the project's `Assets` folder; without one it
- * scans the engine's `assets` folder. A tab lists **by type over the whole tree**, not by folder: a moved file still
- * shows in its tab, and `Board@Ollie.glb` shows under Animations. Files are listed whether or not they are loaded yet:
- * thumbnails and previews load them on demand.
- */
 object AssetDiscovery {
     const val PROJECT_ASSETS_DIR = ProjectLayout.ASSETS_DIR
     const val ENGINE_ASSETS_DIR = "assets"
@@ -21,11 +15,6 @@ object AssetDiscovery {
     fun root(projectRoot: File?, engineRoot: File = File(System.getProperty("user.dir"))): File =
         projectRoot?.let { File(it, PROJECT_ASSETS_DIR) } ?: File(engineRoot, ENGINE_ASSETS_DIR)
 
-    /**
-     * The tab [file] is listed in, or null when none (sidecars, the strings file, model companions, unknown files). The
-     * type folder rules of [AssetFolders.folderFor], plus: one action exported from a `.blend` (`Board@Ollie.glb`) is
-     * an animation.
-     */
     fun folderOf(file: File): AssetFolder? {
         val ext = file.extension.lowercase()
         if (ext in COMPANIONS) return null
@@ -33,7 +22,6 @@ object AssetDiscovery {
         return AssetFolders.folderFor(file)
     }
 
-    /** Every listed file under [root] (hidden folders skipped), by tab, each tab sorted by name. */
     fun discover(root: File, folderOf: (File) -> AssetFolder? = ::folderOf): Map<AssetFolder, List<File>> {
         if (!root.isDirectory) return emptyMap()
         return root.walkTopDown()
@@ -44,7 +32,6 @@ object AssetDiscovery {
             .mapValues { (_, files) -> files.sortedWith(byName) }
     }
 
-    /** The [folder] files under [root]. */
     fun discover(root: File, folder: AssetFolder): List<File> = discover(root)[folder].orEmpty()
 
     /**

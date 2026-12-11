@@ -23,7 +23,7 @@ import org.lwjgl.glfw.GLFW
 /**
  * One dead-zone edit gesture becomes one undoable, saved change: [begin] snapshots the settings when a slider is
  * grabbed, [end] publishes [InputSettingsAction.SetDeadZones] (the handler runs the command and saves the project) only
- * if the value was edited. Discrete edits (the mode combo) use [commit] directly. Pure.
+ * if the value was edited.
  */
 class DeadZoneEditSession(private val publish: (InputSettingsAction.SetDeadZones) -> Unit) {
     private var before: DeadZoneSettings? = null
@@ -46,8 +46,7 @@ class DeadZoneEditSession(private val publish: (InputSettingsAction.SetDeadZones
 
 /**
  * Project Settings › Input (moved from the Input Testing window): stick and trigger dead zones, response curve,
- * sensitivity and press threshold, with the live stick and trigger drawings beside the sliders. Edits apply live and
- * are committed as one command per gesture through [DeadZoneEditSession]. Works without a gamepad (values at rest).
+ * sensitivity and press threshold, with the live stick and trigger drawings beside the sliders.
  */
 class DeadZonePanel(
     private val strings: StringManager,
@@ -145,7 +144,6 @@ class DeadZonePanel(
         zone.pressThreshold = slider(zones, id, "press", zone.pressThreshold, 0.05f, 1f)
     }
 
-    /** Slider that edits live and commits one command when the drag ends. */
     private fun slider(zones: DeadZoneSettings, id: String, field: String, value: Float, min: Float, max: Float): Float {
         val v = floatArrayOf(value)
         val key = if (field == "press") "lbl.deadzone.press_threshold" else "lbl.deadzone.$field"

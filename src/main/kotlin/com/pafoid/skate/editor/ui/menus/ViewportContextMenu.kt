@@ -55,7 +55,7 @@ class ViewportContextMenu(
 
     /**
      * The create items shared by the viewport menu and the Hierarchy's empty-space menu: empty object, 3D object ▸,
-     * light ▸, UI ▸, camera, obstacle ▸. New objects go to the top level of [scene].
+     * light ▸, UI ▸, camera, obstacle ▸.
      */
     fun renderCreateItems(scene: Scene?) {
         if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.viewport.create_empty")}", EditorShortcuts.CREATE_EMPTY.display()), "context.viewport.create_empty", EditorShortcuts.CREATE_EMPTY)) {
@@ -116,7 +116,6 @@ class ViewportContextMenu(
         }
     }
 
-    /** Main actions first, then the destructive Delete last; items without a selection are grayed out. */
     private fun renderObjectManipulationMenu(scene: Scene?) {
         val selectedObject = scene?.selectedGameObject
         val hasSelection = selectedObject != null

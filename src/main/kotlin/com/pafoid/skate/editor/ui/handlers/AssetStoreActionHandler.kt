@@ -17,7 +17,6 @@ import java.io.File
 
 /**
  * Runs asset store imports as undoable async commands: copies on an IO worker, registry and ledger on the main thread.
- * Publishes file-system, ledger and result events after every import, failure, undo and redo.
  */
 class AssetStoreActionHandler(
     private val eventSystem: EventSystem,

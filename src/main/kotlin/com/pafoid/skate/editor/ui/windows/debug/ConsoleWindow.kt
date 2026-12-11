@@ -77,7 +77,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
     }
 
-    /** Header tools: search input + clear button + auto-scroll checkbox (the `?` follows on the same line). */
     private fun renderSearchRow() {
         val clearLabel = "${Icons.TRASH} ${stringManager.getString("lbl.clear")}"
         val autoScrollLabel = stringManager.getString("lbl.console.auto_scroll")
@@ -110,7 +109,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         Tooltips.text(stringManager.getString("tooltip.console.auto_scroll"))
     }
 
-    /** Log level filter buttons with per-level count badges, under the header. */
     private fun renderFilterRow() {
         val allLogs = logger.logs.toList()
         val infoCount = allLogs.count { it.level == LogLevel.INFO }

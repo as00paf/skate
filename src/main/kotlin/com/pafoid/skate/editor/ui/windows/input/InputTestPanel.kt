@@ -36,7 +36,7 @@ import org.lwjgl.glfw.GLFW
 /**
  * Key Bindings › Test (moved from the Input Testing window): what the editor receives right now (keys, mouse,
  * gamepads), the input context stack, and the event log whose Action column shows the bound actions each press fired,
- * and a rumble tester that saves named rumble profiles with the project. Polls only while drawn.
+ * and a rumble tester that saves named rumble profiles with the project.
  */
 class InputTestPanel(
     private val strings: StringManager,
@@ -45,7 +45,6 @@ class InputTestPanel(
     private val actionMap: () -> ActionMap?,
     private val contexts: () -> InputContextStack?,
     private val rumble: () -> RumbleManager? = { null },
-    /** The open project's rumble profiles, or null without a project. */
     private val rumbleProfiles: () -> List<RumbleProfile>? = { null },
 ) {
     private val rumbleSettings = RumbleTestSettings()
@@ -71,14 +70,12 @@ class InputTestPanel(
      */
     private fun labeled(key: String, control: () -> Boolean): Boolean = MImGui.field(s(key), key, control)
 
-    /** Long messages wrap at the dock's edge instead of running past it. */
     private fun wrapped(text: () -> Unit) {
         ImGui.pushTextWrapPos(0f)
         text()
         ImGui.popTextWrapPos()
     }
 
-    /** The next button on the same line when it fits, else below it. */
     private fun sameLineIfFits(key: String) {
         MImGui.sameLineIfFits(ImGui.calcTextSize(s(key)).x + ImGui.getStyle().framePaddingX * 2)
     }
@@ -160,7 +157,6 @@ class InputTestPanel(
         ImGui.unindent()
     }
 
-    /** The live input context stack, top first; entries under a modal (blocking "all") one are greyed out. */
     private fun renderContexts() {
         val stack = contexts()
         if (stack == null) {
@@ -176,7 +172,6 @@ class InputTestPanel(
         }
     }
 
-    /** Plays a timed effect on one pad through [InputSystem.rumble]; shows the motor levels it sends. */
     internal fun renderRumble(pads: List<Int>) {
         val manager = rumble()
         if (manager == null) {
@@ -228,7 +223,6 @@ class InputTestPanel(
         ImGui.unindent()
     }
 
-    /** Loads a saved profile into the tester, or keeps unsaved test values. */
     private fun renderProfilePicker(profiles: List<RumbleProfile>) {
         profileEditor.sync(profiles)
         val items = (listOf(s("lbl.input_testing.rumble.profile.unsaved")) + profiles.map { it.id }).toTypedArray()
@@ -240,7 +234,6 @@ class InputTestPanel(
         if (profileName.get() != profileEditor.name) profileName.set(profileEditor.name)
     }
 
-    /** The profile id, Save (one undoable change, the project is saved) and Delete. */
     private fun renderProfileSave(profiles: List<RumbleProfile>) {
         ImGui.separator()
         if (labeled("lbl.input_testing.rumble.profile.id") { ImGui.inputText("##value", profileName) }) {

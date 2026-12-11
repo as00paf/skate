@@ -61,14 +61,12 @@ class ProjectWizardWindow(
 
     override fun imgui() = modal.render()
 
-    /** Closed by any path (a project was perhaps created with the name): re-check the suggestion next time. */
     override fun onClosed() {
         wizard.recheckSuggestion()
     }
 
     /**
      * A real modal, the template cards, the form, then the standard footer [Open Project] [Cancel] [Create Project].
-     * Esc = Cancel, Enter = Create. Its open state is the window's.
      */
     private val modal = object : EditorModal(stringManager, Icons.PLUS, minWidth = TEMPLATES_WIDTH + SETTINGS_WIDTH + 24f) {
         override val titleKey = "wizard.project.title"

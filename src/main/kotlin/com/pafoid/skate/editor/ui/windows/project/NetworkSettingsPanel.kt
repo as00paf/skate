@@ -28,11 +28,6 @@ import com.pafoid.skate.engine.platform.LobbyVisibility
 import imgui.ImGui
 import imgui.type.ImInt
 
-/**
- * Project Settings > Network: the project's [NetConfig]. Each slider and the port field publish
- * [ProjectEvent.SetNetConfigRequested] once on release (one undoable command); the snapshot rate is a list of the tick
- * rate's divisors, so every edit gives a valid config.
- */
 class NetworkSettingsPanel(
     private val strings: StringManager,
     private val eventSystem: EventSystem,
@@ -142,23 +137,16 @@ class NetworkSettingsPanel(
     }
 }
 
-/**
- * The numeric rows' values while they are edited. Each row has its own buffer: with one shared buffer, the rows drawn
- * after the dragged one overwrote it every frame, so the release published the last row's value (dragging Tick rate
- * saved Max prediction's milliseconds, clamped to the tick rate range). A row not being edited shows the config.
- */
 internal class NetSliderDrafts {
     private val buffers = NetSettingRow.entries.associateWith { IntArray(1) }
     private var editing: NetSettingRow? = null
 
-    /** The buffer [row]'s slider edits: the config's value unless the row is being dragged. */
     fun buffer(row: NetSettingRow, current: NetConfig): IntArray {
         val buffer = buffers.getValue(row)
         if (editing != row) buffer[0] = row.get(current)
         return buffer
     }
 
-    /** Records whether [row]'s slider is [active] this frame. */
     fun track(row: NetSettingRow, active: Boolean) {
         if (active) editing = row else if (editing == row) editing = null
     }
@@ -179,6 +167,5 @@ enum class NetSettingRow(
     MAX_PREDICTION("max_prediction", NET_MAX_PREDICTION_RANGE_MS, NetConfig::maxPredictionMs, NetConfig::withMaxPredictionMs),
     PORT("port", NET_PORT_RANGE, NetConfig::port, NetConfig::withPort);
 
-    /** [current] with this row back at its default value. */
     fun reset(current: NetConfig): NetConfig = set(current, get(NetConfig()))
 }

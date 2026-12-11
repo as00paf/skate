@@ -39,10 +39,6 @@ class AssetBrowserWindow(
 ) : EditorWindow("window.asset_browser", true) {
     private val stringManager = engine.stringManager
 
-    /**
-     * One tab per type folder, in [AssetBrowserTabs.ORDER]. Animations, Textures, Sounds and Prefabs have their own
-     * previews; the other types list their files as tiles.
-     */
     private val tabs: Map<AssetFolder, AssetBrowserTab> = createTabs(engine, undoRedoManager)
 
     private val listing = AssetBrowserListing()
@@ -57,7 +53,6 @@ class AssetBrowserWindow(
 
     private val events = engine.eventSystem
 
-    /** Unchanged engine copies with a newer engine version, offered as one Update. */
     private var updatable: List<File> = emptyList()
     /** The set the user dismissed; the banner comes back when the set changes or a project opens. */
     private var dismissed: Set<File>? = null
@@ -128,7 +123,6 @@ class AssetBrowserWindow(
             }
     }
 
-    /** "N engine defaults have newer versions: Update"; Update is one undo step. */
     private fun updatesBanner() {
         val files = updatable
         if (files.isEmpty() || dismissed == files.toSet()) return
@@ -144,7 +138,6 @@ class AssetBrowserWindow(
         }
     }
 
-    /** Header strip tools: the search shared by every tab, then Refresh; `?` is drawn after them. */
     private fun renderHeaderTools() {
         val refresh = "${Icons.ARROW_ROTATE}##asset_browser_refresh"
         ImGui.setNextItemWidth((ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(refresh)).coerceAtLeast(80f))

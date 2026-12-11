@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.systems.PlayModeController
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 
-/** Play: the viewport toolbar's Play / Pause, Stop and Reset, as menu items. */
 class PlayMenuBuilder(
     private val stringManager: StringManager,
     private val eventSystem: EventSystem,

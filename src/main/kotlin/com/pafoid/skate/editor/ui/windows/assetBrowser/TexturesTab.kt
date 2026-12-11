@@ -21,7 +21,6 @@ class TexturesTab(
     private val undoRedoManager: UndoRedoManager,
 ) : AssetBrowserTab(engine.assetsManager, stringManager) {
 
-    /** Images inside multi-file model folders show only on demand. */
     private val showModelTextures = imgui.type.ImBoolean(false)
 
     override fun visible(entries: List<BrowserEntry>): List<BrowserEntry> =

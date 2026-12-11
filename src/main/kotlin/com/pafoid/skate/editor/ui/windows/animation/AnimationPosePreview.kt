@@ -23,14 +23,12 @@ import com.pafoid.skate.engine.animation.WarpPoint
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The Animation editor's pose preview: the skinned character with its skeleton, orbit and zoom, click a joint to select. */
 class AnimationPosePreview(
     private val engine: Engine,
     private val controller: AnimationEditorController,
     private val strings: StringManager,
 ) {
     private val preview = SkeletonPreview()
-    /** The pose on the character's skinned mesh, rendered offscreen under the bone overlay. */
     private val skinned = SkinnedPosePreview(
         renderer = { runCatching { engine.renderer.renderResources.renderers.skinnedPreview }.getOrNull() },
         modelFor = ::previewModel,
@@ -134,7 +132,6 @@ class AnimationPosePreview(
         if (near && window != null) Tooltips.always(strings.getString("lbl.animation_editor.warp.ghost", window.name))
     }
 
-    /** The skinned mesh of the preview rig: the skater's model, or the selected object's. */
     private fun previewModel(): `3dModel`? = when (controller.rig) {
         TargetRig.SKATER -> engine.assetsManager.getModel(Assets.Models.JAMES)
         TargetRig.SELECTED -> engine.sceneManager.currentScene?.selectedGameObject?.getComponent<RenderComponent>()?.model

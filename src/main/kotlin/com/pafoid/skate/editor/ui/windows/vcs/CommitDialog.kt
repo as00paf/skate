@@ -28,12 +28,6 @@ import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImString
 
-/**
- * The Commit dialog, which is also the "Changes…" view (Q2). It lists what changed since the last commit (grouped, a
- * `.meta` with its asset, new files ticked), shows the focused file's diff, and commits the ticked files with a message
- * (Ctrl+K opens it, Ctrl+Enter in the message commits). It is not modal (Q4) and never closes by itself after a commit
- * (Q3). Every Git action is a [VcsAction]; Discard asks first ([VcsModals.discard]).
- */
 class CommitDialog(
     private val engine: Engine,
     private val session: VcsSession,
@@ -51,9 +45,7 @@ class CommitDialog(
     private val selection = ChangeSelection()
     private val diff = DiffSlot()
     private var focusedPath: String? = null
-    /** The frame the dialog was last drawn, to notice it was (re)opened. */
     private var lastFrame = -2
-    /** The merge whose prepared message was put in the message box (once per merge). */
     private var prefilledFor: VcsMerge? = null
 
     override val icon = Icons.CHECK
@@ -124,7 +116,6 @@ class CommitDialog(
         ImGui.endDisabled()
     }
 
-    /** Unsaved scenes are offered for saving first: name them and offer Save all. */
     private fun unsavedNotice() {
         val dirty = engine.sceneManager.openScenes.filter { it.isDirty }
         if (dirty.isEmpty()) return

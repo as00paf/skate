@@ -33,7 +33,7 @@ import java.net.URI
 /**
  * File › Import › City from OpenStreetMap…: pick an area (link or coordinates, place search, the embedded map, size
  * presets, or the bundled sample), Fetch it, choose what to generate, then Generate: the city is written into the
- * project and an instance is added to the open scene (one undo step). The logic is in [CityImportModel]; this draws it.
+ * project and an instance is added to the open scene (one undo step).
  */
 class CityImportWindow(
     engine: Engine,
@@ -270,7 +270,6 @@ class CityImportWindow(
         private const val MIN_MAP_H = 220f
         private const val MAX_MAP_H = 440f
 
-        /** Room kept under the map for the rows that follow it. */
         private const val BELOW_MAP = 300f
     }
 }

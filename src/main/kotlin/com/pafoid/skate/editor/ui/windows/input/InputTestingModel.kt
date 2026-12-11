@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.input.StickDeadZone
 import com.pafoid.skate.engine.input.TriggerDeadZone
 import org.joml.Vector2f
 
-/** Standard GLFW gamepad layout (Xbox style) used to label axes and buttons. */
 object GamepadLayout {
     val buttonNames = listOf(
         "A", "B", "X", "Y", "LB", "RB", "Back", "Start", "LS", "RS", "Guide", "DPad Up", "DPad Right", "DPad Down", "DPad Left",
@@ -23,11 +22,9 @@ object GamepadLayout {
     fun buttonName(index: Int): String = buttonNames.getOrNull(index) ?: "Button $index"
     fun axisName(index: Int): String = axisNames.getOrNull(index) ?: "Axis $index"
 
-    /** Translated button name (`lbl.gamepad.button.<i>`); face/shoulder letters stay as printed on the pad. */
     fun buttonName(index: Int, strings: StringManager): String =
         if (index in buttonNames.indices) strings.getString("lbl.gamepad.button.$index") else strings.getString("lbl.gamepad.button.n", index)
 
-    /** Translated axis name (`lbl.gamepad.axis.<i>`). */
     fun axisName(index: Int, strings: StringManager): String =
         if (index in axisNames.indices) strings.getString("lbl.gamepad.axis.$index") else strings.getString("lbl.gamepad.axis.n", index)
 }
@@ -37,7 +34,6 @@ data class StickReadout(val rawX: Float, val rawY: Float, val processed: Vector2
     val processedMagnitude: Float get() = processed.length()
 }
 
-/** Bounded, pausable event log (Key Bindings › Test). */
 class InputEventLog<T>(private val capacity: Int = 200) {
     private val entries = ArrayDeque<T>()
     var paused = false
@@ -53,22 +49,14 @@ class InputEventLog<T>(private val capacity: Int = 200) {
     fun clear() = entries.clear()
 }
 
-/** A bound action an input event fired; [live] is false when its context is inactive or the input is shadowed. */
 data class InputLogAction(val actionId: String, val live: Boolean)
 
-/** One event-log row: the input event (already formatted) and the actions it fired, for the Action column. */
 data class InputLogEntry(val event: String, val actions: List<InputLogAction>) {
-    /** Plain-text line for Copy log: `event -> action, action`. */
     fun line(actionName: (InputLogAction) -> String): String =
         if (actions.isEmpty()) event else "$event -> " + actions.joinToString(", ", transform = actionName)
 }
 
 object InputTestingModel {
-    /**
-     * The actions of [map] bound to the physical input of [source] (the Action column). With [stack], an
-     * action is [InputLogAction.live] only when its context is readable and no higher context consumes that input,
-     * as `ActionInputReader` decides; without a stack every match is live.
-     */
     fun actionsFor(map: ActionMap?, stack: InputContextStack?, source: ActionBinding): List<InputLogAction> {
         if (map == null) return emptyList()
         val id = source.physicalSourceId()
@@ -92,7 +80,6 @@ object InputTestingModel {
         return raw to zone.apply(raw)
     }
 
-    /** Names of buttons whose state differs between [previous] and [current], as `(name, pressed)`. */
     fun buttonChanges(previous: BooleanArray?, current: BooleanArray?): List<Pair<String, Boolean>> {
         if (current == null) return emptyList()
         return current.indices.mapNotNull { i ->
@@ -111,7 +98,6 @@ object InputTestingModel {
     }.trimEnd()
 }
 
-/** One line of the Key Bindings › Test context list. */
 data class InputContextRow(
     val context: InputContext,
     val priority: Int,
@@ -122,7 +108,6 @@ data class InputContextRow(
 )
 
 object InputContextRows {
-    /** [stack]'s entries, top first. */
     fun of(stack: InputContextStack): List<InputContextRow> {
         var silenced = false
         return stack.entries().map { e ->
@@ -133,7 +118,6 @@ object InputContextRows {
     }
 }
 
-/** Key Bindings › Test › Rumble: what the Play button sends. Motor strengths 0..1, duration in seconds. */
 data class RumbleTestSettings(
     var strong: Float = 0.8f,
     var weak: Float = 0.5f,
@@ -142,10 +126,8 @@ data class RumbleTestSettings(
 ) {
     fun play(manager: RumbleManager, pad: Int) = manager.play(pad, strong, weak, duration, pattern)
 
-    /** These values as the rumble profile [id]. */
     fun toProfile(id: String): RumbleProfile = RumbleProfile(id, strong, weak, duration, pattern)
 
-    /** Loads [profile]'s values into the tester. */
     fun load(profile: RumbleProfile) {
         strong = profile.strong
         weak = profile.weak
@@ -154,7 +136,6 @@ data class RumbleTestSettings(
     }
 
     companion object {
-        /** [selected] if it is still connected, else the first connected pad, else -1. */
         fun targetPad(selected: Int, pads: List<Int>): Int = if (selected in pads) selected else pads.firstOrNull() ?: -1
     }
 }

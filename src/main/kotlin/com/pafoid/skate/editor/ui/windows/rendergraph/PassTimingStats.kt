@@ -6,8 +6,7 @@ import kotlin.math.exp
 
 /**
  * Readable timings for the Render Graph window, pure: values smoothed over about [SMOOTHING_SECONDS] so they can be
- * read, a [HISTORY] frame ring buffer per pass for the sparkline, shares of the frame and budget levels. Arrays are
- * reallocated only when the pass count changes.
+ * read, a [HISTORY] frame ring buffer per pass for the sparkline, shares of the frame and budget levels.
  */
 class PassTimingStats {
     var size = 0
@@ -28,7 +27,6 @@ class PassTimingStats {
     var frameCpuMs = 0f
         private set
 
-    /** Feeds one frame of [timings] (read for [info]) after [dtSeconds]. */
     fun update(info: RenderGraphInfo, timings: PassTimings, dtSeconds: Float) {
         val n = info.passes.size
         if (n != size) reset(n)
@@ -73,10 +71,6 @@ class PassTimingStats {
     private fun samples(history: FloatArray): List<Float> =
         if (historyCount < HISTORY) history.take(historyCount) else history.toList()
 
-    /**
-     * Share of pass [i] in the frame, 0..1: of the GPU total when GPU timers exist, else of the CPU total. On-demand
-     * and disabled passes have no share (-1).
-     */
     fun share(info: RenderGraphInfo, i: Int): Float {
         val pass = info.passes.getOrNull(i) ?: return -1f
         if (!pass.enabled || pass.onDemand) return -1f
@@ -108,7 +102,6 @@ class PassTimingStats {
             else -> BudgetLevel.LOW
         }
 
-        /** "1.23 ms", or "—" for an unknown/disabled value. */
         fun format(ms: Float): String = if (ms < 0f) DASH else "%.2f ms".format(ms)
 
         const val DASH = "—"

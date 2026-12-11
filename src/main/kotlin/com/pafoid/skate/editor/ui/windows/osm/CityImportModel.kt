@@ -19,15 +19,13 @@ import com.pafoid.skate.editor.imgui.map.MapView
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
 
-/** A message for the dialog: a string key and its arguments; [error] shows it as a warning. */
 data class CityMessage(val key: String, val args: List<Any> = emptyList(), val error: Boolean = false)
 
 /**
  * The City from OpenStreetMap dialog without ImGui: where the map looks ([view]), the picked area ([selection]), the
  * place search, Fetch (Overpass, on a worker, cancellable) with its counts and map overlay, the generation options, and
  * Generate, which writes the city ([CityGenerator]) on a worker and hands the result to [onGenerated] on the main
- * thread (the handler adds it to the scene as one undoable command). Also: the engine's bundled sample, which needs no
- * network, and regenerating cities built for another physics backend (Q-N4).
+ * thread (the handler adds it to the scene as one undoable command).
  */
 class CityImportModel(
     private val fetchSnapshot: (GeoBox, CancelToken) -> String,
@@ -52,13 +50,11 @@ class CityImportModel(
     var places: List<PlaceHit> = emptyList()
         private set
 
-    /** The place name used for the city's files and title; set by a search pick or the sample, editable. */
     var name: String = ""
 
     var options = CityOptions()
         private set
 
-    /** What Fetch got: the snapshot text, its data, the area it covers, the counts and the overlay. */
     var snapshot: String? = null
         private set
     var data: OsmData? = null
@@ -70,17 +66,12 @@ class CityImportModel(
     var overlay: MapOverlay? = null
         private set
 
-    /**
-     * The generated city's snapshot opened from the Asset Browser, with the name it was saved under. While the area and
-     * name are unchanged, Generate rebuilds that city with the chosen options instead of making a new one.
-     */
     var opened: File? = null
         private set
     private var openedName: String = ""
     var sample: OsmSample? = null
         private set
 
-    /** Cities whose colliders do not match the project's physics backend (built before a backend change). */
     var outdated: List<File> = emptyList()
         private set
 
@@ -88,17 +79,15 @@ class CityImportModel(
 
     val isBusy: Boolean get() = state == State.SEARCHING || state == State.FETCHING || state == State.GENERATING
 
-    /** The project uses the Simple backend: the dialog shows that colliders are boxes (answer 4, Q-N1). */
+    /** The project uses the Simple backend: the dialog shows that colliders are boxes. */
     val usesSimpleBackend: Boolean get() = backend() == PhysicsBackend.SIMPLE
 
-    /** True while the fetched data is still that of the picked area. */
     val fetchMatchesSelection: Boolean get() = fetchedBox != null && fetchedBox == selection.box
 
     fun canFetch(): Boolean = !isBusy && selection.box != null
     fun canGenerate(): Boolean = !isBusy && state == State.FETCHED && fetchMatchesSelection && generator() != null
 
 
-    /** "Go": a pasted link or "lat, lon" centres the map (and picks a 500 m area when none is picked). False if unreadable. */
     fun go(text: String, width: Double, height: Double): Boolean {
         val location = OsmLink.parse(text)
         if (location == null) {
@@ -112,7 +101,6 @@ class CityImportModel(
         return true
     }
 
-    /** Puts a [sideMetres] square around the map centre (the size presets). */
     fun preset(sideMetres: Double, width: Double, height: Double) {
         selection.set(GeoBox.square(view.center, sideMetres))
         selection.box?.let { view.fitBounds(it, width, height) }
@@ -140,7 +128,6 @@ class CityImportModel(
         }
     }
 
-    /** A search hit picked: the map shows it, and the area is its box (or a 500 m square for a point-like place). */
     fun pick(hit: PlaceHit, width: Double, height: Double) {
         val box = hit.box?.takeIf { it.areaKm2 >= MIN_PICK_KM2 } ?: GeoBox.square(hit.point, DEFAULT_SIDE)
         selection.set(box)
@@ -150,7 +137,6 @@ class CityImportModel(
         selectionChanged()
     }
 
-    /** The selection moved or resized: fetched data for another area no longer applies. */
     fun selectionChanged() {
         if (state == State.FETCHED && !fetchMatchesSelection) {
             state = State.IDLE
@@ -182,7 +168,6 @@ class CityImportModel(
         }
     }
 
-    /** Loads the engine's bundled snapshot [sample] as if it had been fetched: no network. */
     fun useSample(sample: OsmSample, width: Double, height: Double) {
         if (isBusy) return
         val text = readSample(sample)
@@ -200,7 +185,7 @@ class CityImportModel(
 
     /**
      * Opens a generated city's saved snapshot (Asset Browser): its area, name and last options, with the data as if
-     * fetched, offline. False (with a message) when the file or its `.meta` area cannot be read.
+     * fetched, offline.
      */
     fun openSnapshot(file: File, width: Double, height: Double): Boolean {
         if (isBusy) return false
@@ -224,7 +209,6 @@ class CityImportModel(
         return true
     }
 
-    /** True while Generate rebuilds the [opened] city (its area and name unchanged). */
     val rebuildsOpened: Boolean get() = opened != null && fetchedBox == selection.box && name.trim() == openedName.trim()
 
     private fun fetched(box: GeoBox, text: String, parsed: OsmData) {
@@ -236,7 +220,6 @@ class CityImportModel(
         message = stats?.let { CityMessage("city.msg.fetched", listOf(it.buildings, it.roads, it.surfaces)) }
     }
 
-    /** Cancels the search, fetch or generation in progress. */
     fun cancel() {
         cancel?.cancel()
     }
@@ -247,7 +230,6 @@ class CityImportModel(
         recount()
     }
 
-    /** Counts for the current data and options, and the overlay with its chunk grid. */
     private fun recount() {
         val d = data ?: return
         val box = fetchedBox ?: return
@@ -289,7 +271,6 @@ class CityImportModel(
         outdated = runCatching { generator()?.outdatedCities(backend()) }.getOrNull().orEmpty()
     }
 
-    /** Rebuilds [snapshotFile]'s city from its snapshot for the current backend (offline). */
     fun regenerate(snapshotFile: File) {
         val gen = generator() ?: return
         if (isBusy) return
@@ -298,7 +279,6 @@ class CityImportModel(
         regenerateOn(gen, snapshotFile, null, backend())
     }
 
-    /** Rebuilds [snapshotFile]'s city on a worker; [chosen] null keeps the options it was last built with. */
     private fun regenerateOn(gen: CityGenerator, snapshotFile: File, chosen: CityOptions?, physics: PhysicsBackend) {
         io {
             val outcome = runCatching { gen.regenerate(snapshotFile, chosen, physics) }
@@ -315,7 +295,6 @@ class CityImportModel(
         const val DEFAULT_SIDE = 500.0
         const val DEFAULT_GO_ZOOM = 16.0
 
-        /** The size presets, in metres. */
         val PRESETS = listOf(250.0, 500.0, 1000.0, 2000.0)
 
         /** A picked place smaller than this (a building, a statue) gets a 500 m area around it instead. */

@@ -5,12 +5,10 @@ import org.lwjgl.system.MemoryUtil
 import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
 
-/** Asks the user for a downloaded pack zip ("Import downloaded pack…"). */
 fun interface PackFilePicker {
     fun pick(title: String): File?
 }
 
-/** Native open dialog filtered on `*.zip`; null when cancelled. */
 class TinyPackFilePicker(private val strings: StringManager) : PackFilePicker {
     override fun pick(title: String): File? {
         val pattern = MemoryUtil.memUTF8("*.zip")

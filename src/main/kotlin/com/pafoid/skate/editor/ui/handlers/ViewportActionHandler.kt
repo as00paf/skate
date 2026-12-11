@@ -283,7 +283,6 @@ class ViewportActionHandler(
         applyAnimationToObject(targetObject, animation)
     }
 
-    /** One command for one object; a [CompositeCommand] (one undo step) for several. */
     private fun executeAll(
         key: String,
         name: String,
@@ -348,10 +347,6 @@ class ViewportActionHandler(
         handleDelete(targets, scene)
     }
 
-    /**
-     * Pastes every copied object under [parent]. The first lands at the origin, as before; the others keep their
-     * offsets from it, so a pasted group keeps its layout. All pasted objects end up selected.
-     */
     private fun handlePasteClipboard(parent: GameObject?) {
         val scene = sceneManager.currentScene ?: return
         val pasted = clipboardService.pasteAll()
@@ -428,7 +423,6 @@ class ViewportActionHandler(
         logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
     }
 
-    /** Spawns the model file at [path] (a `.glb` imported from a `.blend`, or any model) at the drop point. */
     private fun handleDropModel(path: String, position: Vector3f?, scene: Scene) {
         val model = runCatching { engine.assetsManager.loadModel(path) }.getOrElse {
             logger.logEditor("Cannot load model $path: ${it.message}", LogLevel.ERROR)

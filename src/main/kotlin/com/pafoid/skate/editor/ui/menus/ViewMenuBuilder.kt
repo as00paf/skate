@@ -10,12 +10,10 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/** View: Windows ▸ by category, Open all, Close all, Reset layout. */
 class ViewMenuBuilder(
     private val stringManager: StringManager,
     private val eventSystem: EventSystem,
     private val windowRegistry: WindowRegistry,
-    /** View > Tool Window Bars reads and flips this editor setting. */
     private val toolBarsShown: () -> Boolean = { true },
     private val setToolBarsShown: (Boolean) -> Unit = {},
 ) {
@@ -31,7 +29,6 @@ class ViewMenuBuilder(
         else -> null
     }
 
-    /** One checkbox per window, grouped under its category heading. */
     private fun renderWindows() {
         dockable().entries.forEachIndexed { index, (category, windows) ->
             if (index > 0) ImGui.separator()
