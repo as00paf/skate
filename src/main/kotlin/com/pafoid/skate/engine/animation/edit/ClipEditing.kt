@@ -4,22 +4,19 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import kotlin.math.abs
 import kotlin.math.round
 
-/** One key of a clip, by its track and time. Times identify keys because indices shift when keys are retimed. */
+/** Times identify keys because indices shift when keys are retimed. */
 data class KeyRef(val bone: String, val path: AnimationPath, val time: Float) {
     fun matches(track: SkTrack) = track.bone == bone && track.path == path
 }
 
-/** Keys copied from a clip; times are relative to the earliest copied key. */
+/** Times are relative to the earliest copied key. */
 data class CopiedKeys(val keys: List<Pair<KeyRef, SkKey>>)
 
-/**
- * Clip-wide key operations for the animation editor (ANI-14, ANI-12 §2.1): several tracks at once, a selection of
- * [KeyRef]s, and retiming. Pure, like [KeyEditing]; every function returns new values.
- */
+/** Pure; every function returns new values. */
 object ClipEditing {
     private const val EPS = KeyEditing.TIME_EPSILON
 
-    /** The keys of [clip] that [selection] points at, as (track index, key index) pairs. */
+    /** (track index, key index) pairs. */
     fun resolve(clip: SkClip, selection: Collection<KeyRef>): Map<Int, Set<Int>> {
         val out = HashMap<Int, MutableSet<Int>>()
         for ((ti, track) in clip.tracks.withIndex()) {
@@ -32,7 +29,6 @@ object ClipEditing {
 
     fun refsOf(clip: SkClip): List<KeyRef> = clip.tracks.flatMap { t -> t.keys.map { KeyRef(t.bone, t.path, it.time) } }
 
-    /** Keys of the given tracks whose time is in [t0, t1] (either order): a box selection on the dope sheet. */
     fun keysIn(clip: SkClip, tracks: Collection<Pair<String, AnimationPath>>, t0: Float, t1: Float): Set<KeyRef> {
         val lo = minOf(t0, t1) - EPS
         val hi = maxOf(t0, t1) + EPS
@@ -40,10 +36,7 @@ object ClipEditing {
             .flatMap { t -> t.keys.filter { it.time in lo..hi }.map { KeyRef(t.bone, t.path, it.time) } }.toSet()
     }
 
-    /**
-     * Moves the selected keys by [dt] seconds. The shift is clamped so the moved group stays inside
-     * [0, duration] and keeps its spacing. Returns the clip and the selection at the new times.
-     */
+    /** The shift is clamped so the group stays inside [0, duration] and keeps its spacing. */
     fun moveKeys(clip: SkClip, selection: Set<KeyRef>, dt: Float): Pair<SkClip, Set<KeyRef>> {
         if (selection.isEmpty()) return clip to selection
         val minT = selection.minOf { it.time }
@@ -52,13 +45,11 @@ object ClipEditing {
         return retime(clip, selection) { it + d }
     }
 
-    /** Scales the selected key times around [pivot] by [factor] (> 0), clamped to [0, duration]. */
     fun scaleKeys(clip: SkClip, selection: Set<KeyRef>, pivot: Float, factor: Float): Pair<SkClip, Set<KeyRef>> {
         require(factor > 0f) { "Scale factor must be positive" }
         return retime(clip, selection) { (pivot + (it - pivot) * factor).coerceIn(0f, clip.duration) }
     }
 
-    /** Stretches the whole clip (keys and events) to [newDuration] seconds: slower or faster playback. */
     fun retimeClip(clip: SkClip, newDuration: Float): SkClip {
         require(newDuration > 0f) { "Duration must be positive" }
         val f = newDuration / clip.duration
@@ -76,7 +67,7 @@ object ClipEditing {
         )
     }
 
-    /** Sets the clip length; keys and events past the new end are dropped (trim). */
+    /** Keys and events past the new end are dropped. */
     fun setDuration(clip: SkClip, duration: Float): SkClip {
         require(duration > 0f) { "Duration must be positive" }
         return clip.copy(
@@ -89,9 +80,8 @@ object ClipEditing {
     }
 
     /**
-     * Keeps only [start, end] of the clip and moves it to time 0 (mocap cleanup: cut the lead-in and tail). Each track
-     * gets keys at both cut points with the value it plays there, so linear and stepped motion does not change (mocap
-     * is linear). On cubic tracks the AUTO keys next to a cut lose a neighbour, so the curve can bend slightly there.
+     * Each track gets keys at both cut points with the value it plays there, so linear and stepped motion does not
+     * change. On cubic tracks the AUTO keys next to a cut lose a neighbour, so the curve can bend slightly there.
      */
     fun trim(clip: SkClip, start: Float, end: Float): SkClip {
         val a = minOf(start, end).coerceIn(0f, clip.duration)
@@ -118,11 +108,7 @@ object ClipEditing {
         return clip.copy(tracks = clip.tracks.mapIndexed { i, t -> hit[i]?.let { KeyEditing.removeKeys(t, it) } ?: t })
     }
 
-    /**
-     * Keys [bones] at [time] with the pose the clip plays there ("Key selected bones"): every existing track of the
-     * bone gets a key with its sampled value, and a bone without tracks gets a rotation key at its rest pose.
-     * Returns the clip and the new keys.
-     */
+    /** A bone without tracks gets a rotation key at its rest pose. */
     fun keyBones(clip: SkClip, bones: Collection<String>, time: Float): Pair<SkClip, Set<KeyRef>> {
         val t = time.coerceIn(0f, clip.duration)
         var out = clip
@@ -142,7 +128,6 @@ object ClipEditing {
         return out to keyed
     }
 
-    /** Replaces the value of one key. */
     fun setKeyValue(clip: SkClip, ref: KeyRef, value: FloatArray): SkClip {
         val ti = clip.tracks.indexOfFirst { ref.matches(it) }
         require(ti >= 0) { "No track ${ref.bone}/${ref.path}" }
@@ -162,10 +147,7 @@ object ClipEditing {
         })
     }
 
-    /**
-     * Pastes [copied] with its first key at [time], onto the same bones and paths (tracks are created when missing).
-     * Keys past the clip's end are dropped. Returns the clip and the pasted keys.
-     */
+    /** Tracks are created when missing; keys past the clip's end are dropped. */
     fun paste(clip: SkClip, copied: CopiedKeys, time: Float): Pair<SkClip, Set<KeyRef>> {
         var out = clip
         val pasted = HashSet<KeyRef>()
@@ -184,7 +166,6 @@ object ClipEditing {
         return out to pasted
     }
 
-    /** [time] on the clip's frame grid. */
     fun snap(time: Float, fps: Float): Float = round(time * fps) / fps
 
     private fun rest(path: AnimationPath) = when (path) {
@@ -199,7 +180,7 @@ object ClipEditing {
         val tracks = clip.tracks.mapIndexed { ti, track ->
             val keys = hit[ti] ?: return@mapIndexed track
             val movedKeys = track.keys.filterIndexed { i, _ -> i in keys }.map { it.copy(time = newTime(it.time)) }
-            // Two selected keys can land on the same time (scale towards a pivot): keep the later one.
+            // Two keys can land on the same time (scale towards a pivot): keep the later one.
             val unique = movedKeys.associateBy { round(it.time / EPS) }.values
             unique.forEach { moved += KeyRef(track.bone, track.path, it.time) }
             val kept = track.keys.filterIndexed { i, _ -> i !in keys }.filter { k -> unique.none { abs(it.time - k.time) <= EPS } }

@@ -4,7 +4,7 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** Local-space TRS pose, one entry per bone index. Pure data, no GL or skeleton dependency. */
+/** Local-space TRS, one entry per bone index. */
 class Pose(val boneCount: Int) {
     val translations = FloatArray(boneCount * 3)
     val rotations = FloatArray(boneCount * 4).also { for (i in 0 until boneCount) it[i * 4 + 3] = 1f }
@@ -33,7 +33,7 @@ class Pose(val boneCount: Int) {
     )
 }
 
-/** Like [blendPoses], but each bone's weight is `w * mask[bone]`: base shows through where the mask is 0. */
+/** Each bone's weight is `w * mask[bone]`. */
 fun blendPosesMasked(base: Pose, overlay: Pose, w: Float, mask: BoneMask, out: Pose) {
     require(base.boneCount == overlay.boneCount && base.boneCount == out.boneCount) { "Pose bone count mismatch" }
     val qa = Quaternionf()
@@ -53,7 +53,7 @@ fun blendPosesMasked(base: Pose, overlay: Pose, w: Float, mask: BoneMask, out: P
     }
 }
 
-/** Writes `lerp(a, b, w)` into [out]; rotations use shortest-path slerp. [out] may alias [a] or [b]. */
+/** Shortest-path slerp. [out] may alias [a] or [b]. */
 fun blendPoses(a: Pose, b: Pose, w: Float, out: Pose) {
     require(a.boneCount == b.boneCount && a.boneCount == out.boneCount) { "Pose bone count mismatch" }
     val weight = w.coerceIn(0f, 1f)

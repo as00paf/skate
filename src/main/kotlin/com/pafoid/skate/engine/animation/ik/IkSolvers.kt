@@ -11,15 +11,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/**
- * Pure IK solvers. They work on a skeleton described by a parent index array (-1 for roots) and
- * local-space matrices, and write corrected rotations back into the local matrices. All positions
- * are in model (skeleton root) space. No GL, scene or asset dependencies.
- */
+/** Positions are in model space; solvers write corrected rotations back into the local matrices. */
 object IkSolvers {
     private const val EPS = 1e-5f
 
-    /** Model-space matrix of [bone], computed by walking up [parents]. */
     fun globalOf(parents: IntArray, locals: Array<Matrix4f>, bone: Int, out: Matrix4f = Matrix4f()): Matrix4f {
         var depth = 0
         var i = bone
@@ -34,13 +29,9 @@ object IkSolvers {
     }
 
     /**
-     * Two-bone IK (e.g. thigh-shin-foot or upper arm-forearm-hand). Rotates [root] and [mid] so [end] reaches
-     * [target] (clamped to the chain's reach). [pole] picks the bend plane (knee/elbow direction); when null the
-     * current bend is kept. [endRotation] (model space) optionally orients the end bone, scaled by [endRotationWeight].
-     * [weight] 0..1 blends from the input pose to the solved pose. [softness] (0..1, a fraction of the chain's reach)
-     * eases the last part of the reach ([softReach]), so a target at or past full reach leaves the middle joint
-     * slightly bent instead of locking the chain straight (ANI-59); a chain the input pose already holds straighter
-     * is eased only beyond that. Returns false if the chain is degenerate.
+     * [pole] picks the bend plane; null keeps the current bend. [softness] (a fraction of the reach) leaves the middle
+     * joint slightly bent for a target at or past full reach instead of locking the chain straight. Returns false if the
+     * chain is degenerate.
      */
     fun solveTwoBone(
         parents: IntArray,
@@ -85,11 +76,9 @@ object IkSolvers {
         val origMid = rotationOf(locals[mid])
         val origEnd = rotationOf(locals[end])
 
-        // Swing the root so the mid joint lands on newMid.
         val d1 = Quaternionf().rotationTo(Vector3f(b).sub(a), Vector3f(newMid).sub(a))
         applyGlobalDelta(parents, locals, root, d1, a)
 
-        // Swing the mid so the end lands on newEnd.
         val m = globalOf(parents, locals, mid).getTranslation(Vector3f())
         val c2 = globalOf(parents, locals, end).getTranslation(Vector3f())
         val d2 = Quaternionf().rotationTo(Vector3f(c2).sub(m), Vector3f(newEnd).sub(m))
@@ -112,11 +101,8 @@ object IkSolvers {
     }
 
     /**
-     * Soft IK reach: [distance] unchanged up to `start`, the larger of `(1 - softness) * reach` and [keep] (the
-     * input pose's own reach, so a clip's straight leg stays as the clip has it), then eased (slope 1 at `start`, no
-     * kink) toward a ceiling [SOFT_EASE] of the way from `start` to [reach], however far the target is. So a chain
-     * reaching for a goal past its length keeps its middle joint bent instead of locking straight. [softness] 0
-     * returns [distance] as is.
+     * Unchanged up to `start`, the larger of `(1 - softness) * reach` and [keep] (the input pose's own reach, so a clip's
+     * straight leg stays straight), then eased with no kink toward a ceiling short of [reach].
      */
     fun softReach(distance: Float, reach: Float, softness: Float, keep: Float = 0f): Float {
         if (softness <= 0f) return distance
@@ -126,13 +112,9 @@ object IkSolvers {
         return start + ease * (1f - exp(-(distance - start) / ease))
     }
 
-    /** Share of the soft zone the eased distance can use: the ceiling is `start + SOFT_EASE * (reach - start)`. */
+    /** The ceiling is `start + SOFT_EASE * (reach - start)`. */
     const val SOFT_EASE = 0.75f
 
-    /**
-     * Rotates [bone] so its local [axis] (its "forward") points at [target]. The turn is limited to
-     * [maxAngleRad] and scaled by [weight].
-     */
     fun solveLookAt(
         parents: IntArray,
         locals: Array<Matrix4f>,
@@ -163,11 +145,8 @@ object IkSolvers {
     }
 
     /**
-     * FABRIK for an n-bone chain ([bones], root first, parent-child links; e.g. spine or a tail). The tip is pulled
-     * toward [target] (clamped to the chain's reach) while the root stays put. Each bone's direction stays within
-     * [maxBendRad] of the direction of the bone above it (the root bone, of its rest direction), and bone `i` applies
+     * FABRIK; the root stays put. Each bone stays within [maxBendRad] of the bone above it, and bone `i` applies
      * `falloff^(distance from the tip)` of its swing, so a falloff under 1 keeps the root stiff and the tip loose.
-     * [weight] 0..1 blends from the input pose. Returns false if the chain is degenerate.
      */
     fun solveChain(
         parents: IntArray,
@@ -224,11 +203,7 @@ object IkSolvers {
         return true
     }
 
-    /**
-     * Distributes one look-at over [bones] (root first, e.g. spine, neck, head): each turns toward [target] by its
-     * share of [shares] (normalized; missing entries count 1) so together they turn the whole way, within a total
-     * cone of [maxAngleRad] split by the same shares. Returns false when nothing turned.
-     */
+    /** Shares are normalized (missing entries count 1); the cone [maxAngleRad] is split by the same shares. */
     fun solveLookSpread(
         parents: IntArray,
         locals: Array<Matrix4f>,
@@ -255,10 +230,7 @@ object IkSolvers {
         return any
     }
 
-    /**
-     * Rolls the foot [end] to rest on a surface: turns it by the rotation that takes [up] (the animated foot's
-     * support direction, model space) to [normal], scaled by [weight] and limited to [maxAngleRad].
-     */
+    /** [up] is the animated foot's support direction, model space. */
     fun solveFootRoll(
         parents: IntArray,
         locals: Array<Matrix4f>,
@@ -279,7 +251,7 @@ object IkSolvers {
         return true
     }
 
-    /** [dir] clamped to within [maxRad] of [ref] (both unit). */
+    /** Both unit. */
     private fun limitCone(dir: Vector3f, ref: Vector3f, maxRad: Float): Vector3f {
         val cos = dir.dot(ref).coerceIn(-1f, 1f)
         val angle = acos(cos)
@@ -303,7 +275,6 @@ object IkSolvers {
         return hint.normalize()
     }
 
-    /** Applies a model-space rotation [delta] about [pivot] to [bone], re-deriving its local matrix. */
     private fun applyGlobalDelta(
         parents: IntArray,
         locals: Array<Matrix4f>,
