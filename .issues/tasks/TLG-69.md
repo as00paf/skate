@@ -1,8 +1,8 @@
 id: TLG-69
 title: Comment cleanup (TLG files, rule 13)
-status: todo
+status: doing
 priority: P0
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-10

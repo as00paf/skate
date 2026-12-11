@@ -1,6 +1,6 @@
 id: TLG-62
 title: CLI and MCP parity with the editor: audit and design note
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: 
