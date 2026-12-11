@@ -3,9 +3,9 @@ package com.pafoid.skate.editor.ui.windows.assets
 import java.io.File
 
 /**
- * The project file the Properties window inspects instead of the selected object (EDT-66): set when a file with
- * import settings is selected in the Project window, dropped as soon as the scene selection changes, another file
- * is selected or the file is gone. Pure state; main thread.
+ * The project file the Properties window inspects instead of the selected object: set when a file with import settings
+ * is selected in the Project window, dropped as soon as the scene selection changes, another file is selected or the
+ * file is gone. Pure state; main thread.
  */
 class InspectedFile(private val exists: (File) -> Boolean = File::isFile) {
     private var file: File? = null
@@ -33,7 +33,7 @@ class InspectedFile(private val exists: (File) -> Boolean = File::isFile) {
     }
 }
 
-/** A Properties window section for one kind of project file (EDT-66). */
+/** A Properties window section for one kind of project file. */
 interface FileInspector {
     fun handles(file: File): Boolean
 

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-123 (review of INP-13/INP-17): Key Bindings › Test › Rumble at a narrow dock, with the real EN and FR strings:
+ * Key Bindings › Test › Rumble at a narrow dock, with the real EN and FR strings:
  * labels sit in the row's label column (or above), messages wrap, and nothing runs past the dock's right edge.
  */
 class RumbleNarrowDockTest {

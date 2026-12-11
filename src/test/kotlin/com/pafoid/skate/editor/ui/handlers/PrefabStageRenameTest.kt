@@ -24,8 +24,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-140: a prefab stage (ECS-23) cannot be renamed. The hierarchy's rename button was hidden, but its context menu
- * still renamed the stage, and a rename saves the scene, so the unfinished prefab edits were written to the .prefab.
+ * A prefab stage cannot be renamed. The hierarchy's rename button was hidden, but its context menu still renamed the
+ * stage, and a rename saves the scene, so the unfinished prefab edits were written to the.prefab.
  */
 class PrefabStageRenameTest {
     @TempDir

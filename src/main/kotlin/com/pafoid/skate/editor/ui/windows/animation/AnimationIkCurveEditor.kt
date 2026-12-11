@@ -25,9 +25,9 @@ private const val RENAME_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInput
 private const val AXIS_W = 48f
 
 /**
- * The Animation editor's IK weights tab (ANI-32): one curve per `IkSetup` chain, weight 0..1 over the clip. Pick or
- * add a chain, then key the weight at the playhead, drag keys (time and weight), double-click to add one, or edit the
- * selected key's frame and weight below the graph. Every edit is undoable.
+ * The Animation editor's IK weights tab: one curve per `IkSetup` chain, weight 0..1 over the clip. Pick or add a chain,
+ * then key the weight at the playhead, drag keys (time and weight), double-click to add one, or edit the selected key's
+ * frame and weight below the graph. Every edit is undoable.
  */
 class AnimationIkCurveEditor(
     private val controller: AnimationEditorController,

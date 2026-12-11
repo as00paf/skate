@@ -24,9 +24,9 @@ import imgui.flag.ImGuiTableFlags
 import imgui.type.ImString
 
 /**
- * Project Settings > Steam (NET-11): turns Steam on, sets the app ID and lists the achievement API names the game
- * unlocks. Networking over Steam follows Project Settings > Network > Transport (NET-10); this panel shows it.
- * Each change publishes [ProjectEvent.SetSteamSettingsRequested] once (text fields on release), one undoable command.
+ * Project Settings > Steam: turns Steam on, sets the app ID and lists the achievement API names the game unlocks.
+ * Networking over Steam follows Project Settings > Network > Transport; this panel shows it. Each change publishes
+ * [ProjectEvent.SetSteamSettingsRequested] once (text fields on release), one undoable command.
  */
 class SteamSettingsPanel(
     private val strings: StringManager,
@@ -143,9 +143,9 @@ class SteamSettingsPanel(
 }
 
 /**
- * What the App ID field publishes for [text] (EDT-146): blank clears the ID, a whole number sets it; anything else
- * publishes nothing and the field shows the saved ID again. ImGui's decimal filter lets `.`, `+`, `-`, `*` and `/`
- * through, and such a typo ("1.5") used to set the ID to 0 without a word. Null too when nothing changes.
+ * What the App ID field publishes for [text]: blank clears the ID, a whole number sets it; anything else publishes
+ * nothing and the field shows the saved ID again. ImGui's decimal filter lets `.`, `+`, `-`, `*` and `/` through, and
+ * such a typo ("1.5") used to set the ID to 0 without a word. Null too when nothing changes.
  */
 internal fun appIdEdit(current: SteamSettings, text: String): SteamSettings? {
     val t = text.trim()

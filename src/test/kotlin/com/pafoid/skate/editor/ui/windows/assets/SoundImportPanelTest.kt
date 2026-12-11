@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** AUD-14/AUD-16: the sound import settings section of the Properties window, their sidecar and the default bus. */
+/** The sound import settings section of the Properties window, their sidecar and the default bus. */
 class SoundImportPanelTest {
 
     private val dir = createTempDirectory("aud14-editor").toFile()

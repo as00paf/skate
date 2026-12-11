@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 
 /**
- * State of the single "Remove component" confirmation modal in the Properties window (EDT-49), kept free of ImGui
- * so it can be unit-tested.
+ * State of the single "Remove component" confirmation modal in the Properties window, kept free of ImGui so it can be
+ * unit-tested.
  *
  * Only one removal can be pending. The modal is submitted once per frame at window level, not once per component,
  * so it can't be drawn twice or confirm the wrong component.

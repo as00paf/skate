@@ -5,9 +5,9 @@ import com.pafoid.skate.engine.render.graph.RenderGraphInfo
 import kotlin.math.exp
 
 /**
- * Readable timings for the Render Graph window (EDT-54 §5), pure: values smoothed over about [SMOOTHING_SECONDS] so
- * they can be read, a [HISTORY] frame ring buffer per pass for the sparkline, shares of the frame and budget levels.
- * Arrays are reallocated only when the pass count changes.
+ * Readable timings for the Render Graph window, pure: values smoothed over about [SMOOTHING_SECONDS] so they can be
+ * read, a [HISTORY] frame ring buffer per pass for the sparkline, shares of the frame and budget levels. Arrays are
+ * reallocated only when the pass count changes.
  */
 class PassTimingStats {
     var size = 0

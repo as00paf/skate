@@ -16,7 +16,7 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.SceneAction
 import imgui.ImGui
 
-/** File: project actions, then scene actions, then Export and Quit (EDT-51 §2.7). */
+/** File: project actions, then scene actions, then Export and Quit. */
 class FileMenuBuilder(
     private val stringManager: StringManager,
     private val eventSystem: EventSystem,

@@ -21,8 +21,8 @@ import imgui.type.ImString
 import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 
 /**
- * Modal editor of one project action or context (INP-11): create, edit, duplicate and change id. On OK it publishes
- * the whole edited [ProjectActionSet] as a [KeyBindingsAction.EditProjectActions]; it never mutates anything itself.
+ * Modal editor of one project action or context: create, edit, duplicate and change id. On OK it publishes the whole
+ * edited [ProjectActionSet] as a [KeyBindingsAction.EditProjectActions]; it never mutates anything itself.
  */
 class ProjectActionDialog(
     private val strings: StringManager,

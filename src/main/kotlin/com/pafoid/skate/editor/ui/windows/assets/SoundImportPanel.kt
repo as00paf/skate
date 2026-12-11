@@ -20,8 +20,8 @@ import imgui.type.ImInt
 import java.io.File
 
 /**
- * Edits of one sound's import settings until Apply or Revert (AUD-14). Reloads the stored value when another file is
- * shown, or when the sidecar changes on disk while nothing is being edited. Pure.
+ * Edits of one sound's import settings until Apply or Revert. Reloads the stored value when another file is shown, or
+ * when the sidecar changes on disk while nothing is being edited. Pure.
  */
 class SoundSettingsDraft {
     var file: File? = null
@@ -50,9 +50,9 @@ class SoundSettingsDraft {
 }
 
 /**
- * The Properties window section for a selected sound file (AUD-14, from the EDT-106 audit): stream vs. load, default
- * bus and loop points. Apply runs the undoable command [newCommand] makes (a [SaveSoundImportSettingsCommand], AUD-16)
- * through [execute], which writes the sidecar; the settings apply from the sound's next play.
+ * The Properties window section for a selected sound file: stream vs. load, default bus and
+ * loop points. Apply runs the undoable command [newCommand] makes (a [SaveSoundImportSettingsCommand]) through
+ * [execute], which writes the sidecar; the settings apply from the sound's next play.
  */
 class SoundImportPanel(
     private val strings: StringManager,

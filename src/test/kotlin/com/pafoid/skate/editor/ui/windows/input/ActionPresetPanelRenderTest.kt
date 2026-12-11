@@ -22,7 +22,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** INP-18, the docs/testing steps on the real Key Bindings › Game actions panel (headless ImGui frames, real presets). */
+/** The manual test steps on the real Key Bindings › Game actions panel (headless ImGui frames, real presets). */
 class ActionPresetPanelRenderTest {
     private val events = EventSystem()
     private val applied = ArrayList<BindingOperation>()

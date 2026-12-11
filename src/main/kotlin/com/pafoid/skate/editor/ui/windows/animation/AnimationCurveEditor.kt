@@ -40,7 +40,7 @@ private val TANGENT_KEYS = linkedMapOf(
     CurveTangent.STEP to "btn.animation_editor.tangent_step",
 )
 
-/** The Animation editor's curve editor with tangent modes (ANI-15). */
+/** The Animation editor's curve editor with tangent modes. */
 class AnimationCurveEditor(
     private val controller: AnimationEditorController,
     private val strings: StringManager,

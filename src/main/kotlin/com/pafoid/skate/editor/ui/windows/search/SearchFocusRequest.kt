@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.search
 
 /**
- * One-shot keyboard-focus request for the Search Anywhere input (EDT-48), kept free of ImGui so it can be unit-tested.
+ * One-shot keyboard-focus request for the Search Anywhere input, kept free of ImGui so it can be unit-tested.
  *
  * Focus is requested once when the window opens (or after the clear button). It must not be re-requested every frame:
  * that keeps taking focus back and stops clicks into the field from sticking.

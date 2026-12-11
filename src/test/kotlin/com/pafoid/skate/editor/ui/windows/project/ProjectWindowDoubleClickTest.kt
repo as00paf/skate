@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** ANI-14: double-clicking a `.skanim` clip in the Project window opens the Animation Editor. */
+/** Double-clicking a `.skanim` clip in the Project window opens the Animation Editor. */
 class ProjectWindowDoubleClickTest {
     @Test
     fun Skanim_OpensInTheAnimationEditor() {

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-54 §5: readable timings for the Render Graph window. */
+/** Readable timings for the Render Graph window. */
 class PassTimingStatsTest {
     private class Pass(override val name: String, private val cpuNs: Long, override val onDemand: Boolean = false) : BaseRenderPass() {
         override fun execute(scene: Scene) {}

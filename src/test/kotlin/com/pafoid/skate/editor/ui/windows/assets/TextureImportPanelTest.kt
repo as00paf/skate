@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-45: the texture section of the Properties window, from Apply to the texture on screen. */
+/** The texture section of the Properties window, from Apply to the texture on screen. */
 class TextureImportPanelTest {
     @TempDir
     lateinit var dir: File

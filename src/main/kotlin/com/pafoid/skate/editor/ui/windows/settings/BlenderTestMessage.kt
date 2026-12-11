@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.ui.windows.settings
 import com.pafoid.skate.editor.tools.external.BlenderTestResult
 import com.pafoid.skate.editor.tools.external.BlenderVersion
 
-/** The Editor Settings line for a Blender Test result (EDT-66): (string key, format args) and whether it is good news. */
+/** The Editor Settings line for a Blender Test result: (string key, format args) and whether it is good news. */
 object BlenderTestMessage {
     fun of(result: BlenderTestResult): Pair<Pair<String, List<String>>, Boolean> = when (result) {
         is BlenderTestResult.Found ->

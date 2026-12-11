@@ -54,11 +54,10 @@ class ViewportContextMenu(
     }
 
     /**
-     * The create items shared by the viewport menu and the Hierarchy's empty-space menu (EDT-52B): empty object,
-     * 3D object ▸, light ▸, UI ▸, camera, obstacle ▸. New objects go to the top level of [scene].
+     * The create items shared by the viewport menu and the Hierarchy's empty-space menu: empty object, 3D object ▸,
+     * light ▸, UI ▸, camera, obstacle ▸. New objects go to the top level of [scene].
      */
     fun renderCreateItems(scene: Scene?) {
-        // Create Empty
         if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.viewport.create_empty")}", EditorShortcuts.CREATE_EMPTY.display()), "context.viewport.create_empty", EditorShortcuts.CREATE_EMPTY)) {
             scene?.let { eventSystem.publish(CreateEmpty(it)) }
         }
@@ -80,7 +79,6 @@ class ViewportContextMenu(
             ImGui.endMenu()
         }
 
-        // Create Light submenu
         if (ImGui.beginMenu(stringManager.label("context.viewport.create_light", "${Icons.SUN} "))) {
             if (stringManager.tipped(ImGui.menuItem(stringManager.getString("context.viewport.create_light.directional")), "context.viewport.create_light.directional")) {
                 eventSystem.publish(CreateLight("DirectionalLight", LightType.DIRECTIONAL))
@@ -96,7 +94,6 @@ class ViewportContextMenu(
 
         UiCreateMenu.render(stringManager, eventSystem, null)
 
-        // Create Camera
         if (stringManager.tipped(ImGui.menuItem("${Icons.CAMERA} ${stringManager.getString("context.viewport.create_camera")}"), "context.viewport.create_camera")) {
             scene?.let { eventSystem.publish(CreateCamera(it)) }
         }
@@ -119,7 +116,7 @@ class ViewportContextMenu(
         }
     }
 
-    /** Main actions first, then the destructive Delete last; items without a selection are grayed out (EDT-51 §2.3). */
+    /** Main actions first, then the destructive Delete last; items without a selection are grayed out. */
     private fun renderObjectManipulationMenu(scene: Scene?) {
         val selectedObject = scene?.selectedGameObject
         val hasSelection = selectedObject != null

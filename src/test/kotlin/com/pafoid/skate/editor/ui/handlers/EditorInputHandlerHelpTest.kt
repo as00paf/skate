@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
 
-/** EDT-101: F1 asks for the focused window's help; rebindable; ignored while typing. */
+/** F1 asks for the focused window's help; rebindable; ignored while typing. */
 class EditorInputHandlerHelpTest {
     private val mappings = EditorInputMappings()
     private val input = mockk<InputProvider>(relaxed = true)

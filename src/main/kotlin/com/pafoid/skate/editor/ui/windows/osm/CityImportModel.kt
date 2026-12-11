@@ -23,11 +23,11 @@ import java.io.File
 data class CityMessage(val key: String, val args: List<Any> = emptyList(), val error: Boolean = false)
 
 /**
- * The City from OpenStreetMap dialog without ImGui (AST-17 §3, EDT-71): where the map looks ([view]), the picked area
- * ([selection]), the place search, Fetch (Overpass, on a worker, cancellable) with its counts and map overlay, the
- * generation options, and Generate, which writes the city ([CityGenerator]) on a worker and hands the result to
- * [onGenerated] on the main thread (the handler adds it to the scene as one undoable command). Also: the engine's
- * bundled sample, which needs no network, and regenerating cities built for another physics backend (Q-N4).
+ * The City from OpenStreetMap dialog without ImGui: where the map looks ([view]), the picked area ([selection]), the
+ * place search, Fetch (Overpass, on a worker, cancellable) with its counts and map overlay, the generation options, and
+ * Generate, which writes the city ([CityGenerator]) on a worker and hands the result to [onGenerated] on the main
+ * thread (the handler adds it to the scene as one undoable command). Also: the engine's bundled sample, which needs no
+ * network, and regenerating cities built for another physics backend (Q-N4).
  */
 class CityImportModel(
     private val fetchSnapshot: (GeoBox, CancelToken) -> String,
@@ -71,8 +71,8 @@ class CityImportModel(
         private set
 
     /**
-     * The generated city's snapshot opened from the Asset Browser (EDT-153), with the name it was saved under. While
-     * the area and name are unchanged, Generate rebuilds that city with the chosen options instead of making a new one.
+     * The generated city's snapshot opened from the Asset Browser, with the name it was saved under. While the area and
+     * name are unchanged, Generate rebuilds that city with the chosen options instead of making a new one.
      */
     var opened: File? = null
         private set
@@ -97,7 +97,6 @@ class CityImportModel(
     fun canFetch(): Boolean = !isBusy && selection.box != null
     fun canGenerate(): Boolean = !isBusy && state == State.FETCHED && fetchMatchesSelection && generator() != null
 
-    // ------------------------------------------------------------------ where
 
     /** "Go": a pasted link or "lat, lon" centres the map (and picks a 500 m area when none is picked). False if unreadable. */
     fun go(text: String, width: Double, height: Double): Boolean {
@@ -160,7 +159,6 @@ class CityImportModel(
         if (sample != null && selection.box != sample?.box) sample = null
     }
 
-    // ------------------------------------------------------------------ fetch
 
     fun fetch() {
         val box = selection.box ?: return
@@ -201,8 +199,8 @@ class CityImportModel(
     }
 
     /**
-     * Opens a generated city's saved snapshot (Asset Browser, EDT-153): its area, name and last options, with the data
-     * as if fetched, offline. False (with a message) when the file or its `.meta` area cannot be read.
+     * Opens a generated city's saved snapshot (Asset Browser): its area, name and last options, with the data as if
+     * fetched, offline. False (with a message) when the file or its `.meta` area cannot be read.
      */
     fun openSnapshot(file: File, width: Double, height: Double): Boolean {
         if (isBusy) return false
@@ -249,7 +247,7 @@ class CityImportModel(
         recount()
     }
 
-    /** Counts for the current data and options (§4.5), and the overlay with its chunk grid. */
+    /** Counts for the current data and options, and the overlay with its chunk grid. */
     private fun recount() {
         val d = data ?: return
         val box = fetchedBox ?: return
@@ -257,7 +255,6 @@ class CityImportModel(
         overlay = MapOverlay.of(d, box, options.chunkSize)
     }
 
-    // ------------------------------------------------------------------ generate
 
     fun generate() {
         if (!canGenerate()) return

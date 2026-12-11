@@ -6,9 +6,9 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
 
 /**
- * Generated cities in the Asset Browser (AST-17 §8, EDT-153): a city's saved OSM data, `Assets/Data/<city>.osm.json`,
- * is its entry. It opens in the City dialog and regenerates from the menu, and is badged when it was built for another
- * kind of colliders than the project's physics [backend] needs (null without a project).
+ * Generated cities in the Asset Browser: a city's saved OSM data, `Assets/Data/<city>.osm.json`, is its entry. It opens
+ * in the City dialog and regenerates from the menu, and is badged when it was built for another kind of colliders than
+ * the project's physics [backend] needs (null without a project).
  *
  * Whether a city is outdated comes from its `.meta`; it is read again only when the sidecar or the backend changes, so
  * drawing the tab every frame does not read files.

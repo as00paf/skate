@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** GPL-44: skeleton configs and action sets open in the config-file inspector, and an edit saves a loadable file. */
+/** Skeleton configs and action sets open in the config-file inspector, and an edit saves a loadable file. */
 class ConfigFileKindsTest {
 
     private val skeletonFile = File("Assets/Data/humanoid.skeleton.json")

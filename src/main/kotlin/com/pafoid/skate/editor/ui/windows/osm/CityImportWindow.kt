@@ -31,10 +31,9 @@ import java.io.File
 import java.net.URI
 
 /**
- * File › Import › City from OpenStreetMap… (AST-17 §3, EDT-71): pick an area (link or coordinates, place search, the
- * embedded map, size presets, or the bundled sample), Fetch it, choose what to generate, then Generate: the city is
- * written into the project and an instance is added to the open scene (one undo step). The logic is in
- * [CityImportModel]; this draws it.
+ * File › Import › City from OpenStreetMap…: pick an area (link or coordinates, place search, the embedded map, size
+ * presets, or the bundled sample), Fetch it, choose what to generate, then Generate: the city is written into the
+ * project and an instance is added to the open scene (one undo step). The logic is in [CityImportModel]; this draws it.
  */
 class CityImportWindow(
     engine: Engine,
@@ -82,7 +81,7 @@ class CityImportWindow(
     /** Cities to regenerate are listed once per opening (a backend change happens while the dialog is closed). */
     private var outdatedChecked = false
 
-    /** A city's snapshot to open, from the Asset Browser (EDT-153); opened on the next frame, when the map has its size. */
+    /** A city's snapshot to open, from the Asset Browser; opened on the next frame, when the map has its size. */
     private var pendingOpen: File? = null
 
     init {

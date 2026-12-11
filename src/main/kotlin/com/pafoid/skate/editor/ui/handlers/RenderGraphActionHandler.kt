@@ -13,17 +13,17 @@ import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.renderer.passes.PostEffect
 
 /**
- * Runs the Render Graph window's toggles as undoable commands (EDT-54 §6, EDT-120).
+ * Runs the Render Graph window's toggles as undoable commands.
  *
  * - A whole pass switched off lasts for the session of a project: every pass runs again when a project opens (not an
  *   edit, so nothing goes into the history).
- * - A stage of the post-processing pass is the saved enable flag of its effect (REN-45 §4.1): it stays as saved.
+ * - A stage of the post-processing pass is the saved enable flag of its effect: it stays as saved.
  */
 class RenderGraphActionHandler(
     eventSystem: EventSystem,
     private val undoRedoManager: UndoRedoManager,
     private val graph: () -> RenderGraph,
-    /** The scene the post-processing stage toggles edit when it overrides the effect (REN-45 §4.1). */
+    /** The scene the post-processing stage toggles edit when it overrides the effect. */
     private val currentScene: () -> Scene? = { null },
 ) {
     init {

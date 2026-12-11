@@ -31,8 +31,8 @@ import com.pafoid.skate.engine.ui.isFontFile
 import com.pafoid.skate.engine.ui.readFontImportSettings
 
 /**
- * Edits of one font's import settings until Apply or Revert (GUI-22). Reloads the stored value when another file is
- * shown, or when the sidecar changes on disk while nothing is being edited. Pure.
+ * Edits of one font's import settings until Apply or Revert. Reloads the stored value when another file is shown, or
+ * when the sidecar changes on disk while nothing is being edited. Pure.
  */
 class FontSettingsDraft {
     var file: File? = null
@@ -74,10 +74,10 @@ data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
 }
 
 /**
- * The Properties window section for a selected font file (GUI-22, from the EDT-106 audit): a sample of the text in the
- * font, and its size, distance-field spread, atlas width and charset. Apply runs the undoable command [newCommand]
- * makes (a [SaveFontImportSettingsCommand]) through [execute], which writes the sidecar; the settings apply the next
- * time the font's atlas is generated.
+ * The Properties window section for a selected font file: a sample of the text in the font,
+ * and its size, distance-field spread, atlas width and charset. Apply runs the undoable command [newCommand] makes (a
+ * [SaveFontImportSettingsCommand]) through [execute], which writes the sidecar; the settings apply the next time the
+ * font's atlas is generated.
  */
 class FontImportPanel(
     private val strings: StringManager,

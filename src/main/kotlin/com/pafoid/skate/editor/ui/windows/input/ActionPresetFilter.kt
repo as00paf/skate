@@ -5,10 +5,9 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
 
 /**
- * Key Bindings › Game actions › Preset (INP-18): which actions the list shows. [PRESET_FILTER_ALL] shows everything,
+ * Key Bindings › Game actions › Preset: which actions the list shows. [PRESET_FILTER_ALL] shows everything,
  * [PRESET_FILTER_PROJECT] the project's own actions, any other value is an `ActionPresets` id and shows the actions
- * that preset defines.
- * Pure; [presets] is `ActionPresets.actions()` (preset id to action ids).
+ * that preset defines. Pure; [presets] is `ActionPresets.actions` (preset id to action ids).
  */
 class ActionPresetFilter(private val presets: () -> Map<String, Set<String>>) {
     /** [PRESET_FILTER_ALL], [PRESET_FILTER_PROJECT] or a preset id. */

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-52I: the event log's Action column names the bound actions each input fired (EDT-51 §3.1). */
+/** The event log's Action column names the bound actions each input fired. */
 class InputTestActionColumnTest {
 
     private val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))

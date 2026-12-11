@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.ui.windows.scripting.ScriptEditorWindow.EmptyKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** EDT-52H: what the Script Editor shows when no script tab is open. */
+/** What the Script Editor shows when no script tab is open. */
 class ScriptEditorEmptyStateTest {
 
     @Test

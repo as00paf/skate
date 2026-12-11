@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-128: the Hierarchy's "show selected" button on the real window (headless ImGui frames): an object selected in
- * the viewport, deep under closed parents and far down the list, gets its parents opened and its row scrolled into view.
+ * The Hierarchy's "show selected" button on the real window (headless ImGui frames): an object selected in the
+ * viewport, deep under closed parents and far down the list, gets its parents opened and its row scrolled into view.
  */
 class SceneHierarchyRevealTest {
     private val scene = Scene("Reveal")

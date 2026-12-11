@@ -36,8 +36,8 @@ import java.nio.file.Paths
 import java.util.Properties
 
 /**
- * GUI-21: Map and Map Marker in the Create > UI menu. The menu publishes [ViewportAction.CreateUi] for every [UiKind];
- * these tests publish the same event the menu item does and check the result works in the map system.
+ * Map and Map Marker in the Create > UI menu. The menu publishes [ViewportAction.CreateUi] for every [UiKind]; these
+ * tests publish the same event the menu item does and check the result works in the map system.
  */
 class CreateUiMapTest {
     private val events = EventSystem()
@@ -106,7 +106,7 @@ class CreateUiMapTest {
         assertSame(canvas, map.parent)
         val component = map.getComponent<UIMapComponent>()!!
         assertTrue(component.follow, "a minimap by default")
-        // Pick the player in the inspector (scene-object picker, GUI-23), then run a frame
+        // Pick the player in the inspector (scene-object picker), then run a frame
         val player = obj("Hero", x = 120f, z = -40f)
         component.target = player.name
         frame()

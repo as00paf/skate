@@ -12,8 +12,8 @@ import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
- * EDT-142: the Reduce mesh dialog previews, saves and generates LODs on a background thread; its state only changes
- * when the main thread drains the results.
+ * The Reduce mesh dialog previews, saves and generates LODs on a background thread; its state only changes when the
+ * main thread drains the results.
  */
 class ReduceMeshSessionTest {
     private val ui: Thread = Thread.currentThread()

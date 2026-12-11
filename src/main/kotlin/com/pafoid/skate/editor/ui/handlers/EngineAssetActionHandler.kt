@@ -16,10 +16,10 @@ import com.pafoid.skate.engine.core.StringManager
 import java.io.File
 
 /**
- * Engine defaults in the Asset Browser (EDT-93, AST-26 §4.5, §8): Copy into Project and Replace with Engine Version as
- * undoable commands, and, when a project opens, one Console line when unchanged copies have newer engine versions
- * (the Asset Browser's banner offers Update). After every change the `engine:` resolution is refreshed ([invalidate])
- * and the Asset Browser rescans.
+ * Engine defaults in the Asset Browser: Copy into Project and Replace with Engine Version as undoable commands, and,
+ * when a project opens, one Console line when unchanged copies have newer engine versions (the Asset Browser's banner
+ * offers Update). After every change the `engine:` resolution is refreshed ([invalidate]) and the Asset Browser
+ * rescans.
  */
 class EngineAssetActionHandler(
     private val eventSystem: EventSystem,
@@ -76,8 +76,8 @@ class EngineAssetActionHandler(
     }
 
     /**
-     * On project open (AST-26 §4.5): unchanged copies whose engine file changed, as one Console line. Shader copies
-     * are left out: unchanged ones follow the engine by themselves (§5.2).
+     * On project open: unchanged copies whose engine file changed, as one Console line. Shader copies are left out:
+     * unchanged ones follow the engine by themselves.
      */
     fun checkUpdates() {
         val dir = projectDir() ?: return

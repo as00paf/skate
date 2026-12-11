@@ -18,8 +18,8 @@ import imgui.type.ImInt
 import java.io.File
 
 /**
- * Edits of one `.blend`'s import settings until Apply or Revert (EDT-66). Reloads the stored value when another file
- * is shown, or when the sidecar changes on disk while nothing is being edited. Pure.
+ * Edits of one `.blend`'s import settings until Apply or Revert. Reloads the stored value when another file is shown,
+ * or when the sidecar changes on disk while nothing is being edited. Pure.
  */
 class BlenderSettingsDraft {
     var file: File? = null
@@ -48,9 +48,9 @@ class BlenderSettingsDraft {
 }
 
 /**
- * The Properties window section for a selected `.blend` (EDT-66, from AST-19 §4.3): the `blender.*` import settings
- * with Revert and Apply (Apply saves them in the sidecar and re-imports), a Re-import button, the last import and a
- * "Needs Blender" badge when no usable Blender is installed.
+ * The Properties window section for a selected `.blend`: the `blender.*` import settings with Revert and Apply (Apply
+ * saves them in the sidecar and re-imports), a Re-import button, the last import and a "Needs Blender" badge when no
+ * usable Blender is installed.
  */
 class BlenderImportPanel(
     private val strings: StringManager,

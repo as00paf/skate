@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class WindowActionIdsTest {
-    // EDT-130: Hide("project_wizard") matched no window, so the wizard stayed open over the opened project.
+    // Hide("project_wizard") matched no window, so the wizard stayed open over the opened project.
     @Test
     fun WindowActions_NamesCarryTheWindowPrefix() {
         val literal = Regex("""WindowAction\.(?:Show|Hide)\("([^"]+)"\)""")

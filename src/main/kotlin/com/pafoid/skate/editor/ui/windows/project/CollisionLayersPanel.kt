@@ -16,7 +16,7 @@ import imgui.flag.ImGuiTableRowFlags
 import imgui.type.ImString
 
 /**
- * Project Settings › Collision Layers (PHY-30): layer names and the layer-vs-layer matrix. Every change publishes
+ * Project Settings › Collision Layers: layer names and the layer-vs-layer matrix. Every change publishes
  * [ProjectEvent.SetCollisionLayersRequested] with a new table, one undoable command each; a name is committed when its
  * field loses focus.
  */

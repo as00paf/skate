@@ -3,9 +3,9 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
- * Per-tab cache for Asset Browser previews (AST-23). [get] never blocks: the first call schedules [decode] on an IO
- * worker and returns null (the tab draws a placeholder); [pump], called once per frame on the main thread, uploads at
- * most [uploadsPerFrame] decoded results, so opening a tab with hundreds of files never stalls a frame.
+ * Per-tab cache for Asset Browser previews. [get] never blocks: the first call schedules [decode] on an IO worker and
+ * returns null (the tab draws a placeholder); [pump], called once per frame on the main thread, uploads at most
+ * [uploadsPerFrame] decoded results, so opening a tab with hundreds of files never stalls a frame.
  *
  * Main thread: [get], [pump], [state], [clear]. Worker: [decode] only.
  */

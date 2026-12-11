@@ -21,9 +21,9 @@ import imgui.type.ImInt
 import org.lwjgl.glfw.GLFW
 
 /**
- * One dead-zone edit gesture becomes one undoable, saved change (EDT-51 §3.1): [begin] snapshots the settings when a
- * slider is grabbed, [end] publishes [InputSettingsAction.SetDeadZones] (the handler runs the command and saves the
- * project) only if the value was edited. Discrete edits (the mode combo) use [commit] directly. Pure.
+ * One dead-zone edit gesture becomes one undoable, saved change: [begin] snapshots the settings when a slider is
+ * grabbed, [end] publishes [InputSettingsAction.SetDeadZones] (the handler runs the command and saves the project) only
+ * if the value was edited. Discrete edits (the mode combo) use [commit] directly. Pure.
  */
 class DeadZoneEditSession(private val publish: (InputSettingsAction.SetDeadZones) -> Unit) {
     private var before: DeadZoneSettings? = null
@@ -45,9 +45,9 @@ class DeadZoneEditSession(private val publish: (InputSettingsAction.SetDeadZones
 }
 
 /**
- * Project Settings › Input (EDT-51 §3.1, moved from the Input Testing window): stick and trigger dead zones, response
- * curve, sensitivity and press threshold, with the live stick and trigger drawings beside the sliders. Edits apply live
- * and are committed as one command per gesture through [DeadZoneEditSession]. Works without a gamepad (values at rest).
+ * Project Settings › Input (moved from the Input Testing window): stick and trigger dead zones, response curve,
+ * sensitivity and press threshold, with the live stick and trigger drawings beside the sliders. Edits apply live and
+ * are committed as one command per gesture through [DeadZoneEditSession]. Works without a gamepad (values at rest).
  */
 class DeadZonePanel(
     private val strings: StringManager,

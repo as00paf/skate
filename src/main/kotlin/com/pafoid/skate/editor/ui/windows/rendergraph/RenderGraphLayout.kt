@@ -73,8 +73,8 @@ data class GraphLayout(
 )
 
 /**
- * Pure layout of the Render Graph window (EDT-54 §4): no ImGui. Text widths come from [measure] (ImGui.calcTextSize
- * in the window, a fixed-width stub in tests) and labels from [label] (translation).
+ * Pure layout of the Render Graph window: no ImGui. Text widths come from [measure] (ImGui.calcTextSize in the window,
+ * a fixed-width stub in tests) and labels from [label] (translation).
  */
 object RenderGraphLayout {
 
@@ -137,8 +137,8 @@ object RenderGraphLayout {
     }
 
     /**
-     * Horizontal unless the window is clearly taller than wide and too narrow for the horizontal graph
-     * (EDT-54 §4.4: available width under 60 % of the laid-out width).
+     * Horizontal unless the window is clearly taller than wide and too narrow for the horizontal graph (available width
+     * under 60 % of the laid-out width).
      */
     fun chooseOrientation(availableWidth: Float, availableHeight: Float, horizontalWidth: Float): GraphOrientation =
         if (availableHeight > availableWidth && availableWidth < 0.6f * horizontalWidth) GraphOrientation.VERTICAL
@@ -227,16 +227,15 @@ object RenderGraphLayout {
 }
 
 /**
- * Caches the Render Graph layouts (EDT-54 §4.6): they are recomputed only when the graph version, the expanded passes
- * or the font size change. Each frame only re-chooses the orientation for the canvas size, from the cached
- * horizontal width; the vertical layout is computed the first time it is needed.
+ * Caches the Render Graph layouts: they are recomputed only when the graph version, the expanded passes or the font
+ * size change. Each frame only re-chooses the orientation for the canvas size, from the cached horizontal width; the
+ * vertical layout is computed the first time it is needed.
  */
 class RenderGraphLayoutCache(private val compute: (GraphOrientation) -> GraphLayout) {
     private var key: List<Any>? = null
     private var horizontal: GraphLayout? = null
     private var vertical: GraphLayout? = null
 
-    /** Number of layouts computed so far (tests). */
     var computeCount = 0
         private set
 

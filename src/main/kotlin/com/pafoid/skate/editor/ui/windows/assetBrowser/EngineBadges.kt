@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/** Draws an entry's engine badges under its tile or name (AST-26 §8), each with its explanation as a tooltip. */
+/** Draws an entry's engine badges under its tile or name, each with its explanation as a tooltip. */
 object EngineBadges {
     fun render(strings: StringManager, entry: BrowserEntry) {
         for (badge in entry.badges) {

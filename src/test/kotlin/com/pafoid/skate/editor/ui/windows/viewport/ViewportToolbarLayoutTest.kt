@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-45: the toolbar shows the same buttons in every mode; only their enabled state changes. */
+/** The toolbar shows the same buttons in every mode; only their enabled state changes. */
 class ViewportToolbarLayoutTest {
     private val gizmos = listOf(
         ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE,

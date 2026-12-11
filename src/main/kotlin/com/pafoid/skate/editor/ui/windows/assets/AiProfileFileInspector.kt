@@ -15,8 +15,8 @@ import java.io.File
 private const val PROFILE = "aiprofile.file"
 
 /**
- * Edits of one `.aiprofile` until Apply or Revert (EDT-167). Reloads when another file is shown, or when the file
- * changes on disk while nothing is being edited. Pure.
+ * Edits of one `.aiprofile` until Apply or Revert. Reloads when another file is shown, or when the file changes on disk
+ * while nothing is being edited. Pure.
  */
 class AiProfileFileDraft {
     var file: File? = null
@@ -57,9 +57,9 @@ class AiProfileFileDraft {
 }
 
 /**
- * The Properties window section for an `.aiprofile` (EDT-167, GPL-74 §5): an enemy's tuning, the rows the Enemy AI
- * inspector shows, with Revert and Apply (an undoable [SaveConfigFileCommand]). The AIs using the profile read it
- * again once it is saved (hot reload).
+ * The Properties window section for an `.aiprofile`: an enemy's tuning, the rows the Enemy AI inspector shows, with
+ * Revert and Apply (an undoable [SaveConfigFileCommand]). The AIs using the profile read it again once it is saved (hot
+ * reload).
  */
 class AiProfileFileInspector(
     private val strings: StringManager,

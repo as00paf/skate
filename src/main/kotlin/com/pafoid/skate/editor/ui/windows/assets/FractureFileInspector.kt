@@ -24,8 +24,8 @@ import kotlin.math.sin
 private const val FRACTURE = "fracture.file"
 
 /**
- * Edits of one `.skfracture` until Apply or Revert (PHY-29 §11, slice 29f): the anchored and persistent flags of its
- * pieces. Reloads when another file is shown, or when the file changes on disk while nothing is being edited. Pure.
+ * Edits of one `.skfracture` until Apply or Revert (slice 29f): the anchored and persistent flags of its pieces.
+ * Reloads when another file is shown, or when the file changes on disk while nothing is being edited. Pure.
  */
 class FractureFileDraft {
     var file: File? = null
@@ -103,9 +103,9 @@ object FractureView {
 }
 
 /**
- * The Properties window section for a `.skfracture` selected in the Project window (PHY-29 §11, slice 29f): the model
- * it belongs to, a turntable view of the pieces' hull wireframes (the selected piece highlighted), and the piece list
- * with anchored and persistent toggles, then Revert and Apply. Apply is a [SaveConfigFileCommand]: undoable, and a failed
+ * The Properties window section for a `.skfracture` selected in the Project window (slice 29f): the model it belongs
+ * to, a turntable view of the pieces' hull wireframes (the selected piece highlighted), and the piece list with
+ * anchored and persistent toggles, then Revert and Apply. Apply is a [SaveConfigFileCommand]: undoable, and a failed
  * write keeps the edits. Hulls, centres and volumes are measured from the model, so they are shown, not edited.
  */
 class FractureFileInspector(
@@ -120,8 +120,8 @@ class FractureFileInspector(
     override fun handles(file: File): Boolean = FractureFileDraft.handles(file)
 
     internal fun refresh(file: File) {
-        // EDT-157: unsaved edits stay until Apply or Revert, and the file is not marked as read meanwhile, so a version
-        // written on disk in between (a re-bake) is loaded after Revert instead of the stale copy.
+        // Unsaved edits stay until Apply or Revert, and the file is not marked as read meanwhile, so a version written
+        // on disk in between (a re-bake) is loaded after Revert instead of the stale copy.
         if (file == draft.file && draft.dirty) return
         val key = file to file.lastModified()
         if (key == loadedFor && file == draft.file) return
@@ -145,7 +145,7 @@ class FractureFileInspector(
 
     override fun render(file: File) {
         refresh(file)
-        // EDT-157: every text of the panel wraps at the dock's edge (long file names, model paths, the hint, the summary).
+        // Every text of the panel wraps at the dock's edge (long file names, model paths, the hint, the summary).
         ImGui.pushTextWrapPos(0f)
         try {
             content(file)

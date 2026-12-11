@@ -9,7 +9,6 @@ object FpsOverlayLayout {
     /** Panel fill, RGBA: near-black at 75% so white text stays readable over a white sky. */
     val PANEL_COLOR = floatArrayOf(0.06f, 0.06f, 0.07f, 0.75f)
 
-    /** Text colour, RGBA. */
     val TEXT_COLOR = floatArrayOf(1f, 1f, 1f, 1f)
 
     /**

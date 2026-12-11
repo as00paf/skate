@@ -18,8 +18,8 @@ import java.io.File
 private const val DAMAGE = "damage.file"
 
 /**
- * Edits of one `*.damage.json` until Apply or Revert (GPL-45). Reloads when another file is shown, or when the file
- * changes on disk while nothing is being edited. Pure.
+ * Edits of one `*.damage.json` until Apply or Revert. Reloads when another file is shown, or when the file changes on
+ * disk while nothing is being edited. Pure.
  */
 class DamageTypeFileDraft {
     var file: File? = null
@@ -63,8 +63,8 @@ class DamageTypeFileDraft {
 }
 
 /**
- * The Properties window section for a `*.damage.json` (GPL-45): the engine's built-in types (read-only), then the
- * file's types, each with its id, display name key and note, added and removed here; Revert and Apply (an undoable
+ * The Properties window section for a `*.damage.json`: the engine's built-in types (read-only), then the file's types,
+ * each with its id, display name key and note, added and removed here; Revert and Apply (an undoable
  * [SaveConfigFileCommand]). The types are offered wherever the editor picks a damage type (item resistances).
  */
 class DamageTypeFileInspector(
@@ -147,5 +147,5 @@ class DamageTypeFileInspector(
     }
 }
 
-/** A starter damage-type set for New Damage Types (GPL-45): one type to rename. */
+/** A starter damage-type set for New Damage Types: one type to rename. */
 internal fun starterDamageTypes(): DamageTypeSet = DamageTypeSet(listOf(DamageTypeDef("fire", "damage.fire")))

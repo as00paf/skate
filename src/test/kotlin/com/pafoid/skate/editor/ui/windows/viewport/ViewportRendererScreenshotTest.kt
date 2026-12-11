@@ -54,7 +54,7 @@ class ViewportRendererScreenshotTest {
         val project = File("C:/Projects/Park")
         ViewportRenderer(engine) { ScreenshotFolder.resolve(project) }.captureScreenshot()
 
-        // EDT-42: into the open project's Screenshots folder, never the working directory.
+        // Into the open project's Screenshots folder, never the working directory.
         verify(exactly = 1) {
             ScreenshotUtils.takeScreenshot(target, device, File(project, "Screenshots").absoluteFile, any())
         }

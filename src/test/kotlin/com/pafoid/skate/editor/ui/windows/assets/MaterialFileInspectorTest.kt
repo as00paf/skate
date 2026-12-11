@@ -30,9 +30,9 @@ import java.io.File
 import java.util.Properties
 
 /**
- * REN-48: the Feature Showcase's `[Materials] Asset` sphere is linked to `Materials/ShowcaseJade.skmat`. Selecting
- * that file in the Project window, editing it in the Properties window and pressing Apply saves the file and changes
- * the sphere; undo puts both back.
+ * The Feature Showcase's `[Materials] Asset` sphere is linked to `Materials/ShowcaseJade.skmat`. Selecting that file in
+ * the Project window, editing it in the Properties window and pressing Apply saves the file and changes the sphere;
+ * undo puts both back.
  */
 class MaterialFileInspectorTest {
     @TempDir

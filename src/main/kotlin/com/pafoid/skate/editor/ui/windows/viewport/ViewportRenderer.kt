@@ -11,7 +11,7 @@ import imgui.ImVec2
 
 class ViewportRenderer(
     private val engine: Engine,
-    /** Folder for screenshots, resolved at capture time (EDT-42: the open project's, else the user-data one). */
+    /** Folder for screenshots, resolved at capture time (the open project's, else the user-data one). */
     private val screenshotDir: () -> File = { ScreenshotFolder.resolve(null) },
 ) {
     var imageScreenPosX = 0f

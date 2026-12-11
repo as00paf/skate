@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-52 G: the hamburger menu follows the approved tree of docs/design/EDT-51.md §2.7. */
+/** The hamburger menu follows the approved tree. */
 class HamburgerMenuModelTest {
     /** A menu as ids, `-` for separators and `id>` for submenus (with their fixed children in brackets). */
     private fun shape(entries: List<HamburgerMenuModel.Entry>): List<String> = entries.map { e ->
@@ -43,11 +43,11 @@ class HamburgerMenuModelTest {
             listOf("undo", "redo", "-", "cut", "copy", "paste", "duplicate", "delete", "-", "search"),
             shape(HamburgerMenuModel.EDIT.entries),
         )
-        // EDT-84: Tool Window Bars after the windows submenu.
+        // Tool Window Bars after the windows submenu.
         assertEquals(listOf("windows>", "tool_window_bars", "open_all", "close_all", "reset_layout"), shape(HamburgerMenuModel.VIEW.entries))
         assertEquals(listOf("play_pause", "stop", "reset"), shape(HamburgerMenuModel.PLAY.entries))
         assertEquals(listOf("test_input", "shell"), shape(HamburgerMenuModel.TOOLS.entries))
-        // EDT-68 decision 6: Help Window… first, About last.
+        // Help Window… first, About last.
         assertEquals(listOf("help_window", "getting_started", "shortcuts", "about"), shape(HamburgerMenuModel.HELP.entries))
     }
 

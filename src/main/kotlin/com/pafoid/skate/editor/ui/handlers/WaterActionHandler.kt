@@ -6,7 +6,7 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.SceneManager
 
-/** Runs the water inspector's edits (EDT-90) as undoable commands. */
+/** Runs the water inspector's edits as undoable commands. */
 class WaterActionHandler(
     eventSystem: EventSystem,
     private val undoRedoManager: UndoRedoManager,

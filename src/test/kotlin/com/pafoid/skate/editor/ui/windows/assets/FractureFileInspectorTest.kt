@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** PHY-29f: the `.skfracture` file inspector edits anchored and persistent flags and saves undoably. */
+/** The `.skfracture` file inspector edits anchored and persistent flags and saves undoably. */
 class FractureFileInspectorTest {
     @TempDir
     lateinit var dir: File

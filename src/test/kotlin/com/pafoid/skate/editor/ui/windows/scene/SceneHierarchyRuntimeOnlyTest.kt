@@ -18,7 +18,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-94: the real Hierarchy window (headless ImGui frames) never shows runtime-only objects (terrain scatter). */
+/** The real Hierarchy window (headless ImGui frames) never shows runtime-only objects (terrain scatter). */
 class SceneHierarchyRuntimeOnlyTest {
 
     @BeforeEach

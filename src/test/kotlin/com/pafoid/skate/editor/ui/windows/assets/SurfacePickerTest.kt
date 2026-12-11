@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.Properties
 
-/** EDT-138 (REN-44): the surface pickers on materials and terrain layers; every pick is undoable. */
+/** The surface pickers on materials and terrain layers; every pick is undoable. */
 class SurfacePickerTest {
     @TempDir
     lateinit var project: File

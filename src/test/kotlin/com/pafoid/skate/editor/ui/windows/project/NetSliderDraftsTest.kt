@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * EDT-145: the Network settings sliders keep their own value while one is dragged. The panel shared one buffer, so
- * the rows drawn after the dragged one overwrote it and the release published another row's value.
+ * The Network settings sliders keep their own value while one is dragged. The panel shared one buffer, so the rows
+ * drawn after the dragged one overwrote it and the release published another row's value.
  */
 class NetSliderDraftsTest {
     private val config = NetConfig()

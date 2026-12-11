@@ -27,8 +27,8 @@ import org.joml.Vector3f
 import java.io.File
 
 /**
- * Terrain editing (EDT-92): turns inspector and context-menu requests into undoable commands, owns the
- * [TerrainEditing] service the brush tool uses, and saves terrain assets when their scene is saved.
+ * Terrain editing: turns inspector and context-menu requests into undoable commands, owns the [TerrainEditing] service
+ * the brush tool uses, and saves terrain assets when their scene is saved.
  */
 class TerrainActionHandler(
     eventSystem: EventSystem,

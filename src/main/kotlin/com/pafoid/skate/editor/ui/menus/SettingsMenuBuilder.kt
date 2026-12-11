@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.utils.UnitSystem
 
 /**
- * Settings, as reviewed in EDT-51 §2.7: Language ▸ and Units ▸ as radio items (a combo would close the menu), the
+ * Settings: Language ▸ and Units ▸ as radio items (a combo would close the menu), the
  * Show tooltips, Show gamepad overlay, Show FPS and Show frame time toggles, then the three settings dialogs. The gamepad overlay size lives in
  * Editor Settings only.
  */
@@ -50,7 +50,7 @@ class SettingsMenuBuilder(
 }
 
 /**
- * Placeholder for the "Show tooltips" editor setting (EDT-57 adds it to `EditorSettings`, persisted and honoured
+ * Placeholder for the "Show tooltips" editor setting (stored in `EditorSettings`, persisted and honoured
  * by every tooltip). Until then the checkbox only flips this flag for the session.
  */
 private var showTooltips = true

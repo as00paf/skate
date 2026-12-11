@@ -58,7 +58,7 @@ class PrefabsTab(
         ImGui.setNextItemWidth(180f)
         ImGui.combo(stringManager.label("lbl.material"), surfaceIndex, names, names.size)
 
-        // EDT-69: the `.prefab` files of the project's Prefabs type are listed after the built-in catalog.
+        // The `.prefab` files of the project's Prefabs type are listed after the built-in catalog.
         val files = this.entries.filter { it.name.contains(searchText.get(), ignoreCase = true) }
         val matching = PrefabCategory.entries.sumOf { c -> PrefabCatalog.inCategory(c).count { displayName(it).contains(searchText.get(), ignoreCase = true) } }
         val total = PrefabCategory.entries.sumOf { PrefabCatalog.inCategory(it).size } + this.entries.size
@@ -126,7 +126,7 @@ class PrefabsTab(
         val clicked = if (texId != null) {
             ImGui.imageButton("PrefabItem", texId.toLong(), size, size, 0f, 1f, 1f, 0f)
         } else {
-            ImGui.button(iconOf(entry.category), size, size) // placeholder while the model loads (AST-23)
+            ImGui.button(iconOf(entry.category), size, size) // placeholder while the model loads
         }
         if (clicked) {
             spawnPrefab(data)
@@ -164,9 +164,9 @@ class PrefabsTab(
     }
 
     /**
-     * Thumbnail of [entry] drawn with [surface], the texture the spawned prefab gets (AST-13). The model and texture
-     * load asynchronously (worker decode, main-thread upload); the render waits for both and runs once per frame at
-     * most (AST-23). Null until then.
+     * Thumbnail of [entry] drawn with [surface], the texture the spawned prefab gets. The model and texture load
+     * asynchronously (worker decode, main-thread upload); the render waits for both and runs once per frame at most.
+     * Null until then.
      */
     private fun thumbnailTexId(entry: PrefabEntry, surface: MaterialType?): Int? {
         val key = PrefabThumbnailMaterial.cacheKey(entry, surface)

@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-74: delete, duplicate, cut/copy/paste and reparent act on the whole selection, as one undo step. */
+/** Delete, duplicate, cut/copy/paste and reparent act on the whole selection, as one undo step. */
 class MultiSelectionActionsTest {
     private val events = EventSystem()
     private val undo = UndoRedoManager(events, mockk(relaxed = true))

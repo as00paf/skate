@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** INP-18: Key Bindings › Game actions › Preset picks one preset's actions and resets them. */
+/** Key Bindings › Game actions › Preset picks one preset's actions and resets them. */
 class ActionPresetFilterTest {
     private var presets = mapOf("skate" to setOf("push", "ollie"), "interaction" to setOf("interact"))
     private val filter = ActionPresetFilter { presets }

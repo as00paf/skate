@@ -44,10 +44,10 @@ import javax.swing.UIManager
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 
 /**
- * File > Export Project (EDT-09, EDT-91): Target, Game (icon, splash, graphics and physics backends, frame cap: the
- * project's own settings, changed through undoable commands), Build (Release/Debug, compression, scenes, output) and a
- * Summary (asset count, estimated size, warnings such as a missing icon or splash), then the export's progress. Build
- * choices are remembered per project in the editor settings. The export itself runs in [ProjectActionHandler] on an IO thread;
+ * File > Export Project: Target, Game (icon, splash, graphics and physics backends, frame cap: the project's own
+ * settings, changed through undoable commands), Build (Release/Debug, compression, scenes, output) and a Summary (asset
+ * count, estimated size, warnings such as a missing icon or splash), then the export's progress. Build choices are
+ * remembered per project in the editor settings. The export itself runs in [ProjectActionHandler] on an IO thread;
  * progress comes back as [ProjectEvent.ExportProgressed] / [ProjectEvent.ExportFinished].
  */
 class ExportWizardWindow(
@@ -83,8 +83,8 @@ class ExportWizardWindow(
     }
 
     /**
-     * Standard footer (EDT-51 §2.6). Editing: [Cancel] [Start export]. Running: [Close] (the export goes on).
-     * Finished: [Open folder] [Back] [Close].
+     * Standard footer. Editing: [Cancel] [Start export]. Running: [Close] (the export goes on). Finished: [Open folder]
+     * [Back] [Close].
      */
     override fun footerButtons(): List<FooterButton> {
         val project = projectManager.currentProject ?: return footer(FooterState.NO_PROJECT)
@@ -120,7 +120,7 @@ class ExportWizardWindow(
         lastFrame = frame
 
         if (wizard.phase == Phase.EDITING) options(project) else status()
-        wizard.remember() // saves the build choices only when they changed (EDT-91)
+        wizard.remember() // saves the build choices only when they changed
     }
 
     /** The dialog was just opened: rescan scenes and look for the game jar again. */
@@ -185,8 +185,8 @@ class ExportWizardWindow(
     }
 
     /**
-     * The project settings the exported game uses (EDT-91, AST-15 §3). Each change publishes a request the service
-     * turns into an undoable command; the export saves the project before packing, so the export and the project agree.
+     * The project settings the exported game uses. Each change publishes a request the service turns into an undoable
+     * command; the export saves the project before packing, so the export and the project agree.
      */
     private fun gameSection(project: Project) {
         MImGui.labeledSeparator(strings.getString("lbl.export.section.game"))
@@ -299,7 +299,7 @@ class ExportWizardWindow(
         }
     }
 
-    /** Asset count, estimated size and warnings, recomputed on a worker when an input changes (EDT-91). */
+    /** Asset count, estimated size and warnings, recomputed on a worker when an input changes. */
     private fun summarySection(project: Project) {
         MImGui.labeledSeparator(strings.getString("lbl.export.section.summary"))
         summary.refresh(project, wizard.options(project), gameJar?.takeIf { jarSearch.stale && wizard.target == ExportTarget.WINDOWS })
@@ -371,8 +371,8 @@ class ExportWizardWindow(
         null
     }
 
-    /** Where the game jar was found (or every place searched), a stale-jar warning and the optional override (AST-11). */
-    /** The Windows build's launcher and whether the pack goes inside the game jar (AST-43). */
+    /** Where the game jar was found (or every place searched), a stale-jar warning and the optional override. */
+    /** The Windows build's launcher and whether the pack goes inside the game jar. */
     private fun launcherSection() {
         MImGui.propertyRow(strings.getString("lbl.export.launcher"), strings.getString("lbl.export.launcher.tooltip")) {
             GameLauncher.entries.forEachIndexed { i, launcher ->
@@ -503,7 +503,7 @@ class ExportWizardWindow(
         }
     }
 
-    /** What the footer offers (EDT-51 §2.6). */
+    /** What the footer offers. */
     enum class FooterState { NO_PROJECT, EDITING, RUNNING, FINISHED }
 
     companion object {
@@ -512,7 +512,7 @@ class ExportWizardWindow(
         /** Where "Custom" starts in the frame cap combo. */
         const val CUSTOM_FPS_START = 90
 
-        /** Field widths in multiples of the font size (EDT-91 review: no fixed pixels). */
+        /** Field widths in multiples of the font size (no fixed pixels). */
         const val SLIDER_EMS = 8f
         const val CUSTOM_FPS_EMS = 6f
 

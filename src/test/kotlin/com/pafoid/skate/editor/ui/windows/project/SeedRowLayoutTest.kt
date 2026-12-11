@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-77: the seed row of Project Settings › Random fits the control column at any dialog width. */
+/** The seed row of Project Settings › Random fits the control column at any dialog width. */
 class SeedRowLayoutTest {
 
     private val button = 90f

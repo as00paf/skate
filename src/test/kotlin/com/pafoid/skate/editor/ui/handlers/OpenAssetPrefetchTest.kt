@@ -40,8 +40,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-117: Open Project and Open Scene decode the scenes' textures and models on the loading worker; the main thread
- * only uploads them and opens the scenes. A refused open frees what was decoded.
+ * Open Project and Open Scene decode the scenes' textures and models on the loading worker; the main thread only
+ * uploads them and opens the scenes. A refused open frees what was decoded.
  */
 class OpenAssetPrefetchTest {
     @TempDir

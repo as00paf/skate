@@ -10,8 +10,8 @@ import com.pafoid.skate.game.prefabs.PrefabEntry
 import java.io.File
 
 /**
- * Surface material of a prefab thumbnail (AST-13): the same texture `PrefabsGenerator` applies when the prefab is
- * spawned, so obstacle and generic prefab thumbnails are not drawn untextured.
+ * Surface material of a prefab thumbnail: the same texture `PrefabsGenerator` applies when the prefab is spawned, so
+ * obstacle and generic prefab thumbnails are not drawn untextured.
  */
 object PrefabThumbnailMaterial {
 
@@ -19,8 +19,8 @@ object PrefabThumbnailMaterial {
     fun surfaceFor(entry: PrefabEntry, requested: MaterialType?): MaterialType? = PrefabCatalog.materialFor(entry.type, requested)
 
     /**
-     * Texture file of [surface] (an `engine:` reference, AST-26): the project's override when it has one, else the
-     * engine's own texture under [engineRoot]; null when neither exists.
+     * Texture file of [surface] (an `engine:` reference): the project's override when it has one, else the engine's own
+     * texture under [engineRoot]; null when neither exists.
      */
     fun texturePath(
         surface: MaterialType,
@@ -30,7 +30,7 @@ object PrefabThumbnailMaterial {
 
     /**
      * Texture file of [surface] through [resolver]. Per-frame callers pass the project's shared resolver
-     * (`AssetPaths.engineDefaults`): its override index is cached, a new resolver walks the project's `Assets/` (QA-24).
+     * (`AssetPaths.engineDefaults`): its override index is cached, a new resolver walks the project's `Assets/`.
      */
     fun texturePath(surface: MaterialType, resolver: EngineDefaultResolver): String? = resolver.resolve(surface.texturePath)?.path
 

@@ -34,10 +34,10 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
 
 /**
- * Video to Animation (ANI-17): choose a local video, see a preview, click Create: the pose estimator runs, the
- * motion is solved, retargeted onto the rig and saved as a `.skanim` that is then revealed in the Project window.
- * Also imports BVH/FBX/glTF mocap files from other tools. Python + MediaPipe are set up once (Setup section,
- * docs/mocap-setup.md). All state and work live in [VideoToAnimationController].
+ * Video to Animation: choose a local video, see a preview, click Create: the pose estimator runs, the motion is solved,
+ * retargeted onto the rig and saved as a `.skanim` that is then revealed in the Project window. Also imports
+ * BVH/FBX/glTF mocap files from other tools. Python + MediaPipe are set up once (Setup section, docs/mocap-setup.md).
+ * All state and work live in [VideoToAnimationController].
  */
 class VideoToAnimationWindow(
     private val engine: Engine,
@@ -62,9 +62,9 @@ class VideoToAnimationWindow(
     override fun imgui() {
         if (beginWindow(strings)) {
             header(strings)
-            // ANI-22: the body scrolls in its own child. Scrolling the window itself does not work below the header:
-            // the header keeps its row inside the clip rectangle (HelpButtonLayout.row), so it moved back down with
-            // everything after it and the scroll snapped back.
+            // The body scrolls in its own child. Scrolling the window itself does not work below the header: the header
+            // keeps its row inside the clip rectangle (HelpButtonLayout.row), so it moved back down with everything
+            // after it and the scroll snapped back.
             if (ImGui.beginChild(BODY_ID, 0f, 0f, false, ImGuiWindowFlags.HorizontalScrollbar)) body()
             ImGui.endChild()
         }
@@ -127,7 +127,7 @@ class VideoToAnimationWindow(
         }
     }
 
-    /** Play/pause, frame step, scrub bar with the in/out markers, and the range buttons (ANI-20). */
+    /** Play/pause, frame step, scrub bar with the in/out markers, and the range buttons. */
     private fun playback(player: VideoPlayer) {
         val busy = controller.busy
         if (strings.tippedWith(ImGui.button(Icons.ARROW_LEFT), "btn.mocap.prev_frame")) player.step(-1)

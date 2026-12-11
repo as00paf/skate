@@ -32,13 +32,12 @@ object GamepadLayout {
         if (index in axisNames.indices) strings.getString("lbl.gamepad.axis.$index") else strings.getString("lbl.gamepad.axis.n", index)
 }
 
-/** Raw and processed readout of one stick. */
 data class StickReadout(val rawX: Float, val rawY: Float, val processed: Vector2f) {
     val rawMagnitude: Float get() = kotlin.math.sqrt(rawX * rawX + rawY * rawY)
     val processedMagnitude: Float get() = processed.length()
 }
 
-/** Bounded, pausable event log (Key Bindings › Test, EDT-51 §3.1). */
+/** Bounded, pausable event log (Key Bindings › Test). */
 class InputEventLog<T>(private val capacity: Int = 200) {
     private val entries = ArrayDeque<T>()
     var paused = false
@@ -66,7 +65,7 @@ data class InputLogEntry(val event: String, val actions: List<InputLogAction>) {
 
 object InputTestingModel {
     /**
-     * The actions of [map] bound to the physical input of [source] (EDT-51 §3.1 Action column). With [stack], an
+     * The actions of [map] bound to the physical input of [source] (the Action column). With [stack], an
      * action is [InputLogAction.live] only when its context is readable and no higher context consumes that input,
      * as `ActionInputReader` decides; without a stack every match is live.
      */
@@ -112,7 +111,7 @@ object InputTestingModel {
     }.trimEnd()
 }
 
-/** One line of the Key Bindings › Test context list (INP-10). */
+/** One line of the Key Bindings › Test context list. */
 data class InputContextRow(
     val context: InputContext,
     val priority: Int,
@@ -134,7 +133,7 @@ object InputContextRows {
     }
 }
 
-/** Key Bindings › Test › Rumble (INP-13): what the Play button sends. Motor strengths 0..1, duration in seconds. */
+/** Key Bindings › Test › Rumble: what the Play button sends. Motor strengths 0..1, duration in seconds. */
 data class RumbleTestSettings(
     var strong: Float = 0.8f,
     var weak: Float = 0.5f,
@@ -143,7 +142,7 @@ data class RumbleTestSettings(
 ) {
     fun play(manager: RumbleManager, pad: Int) = manager.play(pad, strong, weak, duration, pattern)
 
-    /** These values as the rumble profile [id] (INP-17). */
+    /** These values as the rumble profile [id]. */
     fun toProfile(id: String): RumbleProfile = RumbleProfile(id, strong, weak, duration, pattern)
 
     /** Loads [profile]'s values into the tester. */

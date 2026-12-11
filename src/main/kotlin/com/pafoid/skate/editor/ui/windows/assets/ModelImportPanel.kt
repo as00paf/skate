@@ -19,8 +19,8 @@ import imgui.type.ImInt
 import java.io.File
 
 /**
- * Edits of one model's import settings until Apply or Revert (AST-46). Reloads the stored value when another file is
- * shown, or when the sidecar changes on disk while nothing is being edited. Pure.
+ * Edits of one model's import settings until Apply or Revert. Reloads the stored value when another file is shown, or
+ * when the sidecar changes on disk while nothing is being edited. Pure.
  */
 class ModelSettingsDraft {
     var file: File? = null
@@ -49,10 +49,10 @@ class ModelSettingsDraft {
 }
 
 /**
- * The Properties window section for a selected model file (AST-46, from the EDT-106 audit): scale, up axis,
- * collision and material extraction. Apply runs the undoable command [newCommand] makes (a
- * [SaveModelImportSettingsCommand]) through [execute], which writes the sidecar and reloads the model where it is
- * loaded, so the viewport shows the change at once; exported games read the packed sidecar.
+ * The Properties window section for a selected model file: scale, up axis, collision and
+ * material extraction. Apply runs the undoable command [newCommand] makes (a [SaveModelImportSettingsCommand]) through
+ * [execute], which writes the sidecar and reloads the model where it is loaded, so the viewport shows the change at
+ * once; exported games read the packed sidecar.
  */
 class ModelImportPanel(
     private val strings: StringManager,

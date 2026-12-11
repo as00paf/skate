@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
-/** What the Asset Browser says about an engine default (AST-26 §8). */
+/** What the Asset Browser says about an engine default. */
 enum class EngineBadge(val labelKey: String) {
     /** Not copied into the project: the game uses the engine's file. */
     ENGINE("lbl.asset_browser.badge.engine"),
@@ -34,7 +34,7 @@ data class BrowserEntry(
     val badges: List<EngineBadge> = emptyList(),
     /** The `engine:` reference of an engine default, copied or not; null for the project's own files. */
     val reference: String? = null,
-    /** An image inside a multi-file model folder (AST-26 decision 8). */
+    /** An image inside a multi-file model folder. */
     val modelTexture: Boolean = false,
 ) {
     val name: String get() = file.name
@@ -42,7 +42,7 @@ data class BrowserEntry(
     val path: String get() = if (isEngineOnly) reference!! else file.path
 }
 
-/** Labels and icons of the Asset Browser tabs, one per type folder ([AssetFolder]) in its order (AST-26 §8). */
+/** Labels and icons of the Asset Browser tabs, one per type folder ([AssetFolder]) in its order. */
 object AssetBrowserTabs {
     fun labelKey(folder: AssetFolder): String = "tab.asset_browser.${folder.name.lowercase()}"
 
@@ -64,10 +64,10 @@ object AssetBrowserTabs {
 }
 
 /**
- * Builds every tab's entries in one scan (EDT-69, AST-26 §8): the files of the assets root by type, then, with a
- * project open, the engine defaults it did not copy as [EngineBadge.ENGINE] entries. Copies carry
- * [EngineBadge.ENGINE_COPY] and, from the hashes in their `.meta`, [EngineBadge.MODIFIED] and
- * [EngineBadge.UPDATE_AVAILABLE]. Runs on an IO worker; file hashes are cached by path, size and date.
+ * Builds every tab's entries in one scan: the files of the assets root by type, then, with a project open, the engine
+ * defaults it did not copy as [EngineBadge.ENGINE] entries. Copies carry [EngineBadge.ENGINE_COPY] and, from the hashes
+ * in their `.meta`, [EngineBadge.MODIFIED] and [EngineBadge.UPDATE_AVAILABLE]. Runs on an IO worker; file hashes are
+ * cached by path, size and date.
  */
 class AssetBrowserListing(
     private val engineRoot: File = File(System.getProperty("user.dir")),

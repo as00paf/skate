@@ -30,9 +30,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-153 (AST-17 §8): a generated city's saved data, `Assets/Data/<city>.osm.json`, is its Asset Browser entry. It is
- * badged when built for another physics backend, regenerates from its menu through the handler, and the Models tab's
- * empty space opens the City dialog.
+ * A generated city's saved data, `Assets/Data/<city>.osm.json`, is its Asset Browser entry. It is badged when built for
+ * another physics backend, regenerates from its menu through the handler, and the Models tab's empty space opens the
+ * City dialog.
  */
 class CityEntriesTest {
     @TempDir

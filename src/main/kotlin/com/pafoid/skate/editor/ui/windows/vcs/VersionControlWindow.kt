@@ -33,11 +33,11 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * EDT-79 Q7: the Version Control window is the project's Git log, like IntelliJ's Git tool window. It lists the
- * commits of every local branch with a graph column (lanes, branch tips as `[name]`), message, author and date;
- * selecting a commit lists its files, and a file shows its diff. A branch combo and a text field filter the list.
- * Everyday Git work (changes, commit, branches, conflicts) lives in the status-bar branch button and its dialogs.
- * Reads run in the background through [VcsSession] and refresh when the window gains focus.
+ * The Version Control window is the project's Git log, like IntelliJ's Git tool window. It lists the commits of every
+ * local branch with a graph column (lanes, branch tips as `[name]`), message, author and date; selecting a commit lists
+ * its files, and a file shows its diff. A branch combo and a text field filter the list. Everyday Git work (changes,
+ * commit, branches, conflicts) lives in the status-bar branch button and its dialogs. Reads run in the background
+ * through [VcsSession] and refresh when the window gains focus.
  */
 class VersionControlWindow(
     private val engine: Engine,
@@ -168,7 +168,7 @@ class VersionControlWindow(
 
     private fun commitTable() {
         if (shown.isEmpty()) {
-            // EDT-51 §2.5: no results while a filter is on, so offer to clear it.
+            // No results while a filter is on, so offer to clear it.
             EmptyState.render(
                 strings, Icons.SEARCH, "vcs.log.no_match", null,
                 listOf(EmptyState.Action("vcs.log.reset_filters", Icons.ARROW_ROTATE) { resetFilters() }),
@@ -235,7 +235,7 @@ class VersionControlWindow(
         textFilter.set("")
     }
 
-    /** Right-click on a commit (EDT-51 §2.3): branch from it, copy its id or message. */
+    /** Right-click on a commit: branch from it, copy its id or message. */
     private fun commitMenu(commit: VcsCommit) {
         if (!ImGui.beginPopupContextItem("vcs_log_commit_${commit.id}")) return
         select(commit)

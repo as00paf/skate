@@ -93,7 +93,7 @@ class AnimatorTransitionInspector(
         ImGui.popID()
     }
 
-    /** One condition: the parameter and Remove on the first line, then the test and the value (ANI-25: they wrap). */
+    /** One condition: the parameter and Remove on the first line, then the test and the value (they wrap). */
     private fun conditionRow(index: Int, ci: Int, c: TransitionCondition, params: List<ParameterDef>) {
         ImGui.pushID("cond:$ci")
         if (ci > 0) ImGui.separator()

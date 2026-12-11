@@ -10,12 +10,12 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/** View: Windows ▸ by category, Open all, Close all, Reset layout (EDT-51 §2.7). */
+/** View: Windows ▸ by category, Open all, Close all, Reset layout. */
 class ViewMenuBuilder(
     private val stringManager: StringManager,
     private val eventSystem: EventSystem,
     private val windowRegistry: WindowRegistry,
-    /** EDT-84: View > Tool Window Bars reads and flips this editor setting. */
+    /** View > Tool Window Bars reads and flips this editor setting. */
     private val toolBarsShown: () -> Boolean = { true },
     private val setToolBarsShown: (Boolean) -> Unit = {},
 ) {

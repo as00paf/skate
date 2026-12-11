@@ -41,9 +41,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-154: Asset Browser › Create Fracture Data on a pre-fractured model. A real OBJ with one object per piece is read
- * by the engine's model loader; the `.skfracture` is written beside it, names the model by GUID, loads through
- * `FractureAssets` from the project's registry (AST-61), and is one undo step.
+ * Asset Browser › Create Fracture Data on a pre-fractured model. A real OBJ with one object per piece is read by the
+ * engine's model loader; the `.skfracture` is written beside it, names the model by GUID, loads through
+ * `FractureAssets` from the project's registry, and is one undo step.
  */
 class FractureActionHandlerTest {
     @TempDir
@@ -118,7 +118,7 @@ class FractureActionHandlerTest {
         data.pieces.forEach { assertEquals(1f, it.volume, 1e-3f, it.meshPart) }
         assertTrue(printed.any { it.first == "Saved Statue.skfracture: 2 pieces (1 anchored)." }, "$printed")
 
-        // AST-61 wiring as ProjectManager sets it: the editor reads the new file through the registry by its GUID
+        // Fracture asset wiring as ProjectManager sets it: the editor reads the new file through the registry by its GUID
         val guid = AssetMeta.read(file)!!.guid.value
         FractureAssets.source = FractureAssetSource.forRegistry(registry)
         assertEquals(2, FractureAssets.get(guid)?.pieces?.size)
@@ -194,7 +194,7 @@ class FractureActionHandlerTest {
         data.pieces.forEach { piece ->
             val parts = DebrisSystem.partsOf(model, piece.meshPart, piece.partIndex)
             assertTrue(parts.isNotEmpty(), piece.meshPart)
-            // Each piece's triangles stay where the .skfracture says the piece is
+            // Each piece's triangles stay where the.skfracture says the piece is
             val xs = parts.flatMap { p -> p.vertices.toList().chunked(3).map { it[0] } }
             assertTrue(piece.center.x in xs.min()..xs.max(), piece.meshPart)
         }

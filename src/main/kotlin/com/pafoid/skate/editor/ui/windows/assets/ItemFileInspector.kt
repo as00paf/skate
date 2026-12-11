@@ -36,9 +36,9 @@ internal fun EquipDef.deepCopy(): EquipDef = copy(offset = Vector3f(offset), rot
 /** An [ItemDef] with its own equip vectors. */
 internal fun ItemDef.deepCopy(): ItemDef = copy(equip = equip?.deepCopy())
 
-/** Edits of an [ItemDef] (GPL-36) that are more than a field copy. Pure, so they are tested. */
+/** Edits of an [ItemDef] that are more than a field copy. Pure, so they are tested. */
 object ItemEdits {
-    /** Adds a stat named `stat`, `stat2`, ... (the first free name) at 0. */
+    /** Adds a stat named `stat`, `stat2`,... (the first free name) at 0. */
     fun addStat(item: ItemDef): ItemDef {
         val name = generateSequence(1) { it + 1 }.map { if (it == 1) "stat" else "stat$it" }.first { it !in item.stats }
         return item.copy(stats = item.stats + (name to 0f))
@@ -54,7 +54,7 @@ object ItemEdits {
 
     fun removeStat(item: ItemDef, key: String): ItemDef = item.copy(stats = item.stats - key)
 
-    /** Adds the `resist.<type>` stat at 0 (GPL-45); unchanged when the item already has it or [type] is blank. */
+    /** Adds the `resist.<type>` stat at 0; unchanged when the item already has it or [type] is blank. */
     fun addResistance(item: ItemDef, type: String): ItemDef {
         val key = DamageMath.RESIST_PREFIX + type
         return if (type.isBlank() || key in item.stats) item else item.copy(stats = item.stats + (key to 0f))
@@ -77,7 +77,7 @@ object ItemEdits {
 
     const val DEFAULT_DURABILITY = 100
 
-    /** Adds an override of material `material`, `material2`, ... (the first free name) that changes nothing yet (GPL-28). */
+    /** Adds an override of material `material`, `material2`,... (the first free name) that changes nothing yet. */
     fun addMaterialOverride(equip: EquipDef): EquipDef {
         val name = generateSequence(1) { it + 1 }.map { if (it == 1) "material" else "material$it" }.first { it !in equip.materialOverrides }
         return equip.copy(materialOverrides = equip.materialOverrides + (name to MaterialOverride()))
@@ -97,8 +97,8 @@ object ItemEdits {
 }
 
 /**
- * Edits of one `*.item.json` until Apply or Revert (GPL-36). Reloads when another file is shown, or when the file
- * changes on disk while nothing is being edited. Pure.
+ * Edits of one `*.item.json` until Apply or Revert. Reloads when another file is shown, or when the file changes on
+ * disk while nothing is being edited. Pure.
  */
 class ItemFileDraft {
     var file: File? = null
@@ -166,8 +166,8 @@ class ItemFileDraft {
 }
 
 /**
- * The Properties window section for a `*.item.json` selected in the Project window (GPL-36): id, display name key,
- * icon, stacking, durability, tags, stats and how the item is worn, then Revert and Apply. Apply is a
+ * The Properties window section for a `*.item.json` selected in the Project window: id, display name key, icon,
+ * stacking, durability, tags, stats and how the item is worn, then Revert and Apply. Apply is a
  * [SaveConfigFileCommand]: undoable, and a failed write keeps the edits in the draft. Items load when the game starts.
  */
 class ItemFileInspector(
@@ -262,7 +262,7 @@ class ItemFileInspector(
             ImGui.popID()
         }
         if (strings.tipped(ImGui.button(strings.label("$ITEM.stats.add", "+ ")), "$ITEM.stats.add")) edit = ItemEdits::addStat
-        // GPL-45: a resistance to one of the project's damage types (read when the list opens)
+        // A resistance to one of the project's damage types (read when the list opens)
         ImGui.sameLine()
         ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
         if (ImGui.beginCombo("##resist", strings.getString("$ITEM.stats.resist"))) {
@@ -311,7 +311,7 @@ class ItemFileInspector(
         materialOverrides(strings, equip, ::set)
     }
 
-    /** GPL-28: per material name, a colour, roughness, metallic and texture, each set only when ticked. */
+    /** Per material name, a colour, roughness, metallic and texture, each set only when ticked. */
     private fun materialOverrides(strings: StringManager, equip: EquipDef, set: (EquipDef) -> Unit) {
         val key = "$ITEM.materialOverrides"
         ImGui.spacing()

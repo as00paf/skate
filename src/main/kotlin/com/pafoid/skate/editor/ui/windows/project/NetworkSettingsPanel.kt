@@ -29,9 +29,9 @@ import imgui.ImGui
 import imgui.type.ImInt
 
 /**
- * Project Settings > Network (NET-08, NET-10): the project's [NetConfig]. Each slider and the port field publish
- * [ProjectEvent.SetNetConfigRequested] once on release (one undoable command); the snapshot rate is a list of the
- * tick rate's divisors, so every edit gives a valid config.
+ * Project Settings > Network: the project's [NetConfig]. Each slider and the port field publish
+ * [ProjectEvent.SetNetConfigRequested] once on release (one undoable command); the snapshot rate is a list of the tick
+ * rate's divisors, so every edit gives a valid config.
  */
 class NetworkSettingsPanel(
     private val strings: StringManager,
@@ -143,9 +143,9 @@ class NetworkSettingsPanel(
 }
 
 /**
- * The numeric rows' values while they are edited (EDT-145). Each row has its own buffer: with one shared buffer, the rows
- * drawn after the dragged one overwrote it every frame, so the release published the last row's value (dragging Tick
- * rate saved Max prediction's milliseconds, clamped to the tick rate range). A row not being edited shows the config.
+ * The numeric rows' values while they are edited. Each row has its own buffer: with one shared buffer, the rows drawn
+ * after the dragged one overwrote it every frame, so the release published the last row's value (dragging Tick rate
+ * saved Max prediction's milliseconds, clamped to the tick rate range). A row not being edited shows the config.
  */
 internal class NetSliderDrafts {
     private val buffers = NetSettingRow.entries.associateWith { IntArray(1) }

@@ -21,20 +21,19 @@ import com.pafoid.skate.engine.physics3d.destruction.PrefracturedImport
 import java.io.File
 
 /**
- * Asset Browser › Create Fracture Data (EDT-154, PHY-29 §6.2): builds the `.skfracture` of a pre-fractured model (one
- * mesh part per piece, as Blender's Cell Fracture exports them) with [PrefracturedImport] and saves it beside the model
- * as `<model>.skfracture`, one undoable [CreateFractureDataCommand]. Parts left out or measured from their bounding box
+ * Asset Browser › Create Fracture Data: builds the `.skfracture` of a pre-fractured model (one mesh part per piece, as
+ * Blender's Cell Fracture exports them) with [PrefracturedImport] and saves it beside the model as
+ * `<model>.skfracture`, one undoable [CreateFractureDataCommand]. Parts left out or measured from their bounding box
  * are listed in the console. Main thread (the model loads through the assets manager).
  *
- * The fracture generator (PHY-53, PHY-29 §6.2) cuts a model with [FractureGenerator] and saves the pieces as
- * `<model>_fractured.obj` plus `<model>_fractured.skfracture` naming it, one undoable [GenerateFractureCommand].
+ * The fracture generator cuts a model with [FractureGenerator] and saves the pieces as `<model>_fractured.obj` plus
+ * `<model>_fractured.skfracture` naming it, one undoable [GenerateFractureCommand].
  */
 class FractureActionHandler(
     eventSystem: EventSystem,
     private val undoRedoManager: UndoRedoManager,
     private val logger: LoggerService,
     private val strings: StringManager,
-    /** Loads the model file. */
     private val loadModel: (File) -> AssetResult<`3dModel`>,
     /** The model's reference in the project: its GUID (registered on the way), or its path without a project. */
     private val reference: (File) -> String,

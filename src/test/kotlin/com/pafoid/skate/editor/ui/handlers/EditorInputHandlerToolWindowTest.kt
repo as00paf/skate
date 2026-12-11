@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
 
-/** EDT-84 Q6: Alt+<key> toggles a tool window, but not while typing, and not without Alt. */
+/** Alt+<key> toggles a tool window, but not while typing, and not without Alt. */
 class EditorInputHandlerToolWindowTest {
     private val input = mockk<InputProvider>(relaxed = true)
     private val events = EventSystem()

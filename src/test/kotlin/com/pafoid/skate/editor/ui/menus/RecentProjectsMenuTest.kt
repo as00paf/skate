@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-132: the project name's recent-projects menu, which replaced the Switch Project window. */
+/** The project name's recent-projects menu, which replaced the Switch Project window. */
 class RecentProjectsMenuTest {
     @TempDir
     lateinit var dir: File

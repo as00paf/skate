@@ -3,11 +3,11 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 
-/** EDT-128: what "Show selected in hierarchy" opens to bring an object's row into view. */
+/** What "Show selected in hierarchy" opens to bring an object's row into view. */
 internal object HierarchyReveal {
     /**
      * The nodes to open, outermost first, so [target]'s row is drawn: its ancestors. Null when there is no row to show:
-     * nothing selected, an object of another scene, or a runtime-only object (ECS-19, never a row, EDT-94).
+     * nothing selected, an object of another scene, or a runtime-only object (never a row).
      */
     fun ancestorsToOpen(scene: Scene, target: GameObject?): List<GameObject>? {
         if (target == null || target is Scene) return null

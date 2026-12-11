@@ -20,8 +20,8 @@ import imgui.internal.ImGui.pushStyleVar
 import imgui.internal.ImGui.sameLine
 
 /**
- * The buttons at the right end of the editor's top bar, left to right (EDT-104: Export sits left of Settings). Pure,
- * so the order and the Export rules are tested without ImGui.
+ * The buttons at the right end of the editor's top bar, left to right (Export sits left of Settings). Pure, so the
+ * order and the Export rules are tested without ImGui.
  */
 object WindowControlsModel {
     enum class Button { EXPORT, SETTINGS, SEARCH, MINIMIZE, MAXIMIZE_RESTORE, CLOSE }
@@ -33,7 +33,7 @@ object WindowControlsModel {
 
     fun exportTooltipKey(hasProject: Boolean): String = if (hasProject) "tooltip.export" else "tooltip.export.no_project"
 
-    /** What Export does: opens the export wizard (EDT-91). */
+    /** What Export does: opens the export wizard. */
     fun exportAction(): WindowAction = WindowAction.Show(ExportWizardWindow.NAME)
 }
 
@@ -71,11 +71,11 @@ class WindowControlsRenderer(
         popStyleVar(2)
 
         // After the pops: the popup's menu items must get the editor's padding, not the icon buttons' zero padding
-        // (EDT-76: they were drawn flush against each other).
+        // (they were drawn flush against each other).
         renderSettingsPopup()
     }
 
-    /** EDT-104: opens the export wizard; greyed out without a project, the tooltip says why. */
+    /** Opens the export wizard; greyed out without a project, the tooltip says why. */
     private fun renderExportButton() {
         val project = hasProject()
         ImGui.beginDisabled(!WindowControlsModel.exportEnabled(project))

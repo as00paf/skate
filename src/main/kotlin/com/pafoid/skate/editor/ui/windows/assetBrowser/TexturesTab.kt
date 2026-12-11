@@ -21,7 +21,7 @@ class TexturesTab(
     private val undoRedoManager: UndoRedoManager,
 ) : AssetBrowserTab(engine.assetsManager, stringManager) {
 
-    /** Images inside multi-file model folders show only on demand (AST-26 decision 8). */
+    /** Images inside multi-file model folders show only on demand. */
     private val showModelTextures = imgui.type.ImBoolean(false)
 
     override fun visible(entries: List<BrowserEntry>): List<BrowserEntry> =
@@ -39,7 +39,7 @@ class TexturesTab(
         val padding = 5f
 
         ImGui.beginGroup()
-        // Never loads on the UI thread: a placeholder until the worker has decoded and shrunk the image (AST-23)
+        // Never loads on the UI thread: a placeholder until the worker has decoded and shrunk the image
         val thumb = thumbnails.get(file)
         ImGui.pushID(file.absolutePath)
         if (thumb != null) {

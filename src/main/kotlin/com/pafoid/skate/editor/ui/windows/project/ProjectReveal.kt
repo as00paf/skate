@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.ui.windows.project
 import java.io.File
 
 /**
- * Project window selection and "reveal this file" requests (EDT-61), as pure state the window consults while it draws
- * its tree: open the folders above the target, select it, scroll to it once, then stop.
+ * Project window selection and "reveal this file" requests, as pure state the window consults while it draws its tree:
+ * open the folders above the target, select it, scroll to it once, then stop.
  */
 class ProjectReveal {
     /** File to reveal on the next tree draw, normalized; null when there is nothing to do. */

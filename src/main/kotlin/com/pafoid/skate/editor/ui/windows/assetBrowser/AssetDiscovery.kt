@@ -6,10 +6,10 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 /**
- * Finds the files the Asset Browser lists (AST-13, EDT-69). With a project open it scans the project's `Assets`
- * folder; without one it scans the engine's `assets` folder. A tab lists **by type over the whole tree**, not by
- * folder (AST-26 §8): a moved file still shows in its tab, and `Board@Ollie.glb` shows under Animations. Files are
- * listed whether or not they are loaded yet: thumbnails and previews load them on demand.
+ * Finds the files the Asset Browser lists. With a project open it scans the project's `Assets` folder; without one it
+ * scans the engine's `assets` folder. A tab lists **by type over the whole tree**, not by folder: a moved file still
+ * shows in its tab, and `Board@Ollie.glb` shows under Animations. Files are listed whether or not they are loaded yet:
+ * thumbnails and previews load them on demand.
  */
 object AssetDiscovery {
     const val PROJECT_ASSETS_DIR = ProjectLayout.ASSETS_DIR
@@ -22,9 +22,9 @@ object AssetDiscovery {
         projectRoot?.let { File(it, PROJECT_ASSETS_DIR) } ?: File(engineRoot, ENGINE_ASSETS_DIR)
 
     /**
-     * The tab [file] is listed in, or null when none (sidecars, the strings file, model companions, unknown files).
-     * The type folder rules of [AssetFolders.folderFor], plus: one action exported from a `.blend` (`Board@Ollie.glb`,
-     * AST-19) is an animation.
+     * The tab [file] is listed in, or null when none (sidecars, the strings file, model companions, unknown files). The
+     * type folder rules of [AssetFolders.folderFor], plus: one action exported from a `.blend` (`Board@Ollie.glb`) is
+     * an animation.
      */
     fun folderOf(file: File): AssetFolder? {
         val ext = file.extension.lowercase()
@@ -48,7 +48,7 @@ object AssetDiscovery {
     fun discover(root: File, folder: AssetFolder): List<File> = discover(root)[folder].orEmpty()
 
     /**
-     * An image inside a multi-file model folder (`Models/<asset>/textures/wood.png`, AST-26 decision 8): hidden from
+     * An image inside a multi-file model folder (`Models/<asset>/textures/wood.png`): hidden from
      * the Textures tab unless "Show model textures" is on.
      */
     fun isModelTexture(root: File, file: File): Boolean {

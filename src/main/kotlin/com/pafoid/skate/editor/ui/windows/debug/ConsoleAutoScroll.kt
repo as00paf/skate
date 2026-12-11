@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.debug
 
 /**
- * Auto-scroll state of the console log list (EDT-47), kept free of ImGui so it can be unit-tested.
+ * Auto-scroll state of the console log list, kept free of ImGui so it can be unit-tested.
  *
  * Call [update] once per frame per scroll region, inside the child window, with the region's current
  * scroll offset and maximum. Rules:

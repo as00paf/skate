@@ -12,9 +12,9 @@ import imgui.ImGui
 import java.io.File
 
 /**
- * EDT-132: the menu under the project name in the menu bar (it replaces the Switch Project window): the recent
- * projects, newest first, each with its folder; picking one opens it. The open project is ticked, a moved or deleted
- * one greyed out. Then Open Project... and New Project.... Names and paths are data, not translated labels.
+ * The menu under the project name in the menu bar (it replaces the Switch Project window): the recent projects, newest
+ * first, each with its folder; picking one opens it. The open project is ticked, a moved or deleted one greyed out.
+ * Then Open Project... and New Project.... Names and paths are data, not translated labels.
  */
 class RecentProjectsMenu(
     private val strings: StringManager,

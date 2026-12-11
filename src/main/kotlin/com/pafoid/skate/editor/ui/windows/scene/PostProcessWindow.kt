@@ -20,14 +20,14 @@ import com.pafoid.skate.engine.render.post.PostProcessProfile
 import imgui.ImGui
 
 /**
- * The Post-Processing window (REN-45 §5.1): the project defaults and the current scene's per-field overrides of
- * every post effect. Edits preview live and are published as [PostProcessAction] events, run as undoable commands
- * by `PostProcessActionHandler`; one finished slider drag is one undo step.
+ * The Post-Processing window: the project defaults and the current scene's per-field overrides of every post effect.
+ * Edits preview live and are published as [PostProcessAction] events, run as undoable commands by
+ * `PostProcessActionHandler`; one finished slider drag is one undo step.
  */
 class PostProcessWindow(
     private val engine: Engine,
     private val config: PostProcessConfig = PostProcessConfig.shared,
-    /** Without a project the values have nowhere to be saved (EDT-120 review): the window shows the empty state. */
+    /** Without a project the values have nowhere to be saved: the window shows the empty state. */
     private val hasProject: () -> Boolean = { true },
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager

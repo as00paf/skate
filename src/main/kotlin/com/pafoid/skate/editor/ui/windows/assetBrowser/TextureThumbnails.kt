@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** A browser tile: a small GPU copy of a texture plus the source image's size (AST-23). */
+/** A browser tile: a small GPU copy of a texture plus the source image's size. */
 class TextureThumbnail(val texture: RhiTexture, val width: Int, val height: Int, val sourceWidth: Int, val sourceHeight: Int) {
     val texId: Long get() = texture.nativeHandle
 }

@@ -17,8 +17,8 @@ class ViewportOverlays(
     }
 
     /**
-     * The counter sits in the top-left corner of the game image itself (EDT-103), so it follows every dock layout.
-     * Standard stats-overlay style (EDT-133): a dark translucent rounded panel with white text at the UI font size.
+     * The counter sits in the top-left corner of the game image itself, so it follows every dock layout. Standard
+     * stats-overlay style: a dark translucent rounded panel with white text at the UI font size.
      */
     private fun renderFpsOverlay(imageX: Float, imageY: Float, imageW: Float, imageH: Float) {
         if (imageW <= 0f || imageH <= 0f) return

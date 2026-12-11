@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.simplify.ModelReducer
 import com.pafoid.skate.engine.assets.simplify.ModelReduction
 import java.io.File
 
-/** What the Reduce mesh dialog runs (EDT-142): [ModelReducer] in the editor, a fake in tests. */
+/** What the Reduce mesh dialog runs: [ModelReducer] in the editor, a fake in tests. */
 interface MeshReducerOps {
     fun preview(source: File, ratio: Float): ModelReduction
     fun reduce(source: File, target: File, ratio: Float): ModelReduction
@@ -23,10 +23,10 @@ interface MeshReducerOps {
 }
 
 /**
- * The state of the Reduce mesh dialog for [source] (EDT-142), free of ImGui so it can be tested. Every
- * [MeshReducerOps] call runs on [executor]'s background thread (rule 10: imports and simplification are slow); the
- * results land on its main thread, where this state is read and written. [onWritten] gets the files Save or
- * Generate LODs wrote, so the Project window rescans.
+ * The state of the Reduce mesh dialog for [source], free of ImGui so it can be tested. Every [MeshReducerOps] call runs
+ * on [executor]'s background thread (rule 10: imports and simplification are slow); the results land on its main
+ * thread, where this state is read and written. [onWritten] gets the files Save or Generate LODs wrote, so the Project
+ * window rescans.
  */
 class ReduceMeshSession(
     val source: File,
@@ -102,7 +102,7 @@ class ReduceMeshSession(
         }
     }
 
-    /** Writes `<name>_lod1.glb`, `_lod2`, ... beside [source], one level at a time, with [progress]. */
+    /** Writes `<name>_lod1.glb`, `_lod2`,... beside [source], one level at a time, with [progress]. */
     fun generateLods() {
         if (busy != null) return
         val ratios = ops.lodRatios

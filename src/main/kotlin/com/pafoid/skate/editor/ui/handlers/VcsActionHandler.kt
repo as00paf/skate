@@ -33,13 +33,13 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.events.SceneAction
 
 /**
- * EDT-60, EDT-79: turns [VcsAction] requests into Git commands. Refuses them during Play and, for actions that
- * rewrite project files, while a scene has unsaved edits. After a branch switch, or a discard or resolve that touched
- * scenes or project files, the project is reloaded from disk.
+ * Turns [VcsAction] requests into Git commands. Refuses them during Play and, for actions that rewrite project files,
+ * while a scene has unsaved edits. After a branch switch, or a discard or resolve that touched scenes or project files,
+ * the project is reloaded from disk.
  *
- * Results (EDT-79 Q9): a refusal or failure becomes an [EditorError] modal, a success a status-bar toast through
- * [notify] (a string key and its arguments). A commit also publishes [VcsCommitted]. Saves and file changes ask the
- * session for a (debounced) refresh, so the branch button's count stays current.
+ * Results: a refusal or failure becomes an [EditorError] modal, a success a status-bar toast through [notify] (a string
+ * key and its arguments). A commit also publishes [VcsCommitted]. Saves and file changes ask the session for a
+ * (debounced) refresh, so the branch button's count stays current.
  */
 class VcsActionHandler(
     private val eventSystem: EventSystem,
@@ -52,15 +52,15 @@ class VcsActionHandler(
 ) {
     init {
         session.onActionFailed = { e ->
-            // EDT-60 phase 2: an authentication failure opens Sign in instead of an error.
+            // An authentication failure opens Sign in instead of an error.
             if (e.messageKey == AUTH_REQUIRED && e.args.isNotEmpty()) {
                 eventSystem.publish(VcsSignInRequested(e.args[0].toString()))
             } else {
                 eventSystem.publish(EditorError(ERROR_TITLE, messageKey = e.messageKey, messageArgs = e.args.toList()))
             }
         }
-        // EDT-105: the background fetch of Version Control's interval. Run directly, not through the undo manager, so
-        // it never clears the redo stack; skipped during Play, and its failures stay silent.
+        // The background fetch of Version Control's interval. Run directly, not through the undo manager, so it never
+        // clears the redo stack; skipped during Play, and its failures stay silent.
         session.onAutoFetch = { if (!playing()) FetchCommand(session, quiet = true).execute() }
         eventSystem.subscribe<VcsAction.Initialize> { e ->
             run(false) { InitRepositoryCommand(session, e.firstMessage) { notify("vcs.toast.initialized", emptyList()) } }
@@ -111,7 +111,7 @@ class VcsActionHandler(
         eventSystem.subscribe<VcsAction.SetRemote> { e ->
             val parsed = RemoteUrls.strip(e.url)
             val host = RemoteUrls.host(parsed.url)
-            // EDT-60 §5: credentials pasted in the URL go to the credential store; the URL is saved without them.
+            // Credentials pasted in the URL go to the credential store; the URL is saved without them.
             val moved = parsed.secret != null && host != null
             if (moved) session.credentials.save(host!!, GitCredential(parsed.username ?: "git", parsed.secret!!))
             run(false) {
@@ -178,7 +178,7 @@ class VcsActionHandler(
             session.credentials.signOut(e.host)
             notify("vcs.toast.signed_out", listOf(e.host))
         }
-        // EDT-79 §6: without a window to focus, these keep the branch button's count fresh.
+        // Without a window to focus, these keep the branch button's count fresh.
         eventSystem.subscribe<ProjectEvent.Saved> { session.requestRefresh() }
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> { session.requestRefresh() }
         eventSystem.subscribe<ScriptEditorAction.Saved> { session.requestRefresh() }

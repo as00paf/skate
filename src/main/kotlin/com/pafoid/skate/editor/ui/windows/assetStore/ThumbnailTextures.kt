@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assetStore
 
 /**
- * Small LRU of thumbnail textures for the Asset Store window (AST-16 review item 9): infinite scroll must not keep
+ * Small LRU of thumbnail textures for the Asset Store window: infinite scroll must not keep
  * every thumbnail on the GPU. [load] uploads a file and returns its texture id; [unload] frees it
  * (`AssetsManager.unloadTexture`) on eviction and on [clear] (window closed, project changed).
  */

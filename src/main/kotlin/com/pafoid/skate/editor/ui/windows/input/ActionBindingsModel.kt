@@ -53,8 +53,8 @@ object ActionBindingsModel {
         translate("lbl.keybindings.category.${category.lowercase()}") ?: category
 
     /**
-     * Label of [context]: its `lbl.keybindings.context.<id>` translation, else the project context's name (INP-11),
-     * else the raw id.
+     * Label of [context]: its `lbl.keybindings.context.<id>` translation, else the project context's name, else the raw
+     * id.
      */
     fun contextLabel(context: InputContext, translate: (String) -> String?, project: ProjectActionSet? = null): String =
         translate("lbl.keybindings.context.${context.id}") ?: project?.context(context.id)?.name?.ifBlank { null } ?: context.id
@@ -63,7 +63,7 @@ object ActionBindingsModel {
     fun actionName(definition: ActionDefinition, translate: (String) -> String?): String =
         translate(definition.displayKey) ?: definition.displayName ?: definition.id
 
-    /** String key of the reason [id] cannot be used for a project action (INP-11), or null when it can. */
+    /** String key of the reason [id] cannot be used for a project action, or null when it can. */
     fun idErrorKey(id: String, codeIds: Set<String>, takenIds: Set<String>): String? =
         when (ProjectActionSet.idProblem(id, codeIds, takenIds)) {
             null -> null
@@ -74,8 +74,8 @@ object ActionBindingsModel {
         }
 
     /**
-     * EDT-112: one line per entry of the project's actions file that did not load: "Action 'x': <reason>". [s] gives
-     * the text of a string key.
+     * One line per entry of the project's actions file that did not load: "Action 'x': <reason>". [s] gives the text of
+     * a string key.
      */
     fun issueLines(issues: List<ProjectActionIssue>, s: (String) -> String): List<String> = issues.map { issue ->
         val reason = s(
@@ -99,7 +99,7 @@ object ActionBindingsModel {
     fun categorySuggestions(map: ActionMap): List<String> =
         map.definitions().map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
 
-    /** First free id of the form `<id>_copy`, `<id>_copy2`, ... for Duplicate. */
+    /** First free id of the form `<id>_copy`, `<id>_copy2`,... for Duplicate. */
     fun duplicateId(id: String, taken: Set<String>): String {
         val base = "${id}_copy"
         if (base !in taken) return base
@@ -114,7 +114,7 @@ object ActionBindingsModel {
     fun contextUsers(set: ProjectActionSet, id: String): List<String> = set.actions.filter { it.context == id }.map { it.id }
 
     /**
-     * Actions of *other* contexts bound to the same physical input as [binding] of [actionId] (INP-10 shadowing):
+     * Actions of *other* contexts bound to the same physical input as [binding] of [actionId] (shadowing):
      * while the higher-priority context is active it takes that input. Not a conflict, so rebinding allows it.
      */
     fun sharedWith(map: ActionMap, actionId: String, binding: ActionBinding): List<ActionConflict> {
@@ -127,7 +127,7 @@ object ActionBindingsModel {
 
     /**
      * Groups the actions by context then category, keeping only rows that match [query] (name, id, category or binding)
-     * and that [include] keeps (the preset filter, INP-18).
+     * and that [include] keeps (the preset filter).
      */
     fun groups(
         map: ActionMap,

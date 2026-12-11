@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** GUI-24: Project Settings › Game › Pause menu options saves each tick in the project's game.settings.json. */
+/** Project Settings › Game › Pause menu options saves each tick in the project's game.settings.json. */
 class PauseMenuOptionsPanelTest {
 
     @TempDir

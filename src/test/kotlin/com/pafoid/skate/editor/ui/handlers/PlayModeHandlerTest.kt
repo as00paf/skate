@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
-/** EDT-45: Play/Stop/Reset against a real SceneManager with several open scenes (review B1, N5). */
+/** Play/Stop/Reset against a real SceneManager with several open scenes (review B1, N5). */
 class PlayModeHandlerTest {
     private val events = EventSystem()
     private val serializer = Serializer()

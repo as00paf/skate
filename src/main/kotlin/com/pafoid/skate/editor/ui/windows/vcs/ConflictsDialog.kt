@@ -21,10 +21,10 @@ import imgui.flag.ImGuiWindowFlags
 import com.pafoid.skate.editor.vcs.ConflictPrompt
 
 /**
- * EDT-79 §4.3: resolve conflicted files as a whole (EDT-60's human decision): tick files, then Keep mine or Take
- * theirs. The focused file shows our version against theirs. It opens by itself when a refresh first sees conflicts
- * ([ConflictPrompt], driven by the branch button), is not modal (Q4), and once the last
- * conflict is gone offers to open the Commit dialog for the merge commit.
+ * Resolve conflicted files as a whole: tick files, then Keep mine or Take theirs. The focused
+ * file shows our version against theirs. It opens by itself when a refresh first sees conflicts ([ConflictPrompt],
+ * driven by the branch button), is not modal (Q4), and once the last conflict is gone offers to open the Commit dialog
+ * for the merge commit.
  */
 class ConflictsDialog(
     private val engine: Engine,
@@ -94,7 +94,7 @@ class ConflictsDialog(
 
     /**
      * Keep mine / Take theirs on the ticked files (else the focused one). They sit above the lists, not in the footer:
-     * neither is the dialog's one main action, and the footer keeps the standard [Close] (EDT-51 §2.6).
+     * neither is the dialog's one main action, and the footer keeps the standard [Close].
      */
     private fun resolveBar(busy: Boolean) {
         val targets = targets()
@@ -107,7 +107,7 @@ class ConflictsDialog(
         ImGui.textDisabled(strings.getString("vcs.selected_count", targets.size))
     }
 
-    /** Right-click on a file (EDT-51 §2.3): resolve just that file, or copy its path. */
+    /** Right-click on a file: resolve just that file, or copy its path. */
     private fun fileMenu(path: String, busy: Boolean) {
         if (!ImGui.beginPopupContextItem("vcs_conflict_menu_$path")) return
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.resolve.mine", "${Icons.CHECK} "), null, false, !busy), "vcs.resolve.mine")) {
@@ -125,7 +125,7 @@ class ConflictsDialog(
         eventSystem.publish(VcsAction.Resolve(paths, resolution))
     }
 
-    /** EDT-83: Abort Merge… beside Close while a merge is in progress (it asks first). */
+    /** Abort Merge… beside Close while a merge is in progress (it asks first). */
     override fun footerButtons(): List<FooterButton> {
         val state = session.state
         if (state.merging == null) return super.footerButtons()

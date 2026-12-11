@@ -55,8 +55,8 @@ class TinyMaterialFileDialogs(private val strings: StringManager) : MaterialFile
 }
 
 /**
- * Runs the material inspector's actions (EDT-17) as commands. Value edits and (un)linking are undoable; writing the
- * `.skmat` file is execute-only (undo never deletes or rewrites files).
+ * Runs the material inspector's actions as commands. Value edits and (un)linking are undoable; writing the `.skmat`
+ * file is execute-only (undo never deletes or rewrites files).
  *
  * @param projectDir Current project folder; new assets are suggested under `Assets/Materials/`
  * @param resolveTexture Loads the textures a `.skmat` references

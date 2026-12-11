@@ -21,8 +21,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-129: the Project window's tree scrolls sideways at a narrow dock, so a file deep in nested folders can be
- * reached; revealing it (Search Anywhere, EDT-61) scrolls to its name. Real window, headless ImGui frames.
+ * The Project window's tree scrolls sideways at a narrow dock, so a file deep in nested folders can be reached;
+ * revealing it (Search Anywhere) scrolls to its name. Real window, headless ImGui frames.
  */
 class ProjectWindowHorizontalScrollTest {
     @TempDir

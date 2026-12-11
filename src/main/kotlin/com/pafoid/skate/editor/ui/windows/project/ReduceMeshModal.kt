@@ -13,8 +13,8 @@ import java.io.File
 private const val KEY = "dialog.reduce_mesh"
 
 /**
- * Reduce mesh (EDT-142, AST-44 UI): a ratio slider with the [ReduceMeshSession] preview numbers, then Save (a reduced
- * copy) or Generate LODs, both written in the background with the dialog showing the work.
+ * Reduce mesh: a ratio slider with the [ReduceMeshSession] preview numbers, then Save (a reduced copy) or
+ * Generate LODs, both written in the background with the dialog showing the work.
  */
 class ReduceMeshModal(
     strings: StringManager,

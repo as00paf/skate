@@ -26,7 +26,7 @@ import imgui.ImGui
 import imgui.flag.ImGuiCol
 import java.io.File
 
-/** The state inspector of the Animator window: clip, speed, events, IK weights and its blend tree (ANI-23). */
+/** The state inspector of the Animator window: clip, speed, events, IK weights and its blend tree. */
 class AnimatorStateInspector(
     private val engine: Engine,
     private val projectManager: ProjectManager,
@@ -122,7 +122,7 @@ class AnimatorStateInspector(
         ImGui.popID()
     }
 
-    /** Per-state IK weights (ANI-30): chain name, weight, and the live crossfaded weight in play mode. */
+    /** Per-state IK weights: chain name, weight, and the live crossfaded weight in play mode. */
     private fun ikWeights(state: StateDef) {
         ui.section(strings.getString("lbl.animator_window.ik_weights"))
         if (state.ik.isEmpty()) ui.wrapped { MImGui.textDisabled(strings.getString("lbl.animator_window.ik_weights.hint")) }

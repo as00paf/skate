@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.audio.PcmStreamDecoder
 import java.io.File
 import javax.sound.sampled.AudioSystem
 
-/** Sound lengths for the Sounds tab, computed on an IO worker without creating OpenAL buffers (AST-23). */
+/** Sound lengths for the Sounds tab, computed on an IO worker without creating OpenAL buffers. */
 object SoundDurations {
 
     /** Seconds of audio in [file]: WAV from its header, OGG/MP3 by streaming through the decoder (no full PCM copy). */

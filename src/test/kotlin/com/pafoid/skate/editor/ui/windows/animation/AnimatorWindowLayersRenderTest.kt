@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-168: the Layers section of the Animator window renders every layer kind with balanced scopes and only keys. */
+/** The Layers section of the Animator window renders every layer kind with balanced scopes and only keys. */
 class AnimatorWindowLayersRenderTest {
     @TempDir lateinit var dir: File
 
@@ -96,7 +96,7 @@ class AnimatorWindowLayersRenderTest {
         // Sideways fit with the real strings, at every density and scale: AnimatorWindowLayoutTest (its controller has layers)
         assertEquals(0, undo.getUndoCount(), "drawing alone never edits")
 
-        // EDT-169: a layer's graph, with one of its states selected, then the base states again
+        // A layer's graph, with one of its states selected, then the base states again
         requested.clear()
         controller.showGraph("Aim")
         controller.select("Aiming")

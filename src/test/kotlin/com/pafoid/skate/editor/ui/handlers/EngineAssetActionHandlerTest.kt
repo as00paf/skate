@@ -32,9 +32,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-93 (AST-26 §4.5, §8): Copy into Project and Replace with Engine Version as undoable commands on a real project
- * and the engine's real defaults, the "newer versions" check on project open, and the Asset Browser's menu and banner
- * rules on the real listing.
+ * Copy into Project and Replace with Engine Version as undoable commands on a real project and the engine's real
+ * defaults, the "newer versions" check on project open, and the Asset Browser's menu and banner rules on the real
+ * listing.
  */
 class EngineAssetActionHandlerTest {
     @TempDir

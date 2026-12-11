@@ -22,10 +22,10 @@ class EditorActionHandler(
     stringManager: StringManager,
     settingsManager: EditorSettingsManager,
     editorCamera: EditorCamera,
-    /** Asks before closing the project with unsaved assets (EDT-82). */
+    /** Asks before closing the project with unsaved assets. */
     closeGuard: CloseGuard? = null,
 ) {
-    /** One long operation at a time behind the loading screen, whichever handler starts it (EDT-56). */
+    /** One long operation at a time behind the loading screen, whichever handler starts it. */
     private val loading = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem))
     val sceneActionHandler = SceneActionHandler(engine, projectManager, undoRedoManager, editorCamera, loading)
     val projectActionHandler =

@@ -59,7 +59,7 @@ class KeyBindingsWindow(
         { engine.systemManager.getSystem<InputSystem>()?.projectActions.takeIf { projectManager.hasProject() } },
     )
 
-    /** Re-reads the project's actions file when it changes outside the editor (EDT-112). */
+    /** Re-reads the project's actions file when it changes outside the editor. */
     private val actionsWatch = ProjectActionsWatch(
         file = {
             val path = projectManager.currentProject?.gameplaySettings?.inputMappings?.actionsPath?.takeIf { it.isNotBlank() }
@@ -68,7 +68,7 @@ class KeyBindingsWindow(
         reload = { engine.systemManager.getSystem<InputSystem>()?.reloadProjectActions() },
     )
 
-    /** Key Bindings › Test: devices, contexts and the event log with its Action column (EDT-52I). */
+    /** Key Bindings › Test: devices, contexts and the event log with its Action column. */
     private val testPanel = InputTestPanel(
         stringManager,
         engine.eventSystem,
@@ -85,7 +85,7 @@ class KeyBindingsWindow(
     /** The shortcut waiting for a key press, or null. */
     private var capturing: EditorShortcut? = null
 
-    /** Opens the dialog on the Test tab (Tools › Test Input…, EDT-51 §3.1). */
+    /** Opens the dialog on the Test tab (Tools › Test Input…). */
     fun openTestTab() {
         keyBindingTab = TAB_TEST
         capturing = null
@@ -93,8 +93,8 @@ class KeyBindingsWindow(
     }
 
     /**
-     * Standard footer (EDT-51 §2.6): [Reset to defaults] on the rebindable editor tabs, then [Close]. Close does not
-     * close on the Esc that cancelled a key capture.
+     * Standard footer: [Reset to defaults] on the rebindable editor tabs, then [Close]. Close does not close on the Esc
+     * that cancelled a key capture.
      */
     override fun footerButtons(): List<FooterButton> = footer(
         tab = keyBindingTab,
@@ -152,7 +152,7 @@ class KeyBindingsWindow(
         capture()
     }
 
-    /** Key Bindings › Test (EDT-51 §3.1): live devices and the event log with the action each event fired. */
+    /** Key Bindings › Test: live devices and the event log with the action each event fired. */
     private fun renderTest() = testPanel.render()
 
     override fun onClosed() {
@@ -226,7 +226,7 @@ class KeyBindingsWindow(
         const val TAB_EDITOR = 1
         const val TAB_CAMERA = 2
         const val TAB_HIERARCHY = 3
-        /** EDT-84: one Alt shortcut per tool window. */
+        /** One Alt shortcut per tool window. */
         const val TAB_TOOL_WINDOWS = 4
         const val TAB_FIXED = 5
         const val TAB_GAMEPAD = 6
@@ -237,7 +237,7 @@ class KeyBindingsWindow(
 
         /**
          * Window target that opens this dialog on its Test tab ([openTestTab]): publish `WindowAction.Show(TEST_TAB)`.
-         * Used by Search Anywhere's Test Input command and the Shift+I shortcut (EDT-51 §3.1).
+         * Used by Search Anywhere's Test Input command and the Shift+I shortcut.
          */
         const val TEST_TAB = "window.keybindings#test"
 

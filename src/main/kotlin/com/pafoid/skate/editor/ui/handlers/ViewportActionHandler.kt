@@ -155,7 +155,7 @@ class ViewportActionHandler(
         eventSystem.subscribe<Duplicate> { event ->
             handleDuplicate(event.gameObject)
         }
-        // A user delete asks first (DeleteObjectsDialog, EDT-62); Cut deletes right away.
+        // A user delete asks first (DeleteObjectsDialog); Cut deletes right away.
         eventSystem.subscribe<Delete> { event ->
             if (!event.confirm) handleDelete(SelectionLogic.targets(event.scene, event.gameObject), event.scene)
         }
@@ -175,7 +175,7 @@ class ViewportActionHandler(
             undoRedoManager.executeCommand(SetComponentEnabledCommand(event.component, event.enabled))
         }
         eventSystem.subscribe<AddComponent> { event ->
-            // EDT-163: an ocean or a streamed terrain raises the draw distance to 4 km in the same undo step
+            // An ocean or a streamed terrain raises the draw distance to 4 km in the same undo step
             undoRedoManager.executeCommand(AddComponentCommand(event.gameObject, event.create, logger) { added ->
                 DrawDistance.afterAdding(added, listOf(DrawDistance.sceneCamera(sceneManager.currentScene), editorCamera.camera))
             })
@@ -283,7 +283,7 @@ class ViewportActionHandler(
         applyAnimationToObject(targetObject, animation)
     }
 
-    /** One command for one object; a [CompositeCommand] (one undo step) for several (EDT-74). */
+    /** One command for one object; a [CompositeCommand] (one undo step) for several. */
     private fun executeAll(
         key: String,
         name: String,
@@ -309,7 +309,7 @@ class ViewportActionHandler(
     }
 
     private fun handleDelete(gameObjects: List<GameObject>, scene: Scene) {
-        // A prefab stage keeps its root (ECS-23): delete what is under it, never the prefab itself.
+        // A prefab stage keeps its root: delete what is under it, never the prefab itself.
         val targets = gameObjects.filter { it !== scene.prefabRoot }
         if (targets.size < gameObjects.size) logger.logEditor("The prefab's root object cannot be deleted", LogLevel.WARN)
         if (targets.isEmpty()) return
@@ -349,8 +349,8 @@ class ViewportActionHandler(
     }
 
     /**
-     * Pastes every copied object under [parent]. The first lands at the origin, as before (EDT-74); the others keep
-     * their offsets from it, so a pasted group keeps its layout. All pasted objects end up selected.
+     * Pastes every copied object under [parent]. The first lands at the origin, as before; the others keep their
+     * offsets from it, so a pasted group keeps its layout. All pasted objects end up selected.
      */
     private fun handlePasteClipboard(parent: GameObject?) {
         val scene = sceneManager.currentScene ?: return
@@ -363,10 +363,10 @@ class ViewportActionHandler(
         }
     }
 
-    /** Camera and play speed follow Play; the pre-play snapshot is [PlayModeHandler]'s (EDT-45). */
+    /** Camera and play speed follow Play; the pre-play snapshot is [PlayModeHandler]'s. */
     private fun handleSetRuntimePlaying(playing: Boolean) {
         if (!playing) {
-            // Only the play-mode speed resets, on every scene that may have played; the saved timeScale stays (REN-23)
+            // Only the play-mode speed resets, on every scene that may have played; the saved timeScale stays
             sceneManager.openScenes.forEach { it.getComponent<DayNightCycleComponent>()?.playTimeScale = 1.0f }
             eventSystem.publish(CameraAction.SetCamera(editorCamera.camera, editorCamera.transform))
         } else {
@@ -428,7 +428,7 @@ class ViewportActionHandler(
         logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
     }
 
-    /** Spawns the model file at [path] (a `.glb` imported from a `.blend`, AST-19, or any model) at the drop point. */
+    /** Spawns the model file at [path] (a `.glb` imported from a `.blend`, or any model) at the drop point. */
     private fun handleDropModel(path: String, position: Vector3f?, scene: Scene) {
         val model = runCatching { engine.assetsManager.loadModel(path) }.getOrElse {
             logger.logEditor("Cannot load model $path: ${it.message}", LogLevel.ERROR)

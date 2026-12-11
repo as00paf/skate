@@ -92,8 +92,8 @@ class SearchEverywhereWindow(
     }
 
     /**
-     * The command palette (EDT-51 §2.1): a transient popup without a title bar, centred, that closes on Esc, after
-     * a choice, or when it loses focus. EDT-48: it takes focus when it opens and the input gets keyboard focus.
+     * The command palette: a transient popup without a title bar, centred, that closes on Esc, after a choice, or when
+     * it loses focus. It takes focus when it opens and the input gets keyboard focus.
      */
     override fun imgui() {
         val justOpened = focusRequest.beginFrame()
@@ -177,7 +177,7 @@ class SearchEverywhereWindow(
         val inputWidth = ImGui.getContentRegionAvailX() - buttonSize - spacing
         ImGui.pushItemWidth(inputWidth)
         val flags = ImGuiInputTextFlags.AutoSelectAll
-        // EDT-48: focus once when opened, right before the input it targets (not every frame, not after end()).
+        // Focus once when opened, right before the input it targets (not every frame, not after end).
         if (focusRequest.consume()) ImGui.setKeyboardFocusHere()
         ImGui.inputTextWithHint(
             "##SearchEverywhere",

@@ -45,9 +45,9 @@ data class ConfigField(val path: String, val section: String, val label: String,
 
 /**
  * Edits of one config file ([ConfigFileKind]: character configs, animator controllers, skeleton configs, action sets)
- * until Apply or Revert (GPL-26, GPL-44). Every leaf value is a [ConfigField]; array elements are labelled by their
- * `name`, else their `id`, when they have one (`states › idle › loop`, `slots › hat › socket`).
- * Reloads the file when another one is shown, or when it changes on disk while nothing is being edited. Pure.
+ * until Apply or Revert. Every leaf value is a [ConfigField]; array elements are labelled by their `name`, else their
+ * `id`, when they have one (`states › idle › loop`, `slots › hat › socket`). Reloads the file when another one is
+ * shown, or when it changes on disk while nothing is being edited. Pure.
  */
 class ConfigFileDraft {
     var file: File? = null
@@ -128,11 +128,11 @@ class ConfigFileDraft {
 enum class ConfigFileKind(val suffix: String, val hintKey: String) {
     CHARACTER(".character.json", "lbl.config.applies_on_play"),
     CONTROLLER(".controller.json", "lbl.config.applies_on_play"),
-    /** GPL-44: sockets and equip slots of a rig family (`SkeletonConfig`), reloaded at Play. */
+    /** Sockets and equip slots of a rig family (`SkeletonConfig`), reloaded at Play. */
     SKELETON(".skeleton.json", "lbl.config.applies_on_play"),
     /**
-     * GPL-44: a project action set (`ProjectActionSet`, INP-11), e.g. `Assets/Data/input.actions.json`. The editor
-     * reloads it when it changes on disk; Key Bindings › Game Actions edits the same file with dialogs.
+     * A project action set (`ProjectActionSet`), e.g. `Assets/Data/input.actions.json`. The editor reloads it when it
+     * changes on disk; Key Bindings › Game Actions edits the same file with dialogs.
      */
     ACTIONS(".actions.json", "lbl.config.actions_reload");
 
@@ -142,17 +142,17 @@ enum class ConfigFileKind(val suffix: String, val hintKey: String) {
 }
 
 /**
- * The Properties window section for a selected config file ([ConfigFileKind]; GPL-26, GPL-44): every value of
- * the file as a field, grouped by top-level section, with Revert and Apply (Apply saves the file). Users edit the
- * project's copy (`Assets/Data/skater.character.json`, `Assets/Animations/skater.controller.json`), which overrides
- * the engine default. Apply is a [SaveConfigFileCommand]: undoable, and a failed write shows an error, while the
- * edits stay in the draft. The Animator window (ANI-21) will add graph editing for controllers.
+ * The Properties window section for a selected config file ([ConfigFileKind]): every value of the file as a field,
+ * grouped by top-level section, with Revert and Apply (Apply saves the file). Users edit the project's copy
+ * (`Assets/Data/skater.character.json`, `Assets/Animations/skater.controller.json`), which overrides the engine
+ * default. Apply is a [SaveConfigFileCommand]: undoable, and a failed write shows an error, while the edits stay in the
+ * draft. The Animator window will add graph editing for controllers.
  */
 class ConfigFileInspector(
     private val strings: StringManager,
     /** Runs the save as an undoable command; the editor's undo manager reports a failure in the error dialog. */
     private val execute: (Command) -> Unit = { it.execute() },
-    /** After a successful Apply: the editor reloads what the file feeds at once (an action set's actions, GPL-44). */
+    /** After a successful Apply: the editor reloads what the file feeds at once (an action set's actions). */
     private val applied: (File, ConfigFileKind?) -> Unit = { _, _ -> },
 ) : FileInspector {
     private val draft = ConfigFileDraft()

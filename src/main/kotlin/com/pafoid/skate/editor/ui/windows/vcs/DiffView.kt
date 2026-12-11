@@ -11,7 +11,7 @@ import imgui.flag.ImGuiCol
 /** Text in a theme colour ([ThemeColors]). */
 internal fun textColored(color: org.joml.Vector4f, text: String) = ImGui.textColored(color.x, color.y, color.z, color.w, text)
 
-/** EDT-79 §4.4: the diff renderer shared by the Commit and Conflicts dialogs and the Git log window. */
+/** The diff renderer shared by the Commit and Conflicts dialogs and the Git log window. */
 object DiffView {
     /** Draws [diff]; null shows [emptyKey] ("select a file"). Text sides can be labelled ([sides], e.g. mine/theirs). */
     fun render(strings: StringManager, diff: FileDiff?, emptyKey: String = "vcs.diff.none", sides: String? = null) {

@@ -17,8 +17,8 @@ abstract class AssetBrowserTab(
     protected val stringManager: StringManager
 ) {
     /**
-     * Listed entries (EDT-69): set whole by the window after its one scan of the assets on an IO worker
-     * ([AssetBrowserListing]), so the UI never iterates a list being filled.
+     * Listed entries: set whole by the window after its one scan of the assets on an IO worker ([AssetBrowserListing]),
+     * so the UI never iterates a list being filled.
      */
     @Volatile
     var entries: List<BrowserEntry> = emptyList()
@@ -32,7 +32,7 @@ abstract class AssetBrowserTab(
     private var scannedProject: File? = null
     private var scanned = false
 
-    /** The tab content; the search box and Refresh live in the window's header strip (EDT-51 §2.2). */
+    /** The tab content; the search box and Refresh live in the window's header strip. */
     open fun imgui(label: String, searchText: ImString) {
         refreshOnProjectChange()
         pumpPreviews()
@@ -53,21 +53,21 @@ abstract class AssetBrowserTab(
         }
     }
 
-    /** Set by the window: creates a project shader from the template (EDT-80); null hides New Shader. */
+    /** Set by the window: creates a project shader from the template; null hides New Shader. */
     var onNewShader: (() -> Unit)? = null
 
-    /** Opens the City from OpenStreetMap dialog; set on the Models tab only (EDT-153). */
+    /** Opens the City from OpenStreetMap dialog; set on the Models tab only. */
     var onCityImport: (() -> Unit)? = null
 
-    /** The tab's own create item (New Item, New Damage Types; GPL-45) and what it does; null: none. */
+    /** The tab's own create item (New Item, New Damage Types) and what it does; null: none. */
     var newAsset: Pair<EmptySpaceItem, () -> Unit>? = null
 
     /** Folder listed by this tab, or null when it is not a folder on disk (the prefab catalog). */
     protected open val folder: File? get() = AssetDiscovery.root(assetsManager.paths.projectRoot)
 
     /**
-     * Draws [body] in a child that fills the tab, with the right-click menu on its empty space (EDT-51 §2.3):
-     * Refresh, then Show folder and Copy folder path when the tab lists a folder.
+     * Draws [body] in a child that fills the tab, with the right-click menu on its empty space: Refresh, then Show
+     * folder and Copy folder path when the tab lists a folder.
      */
     protected fun content(label: String, body: () -> Unit) {
         if (ImGui.beginChild("##${label}_content", 0f, 0f)) {
@@ -102,7 +102,7 @@ abstract class AssetBrowserTab(
         refreshAssets()
     }
 
-    /** Uploads previews decoded since the last frame, a few per frame (AST-23). Main thread, once per frame. */
+    /** Uploads previews decoded since the last frame, a few per frame. Main thread, once per frame. */
     protected open fun pumpPreviews() {}
 
     /** Drops cached previews of the previous project. */
@@ -112,8 +112,8 @@ abstract class AssetBrowserTab(
     protected open fun renderToolbar() {}
 
     /**
-     * Empty state (EDT-10) when the tab has no assets, or none matching the search; true when it was shown and the
-     * tab has nothing else to draw.
+     * Empty state when the tab has no assets, or none matching the search; true when it was shown and the tab has
+     * nothing else to draw.
      */
     protected fun renderEmptyState(total: Int, shown: Int, searchText: ImString): Boolean = when (BrowserEmptyState.of(total, shown)) {
         BrowserEmptyState.NONE -> false

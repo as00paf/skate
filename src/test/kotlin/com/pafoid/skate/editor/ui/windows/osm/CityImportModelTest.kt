@@ -33,8 +33,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-71: the city dialog's logic. An area is picked on the map, fetched (fake Overpass), generated into a real
- * project folder, and added to the scene as one undoable step.
+ * The city dialog's logic. An area is picked on the map, fetched (fake Overpass), generated into a real project folder,
+ * and added to the scene as one undoable step.
  */
 class CityImportModelTest {
     @TempDir
@@ -228,7 +228,7 @@ class CityImportModelTest {
         val first = generated.single()
         val snapshotFile = first.snapshotFile
 
-        // Asset Browser › Open in City Dialog (EDT-153): a fresh dialog, no fetch
+        // Asset Browser › Open in City Dialog: a fresh dialog, no fetch
         val opened = model()
         assertTrue(opened.openSnapshot(snapshotFile, w, h))
         assertTrue(fetched.isEmpty(), "offline")

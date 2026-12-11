@@ -20,8 +20,8 @@ import imgui.type.ImBoolean
 import imgui.type.ImString
 
 /**
- * EDT-79 §4.5: the confirmations of the Git workflow, shared by the branch button, the Commit dialog and the Git log
- * window. They are real modals (Q4); each only publishes a [VcsAction]. [render] runs once per frame (status bar).
+ * The confirmations of the Git workflow, shared by the branch button, the Commit dialog and the Git log window. They
+ * are real modals (Q4); each only publishes a [VcsAction]. [render] runs once per frame (status bar).
  */
 class VcsModals(strings: StringManager, eventSystem: EventSystem, private val session: VcsSession) {
 
@@ -48,7 +48,7 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
     val signIn = SignInModal(strings, eventSystem, session)
 
     init {
-        // EDT-60 phase 2: a remote refused the credentials.
+        // A remote refused the credentials.
         eventSystem.subscribe<VcsSignInRequested> { e -> signIn.show(e.host) }
     }
 
@@ -81,8 +81,8 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
     }
 
     /**
-     * EDT-83 §2.2: Merge into current. Says what the merge will do before anything changes: the incoming commits and
-     * files, a fast-forward, and the files that will conflict (an in-memory merge, read in the background).
+     * Merge into current. Says what the merge will do before anything changes: the incoming commits and files, a
+     * fast-forward, and the files that will conflict (an in-memory merge, read in the background).
      */
     private val merge = object : EditorModal(strings, Icons.CODE_MERGE, minWidth = 460f) {
         var branch: String = ""
@@ -139,7 +139,7 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
         merge.open()
     }
 
-    /** EDT-83: Abort Merge, from the popup, the Conflicts dialog or the Commit dialog. */
+    /** Abort Merge, from the popup, the Conflicts dialog or the Commit dialog. */
     private val abortMerge = object : EditorModal(strings, Icons.UNDO) {
         override val titleKey = "vcs.abort_merge.title"
         override fun content() {
@@ -229,7 +229,7 @@ class NewBranchModal(
     )
 }
 
-/** EDT-60 phase 2: sets `origin`'s URL. Credentials typed into the URL are moved to the credential store. */
+/** Sets `origin`'s URL. Credentials typed into the URL are moved to the credential store. */
 class RemoteModal(
     strings: StringManager,
     private val eventSystem: EventSystem,
@@ -268,8 +268,8 @@ class RemoteModal(
 }
 
 /**
- * EDT-60 phase 2: sign in to an HTTPS host with a user name and a personal access token, kept in the credential store
- * (never in the project). Browser sign-in for GitHub (`GitHubDeviceFlow`) joins it once the Skate OAuth App exists.
+ * Sign in to an HTTPS host with a user name and a personal access token, kept in the credential store (never in the
+ * project). Browser sign-in for GitHub (`GitHubDeviceFlow`) joins it once the Skate OAuth App exists.
  */
 class SignInModal(
     strings: StringManager,

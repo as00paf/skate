@@ -10,8 +10,9 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 /**
- * Per-bus volume, mute, low-pass and reverb-send controls, then the underwater filter (EDT-164, AUD-22). Edits are committed as one command on release; while a
- * slider is held, [preview] applies the draft to the live mixer so the change is heard at once (EDT-14).
+ * Per-bus volume, mute, low-pass and reverb-send controls, then the underwater filter. Edits are committed as one
+ * command on release; while a slider is held, [preview] applies the draft to the live mixer so the change is heard at
+ * once.
  */
 class AudioMixerPanel(
     private val strings: StringManager,

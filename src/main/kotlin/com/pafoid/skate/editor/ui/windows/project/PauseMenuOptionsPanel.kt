@@ -9,8 +9,8 @@ import com.pafoid.skate.engine.ui.GameSettingsStore
 import imgui.ImGui
 
 /**
- * Project Settings › Game › Pause menu options (GUI-24): one checkbox per registered [GameOption]; unticked options are
- * left out of the pause menu, in editor Play and in the exported game. Each click is saved at once in the project's
+ * Project Settings › Game › Pause menu options: one checkbox per registered [GameOption]; unticked options are left out
+ * of the pause menu, in editor Play and in the exported game. Each click is saved at once in the project's
  * `game.settings.json` ([com.pafoid.skate.engine.ui.GameSettings.hiddenOptions]).
  *
  * @param gameStrings the game's runtime strings, for the option labels the pause menu shows

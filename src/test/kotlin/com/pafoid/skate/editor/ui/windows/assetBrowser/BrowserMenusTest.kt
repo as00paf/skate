@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-52 C: empty states and empty-space menus of the Project window and the Asset Browser (EDT-51 §2.3, §2.5). */
+/** Empty states and empty-space menus of the Project window and the Asset Browser. */
 class BrowserMenusTest {
 
     @Test

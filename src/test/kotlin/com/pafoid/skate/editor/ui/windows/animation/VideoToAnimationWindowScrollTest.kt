@@ -26,15 +26,15 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * ANI-22: renders the real Video to Animation window (real ImGui frames, no GPU) at a small size and scrolls it with
- * the mouse wheel. The last control, the Setup section, must start out of view and become fully reachable.
+ * Renders the real Video to Animation window (real ImGui frames, no GPU) at a small size and scrolls it with the mouse
+ * wheel. The last control, the Setup section, must start out of view and become fully reachable.
  */
 class VideoToAnimationWindowScrollTest {
 
     private val winX = 100f
     private val winY = 80f
     private val winW = 320f
-    // Short enough that every case overflows: since EDT-101 the floating window has no header row (its ? is in the title bar).
+    // Short enough that every case overflows: the floating window has no header row (its ? is in the title bar).
     private val winH = 120f
 
     /** Screen Y where the Setup header was drawn in the last frame (recorded when the window asks for its label). */

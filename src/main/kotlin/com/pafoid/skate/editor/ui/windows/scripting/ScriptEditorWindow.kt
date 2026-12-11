@@ -54,8 +54,8 @@ import java.util.concurrent.Executors
 /**
  * Text editor for `.kts` scripts: line numbers, syntax highlighting, Ctrl+S (which hot-reloads a running script),
  * compile diagnostics (off the UI thread) and runtime errors, shown inline, as gutter markers and in a list that jumps
- * to the line. Tabs mark unsaved changes and ask before closing one; Ctrl+F / Ctrl+H find and replace, Ctrl+G goes to
- * a line (EDT-55). Docked with the bottom panels by default.
+ * to the line. Tabs mark unsaved changes and ask before closing one; Ctrl+F / Ctrl+H find and replace, Ctrl+G goes to a
+ * line. Docked with the bottom panels by default.
  */
 class ScriptEditorWindow(
     private val engine: Engine,
@@ -187,7 +187,7 @@ class ScriptEditorWindow(
 
     init {
         events.subscribe<ScriptEditorAction.Open> { pendingOpen.add(it.file) }
-        // Marked saved only once the write succeeded; a failure opens the error dialog instead (EDT-10).
+        // Marked saved only once the write succeeded; a failure opens the error dialog instead.
         events.subscribe<ScriptEditorAction.Saved> { saved ->
             tabs.documents.filter { it.file.absoluteFile == saved.file.absoluteFile && it.text == saved.text }.forEach { it.markSaved() }
         }
@@ -567,7 +567,7 @@ class ScriptEditorWindow(
         ImGui.endChild()
 
         if (ImGui.isWindowFocused(imgui.flag.ImGuiFocusedFlags.RootAndChildWindows)) {
-            // Ctrl+S saves the script here, not the scene (EDT-10).
+            // Ctrl+S saves the script here, not the scene.
             EditorFocus.claim(EditorShortcuts.SAVE_SCENE.combo(), EditorShortcuts.SAVE_SCENE_AS.combo())
             if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.S, false)) save()
         }
@@ -707,7 +707,7 @@ class ScriptEditorWindow(
         }
     }
 
-    /** What the editor shows with no tab open (EDT-51 §2.5). */
+    /** What the editor shows with no tab open. */
     enum class EmptyKind { NO_PROJECT, NO_SCRIPT }
 
     companion object {

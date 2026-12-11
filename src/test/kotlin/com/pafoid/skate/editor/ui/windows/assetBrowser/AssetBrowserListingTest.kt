@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-69: engine defaults are listed whether copied or not, with their badges (AST-26 §8). */
+/** Engine defaults are listed whether copied or not, with their badges. */
 class AssetBrowserListingTest {
 
     @TempDir

@@ -7,22 +7,22 @@ enum class ToolbarButton {
     SELECT, TRANSLATE, ROTATE, SCALE, GIZMO_SPACE, SNAP, MEASURE,
     PLAY_PAUSE, STOP,
     RESET, PHYSICS_DEBUG, IK_DEBUG,
-    /** The Navigation overlay (EDT-167): walkable floors and agents' paths. */
+    /** The Navigation overlay: walkable floors and agents' paths. */
     NAVIGATION_DEBUG, SCREENSHOT,
-    /** The viewport's `?` (EDT-51 §2.2: the viewport has no title bar, so its help sits at the end of the toolbar). */
+    /** The viewport's `?` (the viewport has no title bar, so its help sits at the end of the toolbar). */
     HELP,
 }
 
 /**
- * Which toolbar buttons exist and which are usable (EDT-45). The same buttons are shown in every [PlayMode], so the
- * toolbar never shifts: buttons that make no sense in a mode are grayed out instead of hidden.
+ * Which toolbar buttons exist and which are usable. The same buttons are shown in every [PlayMode], so the toolbar
+ * never shifts: buttons that make no sense in a mode are grayed out instead of hidden.
  */
 object ViewportToolbarLayout {
     val GROUPS: List<List<ToolbarButton>> = listOf(
         listOf(ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE),
         listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP),
         listOf(ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT),
-        // EDT-78: World/Local and Snap sit at the end, just before the `?`.
+        // World/Local and Snap sit at the end, just before the `?`.
         listOf(ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP),
         listOf(ToolbarButton.HELP),
     )

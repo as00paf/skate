@@ -47,9 +47,9 @@ import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.SkateStateComponent
 
 /**
- * ANI-21c: renders the real Animator window (real ImGui frames, no GPU) through every inspector branch, the read-only
- * banner and the live (play mode) view. ImGui aborts on unbalanced scopes (disabled blocks, popups, IDs), so a
- * finished frame means the window's layout code is sound.
+ * Renders the real Animator window (real ImGui frames, no GPU) through every inspector branch, the read-only banner and
+ * the live (play mode) view. ImGui aborts on unbalanced scopes (disabled blocks, popups, IDs), so a finished frame
+ * means the window's layout code is sound.
  */
 class AnimatorWindowRenderTest {
 
@@ -146,7 +146,7 @@ class AnimatorWindowRenderTest {
     }
 }
 
-/** ANI-23: the blend tree inspector (1D and 2D, editing and play mode) renders with balanced ImGui scopes. */
+/** The blend tree inspector (1D and 2D, editing and play mode) renders with balanced ImGui scopes. */
 class AnimatorWindowBlendTreeRenderTest {
     @TempDir
     lateinit var dir: File
@@ -216,7 +216,7 @@ class AnimatorWindowBlendTreeRenderTest {
         assertEquals(before, undo.getUndoCount(), "drawing alone never edits")
     }
 
-    /** ANI-30: the state inspector's IK weights (chain picker, unknown chain warning, live weight in play mode). */
+    /** The state inspector's IK weights (chain picker, unknown chain warning, live weight in play mode). */
     @Test
     fun IkWeights_Render() {
         val strings = mockk<StringManager>(relaxed = true)
@@ -253,7 +253,7 @@ class AnimatorWindowBlendTreeRenderTest {
     }
 }
 
-/** ANI-26: the "Written by the character" list renders for a skater preview and empties once declared. */
+/** The "Written by the character" list renders for a skater preview and empties once declared. */
 class AnimatorWindowWrittenParametersRenderTest {
     @TempDir
     lateinit var dir: File
@@ -317,7 +317,7 @@ class AnimatorWindowWrittenParametersRenderTest {
     }
 }
 
-/** ANI-24: icon buttons in the Animator window use the header button size, never the clipped `smallButton`. */
+/** Icon buttons in the Animator window use the header button size, never the clipped `smallButton`. */
 class AnimatorWindowIconButtonsTest {
     @Test
     fun NoIconInASmallButton() {

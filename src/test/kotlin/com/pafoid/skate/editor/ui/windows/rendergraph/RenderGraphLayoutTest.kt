@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-54 §4: the Render Graph window's pure layout, view transform, hit testing and layout cache. */
+/** The Render Graph window's pure layout, view transform, hit testing and layout cache. */
 class RenderGraphLayoutTest {
     private val measure = { text: String -> text.length * 7f }
     private val label = { key: String -> key.substringAfterLast('.') }
@@ -21,7 +21,7 @@ class RenderGraphLayoutTest {
     private val effects = listOf("SSAO", "BLOOM", "TONEMAPPING", "GAMMA_CORRECTION", "FXAA")
         .map { StageInfo(it, "lbl.post_process.${it.lowercase()}", it == "FXAA", true, true) }
 
-    /** The real graph (RenderResources.inExecutionOrder with the EDT-54 2a I/O). */
+    /** The real graph (RenderResources.inExecutionOrder with its I/O). */
     private fun realGraph(shadowWrites: List<String> = listOf("ShadowMap", "LocalShadowMap"), version: Int = 1, debugEnabled: Boolean = true) =
         RenderGraphInfo(version, listOf(
             pass("ShadowPass", writes = shadowWrites),

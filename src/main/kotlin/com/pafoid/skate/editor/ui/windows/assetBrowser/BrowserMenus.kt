@@ -7,7 +7,7 @@ import imgui.ImGui
 import imgui.flag.ImGuiPopupFlags
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
 
-/** What a browser list (Project tree, Asset Browser tab) shows when it has nothing to list (EDT-51 §2.5). */
+/** What a browser list (Project tree, Asset Browser tab) shows when it has nothing to list. */
 enum class BrowserEmptyState {
     /** Items to show. */
     NONE,
@@ -26,19 +26,19 @@ enum class BrowserEmptyState {
 }
 
 /**
- * An item of the right-click menu on the empty space of a browser list (EDT-51 §2.3): create actions first, then
- * the folder actions, then copy. These menus have no destructive item.
+ * An item of the right-click menu on the empty space of a browser list: create actions first, then the folder actions,
+ * then copy. These menus have no destructive item.
  */
 enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Group) {
     NEW_FOLDER("context.project.new_folder", Icons.FOLDER, Group.CREATE),
     NEW_FILE("context.project.new_file", Icons.PLUS, Group.CREATE),
-    /** A `.glsl` from [ShaderTemplates.PBR_MATERIAL] in `Assets/Shaders/` (EDT-80). */
+    /** A `.glsl` from [ShaderTemplates.PBR_MATERIAL] in `Assets/Shaders/`. */
     NEW_SHADER("context.browser.new_shader", Icons.PLUS, Group.CREATE),
-    /** An `*.item.json` in `Assets/Items/`, in the Items tab (GPL-45). */
+    /** An `*.item.json` in `Assets/Items/`, in the Items tab. */
     NEW_ITEM("context.browser.new_item", Icons.PLUS, Group.CREATE),
-    /** A `*.damage.json` in `Assets/Data/`, in the Data tab (GPL-45). */
+    /** A `*.damage.json` in `Assets/Data/`, in the Data tab. */
     NEW_DAMAGE_TYPES("context.browser.new_damage_types", Icons.PLUS, Group.CREATE),
-    /** The City from OpenStreetMap dialog, in the Models tab (AST-17 §8, EDT-153). */
+    /** The City from OpenStreetMap dialog, in the Models tab. */
     CITY_FROM_OSM("menu.file.import_city", Icons.CITY, Group.CREATE),
     REFRESH("context.browser.refresh", Icons.ARROW_ROTATE, Group.MAIN),
     SHOW_FOLDER("context.browser.show_folder", Icons.EXTERNAL_LINK, Group.MAIN),
@@ -52,9 +52,9 @@ enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Gro
 
         /**
          * An Asset Browser tab. [hasFolder] is false for the prefab catalog: a fixed list, not a folder on disk, so it
-         * has nothing to act on and gets no menu (EDT-51 §2.3). [hasProject] adds New Shader, which writes into the
-         * project (never into the engine's assets), and, with [cityImport] (the Models tab), City from OpenStreetMap;
-         * [create] adds the tab's own create item after New Shader (New Item, New Damage Types; GPL-45).
+         * has nothing to act on and gets no menu. [hasProject] adds New Shader, which writes into the project (never
+         * into the engine's assets), and, with [cityImport] (the Models tab), City from OpenStreetMap; [create] adds
+         * the tab's own create item after New Shader (New Item, New Damage Types).
          */
         fun assetTab(hasFolder: Boolean, hasProject: Boolean = false, cityImport: Boolean = false, create: EmptySpaceItem? = null): List<EmptySpaceItem> = when {
             !hasFolder -> emptyList()

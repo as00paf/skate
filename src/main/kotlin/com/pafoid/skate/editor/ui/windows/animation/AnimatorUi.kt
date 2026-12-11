@@ -19,8 +19,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * Layout helpers of the Animator window panels (ANI-25: sized from the style, rows wrap instead of running off the
- * panel), its commit-on-release fields and the wording of parameter types, operators and transitions.
+ * Layout helpers of the Animator window panels (sized from the style, rows wrap instead of running off the panel), its
+ * commit-on-release fields and the wording of parameter types, operators and transitions.
  */
 class AnimatorUi(private val strings: StringManager) {
 
@@ -32,7 +32,7 @@ class AnimatorUi(private val strings: StringManager) {
     fun typeName(t: ParameterType) = strings.getString("lbl.animator_window.type.${t.name.lowercase()}")
     fun opName(op: ConditionOp) = strings.getString("lbl.animator_window.op.${op.name.lowercase()}")
 
-    /** "walking → running when speed is greater than 2 (blend 0.20 s)" (ANI-21 §3.3). */
+    /** "walking → running when speed is greater than 2 (blend 0.20 s)". */
     fun sentence(t: TransitionDef): String {
         val from = t.from ?: strings.getString("lbl.animator_window.any_state")
         val parts = t.conditions.map { c ->
@@ -52,7 +52,7 @@ class AnimatorUi(private val strings: StringManager) {
 
     /**
      * Before an item [width] pixels wide that follows another one: on the same line when it fits, else on the next
-     * (EDT-86's rule, [TrailingButtons.fitsOnLine]).
+     * ([TrailingButtons.fitsOnLine]).
      */
     fun flow(width: Float) {
         if (TrailingButtons.fitsOnLine(ImGui.getItemRectMaxX(), width, ImGui.getStyle().itemSpacingX, rowRight())) ImGui.sameLine()
@@ -61,7 +61,7 @@ class AnimatorUi(private val strings: StringManager) {
     fun buttonWidth(label: String) = TrailingButtons.buttonWidth(ImGui.calcTextSize(label, true).x, ImGui.getStyle().framePaddingX)
 
     /**
-     * EDT-86's [TrailingButtons] for buttons of known [widths] (our icon buttons are wider than their glyph): sets the
+     * [TrailingButtons] for buttons of known [widths] (our icon buttons are wider than their glyph): sets the
      * next field's width so they fit after it, or they wrap to the next line. [fieldLabel] is the field's visible label.
      */
     fun trailing(widths: List<Float>, fieldLabel: String? = null, maxField: Float = Float.MAX_VALUE): TrailingButtons.Row {
@@ -166,8 +166,8 @@ class AnimatorUi(private val strings: StringManager) {
     }
 
     /**
-     * An icon-only button sized like the header's `?` (EDT-67/76): at least square and tall enough for the icon glyph
-     * at any font scale or frame padding. `smallButton` has no vertical padding and cut the icon off (ANI-24).
+     * An icon-only button sized like the header's `?`: at least square and tall enough for the icon glyph
+     * at any font scale or frame padding. `smallButton` has no vertical padding and cut the icon off.
      */
     fun iconButton(icon: String): Boolean {
         val size = WindowHeader.buttonSize()
@@ -186,7 +186,6 @@ class AnimatorUi(private val strings: StringManager) {
         return ImGui.button(text, 0f, height)
     }
 
-    /** The panel's content width (a full line). */
     fun fullWidth() = ImGui.getWindowContentRegionMaxX() - ImGui.getWindowContentRegionMinX()
 
     /** [label] broken onto several lines when the button would be wider than the panel ([AnimatorLayout.wrapWords]). */

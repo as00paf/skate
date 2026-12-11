@@ -58,7 +58,7 @@ class SoundsTab(
         val file = entry.file
         ImGui.pushID(file.absolutePath)
 
-        // Length comes from a worker; the sound itself loads only when played (AST-23)
+        // Length comes from a worker; the sound itself loads only when played
         val duration = durations.get(file)
         val durationText = duration?.let { "%.2fs".format(it) } ?: "..."
         val isPlaying = currentPlayingFile == file && playingSource?.isPlaying() == true
@@ -68,7 +68,7 @@ class SoundsTab(
 
         ImGui.tableNextColumn()
         // The context menu and drag source attach to the last item, so they must follow the selectable directly: the
-        // engine badge is text with no ID, and a drag source on it is an ImGui assert, which aborts the editor (EDT-98).
+        // engine badge is text with no ID, and a drag source on it is an ImGui assert, which aborts the editor.
         ImGui.selectable(file.name, false)
 
         if (ImGui.beginPopupContextItem(contextPopupId("sound"))) {
@@ -146,7 +146,7 @@ class SoundsTab(
 
             playingSource = null
             currentPlayingFile = null
-            // No audio device: say so instead of calling OpenAL without a context, which throws an Error (EDT-98)
+            // No audio device: say so instead of calling OpenAL without a context, which throws an Error
             val audio = engine.audioEngine
             if (!audio.isInitialized) {
                 engine.logger.logEditor("SoundsTab: Audio is unavailable - cannot preview '${file.name}'", LogLevel.WARN)

@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.ecs.components.SceneComponent
 import java.text.Normalizer
 import kotlin.reflect.KClass
 
-/** One Add Component menu entry (EDT-124): a component class, how to make a new one, and its group (EDT-109). */
+/** One Add Component menu entry: a component class, how to make a new one, and its group. */
 class AddableComponent(
     val type: KClass<out Component>,
     val category: ComponentCategory = ComponentCategory.GAME,
@@ -24,9 +24,9 @@ class AddableComponent(
 }
 
 /**
- * What the Add Component menu offers (EDT-124): the engine's [ComponentType]s that can be created, then the
- * components a game registered in [GameComponents] (the skater's state, combo and trick input). Pure, so the menu's
- * list is tested without ImGui.
+ * What the Add Component menu offers: the engine's [ComponentType]s that can be created, then the components a game
+ * registered in [GameComponents] (the skater's state, combo and trick input). Pure, so the menu's list is tested
+ * without ImGui.
  */
 object AddableComponents {
     /** The engine's creatable component types; their classes need one instance each, so they are made once. */

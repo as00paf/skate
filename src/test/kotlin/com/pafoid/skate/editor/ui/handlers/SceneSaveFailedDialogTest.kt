@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-25: a scene file written in the background that cannot be written still opens the "could not save" dialog. */
+/** A scene file written in the background that cannot be written still opens the "could not save" dialog. */
 class SceneSaveFailedDialogTest {
     @TempDir
     lateinit var projectDir: File

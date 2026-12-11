@@ -6,7 +6,7 @@ import com.pafoid.skate.editor.search.data.SearchResult
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.engine.core.StringManager
 
-/** A command the palette offers itself, on top of the search providers (EDT-52F): it opens [window]. */
+/** A command the palette offers itself, on top of the search providers: it opens [window]. */
 data class PaletteCommand(
     val id: String,
     val labelKey: String,
@@ -25,7 +25,7 @@ data class PaletteCommand(
 }
 
 object PaletteCommands {
-    /** Test Input opens Key Bindings on its Test tab (EDT-51 §3.1, EDT-52I). */
+    /** Test Input opens Key Bindings on its Test tab. */
     const val TEST_INPUT_WINDOW = KeyBindingsWindow.TEST_TAB
 
     val TEST_INPUT = PaletteCommand(

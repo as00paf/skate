@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-46: the model section of the Properties window, from Apply to the model on screen. */
+/** The model section of the Properties window, from Apply to the model on screen. */
 class ModelImportPanelTest {
     @TempDir
     lateinit var dir: File

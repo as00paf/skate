@@ -9,9 +9,9 @@ import com.pafoid.skate.engine.input.withProfile
 import com.pafoid.skate.engine.input.withoutProfile
 
 /**
- * Key Bindings › Test › Rumble profiles (INP-17): which saved profile is loaded into the tester's [settings], the id
- * typed for it, and the [InputSettingsAction.SetRumbleProfiles] that Save and Delete publish (the handler runs an
- * undoable command and saves the project). Pure; the panel draws it.
+ * Key Bindings › Test › Rumble profiles: which saved profile is loaded into the tester's [settings], the id typed for
+ * it, and the [InputSettingsAction.SetRumbleProfiles] that Save and Delete publish (the handler runs an undoable
+ * command and saves the project). Pure; the panel draws it.
  */
 class RumbleProfileEditor(
     private val settings: RumbleTestSettings,

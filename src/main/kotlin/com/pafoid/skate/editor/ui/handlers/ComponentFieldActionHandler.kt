@@ -28,7 +28,7 @@ class ComponentFieldActionHandler(
                 if (!command.isNoOp) undoRedoManager.executeCommand(command)
                 return@subscribe
             }
-            // EDT-74: the primary edit plus its copies on the other selected objects, as one undo step.
+            // The primary edit plus its copies on the other selected objects, as one undo step.
             val steps = listOf(command) + event.mirrors.map { (c, changes) -> EditComponentFieldsCommand(c, changes) }
             undoRedoManager.executeCommand(CompositeCommand("command.CompositeCommand.edit", "Edit", steps.map { s -> { s } }))
         }

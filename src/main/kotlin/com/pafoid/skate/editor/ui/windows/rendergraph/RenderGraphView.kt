@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.rendergraph
 
 /**
- * Pan and zoom of the Render Graph canvas (EDT-54 §4.5), pure: screen = canvas origin + pan + world * zoom.
- * Coordinates passed in are relative to the canvas origin.
+ * Pan and zoom of the Render Graph canvas, pure: screen = canvas origin + pan + world * zoom. Coordinates passed in are
+ * relative to the canvas origin.
  */
 class RenderGraphView {
     var zoom: Float = 1f

@@ -31,7 +31,7 @@ import java.io.File
 import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
-/** GPL-45: damage types are created and edited in the Properties window; items are created and get resistances. */
+/** Damage types are created and edited in the Properties window; items are created and get resistances. */
 class DamageTypeFileInspectorTest {
 
     private val project: File = createTempDirectory("gpl45").toFile()

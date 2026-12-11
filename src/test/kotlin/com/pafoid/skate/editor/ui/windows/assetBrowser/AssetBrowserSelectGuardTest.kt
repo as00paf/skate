@@ -31,12 +31,12 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 
 /**
- * EDT-98 guard: every Asset Browser tab, with an item of every engine-badge state, survives selecting each item:
- * click, double-click, right-click (context menu) and press-and-drag over the whole tab. The mouse visits a grid over
- * the tab; the actions run once per hovered item, and once per row over empty space (QA-24). An ImGui assert aborts
- * the editor's JVM; here the assert callback records and prints it with the tab and mouse position. ImGui may still not
- * survive its own assert, so a failure can show as the test JVM dying (Gradle: SKIPPED, build failed) after the
- * `EDT-98 guard: ImGui assert in ...` line.
+ * Every Asset Browser tab, with an item of every engine-badge state, survives selecting each item: click,
+ * double-click, right-click (context menu) and press-and-drag over the whole tab. The mouse visits a grid over the tab;
+ * the actions run once per hovered item, and once per row over empty space. An ImGui assert aborts the editor's JVM;
+ * here the assert callback records and prints it with the tab and mouse position. ImGui may still not survive its own
+ * assert, so a failure can show as the test JVM dying (Gradle: SKIPPED, build failed) after the `select guard: ImGui
+ * assert in...` line.
  */
 class AssetBrowserSelectGuardTest {
 
@@ -158,7 +158,6 @@ class AssetBrowserSelectGuardTest {
                     io.addMouseButtonEvent(1, false); frame(tab, search)
                     io.addKeyEvent(imgui.flag.ImGuiKey.Escape, true); frame(tab, search)
                     io.addKeyEvent(imgui.flag.ImGuiKey.Escape, false); frame(tab, search)
-                    // Press and drag
                     io.addMouseButtonEvent(0, true); frame(tab, search)
                     io.addMousePosEvent(x + 30f, y + 20f); frame(tab, search); frame(tab, search)
                     io.addMouseButtonEvent(0, false); frame(tab, search)

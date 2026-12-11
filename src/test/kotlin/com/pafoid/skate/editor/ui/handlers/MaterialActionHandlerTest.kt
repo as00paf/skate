@@ -177,7 +177,9 @@ class MaterialActionHandlerTest {
         assertEquals("x.skmat", rc.materialPath)
     }
 
-    /** Real path: save as asset, edit, save, write the scene, reopen it from disk. The .skmat wins over the scene copy. */
+    /**
+     * Real path: save as asset, edit, save, write the scene, reopen it from disk. The.skmat wins over the scene copy.
+     */
     @Test
     fun SavedAsset_SceneSavedAndReopened_LoadsTheMaterialFromTheSkmat() {
         val rc = renderObject().apply { material = Material() }

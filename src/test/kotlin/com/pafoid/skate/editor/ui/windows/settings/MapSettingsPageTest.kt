@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** EDT-71: Editor Settings › Map refuses a tile URL it cannot use, with a translated reason, as MapSettings does. */
+/** Editor Settings › Map refuses a tile URL it cannot use, with a translated reason, as MapSettings does. */
 class MapSettingsPageTest {
     @Test
     fun tileSettings_AreCheckedLikeTheMapService() {

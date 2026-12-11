@@ -40,9 +40,9 @@ import imgui.type.ImString
 class EditorSettingsWindow(
     private val settingsManager: EditorSettingsManager,
     private val stringManager: StringManager,
-    /** Looks for Blender with the typed path (EDT-66; `BlenderSync.test`); the result arrives on the main thread. */
+    /** Looks for Blender with the typed path (`BlenderSync.test`); the result arrives on the main thread. */
     private val testBlender: (String?, (BlenderTestResult) -> Unit) -> Unit = { _, _ -> },
-    /** Empties the map tile cache of City from OpenStreetMap (EDT-71, `OsmMapServices.clearCache`). */
+    /** Empties the map tile cache of City from OpenStreetMap (`OsmMapServices.clearCache`). */
     private val clearMapCache: () -> Unit = {},
     private val openKeyBindings: () -> Unit = {},
 ) : EditorDialog("window.editor_settings", stringManager, 760f, 550f) {
@@ -108,7 +108,7 @@ class EditorSettingsWindow(
         )
     }
 
-    /** Standard footer (EDT-51 §2.6): [Cancel] [Apply] [OK]; Apply only while there are unsaved edits. */
+    /** Standard footer: [Cancel] [Apply] [OK]; Apply only while there are unsaved edits. */
     override fun footerButtons(): List<FooterButton> = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL) {
             clearPreviews()
@@ -125,13 +125,13 @@ class EditorSettingsWindow(
         panes.render(DialogFooter.height())
     }
 
-    /** Closed without OK/Apply, by any path: drop the theme preview and unsaved edits (EDT-40). */
+    /** Closed without OK/Apply, by any path: drop the theme preview and unsaved edits. */
     override fun onClosed() {
         clearPreviews()
         hasPendingChanges = false
     }
 
-    /** Theme, appearance and font size show live while edited (EDT-07, EDT-76); this goes back to the saved ones. */
+    /** Theme, appearance and font size show live while edited; this goes back to the saved ones. */
     private fun clearPreviews() {
         ImGuiStyleManager.preview = null
         ImGuiStyleManager.previewAppearance = null
@@ -176,7 +176,6 @@ class EditorSettingsWindow(
     }
 
     private fun renderGeneral() {
-        // Language
         val languages = arrayOf(
             stringManager.getString("settings.editor.language.english"),
             stringManager.getString("settings.editor.language.french")
@@ -191,7 +190,6 @@ class EditorSettingsWindow(
             }
         }
 
-        // Unit System
         val unitOptions = UnitSystem.entries.map { it.name }.toTypedArray()
         val unitSel = ImInt(tempUnitSystem.ordinal)
         MImGui.propertyRow(label = stringManager.getString("settings.editor.interface.unit_system")) {
@@ -227,7 +225,7 @@ class EditorSettingsWindow(
 
     // ─── Key Bindings ───
 
-    /** Key bindings live in the Key Bindings window (EDT-10); one editor for them, not two. */
+    /** Key bindings live in the Key Bindings window; one editor for them, not two. */
     private fun renderKeyBindings() {
         MImGui.textDisabled(stringManager.getString("settings.editor.keybindings.moved"))
         ImGui.spacing()
@@ -264,7 +262,8 @@ class EditorSettingsWindow(
     }
 
     private fun renderInterface() {
-        // EDT-07: the themes shipped in src/main/resources/editor/themes; picking one previews it live until OK/Apply or Cancel.
+        // The themes shipped in src/main/resources/editor/themes; picking one previews it live until OK/Apply or
+        // Cancel.
         val themes = ImGuiStyleManager.library.themes
         val themeOptions = themes.map { stringManager.getString(it.nameKey) }.toTypedArray()
         val themeValues = themes.map { it.id }.toTypedArray()
@@ -287,7 +286,7 @@ class EditorSettingsWindow(
             EditorSettings.MIN_UI_SCALE, EditorSettings.MAX_UI_SCALE, "%.2fx",
         ) { tempUiScale = it; ImGuiStyleManager.previewUiScale = it }
 
-        // EDT-88: where Maximize puts a tool window.
+        // Where Maximize puts a tool window.
         val modes = MaximizeMode.entries
         val modeSel = ImInt(modes.indexOf(tempMaximizeMode))
         val modeLabels = modes.map { stringManager.getString(it.labelKey) }.toTypedArray()
@@ -304,7 +303,7 @@ class EditorSettingsWindow(
         renderAppearance()
     }
 
-    /** Spacing presets, the spacing values and corner rounding over the theme (EDT-76); previewed live. */
+    /** Spacing presets, the spacing values and corner rounding over the theme; previewed live. */
     private fun renderAppearance() {
         ImGui.spacing()
         ImGui.separator()
@@ -367,7 +366,7 @@ class EditorSettingsWindow(
         hasPendingChanges = true
     }
 
-    /** Gizmo snap steps and the editor camera (EDT-57). */
+    /** Gizmo snap steps and the editor camera. */
     private fun renderSceneView() {
         ImGui.text(stringManager.getString("settings.editor.scene_view.snap"))
         floatRow(
@@ -510,7 +509,7 @@ class EditorSettingsWindow(
         }
     }
 
-    /** `.blend` import (AST-19, EDT-66): Blender's path with Browse and Test, the timeout and import on open. */
+    /** `.blend` import: Blender's path with Browse and Test, the timeout and import on open. */
     private fun renderBlender() {
         MImGui.propertyRow(
             label = stringManager.getString("settings.editor.blender.path"),
@@ -559,8 +558,8 @@ class EditorSettingsWindow(
     }
 
     /**
-     * City from OpenStreetMap's map (AST-17 §3.1, EDT-71): an optional raster tile template replacing OpenFreeMap, with
-     * its mandatory attribution, the Overpass endpoint, and Clear map cache. An invalid template is not saved.
+     * City from OpenStreetMap's map: an optional raster tile template replacing OpenFreeMap, with its mandatory
+     * attribution, the Overpass endpoint, and Clear map cache. An invalid template is not saved.
      */
     private fun renderMap() {
         fun textRow(key: String, buffer: ImString, onReset: () -> Unit) {
@@ -588,7 +587,7 @@ class EditorSettingsWindow(
         }
     }
 
-    /** EDT-105: the Git settings (identity, default branch, auto-fetch, line endings). */
+    /** The Git settings (identity, default branch, auto-fetch, line endings). */
     private fun renderVersionControl() {
         fun textRow(key: String, buffer: ImString, onReset: () -> Unit) {
             MImGui.propertyRow(
@@ -638,7 +637,7 @@ class EditorSettingsWindow(
         }
     }
 
-    /** The Version Control page's edits as they will be saved (EDT-105). */
+    /** The Version Control page's edits as they will be saved. */
     private fun editedVcs(): VcsSettings =
         tempVcs.copy(authorName = tempVcsName.get(), authorEmail = tempVcsEmail.get(), defaultBranch = tempVcsBranch.get()).sanitized()
 

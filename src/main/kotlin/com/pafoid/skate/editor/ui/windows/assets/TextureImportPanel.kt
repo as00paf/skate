@@ -19,8 +19,8 @@ import imgui.type.ImInt
 import java.io.File
 
 /**
- * Edits of one texture's import settings until Apply or Revert (AST-45). Reloads the stored value when another file is
- * shown, or when the sidecar changes on disk while nothing is being edited. Pure.
+ * Edits of one texture's import settings until Apply or Revert. Reloads the stored value when another file is shown, or
+ * when the sidecar changes on disk while nothing is being edited. Pure.
  */
 class TextureSettingsDraft {
     var file: File? = null
@@ -49,10 +49,10 @@ class TextureSettingsDraft {
 }
 
 /**
- * The Properties window section for a selected texture file (AST-45, from the EDT-106 audit): sRGB, filtering,
- * mipmaps, wrap and compression. Apply runs the undoable command [newCommand] makes (a
- * [SaveTextureImportSettingsCommand]) through [execute], which writes the sidecar and reloads the texture where it is
- * loaded, so the viewport shows the change at once; exported games read the packed sidecar.
+ * The Properties window section for a selected texture file: sRGB, filtering, mipmaps, wrap
+ * and compression. Apply runs the undoable command [newCommand] makes (a [SaveTextureImportSettingsCommand]) through
+ * [execute], which writes the sidecar and reloads the texture where it is loaded, so the viewport shows the change at
+ * once; exported games read the packed sidecar.
  */
 class TextureImportPanel(
     private val strings: StringManager,
