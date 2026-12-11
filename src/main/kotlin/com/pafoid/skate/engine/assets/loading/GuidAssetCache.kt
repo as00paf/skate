@@ -6,15 +6,10 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Process-wide access to one kind of asset file by GUID or path (AST-74), read through [AssetPaths]: the project folder
- * in the editor, the pack in an exported game. Each asset is decoded once with [decode] and cached, failures included,
- * until it changes; [version] grows on every change so users rebuild. A different project or pack drops everything.
- *
- * Hot reload: [poll] (from `AssetsManager.pollHotReload`) checks the editor files read so far; a changed file, stable
- * for two checks, is dropped from the cache and read again on the next [get].
+ * One kind of asset file by GUID or path, decoded once and cached, failures included, until it changes; [version]
+ * grows on every change. A different project or pack drops everything. Hot reload waits for two stable checks.
  */
 open class GuidAssetCache<T : Any>(private val extension: String, private val decode: (ByteArray) -> T) {
-    /** Milliseconds between hot-reload checks. */
     var pollIntervalMs: Long = 500
     var clock: () -> Long = System::currentTimeMillis
 
@@ -25,16 +20,15 @@ open class GuidAssetCache<T : Any>(private val extension: String, private val de
     private var resolver: ReferenceResolver? = null
     private var lastPoll = Long.MIN_VALUE
 
-    /** The asset [reference] names, or null (blank, unknown GUID, missing, malformed or newer file). */
     fun get(reference: String, paths: AssetPaths): T? = load(reference, paths)?.getOrNull()
 
-    /** Why [reference] cannot be loaded, or null when it loads (or is blank). */
+    /** Null when it loads or is blank. */
     fun failure(reference: String, paths: AssetPaths): String? =
         load(reference, paths)?.exceptionOrNull()?.let { it.message ?: it::class.simpleName.orEmpty() }
 
     fun version(reference: String): Long = versions[reference] ?: 0L
 
-    /** Forgets [reference] so the next [get] reads it again, and bumps its [version]. */
+    /** Bumps its [version]. */
     fun invalidate(reference: String) {
         cache.remove(reference)
         versions.merge(reference, 1L, Long::plus)
@@ -50,7 +44,6 @@ open class GuidAssetCache<T : Any>(private val extension: String, private val de
         lastPoll = Long.MIN_VALUE
     }
 
-    /** Checks the watched editor files; returns the references invalidated. */
     @Synchronized
     fun poll(paths: AssetPaths): List<String> {
         resolverFor(paths)
@@ -85,7 +78,6 @@ open class GuidAssetCache<T : Any>(private val extension: String, private val de
         return decode(bytes)
     }
 
-    /** The project file behind [path] in the editor (watched); null in an exported game. */
     private fun editorFile(path: String, paths: AssetPaths): File? {
         if (paths.projectRoot == null) return null
         return File(paths.absolute(path)).takeIf { it.isFile && it.isAbsolute }

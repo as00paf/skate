@@ -14,11 +14,7 @@ import java.nio.file.StandardCopyOption
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
 
-/**
- * The baked `.nav` asset (AST-74, GPL-74 §3.2): a [NavGrid] saved next to its scene. Big-endian; a header of magic and
- * [VERSION], then a deflated body: origin, cell size, column count, step height, source hash, the span count of every
- * column (X fastest), each span's height, and each span's walkable flag.
- */
+/** A baked [NavGrid] saved next to its scene. Big-endian magic and [VERSION], then a deflated body; span counts per column with X fastest. */
 object NavFormat {
     const val EXTENSION = "nav"
     const val VERSION = 1
@@ -47,7 +43,7 @@ object NavFormat {
         return out.toByteArray()
     }
 
-    /** The grid in [bytes]; an [IOException] for a file that is not a `.nav`, is cut short, or is newer than [VERSION]. */
+    /** An [IOException] for a foreign, short or newer file. */
     fun decode(bytes: ByteArray): NavGrid {
         val header = DataInputStream(ByteArrayInputStream(bytes))
         try {
@@ -79,7 +75,7 @@ object NavFormat {
         }
     }
 
-    /** Saves [grid] to [file] through a temporary file, so a reader never sees half of it. */
+    /** Through a temporary file, so a reader never sees half of it. */
     fun write(file: File, grid: NavGrid) {
         file.parentFile?.mkdirs()
         val temp = File(file.parentFile, file.name + ".part")
@@ -92,5 +88,4 @@ object NavFormat {
     }
 }
 
-/** Baked `.nav` grids by GUID (a `NavigationComponent.navData`), with hot reload in the editor. */
 object NavAssets : GuidAssetCache<NavGrid>(NavFormat.EXTENSION, NavFormat::decode)

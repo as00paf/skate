@@ -62,21 +62,19 @@ import java.util.concurrent.ConcurrentHashMap
 class AssetsManager(
     private val serializer: Serializer,
     private val logger: LoggerService,
-    /** Decodes and uploads files; null uses the STB/Assimp loaders (tests pass a fake, AST-47). */
+    /** Null uses the STB/Assimp loaders. */
     codec: AssetCodec? = null,
 ) {
     val vaoLoader: VAOLoader = VAOLoader()
 
     val assetsResolver = AssetsResolver(serializer, logger)
 
-    /** Resolves project-relative references (editor) and packed ones (exported game); see [AssetPaths]. */
     val paths: AssetPaths get() = serializer.assetPaths
 
-    /** Text of the asset at [path] from the pack or the project, or null. */
     fun readText(path: String): String? = paths.readText(path)
 
-    // Shaders (AST-26 §5, REN-31): engine:Shaders/... with project overrides, includes resolved against their
-    // includer, one reference-keyed cache, and hot reload of the files each program was built from.
+    // Engine shaders with project overrides, includes resolved against their includer, one reference-keyed cache, and
+    // hot reload of the files each program was built from.
     private val shaderSources = ShaderSourceResolver(
         engineDefaults = { paths.engineDefaults },
         readPacked = { path -> paths.pack?.takeIf { it.initialized && it.find(path) != null }?.resolveBytes(path) },
@@ -104,7 +102,6 @@ class AssetsManager(
     private var watchedShaderVersion = -1
     private var watchedFailedVersion = -1
     private var failedVersion = 0
-    /** Material shaders that failed to load, with the files they read (watched, so a fix retries them). */
     private val failedMaterialShaders = HashMap<String, Set<String>>()
     private val checkedMaterialShaders = HashSet<String>()
     private val textureLoader = TextureLoader()
@@ -114,7 +111,7 @@ class AssetsManager(
     private val soundLoader = SoundLoader(logger)
     private val codec: AssetCodec = codec ?: LoaderAssetCodec(textureLoader, assimpLoader, animationLoader, modelBuilder)
 
-    // AST-47: decoded on a worker by prefetch, waiting for the main thread to upload them. Keyed like the caches.
+    // Decoded on a worker by prefetch, waiting for the main thread to upload. Keyed like the caches.
     private val prefetchedTextures = ConcurrentHashMap<String, Result<TextureData>>()
     private val prefetchedModels = ConcurrentHashMap<String, Result<DecodedModel>>()
     private val failedAnimations = ConcurrentHashMap<String, Throwable>()
@@ -130,7 +127,6 @@ class AssetsManager(
     private val reloader = AssetReloader { key, e -> logger.log("Hot reload failed for $key: ${e.message}", LogLevel.ERROR) }
     private var lastPollNanos = 0L
 
-    /** Enables the async API. Call once from the main thread; [JobSystem.update] must run every frame. */
     fun attachAsyncLoading(jobSystem: JobSystem, eventSystem: EventSystem?) {
         this.jobSystem = jobSystem
         this.eventSystem = eventSystem
@@ -138,9 +134,8 @@ class AssetsManager(
     }
 
     /**
-     * Hot reload: call every frame from the main thread. At most once per [intervalMs] it checks the files behind
-     * cached textures, models and sounds and reloads changed ones in place (same object, new GPU payload),
-     * publishing [AssetEvent.Reloaded]. Returns the keys whose reload was started.
+     * Call every frame from the main thread; checks files at most once per [intervalMs]. Reloads in place (same object,
+     * new GPU payload). Returns the keys whose reload was started.
      */
     fun pollHotReload(intervalMs: Long = 500, nowNanos: Long = System.nanoTime()): List<String> {
         if (nowNanos - lastPollNanos < intervalMs * 1_000_000) return emptyList()
@@ -170,10 +165,7 @@ class AssetsManager(
         reloader.watchedKeys.filter { it !in live }.forEach { reloader.unwatch(it) }
     }
 
-    /**
-     * Reloads [file] when it is a loaded texture, so new import settings (AST-45) apply to every user of the same
-     * texture object: decoded on a worker with async loading attached, else right away. False when it is not loaded.
-     */
+    /** Reloads in place so new import settings apply to every user of the texture. False when it is not loaded. */
     fun reimportTexture(file: File): Boolean {
         val key = file.absolutePath
         val texture = textures[key] ?: return false
@@ -200,10 +192,7 @@ class AssetsManager(
         }
     }
 
-    /**
-     * Reloads [file] when it is a loaded model, so new import settings (AST-46: scale, up axis) apply to every user of
-     * the same model object: decoded on a worker with async loading attached, else right away. False when it is not loaded.
-     */
+    /** Reloads in place so new import settings apply to every user of the model. False when it is not loaded. */
     fun reimportModel(file: File): Boolean {
         val key = file.absolutePath
         val model = models[key] ?: return false
@@ -259,7 +248,6 @@ class AssetsManager(
     private fun service(): AssetLoadService =
         loadService ?: throw IllegalStateException("attachAsyncLoading() was not called")
 
-    /** Non-blocking texture request; the ticket yields the default texture until ready. Release when done. */
     fun requestTexture(requested: String): AssetTicket<Texture> {
         val path = paths.localPath(requested)
         val absolutePath = File(path).absolutePath
@@ -274,7 +262,7 @@ class AssetsManager(
         )
     }
 
-    /** Non-blocking model request: the file import runs on a worker, VAO/texture creation on the main thread. */
+    /** The file import runs on a worker, VAO/texture creation on the main thread. */
     fun requestModel(requested: String): AssetTicket<`3dModel`> {
         val path = paths.localPath(requested)
         val absolutePath = File(path).absolutePath
@@ -292,11 +280,8 @@ class AssetsManager(
     fun <T : Any> release(ticket: AssetTicket<T>) = service().release(ticket)
 
     /**
-     * AST-47: decodes on the calling (worker) thread every texture, model and animation in [refs] that is not cached
-     * yet, so opening the scene on the main thread only uploads. References resolve with [resolver] (pass the paths
-     * of a project that is not open yet). Animations are cached directly (no GPU data); textures and models wait for
-     * [getTexture]/[loadModel] (or [uploadPrefetched]) on the main thread. A failed decode is kept and reported there,
-     * not retried. [onProgress] gets (done, total). Returns how many assets were decoded.
+     * Decodes on the calling worker thread every asset in [refs] not cached yet, so opening the scene on the main thread
+     * only uploads. A failed decode is kept and reported by [getTexture]/[loadModel], not retried.
      */
     fun prefetch(
         refs: SceneAssetRefs,
@@ -332,14 +317,10 @@ class AssetsManager(
         return total
     }
 
-    /** Decoded textures and models waiting for the main thread (failed decodes not counted). */
     val prefetchedCount: Int
         get() = prefetchedTextures.values.count { it.isSuccess } + prefetchedModels.values.count { it.isSuccess }
 
-    /**
-     * Main thread: uploads up to [maxItems] prefetched assets into the caches, for per-frame batches behind a loading
-     * screen. Failed decodes stay for [getTexture]/[loadModel] to report. Returns how many are left.
-     */
+    /** Main thread. Failed decodes stay for [getTexture]/[loadModel] to report. Returns how many are left. */
     fun uploadPrefetched(maxItems: Int = Int.MAX_VALUE): Int {
         var budget = maxItems
         for (key in prefetchedTextures.filterValues { it.isSuccess }.keys) {
@@ -363,14 +344,12 @@ class AssetsManager(
         return prefetchedCount
     }
 
-    /** Frees every prefetched asset not uploaded yet (the scene did not open, or the project closed). */
     fun discardPrefetched() {
         prefetchedTextures.keys.toList().forEach { key -> prefetchedTextures.remove(key)?.onSuccess(codec::discardTexture) }
         prefetchedModels.keys.toList().forEach { key -> prefetchedModels.remove(key)?.onSuccess(codec::discardModel) }
         failedAnimations.clear()
     }
 
-    /** The prefetched texture for [key], uploaded, or null when none was prefetched; throws a failed decode. */
     private fun takePrefetchedTexture(key: String): Texture? =
         prefetchedTextures.remove(key)?.getOrThrow()?.let(codec::uploadTexture)
 
@@ -383,7 +362,7 @@ class AssetsManager(
 
     fun initAssetsResolver(assetsAtlas: Atlas, binData: ByteArray, headerOffset: Int) = initAssetsResolver(assetsAtlas, ByteArrayPackSource(binData), headerOffset)
 
-    /** [source] gives random access to the pack (AST-40), so only the entries that are used get read. */
+    /** [source] gives random access, so only the entries used get read. */
     fun initAssetsResolver(assetsAtlas: Atlas, source: PackSource, headerOffset: Int) {
         assetsResolver.initialize(assetsAtlas, source, headerOffset)
         paths.pack = assetsResolver
@@ -393,7 +372,7 @@ class AssetsManager(
         return assetsResolver.resolve<T>(path)
     }
 
-    /** The packed model at [path]: its cooked `.skmodel` (AST-72, no Assimp) when the pack has one, else the source file. */
+    /** Prefers the cooked `.skmodel` (no Assimp) when the pack has one. */
     fun resolveModel(path: String): `3dModel`? {
         models[path]?.let { return it }
         val model = resolveCooked(path)?.let { cooked ->
@@ -410,11 +389,9 @@ class AssetsManager(
     private fun resolveCooked(path: String): CookedModel? =
         packedBytes(CookedModelFormat.cookedPath(path))?.let { CookedModelFormat.decode(it, path) }
 
-    /** The packed entry at [path], or null without logging (an optional companion). */
     private fun packedBytes(path: String): ByteArray? =
         assetsResolver.takeIf { it.initialized }?.find(path)?.let(assetsResolver::read)
 
-    /** A packed model's import settings, from its packed `.meta` (the cooked data already has them applied). */
     private fun packedModelSettings(path: String): ModelImportSettings =
         packedBytes(PackedImportSettings.sidecarPath(path))
             ?.let { AssetMeta.decode(it.toString(Charsets.UTF_8)) }
@@ -422,8 +399,7 @@ class AssetsManager(
 
     fun resolveTexture(path: String): Texture? {
         textures[path]?.let { return it }
-        // AST-73: a pack with only the cooked `.ktx2` (ASTC, else ETC2, AST-76) of an image (the desktop decodes it; a
-        // packed image wins).
+        // A pack may carry only an image's cooked `.ktx2`; a packed image wins.
         val cooked = if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
         val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
         val texture = textureLoader.loadFromBuffer(data)
@@ -468,7 +444,6 @@ class AssetsManager(
         return texture
     }
 
-    // Result-returning variants: no silent fallback to default assets.
     fun loadTextureResult(path: String): AssetResult<Texture> = AssetResult.attempt(path) {
         @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
         val key = File(path).absolutePath
@@ -489,14 +464,12 @@ class AssetsManager(
 
     fun loadShaderResult(path: String): AssetResult<Shader> = AssetResult.attempt(path) { shaders.get(path) }
 
-    // Unloading frees the native resources (GL textures/VAOs/programs, AL buffers).
     fun unloadTexture(path: String): Boolean = textures.unload(File(path).absolutePath) || textures.unload(path)
     fun unloadModel(path: String): Boolean = models.unload(File(path).absolutePath) || models.unload(path)
     fun unloadSound(path: String): Boolean = sounds.unload(File(path).absolutePath) || sounds.unload(path)
     fun unloadShader(path: String): Boolean = shaders.unload(path)
     fun unloadAnimation(path: String): Boolean = animations.unload(File(path).absolutePath) || animations.unload(path)
 
-    /** Frees everything this manager owns. Call on shutdown or full project unload, on the GL/AL thread. */
     fun unloadAll() {
         discardPrefetched()
         textures.clear(); models.clear(); sounds.clear(); animations.clear()
@@ -507,18 +480,11 @@ class AssetsManager(
         return textures[path] != null
     }
 
-    /**
-     * The permutation of shader [path] compiled with [features], compiled on first use. [path] is an engine shader
-     * (`engine:Shaders/x.glsl`, or the legacy `/shaders/x.glsl`) or a project shader path (AST-26 §5.3).
-     */
+    /** [path] is an engine shader (`engine:Shaders/x.glsl`, or legacy `/shaders/x.glsl`) or a project shader path. */
     fun getShaderVariant(path: String, features: Collection<ShaderFeature>): Shader =
         shaders.get(path, features.mapTo(sortedSetOf()) { it.name })
 
-    /**
-     * Checks the files the loaded shaders were built from and recompiles, in place, the programs whose sources
-     * changed (AST-26 §5.5). Call once per frame on the GL thread; it does its file checks at most every 500 ms. An
-     * exported game reads its shaders from the pack and does not watch.
-     */
+    /** Call once per frame on the GL thread; file checks run at most every 500 ms. An exported game does not watch. */
     fun pollShaderChanges() {
         if (paths.pack?.initialized == true) return
         if (watchedShaderVersion != shaders.dependencyVersion || watchedFailedVersion != failedVersion) {
@@ -531,22 +497,17 @@ class AssetsManager(
         shaderReloader.poll()
     }
 
-    /** Re-resolves and recompiles every loaded shader in place (a project was opened: its overrides changed). */
     fun reloadShaders() {
         paths.engineDefaults.invalidate()
         shaders.reloadAll()
     }
 
-    /**
-     * The shader [path] (see [getShaderVariant]). A broken engine shader override falls back to the engine's version
-     * of the same shader, with an error in the log; a missing or broken project shader throws.
-     */
+    /** A broken engine shader override falls back to the engine's version; a missing or broken project shader throws. */
     fun getShader(path: String): Shader = shaders.get(path)
 
     /**
-     * The program of a material's custom shader [reference] (AST-26 §5.6), or null when it can't be used: the colour
-     * pass then draws with the schema's shader. Failures are logged once and retried when the shader's files change.
-     * The first successful load warns about schema uniforms the shader does not declare.
+     * Null when the shader can't be used: the colour pass then draws with the schema's shader. Failures are logged once
+     * and retried when the shader's files change.
      */
     fun materialShader(reference: String, schema: MaterialSchema = MaterialSchema.PBR): Shader? {
         if (reference in failedMaterialShaders) return null
@@ -570,10 +531,9 @@ class AssetsManager(
         return shader
     }
 
-    /** True when engine shader [path] runs the engine's version because its project override failed or is stale. */
     fun shaderUsesEngineFallback(path: String): Boolean = shaders.usesFallback(path)
 
-    /** `.meta` files in the project's `Assets/Shaders`: a new one may be a new override (no registry events yet). */
+    /** A new `.meta` may be a new override, and the registry sends no events for it. */
     private fun shaderOverrideFolderSignature(): String {
         val dir = paths.projectRoot?.let { File(ProjectLayout.assetsDir(it), ShaderSourceResolver.SHADERS_DIR) } ?: return ""
         val metas = dir.listFiles { f -> f.isFile && AssetMeta.isSidecar(f) } ?: return ""

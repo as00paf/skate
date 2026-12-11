@@ -18,26 +18,22 @@ import java.nio.ByteBuffer
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
 
-/** What a cooked `.skmodel` holds: the model (null for an animation-only file) and the file's animation clips. */
 class CookedModel(val model: ModelData?, val clips: List<Animation>)
 
 /**
- * The cooked model and animation format (AST-72, TLG-12 §6 slice 7): what the export writes next to each packed model
- * or animation file as `<file>.skmodel`, read with no Assimp on every platform. Big-endian; a header of magic and
- * [VERSION], then a deflated body: the [ModelData] (parts, materials, skeleton, embedded images) and the clips exactly
- * as `AnimationLoader` read them (keys are not resampled).
+ * The `.skmodel` written next to each packed model or animation, read without Assimp on every platform. Big-endian
+ * magic and [VERSION], then a deflated body; clip keys are stored as `AnimationLoader` read them, not resampled.
  */
 object CookedModelFormat {
     const val EXTENSION = "skmodel"
     const val VERSION = 1
     private const val MAGIC = 0x534B4D44 // "SKMD"
 
-    /** Source formats that get a cooked companion (Assimp reads them; `.skanim` clips are already engine data). */
+    /** `.skanim` clips are already engine data. */
     val SOURCE_EXTENSIONS = setOf("obj", "fbx", "gltf", "glb", "dae")
 
     fun isCookable(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in SOURCE_EXTENSIONS
 
-    /** The cooked companion of the model or animation file at [path]. */
     fun cookedPath(path: String): String = "$path.$EXTENSION"
 
     fun encode(cooked: CookedModel): ByteArray {

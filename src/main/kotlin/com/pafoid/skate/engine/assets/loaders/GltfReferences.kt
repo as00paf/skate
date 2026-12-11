@@ -7,15 +7,11 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
-/**
- * External files of a glTF and where they are relative to the model (AST-22). A `.gltf` names its buffers and images
- * by URI relative to the `.gltf` file (Poly Haven puts textures in a `textures/` subfolder), so loading, packing and
- * pack extraction all resolve them against the model's folder, never the working directory.
- */
+/** A `.gltf` names buffers and images by URI relative to itself, so loading, packing and extraction resolve them against the model's folder. */
 object GltfReferences {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** `buffers[].uri` and `images[].uri` of [gltfText], percent-decoded; `data:` URIs and bad JSON give nothing. */
+    /** Percent-decoded; `data:` URIs and bad JSON give nothing. */
     fun uris(gltfText: String): List<String> {
         val root = runCatching { json.parseToJsonElement(gltfText) as? JsonObject }.getOrNull() ?: return emptyList()
         return listOf("buffers", "images").flatMap { key ->
@@ -23,10 +19,7 @@ object GltfReferences {
         }.filterNot { it.startsWith("data:", ignoreCase = true) || it.isBlank() }.map(::decode).distinct()
     }
 
-    /**
-     * [uri] joined to the folder of [modelPath], with `/` separators and `.`/`..` segments collapsed; null when the
-     * URI is absolute, has a scheme, or climbs above the model's root.
-     */
+    /** Null when the URI is absolute, has a scheme, or climbs above the model's root. */
     fun resolve(modelPath: String, uri: String): String? {
         val decoded = decode(uri).replace('\\', '/')
         if (decoded.startsWith("/") || Regex("^[A-Za-z][A-Za-z0-9+.-]*:").containsMatchIn(decoded)) return null
@@ -44,17 +37,14 @@ object GltfReferences {
         return if (absoluteRoot) "/$joined" else joined
     }
 
-    /**
-     * Texture file for a material [uri] as Assimp reports it: the file next to [modelPath] when it exists, else [uri]
-     * unchanged (engine OBJs whose `.mtl` name paths relative to the working directory).
-     */
+    /** Falls back to [uri] unchanged: engine OBJs' `.mtl` files name paths relative to the working directory. */
     fun texturePath(modelPath: String, uri: String, exists: (String) -> Boolean = { File(it).isFile }): String {
         if (File(uri).isAbsolute && exists(uri)) return uri
         val relative = resolve(modelPath, uri)?.let { File(it).path }
         return relative?.takeIf(exists) ?: uri
     }
 
-    /** `%20` → space etc.; `+` stays (URIs, not form data); malformed escapes are kept as written. */
+    /** `+` stays (URIs, not form data); malformed escapes are kept as written. */
     fun decode(uri: String): String {
         if ('%' !in uri) return uri
         val bytes = java.io.ByteArrayOutputStream()

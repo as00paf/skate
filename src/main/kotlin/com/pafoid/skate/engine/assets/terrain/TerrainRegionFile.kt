@@ -9,8 +9,7 @@ import java.util.zip.Inflater
 import kotlin.math.roundToInt
 
 /**
- * A region file `regions/r_<rx>_<rz>.bin` (REN-28 §15.6): 16 × 16 chunks, each record deflated on its own, so one
- * chunk reads with one seek and one read.
+ * 16 × 16 chunks, each record deflated on its own, so one chunk reads with one seek and one read.
  *
  * ```
  * header (little-endian)  "SKTR" | version u16 | chunkQuads u16 | sampleSpacing f32
@@ -18,13 +17,12 @@ import kotlin.math.roundToInt
  * records                 deflated chunk records, at their offsets
  * ```
  *
- * A chunk record is a sequence of sections, named by the index entry's flags, in flag order:
+ * A record is a sequence of sections named by the entry's flags, in flag order:
  * - [FLAG_HEIGHTS]: `base f32 | step f32 | (chunkQuads + 3)² × uint16`, heights = base + q × step, apron included;
  *   the per-record base and step keep ≤ step/2 error (1 mm over a 64 m range);
- * - [FLAG_PAINTED_BIOMES] (AST-38): `(chunkQuads + 1)²` bytes, the painted biome index per own sample (row-major by Z).
+ * - [FLAG_PAINTED_BIOMES]: `(chunkQuads + 1)²` bytes, the painted biome index per own sample (row-major by Z).
  *
- * [FLAG_SPLAT] and [FLAG_BIOME_IDS] are reserved (both are recomputed from heights and biomes at load today). A reader
- * reads the sections it knows and ignores the rest.
+ * [FLAG_SPLAT] and [FLAG_BIOME_IDS] are reserved. Readers ignore sections they do not know.
  */
 object TerrainRegionFile {
     const val MAGIC = 0x52544B53 // "SKTR" little-endian
@@ -38,30 +36,27 @@ object TerrainRegionFile {
     private const val ENTRY_BYTES = 4 + 4 + 4 + 2 + 4
     const val HEADER_BYTES = 4 + 2 + 2 + 4 + SLOTS * ENTRY_BYTES
 
-    /** One index entry; [offset] 0 means the chunk is absent. */
     data class Entry(val offset: Int, val storedSize: Int, val rawSize: Int, val flags: Int, val crc: Int) {
         val present: Boolean get() = offset != 0
     }
 
     class Header(val chunkQuads: Int, val sampleSpacing: Float, val entries: List<Entry>)
 
-    /** A raw (undeflated) record and the flags naming its sections. */
     class Record(val raw: ByteArray, val flags: Int = FLAG_HEIGHTS) {
         override fun equals(other: Any?): Boolean = other is Record && flags == other.flags && raw.contentEquals(other.raw)
         override fun hashCode(): Int = raw.contentHashCode() * 31 + flags
     }
 
-    /** One chunk's decoded data. [paintedBiomeIds] is null when the record has none. */
+    /** [paintedBiomeIds] is null when the record has none. */
     class ChunkRecord(val heights: FloatArray, val paintedBiomeIds: ByteArray?)
 
-    /** A record for [heights] (apron included) and, when set, the chunk's [paintedBiomeIds] (`(chunkQuads + 1)²`). */
+    /** [paintedBiomeIds] holds `(chunkQuads + 1)²` bytes. */
     fun record(heights: FloatArray, paintedBiomeIds: ByteArray? = null): Record {
         val h = encodeRecord(heights)
         return if (paintedBiomeIds == null) Record(h, FLAG_HEIGHTS)
         else Record(h + paintedBiomeIds, FLAG_HEIGHTS or FLAG_PAINTED_BIOMES)
     }
 
-    /** Decodes a record of a chunk with [chunkQuads] quads per side. */
     fun decodeChunk(record: Record, chunkQuads: Int): ChunkRecord {
         require(record.flags and FLAG_HEIGHTS != 0) { "chunk record without heights" }
         val stride = chunkQuads + 3
@@ -78,7 +73,7 @@ object TerrainRegionFile {
     fun regionOf(c: Int): Int = Math.floorDiv(c, REGION_CHUNKS)
     fun slotOf(cx: Int, cz: Int): Int = Math.floorMod(cz, REGION_CHUNKS) * REGION_CHUNKS + Math.floorMod(cx, REGION_CHUNKS)
 
-    /** Raw (undeflated) record for a chunk's `(chunkQuads + 3)²` heights. */
+    /** [heights] holds `(chunkQuads + 3)²` values. */
     fun encodeRecord(heights: FloatArray): ByteArray {
         var lo = Float.MAX_VALUE; var hi = -Float.MAX_VALUE
         heights.forEach { if (it < lo) lo = it; if (it > hi) hi = it }
@@ -97,11 +92,10 @@ object TerrainRegionFile {
         return FloatArray(count) { base + (b.short.toInt() and 0xffff) * step }
     }
 
-    /** A region file holding [records] (slot → raw record) for chunks of [chunkQuads] quads at [sampleSpacing]. */
+    /** [records] maps slot to raw record. */
     fun encode(chunkQuads: Int, sampleSpacing: Float, records: Map<Int, ByteArray>): ByteArray =
         encodeRecords(chunkQuads, sampleSpacing, records.mapValues { Record(it.value) })
 
-    /** A region file holding [records] (slot → record with its section flags). */
     fun encodeRecords(chunkQuads: Int, sampleSpacing: Float, records: Map<Int, Record>): ByteArray {
         val body = ByteArrayOutputStream()
         val entries = arrayOfNulls<Entry>(SLOTS)
@@ -134,7 +128,6 @@ object TerrainRegionFile {
         return Header(quads, spacing, entries)
     }
 
-    /** The raw record in [slot] of [bytes], CRC-checked, or null when the chunk is absent. */
     fun readRecord(bytes: ByteArray, header: Header, slot: Int): ByteArray? {
         val e = header.entries[slot]
         if (!e.present) return null
@@ -142,7 +135,7 @@ object TerrainRegionFile {
         return unpackRecord(header, slot, bytes.copyOfRange(e.offset, e.offset + e.storedSize))
     }
 
-    /** The raw record in [slot] from its [stored] bytes alone (random access: only that range was read), CRC-checked. */
+    /** Random access: only that range was read. */
     fun unpackRecord(header: Header, slot: Int, stored: ByteArray): ByteArray {
         val e = header.entries[slot]
         val raw = try {
@@ -155,7 +148,6 @@ object TerrainRegionFile {
         return raw
     }
 
-    /** Every present record (slot → record with its flags), to merge before rewriting a region. */
     fun readAll(bytes: ByteArray): Pair<Header, Map<Int, Record>> {
         val header = readHeader(bytes)
         return header to (0 until SLOTS).mapNotNull { s -> readRecord(bytes, header, s)?.let { s to Record(it, header.entries[s].flags) } }.toMap()

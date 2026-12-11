@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import java.nio.ByteBuffer
 
-/** Six-face sky texture (+X, -X, +Y, -Y, +Z, -Z) on the RHI device. */
+/** Faces in order +X, -X, +Y, -Y, +Z, -Z. */
 class CubeMap(
     private val images: () -> ImageDecoder = { PlatformDecoders.image },
     private val device: () -> RhiDevice = RhiContext::require,
@@ -33,7 +33,6 @@ class CubeMap(
         }
         try {
             val first = faces.firstOrNull { it != null } ?: return this
-            // Faces with 4 channels are RGBA, anything else is uploaded as RGB (as before REN-12)
             val format = if (first.channels == 4) PixelFormat.RGBA8 else PixelFormat.RGB8
             require(faces.all { it == null || (it.channels == 4) == (format == PixelFormat.RGBA8) }) {
                 "CubeMap faces must all have the same channel count: ${filePaths.joinToString()}"
@@ -47,7 +46,6 @@ class CubeMap(
         return this
     }
 
-    /** Backend handle of the cube texture, or -1 before [init]. */
     fun getId(): Int = texture?.nativeHandle?.toInt() ?: -1
 
     override fun close() {

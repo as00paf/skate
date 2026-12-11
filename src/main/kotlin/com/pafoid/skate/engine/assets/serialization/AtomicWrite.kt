@@ -5,7 +5,7 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** Writes [bytes] to a temp file beside [target], then renames it over [target], so readers never see a partial file. */
+/** Temp file then rename, so readers never see a partial file. */
 fun writeAtomically(target: File, bytes: ByteArray) {
     target.parentFile?.mkdirs()
     val tmp = File(target.parentFile, target.name + ".tmp")

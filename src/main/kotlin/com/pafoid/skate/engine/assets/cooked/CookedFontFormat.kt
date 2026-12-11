@@ -13,18 +13,13 @@ import java.io.IOException
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
 
-/**
- * Baked SDF font atlases (AST-73, TLG-12 §6 slice 8): the export writes each packed font's atlas, generated with its
- * import settings, as `<font>.sdffont`, and the default UI font's as [DEFAULT_PATH], so the game needs no font
- * rasterizer. Big-endian; magic and [VERSION], then a deflated body: atlas size, metrics, glyphs, distances.
- */
+/** Baked SDF font atlases, so an exported game needs no font rasterizer. Big-endian magic and [VERSION], then a deflated body. */
 object CookedFontFormat {
     const val EXTENSION = "sdffont"
     const val VERSION = 1
     private const val MAGIC = 0x534B4641 // "SKFA"
     private const val MAX_SIDE = 16384
 
-    /** The baked default UI font (`SdfFont.create()` with no file). */
     const val DEFAULT_PATH = "engine:Fonts/default.$EXTENSION"
 
     fun cookedPath(path: String): String = "$path.$EXTENSION"
@@ -75,7 +70,6 @@ object CookedFontFormat {
     }
 }
 
-/** Finds baked font atlases in an exported game (AST-73). */
 object CookedFonts {
     /** The baked atlas beside the font file at [path]; null when there is none or the font is newer. */
     fun readFile(path: String): SdfFontData? {

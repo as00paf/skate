@@ -8,7 +8,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.util.UUID
 
-/** Stable 128-bit asset identifier, serialised as a 32-char lowercase hex string. */
+/** Serialised as a 32-char lowercase hex string. */
 @Serializable(with = AssetIdSerializer::class)
 @JvmInline
 value class AssetId(val value: String) {

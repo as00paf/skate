@@ -4,24 +4,21 @@ import java.io.IOException
 import kotlin.math.roundToInt
 
 /**
- * ETC2 4x4 blocks (AST-76), in pure Kotlin, for GL ES 3.0 GPUs without ASTC: RGB8 (8 bytes a block) and RGBA8 (an EAC
- * alpha block, then an RGB8 block; 16 bytes). [encode] writes the individual, differential and planar colour modes,
- * whichever fits the block best, and EAC alpha. [decode] is the desktop fallback: it reads those modes and refuses T
- * and H blocks, which the encoder never writes. Block texels are numbered column first (texel = x * 4 + y), as in the
- * spec; a block is one big-endian 64-bit word.
+ * ETC2 RGB8 and RGBA8 (EAC alpha) in pure Kotlin. The encoder writes the individual, differential and planar modes;
+ * the desktop decoder reads those and refuses T and H blocks. Texels are numbered column first (x * 4 + y), as in the
+ * spec, and a block is one big-endian 64-bit word.
  */
 object Etc2 {
     const val BLOCK = 4
     const val RGB_BLOCK_BYTES = 8
     const val RGBA_BLOCK_BYTES = 16
 
-    /** ETC1/ETC2 intensity modifiers, by table codeword: index 0..3 = +a, +b, -a, -b. */
+    /** Index 0..3 = +a, +b, -a, -b. */
     private val INTENSITY = arrayOf(
         intArrayOf(2, 8, -2, -8), intArrayOf(5, 17, -5, -17), intArrayOf(9, 29, -9, -29), intArrayOf(13, 42, -13, -42),
         intArrayOf(18, 60, -18, -60), intArrayOf(24, 80, -24, -80), intArrayOf(33, 106, -33, -106), intArrayOf(47, 183, -47, -183),
     )
 
-    /** EAC alpha modifiers, by table index. */
     private val EAC = arrayOf(
         intArrayOf(-3, -6, -9, -15, 2, 5, 8, 14), intArrayOf(-3, -7, -10, -13, 2, 6, 9, 12),
         intArrayOf(-2, -5, -8, -13, 1, 4, 7, 12), intArrayOf(-2, -4, -6, -13, 1, 3, 5, 12),
@@ -37,13 +34,11 @@ object Etc2 {
 
     fun blockBytes(alpha: Boolean): Int = if (alpha) RGBA_BLOCK_BYTES else RGB_BLOCK_BYTES
 
-    /** True when any texel of [rgba] is not fully opaque: the texture then needs RGBA8 (EAC alpha). */
     fun hasAlpha(rgba: ByteArray, width: Int, height: Int): Boolean {
         for (i in 0 until width * height) if (rgba[i * 4 + 3] != 0xFF.toByte()) return true
         return false
     }
 
-    /** [rgba] ([width] x [height], 4 bytes per texel, rows top first) as ETC2 blocks, row by row: RGBA8 when [alpha], else RGB8. */
     fun encode(rgba: ByteArray, width: Int, height: Int, alpha: Boolean): ByteArray {
         require(width > 0 && height > 0 && rgba.size >= width * height * 4) { "bad image $width x $height" }
         val bx = (width + BLOCK - 1) / BLOCK
@@ -65,7 +60,7 @@ object Etc2 {
         return out
     }
 
-    /** ETC2 [blocks] of a [width] x [height] image as RGBA8, rows top first. An [IOException] for a T or H block. */
+    /** An [IOException] for a T or H block. */
     fun decode(blocks: ByteArray, width: Int, height: Int, alpha: Boolean): ByteArray {
         val bx = (width + BLOCK - 1) / BLOCK
         val by = (height + BLOCK - 1) / BLOCK
@@ -92,9 +87,6 @@ object Etc2 {
         return out
     }
 
-    // --- colour -----------------------------------------------------------------------------------------------------
-
-    /** The best of the individual, differential (both flips) and planar encodings of the block's RGB. */
     private fun encodeColor(texels: Array<IntArray>): Long {
         var best = encodePlanar(texels)
         var bestError = colorError(best, texels)
@@ -114,10 +106,9 @@ object Etc2 {
         return total
     }
 
-    /** Whether texel [t] is in the second subblock: the right half (flip 0) or the bottom half (flip 1). */
     private fun inSecond(t: Int, flip: Int): Boolean = if (flip == 0) t / BLOCK >= 2 else t % BLOCK >= 2
 
-    /** Individual (4-bit bases) or differential (5-bit base and 3-bit delta) mode; null when the delta does not fit. */
+    /** Null when the differential delta does not fit. */
     private fun encodeSubblocks(texels: Array<IntArray>, flip: Int, differential: Boolean): Long? {
         val bits = if (differential) 5 else 4
         val max = (1 shl bits) - 1
@@ -171,7 +162,7 @@ object Etc2 {
         return word
     }
 
-    /** Planar mode: a least-squares plane through each channel, colours O, H (x = 4) and V (y = 4). */
+    /** Colours O, H (x = 4) and V (y = 4) of a least-squares plane per channel. */
     private fun encodePlanar(texels: Array<IntArray>): Long {
         val o = IntArray(3)
         val h = IntArray(3)
@@ -262,8 +253,6 @@ object Etc2 {
         }
     }
 
-    // --- EAC alpha --------------------------------------------------------------------------------------------------
-
     private fun encodeAlpha(texels: Array<IntArray>): Long {
         var lo = 255; var hi = 0
         for (t in texels) { lo = minOf(lo, t[3]); hi = maxOf(hi, t[3]) }
@@ -309,8 +298,6 @@ object Etc2 {
         val mods = EAC[bits(w, 48, 4)]
         for (t in 0 until 16) texels[t][3] = clamp(base + mods[bits(w, 45 - 3 * t, 3)] * multiplier)
     }
-
-    // --- bits -------------------------------------------------------------------------------------------------------
 
     private fun expand(value: Int, bits: Int): Int = when (bits) {
         4 -> (value shl 4) or value

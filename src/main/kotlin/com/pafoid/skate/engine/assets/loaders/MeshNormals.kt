@@ -2,15 +2,10 @@ package com.pafoid.skate.engine.assets.loaders
 
 import kotlin.math.sqrt
 
-/**
- * AST-24: vertex normals for meshes imported without usable ones. `aiProcess_GenSmoothNormals` only fills meshes that
- * have no normals at all, so a file whose normals are all zero (`vn 0 0 0`) keeps them and renders with a NaN normal.
- * [AssimpLoader] checks [needsRegeneration] and replaces them with [smooth].
- */
+/** `aiProcess_GenSmoothNormals` only fills meshes with no normals at all, so all-zero normals (`vn 0 0 0`) need replacing. */
 object MeshNormals {
     private const val EPSILON_SQ = 1e-12f
 
-    /** True when [normals] (xyz per vertex) has no non-zero normal: missing in the file. */
     fun needsRegeneration(normals: FloatArray): Boolean {
         for (i in 0 until normals.size / 3) {
             val x = normals[i * 3]
@@ -21,12 +16,7 @@ object MeshNormals {
         return true
     }
 
-    /**
-     * Smooth normals from [positions] (xyz per vertex) and triangle [indices] (counter-clockwise, Assimp's default):
-     * the area-weighted sum of the face normals around each position. Vertices at the same position (split by UV
-     * seams) share one normal, so seams do not show. Degenerate triangles add nothing; a vertex with no area around
-     * it gets (0, 1, 0).
-     */
+    /** Area-weighted; vertices at one position (UV seams) share a normal so seams do not show. A vertex with no area gets (0, 1, 0). */
     fun smooth(positions: FloatArray, indices: IntArray): FloatArray {
         val vertexCount = positions.size / 3
         val groupOf = IntArray(vertexCount)

@@ -4,11 +4,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * KTX 2.0 files of ASTC 4x4 (AST-73) and ETC2 (AST-76) textures: one 2D image, [Image.levels] mip levels from the
- * largest, no supercompression. The GL ES backend uploads the levels as they are ([glInternalFormat]); the desktop
- * decodes them ([Astc.decode], [Etc2.decode]).
- */
+/** KTX 2.0 with one 2D image, levels from the largest, no supercompression. */
 object Ktx2 {
     const val ETC2_RGB8_UNORM = 147
     const val ETC2_RGB8_SRGB = 148
@@ -24,14 +20,12 @@ object Ktx2 {
     fun isSrgb(vkFormat: Int): Boolean = vkFormat == ASTC_4x4_SRGB || vkFormat == ETC2_RGB8_SRGB || vkFormat == ETC2_RGBA8_SRGB
     fun hasEtc2Alpha(vkFormat: Int): Boolean = vkFormat == ETC2_RGBA8_UNORM || vkFormat == ETC2_RGBA8_SRGB
 
-    /** Bytes per 4x4 block. */
     fun blockBytes(vkFormat: Int): Int = when {
         isAstc(vkFormat) -> Astc.BLOCK_BYTES
         hasEtc2Alpha(vkFormat) -> Etc2.RGBA_BLOCK_BYTES
         else -> Etc2.RGB_BLOCK_BYTES
     }
 
-    /** The GL ES 3.x `glCompressedTexImage2D` internal format of [vkFormat]. */
     fun glInternalFormat(vkFormat: Int): Int = when (vkFormat) {
         ETC2_RGB8_UNORM -> 0x9274 // GL_COMPRESSED_RGB8_ETC2
         ETC2_RGB8_SRGB -> 0x9275 // GL_COMPRESSED_SRGB8_ETC2
@@ -68,7 +62,7 @@ object Ktx2 {
         // One sample per channel group: ASTC has one, ETC2 RGB8 one (colour), ETC2 RGBA8 two (alpha block, colour block).
         val samples = if (hasEtc2Alpha(image.vkFormat)) 2 else 1
         val dfdSize = 4 + 24 + 16 * samples
-        // Level data from the smallest, each aligned to 16 bytes (a multiple of every block size).
+        // Level data from the smallest, 16-byte aligned (a multiple of every block size).
         val offsets = LongArray(n)
         var at = align(dfdAt + dfdSize)
         for (level in n - 1 downTo 0) {
@@ -84,7 +78,6 @@ object Ktx2 {
             val size = image.levels[level].size.toLong()
             b.putLong(offsets[level]).putLong(size).putLong(size)
         }
-        // Data format descriptor: one basic block.
         val astc = isAstc(image.vkFormat)
         val blockBytes = blockBytes(image.vkFormat)
         b.putInt(dfdSize)
@@ -103,7 +96,7 @@ object Ktx2 {
         return b.array()
     }
 
-    /** An [IOException] for anything but an uncompressed 2D ASTC 4x4 or ETC2 (RGB8, RGBA8) KTX2 file. */
+    /** An [IOException] for anything but an uncompressed 2D ASTC 4x4 or ETC2 file. */
     fun decode(bytes: ByteArray): Image {
         if (!isKtx2(bytes)) throw IOException("not a KTX2 file")
         if (bytes.size < HEADER) throw IOException("KTX2 file is cut short")
