@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 /**
- * What the context offers beyond GL ES 3.2 core, read from its extension list (TLG-12 §2). Each missing feature has a
- * fallback: depth clamp moves into the vertex shader ([GlslToGles]), float textures sample NEAREST, and GPU timings
- * read n/a.
+ * Extensions beyond GL ES 3.2 core. Without them, depth clamp moves into the vertex shader, float textures sample
+ * NEAREST and GPU timings read n/a.
  */
 data class GlesFeatures(
     val depthClamp: Boolean,
@@ -29,6 +28,6 @@ data class GlesFeatures(
     }
 }
 
-/** The major and minor version in a `GL_VERSION` string such as `OpenGL ES 3.2 NVIDIA 555.85`; null when absent. */
+/** Parses e.g. `OpenGL ES 3.2 NVIDIA 555.85`; null when absent. */
 fun parseGlesVersion(version: String): Pair<Int, Int>? =
     Regex("""OpenGL ES (\d+)\.(\d+)""").find(version)?.let { it.groupValues[1].toInt() to it.groupValues[2].toInt() }

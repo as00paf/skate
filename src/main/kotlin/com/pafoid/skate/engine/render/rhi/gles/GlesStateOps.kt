@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.render.rhi.CullMode
 import com.pafoid.skate.engine.render.rhi.glcommon.GlCap
 import com.pafoid.skate.engine.render.rhi.glcommon.GlStateOps
 
-/** [GlStateOps] on a GL ES context. Without EXT_depth_clamp the clamp lives in the vertex shader ([GlslToGles]). */
+/** Without EXT_depth_clamp the clamp lives in the vertex shader ([GlslToGles]). */
 internal class GlesStateOps(private val device: GlesDevice) : GlStateOps {
     private val api get() = device.api
 

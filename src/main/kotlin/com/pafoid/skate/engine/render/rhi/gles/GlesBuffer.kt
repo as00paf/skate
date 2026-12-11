@@ -9,9 +9,8 @@ import java.nio.FloatBuffer
 import java.nio.IntBuffer
 
 /**
- * A GL ES buffer object with a CPU copy of its contents ([shadow], direct): every write goes to the copy, then to
- * GL from it, so the copy doubles as the upload staging area and lets [restore] refill the buffer after a context loss.
- * Index buffers upload through `GL_COPY_WRITE_BUFFER`, never the bound VAO's `GL_ELEMENT_ARRAY_BUFFER`.
+ * Every write goes to the direct CPU [shadow] first, which doubles as upload staging and refills the buffer on
+ * [restore]. Index buffers upload through `GL_COPY_WRITE_BUFFER`, never the bound VAO's element array.
  */
 internal class GlesBuffer(
     private val device: GlesDevice,

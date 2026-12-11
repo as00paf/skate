@@ -8,9 +8,8 @@ import com.pafoid.skate.engine.render.rhi.ShaderStage
 import com.pafoid.skate.engine.render.rhi.glcommon.UniformCache
 
 /**
- * A linked GL ES program built from the GLSL 330 sources translated by [GlslToGles]. Throws [ShaderCompileError]
- * (after deleting what it created) when a stage fails. [restore] relinks it and sets the uniforms and block bindings it
- * had, so the renderer's set-once values (sampler units) survive a context loss.
+ * Throws [ShaderCompileError] after deleting what it created. [restore] relinks and replays the uniforms and block
+ * bindings, so set-once values (sampler units) survive a context loss.
  */
 internal class GlesShader(private val device: GlesDevice, override val desc: ShaderDesc) : RhiShader, GlesObject {
     private val api get() = device.api
@@ -24,7 +23,6 @@ internal class GlesShader(private val device: GlesDevice, override val desc: Sha
     private val blocks = LinkedHashMap<String, Int>()
     private var closed = false
 
-    /** Whether the vertex stage clamps depth itself ([GlslToGles.DEPTH_CLAMP_UNIFORM]). */
     val clampsInShader: Boolean get() = depthClampFallback
 
     override fun parameters(): ShaderParams = params
@@ -95,7 +93,6 @@ internal class GlesShader(private val device: GlesDevice, override val desc: Sha
     }
 }
 
-/** Uniform uploads of one program, skipping values it already holds ([UniformCache]). */
 internal class GlesShaderParams(private val device: GlesDevice, private val shader: GlesShader) : ShaderParams {
     private val api get() = device.api
     private val cache = UniformCache { api.getUniformLocation(shader.program, it) }
@@ -151,7 +148,6 @@ internal class GlesShaderParams(private val device: GlesDevice, private val shad
 
     fun use() = device.programs.use(shader.program)
 
-    /** After the program was rebuilt: finds the uniforms again and uploads the values they last had. */
     fun relink() {
         use()
         cache.relocate { slot, value ->

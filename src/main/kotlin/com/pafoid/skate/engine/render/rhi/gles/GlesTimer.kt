@@ -17,7 +17,7 @@ internal class GlesTimerQueries(private val api: GlesApi) : GpuQueryApi {
     override fun delete(query: Int) = api.deleteQuery(query)
 }
 
-/** [RhiTimer] over a [GpuTimerRing], like the GL 3.3 timer; a context loss drops the pending queries. */
+/** A context loss drops the pending queries. */
 internal class GlesTimer(private val device: GlesDevice) : RhiTimer, GlesObject {
     private var ring = GpuTimerRing(GlesTimerQueries(device.api))
     private var sample = 0L

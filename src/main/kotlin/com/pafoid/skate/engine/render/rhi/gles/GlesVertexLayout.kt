@@ -9,7 +9,6 @@ internal class GlesVertexLayout(override val desc: VertexLayoutDesc) : RhiVertex
     override fun close() {}
 }
 
-/** One `glVertexAttrib(I)Pointer` call, derived from a [VertexLayoutDesc]; pure for tests. */
 internal data class GlesAttribPointer(
     val binding: Int,
     val location: Int,

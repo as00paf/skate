@@ -30,15 +30,8 @@ import java.nio.ByteBuffer
 import java.util.logging.Logger
 
 /**
- * The OpenGL ES 3.2 backend of the RHI (AND-2, docs/design/TLG-12.md §4), over [GlesApi] so it runs on Android
- * (`GLES32`) and in desktop tests (LWJGL `opengles`). It renders what the GL 3.3 backend renders: shaders are
- * translated by [GlslToGles], and the GL ES differences are handled in [GlesFormats] and [GlesFeatures].
- *
- * Context loss is normal on Android: [onContextLost] forgets every GL name, and [restore] rebuilds every live
- * resource in the new context behind the same RHI objects. Buffers and textures keep a CPU copy of what was uploaded
- * for that; render target attachments come back with undefined contents (the next frame renders them again).
- *
- * Main thread (the GL thread) only, like the other backends.
+ * The OpenGL ES 3.2 RHI backend over [GlesApi]. [onContextLost] forgets every GL name and [restore] rebuilds each
+ * live resource behind the same RHI object; render target contents come back undefined. GL thread only.
  */
 class GlesDevice private constructor(
     internal val api: GlesApi,
@@ -50,7 +43,6 @@ class GlesDevice private constructor(
     var features: GlesFeatures = readFeatures()
         private set
 
-    /** True between [onContextLost] and [restore]: GL names are invalid and nothing may be created or drawn. */
     var isContextLost = false
         private set
 
@@ -126,10 +118,7 @@ class GlesDevice private constructor(
 
     override fun commandList(): RhiCommandList = commands
 
-    /**
-     * The context was destroyed (Android: the EGL context of a paused activity): every GL name is now invalid. Nothing
-     * is deleted; call [restore] once a new context is current.
-     */
+    /** The EGL context was destroyed: GL names are invalid, and nothing is deleted. */
     fun onContextLost() {
         if (isContextLost) return
         isContextLost = true
@@ -139,10 +128,7 @@ class GlesDevice private constructor(
         bindings.invalidate()
     }
 
-    /**
-     * A new context is current: reads its capabilities again and rebuilds every live buffer, texture, shader, vertex
-     * input, render target and timer with what it held. Calls [onContextLost] first if nobody did.
-     */
+    /** Rebuilds every live resource on the new current context; calls [onContextLost] first if nobody did. */
     fun restore() {
         onContextLost()
         lostContentReports.clear()
@@ -157,8 +143,8 @@ class GlesDevice private constructor(
     }
 
     /**
-     * Render targets read (sampled or blitted from) after a [restore] before anything rendered into them again: content
-     * drawn once, which only its owner can draw again. Each is logged once.
+     * Targets read after [restore] before anything rendered into them: drawn once, so only their owner can draw them
+     * again. Each is logged once.
      */
     val targetsReadWithLostContents: List<RenderTargetDesc> get() = lostContentReports.toList()
     private val lostContentReports = LinkedHashSet<RenderTargetDesc>()
@@ -169,10 +155,8 @@ class GlesDevice private constructor(
         }
     }
 
-    /** Live resources the device rebuilds on [restore]. */
     internal val liveObjects: Int get() = objects.size
 
-    /** Creates a resource and tracks it; nothing is created while the context is lost. */
     private inline fun <T : GlesObject> register(create: () -> T): T {
         check(!isContextLost) { "No GL ES context: create resources after restore()" }
         return create().also { objects += it }
@@ -226,11 +210,7 @@ class GlesDevice private constructor(
         internal const val KIND_CUBE = 2
         private val TEXTURE_TARGETS = intArrayOf(Gles.TEXTURE_2D, Gles.TEXTURE_2D_ARRAY, Gles.TEXTURE_CUBE_MAP)
 
-        /**
-         * The device of the GL ES 3.2 context current on this thread; it becomes [RhiContext.device].
-         *
-         * @param withoutExtensions Extensions to treat as absent, to exercise the fallbacks (tests)
-         */
+        /** Also sets [RhiContext.device]. [withoutExtensions] are treated as absent, to exercise the fallbacks. */
         fun create(api: GlesApi, withoutExtensions: Set<String> = emptySet()): GlesDevice =
             GlesDevice(api, withoutExtensions).also { RhiContext.device = it }
     }

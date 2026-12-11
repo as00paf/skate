@@ -7,12 +7,8 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import java.nio.ByteBuffer
 
 /**
- * A GL ES texture. Every call binds it on the active unit, then invalidates the device's binding cache so a later
- * bind of what was there before is not skipped.
- *
- * With [retainContents], each uploaded level and layer is kept on the CPU so [restore] can upload it again after a
- * context loss; levels built by [generateMips] are built again. Render target attachments do not retain anything:
- * they come back allocated, with undefined contents.
+ * Every call binds on the active unit, then invalidates the binding cache so a later bind of the previous texture is
+ * not skipped. With [retainContents], uploads stay on the CPU for [restore]; attachments retain nothing.
  */
 internal class GlesTexture(
     private val device: GlesDevice,
@@ -26,17 +22,14 @@ internal class GlesTexture(
     private val target = GlesFormats.textureTarget(desc.type)
     private val format = GlesFormats.texture(desc.format, attachment)
 
-    /** Per level: whether storage exists (2D arrays allocate all layers at once). */
     private val allocated = BooleanArray(desc.mipLevels)
 
-    /** Per level and layer: the bytes last uploaded, or null. */
     private val contents = Array(desc.mipLevels) { arrayOfNulls<ByteArray>(desc.layers) }
 
     /** Per level: built by [generateMips] since its last upload. */
     private val generated = BooleanArray(desc.mipLevels)
     private var closed = false
 
-    /** The render target this texture is an attachment of. */
     var owner: GlesRenderTarget? = null
 
     override var sampler: SamplerDesc = desc.sampler
@@ -90,7 +83,6 @@ internal class GlesTexture(
         id = 0
     }
 
-    /** Allocates every level that existed and uploads what was retained; mips that were generated are generated again. */
     override fun restore() {
         id = api.genTexture()
         configure()
@@ -121,7 +113,7 @@ internal class GlesTexture(
         for (layer in 0 until desc.layers) specify(level, layer, contents[level][layer]?.let(::staged), restoring = true)
     }
 
-    /** Specifies [level] of [layer] from [data] (null: storage only). Needs the texture bound. */
+    /** Needs the texture bound; null [data] allocates storage only. */
     private fun specify(level: Int, layer: Int, data: ByteBuffer?, restoring: Boolean = false) {
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
@@ -189,7 +181,7 @@ internal class GlesTexture(
         device.bindings.invalidate()
     }
 
-    /** [data] itself when direct, else a staging copy (the LWJGL binding reads only direct buffers). */
+    /** The LWJGL binding reads only direct buffers. */
     private fun direct(data: ByteBuffer): ByteBuffer = if (data.isDirect) data else staged(data)
 
     private fun staged(data: ByteBuffer): ByteBuffer = device.staging.take(data.remaining()).also { it.put(data.duplicate()).flip() }

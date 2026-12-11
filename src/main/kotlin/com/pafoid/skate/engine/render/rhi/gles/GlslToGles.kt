@@ -1,18 +1,12 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 /**
- * Rewrites a preprocessed GLSL 330 core stage into GLSL ES 3.20 (TLG-12 §2):
- *
- * - `#version 330 core` becomes `#version 320 es`; `#extension` lines move right below it (GLSL ES wants them before
- *   any declaration);
- * - high precision for floats, ints and every sampler type: ES fragment shaders have no default float precision and
- *   most sampler types have none in either stage;
- * - a `#line` directive after the inserted lines, so driver errors keep the original line numbers (ShaderErrorLines);
- * - with [depthClampFallback] (vertex stage on a context without EXT_depth_clamp), `main` is renamed and wrapped to
- *   clamp clip-space depth to the view volume when the uniform [DEPTH_CLAMP_UNIFORM] is non-zero: what
- *   `GL_DEPTH_CLAMP` does for shadow casters behind the near plane.
- *
- * Text processing for the engine's shaders, unit-tested; GL-free.
+ * Rewrites a preprocessed GLSL 330 core stage into GLSL ES 3.20:
+ * - `#extension` lines move right below `#version 320 es` (GLSL ES wants them before any declaration);
+ * - highp for floats, ints and samplers: ES fragment shaders have no default float precision, most samplers none;
+ * - a `#line` directive keeps the driver's error line numbers;
+ * - with [depthClampFallback], `main` is wrapped to clamp clip-space depth while [DEPTH_CLAMP_UNIFORM] is non-zero,
+ *   standing in for EXT_depth_clamp.
  */
 object GlslToGles {
     const val DEPTH_CLAMP_UNIFORM = "skate_DepthClamp"

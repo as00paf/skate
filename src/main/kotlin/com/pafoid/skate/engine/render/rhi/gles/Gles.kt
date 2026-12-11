@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
-/** The OpenGL ES 3.2 enums the backend uses (Khronos `gl32.h` and the extensions it checks). */
 object Gles {
     const val NO_ERROR = 0
     const val NONE = 0

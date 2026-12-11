@@ -3,10 +3,8 @@ package com.pafoid.skate.engine.render.rhi.gles
 import java.nio.ByteBuffer
 
 /**
- * The OpenGL ES 3.2 calls the GL ES backend makes, on the current context (TLG-12 §4). Android implements it over
- * `android.opengl.GLES32`; desktop tests over LWJGL's `opengles` on a GLFW ES context. Names follow GL without the
- * `gl` prefix; object names are created and deleted one at a time. Buffers passed in are direct, native order, and
- * read from their position to their limit.
+ * The GL ES 3.2 calls the backend makes on the current context, named like GL without the `gl` prefix. Buffers
+ * passed in are direct, native order, and read from position to limit.
  */
 interface GlesApi {
     fun getError(): Int
@@ -33,7 +31,6 @@ interface GlesApi {
     fun genBuffer(): Int
     fun deleteBuffer(buffer: Int)
     fun bindBuffer(target: Int, buffer: Int)
-    /** Storage of [size] bytes with undefined contents. */
     fun bufferData(target: Int, size: Long, usage: Int)
     fun bufferData(target: Int, data: ByteBuffer, usage: Int)
     fun bufferSubData(target: Int, offset: Long, data: ByteBuffer)

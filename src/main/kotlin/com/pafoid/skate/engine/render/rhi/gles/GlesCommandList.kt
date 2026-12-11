@@ -15,14 +15,11 @@ import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.rhi.ShaderParams
 import com.pafoid.skate.engine.render.rhi.TextureType
 
-/** Immediate command list of a [GlesDevice], the GL 3.3 one's twin. */
 internal class GlesCommandList(private val device: GlesDevice) : RhiCommandList {
     private val api get() = device.api
 
-    /** Last `glClearDepthf` value (GL's default is 1). */
     private var clearDepth = 1f
 
-    /** Primitive mode of the bound pipeline. */
     private var mode = Gles.TRIANGLES
 
     /** After a context loss: the new context has GL's default clear depth. */

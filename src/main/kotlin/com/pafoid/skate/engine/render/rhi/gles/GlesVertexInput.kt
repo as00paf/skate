@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 
-/** A VAO: every layout attribute enabled and pointed at its buffer, plus the index buffer. Closing it keeps the buffers. */
+/** Closing it keeps the buffers. */
 internal class GlesVertexInput(
     private val device: GlesDevice,
     override val layout: GlesVertexLayout,

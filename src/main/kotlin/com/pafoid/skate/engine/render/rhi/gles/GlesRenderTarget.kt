@@ -6,9 +6,8 @@ import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 
 /**
- * A framebuffer object with its attachment textures; a layered target attaches one layer at a time ([attachLayer],
- * called by `beginPass`). After a context loss, [restore] rebuilds the same texture objects (callers may hold them)
- * and the framebuffer; their contents are undefined until rendered again. No MSAA, like the GL 3.3 backend.
+ * A layered target attaches one layer at a time ([attachLayer], from `beginPass`). [restore] keeps the same texture
+ * objects (callers may hold them), with undefined contents. No MSAA, like the GL 3.3 backend.
  */
 internal class GlesRenderTarget(private val device: GlesDevice, desc: RenderTargetDesc) : RhiRenderTarget, GlesObject {
     private val api get() = device.api
@@ -25,7 +24,6 @@ internal class GlesRenderTarget(private val device: GlesDevice, desc: RenderTarg
     private var attachedLayer = 0
     private var closed = false
 
-    /** Restored after a context loss and not rendered into since: its attachments hold nothing. */
     var contentsLost = false
 
     init {

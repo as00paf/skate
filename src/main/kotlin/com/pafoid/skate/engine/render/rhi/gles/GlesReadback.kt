@@ -3,11 +3,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import java.nio.ByteBuffer
 
-/**
- * `glReadPixels` on GL ES returns RGBA with unsigned bytes from a normalized attachment and RGBA with floats from a
- * float one; other layouts are optional. [of] picks the read, and [pack] converts it to what the caller asked for,
- * matching the GL 3.3 backend's output (pure, unit-tested).
- */
+/** GL ES only guarantees RGBA byte or RGBA float reads; [pack] converts them to the GL 3.3 backend's layouts. */
 internal object GlesReadback {
     class Read(val format: Int, val type: Int, val bytesPerPixel: Int, val direct: Boolean)
 
@@ -22,11 +18,7 @@ internal object GlesReadback {
         PixelFormat.DEPTH32F -> throw IllegalArgumentException("readPixels reads color attachments")
     }
 
-    /**
-     * Writes [pixels] pixels of [read] (RGBA, as [of] chose for [format]) into [out] at its position, as the GL 3.3
-     * backend returns [format]: R8 and RGB8 bytes, RGB32F three floats, RGBA16F four floats (GL_FLOAT). Bytes are
-     * copied as read, so floats stay in native order whatever [out]'s order.
-     */
+    /** Bytes are copied as read, so floats stay in native order whatever [out]'s order. */
     fun pack(format: PixelFormat, read: ByteBuffer, pixels: Int, out: ByteBuffer) {
         val base = out.position()
         when (format) {
@@ -38,7 +30,6 @@ internal object GlesReadback {
         }
     }
 
-    /** The first [keep] bytes of each [stride]-byte pixel of [read], packed into [out] from [base]. */
     private fun copy(read: ByteBuffer, stride: Int, keep: Int, pixels: Int, out: ByteBuffer, base: Int) {
         for (p in 0 until pixels) for (b in 0 until keep) out.put(base + p * keep + b, read.get(p * stride + b))
     }

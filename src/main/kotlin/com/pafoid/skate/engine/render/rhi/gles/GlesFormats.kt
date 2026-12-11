@@ -10,10 +10,8 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Topology
 import com.pafoid.skate.engine.render.rhi.Wrap
 
-/** (internal format, pixel format, component type) of a `glTexImage` call. */
 data class GlesTexFormat(val internal: Int, val format: Int, val type: Int)
 
-/** GL ES enums for RHI descriptors, with the GL ES 3.2 differences from desktop GL 3.3 (TLG-12 §2); pure. */
 object GlesFormats {
     fun usage(update: BufferUpdate): Int = when (update) {
         BufferUpdate.STATIC -> Gles.STATIC_DRAW
