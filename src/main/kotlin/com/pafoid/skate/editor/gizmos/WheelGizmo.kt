@@ -21,10 +21,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Vehicle wheel gizmo (PHY-32): in edit mode, draws each wheel of the selected object's [VehicleComponent] (its
- * suspension at rest and the wheel circle) and gives each wheel a handle at its mount offset. Dragging a handle moves
- * that offset in the view plane; each drag is one undo step. Offsets are in chassis space, placed as
- * `RaycastVehicleSolver` places them: the object's position plus its rotation (scale does not apply).
+ * Vehicle wheel gizmo: in edit mode, draws each wheel of the selected object's [VehicleComponent] (its suspension at
+ * rest and the wheel circle) and gives each wheel a handle at its mount offset. Dragging a handle moves that offset in
+ * the view plane; each drag is one undo step. Offsets are in chassis space, placed as `RaycastVehicleSolver` places
+ * them: the object's position plus its rotation (scale does not apply).
  *
  * A drag replaces the dragged wheel with a new [WheelConfig] every frame rather than changing it in place, so wheel
  * objects held by earlier undo steps are never touched. While a drag runs, [update] returns true and the transform

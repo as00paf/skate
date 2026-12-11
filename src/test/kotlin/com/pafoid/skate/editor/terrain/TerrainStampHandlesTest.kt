@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-92 stamp handles and the "Flatten terrain under" footprint. */
+/** Terrain stamp handles and the "Flatten terrain under" footprint. */
 class TerrainStampHandlesTest {
     private val rect = TerrainStamp(x = 2f, y = 1f, z = -3f, yaw = 30f, width = 8f, depth = 4f)
 

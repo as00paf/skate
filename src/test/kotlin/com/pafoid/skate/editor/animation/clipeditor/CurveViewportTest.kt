@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-15: value ↔ pixel mapping of the curve editor. */
+/** Value ↔ pixel mapping of the curve editor. */
 class CurveViewportTest {
     @Test
     fun CurveViewport_MapsValuesBothWaysWithLargerValuesHigher() {

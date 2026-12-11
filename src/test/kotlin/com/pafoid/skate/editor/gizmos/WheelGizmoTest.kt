@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PHY-32 through the editor's path: [GizmoSystem.update] each frame with the mouse over the viewport and the Move tool
+ * The wheel gizmo through the editor's path: [GizmoSystem.update] each frame with the mouse over the viewport and the Move tool
  * active. The selected car sits at x = 2, turned 90 degrees left (its +X, right, points to world -Z), with two wheels.
  */
 class WheelGizmoTest {
@@ -163,7 +163,7 @@ class WheelGizmoTest {
         // The suspension line starts at each mount
         assertTrue(ends.any { it.distance(world(front)) < 1e-4f }, "front mount among the wheel lines")
         assertTrue(ends.any { it.distance(world(back)) < 1e-4f }, "back mount among the wheel lines")
-        // ... and ends at the hub, the suspension's full extension below it (PHY-19c; EDT-151)
+        // ... and ends at the hub, the suspension's full extension below it
         vehicle.wheels.forEachIndexed { i, wheel ->
             val hub = world(if (i == 0) front else back).sub(0f, wheel.suspensionMaxLength, 0f)
             assertTrue(ends.any { it.distance(hub) < 1e-4f }, "hub of wheel $i at ${wheel.suspensionMaxLength} m below its mount: $ends")

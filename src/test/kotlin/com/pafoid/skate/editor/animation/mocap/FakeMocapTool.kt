@@ -27,10 +27,10 @@ class FakeProcess(stdout: List<String>, stderr: List<String> = emptyList(), priv
 }
 
 /**
- * Plays the role of `python mediapipe_extract.py` (ANI-17, ANI-18): answers check/probe/extract from the argv it is
- * given and picks the pose API like the real script: the Tasks API when `--model` names a file, the legacy solutions
- * API only when [hasSolutions] (MediaPipe before 0.10.14), else the script's "No MediaPipe pose API works" error.
- * [checkLine] replaces the check answer outright.
+ * Plays the role of `python mediapipe_extract.py`: answers check/probe/extract from the argv it is given and picks the
+ * pose API like the real script: the Tasks API when `--model` names a file, the legacy solutions API only when
+ * [hasSolutions] (MediaPipe before 0.10.14), else the script's "No MediaPipe pose API works" error. [checkLine]
+ * replaces the check answer outright.
  */
 class FakeMocapTool(
     var landmarkJson: String = "",

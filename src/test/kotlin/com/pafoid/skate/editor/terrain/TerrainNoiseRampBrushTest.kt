@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** EDT-97: the Noise and Ramp sculpt brushes, their seams and their undo. */
+/** The Noise and Ramp sculpt brushes, their seams and their undo. */
 class TerrainNoiseRampBrushTest {
 
     /** 32 m terrain, 1 m spacing, 8-quad chunks: samples -16..16 on each axis. */

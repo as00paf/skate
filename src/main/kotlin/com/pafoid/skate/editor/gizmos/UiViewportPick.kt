@@ -10,9 +10,9 @@ import com.pafoid.skate.engine.ui.UiRequirements
 import com.pafoid.skate.engine.ui.UiTree
 
 /**
- * Viewport picking of runtime UI elements (EDT-81). UI is drawn over the 3D scene and is not in the object-id buffer,
- * so a click is hit-tested against the canvases first, top-most first, and only reaches the 3D pick when no element is
- * under the pointer.
+ * Viewport picking of runtime UI elements. UI is drawn over the 3D scene and is not in the object-id buffer, so a click
+ * is hit-tested against the canvases first, top-most first, and only reaches the 3D pick when no element is under the
+ * pointer.
  */
 object UiViewportPick {
 

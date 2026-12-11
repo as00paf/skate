@@ -12,10 +12,10 @@ import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainStep
 
 /**
- * Pure edits behind the terrain inspector (REN-51): list add / remove / reorder of immutable terrain data, and the
- * index remaps that keep references valid (layer rules point at layers, the climate grid at biomes). Free of ImGui so
- * it can be tested; the inspector writes the results into the component and the inspector edit tracker makes each
- * gesture one undo step.
+ * Pure edits behind the terrain inspector: list add / remove / reorder of immutable terrain data, and the index remaps
+ * that keep references valid (layer rules point at layers, the climate grid at biomes). Free of ImGui so it can be
+ * tested; the inspector writes the results into the component and the inspector edit tracker makes each gesture one
+ * undo step.
  */
 object TerrainInspectorEdits {
 
@@ -77,9 +77,9 @@ object TerrainInspectorEdits {
 
     /** A new biome: one rule covering the first layer, no scatter. */
     /**
-     * A scatter rule id no rule of [biomes] uses (EDT-96, REN-37). Placement seeds and remembered item state are keyed
-     * by the id alone, not by the biome, so it must be unique across the terrain; it is random rather than counted, so
-     * a removed rule's remembered state (taken or broken items) never passes to a new rule.
+     * A scatter rule id no rule of [biomes] uses. Placement seeds and remembered item state are keyed by the id alone,
+     * not by the biome, so it must be unique across the terrain; it is random rather than counted, so a removed rule's
+     * remembered state (taken or broken items) never passes to a new rule.
      */
     fun newScatterId(biomes: List<Biome>, random: kotlin.random.Random = kotlin.random.Random.Default): String {
         val used = scatterIds(biomes).toSet()
@@ -178,13 +178,13 @@ object TerrainInspectorEdits {
 }
 
 /**
- * Bounds and drag steps of every number the terrain inspector edits (REN-51). Picked from what the generator accepts
- * and what a game needs: wide enough for a 16 km terrain, tight enough that a drag stays controllable.
+ * Bounds and drag steps of every number the terrain inspector edits. Picked from what the generator accepts and what a
+ * game needs: wide enough for a 16 km terrain, tight enough that a drag stays controllable.
  */
 object TerrainRanges {
     private fun r(min: Double, max: Double, step: Double) = FieldRange(min, max, step)
 
-    // Noise settings (NoiseSettings.problems() gives the hard limits)
+    // Noise settings (NoiseSettings.problems gives the hard limits)
     val FREQUENCY = r(0.0001, 1.0, 0.0002)
     val OCTAVES = r(1.0, NoiseSettings.MAX_OCTAVES.toDouble(), 0.05)
     val LACUNARITY = r(0.1, 8.0, 0.01)
@@ -216,7 +216,6 @@ object TerrainRanges {
     val BLEND_HEIGHT = r(0.0, 1000.0, 0.05)
     val BLEND_SLOPE = r(0.0, 90.0, 0.1)
 
-    // Scatter rules
     val DENSITY = r(0.0, 100.0, 0.01)
     val SPACING = r(0.1, 500.0, 0.05)
     val SCALE = r(0.01, 100.0, 0.01)
@@ -225,12 +224,10 @@ object TerrainRanges {
     val MAX_ENTITIES = r(0.0, 10000.0, 0.5)
     val RESPAWN = r(0.0, 86400.0, 1.0)
 
-    // Climate
     val LAPSE_RATE = r(0.0, 1.0, 0.0005)
     val GRID_SIZE = r(1.0, 6.0, 0.05)
     val BORDER_SHARPNESS = r(0.1, 32.0, 0.05)
 
-    // Stamps
     val PRIORITY = r(-100.0, 100.0, 0.1)
 
     /** [range] narrowed to at least [min] (a "max" field never drops below its "min"). */

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** EDT-92: when the terrain tool takes the viewport from the usual gizmos. */
+/** When the terrain tool takes the viewport from the usual gizmos. */
 class TerrainBrushToolTest {
     private val undo = mockk<UndoRedoManager>(relaxed = true)
     private val state = TerrainToolState()

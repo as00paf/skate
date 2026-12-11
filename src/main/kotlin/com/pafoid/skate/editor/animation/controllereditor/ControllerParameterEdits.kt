@@ -5,10 +5,10 @@ import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.ecs.components.Animator
 
-/** Parameter edits of the Animator window, including declaring the parameters the preview character writes (ANI-26). */
+/** Parameter edits of the Animator window, including declaring the parameters the preview character writes. */
 class ControllerParameterEdits(
     private val controller: AnimatorWindowController,
-    /** Parameters the character owning an Animator writes every frame (GPL-31). */
+    /** Parameters the character owning an Animator writes every frame. */
     private val writtenParameters: (Animator?) -> List<ParameterDef>,
 ) {
 

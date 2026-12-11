@@ -33,8 +33,8 @@ import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Poly Haven (AST-16 §5.1): CC0 models and textures, public API, no login. The API asks for a unique User-Agent
- * (sent by [StoreHttp]) and for users to be told assets come from Poly Haven ([poweredByKey]).
+ * Poly Haven: CC0 models and textures, public API, no login. The API asks for a unique User-Agent (sent by [StoreHttp])
+ * and for users to be told assets come from Poly Haven ([poweredByKey]).
  *
  * Search joins `/search` (ranked slugs) with the `/assets?type=…` catalog (names, authors), cached per kind for the
  * session. Models import as glTF plus its `include` files; textures as the diffuse, OpenGL normal and ARM maps plus a

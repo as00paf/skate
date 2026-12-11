@@ -20,11 +20,10 @@ import com.pafoid.skate.editor.assetstore.providers.storeJson
 import kotlinx.serialization.json.Json
 
 /**
- * Kenney / Quaternius (AST-16 §5.4–5.5): libraries without an API, so no download or scraping. The editor ships a
- * curated catalog of pack pages; "Open on website" leads to the page, the user downloads the zip, and
- * "Import downloaded pack…" imports it. [importPlan] picks the glTF/GLB models of the pack (with their `.bin` and
- * images, keeping the layout so relative URIs resolve), else its OBJ models (with `.mtl` and images). FBX/Blend-only
- * packs produce an empty plan.
+ * Kenney / Quaternius: libraries without an API, so no download or scraping. The editor ships a curated catalog of pack
+ * pages; "Open on website" leads to the page, the user downloads the zip, and "Import downloaded pack…" imports it.
+ * [importPlan] picks the glTF/GLB models of the pack (with their `.bin` and images, keeping the layout so relative URIs
+ * resolve), else its OBJ models (with `.mtl` and images). FBX/Blend-only packs produce an empty plan.
  */
 class CatalogPackProvider(
     catalogJson: String,

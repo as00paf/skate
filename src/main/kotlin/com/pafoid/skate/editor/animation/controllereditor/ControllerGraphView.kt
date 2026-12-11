@@ -9,9 +9,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Pure geometry of the Animator window's graph canvas (ANI-21 §5.1): box positions (stored or laid out
- * automatically), arrows, hit tests and the pan/zoom view. Canvas units; the window converts with [toScreen] and
- * [toCanvas]. No ImGui, unit-tested.
+ * Pure geometry of the Animator window's graph canvas: box positions (stored or laid out automatically), arrows, hit
+ * tests and the pan/zoom view. Canvas units; the window converts with [toScreen] and [toCanvas]. No ImGui, unit-tested.
  */
 class ControllerGraphView {
     /** Canvas point shown at the top-left of the canvas widget. */

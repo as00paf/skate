@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-66: inspector edits are stored in the `.blend` sidecar and used by the next (forced) import. */
+/** Inspector edits are stored in the `.blend` sidecar and used by the next (forced) import. */
 class BlenderImportSettingsEdt66Test {
     @TempDir
     lateinit var project: File

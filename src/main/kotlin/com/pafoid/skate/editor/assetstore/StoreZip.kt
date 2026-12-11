@@ -5,8 +5,8 @@ import java.io.IOException
 import java.util.zip.ZipInputStream
 
 /**
- * Extracts a downloaded archive inside a staging folder (AST-16 §7). Every entry name goes through
- * [StorePaths.safeRelative] (zip-slip), and the entry count and total uncompressed size are capped (zip bomb).
+ * Extracts a downloaded archive inside a staging folder. Every entry name goes through [StorePaths.safeRelative]
+ * (zip-slip), and the entry count and total uncompressed size are capped (zip bomb).
  */
 object StoreZip {
     const val MAX_ENTRIES = 500

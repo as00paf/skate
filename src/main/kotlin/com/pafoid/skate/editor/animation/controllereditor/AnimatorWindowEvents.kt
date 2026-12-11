@@ -10,5 +10,5 @@ import java.io.File
  */
 data class OpenAnimatorController(val path: String?, val animator: Animator? = null) : Event("animator.open_controller")
 
-/** A controller file was saved from the Animator window: Animators using it are rebuilt (ANI-21 §5.4, Q5). */
+/** A controller file was saved from the Animator window: Animators using it are rebuilt (Q5). */
 data class AnimatorControllerSaved(val path: String, val file: File) : Event("animator.controller_saved")

@@ -11,10 +11,9 @@ import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 
 /**
- * Draws a decoded OpenMapTiles vector tile into an image with Java2D (AST-17 §3.1) on a `JobSystem` worker; the
- * image is uploaded as a texture on the main thread. Layers in order: background, landcover/landuse/park fills,
- * water, transportation lines (width by `class`), buildings (from zoom 14), place labels at low zoom. Fixed colours;
- * no MapLibre style in v1.
+ * Draws a decoded OpenMapTiles vector tile into an image with Java2D on a `JobSystem` worker; the image is uploaded as
+ * a texture on the main thread. Layers in order: background, landcover/landuse/park fills, water, transportation lines
+ * (width by `class`), buildings (from zoom 14), place labels at low zoom. Fixed colours; no MapLibre style in v1.
  */
 object TileRasterizer {
     const val SIZE = 512

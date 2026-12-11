@@ -11,8 +11,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Viewport handles of a terrain stamp (EDT-92 §4) and the "Flatten terrain under" footprint, in terrain-local metres.
- * Pure, unit-tested; `TerrainBrushTool` draws and drags them.
+ * Viewport handles of a terrain stamp and the "Flatten terrain under" footprint, in terrain-local metres. Pure,
+ * unit-tested; `TerrainBrushTool` draws and drags them.
  *
  * Yaw follows [TerrainStamp]: degrees about +Y, so the stamp's local +X axis points to `(cos yaw, 0, -sin yaw)` and its
  * local +Z axis to `(sin yaw, 0, cos yaw)`.
@@ -88,9 +88,9 @@ object TerrainStampHandles {
     }
 
     /**
-     * "Flatten terrain under" (EDT-92 §4): a RECT FLATTEN stamp covering the world-space bounding spheres [bounds]
-     * (centre, radius) plus [margin], flattened to their lowest point, in the frame of a terrain at [terrainPosition].
-     * Null when there are no bounds.
+     * "Flatten terrain under": a RECT FLATTEN stamp covering the world-space bounding spheres [bounds] (centre, radius)
+     * plus [margin], flattened to their lowest point, in the frame of a terrain at [terrainPosition]. Null when there
+     * are no bounds.
      */
     fun flattenUnder(bounds: List<Pair<Vector3f, Float>>, terrainPosition: Vector3f, margin: Float = 1f, falloff: Float = 4f): TerrainStamp? {
         if (bounds.isEmpty()) return null

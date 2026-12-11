@@ -5,8 +5,8 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 /**
- * Folder names and path sanitising for the asset store (AST-16 §7). Imports land in the project's type folders
- * (`Assets/Models/<slug>/`, `Assets/Textures/<slug>/`, ...; AST-26 §6, AST-28); see `StoreImporter`.
+ * Folder names and path sanitising for the asset store. Imports land in the project's type folders
+ * (`Assets/Models/<slug>/`, `Assets/Textures/<slug>/`,...); see `StoreImporter`.
  */
 object StorePaths {
     /** Project-local, hidden from `AssetRegistry.scan` (dot folder) and from exports. */

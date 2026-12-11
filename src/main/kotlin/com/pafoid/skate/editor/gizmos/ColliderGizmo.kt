@@ -18,11 +18,11 @@ import org.joml.Vector3f
 import java.lang.reflect.Field
 
 /**
- * Collider gizmo (PHY-31): in edit mode, draws the colliders of every selected object as wireframes, and gives the
- * colliders of the primary selection handles: a centre handle that moves the collider (its offset) in the view plane,
- * box face handles, and capsule/cylinder radius and end handles. A face or end drag keeps the opposite side in place.
- * Each drag is one undo step. While a drag runs, [update] returns true and the transform gizmos leave the mouse alone.
- * The geometry lives in [ColliderGizmoShapes].
+ * Collider gizmo: in edit mode, draws the colliders of every selected object as wireframes, and gives the colliders of
+ * the primary selection handles: a centre handle that moves the collider (its offset) in the view plane, box face
+ * handles, and capsule/cylinder radius and end handles. A face or end drag keeps the opposite side in place. Each drag
+ * is one undo step. While a drag runs, [update] returns true and the transform gizmos leave the mouse alone. The
+ * geometry lives in [ColliderGizmoShapes].
  */
 class ColliderGizmo(
     private val inputProvider: InputProvider,

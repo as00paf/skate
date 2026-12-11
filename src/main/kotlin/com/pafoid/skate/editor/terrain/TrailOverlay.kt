@@ -6,10 +6,10 @@ import org.joml.Vector3f
 import kotlin.math.sqrt
 
 /**
- * The deformation overlay (EDT-150, REN-44 §8): shows where trails pressed the ground, in the viewport, edit mode and
- * Play alike. Each trail tile near the camera gets its 4 m outline on the ground, and every 40 cm block a vertical tick
- * as tall as the block's deepest texel × [EXAGGERATION], yellow when shallow and red from [DEEP] down. It reads the
- * terrain's CPU [TrailStore], so it needs nothing from the renderer.
+ * The deformation overlay: shows where trails pressed the ground, in the viewport, edit mode and Play alike. Each trail
+ * tile near the camera gets its 4 m outline on the ground, and every 40 cm block a vertical tick as tall as the block's
+ * deepest texel × [EXAGGERATION], yellow when shallow and red from [DEEP] down. It reads the terrain's CPU
+ * [TrailStore], so it needs nothing from the renderer.
  */
 object TrailOverlay {
     @Volatile

@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
 /**
- * EDT-44: camera/light icons keep their shape and screen size under any editor camera motion, and light icons are
- * tinted with the light color. Icons are projected the way the renderer does it (CameraManager's view/projection).
+ * Camera/light icons keep their shape and screen size under any editor camera motion, and light icons are tinted with
+ * the light color. Icons are projected the way the renderer does it (CameraManager's view/projection).
  */
 class EditorIconBillboardTest {
     private val fov = 45f

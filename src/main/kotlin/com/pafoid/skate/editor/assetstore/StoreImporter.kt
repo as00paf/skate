@@ -62,7 +62,7 @@ class ImportOutcome(
 )
 
 /**
- * Where one import lands in the project's type folders (AST-26 §6, AST-28), for the item slug [slug]:
+ * Where one import lands in the project's type folders, for the item slug [slug]:
  * - a model (any `.gltf`/`.glb`/`.obj`; a Kenney/Quaternius pack too): every file under `Assets/Models/<slug>/`, its
  *   internal layout kept, so the model finds its `.bin` and textures;
  * - a texture set (several files, or a material): the files in `Assets/Textures/<slug>/` (or the files' type folder);
@@ -74,7 +74,7 @@ class ImportOutcome(
 internal class ImportLayout(val primary: File, val roots: List<File>, val destinations: List<File>, val material: File?)
 
 /**
- * Copies staged files into the project's type folders ([ImportLayout]; AST-16 §7, AST-28) in two phases:
+ * Copies staged files into the project's type folders ([ImportLayout]) in two phases:
  * - [stage] (IO worker): checks, target folder, backups (files and sidecars), copies, `.skmat`. No registry or ledger.
  * - [commit] (main thread): removes dropped files via `AssetRegistry.delete`, one `registry.register(file)` per file,
  *   `store.*` sidecar settings, ledger entry.
@@ -218,7 +218,7 @@ class StoreImporter(
     }
 
     /**
-     * The first [ImportLayout] for `<slug>`, `<slug>_2`, ... whose every root is free or already this item's ([owned]),
+     * The first [ImportLayout] for `<slug>`, `<slug>_2`,... whose every root is free or already this item's ([owned]),
      * so a re-import overwrites in place and another item never shares a folder or file.
      */
     private fun chooseLayout(plan: ImportPlan, targets: List<String>, ref: StoreAssetRef, owned: Set<File>): ImportLayout {

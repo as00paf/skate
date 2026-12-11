@@ -30,7 +30,7 @@ data class OsmData(
     val surfaces: List<OsmArea> get() = areas.filter { !OsmTags.isBuilding(it.tags) && OsmTags.surface(it.tags) != null }
 }
 
-/** Which OSM tags the generator reads (AST-17 §1). */
+/** Which OSM tags the generator reads. */
 object OsmTags {
     fun isBuilding(tags: Map<String, String>): Boolean = tags["building"].let { it != null && it != "no" } || tags.containsKey("building:part")
 
@@ -51,7 +51,7 @@ object OsmTags {
 
     private val GRASS_LANDUSE = setOf("grass", "recreation_ground", "village_green", "meadow")
 
-    /** Height in metres: `height`, else `building:levels` × 3 m, else 9 m (AST-17 §4.3). */
+    /** Height in metres: `height`, else `building:levels` × 3 m, else 9 m. */
     fun height(tags: Map<String, String>): Double =
         metres(tags["height"]) ?: tags["building:levels"]?.toDoubleOrNull()?.takeIf { it > 0 }?.let { it * LEVEL_HEIGHT } ?: DEFAULT_HEIGHT
 
@@ -98,7 +98,7 @@ enum class RoadClass(val halfWidth: Double, val material: CityMaterial, val mino
     }
 }
 
-/** The generated `.skmat` categories (AST-17 §4.7, §5); also the mesh parts of a chunk. */
+/** The generated `.skmat` categories; also the mesh parts of a chunk. */
 enum class CityMaterial(val id: String) {
     WALL("wall"), ROOF("roof"), ROAD("road"), PATH("path"), GRASS("grass"), WATER("water"), PLAZA("plaza"), GROUND("ground");
 }

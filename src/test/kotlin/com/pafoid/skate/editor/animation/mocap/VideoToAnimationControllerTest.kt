@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.engine.animation.mocap.MediaPipeJson
 
-/** ANI-17 acceptance: a local video becomes a `.skanim` on the skater rig, with the tool faked (no Python needed). */
+/** A local video becomes a `.skanim` on the skater rig, with the tool faked (no Python needed). */
 class VideoToAnimationControllerTest {
     @TempDir lateinit var dir: File
 

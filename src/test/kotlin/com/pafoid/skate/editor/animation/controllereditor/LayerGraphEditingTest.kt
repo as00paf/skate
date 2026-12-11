@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-169: a controller layer's own states and transitions edited in the Animator graph, undoable. */
+/** A controller layer's own states and transitions edited in the Animator graph, undoable. */
 class LayerGraphEditingTest {
     @TempDir lateinit var project: File
 

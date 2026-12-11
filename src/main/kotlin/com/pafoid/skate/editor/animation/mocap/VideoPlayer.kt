@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.animation.mocap
 
 /**
- * Playback and trim range of the video preview in Video to Animation (ANI-20). Frames are source video frames
- * (0 until [frameCount]); [inFrame]..[outFrame] (both included) is the part that becomes the animation, so the clip
- * lasts `(outFrame - inFrame) / fps` seconds. Playback loops inside the range. Pure: the window draws it, tests drive it.
+ * Playback and trim range of the video preview in Video to Animation. Frames are source video frames (0 until
+ * [frameCount]); [inFrame]..[outFrame] (both included) is the part that becomes the animation, so the clip lasts
+ * `(outFrame - inFrame) / fps` seconds. Playback loops inside the range. Pure: the window draws it, tests drive it.
  */
 class VideoPlayer(val fps: Float, frameCount: Int) {
     var frameCount: Int = frameCount.coerceAtLeast(1); private set

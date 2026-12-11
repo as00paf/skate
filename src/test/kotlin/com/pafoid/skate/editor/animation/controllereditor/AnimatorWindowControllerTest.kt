@@ -81,7 +81,7 @@ class AnimatorWindowControllerTest {
         layout = mapOf("a" to NodePos(0f, 0f), "b" to NodePos(200f, 0f)),
     )
 
-    /** ANI-21 "Done when": a controller built from scratch in the window drives a character. */
+    /** A controller built from scratch in the window drives a character. */
     @Test
     fun Acceptance_BuildFromScratch_SaveAndDriveACharacter() {
         val jumpFile = ProjectClip("jump", "Assets/Animations/jump.skanim")
@@ -279,7 +279,7 @@ class AnimatorWindowControllerTest {
         assertEquals(1, undo.getUndoCount())
     }
 
-    /** ANI-30: per-state IK weights, offered from the preview character's IK Setup, each edit one undo step. */
+    /** Per-state IK weights, offered from the preview character's IK Setup, each edit one undo step. */
     @Test
     fun StateIkWeights_PickFromThePreviewsChains_AndUndo() {
         val w = opened(twoStates)

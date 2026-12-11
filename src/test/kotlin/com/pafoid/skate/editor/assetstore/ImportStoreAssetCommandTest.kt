@@ -34,7 +34,7 @@ open class ImportStoreAssetCommandTest {
     private var projectOpen = true
     private val folder = "Assets/Models/woodentable_01"
 
-    /** IO and main phases inline; the job is already complete, as after `runOnMain(...).join()`. */
+    /** IO and main phases inline; the job is already complete, as after `runOnMain(...).join`. */
     private val inline = ImportRunner { io, main -> io(); main(); Job().apply { complete() } }
 
     @BeforeEach

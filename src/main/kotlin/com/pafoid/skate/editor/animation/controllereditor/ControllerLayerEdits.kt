@@ -8,9 +8,9 @@ import com.pafoid.skate.engine.animation.graph.LayerDef
 import com.pafoid.skate.engine.animation.graph.StateDef
 
 /**
- * Layer edits of the Animator window (EDT-168, ANI-57 `LayerDef`): add, remove, rename and reorder layers and set
- * their mask, blend mode and weight. Each is one undo step through `ControllerEditCommand`; a refused edit (an empty
- * or duplicate name) adds no history and shows the reason in the window.
+ * Layer edits of the Animator window (`LayerDef`): add, remove, rename and reorder layers and set their mask,
+ * blend mode and weight. Each is one undo step through `ControllerEditCommand`; a refused edit (an empty or duplicate
+ * name) adds no history and shows the reason in the window.
  */
 class ControllerLayerEdits(private val controller: AnimatorWindowController) {
 

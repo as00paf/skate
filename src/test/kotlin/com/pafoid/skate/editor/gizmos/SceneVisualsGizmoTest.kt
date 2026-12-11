@@ -140,7 +140,7 @@ class SceneVisualsGizmoTest {
 
     @Test
     fun SceneVisuals_DrawsTheSunArrowAtTheSunEntity_NotAtTheOrigin() {
-        // REN-26: the sun is an entity; its icon and arrow are drawn where it stands
+        // The sun is an entity; its icon and arrow are drawn where it stands
         val scene = Scene("MainScene")
         scene.addChild(SceneSun.create().placed())
         val starts = mutableListOf<Vector3f>()

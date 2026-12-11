@@ -34,7 +34,7 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
     /** Overpass `(south,west,north,east)` bbox order. */
     fun overpass(): String = "$south,$west,$north,$east"
 
-    /** This box shrunk around its centre to at most [maxKm2] (AST-17 §4.1: 4 km²), keeping its aspect ratio. */
+    /** This box shrunk around its centre to at most [maxKm2] (4 km²), keeping its aspect ratio. */
     fun clamped(maxKm2: Double = MAX_AREA_KM2): GeoBox {
         val area = areaKm2
         if (area <= maxKm2 || area <= 0.0) return this
@@ -59,8 +59,8 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
 }
 
 /**
- * Local metres around [origin] (AST-17 §4.2): equirectangular, `x = R·Δλ·cos φ0`, `z = −R·Δφ`. +Y is up and −Z is
- * north, like the editor's axes. Under 0.1 % error at 2 km.
+ * Local metres around [origin]: equirectangular, `x = R·Δλ·cos φ0`, `z = −R·Δφ`. +Y is up and −Z is north, like the
+ * editor's axes. Under 0.1 % error at 2 km.
  */
 class LocalProjection(val origin: GeoPoint) {
     val metresPerDegreeLat: Double = EARTH_RADIUS * PI / 180.0
@@ -76,7 +76,7 @@ class LocalProjection(val origin: GeoPoint) {
 data class OsmLocation(val point: GeoPoint, val zoom: Int? = null)
 
 /**
- * Parses what users paste in the "Where" field (AST-17 §3): `https://www.openstreetmap.org/#map=17/48.8566/2.3522`,
+ * Parses what users paste in the "Where" field: `https://www.openstreetmap.org/#map=17/48.8566/2.3522`,
  * `…?mlat=48.85&mlon=2.35`, or plain `48.8566, 2.3522`. Null when nothing valid is found. Works offline.
  */
 object OsmLink {

@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
-/** ANI-26: the Animator window lists the parameters the preview character writes (GPL-31) and declares them. */
+/** The Animator window lists the parameters the preview character writes and declares them. */
 class AnimatorCharacterParametersTest {
     @TempDir lateinit var project: File
 

@@ -11,7 +11,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** AST-34 (AST-17 §4.3–4.6, §9): repair, triangulation, extrusion, ribbons, chunks, simplify and box fallback. */
+/** Repair, triangulation, extrusion, ribbons, chunks, simplify and box fallback. */
 class CityGeometryTest {
     private val f = CityGeometry.factory
 
@@ -140,7 +140,7 @@ class CityGeometryTest {
 
     @Test
     fun CustomLayerStep_MovesEveryLayer_AndNotBuildingsOrColliders() {
-        // EDT-161 / TLG-50: a city shown at 1/40 keeps a 2 cm world gap with 0.8 m per step.
+        // A city shown at 1/40 keeps a 2 cm world gap with 0.8 m per step.
         val default = build()
         val scaled = build(CityOptions(layerStep = 0.8))
         assertEquals(setOf(2.4f), heights(scaled, CityMaterial.ROAD))
@@ -201,7 +201,7 @@ class CityGeometryTest {
 
     @Test
     fun Builder_NoTwoFlatSurfacesOverlap_TheyTileEachChunk() {
-        // EDT-162: flat layers and the ground tile each chunk exactly: overlapping layers would add up to more.
+        // Flat layers and the ground tile each chunk exactly: overlapping layers would add up to more.
         for (options in listOf(CityOptions(), CityOptions(simplify = SimplifyLevel.NONE), CityOptions(layerStep = 0.8))) {
             val chunks = build(options)
             assertTrue(chunks.any { c -> listOf(CityMaterial.ROAD, CityMaterial.GRASS, CityMaterial.WATER).count { it in c.parts } >= 2 }, "the tile stacks layers")
@@ -211,7 +211,7 @@ class CityGeometryTest {
                 assertEquals(area, flat, area * 1e-4, "${chunk.name} (${options.simplify}, step ${options.layerStep}): flat area ${flat} vs chunk ${area}")
             }
         }
-        // The layer step from EDT-161 still lifts each layer.
+        // The layer step still lifts each layer.
         assertEquals(setOf(0.06f), heights(build(), CityMaterial.ROAD))
     }
 

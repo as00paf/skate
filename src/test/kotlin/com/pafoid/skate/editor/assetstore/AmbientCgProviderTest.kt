@@ -140,7 +140,7 @@ class AmbientCgProviderTest {
         assertNull(svc.downloadError)
         val request = (events.single() as AssetStoreEvent.ImportRequested).request
         StoreImporter(project, AssetRegistry(project)).import(request)
-        // AST-28: the maps go to Textures/<item>/, the material to Materials/<item>.skmat, and it still finds its maps.
+        // The maps go to Textures/<item>/, the material to Materials/<item>.skmat, and it still finds its maps.
         val dir = File(project, "Assets/Textures/bricks059")
         assertEquals(setOf("Bricks059_1K-JPG_Color.png", "Bricks059_1K-JPG_NormalGL.png", "Bricks059_1K-JPG_ORM.png"),
             dir.listFiles()!!.filter { !it.name.endsWith(".meta") }.map { it.name }.toSet())

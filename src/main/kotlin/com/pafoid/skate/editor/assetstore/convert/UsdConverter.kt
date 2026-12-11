@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.pafoid.skate.editor.tools.external.CancelToken as ProcessCancelToken
 import com.pafoid.skate.editor.tools.external.ProcessResult
 
-/** How a USD → glTF conversion ended (AST-16 §8). */
+/** How a USD → glTF conversion ended. */
 sealed interface ConversionResult {
     /**
      * [outputs] are paths relative to the output folder, already checked to stay inside it; [main] is the `.gltf`.
@@ -28,7 +28,7 @@ sealed interface ConversionResult {
     data class Failed(val message: String, val log: String = "") : ConversionResult
 }
 
-/** Converts OpenUSD to glTF once, at import time, so the runtime never sees USD (AST-16 §8). */
+/** Converts OpenUSD to glTF once, at import time, so the runtime never sees USD. */
 interface UsdConverter {
     /** Shown in the ledger: `converted USD -> glTF via <id>`. */
     val id: String
@@ -71,9 +71,9 @@ data class UsdConversionReport(
 }
 
 /**
- * Headless Blender (AST-16 §8, option 1): Blender's USD importer, then its glTF exporter (metres, Y-up), through the
- * bundled `skate_usd_to_gltf.py`. Shares the Blender locator and process runner with AST-19. Blender reads
- * `UsdPreviewSurface` materials; MDL-only materials fall back to defaults and are reported as warnings.
+ * Headless Blender (option 1): Blender's USD importer, then its glTF exporter (metres, Y-up), through the bundled
+ * `skate_usd_to_gltf.py`. Shares the Blender locator and process runner with the `.blend` import. Blender reads `UsdPreviewSurface`
+ * materials; MDL-only materials fall back to defaults and are reported as warnings.
  */
 class BlenderUsdConverter(
     private val runner: ProcessRunner,
@@ -124,7 +124,7 @@ class BlenderUsdConverter(
 
         /**
          * Background, factory settings (no user add-ons), Python errors become a non-zero exit. No `.blend` is opened
-         * and never `-y`/`--enable-autoexec` (AST-19 §3): only our script runs.
+         * and never `-y`/`--enable-autoexec`: only our script runs.
          */
         fun command(blender: File, script: File, argsFile: File): List<String> =
             listOf(blender.path, "-b", "--factory-startup", "--python-exit-code", "1", "--python", script.path, "--", argsFile.path)
@@ -136,8 +136,8 @@ class BlenderUsdConverter(
         }.toString()
 
         /**
-         * Reads the report and checks every produced file (AST-16 §8): regular files only (no symlinks), each path
-         * strictly inside [outDir] and accepted by [StorePaths.safeRelative], and the main `.gltf` present.
+         * Reads the report and checks every produced file: regular files only (no symlinks), each path strictly inside
+         * [outDir] and accepted by [StorePaths.safeRelative], and the main `.gltf` present.
          */
         fun collect(outDir: File, name: String, log: String = ""): ConversionResult {
             val report = runCatching { UsdConversionReport.decode(File(outDir, REPORT_FILE).readText()) }

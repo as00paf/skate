@@ -11,13 +11,13 @@ import java.io.File
 import java.time.Instant
 
 /**
- * The map back end for the city dialog (EDT-71) in one place: the tile source from [EditorSettings] (OpenFreeMap or
- * the user's raster template), the cached [TileClient], and [image] (fetch + decode + rasterise, on a worker). Tile
- * cache under `<user data>/cache/tiles`; Editor Settings' "Clear map cache" calls [clearCache].
+ * The map back end for the city dialog in one place: the tile source from [EditorSettings] (OpenFreeMap or the user's
+ * raster template), the cached [TileClient], and [image] (fetch + decode + rasterise, on a worker). Tile cache under
+ * `<user data>/cache/tiles`; Editor Settings' "Clear map cache" calls [clearCache].
  */
 class OsmMapServices(
     private val settings: () -> EditorSettings,
-    /** Also the place search's route to the network (EDT-71), with the same User-Agent. */
+    /** Also the place search's route to the network, with the same User-Agent. */
     val http: OsmHttp = JdkOsmHttp(),
     cacheRoot: File = File(EditorPaths.userDataDir(), "cache/tiles"),
     clock: () -> Instant = Instant::now,
@@ -36,7 +36,7 @@ class OsmMapServices(
         settings().let { MapSettings.rasterSource(it.osmTileUrl, it.osmTileAttribution) }
             ?: vector ?: tileJson.resolve(cancel).also { vector = it }
 
-    /** The attribution the map must show, bottom-right, always (§3.1). */
+    /** The attribution the map must show, bottom-right, always. */
     fun attribution(): String = settings().let { MapSettings.rasterSource(it.osmTileUrl, it.osmTileAttribution)?.attribution }
         ?: TileSource.OPENFREEMAP_ATTRIBUTION
 

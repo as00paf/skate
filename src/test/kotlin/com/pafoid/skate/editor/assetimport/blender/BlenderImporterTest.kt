@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-19 import with a fake Blender: the "process" writes what skate_export.py would. */
+/** `.blend` import with a fake Blender: the "process" writes what skate_export.py would. */
 class BlenderImporterTest {
     @TempDir
     lateinit var project: File

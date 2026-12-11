@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** EDT-92 brush maths on a small built terrain (no editor, no GPU). */
+/** Terrain brush maths on a small built terrain (no editor, no GPU). */
 class TerrainBrushTest {
 
     /** 32 m terrain, 1 m spacing, 8-quad chunks: 4 × 4 chunks, samples -16..16 on each axis. */

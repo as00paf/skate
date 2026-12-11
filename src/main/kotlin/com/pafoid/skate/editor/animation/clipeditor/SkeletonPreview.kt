@@ -9,8 +9,8 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /**
- * The preview's bone overlay (ANI-14): world joint positions from the clip's locals, an orbit camera, and the
- * projection to the preview area. Pure (no GL): the window draws the result with ImGui and picks bones with [pick].
+ * The preview's bone overlay: world joint positions from the clip's locals, an orbit camera, and the projection to the
+ * preview area. Pure (no GL): the window draws the result with ImGui and picks bones with [pick].
  */
 class SkeletonPreview {
     /** Orbit camera: [yaw]/[pitch] in degrees around [target], [distance] in metres. */
@@ -55,7 +55,7 @@ class SkeletonPreview {
 
     fun viewProjection(width: Float, height: Float): Matrix4f = projection(width, height).mul(view())
 
-    /** The orbit camera's view matrix (the skinned preview renders with it, REN-33). */
+    /** The orbit camera's view matrix (the skinned preview renders with it). */
     fun view(): Matrix4f = Matrix4f().lookAt(eye(), target, WORLD_UP)
 
     fun projection(width: Float, height: Float): Matrix4f =

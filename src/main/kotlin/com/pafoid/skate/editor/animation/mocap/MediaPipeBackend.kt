@@ -31,7 +31,7 @@ data class SetupCheck(
 /** Which help text to show when setup fails (string keys in `editor/animation`). */
 enum class SetupHint { INSTALL_PYTHON, INSTALL_MEDIAPIPE, MODEL_FILE, UPDATE_MEDIAPIPE, OTHER }
 
-/** Preview images of a video (ANI-20): `f_<frame>.jpg` files in [dir] for the source frames in [frames]. */
+/** Preview images of a video: `f_<frame>.jpg` files in [dir] for the source frames in [frames]. */
 data class PreviewFrames(val dir: File, val totalFrames: Int, val frames: IntArray) {
     fun file(frame: Int) = File(dir, "f_%06d.jpg".format(frame))
 }
@@ -39,9 +39,9 @@ data class PreviewFrames(val dir: File, val totalFrames: Int, val frames: IntArr
 data class VideoInfo(val fps: Float, val frames: Int, val width: Int, val height: Int, val duration: Float, val thumbnail: File?)
 
 /**
- * Drives `mediapipe_extract.py` (shipped in the editor's resources) with the user's Python (ANI-17, ANI-12 §3.3).
- * The script reads the video from disk; the pose model for MediaPipe's Tasks API comes from [models] (downloaded
- * once, ANI-18). When the model cannot be had the script still runs, so an old MediaPipe can use its legacy API.
+ * Drives `mediapipe_extract.py` (shipped in the editor's resources) with the user's Python. The script reads the video
+ * from disk; the pose model for MediaPipe's Tasks API comes from [models] (downloaded once). When the model cannot be
+ * had the script still runs, so an old MediaPipe can use its legacy API.
  */
 class MediaPipeBackend(
     private val runner: MocapProcessRunner,
@@ -80,8 +80,8 @@ class MediaPipeBackend(
     }
 
     /**
-     * Writes small preview images of [video] into [dir] for playback in the window (ANI-20): at most [maxFrames]
-     * images, every k-th frame of long videos. Images already there from an earlier run are reused.
+     * Writes small preview images of [video] into [dir] for playback in the window: at most [maxFrames] images, every
+     * k-th frame of long videos. Images already there from an earlier run are reused.
      */
     fun previewFrames(video: File, dir: File, cancel: AtomicBoolean, maxFrames: Int = 900, onProgress: (Float) -> Unit = {}): PreviewFrames {
         val done = File(dir, DONE_MARKER)
@@ -104,7 +104,7 @@ class MediaPipeBackend(
 
     /**
      * Runs the pose estimator over [video]; [output] receives the landmark JSON. [range] (source frames, both ends
-     * included) limits it to part of the video (ANI-20); landmark times then start at 0 on the range's first frame.
+     * included) limits it to part of the video; landmark times then start at 0 on the range's first frame.
      * [onModelProgress] reports the model download, when one is needed, before detection starts.
      */
     fun extract(

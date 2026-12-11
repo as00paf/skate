@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.animation.controllereditor
 
 /**
- * Sizes in the Animator window (ANI-25), from the font size instead of fixed pixels, so the window holds up at every
- * UI scale and EDT-76 density. Pure: the window passes the current font size and style.
+ * Sizes in the Animator window, from the font size instead of fixed pixels, so the window holds up at every UI scale
+ * and spacing density. Pure: the window passes the current font size and style.
  */
 object AnimatorLayout {
     /** The parameters/states panel wants this many font sizes, the inspector [RIGHT_EMS]. */

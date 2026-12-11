@@ -94,7 +94,7 @@ class AnimatorInspectorTest {
         assertEquals(upper, animator.mask)
     }
 
-    /** ANI-45: the Root motion section's edits are undoable, and its strings exist in English and French. */
+    /** The Root motion section's edits are undoable, and its strings exist in English and French. */
     @Test
     fun `AnimatorRootMotion_UndoRedoThroughHandler_StringsTranslated`() {
         val events = EventSystem()

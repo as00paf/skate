@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 
 /**
- * What the Animator inspector's clip list, Play, Stop, Reset and timeline do (ANI-24, ANI-25), by mode:
+ * What the Animator inspector's clip list, Play, Stop, Reset and timeline do, by mode:
  * - game not running: Play animates the object in the scene view ([Animator.editPreview]);
  * - game running with a controller: Play/Pause freezes the controller ([Animator.controllerPaused]);
  * - game running without one: the clip's own [Animator.isPlaying].

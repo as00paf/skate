@@ -26,8 +26,8 @@ class StoreDownload(val title: String, val cancel: CancelToken) {
 }
 
 /**
- * State and actions behind the Asset Store window (AST-16 §9). Network work runs on [StoreJobs.io]; results are applied
- * on [StoreJobs.main], so the window reads plain fields. The window never mutates the project: a finished download is
+ * State and actions behind the Asset Store window. Network work runs on [StoreJobs.io]; results are applied on
+ * [StoreJobs.main], so the window reads plain fields. The window never mutates the project: a finished download is
  * published as [AssetStoreEvent.ImportRequested] and imported by a command.
  */
 class AssetStoreService(
@@ -182,9 +182,9 @@ class AssetStoreService(
     }
 
     /**
-     * "Import downloaded pack…" for a manual-download provider (AST-16 §5.4–5.5): extracts the models of [zip] (a file
-     * the user downloaded) into staging, then asks for the import command. [target] is the selected pack, or null to
-     * pick it from the file name. A zip that clearly belongs to another pack is refused.
+     * "Import downloaded pack…" for a manual-download provider: extracts the models of [zip] (a file the user
+     * downloaded) into staging, then asks for the import command. [target] is the selected pack, or null to pick it
+     * from the file name. A zip that clearly belongs to another pack is refused.
      */
     fun importPack(target: StoreAssetDetails?, zip: File) {
         if (download != null) return

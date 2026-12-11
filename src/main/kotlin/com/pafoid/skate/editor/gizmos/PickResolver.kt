@@ -53,8 +53,8 @@ object PickResolver {
         findByUid(scene, uid)?.let(::pickable)?.let { selectionTarget(it, current) }
 
     /**
-     * What a click on [hit] stands for (EDT-94): [hit] itself, or, inside a runtime-only subtree (terrain scatter,
-     * ECS-19), the saved object that owns that subtree. Null when the subtree hangs directly under the scene.
+     * What a click on [hit] stands for: [hit] itself, or, inside a runtime-only subtree (terrain scatter), the saved
+     * object that owns that subtree. Null when the subtree hangs directly under the scene.
      */
     fun pickable(hit: GameObject): GameObject? {
         var target: GameObject? = hit

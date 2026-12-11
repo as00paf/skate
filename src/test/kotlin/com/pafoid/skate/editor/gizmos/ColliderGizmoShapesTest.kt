@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-31: collider wireframes and what each handle does, in the collider's object space. */
+/** Collider wireframes and what each handle does, in the collider's object space. */
 class ColliderGizmoShapesTest {
     private fun close(a: Vector3f, b: Vector3f) = a.distance(b) < 1e-4f
 

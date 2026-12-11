@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-58: the editor camera is remembered per scene, survives a restart, and never ships in an exported game. */
+/** The editor camera is remembered per scene, survives a restart, and never ships in an exported game. */
 class EditorCameraMemoryTest {
 
     @TempDir

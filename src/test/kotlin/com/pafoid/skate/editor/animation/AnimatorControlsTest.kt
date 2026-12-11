@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-24: the Animator inspector's Play, Reset and timeline do something visible in edit and play mode. */
+/** The Animator inspector's Play, Reset and timeline do something visible in edit and play mode. */
 class AnimatorControlsTest {
     private val skeleton = Skeleton(Bone(0, "Hips", Matrix4f()), 1)
     private val skeletonComponent = SkeletonComponent(SkeletonPose(skeleton))

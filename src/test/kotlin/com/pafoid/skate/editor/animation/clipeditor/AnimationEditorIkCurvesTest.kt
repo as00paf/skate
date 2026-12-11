@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ANI-32: the Animation editor keys IK weight curves; every edit is one undo step and is saved in the `.skanim`. */
+/** The Animation editor keys IK weight curves; every edit is one undo step and is saved in the `.skanim`. */
 class AnimationEditorIkCurvesTest {
     @TempDir lateinit var dir: File
 
@@ -108,7 +108,7 @@ class AnimationEditorIkCurvesTest {
         assertEquals(listOf("add_ik_curve", "add_ik_curve", "rename_ik_curve", "set_ik_smooth", "remove_ik_curve"), actions)
     }
 
-    /** EDT-143: the rename popup greys Rename for a name that would rename nothing (it used to do nothing on click). */
+    /** The rename popup greys Rename for a name that would rename nothing (it used to do nothing on click). */
     @Test
     fun CanRename_OnlyToAFreeNewName() {
         val c = opened()

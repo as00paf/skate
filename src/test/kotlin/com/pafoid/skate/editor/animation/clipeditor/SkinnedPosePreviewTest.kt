@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-33: the Animation Editor's preview feeds the pose at the playhead to the offscreen skinned-mesh renderer. */
+/** The Animation Editor's preview feeds the pose at the playhead to the offscreen skinned-mesh renderer. */
 class SkinnedPosePreviewTest {
     private val skeleton = Skeleton(Bone(0, "Hips").also { it.addChild(Bone(1, "Spine")) }, 2)
     private val rig = ClipRig(skeleton)

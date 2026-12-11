@@ -5,8 +5,8 @@ import java.io.File
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 
 /**
- * Controller assets offered by the Animator inspector (EDT-16): the engine's bundled controllers plus every
- * `*.controller.json` under the open project. The project folder is set by AnimatorActionHandler on project open.
+ * Controller assets offered by the Animator inspector: the engine's bundled controllers plus every `*.controller.json`
+ * under the open project. The project folder is set by AnimatorActionHandler on project open.
  */
 class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
     var projectRoot: File? = null

@@ -7,9 +7,9 @@ import kotlin.math.log10
 import kotlin.math.pow
 
 /**
- * Value ↔ pixel mapping of the curve editor (ANI-15); time uses the shared [TimelineView]. [center] is the value at
- * the middle of the plot, [pxPerUnit] the vertical zoom (pixels per metre, degree or scale unit). Pure, so the
- * window's hit testing is unit-tested.
+ * Value ↔ pixel mapping of the curve editor; time uses the shared [TimelineView]. [center] is the value at the middle
+ * of the plot, [pxPerUnit] the vertical zoom (pixels per metre, degree or scale unit). Pure, so the window's hit
+ * testing is unit-tested.
  */
 class CurveViewport(var center: Float = 0f, var pxPerUnit: Float = 50f) {
     /** Screen y of [value] in a plot whose top is [top] and height [height] (larger values are higher). */

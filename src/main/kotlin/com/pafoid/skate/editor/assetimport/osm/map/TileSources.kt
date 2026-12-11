@@ -21,13 +21,13 @@ data class TileKey(val z: Int, val x: Int, val y: Int) {
         require(z in 0..22 && x in 0 until (1 shl z) && y in 0 until (1 shl z)) { "Invalid tile $z/$x/$y" }
     }
 
-    /** The tile at [zoom] (≤ [z]) that contains this one: over-zooming draws part of it (§3.1, above z14). */
+    /** The tile at [zoom] (≤ [z]) that contains this one: over-zooming draws part of it (above z14). */
     fun ancestorAt(zoom: Int): TileKey = if (zoom >= z) this else TileKey(zoom, x shr (z - zoom), y shr (z - zoom))
 
     override fun toString(): String = "$z/$x/$y"
 }
 
-/** Where map tiles come from (AST-17 §3.1, Q-N2). [cacheId] names its cache folder. */
+/** Where map tiles come from (Q-N2). [cacheId] names its cache folder. */
 sealed interface TileSource {
     val attribution: String
     val maxZoom: Int
@@ -63,8 +63,8 @@ sealed interface TileSource {
 }
 
 /**
- * The editor's map settings (stored in `EditorSettings`, AST-17 §3.1): a raster template replaces OpenFreeMap only
- * with a non-blank attribution, which is mandatory.
+ * The editor's map settings (stored in `EditorSettings`): a raster template replaces OpenFreeMap only with a non-blank
+ * attribution, which is mandatory.
  */
 object MapSettings {
     /** Why [template]/[attribution] cannot be saved, or null. */

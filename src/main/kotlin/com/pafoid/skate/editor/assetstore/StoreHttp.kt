@@ -26,8 +26,8 @@ class HttpResult(val status: Int, val body: ByteArray, val headers: Map<String, 
 }
 
 /**
- * The asset store's only route to the network (AST-16 §2), so tests use a fake and never open sockets.
- * [get] returns any status; [download] throws [StoreHttpException] on a non-2xx status.
+ * The asset store's only route to the network, so tests use a fake and never open sockets. [get] returns any status;
+ * [download] throws [StoreHttpException] on a non-2xx status.
  */
 interface StoreHttp {
     fun get(url: String, headers: Map<String, String> = emptyMap()): HttpResult

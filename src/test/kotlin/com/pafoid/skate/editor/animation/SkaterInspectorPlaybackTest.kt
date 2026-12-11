@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * ANI-25 on the real skater: the Skater prefab with its real clips (the engine's FBX files) and its bundled
+ * Inspector playback on the real skater: the Skater prefab with its real clips (the engine's FBX files) and its bundled
  * controller, driven every frame by the real SkateCharacter through CharacterAnimationDriver, as CharacterAnimationSystem
  * does in play mode. A clip picked in Properties > Animator must show and win over the controller and gameplay,
  * then hand back on Stop / Reset.
@@ -101,7 +101,7 @@ class SkaterInspectorPlaybackTest {
         val gameplayPick = machine.currentState
         assertNotEquals(machine.controller.defaultState, gameplayPick, "gameplay drove the controller away from its default")
 
-        // What the inspector did before ANI-25: play(clip) is ignored by the controller.
+        // What the inspector used to do: play(clip) is ignored by the controller.
         animator.play(clip("jump"))
         repeat(10) { frame() }
         assertFalse(hips().equals(clipHips(clip("jump"), 10 * dt), 1e-4f), "repro: without the override the clip never shows")

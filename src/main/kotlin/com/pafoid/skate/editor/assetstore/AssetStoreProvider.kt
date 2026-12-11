@@ -3,9 +3,9 @@ package com.pafoid.skate.editor.assetstore
 import java.io.File
 
 /**
- * One asset source (AST-16 §3). Providers are stateless apart from response caches and never touch the project: they
- * write only inside a staging folder ([postProcess]); download and import belong to [StagingDownloader] and [StoreImporter]. Methods block and run on an IO
- * worker; every network call goes through the [StoreHttp] they were built with.
+ * One asset source. Providers are stateless apart from response caches and never touch the project: they write only
+ * inside a staging folder ([postProcess]); download and import belong to [StagingDownloader] and [StoreImporter].
+ * Methods block and run on an IO worker; every network call goes through the [StoreHttp] they were built with.
  */
 interface AssetStoreProvider {
     /** Stable, lowercase; used in staging paths (`.skate/cache/store/<id>/…`), `.meta` store keys and the ledger. */
@@ -51,7 +51,7 @@ interface AssetStoreProvider {
 /** Result of [AssetStoreProvider.prepare]: the staged paths for [AssetStoreProvider.importPlan], plus what the ledger and the user are told. */
 data class PreparedFiles(val staged: List<String>, val modifications: List<String> = emptyList(), val warnings: List<String> = emptyList())
 
-/** Built-in providers in display order. A `ServiceLoader` hook for third-party providers comes later (AST-16 §3). */
+/** Built-in providers in display order. A `ServiceLoader` hook for third-party providers comes later. */
 class AssetStoreRegistry(val providers: List<AssetStoreProvider>) {
     init {
         require(providers.map { it.id }.toSet().size == providers.size) { "Duplicate provider id" }

@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import com.pafoid.skate.engine.utils.AssetsPacker
 
-/** The editor camera of one scene: where it is, where it looks, and its projection mode (EDT-58). */
+/** The editor camera of one scene: where it is, where it looks, and its projection mode. */
 @Serializable
 data class EditorCameraState(
     val position: List<Float>,
@@ -29,10 +29,10 @@ data class EditorCameraState(
 private data class EditorCameraFile(val version: Int = 1, val scenes: Map<String, EditorCameraState> = emptyMap())
 
 /**
- * Remembers the editor camera per scene (EDT-58). Leaving a scene stores its camera, entering one restores it.
- * The states are editor-only data: they live in [FILE_NAME] inside the project's hidden [DIR] folder, which the
- * exporter never packs (hidden folders are skipped), so exported games never see them. They are written on every
- * scene switch and when the current scene closes, so they survive an editor restart.
+ * Remembers the editor camera per scene. Leaving a scene stores its camera, entering one restores it. The states are
+ * editor-only data: they live in [FILE_NAME] inside the project's hidden [DIR] folder, which the exporter never packs
+ * (hidden folders are skipped), so exported games never see them. They are written on every scene switch and when the
+ * current scene closes, so they survive an editor restart.
  *
  * [projectDir] is the open project's folder (null without a project). Scenes are keyed by name, like their files.
  */

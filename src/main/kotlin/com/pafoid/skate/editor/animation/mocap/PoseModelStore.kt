@@ -17,9 +17,9 @@ fun interface ModelFetcher {
 }
 
 /**
- * The MediaPipe pose landmarker model used by the Tasks API (ANI-18). Newer MediaPipe releases have no built-in pose
- * model (the legacy `mp.solutions` API is gone), so the editor downloads Google's `pose_landmarker_heavy.task` once
- * into the per-user data folder and reuses it. A model path set in Setup always wins and is never downloaded over.
+ * The MediaPipe pose landmarker model used by the Tasks API. Newer MediaPipe releases have no built-in pose model (the
+ * legacy `mp.solutions` API is gone), so the editor downloads Google's `pose_landmarker_heavy.task` once into the
+ * per-user data folder and reuses it. A model path set in Setup always wins and is never downloaded over.
  *
  * The download happens here, in the editor, not in the Python adapter: the editor reports progress and errors in its
  * own UI, and the adapter stays a local-files-only tool.

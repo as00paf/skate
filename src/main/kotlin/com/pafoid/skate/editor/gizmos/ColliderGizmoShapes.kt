@@ -13,8 +13,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Pure geometry of the collider gizmo (PHY-31), in the collider's object space (offset included, before the object's
- * world matrix): wireframe segments, handle positions, and what dragging a handle does to the collider.
+ * Pure geometry of the collider gizmo, in the collider's object space (offset included, before the object's world
+ * matrix): wireframe segments, handle positions, and what dragging a handle does to the collider.
  */
 object ColliderGizmoShapes {
     /** Segments per full circle of round shapes. */
@@ -53,7 +53,7 @@ object ColliderGizmoShapes {
         else -> 0 to 2
     }
 
-    /** Wireframe of [collider] as segment end points (pairs: a0, b0, a1, b1, ...). */
+    /** Wireframe of [collider] as segment end points (pairs: a0, b0, a1, b1,...). */
     fun segments(collider: Collider3D): List<Vector3f> {
         val o = collider.offset
         val out = ArrayList<Vector3f>()

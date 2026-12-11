@@ -18,7 +18,7 @@ import java.io.File
 import java.time.Duration
 import com.pafoid.skate.editor.tools.external.CancelToken as ProcessCancelToken
 
-/** AST-16e: USD → glTF through headless Blender, with a fake process runner standing in for Blender. */
+/** USD → glTF through headless Blender, with a fake process runner standing in for Blender. */
 class UsdConverterTest {
     @TempDir
     lateinit var tmp: File

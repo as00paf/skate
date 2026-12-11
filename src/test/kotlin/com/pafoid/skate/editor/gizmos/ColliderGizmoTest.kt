@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * PHY-31 through the editor's path: [GizmoSystem.update] each frame with the mouse over the viewport, the Move tool
+ * The collider gizmo through the editor's path: [GizmoSystem.update] each frame with the mouse over the viewport, the Move tool
  * active, and a selected object with a box collider (at x = 2, scaled 2x along X).
  */
 class ColliderGizmoTest {

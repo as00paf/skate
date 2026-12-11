@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 
-/** Operators offered for a condition on a parameter of [type] (ANI-21 §3.3). */
+/** Operators offered for a condition on a parameter of [type]. */
 fun conditionOperatorsFor(type: ParameterType?): List<ConditionOp> =
     type?.let(ControllerParameters::operatorsFor) ?: ConditionOp.entries
 
@@ -35,7 +35,7 @@ class ControllerTransitionEdits(private val controller: AnimatorWindowController
         return if (ok) controller.asset!!.transitions.lastIndex.also { controller.selectTransition(it) } else null
     }
 
-    /** "Go here when requested" (§3.4): [from] -> [to] when the bool named after [to] is on. */
+    /** "Go here when requested": [from] -> [to] when the bool named after [to] is on. */
     fun addRequest(from: String, to: String): Int? {
         var index: Int? = null
         controller.edit(ControllerAction.ADD_TRANSITION) { index = it.addRequestTransition(if (from == ANY_STATE_NODE) null else from, to) }

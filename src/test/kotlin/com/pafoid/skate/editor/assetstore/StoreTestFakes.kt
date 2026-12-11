@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 import java.io.File
 
-/** In-memory [StoreHttp]: no sockets in unit tests (AST-16 §10). */
+/** In-memory [StoreHttp]: no sockets in unit tests. */
 class FakeStoreHttp(private val routes: MutableMap<String, ByteArray> = mutableMapOf()) : StoreHttp {
     val gets = mutableListOf<String>()
     val downloads = mutableListOf<String>()

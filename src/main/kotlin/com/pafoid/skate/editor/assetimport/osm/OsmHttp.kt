@@ -13,8 +13,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
- * The OSM code's only route to the network (Overpass, Nominatim, map tiles; AST-17 §3.1), so tests use a fake and
- * never open sockets. Every request carries [USER_AGENT] (Q-N3). [get] returns any status.
+ * The OSM code's only route to the network (Overpass, Nominatim, map tiles), so tests use a fake and never open
+ * sockets. Every request carries [USER_AGENT] (Q-N3). [get] returns any status.
  */
 fun interface OsmHttp {
     fun get(url: String, headers: Map<String, String>, cancel: CancelToken): HttpResult

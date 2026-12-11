@@ -34,9 +34,9 @@ import javax.imageio.ImageIO
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 
 /**
- * AST-28: each provider's import lands in the project's type folders (AST-26 §6) and still loads textured; re-import
- * overwrites in place and undo cleans up, from small real fixtures (a glTF with a `.bin` and a texture, an OBJ with
- * its `.mtl` and map, a texture set, an HDRI).
+ * Each provider's import lands in the project's type folders and still loads textured; re-import overwrites in place
+ * and undo cleans up, from small real fixtures (a glTF with a `.bin` and a texture, an OBJ with its `.mtl` and map, a
+ * texture set, an HDRI).
  */
 class StoreTypedFoldersTest {
     @TempDir
@@ -53,7 +53,6 @@ class StoreTypedFoldersTest {
         importer = StoreImporter(project, registry) { Instant.parse("2026-12-07T12:00:00Z") }
     }
 
-    // --- Poly Haven ---
 
     @Test
     fun PolyHaven_Model_GoesToModelsWithItsLayout_AndLoadsTextured() {
@@ -147,7 +146,6 @@ class StoreTypedFoldersTest {
         assertMaterialFindsItsMaps(File(project, "Assets/Materials/rock_wall_08_2.skmat"), "Assets/Textures/rock_wall_08_2/")
     }
 
-    // --- Kenney / Quaternius packs (downloaded zips) ---
 
     private val kenney = CatalogPackProvider.load("/assetstore/kenney.catalog.json", "assetstore.provider.kenney", "assetstore.provider.kenney.powered_by")
     private val quaternius = CatalogPackProvider.load("/assetstore/quaternius.catalog.json", "assetstore.provider.quaternius", null)
@@ -191,13 +189,11 @@ class StoreTypedFoldersTest {
         assertLoadsTextured(model, File(project, "Assets/Models/downtowncitymegakit/Car.png"))
     }
 
-    // --- helpers ---
 
-    // --- SimReady (AST-16e) ---
 
     @Test
     fun SimReady_ConvertedModel_GoesToModelsUnderThePackageName_AndLoadsTextured() {
-        // Stands in for Blender: writes the glTF, its .bin and a texture the way skate_usd_to_gltf.py lays them out
+        // Stands in for Blender: writes the glTF, its.bin and a texture the way skate_usd_to_gltf.py lays them out
         val converter = object : UsdConverter {
             override val id = "Blender"
             override fun isAvailable() = true

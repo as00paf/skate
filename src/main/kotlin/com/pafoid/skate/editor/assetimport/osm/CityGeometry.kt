@@ -18,7 +18,7 @@ import org.locationtech.jts.simplify.TopologyPreservingSimplifier
 import org.locationtech.jts.triangulate.polygon.ConstrainedDelaunayTriangulator
 import kotlin.math.sqrt
 
-/** Mesh-count reduction (AST-17 §4.5, decision 3). */
+/** Mesh-count reduction (decision 3). */
 enum class SimplifyLevel(val tolerance: Double, val minBuildingArea: Double, val minPathLength: Double, val minBuildingHeight: Double, val dropMinorRoads: Boolean) {
     NONE(0.0, 0.0, 0.0, 0.0, false),
     MEDIUM(0.5, 15.0, 5.0, 0.0, false),
@@ -53,13 +53,13 @@ class MeshBuilder(private val name: String) {
 }
 
 /**
- * Pure geometry for the city generator (AST-17 §4.3), in local metres: JTS `x` is world X and JTS `y` is world Z.
- * OSM polygons are repaired ([GeometryFixer]) before triangulation, so self-touching rings and duplicate nodes are safe.
+ * Pure geometry for the city generator, in local metres: JTS `x` is world X and JTS `y` is world Z. OSM polygons are
+ * repaired ([GeometryFixer]) before triangulation, so self-touching rings and duplicate nodes are safe.
  */
 object CityGeometry {
     val factory = GeometryFactory()
 
-    /** EDT-161: the default height between stacked flat layers, 2 cm. */
+    /** The default height between stacked flat layers, 2 cm. */
     const val DEFAULT_LAYER_STEP = 0.02
 
     /** Which stacked flat layer [material] lies on: ground 0, grass/water/plaza 1, path 2, road 3 (others 0). */
@@ -72,7 +72,7 @@ object CityGeometry {
 
     /**
      * Vertical offsets that keep layered flat surfaces from z-fighting (road above area above ground): [layerLevel]
-     * times [step] metres (`CityOptions.layerStep`, EDT-161).
+     * times [step] metres (`CityOptions.layerStep`).
      */
     fun layerOffset(material: CityMaterial, step: Double = DEFAULT_LAYER_STEP): Double = layerLevel(material) * step
 
@@ -121,8 +121,8 @@ object CityGeometry {
     }
 
     /**
-     * EDT-162: which flat layer wins where two overlap, top first: roads, then paths, then the surfaces of the first
-     * level (water, then plazas, then grass: water and pavement over vegetation). Matches [layerLevel] across levels.
+     * Which flat layer wins where two overlap, top first: roads, then paths, then the surfaces of the first level
+     * (water, then plazas, then grass: water and pavement over vegetation). Matches [layerLevel] across levels.
      */
     val FLAT_ORDER = listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS)
 
@@ -130,8 +130,8 @@ object CityGeometry {
     class Stack(val layers: Map<CityMaterial, Geometry>, val covered: Geometry)
 
     /**
-     * EDT-162: cuts each flat layer out of every layer below it ([FLAT_ORDER]), so no two flat city surfaces overlap.
-     * Layers not in [FLAT_ORDER] are kept as they are, after the ordered ones.
+     * Cuts each flat layer out of every layer below it ([FLAT_ORDER]), so no two flat city surfaces overlap. Layers not
+     * in [FLAT_ORDER] are kept as they are, after the ordered ones.
      */
     fun stack(flat: Map<CityMaterial, Geometry>): Stack {
         var covered: Geometry = factory.createGeometryCollection()
@@ -177,8 +177,8 @@ object CityGeometry {
     }
 
     /**
-     * Outward-facing wall quads of [polygon] from [base] to [top]. After `normalize()` JTS shells are clockwise and
-     * holes counter-clockwise, so the interior is always on the right of each edge and outward is `(-dz, dx)`.
+     * Outward-facing wall quads of [polygon] from [base] to [top]. After `normalize` JTS shells are clockwise and holes
+     * counter-clockwise, so the interior is always on the right of each edge and outward is `(-dz, dx)`.
      */
     fun walls(polygon: Polygon, base: Double, top: Double, out: MeshBuilder) {
         if (top - base <= 0.01) return

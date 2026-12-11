@@ -26,7 +26,7 @@ data class ProcessResult(
 }
 
 /**
- * Runs external tools (Blender for AST-19, the USD converter for AST-16e). Editor-only; behind an interface so tests
+ * Runs external tools (Blender for `.blend` import, the USD converter). Editor-only; behind an interface so tests
  * never start a process. Blocking: call it from a JobSystem IO worker.
  */
 interface ProcessRunner {

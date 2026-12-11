@@ -15,9 +15,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The root path the Animation editor draws while a warp window is selected (ANI-47): where the root goes over the clip
- * in model space ([authored]), the window's [target] (its authored landing point moved by the preview offset), and
- * the path [warped] onto it. [moves] is false when the clip does not move its root (nothing to warp).
+ * The root path the Animation editor draws while a warp window is selected: where the root goes over the clip in model
+ * space ([authored]), the window's [target] (its authored landing point moved by the preview offset), and the path
+ * [warped] onto it. [moves] is false when the clip does not move its root (nothing to warp).
  */
 data class RootPathPreview(
     val authored: List<WarpPoint>,

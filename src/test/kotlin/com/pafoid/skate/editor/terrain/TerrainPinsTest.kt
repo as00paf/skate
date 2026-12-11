@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-95 (REN-28 §15.7): edited chunks are pinned until the asset is saved, and the inspector's memory note. */
+/** Edited chunks are pinned until the asset is saved, and the inspector's memory note. */
 class TerrainPinsTest {
     private fun terrain(streamed: Boolean = false): TerrainComponent {
         val t = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, heightScaleMetres = 10f,

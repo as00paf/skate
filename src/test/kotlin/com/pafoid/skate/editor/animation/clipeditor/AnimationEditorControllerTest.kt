@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.engine.assets.Assets
 
-/** ANI-14 acceptance: a clip is scrubbed, keyed, retimed and saved, every edit undoable (no ImGui, no GL). */
+/** A clip is scrubbed, keyed, retimed and saved, every edit undoable (no ImGui, no GL). */
 class AnimationEditorControllerTest {
     @TempDir lateinit var dir: File
 
@@ -271,9 +271,7 @@ class AnimationEditorControllerTest {
         val doc = ClipDocument(File(dir, "x.skanim"), walk)
         listOf("key_bones", "delete_keys", "set_key", "move_keys", "scale_keys", "paste_keys", "move_event", "add_event",
             "rename_event", "delete_event", "set_loop", "set_fps", "retime_clip", "set_duration",
-            // ANI-15
             "set_tangent", "curve_keys", "resample", "reduce_keys", "smooth", "foot_lock", "mirror", "trim_range", "loop_seam",
-            // ANI-32
             "add_ik_curve", "remove_ik_curve", "rename_ik_curve", "set_ik_smooth", "key_ik_weight", "set_ik_key", "delete_ik_key", "move_ik_key").forEach { action ->
             val command = ClipEditCommand(doc, walk, walk, action)
             assertTrue(strings.hasString(command.displayNameKey), command.displayNameKey)

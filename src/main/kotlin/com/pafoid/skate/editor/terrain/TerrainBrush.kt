@@ -12,14 +12,14 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/** The terrain tool chosen in the terrain inspector (EDT-92); NONE leaves the viewport to the usual gizmos. */
+/** The terrain tool chosen in the terrain inspector; NONE leaves the viewport to the usual gizmos. */
 enum class TerrainTool(val sculpt: Boolean) {
     NONE(false), RAISE(true), LOWER(true), SMOOTH(true), FLATTEN(true), NOISE(true), RAMP(true), PAINT_BIOME(false), STAMP(false);
 }
 
 /**
- * Editor-side terrain tool settings (EDT-92), shared by the inspector (which sets them) and `TerrainBrushTool` (which
- * uses them on the inspected [terrain]). View state, not project data: none of it is saved or undone.
+ * Editor-side terrain tool settings, shared by the inspector (which sets them) and `TerrainBrushTool` (which uses them
+ * on the inspected [terrain]). View state, not project data: none of it is saved or undone.
  */
 class TerrainToolState {
     var tool: TerrainTool = TerrainTool.NONE
@@ -30,7 +30,7 @@ class TerrainToolState {
     /** Raise/Lower: metres per second at the centre. Smooth/Flatten: blend rate per second (1 = most of the way). */
     var strength: Float = 2f
         set(value) { field = value.coerceIn(MIN_STRENGTH, MAX_STRENGTH) }
-    /** Noise brush (EDT-97): size in metres of the bumps it adds. */
+    /** Noise brush: size in metres of the bumps it adds. */
     var noiseScale: Float = 8f
         set(value) { field = value.coerceIn(MIN_NOISE_SCALE, MAX_NOISE_SCALE) }
     /** Biome index painted by [TerrainTool.PAINT_BIOME]. */
@@ -58,7 +58,7 @@ class TerrainToolState {
 
 /**
  * The heights and painted biome ids of the chunks a stroke touched, captured on first touch, so the stroke can be
- * undone as one command (EDT-92 §3). Keys are chunk coordinates: chunk objects are replaced when a terrain rebuilds.
+ * undone as one command. Keys are chunk coordinates: chunk objects are replaced when a terrain rebuilds.
  */
 class TerrainEditRecorder {
     class Snapshot(val heights: FloatArray, val painted: ByteArray?)
@@ -78,12 +78,12 @@ class TerrainEditRecorder {
 }
 
 /**
- * Brush maths of the terrain tools (EDT-92), free of the editor and the GPU so it is unit-tested.
+ * Brush maths of the terrain tools, free of the editor and the GPU so it is unit-tested.
  *
- * Coordinates are terrain-local (relative to the terrain's Transform). A brush works on *global samples*: sample
- * (gx, gz) sits at `(-half + gx × spacing, -half + gz × spacing)`. Chunk (cx, cz) owns gx in `cx·q .. cx·q + q` and
- * keeps a one-sample apron, so a sample is stored in up to nine chunks; every write goes to all of them, which keeps
- * seams and edge normals closed.
+ * Coordinates are terrain-local (relative to the terrain's Transform). A brush works on *global samples*: sample (gx,
+ * gz) sits at `(-half + gx × spacing, -half + gz × spacing)`. Chunk (cx, cz) owns gx in `cx·q.. cx·q + q` and keeps a
+ * one-sample apron, so a sample is stored in up to nine chunks; every write goes to all of them, which keeps seams and
+ * edge normals closed.
  */
 object TerrainBrush {
 
@@ -247,11 +247,11 @@ object TerrainBrush {
     /**
      * One frame of a sculpt [tool] at ([x], [z]) over [dt] seconds: computes every new height from the heights before
      * this frame, then writes each to all chunk copies (recording first touches in [recorder]). [flattenTo] is the
-     * Flatten target. Returns the number of samples changed. The caller then calls `runtime.markEdited()`.
+     * Flatten target. Returns the number of samples changed. The caller then calls `runtime.markEdited`.
      *
-     * EDT-97: Noise adds bumps [noiseScale] metres across, at most `strength` metres per second. Ramp blends the ground
-     * between [rampFrom] (the stroke's start: x, height, z) and the brush (height [rampTo]) towards the straight slope
-     * joining them, at the Flatten rate.
+     * Noise adds bumps [noiseScale] metres across, at most `strength` metres per second. Ramp blends the ground between
+     * [rampFrom] (the stroke's start: x, height, z) and the brush (height [rampTo]) towards the straight slope joining
+     * them, at the Flatten rate.
      */
     fun sculpt(
         runtime: TerrainRuntime, tool: TerrainTool, x: Float, z: Float, radius: Float, strength: Float, dt: Float,
@@ -347,7 +347,7 @@ object TerrainBrush {
             written++
         }
         if (written > 0) {
-            // EDT-95: pinned until the command saves the asset
+            // Pinned until the command saves the asset
             TerrainPins.pin(runtime, state.keys)
             runtime.markEdited()
         }

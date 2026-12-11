@@ -9,9 +9,9 @@ import java.io.File
 import com.pafoid.skate.engine.ecs.GameObject
 
 /**
- * Terrain asset plumbing for the terrain tools (EDT-92 §5): creates the `.skterrain` asset a terrain needs before it
- * can keep sculpted or painted data, and saves it after strokes. Built by TerrainActionHandler with the project's
- * folders; [active] is what `TerrainBrushTool` uses.
+ * Terrain asset plumbing for the terrain tools: creates the `.skterrain` asset a terrain needs before it can keep
+ * sculpted or painted data, and saves it after strokes. Built by TerrainActionHandler with the project's folders;
+ * [active] is what `TerrainBrushTool` uses.
  */
 class TerrainEditing(
     /** `<project>/Assets/Data`, or null when no project is open. */
@@ -26,7 +26,7 @@ class TerrainEditing(
     private val saveAsset: (TerrainComponent) -> Any? = { TerrainAssets.save(it) },
     private val onError: (String) -> Unit = {},
 ) {
-    /** Saves [terrain]'s asset (no-op without one); once saved, its edited chunks are unpinned (EDT-95). */
+    /** Saves [terrain]'s asset (no-op without one); once saved, its edited chunks are unpinned. */
     fun save(terrain: TerrainComponent) {
         if (terrain.asset.isBlank()) return
         runCatching { saveAsset(terrain) }

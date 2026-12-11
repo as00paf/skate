@@ -43,7 +43,7 @@ enum class SmoothFilter { GAUSSIAN, ONE_EURO }
 
 /**
  * A number with as many digits as [lastFrame], all 8s: the frame indicator reserves the width of this number so it
- * keeps its position while the playhead moves (9 → 10 no longer shifts the toolbar; ANI-27).
+ * keeps its position while the playhead moves (9 → 10 no longer shifts the toolbar).
  */
 fun widestFrameNumber(lastFrame: Int): Int {
     val digits = lastFrame.coerceAtLeast(0).toString().length
@@ -51,15 +51,15 @@ fun widestFrameNumber(lastFrame: Int): Int {
 }
 
 /**
- * State and actions of the Animation editor window (ANI-14, ANI-12 §2.1): one open `.skanim` clip, the playhead,
- * playback, key and event selection, the curve editor and the cleanup tools (ANI-15), and every edit as a
- * [ClipEditCommand] through [execute] (so Undo/Redo and the Command History see them). Drags preview live on the document and commit one command on release.
- * No ImGui here: the window is a thin view and this class is unit-tested.
+ * State and actions of the Animation editor window: one open `.skanim` clip, the playhead, playback, key and event
+ * selection, the curve editor and the cleanup tools, and every edit as a [ClipEditCommand] through [execute] (so
+ * Undo/Redo and the Command History see them). Drags preview live on the document and commit one command on release. No
+ * ImGui here: the window is a thin view and this class is unit-tested.
  */
 class AnimationEditorController(
     private val execute: (Command) -> Unit,
     private val rigFor: (TargetRig) -> Skeleton?,
-    /** Reads an imported clip (FBX, glTF, ...) for "Edit a copy". */
+    /** Reads an imported clip (FBX, glTF,...) for "Edit a copy". */
     private val loadAnimationFile: (File) -> Animation = { error("Cannot read ${it.name}") },
 ) {
     /** Open documents by file, so reopening a clip keeps its undo history coherent. */
@@ -88,7 +88,6 @@ class AnimationEditorController(
     private var clipboard: CopiedKeys? = null
     val canPaste: Boolean get() = clipboard?.keys?.isNotEmpty() == true
 
-    // ---- open ------------------------------------------------------------------------------------------------
 
     /** Opens a `.skanim` clip. Any other animation file opens as an editable copy next to it ([editCopy]). */
     fun open(file: File): Boolean {
@@ -105,9 +104,7 @@ class AnimationEditorController(
         return true
     }
 
-    /**
-     * Imported clips stay read-only (ANI-12 §2.2): this writes a `.skanim` copy next to [source] and opens it.
-     */
+    /** Imported clips stay read-only: this writes a `.skanim` copy next to [source] and opens it. */
     fun editCopy(source: File): Boolean {
         val animation = try { loadAnimationFile(source) } catch (e: Exception) {
             error = e.message ?: e.javaClass.simpleName
@@ -137,7 +134,6 @@ class AnimationEditorController(
         }
     }
 
-    // ---- playback --------------------------------------------------------------------------------------------
 
     fun seek(t: Float) {
         val c = clip ?: return
@@ -175,7 +171,6 @@ class AnimationEditorController(
         }
     }
 
-    // ---- selection -------------------------------------------------------------------------------------------
 
     fun clearSelection() { selection = emptySet(); selectedBones = emptySet(); selectedEvent = null; selectedWarp = null }
 
@@ -184,7 +179,6 @@ class AnimationEditorController(
         selectedEvent = null; selectedWarp = null
     }
 
-    /** Box selection over the given track rows between two times. */
     fun selectBox(tracks: Collection<Pair<String, AnimationPath>>, t0: Float, t1: Float, additive: Boolean = false) {
         val c = clip ?: return
         val hit = ClipEditing.keysIn(c, tracks, t0, t1)
@@ -214,7 +208,6 @@ class AnimationEditorController(
     /** The selected key when exactly one is selected (the key inspector). */
     val singleKey: KeyRef? get() = selection.singleOrNull()?.takeIf { ref -> clip?.let { c -> ClipEditing.resolve(c, setOf(ref)).isNotEmpty() } == true }
 
-    // ---- key edits -------------------------------------------------------------------------------------------
 
     /** "Key selected bones": keys the selected bones with the pose they have at the playhead. */
     fun keySelectedBones() {
@@ -267,7 +260,6 @@ class AnimationEditorController(
         selection = pasted
     }
 
-    // ---- drags (one command per gesture) ----------------------------------------------------------------------
 
     private var dragBase: SkClip? = null
     private var dragSelection: Set<KeyRef> = emptySet()
@@ -341,7 +333,6 @@ class AnimationEditorController(
         selection = dragSelection
     }
 
-    // ---- events ----------------------------------------------------------------------------------------------
 
     fun addEvent(name: String) {
         val c = clip ?: return
@@ -365,7 +356,6 @@ class AnimationEditorController(
         selectedEvent = null
     }
 
-    // ---- clip properties -------------------------------------------------------------------------------------
 
     fun setLoop(loop: Boolean) { clip?.let { if (it.loop != loop) commit(it, it.copy(loop = loop), "set_loop") } }
 
@@ -394,7 +384,6 @@ class AnimationEditorController(
         time = time.coerceAtMost(seconds)
     }
 
-    // ---- curve editor (ANI-15) -------------------------------------------------------------------------------
 
     /** The track the curve editor shows (bone and path); null picks [curveTracks]' first. */
     var curveTrack: Pair<String, AnimationPath>? = null
@@ -417,7 +406,6 @@ class AnimationEditorController(
         return c.track(pick.first, pick.second)
     }
 
-    /** Selected keys of [track], as key indices. */
     fun selectedIndices(track: SkTrack): Set<Int> {
         val c = clip ?: return emptySet()
         val ti = c.tracks.indexOfFirst { it.bone == track.bone && it.path == track.path }
@@ -482,7 +470,6 @@ class AnimationEditorController(
         doc.replace(base.withTrack(CurveEditing.setHandle(track, drag.keyIndex, drag.component, side, slope)))
     }
 
-    // ---- IK weight curves (ANI-32) ---------------------------------------------------------------------------
 
     /** The chain whose IK weight curve the IK weights tab shows; null picks the clip's first curve. */
     var ikCurveChain: String? = null
@@ -591,7 +578,6 @@ class AnimationEditorController(
         ikKeyTime = t
     }
 
-    // ---- warp windows (ANI-47) -------------------------------------------------------------------------------
 
     /** The selected warp window's name, or null. */
     var selectedWarp: String? = null; private set
@@ -692,7 +678,6 @@ class AnimationEditorController(
         return WarpPreviewPath.compute(doc.clip, skeleton, w, warpPreviewOffset, warpPreviewTurn).also { pathCache = key to it }
     }
 
-    // ---- cleanup tools (ANI-15) ------------------------------------------------------------------------------
 
     /** Time range the range tools (foot lock, trim, smoothing) work on; null is the whole clip. */
     var range: ClosedFloatingPointRange<Float>? = null; private set
@@ -713,7 +698,6 @@ class AnimationEditorController(
 
     fun setRangeStartAtPlayhead() { val r = toolRange(); setRange(time, maxOf(time, r.endInclusive)) }
     fun setRangeEndAtPlayhead() { val r = toolRange(); setRange(minOf(time, r.start), time) }
-    /** The range spanned by the selected keys. */
     fun setRangeFromSelection() { if (selection.isNotEmpty()) setRange(selection.minOf { it.time }, selection.maxOf { it.time }) }
     fun clearRange() { range = null }
 
@@ -809,14 +793,14 @@ class AnimationEditorController(
         save(doc)
     }
 
-    /** Saves [doc] (open or not), e.g. from the editor's close prompt (EDT-82). */
+    /** Saves [doc] (open or not), e.g. from the editor's close prompt. */
     fun save(doc: ClipDocument) {
         val command = SaveAnimationClipCommand(doc)
         execute(command)
         error = command.getFailureReason()
     }
 
-    /** Clips with unsaved changes, open in the window or not (EDT-82). */
+    /** Clips with unsaved changes, open in the window or not. */
     fun unsavedDocuments(): List<ClipDocument> = documents.values.filter { it.dirty }
 
     /** Forgets [doc] and its unsaved changes (the file is untouched); reopening reads the file again. */
@@ -825,7 +809,6 @@ class AnimationEditorController(
         if (document === doc) close()
     }
 
-    // ---- preview ---------------------------------------------------------------------------------------------
 
     private var rigCache: Pair<Skeleton, ClipRig>? = null
     private var evaluatorCache: Triple<ClipDocument, Long, ClipEvaluator>? = null
@@ -837,7 +820,7 @@ class AnimationEditorController(
         return ClipRig(skeleton).also { rigCache = skeleton to it }
     }
 
-    /** Bone locals of the clip at the playhead on [previewRig] (the runtime composition, ANI-13). */
+    /** Bone locals of the clip at the playhead on [previewRig] (the runtime composition). */
     fun pose(): Pair<ClipRig, Array<Matrix4f>>? {
         val doc = document ?: return null
         val rigNow = previewRig() ?: return null
@@ -847,7 +830,6 @@ class AnimationEditorController(
         return rigNow to evaluator.locals(time)
     }
 
-    // ---- helpers ---------------------------------------------------------------------------------------------
 
     private fun snapped(t: Float): Float = clip?.let { if (snap) ClipEditing.snap(t, it.fps) else t } ?: t
 

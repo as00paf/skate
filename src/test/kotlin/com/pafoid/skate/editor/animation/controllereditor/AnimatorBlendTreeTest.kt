@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ANI-23 acceptance: a blend tree is created and edited from the Animator window and saved in the controller file. */
+/** A blend tree is created and edited from the Animator window and saved in the controller file. */
 class AnimatorBlendTreeTest {
     @TempDir lateinit var project: File
 

@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.NodePos
 
 /**
- * EDT-169: a controller layer's states and transitions shown and edited as a controller of their own, so the Animator
- * window's graph, inspectors and edits work on a layer the way they work on the base states.
+ * A controller layer's states and transitions shown and edited as a controller of their own, so the Animator window's
+ * graph, inspectors and edits work on a layer the way they work on the base states.
  *
  * [view] gives the layer as a controller: its default state, states and transitions, with the controller's shared
  * parts (parameters, motions, clips, poses). [merge] writes an edited view back into its layer. A layer's box

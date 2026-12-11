@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.getComponent
 
-/** Per-state IK weight edits of the Animator window (ANI-30). */
+/** Per-state IK weight edits of the Animator window. */
 class StateIkWeightEdits(private val controller: AnimatorWindowController) {
 
     /** Chain names of the preview character's `IkSetup` that [state] does not list yet (the "add" picker). */

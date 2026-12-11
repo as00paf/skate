@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** EDT-96 (REN-37): a new scatter rule gets an id no other rule of the terrain uses; duplicates are found. */
+/** A new scatter rule gets an id no other rule of the terrain uses; duplicates are found. */
 class TerrainScatterIdTest {
     private fun biome(vararg ids: String) = Biome(scatter = ids.map { ScatterRule(id = it) })
 

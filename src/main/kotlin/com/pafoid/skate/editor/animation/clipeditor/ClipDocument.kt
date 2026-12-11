@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.animation.edit.SkClip
 import java.io.File
 
 /**
- * A `.skanim` clip open in the animation editor (ANI-14). Edits replace [clip] (through `ClipEditCommand`, or live
- * during a drag); [revision] grows on every change so views can cache what they derive from the clip.
+ * A `.skanim` clip open in the animation editor. Edits replace [clip] (through `ClipEditCommand`, or live during a
+ * drag); [revision] grows on every change so views can cache what they derive from the clip.
  */
 class ClipDocument(val file: File, initial: SkClip) {
     var clip: SkClip = initial; private set

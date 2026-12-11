@@ -11,7 +11,7 @@ data class BlenderVersion(val major: Int, val minor: Int, val patch: Int = 0) : 
     override fun toString() = "$major.$minor.$patch"
 
     companion object {
-        /** Oldest supported release (human decision on AST-19: 4.2 LTS). */
+        /** Oldest supported release (4.2 LTS). */
         val MINIMUM = BlenderVersion(4, 2)
 
         private val PATTERN = Regex("""Blender\s+(\d+)\.(\d+)(?:\.(\d+))?""")
@@ -28,10 +28,10 @@ enum class BlenderSource { SETTING, PATH, REGISTRY, DEFAULT_DIR }
 data class BlenderInstall(val executable: File, val version: BlenderVersion, val source: BlenderSource)
 
 /**
- * Finds Blender (AST-19 §3; shared with AST-16e). Order: the editor setting, `PATH`, the Windows file association
- * (`HKCR\.blend` → ProgID → open command, which names `blender-launcher.exe` next to `blender.exe`), then
- * `Program Files\Blender Foundation\Blender x.y`. Each candidate is checked with `blender --version`; versions below
- * [BlenderVersion.MINIMUM] are dropped. Results are cached until [invalidate].
+ * Finds Blender (also used by the USD converter). Order: the editor setting, `PATH`, the Windows file association (`HKCR\.blend` →
+ * ProgID → open command, which names `blender-launcher.exe` next to `blender.exe`), then `Program Files\Blender
+ * Foundation\Blender x.y`. Each candidate is checked with `blender --version`; versions below [BlenderVersion.MINIMUM]
+ * are dropped. Results are cached until [invalidate].
  */
 class BlenderLocator(
     private val runner: ProcessRunner,
@@ -105,7 +105,7 @@ class BlenderLocator(
     }
 }
 
-/** Whether a usable Blender is installed, as last checked (the inspector's "Needs Blender" badge, EDT-66). */
+/** Whether a usable Blender is installed, as last checked (the inspector's "Needs Blender" badge). */
 sealed interface BlenderAvailability {
     data object Unknown : BlenderAvailability
     data object Checking : BlenderAvailability
@@ -137,8 +137,8 @@ sealed interface BlenderTestResult {
 }
 
 /**
- * The Blender command line (AST-19 §3): background, factory settings (no user add-ons or preferences), Python errors
- * become a non-zero exit. Never `-y`/`--enable-autoexec`: a `.blend` can embed Python, and only our script may run.
+ * The Blender command line: background, factory settings (no user add-ons or preferences), Python errors become a
+ * non-zero exit. Never `-y`/`--enable-autoexec`: a `.blend` can embed Python, and only our script may run.
  */
 object BlenderCommand {
     val FORBIDDEN = setOf("-y", "--enable-autoexec")

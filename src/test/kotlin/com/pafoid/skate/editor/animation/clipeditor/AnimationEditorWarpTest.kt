@@ -23,7 +23,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ANI-47: the Animation editor's Warp row: add, drag, rename, axes and delete, each one undo step, and the root path preview. */
+/**
+ * The Animation editor's Warp row: add, drag, rename, axes and delete, each one undo step, and the root path preview.
+ */
 class AnimationEditorWarpTest {
     @TempDir lateinit var dir: File
 

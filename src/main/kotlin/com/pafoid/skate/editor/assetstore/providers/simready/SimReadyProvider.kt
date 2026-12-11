@@ -44,8 +44,8 @@ import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * NVIDIA SimReady assets on the Hugging Face Hub (AST-16 §5.6), converted from OpenUSD to glTF by [converter] at import
- * (§8). No login: public datasets through the standard Hub endpoints.
+ * NVIDIA SimReady assets on the Hugging Face Hub, converted from OpenUSD to glTF by [converter] at import. No login:
+ * public datasets through the standard Hub endpoints.
  *
  * Layout (checked on the live `nvidia/simready-assets` on 2026-11-25): one top-level folder per package, holding
  * `.metadata/com.nvidia.simready.root_usds.json` (the root USD files), `com.nvidia.simready.packaging.json` (with the
@@ -152,7 +152,7 @@ class SimReadyProvider(
         }
     }
 
-    /** The converter output (glTF, `.bin`, textures) keeps its layout, so relative URIs resolve (AST-22). */
+    /** The converter output (glTF, `.bin`, textures) keeps its layout, so relative URIs resolve. */
     override fun importPlan(details: StoreAssetDetails, variant: StoreVariant, staged: List<String>): ImportPlan =
         ImportPlan(staged.filter { it.startsWith("$OUT_DIR/") && StoreFormats.isImportable(it) }
             .map { ImportEntry(it, it.removePrefix("$OUT_DIR/")) })
@@ -271,7 +271,7 @@ class SimReadyProvider(
             return path.takeIf { it in files }
         }
 
-        /** Dataset card `license` (`cc-by-4.0`), else a `license:` tag; unknown blocks import (AST-16 §6.1). */
+        /** Dataset card `license` (`cc-by-4.0`), else a `license:` tag; unknown blocks import. */
         fun datasetLicense(info: JsonObject): LicenseInfo {
             val card = info.obj("cardData")?.string("license")
             val tag = info.strings("tags").firstOrNull { it.startsWith("license:") }?.removePrefix("license:")

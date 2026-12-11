@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.assetstore
 
-/** License of a store item (AST-16 §6.1). [spdx] uses SPDX ids, or `LicenseRef-…` for anything else. */
+/** License of a store item. [spdx] uses SPDX ids, or `LicenseRef-…` for anything else. */
 data class LicenseInfo(
     val spdx: String,
     val name: String,

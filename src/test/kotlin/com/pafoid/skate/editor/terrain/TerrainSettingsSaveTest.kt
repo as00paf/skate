@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-96: biome, layer-rule, scatter-rule, layer and climate edits made in the inspector reach the terrain asset when the
- * scene is saved, so the asset applied on reopen carries them; unchanged and unlinked terrains are not rewritten.
+ * Biome, layer-rule, scatter-rule, layer and climate edits made in the inspector reach the terrain asset when the scene
+ * is saved, so the asset applied on reopen carries them; unchanged and unlinked terrains are not rewritten.
  */
 class TerrainSettingsSaveTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-terrain-settings").toFile()

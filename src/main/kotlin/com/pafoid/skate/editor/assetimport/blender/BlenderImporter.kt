@@ -18,7 +18,7 @@ import java.nio.file.StandardCopyOption
 import java.time.Duration
 import java.time.Instant
 
-/** Per-`.blend` import settings, stored in its `.meta` `settings` (AST-19 §4.3); no `AssetMeta` schema change. */
+/** Per-`.blend` import settings, stored in its `.meta` `settings`; no `AssetMeta` schema change. */
 data class BlenderImportSettings(
     val applyModifiers: Boolean = true,
     val onlyVisible: Boolean = false,
@@ -112,11 +112,11 @@ sealed interface BlenderConversion {
 data class BlenderImportResult(val blend: File, val outputs: List<File>, val keptStale: List<File>, val warnings: List<String>)
 
 /**
- * `.blend` → GLB import (AST-19 §4). [convert] runs Blender into `.skate/cache/blender/` (IO worker, blocking);
- * [apply] copies the results into `<file>.blend.import/` next to the source, in place so existing `.meta` sidecars and
- * GUIDs survive, registers them and records the import in the `.blend`'s sidecar (main thread). A failed conversion
- * leaves the previous outputs untouched. Outputs that a re-import no longer produces (an action deleted in Blender)
- * are kept, with a warning (human decision, AST-19).
+ * `.blend` → GLB import. [convert] runs Blender into `.skate/cache/blender/` (IO worker, blocking); [apply] copies the
+ * results into `<file>.blend.import/` next to the source, in place so existing `.meta` sidecars and GUIDs survive,
+ * registers them and records the import in the `.blend`'s sidecar (main thread). A failed conversion leaves the
+ * previous outputs untouched. Outputs that a re-import no longer produces (an action deleted in Blender) are kept, with
+ * a warning (human decision).
  */
 class BlenderImporter(
     private val projectDir: File,
@@ -221,7 +221,7 @@ class BlenderImporter(
     }
 }
 
-/** Where a `.blend`'s generated files live and how they are named (AST-19 §4.1, §6). */
+/** Where a `.blend`'s generated files live and how they are named. */
 object BlenderOutputs {
     const val EXTENSION = "blend"
     const val DIR_SUFFIX = ".import"

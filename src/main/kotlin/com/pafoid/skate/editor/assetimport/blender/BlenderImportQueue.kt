@@ -16,10 +16,10 @@ sealed interface BlenderImportOutcome {
 }
 
 /**
- * Runs `.blend` imports (AST-19 §3, §5): [convert] on an IO worker, [apply] on the main thread. One job per `.blend`
- * at a time; saving again while it runs queues exactly one follow-up (the newest save wins); at most [maxJobs] Blender
- * processes run at once, the rest wait in order. A forced request (Re-import) converts even an unchanged file; forcing
- * sticks to a queued or follow-up job. Call [request] from the main thread.
+ * Runs `.blend` imports: [convert] on an IO worker, [apply] on the main thread. One job per `.blend` at a time; saving
+ * again while it runs queues exactly one follow-up (the newest save wins); at most [maxJobs] Blender processes run at
+ * once, the rest wait in order. A forced request (Re-import) converts even an unchanged file; forcing sticks to a
+ * queued or follow-up job. Call [request] from the main thread.
  */
 class BlenderImportQueue(
     private val io: (() -> Unit) -> Unit,
@@ -84,8 +84,8 @@ class BlenderImportQueue(
 }
 
 /**
- * Detects new and saved `.blend` files from periodic folder scans (AST-19 §5). A file is reported once its size and
- * modified time have been the same for two scans in a row, so a save in progress is never read. Pure; main thread.
+ * Detects new and saved `.blend` files from periodic folder scans. A file is reported once its size and modified time
+ * have been the same for two scans in a row, so a save in progress is never read. Pure; main thread.
  */
 class BlendWatch {
     data class Stamp(val modified: Long, val length: Long)

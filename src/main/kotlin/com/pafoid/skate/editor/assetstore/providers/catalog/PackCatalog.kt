@@ -10,7 +10,7 @@ data class PackCatalog(
     val author: String,
     val authorUrl: String,
     val license: String,
-    /** When a human last checked the pages (no runtime scraping, AST-16 §1). */
+    /** When a human last checked the pages (no runtime scraping). */
     val curated: String,
     val packs: List<CatalogPack>,
 )

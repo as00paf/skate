@@ -18,7 +18,7 @@ const val NO_CLIP_MESSAGE = "A blend tree needs a clip: add clips to the charact
 /** Free spots for new 2D motions: the four directions, then the diagonals (unit parameter space). */
 private val SPOTS = listOf(0f to 0f, 0f to 1f, 1f to 0f, 0f to -1f, -1f to 0f, 1f to 1f, -1f to 1f, 1f to -1f, -1f to -1f)
 
-/** Blend tree edits of the Animator window and the editor-only preview marker of each tree (ANI-23). */
+/** Blend tree edits of the Animator window and the editor-only preview marker of each tree. */
 class BlendTreeEdits(private val controller: AnimatorWindowController) {
 
     /** Where the preview marker of each tree is when not playing (editor only, not saved). */

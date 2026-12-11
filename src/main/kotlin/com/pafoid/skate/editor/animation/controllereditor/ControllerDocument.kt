@@ -4,12 +4,11 @@ import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import java.io.File
 
 /**
- * A controller (`*.controller.json`) open in the Animator window (ANI-21 §5.1). Edits replace [asset] through
- * `ControllerEditCommand` (or live during a drag); [revision] grows on every change so views can cache what they
- * derive from it.
+ * A controller (`*.controller.json`) open in the Animator window. Edits replace [asset] through `ControllerEditCommand`
+ * (or live during a drag); [revision] grows on every change so views can cache what they derive from it.
  *
  * [path] is how Animators refer to it (`Animator.controllerPath`). [file] is where it is saved; it is null for a
- * bundled engine default, which is [readOnly] and is edited through a project copy (§5.2).
+ * bundled engine default, which is [readOnly] and is edited through a project copy.
  */
 class ControllerDocument(val path: String, val file: File?, initial: AnimationControllerAsset) {
     var asset: AnimationControllerAsset = initial; private set

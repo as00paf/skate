@@ -6,8 +6,8 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
 /**
- * Fetches the OSM features of a box from the Overpass API (AST-17 §4.1): one query, `out geom` so node positions come
- * inline. The raw response is the snapshot; it is never refetched to regenerate. Run it on a worker.
+ * Fetches the OSM features of a box from the Overpass API: one query, `out geom` so node positions come inline. The raw
+ * response is the snapshot; it is never refetched to regenerate. Run it on a worker.
  */
 class OverpassClient(
     private val http: OsmHttp,
@@ -34,7 +34,7 @@ class OverpassClient(
     companion object {
         const val DEFAULT_ENDPOINT = "https://overpass-api.de/api/interpreter"
 
-        /** The Overpass QL query for [box]: buildings, roads and paths, parks, grass, water and plazas (AST-17 §1). */
+        /** The Overpass QL query for [box]: buildings, roads and paths, parks, grass, water and plazas. */
         fun query(box: GeoBox): String = """
             [out:json][timeout:90][bbox:${box.overpass()}];
             (

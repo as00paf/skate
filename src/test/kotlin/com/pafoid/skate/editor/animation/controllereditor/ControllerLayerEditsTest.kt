@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-168: controller layers (ANI-57) edited in the Animator window, each change one undo step. */
+/** Controller layers edited in the Animator window, each change one undo step. */
 class ControllerLayerEditsTest {
     @TempDir lateinit var project: File
 

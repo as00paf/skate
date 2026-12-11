@@ -37,8 +37,8 @@ import java.util.Locale
 data class CityRequest(val box: GeoBox, val name: String? = null, val options: CityOptions = CityOptions())
 
 /**
- * An OpenStreetMap snapshot bundled with the engine (AST-53): an `engine:` reference to an Overpass response, its area
- * and place name. [CityGenerator.generateSample] builds a city from it with no network.
+ * An OpenStreetMap snapshot bundled with the engine: an `engine:` reference to an Overpass response, its area and place
+ * name. [CityGenerator.generateSample] builds a city from it with no network.
  */
 data class OsmSample(val reference: String, val box: GeoBox, val name: String)
 
@@ -63,22 +63,21 @@ class CityResult(
 )
 
 /**
- * Writes a generated city into a project (AST-17 §4.7, §5, §7):
+ * Writes a generated city into a project:
  *
  * ```
- * Assets/Data/<city>.osm.json                       snapshot (never packed)
- * Assets/Models/<city>/chunk_<x>_<z>_<material>.glb render parts, one per material and chunk
- * Assets/Models/<city>/chunk_<x>_<z>.collision.glb  collider source for MeshCollider3D.meshRef (Bullet/Jolt)
- * Assets/Materials/<city>_<material>.skmat          the styling surface; kept when it already exists
- * Assets/Prefabs/<city>.prefab                      City <name> › Chunk_x_z › parts (+ colliders)
+ * Assets/Data/<city>.osm.json snapshot (never packed) Assets/Models/<city>/chunk_<x>_<z>_<material>.glb render parts,
+ * one per material and chunk Assets/Models/<city>/chunk_<x>_<z>.collision.glb collider source for
+ * MeshCollider3D.meshRef (Bullet/Jolt) Assets/Materials/<city>_<material>.skmat the styling surface; kept when it
+ * already exists Assets/Prefabs/<city>.prefab City <name> › Chunk_x_z › parts (+ colliders)
  * ```
  *
- * Each render part is its own child object with its `.skmat`, because a `RenderComponent` takes one material file
- * (no per-part `.skmat` binding exists yet); draw calls per chunk stay ≈ the number of materials. On the Simple
- * backend each chunk gets box colliders instead (one GameObject per box, §4.6). Every file gets a `.meta` GUID (kept
- * across regenerations) and the import is recorded in the attribution ledger under ODbL. Runs on a worker: no GL.
+ * Each render part is its own child object with its `.skmat`, because a `RenderComponent` takes one material file (no
+ * per-part `.skmat` binding exists yet); draw calls per chunk stay ≈ the number of materials. On the Simple backend
+ * each chunk gets box colliders instead (one GameObject per box). Every file gets a `.meta` GUID (kept across
+ * regenerations) and the import is recorded in the attribution ledger under ODbL. Runs on a worker: no GL.
  *
- * Adding an instance to the open scene (one undoable command) is the dialog's job (EDT-71).
+ * Adding an instance to the open scene (one undoable command) is the dialog's job.
  */
 class CityGenerator(
     private val projectDir: File,
@@ -95,8 +94,8 @@ class CityGenerator(
         generate(request, snapshot, backend, now().toString())
 
     /**
-     * Generates [sample]'s city from the engine's bundled snapshot, offline (AST-53): the snapshot is copied into the
-     * project like a fetched one, so it regenerates and is credited (ledger, export CREDITS.txt) the same way.
+     * Generates [sample]'s city from the engine's bundled snapshot, offline: the snapshot is copied into the project
+     * like a fetched one, so it regenerates and is credited (ledger, export CREDITS.txt) the same way.
      */
     fun generateSample(
         sample: OsmSample,
@@ -124,8 +123,8 @@ class CityGenerator(
     }
 
     /**
-     * Rebuilds a city from its saved snapshot, offline (§3.1; Q-N4: after a physics backend change, or with other
-     * options). Files that are no longer produced (e.g. collision models after a switch to Simple) are deleted.
+     * Rebuilds a city from its saved snapshot, offline (Q-N4: after a physics backend change, or with other options).
+     * Files that are no longer produced (e.g. collision models after a switch to Simple) are deleted.
      */
     fun regenerate(snapshotFile: File, options: CityOptions? = null, backend: PhysicsBackend): CityResult {
         val meta = AssetMeta.read(snapshotFile) ?: error("${snapshotFile.name} has no .meta with the city area")
@@ -280,7 +279,7 @@ class CityGenerator(
         const val OSM_AUTHOR = "OpenStreetMap contributors"
         const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
-        /** The attribution line the dialog shows and the export credits carry (§7). */
+        /** The attribution line the dialog shows and the export credits carry. */
         const val ATTRIBUTION = "© OpenStreetMap contributors, ODbL 1.0"
 
         private val TEXTURES = mapOf(
@@ -290,7 +289,7 @@ class CityGenerator(
             CityMaterial.WALL to EngineDefaults.Textures.CONCRETE_SIMPLE,
         )
 
-        /** A city's saved OSM data, `Assets/Data/<city>.osm.json` (EDT-153: the Asset Browser's city entries). */
+        /** A city's saved OSM data, `Assets/Data/<city>.osm.json` (the Asset Browser's city entries). */
         fun isSnapshot(file: File): Boolean = file.isFile && file.name.endsWith(SNAPSHOT_SUFFIX)
 
         /** The physics backend [snapshot]'s city was last built for, or null (never built, or no `.meta`). */

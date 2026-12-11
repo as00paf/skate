@@ -37,8 +37,8 @@ import java.io.File
 import kotlin.math.sin
 
 /**
- * ANI-15 acceptance: the curve editor and the cleanup tools work on a mocap-like clip (dense, jittery keys on a
- * humanoid rig) through the editor's controller, and every tool is one undo step.
+ * The curve editor and the cleanup tools work on a mocap-like clip (dense, jittery keys on a humanoid rig) through the
+ * editor's controller, and every tool is one undo step.
  */
 class AnimationEditorCleanupTest {
     @TempDir lateinit var dir: File

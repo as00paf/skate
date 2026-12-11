@@ -15,7 +15,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.getComponent
 import java.io.File
 
-/** Builds the Animator window's controller with the editor's services (ANI-21). */
+/** Builds the Animator window's controller with the editor's services. */
 object AnimatorWindowWiring {
     const val WINDOW = "window.animator"
 
@@ -49,8 +49,7 @@ object AnimatorWindowWiring {
 
     /**
      * Finds the controller Animators call [path]: a file (absolute, or relative to the project, or the project's
-     * override of an `engine:` default, GPL-26), else the engine's own file or a bundled resource, which are read-only
-     * (ANI-21 §5.2).
+     * override of an `engine:` default), else the engine's own file or a bundled resource, which are read-only.
      */
     fun resolve(path: String, projectDir: File?): ResolvedController? {
         fileFor(path, projectDir)?.let { return ResolvedController(path, it, it.readText()) }
@@ -64,7 +63,7 @@ object AnimatorWindowWiring {
         return ResolvedController(path, null, text)
     }
 
-    /** The editable file behind [path]; for an `engine:` reference, the project's override copy (GPL-26), if any. */
+    /** The editable file behind [path]; for an `engine:` reference, the project's override copy, if any. */
     fun fileFor(path: String, projectDir: File?): File? {
         if (EngineDefaults.isReference(path)) {
             val logical = EngineDefaults.logicalPath(path) ?: return null

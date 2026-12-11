@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 data class TileData(val key: TileKey, val bytes: ByteArray, val fromCache: Boolean, val offline: Boolean = false)
 
 /**
- * Fetches map tiles under the providers' usage policies (AST-17 §3.1), in code rather than docs:
+ * Fetches map tiles under the providers' usage policies, in code rather than docs:
  * - every request carries [OsmHttp.USER_AGENT];
  * - only the tiles asked for (the visible ones) are requested: no prefetching;
  * - at most [MAX_IN_FLIGHT] requests at once; a cancelled token (tile scrolled out of view) is never sent or waits;

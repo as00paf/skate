@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.animation.clipeditor
 
 /**
- * Vertical axis of the IK weights graph (ANI-32): weight 0 at the bottom, 1 at the top, with [PAD] pixels kept free
- * above and below so keys at 0 and 1 stay clickable. [top] and [height] are the plot's screen rectangle.
+ * Vertical axis of the IK weights graph: weight 0 at the bottom, 1 at the top, with [PAD] pixels kept free above and
+ * below so keys at 0 and 1 stay clickable. [top] and [height] are the plot's screen rectangle.
  */
 class IkWeightGraph(private val top: Float, private val height: Float) {
     private val span: Float get() = (height - 2 * PAD).coerceAtLeast(1f)

@@ -23,10 +23,10 @@ import java.io.File
 const val READ_ONLY_MESSAGE = "This controller is an engine default: make a project copy to edit it"
 
 /**
- * State and actions of the Animator window (ANI-21 §5.1): the open controller, selection, box drags, connecting
- * states, the clip picker and every edit as a [ControllerEditCommand] through [execute] (so Undo/Redo and the Command
- * History see them). Refused edits (duplicate names, the last state, a parameter still in use) add no history and
- * leave their reason in [message]. No ImGui here: the window is a thin view and this class is unit-tested.
+ * State and actions of the Animator window: the open controller, selection, box drags, connecting states, the clip
+ * picker and every edit as a [ControllerEditCommand] through [execute] (so Undo/Redo and the Command History see them).
+ * Refused edits (duplicate names, the last state, a parameter still in use) add no history and leave their reason in
+ * [message]. No ImGui here: the window is a thin view and this class is unit-tested.
  */
 class AnimatorWindowController(
     private val execute: (Command) -> Unit,
@@ -34,21 +34,20 @@ class AnimatorWindowController(
     private val resolve: (String) -> ResolvedController?,
     /** `Assets/Animations` of the open project, where new controllers and project copies go. */
     private val animationsDir: () -> File? = { null },
-    /** Clip files in the project. */
     private val projectClips: () -> List<ProjectClip> = { emptyList() },
-    /** After a successful save: rebuild the animators that use the file and refresh pickers (§5.4). */
+    /** After a successful save: rebuild the animators that use the file and refresh pickers. */
     private val onSaved: (ControllerDocument) -> Unit = {},
     /** Points an Animator at a controller path (undoable `SetAnimatorControllerCommand`). */
     private val assignController: (Animator, String) -> Unit = { _, _ -> },
-    /** Parameters the character owning an Animator writes every frame (GPL-31). */
+    /** Parameters the character owning an Animator writes every frame. */
     writtenParameters: (Animator?) -> List<ParameterDef> = CharacterAnimationDriver::writtenParameters,
 ) {
     private val documents = HashMap<String, ControllerDocument>()
 
     var document: ControllerDocument? = null; private set
     /**
-     * The graph shown and edited (EDT-169): the controller's base states, or the layer [graph] as a controller of its
-     * own ([LayerGraphs.view]). The canvas, the inspectors and the state and transition edits all work on it.
+     * The graph shown and edited: the controller's base states, or the layer [graph] as a controller of its own
+     * ([LayerGraphs.view]). The canvas, the inspectors and the state and transition edits all work on it.
      */
     val asset: AnimationControllerAsset? get() = document?.asset?.let { LayerGraphs.view(it, graph) }
 
@@ -137,7 +136,7 @@ class AnimatorWindowController(
 
     private fun keyOf(r: ResolvedController) = r.file?.absoluteFile?.normalize()?.path ?: r.path
 
-    /** Writes `Assets/Animations/<name>.controller.json` with one state and opens it (ANI-21 §5.2). */
+    /** Writes `Assets/Animations/<name>.controller.json` with one state and opens it. */
     fun newController(name: String = "New Controller"): Boolean {
         val dir = animationsDir() ?: run { message = "Open a project first"; return false }
         val file = CreateControllerCommand.freeFile(dir, name)
@@ -149,8 +148,8 @@ class AnimatorWindowController(
     }
 
     /**
-     * An engine default is read-only (§5.2): this saves a copy in `Assets/Animations` and opens it. Point the
-     * preview character at it with [usePreviewOnDocument].
+     * An engine default is read-only: this saves a copy in `Assets/Animations` and opens it. Point the preview
+     * character at it with [usePreviewOnDocument].
      */
     fun makeProjectCopy(): Boolean {
         val doc = document ?: return false
@@ -183,7 +182,7 @@ class AnimatorWindowController(
     /** Saves the open controller; on success the characters using it are rebuilt (Q5: even in play mode). */
     fun save(): Boolean = document?.let(::save) ?: false
 
-    /** Controllers with unsaved changes, shown in the window or not (EDT-82). */
+    /** Controllers with unsaved changes, shown in the window or not. */
     fun unsavedDocuments(): List<ControllerDocument> = documents.values.filter { it.dirty && !it.readOnly }
 
     /** Forgets [doc] and its unsaved changes (the file is untouched); reopening reads the file again. */
@@ -192,7 +191,7 @@ class AnimatorWindowController(
         if (document === doc) close()
     }
 
-    /** Saves [doc] (shown or not), e.g. from the editor's close prompt (EDT-82). */
+    /** Saves [doc] (shown or not), e.g. from the editor's close prompt. */
     fun save(doc: ControllerDocument): Boolean {
         if (doc.readOnly) { message = READ_ONLY_MESSAGE; return false }
         val command = SaveControllerCommand(doc)
@@ -225,12 +224,12 @@ class AnimatorWindowController(
 
     fun arrows(): List<ControllerGraphView.Arrow> = asset?.let { ControllerGraphView.arrows(it, positions()) } ?: emptyList()
 
-    /** Declared parameters, then the undeclared ones the controller reads (ANI-21 Q4). */
+    /** Declared parameters, then the undeclared ones the controller reads. */
     fun parameters(): List<ParameterDef> = fullAsset?.let { ControllerParameters.effective(it) } ?: emptyList()
 
     fun isDeclared(name: String) = fullAsset?.parameters?.any { it.name == name } == true
 
-    /** A bool parameter named after a base state: set by `Animator.play(name)` (§3.4). */
+    /** A bool parameter named after a base state: set by `Animator.play(name)`. */
     fun isRequest(p: ParameterDef) = p.type == ParameterType.BOOL && fullAsset?.states?.any { it.name == p.name } == true
 
     /** Clip picker entries: the preview character's clips, the controller's own, project files, then the poses. */
@@ -255,7 +254,7 @@ class AnimatorWindowController(
 
     fun warnings(): List<String> = fullAsset?.warnings() ?: emptyList()
 
-    /** The preview character's state machine when it runs this controller (play mode view, §6). */
+    /** The preview character's state machine when it runs this controller (play mode view). */
     val liveMachine: AnimationStateMachine?
         get() {
             val doc = document ?: return null
@@ -263,7 +262,7 @@ class AnimatorWindowController(
             return p.stateMachine?.takeIf { uses(p, doc) }
         }
 
-    /** The running machine of the shown graph: [liveMachine], or its layer's machine when a layer is shown (EDT-169). */
+    /** The running machine of the shown graph: [liveMachine], or its layer's machine when a layer is shown. */
     val graphMachine: AnimationStateMachine?
         get() {
             val live = liveMachine ?: return null
@@ -292,7 +291,7 @@ class AnimatorWindowController(
     val selectedState: StateDef?
         get() = selectedNodes.singleOrNull()?.let { n -> asset?.states?.firstOrNull { it.name == n } }
 
-    /** An edit of the shown graph through `ControllerEditor` (base states, or the shown layer: EDT-169). */
+    /** An edit of the shown graph through `ControllerEditor` (base states, or the shown layer). */
     internal fun edit(action: ControllerAction, block: (ControllerEditor) -> Unit): Boolean =
         editAsset(action) { ControllerEditor(it).also(block).asset }
 
@@ -307,9 +306,9 @@ class AnimatorWindowController(
     }
 
     /**
-     * One undoable edit computing the next whole asset from the current one (EDT-168: the layer edits, which
-     * `ControllerEditor` does not cover). A refused edit (the asset's own checks throw) sets [message] and adds no
-     * history; an edit that changes nothing adds none either.
+     * One undoable edit computing the next whole asset from the current one (the layer edits, which `ControllerEditor`
+     * does not cover). A refused edit (the asset's own checks throw) sets [message] and adds no history; an edit that
+     * changes nothing adds none either.
      */
     internal fun editFull(action: ControllerAction, change: (AnimationControllerAsset) -> AnimationControllerAsset): Boolean {
         val doc = document ?: return false
@@ -334,7 +333,7 @@ class AnimatorWindowController(
         return name
     }
 
-    /** A clip dropped on the canvas: a state named after it that plays it (§3.2). */
+    /** A clip dropped on the canvas: a state named after it that plays it. */
     fun addStateFromClip(option: ClipOption, pos: NodePos): String? {
         var name: String? = null
         edit(ControllerAction.ADD_STATE) {
@@ -386,7 +385,7 @@ class AnimatorWindowController(
 
     fun setControllerName(name: String) = editWhole(ControllerAction.SET_CONTROLLER) { it.setName(name.trim()) }
 
-    /** Sets the state's clip; a project file not yet listed is added to the controller's `clips` (§4.3). */
+    /** Sets the state's clip; a project file not yet listed is added to the controller's `clips`. */
     fun setClip(state: String, option: ClipOption?) = edit(ControllerAction.SET_MOTION) { e ->
         e.updateState(state) { it.copy(motion = option?.name ?: "") }
         if (option?.source == ClipSource.PROJECT) option.path?.let(e::addClipFile)

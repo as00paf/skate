@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.getComponent
 
 /**
- * EDT-96: writes the terrain inspector's edits (layers, biomes and their layer and scatter rules, climate, recipe and
- * the other settings) into each terrain's asset when its scene is saved.
+ * Writes the terrain inspector's edits (layers, biomes and their layer and scatter rules, climate, recipe and the other
+ * settings) into each terrain's asset when its scene is saved.
  *
  * A linked asset's `terrain.json` is applied over the component whenever a terrain is built fresh (scene reopen,
  * `TerrainAssets.beforeBuild`), so settings edited in the inspector and only saved in the scene would come back as
@@ -31,7 +31,6 @@ class TerrainSettingsSave(
     }
 
     companion object {
-        /** Every terrain on [root] and its descendants. */
         fun terrainsIn(root: GameObject): List<TerrainComponent> {
             val out = ArrayList<TerrainComponent>()
             fun visit(o: GameObject) {

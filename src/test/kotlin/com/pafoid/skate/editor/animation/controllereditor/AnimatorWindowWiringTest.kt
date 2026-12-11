@@ -46,7 +46,7 @@ class AnimatorWindowWiringTest {
 
     @Test
     fun Resolve_EngineDefault_OpensTheProjectOverrideEditable_ElseTheEngineFileReadOnly() {
-        val ref = Assets.Configs.SKATER_CONTROLLER // engine:Animations/skater.controller.json (GPL-26)
+        val ref = Assets.Configs.SKATER_CONTROLLER // engine:Animations/skater.controller.json
         val engine = AnimatorWindowWiring.resolve(ref, project)!!
         assertNull(engine.file, "no project copy: the engine's file is read-only")
         assertTrue(engine.text.contains("\"skater\""))

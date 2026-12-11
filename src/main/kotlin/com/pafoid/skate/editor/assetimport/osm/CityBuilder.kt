@@ -9,7 +9,7 @@ import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.sqrt
 
-/** What to generate (the dialog's Include, Simplify and Colliders choices, AST-17 §3). */
+/** What to generate (the dialog's Include, Simplify and Colliders choices). */
 @kotlinx.serialization.Serializable
 data class CityOptions(
     val buildings: Boolean = true,
@@ -21,9 +21,9 @@ data class CityOptions(
     val groundColliders: Boolean = true,
     val chunkSize: Double = DEFAULT_CHUNK_SIZE,
     /**
-     * EDT-161: the height between stacked flat layers, in local metres per level (ground 0, grass/water/plaza 1,
-     * path 2, road 3), against z-fighting. A city scaled down in the scene needs a bigger step: at scale `s` the gap
-     * in the world is `layerStep × s`, so a 1/40 city keeps a 2 cm world gap with `0.8`. Defaults to 2 cm.
+     * The height between stacked flat layers, in local metres per level (ground 0, grass/water/plaza 1, path 2, road
+     * 3), against z-fighting. A city scaled down in the scene needs a bigger step: at scale `s` the gap in the world is
+     * `layerStep × s`, so a 1/40 city keeps a 2 cm world gap with `0.8`. Defaults to 2 cm.
      */
     val layerStep: Double = CityGeometry.DEFAULT_LAYER_STEP,
 ) {
@@ -32,8 +32,8 @@ data class CityOptions(
 }
 
 /**
- * A static box collider for the Simple physics backend (AST-17 §4.6, answer 4): [center] and [halfExtents] in local
- * metres, rotated by [yawDegrees] about +Y (local +X along `(cos θ, 0, −sin θ)`).
+ * A static box collider for the Simple physics backend (answer 4): [center] and [halfExtents] in local metres, rotated
+ * by [yawDegrees] about +Y (local +X along `(cos θ, 0, −sin θ)`).
  */
 data class CityBox(val name: String, val center: DoubleArray, val halfExtents: DoubleArray, val yawDegrees: Double)
 
@@ -51,14 +51,13 @@ class CityChunk(
     val triangleCount: Int get() = parts.values.sumOf { it.triangleCount }
 }
 
-/** Counts shown before generating (§4.5): computed on the snapshot, no files written. */
+/** Counts shown before generating: computed on the snapshot, no files written. */
 data class CityStats(val buildings: Int, val roads: Int, val surfaces: Int, val chunks: Int, val triangles: Int, val boxes: Int)
 
 /**
- * Builds the chunks of a city from [data] inside [box] (AST-17 §4.3–4.6). The origin is [box]'s centre. A building
- * belongs to the chunk holding its centroid (kept whole); roads, surfaces and the ground are clipped at chunk
- * borders, so each chunk is self-contained. The collision mesh uses Medium simplification at least and no layer
- * offsets. Pure: no files, no GL.
+ * Builds the chunks of a city from [data] inside [box]. The origin is [box]'s centre. A building belongs to the chunk
+ * holding its centroid (kept whole); roads, surfaces and the ground are clipped at chunk borders, so each chunk is
+ * self-contained. The collision mesh uses Medium simplification at least and no layer offsets. Pure: no files, no GL.
  */
 class CityBuilder(private val data: OsmData, private val box: GeoBox, private val options: CityOptions = CityOptions()) {
     val projection = LocalProjection(box.center)
@@ -160,7 +159,7 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
     }
 
     private class Layers(val buildings: List<Building>, val roads: Map<CityMaterial, Geometry>, val surfaces: Map<CityMaterial, Geometry>) {
-        /** EDT-162: the flat layers cut so that none overlaps another (see [CityGeometry.stack]), and what they cover. */
+        /** The flat layers cut so that none overlaps another (see [CityGeometry.stack]), and what they cover. */
         val stacked: CityGeometry.Stack by lazy { CityGeometry.stack(surfaces + roads) }
     }
 
@@ -172,8 +171,8 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
             CityGeometry.walls(it.polygon, it.base, it.top, b(CityMaterial.WALL))
             CityGeometry.cap(it.polygon, it.top, b(CityMaterial.ROOF))
         }
-        // EDT-162: each flat layer is cut out of the ones below it, and the ground is what none of them covers, so no
-        // two flat surfaces overlap (the layer step still separates their edges).
+        // Each flat layer is cut out of the ones below it, and the ground is what none of them covers, so no two flat
+        // surfaces overlap (the layer step still separates their edges).
         val stack = layers.stacked
         stack.layers.forEach { (m, g) ->
             CityGeometry.polygonsOf(CityGeometry.intersection(g, clip)).forEach { CityGeometry.cap(it, y(m), b(m)) }
@@ -270,5 +269,5 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
     }
 }
 
-/** 256 m: a multiple of the REN-28 terrain chunk (64 quads × 1 m) so both grids line up (§4.4). */
+/** 256 m: a multiple of the terrain chunk (64 quads × 1 m) so both grids line up. */
 private const val DEFAULT_CHUNK_SIZE = 256.0

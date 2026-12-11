@@ -5,8 +5,8 @@ import kotlin.math.floor
 import kotlin.math.max
 
 /**
- * Time ↔ pixel mapping of the dope sheet and ruler (ANI-14). [scroll] is the time at the left edge, [pxPerSecond]
- * the zoom. Pure, so the window's hit testing is unit-tested.
+ * Time ↔ pixel mapping of the dope sheet and ruler. [scroll] is the time at the left edge, [pxPerSecond] the zoom.
+ * Pure, so the window's hit testing is unit-tested.
  */
 class TimelineView(var pxPerSecond: Float = 200f, var scroll: Float = 0f) {
     fun timeToX(time: Float, originX: Float) = originX + (time - scroll) * pxPerSecond
@@ -32,7 +32,7 @@ class TimelineView(var pxPerSecond: Float = 200f, var scroll: Float = 0f) {
     }
 
     /**
-     * Frame numbers for ruler labels between [width] pixels: a step of 1, 2, 5, 10, 20, ... frames so labels are at
+     * Frame numbers for ruler labels between [width] pixels: a step of 1, 2, 5, 10, 20,... frames so labels are at
      * least [minLabelPx] apart.
      */
     fun rulerFrames(fps: Float, width: Float, minLabelPx: Float = 60f): List<Int> {

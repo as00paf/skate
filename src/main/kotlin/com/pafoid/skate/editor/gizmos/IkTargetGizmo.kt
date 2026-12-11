@@ -19,9 +19,9 @@ private val AXIS_COLORS = listOf(Vector3f(1f, 0.2f, 0.2f), Vector3f(0.2f, 1f, 0.
 private val AXES = listOf(Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f))
 
 /**
- * IK target gizmos (ANI-28 §5), in edit mode: every [IkTarget] draws as a sphere in its colour with an orientation
- * tripod (X red, Y green, Z blue), and can be picked by clicking it. A selected target turns white, and the chains it
- * drives are highlighted: their bones, and a line from the end bone to the target.
+ * IK target gizmos, in edit mode: every [IkTarget] draws as a sphere in its colour with an orientation tripod (X red, Y
+ * green, Z blue), and can be picked by clicking it. A selected target turns white, and the chains it drives are
+ * highlighted: their bones, and a line from the end bone to the target.
  */
 class IkTargetGizmo(private val debugRenderer: DebugRenderer) {
     var visible = true

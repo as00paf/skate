@@ -40,9 +40,9 @@ import java.io.IOException
 import java.net.URLEncoder
 
 /**
- * ambientCG (AST-16 §5.2): CC0 PBR materials, API v3, no login. Texture sets download as one zip per
- * resolution/format (`1K-JPG`, …) holding `<id>_<attr>_Color`, `_NormalGL`, `_Roughness`, `_Metalness`,
- * `_AmbientOcclusion`, … images. [postProcess] unzips in staging and packs roughness/metal/AO into one ORM PNG.
+ * ambientCG: CC0 PBR materials, API v3, no login. Texture sets download as one zip per resolution/format (`1K-JPG`, …)
+ * holding `<id>_<attr>_Color`, `_NormalGL`, `_Roughness`, `_Metalness`, `_AmbientOcclusion`, … images. [postProcess]
+ * unzips in staging and packs roughness/metal/AO into one ORM PNG.
  *
  * The API is documented as "not as reliable or stable as needed for an enterprise-level application", so the
  * provider fails soft: malformed assets or downloads are skipped instead of failing the page, and a non-JSON or

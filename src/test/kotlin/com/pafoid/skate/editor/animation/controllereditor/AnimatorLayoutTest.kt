@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-25: the Animator window's sizes come from the font and share the window's width. */
+/** The Animator window's sizes come from the font and share the window's width. */
 class AnimatorLayoutTest {
     private fun width(s: String) = s.length * 10f
 

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
 
-/** AST-16e: SimReady on the Hugging Face Hub, from responses recorded on 2026-11-25; no sockets, no Blender. */
+/** SimReady on the Hugging Face Hub, from responses recorded on 2026-11-25; no sockets, no Blender. */
 class SimReadyProviderTest {
     @TempDir
     lateinit var tmp: File

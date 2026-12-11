@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Properties
 
-/** EDT-150: the deformation overlay and Clear Trails (undoable) on a terrain's TrailStore (REN-61). */
+/** The deformation overlay and Clear Trails (undoable) on a terrain's TrailStore. */
 class TrailsEditorTest {
     private val sand = TrailSurfaceLookup { _, _ -> SurfaceTypes["sand"] }
 

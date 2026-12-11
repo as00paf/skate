@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPOutputStream
 
-/** AST-34 (AST-17 §3.1 "Tests with no sockets"): vector tiles, rasteriser, cache rules and usage policy. */
+/** Tests with no sockets: vector tiles, rasteriser, cache rules and usage policy. */
 class MapTilesTest {
     @TempDir
     lateinit var dir: File
@@ -53,7 +53,6 @@ class MapTilesTest {
     private fun client(http: OsmHttp, maxBytes: Long = TileDiskCache.DEFAULT_MAX_BYTES) =
         TileClient(http, TileDiskCache(File(dir, "tiles"), maxBytes) { now.toEpochMilli() }, clock)
 
-    // --- MVT decoder -------------------------------------------------------------------------------------------
 
     @Test
     fun Mvt_DecodesLayersFeaturesTagsAndAPolygonWithAHole() {
@@ -81,7 +80,7 @@ class MapTilesTest {
 
     @Test
     fun Mvt_CommandEncodingAndGzippedTiles() {
-        // MoveTo(1) 25,17 ; LineTo(2) +3,+6 then -3,-6 encoded with zig-zag (spec example values).
+        // MoveTo(1) 25,17; LineTo(2) +3,+6 then -3,-6 encoded with zig-zag (spec example values).
         val parts = MvtDecoder.geometry(intArrayOf(9, 50, 34, 18, 6, 12, 5, 11))
         assertArrayEquals(floatArrayOf(25f, 17f, 28f, 23f, 25f, 17f), parts.single())
         val zipped = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(MvtFixtures.city()) } }.toByteArray()
@@ -89,7 +88,6 @@ class MapTilesTest {
         assertThrows(IllegalArgumentException::class.java) { MvtDecoder.decode(byteArrayOf(0x1a, 0x7f)) }
     }
 
-    // --- Rasteriser --------------------------------------------------------------------------------------------
 
     @Test
     fun Rasterizer_DrawsWaterParksBuildingsAndRoadsWhereTheyAre() {
@@ -116,7 +114,6 @@ class MapTilesTest {
         assertFalse((0 until 512 step 16).any { image.getRGB(it, 100) and 0xffffff == TileRasterizer.WATER.rgb and 0xffffff })
     }
 
-    // --- Tile client and cache ----------------------------------------------------------------------------------
 
     @Test
     fun Client_SendsTheUserAgentAndServesFreshTilesFromTheCache() {

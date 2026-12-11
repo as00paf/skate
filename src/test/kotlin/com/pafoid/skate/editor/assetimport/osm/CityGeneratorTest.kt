@@ -35,7 +35,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.time.Instant
 
-/** AST-34 (AST-17 §4.6, §4.7, §7, §9): files written, colliders per backend, regeneration, ledger and credits. */
+/** Files written, colliders per backend, regeneration, ledger and credits. */
 class CityGeneratorTest {
     @TempDir
     lateinit var dir: File
