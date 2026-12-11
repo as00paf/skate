@@ -102,7 +102,12 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Repro: not reproducible on demand. Seen twice: CI run 48243645465 attempt 1 (round 58, `Gradle Test Executor 18` exit -1073740791, rerun passed) and herd builder job `20261208-113521-gameplay-59ce` (QA-30, 4 reruns passed).
 - Where: in the CI crash the dead fork was running `FeatureShowcaseDrivingTest`, inside the window where `ShowcaseVehicle.kts` compiles on a background thread while the test thread steps Bullet (vehicle, 6-DoF joint). Method and evidence: `docs/design/QA-34.md`.
 - Cause: not named. `0xC0000409` is a `__fastfail` (abort, std::terminate, /GS), which skips the JVM's crash handler, so there is never an hs_err file. Candidates (unmeasured): Bullet on the test thread, Jolt's GC cleaner freeing an earlier test's objects, native out-of-memory.
-- Capture: CI keeps a WER minidump of every crashing `java.exe` and any hs_err file in the `reports` artifact (`crash-dumps/`). Next occurrence: `!analyze -v` on the dump names the module; route to its owner.
+- Capture: CI keeps a WER minidump of every crashing `java.exe` and any hs_err file in each test shard's `reports-shard-<n>` artifact (`crash-dumps/`). Next occurrence: `!analyze -v` on the dump names the module; route to its owner.
+
+### BUG-031 — Parallel test forks: LWJGL native DLL extraction race (P2, owner: QA) — OPEN
+- Repro: CI measurement run 48852545798 (QA-38), shard 3 with 3 test forks: `SkaterInspectorPlaybackTest` and `EditorResponsivenessTimingTest` failed with `UnsatisfiedLinkError: Failed to load library: ...\Temp\lwjgl_runneradmin\3.3.6+1\x64\draco.dll (error code = 193)` (a half-written DLL), then `NoClassDefFoundError: Could not initialize class org.lwjgl.assimp.Assimp` for the rest of that fork. Not seen with 2 forks (CI runs 48843959645, 48849727047).
+- Cause: every test JVM of a user extracts LWJGL's natives to the same `%TEMP%\lwjgl_<user>\<version>` folder; forks starting together write the same file. The herd's builder (several worktrees, 2 forks each) shares that folder too. Same shape as BUG-025 (imgui).
+- Fix (proposed): like BUG-025, unpack the `lwjgl-*-natives-windows` jars once per build into `build/natives/lwjgl` and put that folder on the test classpath in place of the jars, so `Library.loadSystem` loads them as regular files and never extracts.
 
 Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos validation layer by default and says so; without the SDK, run with `SKATE_VK_VALIDATION=0` (docs/testing/VK-01.md). With that, the render GPU tier on Vulkan has no known failures (QA-25, 37 tests).
 

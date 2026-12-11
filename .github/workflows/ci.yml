@@ -38,11 +38,11 @@ jobs:
       # --warning-mode=fail: Gradle deprecations fail CI; Kotlin warnings are errors in build.gradle.kts.
       # kotlin.incremental=false: a clean build gains nothing from building the incremental caches.
       - name: Compile
-        run: bash ./gradlew testClasses -Pkotlin.incremental=false --console=plain --warning-mode=fail
+        run: bash ./gradlew :testClasses :tools:cli:testClasses :tools:mcp:testClasses -Pkotlin.incremental=false --console=plain --warning-mode=fail
 
       - name: Pack classes
         shell: bash
-        run: tar -cf classes.tar build/classes
+        run: tar -cf classes.tar build/classes tools/cli/build/classes tools/mcp/build/classes
 
       - uses: actions/upload-artifact@v4
         with:
@@ -50,10 +50,10 @@ jobs:
           path: classes.tar
           retention-days: 1
 
-  # Jars, distributions and the tools modules' own tests, next to the compile job.
-  package:
+  # Jars and distributions (the game jar packs every platform's natives), next to the compile job.
+  assemble:
     if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -62,10 +62,33 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Assemble and test tools
-        run: .\gradlew.bat assemble :tools:cli:check :tools:mcp:check --console=plain --warning-mode=fail
+      - name: Assemble
+        run: bash ./gradlew assemble -Pkotlin.incremental=false --console=plain --warning-mode=fail
+
+  # The tools modules' own tests (CLI and MCP server), on the compiled classes.
+  tools:
+    needs: compile
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      # Writes the Windows Gradle cache on master (setup-gradle's default); the shards only read it.
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: classes
+      - name: Unpack classes
+        shell: bash
+        run: tar -xf classes.tar && rm classes.tar
+      - name: Test tools
+        shell: bash
+        run: bash ./gradlew :tools:cli:check :tools:mcp:check -x compileKotlin -x compileTestKotlin --console=plain --warning-mode=fail
       - name: Upload tools test reports
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reports-tools
@@ -122,8 +145,8 @@ jobs:
       - name: Test
         shell: bash
         run: |
-          tasks="test"
-          if [ "${{ matrix.shard }}" = 1 ]; then tasks="test testGpu"; fi
+          tasks=":test"
+          if [ "${{ matrix.shard }}" = 1 ]; then tasks=":test :testGpu"; fi
           bash ./gradlew $tasks -x compileKotlin -x compileTestKotlin "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" \
             --console=plain --warning-mode=fail
 
