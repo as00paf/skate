@@ -23,7 +23,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** PHY-11: bodies follow Transform changes made outside the simulation. */
 class PhysicsTransformSyncTest {
 
     private val dt = 1f / 60f
@@ -110,7 +109,7 @@ class PhysicsTransformSyncTest {
 
     @Test
     fun undoRedo_TransformCommand_MovesBodyBackAndForth() {
-        // Deep snapshots, as the editor builds them (Transform.copy() would share the live vectors)
+        // Deep snapshots, as the editor builds them (Transform.copy would share the live vectors)
         val before = Transform().apply { copyFrom(transform) }
         val after = Transform().apply { copyFrom(transform); translation.set(5f, 1f, 0f) }
         val command = TransformCommand(box, before, after)

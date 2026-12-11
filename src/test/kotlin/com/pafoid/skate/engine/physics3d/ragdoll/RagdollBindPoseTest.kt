@@ -22,10 +22,7 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.math.acos
 
-/**
- * PHY-23, ragdoll bind-pose frames (PHY-19 §7, decision 4 of 2026-11-10): bodies, pivots and joint frames come from the
- * skeleton's bind pose, and capsule sizes from its bone lengths.
- */
+/** Bodies, pivots and joint frames come from the bind pose, capsule sizes from bone lengths. */
 class RagdollBindPoseTest {
     private val worlds = ArrayList<IPhysics3D>()
 

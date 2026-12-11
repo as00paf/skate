@@ -9,7 +9,6 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
-/** PHY-17 layering: Jolt types stay inside the Jolt backend, and only the factory builds Jolt worlds. */
 class JoltBackendGuardTest {
 
     private val sourceRoot: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("src/main/kotlin")

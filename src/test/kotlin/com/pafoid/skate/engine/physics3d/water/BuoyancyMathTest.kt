@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** PHY-16: buoyancy samples and the sphere-cap fraction (`docs/design/REN-29.md` §8.2, §12 tests). */
 class BuoyancyMathTest {
 
     @Test
@@ -19,7 +18,7 @@ class BuoyancyMathTest {
         assertEquals(0f, BuoyancyMath.sphereCapFraction(-2f, r))
         assertEquals(0.5f, BuoyancyMath.sphereCapFraction(0f, r), 1e-6f)
         assertEquals(1f, BuoyancyMath.sphereCapFraction(r, r))
-        // s = r/2: (r/2)² (3r − r/2) / 4r³ = 5/32
+        // Half a radius under: (r/2)² (3r − r/2) / 4r³ gives 5/32.
         assertEquals(5f / 32f, BuoyancyMath.sphereCapFraction(-r / 2f, r), 1e-6f)
         var previous = -1f
         for (i in -10..10) {

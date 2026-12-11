@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-28: frozen bodies stay put and resume with their velocity, on every backend. */
 class BodyFreezerTest {
     companion object {
         @JvmStatic

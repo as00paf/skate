@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-46 (REN-44 Q6): per-contact friction and rolling resistance on surface bodies, on every backend. */
 class ContactSurfacesTest {
     companion object {
         @JvmStatic

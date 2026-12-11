@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** Static colliders for terrain scatter. */
 class ScatterCollider3DTest {
     companion object {
         @JvmStatic
@@ -86,8 +85,6 @@ class ScatterCollider3DTest {
 
     private fun hitY(x: Float, z: Float): Float? = physics.raycast(Vector3f(x, 50f, z), Vector3f(x, -50f, z))?.point?.y
 
-    // --- fitting and placement ---
-
     @Test
     fun fit_UsesTheBoundingBoxForRocks_AndTheTrunkForTrees() {
         val rock = fitScatterBox(ROCK)!!
@@ -112,8 +109,6 @@ class ScatterCollider3DTest {
         val ours = rotation.transform(Vector3f(0.3f, 0.7f, -0.4f).mul(item.scale)).add(14f, 1f, 2f)
         assertEquals(0f, rendered.distance(ours), 1e-5f)
     }
-
-    // --- bodies ---
 
     @ParameterizedTest
     @MethodSource("backends")
@@ -172,8 +167,6 @@ class ScatterCollider3DTest {
         assertNotNull(hitY(rock.x, rock.z), "$backend: a generated rock collides")
     }
 
-    // --- rebuilds ---
-
     @Test
     fun onlyAReplacedScatterList_RebuildsItsChunk_AndColliderOffRemovesAll() {
         use(PhysicsBackend.SIMPLE)
@@ -230,8 +223,6 @@ class ScatterCollider3DTest {
         collider.sync(terrain, Vector3f())
         assertEquals(1, collider.bodyCount, "only the tree")
     }
-
-    // --- vegetation rules (PHY-57) ---
 
     private val foliage = mapOf(
         "tree.skfoliage" to FoliageType(kind = FoliageKind.MESH, collider = FoliageCollider(FoliageColliderKind.CAPSULE, radius = 0.3f, height = 4f)),

@@ -30,10 +30,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/**
- * PHY-43 human-test regression: the showcase character (james.glb, Mixamo bones without the `mixamorig:` prefix)
- * goes limp on a floor and settles as one connected body, and its skin follows (no bone stretched away from its parent).
- */
+/** james.glb, Mixamo bones without prefix, goes limp and settles as one body with its skin unstretched. */
 class RagdollJamesSettleTest {
     private var backend: IPhysics3D? = null
 

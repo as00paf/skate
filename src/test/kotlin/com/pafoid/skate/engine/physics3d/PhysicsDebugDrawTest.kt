@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** Regression tests for PHY-10: the physics debug view must emit collider wireframes. */
 class PhysicsDebugDrawTest {
 
     private lateinit var debugRenderer: DebugRenderer

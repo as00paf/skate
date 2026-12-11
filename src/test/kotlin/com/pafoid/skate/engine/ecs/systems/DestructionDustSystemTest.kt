@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-73 (PHY-29 §8): a break raises a dust burst of the prop's surface at the break point. */
 class DestructionDustSystemTest {
     private val events = EventSystem()
     private val scene = Scene()

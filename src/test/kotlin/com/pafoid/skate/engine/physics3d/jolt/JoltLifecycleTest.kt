@@ -11,17 +11,11 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** PHY-17e: Jolt worlds free their native resources, and single-threaded simulation is deterministic. */
 class JoltLifecycleTest {
 
-    /** Native memory and the JVM's thread count after each world of a [JoltLifecycleProbe] run. */
     private class WorldSamples(val native: LongArray, val threads: IntArray)
 
-    /**
-     * Runs [worlds] Jolt worlds in a fresh JVM ([JoltLifecycleProbe]) with a fixed heap, leaking [leakMb] of native
-     * memory per world, and returns its samples. A JVM of its own: memory sampled in the test fork moves by hundreds of
-     * MB with the fork's heap and the tests it ran before, under herd load more than any leak (QA-29).
-     */
+    /** A fresh JVM: memory sampled in the test fork moves by hundreds of MB with its heap and earlier tests. */
     private fun runWorlds(worlds: Int, leakMb: Int = 0): WorldSamples {
         val java = File(System.getProperty("java.home"), "bin/java").path
         val command = mutableListOf(java, "-Xms$CHILD_HEAP", "-Xmx$CHILD_HEAP", "-XX:+UseSerialGC", "-Xshare:off")
@@ -102,10 +96,8 @@ class JoltLifecycleTest {
         private const val LEAK_THRESHOLD_MB = 128
 
         /**
-         * How much native memory rose from the [early] worlds to the [late] ones, in bytes. Leaked memory is never given
-         * back, so it raises both the lowest and the highest sample; memory given back later (in a test fork, its G1
-         * heap released ~130 MB per world and jumped back, QA-29) lowers only some samples. The growth is the smaller of
-         * the two rises.
+         * A leak raises both the lowest and highest samples, released heap only some, so the growth is the smaller
+         * rise.
          */
         fun nativeGrowth(samples: LongArray, early: IntRange, late: IntRange): Long {
             val floor = samples.slice(late).min() - samples.slice(early).min()

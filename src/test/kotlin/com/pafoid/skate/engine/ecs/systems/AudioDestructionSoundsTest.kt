@@ -29,7 +29,6 @@ import org.lwjgl.openal.AL10.AL_STOPPED
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** AUD-21 (PHY-29 §8, 29e): a break on Fractured and a crack on DestructibleDamaged, from the prop's surface set. */
 class AudioDestructionSoundsTest {
 
     private val dir = createTempDirectory("aud21").toFile()

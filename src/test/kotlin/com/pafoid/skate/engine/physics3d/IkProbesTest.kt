@@ -13,10 +13,8 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** PHY-35 (ANI-28 §6 slice g): IK world probes over a fake physics world of boxes and planes. */
 class IkProbesTest {
 
-    /** A static scene of axis-aligned boxes and infinite planes answering rays, sphere sweeps and box overlaps. */
     private class FakeWorld : ScenePhysicsQueries {
         class Box(val go: GameObject, val min: Vector3f, val max: Vector3f)
         class Plane(val go: GameObject, val point: Vector3f, val normal: Vector3f)
@@ -107,8 +105,6 @@ class IkProbesTest {
     private fun assertVec(expected: Vector3f, actual: Vector3f, message: String = "") =
         assertTrue(expected.distance(actual) < 1e-3f, "$message expected $expected, got $actual")
 
-    // Ground normal
-
     @Test
     fun groundNormal_OnFlatGround_GivesTheHitAndUp_AndHowFarBelowThePointItIs() {
         val floor = world.box("Floor", Vector3f(-10f, -1f, -10f), Vector3f(10f, 0f, 10f))
@@ -131,8 +127,6 @@ class IkProbesTest {
         assertNull(probes.groundNormal(Vector3f(0f, 0.1f, 0f), maxSlopeDegrees = 20f), "30 degrees is steeper than 20")
         assertNull(probes.groundNormal(Vector3f(0f, 5f, 0f)), "ground out of the ray's reach")
     }
-
-    // Edge finder
 
     /** A 4 m wide wall, 1.2 m high, whose face is 0.95 m in front of the origin (+Z), on a floor. */
     private fun wall(height: Float = 1.2f): GameObject {
@@ -186,8 +180,6 @@ class IkProbesTest {
         assertNotNull(probes.findLedge(Vector3f(), Vector3f(0f, 0f, 1f), search = LedgeSearch(clearance = 0f)), "the check can be turned off")
     }
 
-    // Hand plant
-
     @Test
     fun handPlant_OnAWall_IsTheContactPoint_WithThePalmOneRadiusOff() {
         val w = wall()
@@ -209,8 +201,6 @@ class IkProbesTest {
         assertNull(probes.handPlant(Vector3f(0f, 1f, 0f), Vector3f(0f, -1f, 0f), reach = 0.5f), "the ground is 1 m away")
         assertNull(probes.handPlant(Vector3f(0f, 1f, 0f), Vector3f(), reach = 2f), "no direction")
     }
-
-    // Hold
 
     @Test
     fun probeHold_KeepsTheLastGoodResult_ForItsFrames_ThenLetsGo() {

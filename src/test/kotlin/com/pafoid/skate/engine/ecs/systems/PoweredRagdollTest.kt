@@ -37,7 +37,6 @@ import org.junit.jupiter.params.provider.MethodSource
 import kotlin.math.abs
 import kotlin.math.acos
 
-/** PHY-19b: a POWERED ragdoll's joint motors pull its bodies toward the animation pose (design note PHY-19 §3.5–3.6). */
 class PoweredRagdollTest {
     private var backend: IPhysics3D? = null
 
@@ -95,7 +94,6 @@ class PoweredRagdollTest {
         }.average().toFloat()
     }
 
-    /** Runs [seconds] of Play in [state] and returns how far the joints bent from the pose. */
     private fun bendAfter(type: PhysicsBackend, state: RagdollState, seconds: Float = 2f): Pair<Float, Rig> {
         val rig = play(type)
         rig.frame()

@@ -57,7 +57,7 @@ class RaycastVehicleTest {
         rig.step(240)
 
         assertTrue(rig.vehicle.wheelStates.all { it.grounded })
-        // Mounts 0.3 m below the centre, 0.5 m springs sagging about 0.11 m, 0.35 m wheels (PHY-19c model)
+        // Mounts 0.3 m below the centre, 0.5 m springs sagging about 0.11 m, 0.35 m wheels
         assertEquals(1.04f, rig.pos.y, 0.05f)
         assertEquals(0f, rig.velocity.length(), 0.1f)
     }

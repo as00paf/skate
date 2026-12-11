@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
-/** PHY-29c §7.3: characters walk through loose debris but stand on remains (default layer). */
 class DebrisLayerTest {
 
     @Test

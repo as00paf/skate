@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import org.joml.Vector3f
 
-/** Small scenes for the character tests (PHY-19e). */
 object CharacterScenes {
     const val DT = 1f / 60f
 
@@ -27,10 +26,8 @@ object CharacterScenes {
         add(this)
     }
 
-    /** Flat ground whose top is at y = 0. */
     fun IPhysics3D.ground(): GameObject = box(Vector3f(0f, -0.5f, 0f), Vector3f(20f, 0.5f, 20f), name = "Ground")
 
-    /** A character object with its feet at [feet]. */
     fun characterObject(feet: Vector3f, body: CharacterBody3D = CharacterBody3D()): GameObject =
         GameObject("Character").apply {
             addComponent(Transform(Vector3f(feet)))

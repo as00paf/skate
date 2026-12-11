@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-29o: piece counts, seeds, impact cells, the base anchor and per-material split of runtime breaks. */
 class RuntimeBreakMathTest {
 
     @Test
@@ -80,7 +79,6 @@ class RuntimeBreakMathTest {
     }
 
     companion object {
-        /** [mesh] moved so its bounds are centred on the origin. */
         fun centred(mesh: FractureMesh): FractureMesh {
             val p = mesh.positions.copyOf()
             val min = FloatArray(3) { Float.MAX_VALUE }
