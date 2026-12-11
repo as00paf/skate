@@ -86,7 +86,7 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 - Skills (load them when relevant): `herdr-dispatch` (start/dispatch/poll/approve dialogs) and `integrate-round` (merge branches, test, commit, PR, merge). Merging is scripted by `tools/herdr/integrate.sh <round> <domain...>`.
 - Integrate in the `../skate-worktrees/integration` worktree on `integration/<round>`, never in the human's working tree.
 - Use `gh` for PRs. If `gh auth status` fails, start `gh auth login -h github.com -p https -w -s repo,workflow` in the background, give the human the one-time code and URL, and wait. Never handle tokens yourself.
-- The human tests a round before it reaches `master`. Open the PR with a test checklist; merge it only when the human says so.
+- The human tests a round before it reaches `master`. Open the PR with a test checklist; merge it only when the human says so. **Suspended until the backlog is done (human, 2026-12-11):** merge a round's PR as soon as its CI passes, without waiting for the human; keep writing the test checklists so the human can test later.
 - Git identity is repo-local config. If it is missing, ask the human instead of inventing one.
 
 ## Rules
@@ -98,4 +98,4 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 - P0 tasks (reviews, triage, factory fixes) come before rewrites. Design notes must be approved before any `REWRITE` code.
 - The build must stay green after every integration.
 - `skate-builder` (tab `builder`, started by `herd.sh`) runs every Gradle build of the herd. If an agent reports `BLOCKED …: builder down`, restart it with `tools/herdr/herd.sh` (idempotent) or `tools/herdr/builder.sh serve` in the `builder` tab. An `ALERT … foreign 'gradlew --stop'` line in that pane means someone broke the never-`--stop` rule: find out who.
-- Push integration branches and open PRs when it makes sense (human, 2026-11-28), e.g. a round ready for human testing. Merging a PR to `master` still waits for the human. Never force-push.
+- Push integration branches and open PRs when it makes sense (human, 2026-11-28), e.g. a round ready for human testing. Merging a PR to `master` still waits for the human, except while human testing is suspended (above): then merge on green CI. Push `chore(backlog)` commits (tracker, GameEngine.md, docs, herd tooling) straight to `origin/master` after committing them (fast-forward). Never force-push.
