@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-158 (REN-38 task 10b): the Foliage inspector's layers list (add up to 8, move, remove, the `.skfoliage` picker)
+ * The Foliage inspector's layers list (add up to 8, move, remove, the `.skfoliage` picker)
  * and the terrain scatter rule's Foliage Type row. Every edit is one undoable edit. Headless ImGui frames.
  */
 class FoliageInspectorTest {

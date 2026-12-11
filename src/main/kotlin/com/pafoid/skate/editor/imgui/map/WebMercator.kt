@@ -11,8 +11,8 @@ import kotlin.math.sin
 import kotlin.math.sinh
 
 /**
- * Web Mercator (EPSG:3857) as slippy maps use it (AST-17 §3.1): "world pixels" at a zoom, where the whole world is
- * [TILE] × 2^zoom pixels square, x east from 180° W and y south from [MAX_LAT]. Zoom may be fractional.
+ * Web Mercator (EPSG:3857) as slippy maps use it: "world pixels" at a zoom, where the whole world is [TILE] × 2^zoom
+ * pixels square, x east from 180° W and y south from [MAX_LAT]. Zoom may be fractional.
  */
 object WebMercator {
     /** Screen pixels of one tile at an integer zoom. */

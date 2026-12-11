@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** EDT-71 (AST-17 §3.1): Web Mercator and the map camera, without ImGui or the network. */
+/** Web Mercator and the map camera, without ImGui or the network. */
 class MapMathTest {
     private val paris = GeoPoint(48.8566, 2.3522)
 

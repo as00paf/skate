@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-163 (REN-29 task 21): the Ocean inspector's wave editor, material picker and shore mask preview, each edit one
+ * The Ocean inspector's wave editor, material picker and shore mask preview, each edit one
  * undo step through the inspector tracker; and the 4 km draw distance an ocean or a streamed terrain sets when added,
  * undone with the add. Headless ImGui frames with the real strings.
  */

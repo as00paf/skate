@@ -43,13 +43,13 @@ import kotlin.reflect.KClass
 import kotlin.reflect.full.createInstance
 
 /**
- * EDT-87 guard: every registered component's inspector, expanded in a Properties-like window, with default and with
+ * Every registered component's inspector, expanded in a Properties-like window, with default and with
  * populated data, at every density preset (plus the largest custom padding) and the smallest and largest font sizes.
  * Layout only moves width-dependent branches (wrapping, a picker beside or below its field), so each density is drawn
  * at one font size, the extremes included: THEME_ONLY and COMPACT at 100 %, default and the densest at the largest
- * scale (QA-24: the full product took most of this test's time for no extra branch).
- * Unbalanced Push/Pop, Begin/End, ID stack or table/column use trips an ImGui assert when the window ends; with no
- * assert callback (the editor) that aborts the whole JVM, which is how expanding Input State crashed the editor.
+ * scale (the full product took most of this test's time for no extra branch). Unbalanced Push/Pop, Begin/End, ID stack
+ * or table/column use trips an ImGui assert when the window ends; with no assert callback (the editor) that aborts the
+ * whole JVM, which is how expanding Input State crashed the editor.
  */
 class ComponentInspectorStackGuardTest {
 
@@ -62,14 +62,14 @@ class ComponentInspectorStackGuardTest {
     private val engine = mockk<Engine>(relaxed = true) {
         every { stringManager } returns strings
         every { logger } returns this@ComponentInspectorStackGuardTest.logger
-        // A real InputSystem (its action map) for input action fields: a relaxed generic getSystem<T>() goes through
-        // kotlin-reflect on every call, ~1 ms per field and frame (QA-24)
+        // A real InputSystem (its action map) for input action fields: a relaxed generic getSystem<T> goes through
+        // kotlin-reflect on every call, ~1 ms per field and frame
         every { systemManager.systems } returns listOf(InputSystem(mockk(relaxed = true), mockk(relaxed = true)))
         // Real paths for asset reference fields (existence checks), instead of a chain of relaxed mocks per field
         every { assetsManager.paths } returns AssetPaths()
     }
 
-    /** Holds the font atlas every case context shares: building it per case was most of the test's time (QA-24). */
+    /** Holds the font atlas every case context shares: building it per case was most of the test's time. */
     private var fontOwner: ImGuiContext? = null
 
     @AfterEach

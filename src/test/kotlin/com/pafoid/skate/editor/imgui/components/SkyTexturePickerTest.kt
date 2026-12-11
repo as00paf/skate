@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** REN-46: the sky / HDRI picker loads the picked or dropped file in the editor, and each change is one undo step. */
+/** The sky / HDRI picker loads the picked or dropped file in the editor, and each change is one undo step. */
 class SkyTexturePickerTest {
     @TempDir
     lateinit var project: File

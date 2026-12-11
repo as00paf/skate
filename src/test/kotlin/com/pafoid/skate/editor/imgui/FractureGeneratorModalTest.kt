@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-159 (review of PHY-53): Generate in the fracture generator closes the dialog only for a model the generator can
+ * Generate in the fracture generator closes the dialog only for a model the generator can
  * cut. A refused model (here an open box) keeps the dialog open and says why on its preview line, instead of closing
  * with the reason only in the console.
  */

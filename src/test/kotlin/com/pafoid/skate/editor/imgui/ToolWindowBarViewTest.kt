@@ -12,16 +12,16 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * EDT-84: real ImGui frames (headless, docking on) with the bars drawn around the dock space as `ImGuiLayer` does.
- * The buttons sit in their bars, the dock space and EDT-88's host area are narrower by the bars, and mouse clicks on a
- * button open, focus and close its window.
+ * Real ImGui frames (headless, docking on) with the bars drawn around the dock space as `ImGuiLayer` does. The buttons
+ * sit in their bars, the dock space and the maximize host area are narrower by the bars, and mouse clicks on a button open,
+ * focus and close its window.
  */
 class ToolWindowBarViewTest {
 
     private val strings: StringManager = mockk(relaxed = true)
 
     private class Probe(name: String, private val strings: StringManager) : EditorWindow(name) {
-        // Glyphs whose ink sits far from their advance box's centre (EDT-113 §2): "." low, "'" high.
+        // Glyphs whose ink sits far from their advance box's centre: "." low, "'" high.
         override val icon: String = ICONS.getValue(name)
         var visible = false
         override fun imgui() {

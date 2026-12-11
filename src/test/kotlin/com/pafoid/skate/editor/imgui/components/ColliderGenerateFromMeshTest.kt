@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** PHY-33: "Generate from mesh" on the hull and mesh colliders, each one undoable edit. */
+/** "Generate from mesh" on the hull and mesh colliders, each one undoable edit. */
 class ColliderGenerateFromMeshTest {
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
@@ -155,7 +155,7 @@ class ColliderGenerateFromMeshTest {
         assertEquals("Générer depuis le maillage", fr.getString("component.CustomCollider3D.generate"))
     }
 
-    /** The model `docs/testing/PHY-33.md` uses: the engine sphere on `[Physics] Ball` (382 vertices, radius 0.7). */
+    /** The model the manual test steps use: the engine sphere on `[Physics] Ball` (382 vertices, radius 0.7). */
     @Test
     fun theShowcaseBallsSphere_GivesAHullOfAtMost128PointsOnItsSurface() {
         val vertices = java.io.File("assets/Models/sphere.obj").readLines().filter { it.startsWith("v ") }

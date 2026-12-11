@@ -19,22 +19,22 @@ import com.pafoid.skate.engine.input.InputActionRef
 import com.pafoid.skate.engine.net.PredictionModelRef
 
 /**
- * String fields in the generic inspector (EDT-36). Every saved `String` field gets a text field; the edit is applied
- * through [ComponentFieldAction.Set] (one undoable command) when the field loses focus or Enter is pressed. Fields
- * annotated [GameObjectRef] also get an object picker: a dropdown of the scene's object names and a drop target for
- * objects dragged from the hierarchy. Fields annotated [AssetRef] get an [AssetRefPicker] (filtered list, Asset Browser
- * drops, missing-file flag). Fields annotated [InputActionRef] get an [InputActionRefPicker]
- * (known actions grouped by context, unknown-id flag; INP-12). Fields annotated
- * [PredictionModelRef] get a [PredictionModelRefPicker] (registered models, unknown-id flag; NET-09).
+ * String fields in the generic inspector. Every saved `String` field gets a text field; the edit is applied through
+ * [ComponentFieldAction.Set] (one undoable command) when the field loses focus or Enter is pressed. Fields annotated
+ * [GameObjectRef] also get an object picker: a dropdown of the scene's object names and a drop target for objects
+ * dragged from the hierarchy. Fields annotated [AssetRef] get an [AssetRefPicker] (filtered list, Asset Browser drops,
+ * missing-file flag). Fields annotated [InputActionRef] get an [InputActionRefPicker] (known actions grouped by
+ * context, unknown-id flag). Fields annotated [PredictionModelRef] get a [PredictionModelRefPicker] (registered models,
+ * unknown-id flag).
  *
- * A field being typed in that stops being drawn (another object selected, header collapsed, window closed) is
- * committed by [endFrame] instead of being lost (EDT-40).
+ * A field being typed in that stops being drawn (another object selected, header collapsed, window closed) is committed
+ * by [endFrame] instead of being lost.
  */
 object StringFields {
 
     private val savedNames = HashMap<Class<*>, Set<String>?>()
 
-    /** Below this width (in font sizes) a GameObject reference's picker goes under its text field (EDT-100). */
+    /** Below this width (in font sizes) a GameObject reference's picker goes under its text field. */
     private const val MIN_SIDE_BY_SIDE_EMS = 16f
 
     /**
@@ -118,7 +118,7 @@ object StringFields {
         val isModelRef = PredictionModelRefs.isPredictionModelRef(field)
         val isRef = isGameObjectRef(field) || assetKind != null || isActionRef || isModelRef
 
-        // EDT-100: the label wraps and the field fills the width, so a narrow inspector never clips them.
+        // The label wraps and the field fills the width, so a narrow inspector never clips them.
         ImGui.pushTextWrapPos(0f)
         ImGui.textUnformatted(label)
         ImGui.popTextWrapPos()
@@ -165,7 +165,7 @@ object StringFields {
         objectPicker(engine, field.name, current, pickerBeside) { set(engine.eventSystem, component, field, it) }
     }
 
-    /** Called with the picker's id and its setter each time an object picker is drawn (tests, EDT-149). */
+    /** Called with the picker's id and its setter each time an object picker is drawn (tests). */
     internal var pickerProbe: ((String, (String?) -> Unit) -> Unit)? = null
 
     /**

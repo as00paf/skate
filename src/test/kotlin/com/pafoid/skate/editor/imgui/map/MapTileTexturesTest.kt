@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-71 (AST-17 §3.1): the tile usage policy in code, with no sockets: in view only, 4 at a time, cancel, LRU, retry. */
+/** The tile usage policy in code, with no sockets: in view only, 4 at a time, cancel, LRU, retry. */
 class MapTileTexturesTest {
     private val ioQueue = ArrayList<() -> Unit>()
     private val loaded = ArrayList<TileKey>()

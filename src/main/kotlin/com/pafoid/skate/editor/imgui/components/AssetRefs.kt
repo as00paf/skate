@@ -10,14 +10,14 @@ import com.pafoid.skate.engine.ecs.components.acceptsName
 import java.io.File
 import java.lang.reflect.Field
 
-/** Pure logic of asset reference fields (EDT-108): which files fit a kind, whether a reference resolves, the picker list. */
+/** Pure logic of asset reference fields: which files fit a kind, whether a reference resolves, the picker list. */
 object AssetRefs {
     /** Drag payloads the Asset Browser tabs and the Project window start; all carry a path or `engine:` reference. */
     val DROP_PAYLOADS = listOf("ASSET_PATH", "FILE_PATH", "TEXTURE", "SOUND")
 
     fun kindOf(field: Field): AssetFolder? = field.getAnnotation(AssetRef::class.java)?.kind
 
-    /** The file-name test of [field]'s [AssetRef.endsWith] (ECS-39); takes everything when there is none. */
+    /** The file-name test of [field]'s [AssetRef.endsWith]; takes everything when there is none. */
     fun nameFilterOf(field: Field): (String) -> Boolean {
         val ref = field.getAnnotation(AssetRef::class.java) ?: return { true }
         return ref::acceptsName

@@ -14,8 +14,8 @@ import java.io.File
 import java.util.Properties
 
 /**
- * REN-51: the terrain inspector writes new recipe, layer, biome and climate values straight into the component; the
- * inspector edit tracker must turn each gesture into one undoable edit, and every field it shows needs EN and FR text.
+ * The terrain inspector writes new recipe, layer, biome and climate values straight into the component; the inspector
+ * edit tracker must turn each gesture into one undoable edit, and every field it shows needs EN and FR text.
  */
 class TerrainInspectorUndoTest {
     private var clock = 0L

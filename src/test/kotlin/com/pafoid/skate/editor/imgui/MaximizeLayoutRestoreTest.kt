@@ -17,9 +17,9 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.junit.jupiter.api.Test
 
 /**
- * EDT-88: real ImGui frames (headless, docking on) with the editor's default zones, the real [EditorWindow] header
- * and [MaximizeDriver]. Each of the three tool windows is maximized and restored in both modes, and the layout
- * (`saveIniSettingsToMemory()` and every window's dock node) must come back exactly.
+ * Real ImGui frames (headless, docking on) with the editor's default zones, the real [EditorWindow] header and
+ * [MaximizeDriver]. Each of the three tool windows is maximized and restored in both modes, and the layout
+ * (`saveIniSettingsToMemory` and every window's dock node) must come back exactly.
  */
 class MaximizeLayoutRestoreTest {
 

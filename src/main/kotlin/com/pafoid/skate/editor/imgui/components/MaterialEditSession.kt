@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import java.util.IdentityHashMap
 
 /**
- * Live material editing for the inspector (EDT-17), free of ImGui so it can be tested.
+ * Live material editing for the inspector, free of ImGui so it can be tested.
  *
  * [preview] writes a draft straight into the material so the viewport updates while a slider is dragged, and keeps
  * the values from before the gesture. [settle] turns each finished gesture (no widget active any more) into one

@@ -6,9 +6,9 @@ import kotlin.math.abs
 import kotlin.math.pow
 
 /**
- * The area picked on the map (AST-17 §3.1, EDT-71): drawn by dragging (in "Select area" mode), resized by its corner
- * and edge handles, moved by dragging inside. While dragging it is kept within [maxKm2] by pulling the moving sides
- * back towards the fixed ones, so the size shown is always one that can be fetched. Pure state over a [MapView].
+ * The area picked on the map: drawn by dragging (in "Select area" mode), resized by its corner and edge handles, moved
+ * by dragging inside. While dragging it is kept within [maxKm2] by pulling the moving sides back towards the fixed
+ * ones, so the size shown is always one that can be fetched. Pure state over a [MapView].
  */
 class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
     /** What a press grabbed. */

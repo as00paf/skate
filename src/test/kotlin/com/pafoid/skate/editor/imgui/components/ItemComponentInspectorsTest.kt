@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** GPL-42: the health resistances, inventory slots and worn items are drawn, edited with pickers, and undoable. */
+/** The health resistances, inventory slots and worn items are drawn, edited with pickers, and undoable. */
 class ItemComponentInspectorsTest {
     private companion object {
         const val SET = "test.gpl42"

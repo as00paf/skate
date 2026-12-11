@@ -8,10 +8,10 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 /**
- * The loading screen (EDT-56): a modal with the operation, a progress bar and the current step, fed by
- * [LoadingEvent]s while a project is created or opened, a scene opens, or the project exports. It blocks the editor
- * but not the UI thread: the work runs in steps (see `LoadingRunner`), so the screen keeps drawing. It has no
- * buttons and closes itself when the operation finishes.
+ * The loading screen: a modal with the operation, a progress bar and the current step, fed by [LoadingEvent]s while a
+ * project is created or opened, a scene opens, or the project exports. It blocks the editor but not the UI thread: the
+ * work runs in steps (see `LoadingRunner`), so the screen keeps drawing. It has no buttons and closes itself when the
+ * operation finishes.
  */
 class LoadingScreen(
     eventSystem: EventSystem,

@@ -10,7 +10,7 @@ import java.nio.file.Files
 import java.nio.file.Paths
 import java.util.Properties
 
-/** GUI-23: the map and map marker fields in the runtime-UI inspector: pickers, ranges, EN+FR labels and tooltips. */
+/** The map and map marker fields in the runtime-UI inspector: pickers, ranges, EN+FR labels and tooltips. */
 class UiMapInspectorTest {
     private fun field(c: Class<*>, name: String) = c.getDeclaredField(name)
 

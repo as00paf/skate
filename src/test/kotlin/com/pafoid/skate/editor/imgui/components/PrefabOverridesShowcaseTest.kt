@@ -55,7 +55,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * ECS-28, through the human's path: create a Feature Showcase project in the editor, select `[Prefabs] Instance`, see
+ * Prefab overrides, through the human's path: create a Feature Showcase project in the editor, select `[Prefabs] Instance`, see
  * its overrides listed in the inspector, Revert the material (the crate turns grey again), then Undo (orange again).
  */
 class PrefabOverridesShowcaseTest {
@@ -178,7 +178,7 @@ class PrefabOverridesShowcaseTest {
     }
 
     /**
-     * ECS-23, the human's path: Apply the crate's colour (the prefab file turns orange and the override goes away),
+     * Apply and Revert all, the human's path: Apply the crate's colour (the prefab file turns orange and the override goes away),
      * Undo (grey prefab, orange override again); then double-click the prefab, scale it in its stage, save, and the
      * Showcase crate follows while keeping its overrides. Play is refused while the stage is active.
      */

@@ -10,7 +10,7 @@ import imgui.flag.ImGuiHoveredFlags
 import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiWindowFlags
 
-/** A button of the standard footer (EDT-51 §2.6). [closes] = the dialog or modal closes after [onClick]. */
+/** A button of the standard footer. [closes] = the dialog or modal closes after [onClick]. */
 class FooterButton(
     val labelKey: String,
     val role: Role,
@@ -33,8 +33,8 @@ class FooterButton(
 }
 
 /**
- * The standard footer of dialogs and modals (EDT-51 §2.6): a separator, then right-aligned buttons in the order
- * [Secondary…] [Cancel] [Apply] [Main]. Esc runs Cancel and Enter runs the main action (unless a field is being edited).
+ * The standard footer of dialogs and modals: a separator, then right-aligned buttons in the order [Secondary…] [Cancel]
+ * [Apply] [Main]. Esc runs Cancel and Enter runs the main action (unless a field is being edited).
  */
 object DialogFooter {
     private const val MIN_BUTTON_WIDTH = 96f
@@ -106,9 +106,9 @@ object DialogFooter {
 }
 
 /**
- * A real modal (EDT-51 §2.1): dims and blocks the editor, centred, with the standard footer. Subclasses give the
- * [content] and the footer [buttons]. Open it with [open], or keep [wantsOpen] true while it must show
- * (a queue of errors). Call [render] every frame, after the windows.
+ * A real modal: dims and blocks the editor, centred, with the standard footer. Subclasses give the [content] and the
+ * footer [buttons]. Open it with [open], or keep [wantsOpen] true while it must show (a queue of errors). Call [render]
+ * every frame, after the windows.
  */
 abstract class EditorModal(
     protected val strings: StringManager,
@@ -126,8 +126,8 @@ abstract class EditorModal(
 
     /**
      * The registered window this modal stands for (a modal host such as New Project), whose article the modal's `?`
-     * shows (EDT-67). Null for plain confirmations and errors, which have no help. A modal hides every other window,
-     * the Help window included, so the article shows inside the modal, below its `?` (EDT-68).
+     * shows. Null for plain confirmations and errors, which have no help. A modal hides every other window, the Help
+     * window included, so the article shows inside the modal, below its `?`.
      */
     protected open val helpWindow: EditorWindow? = null
 
@@ -141,7 +141,7 @@ abstract class EditorModal(
     }
 
     fun render() {
-        // EDT-171: ImGui keeps one modal per level, so a second root modal opened each frame would close this one.
+        // ImGui keeps one modal per level, so a second root modal opened each frame would close this one.
         val over = ModalPriority.holder
         if (over != null && over !== this) return
         val key = titleKey
@@ -156,7 +156,7 @@ abstract class EditorModal(
         ImGui.setNextWindowSizeConstraints(minWidth, 0f, 720f, 600f)
         if (!ImGui.beginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoSavedSettings)) return
         helpWindow?.let {
-            // EDT-101: the `?` sits in the modal's title bar (a modal has no close button).
+            // The `?` sits in the modal's title bar (a modal has no close button).
             if (WindowHeader.titleBar(strings, null, closeButton = false, onHelp = {})) showHelp = !showHelp
             if (showHelp) {
                 ImGui.beginChild("##modal_help", 0f, INLINE_HELP_HEIGHT, true)
@@ -177,9 +177,9 @@ abstract class EditorModal(
 }
 
 /**
- * The modal that stands over every other while it shows (EDT-171): the loading screen. ImGui opens one root modal at a
- * time, and the project wizard re-opens itself every frame, so without this the two closed each other. The others skip
- * their frames meanwhile and open again afterwards if they still want to. Main thread only.
+ * The modal that stands over every other while it shows: the loading screen. ImGui opens one root modal at a time, and
+ * the project wizard re-opens itself every frame, so without this the two closed each other. The others skip their
+ * frames meanwhile and open again afterwards if they still want to. Main thread only.
  */
 object ModalPriority {
     var holder: EditorModal? = null

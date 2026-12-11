@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * ECS-27: the StreamingFocus the Feature Showcase's terrain ball carries shows Stream Physics (checkbox), Radius Scale
+ * The StreamingFocus the Feature Showcase's terrain ball carries shows Stream Physics (checkbox), Radius Scale
  * (0.1..10) and Priority (-10..10) in the inspector, each labelled and tooltipped in English and French.
  */
 class StreamingFocusInspectorTest {

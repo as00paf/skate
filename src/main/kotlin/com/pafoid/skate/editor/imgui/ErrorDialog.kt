@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.editor.imgui.data.Icons
 import imgui.ImGui
 
-/** Errors waiting to be shown, oldest first (EDT-10). Capped so a failure loop cannot pile up dialogs. */
+/** Errors waiting to be shown, oldest first. Capped so a failure loop cannot pile up dialogs. */
 class ErrorQueue(private val capacity: Int = 20) {
     private val pending = ArrayDeque<EditorError>()
 
@@ -24,9 +24,9 @@ class ErrorQueue(private val capacity: Int = 20) {
 }
 
 /**
- * The editor's error dialog (EDT-10): a modal for failed user actions (open, save, export, missing files), fed by
- * [EditorError] events. It shows the title, an explanation, the detail (path or exception text) with a copy button,
- * and OK. Errors that arrive while one is shown wait their turn. Built on [EditorModal] (EDT-52A).
+ * The editor's error dialog: a modal for failed user actions (open, save, export, missing files), fed by [EditorError]
+ * events. It shows the title, an explanation, the detail (path or exception text) with a copy button, and OK. Errors
+ * that arrive while one is shown wait their turn. Built on [EditorModal].
  */
 class ErrorDialog(eventSystem: EventSystem, strings: StringManager) : EditorModal(strings, Icons.INFO) {
     val queue = ErrorQueue()

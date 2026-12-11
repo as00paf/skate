@@ -9,11 +9,11 @@ import org.lwjgl.glfw.GLFW.GLFW_KEY_A
 import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT
 import org.lwjgl.glfw.GLFW.GLFW_PRESS
 
-/** GUI-16: once ImGuiLayer.destroy() resets the hooks, reading input never reaches the destroyed ImGui context. */
+/** Once ImGuiLayer.destroy resets the hooks, reading input never reaches the destroyed ImGui context. */
 class ImGuiCaptureHooksTest {
     private val input = InputProvider(LoggerService())
 
-    /** Stands in for reading ImGui IO after destroyContext(), which would end the JVM. */
+    /** Stands in for reading ImGui IO after destroyContext, which would end the JVM. */
     private val destroyedContext: () -> Boolean = { error("ImGui context was destroyed") }
 
     private fun pressKeyAndButton() {

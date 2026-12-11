@@ -7,8 +7,7 @@ import imgui.internal.ImGuiWindow
 import imgui.internal.ImGui as Internal
 
 /**
- * Runs [WindowMaximize]'s layout changes at safe points of the frame (EDT-88, docs/design/EDT-88.md §3, §4, §8).
- * `ImGuiLayer` calls it in this order each frame:
+ * Runs [WindowMaximize]'s layout changes at safe points of the frame. `ImGuiLayer` calls it in this order each frame:
  * 1. [beforeFrame], before `newFrame`: reloads a layout snapshot and switches ImGui's autosave;
  * 2. [dockSpaceFlags] for the dock space, then [afterDockSpace] with its central node: fixes the node's flags and
  *    docks a window over the viewport;

@@ -3,11 +3,11 @@ package com.pafoid.skate.editor.imgui
 import imgui.ImGui
 
 /**
- * A field followed by buttons on the same row (EDT-86): a texture combo and its Delete, the Animator's controller
- * combo and its buttons, a list item and its Remove. The field used to take its default or full width and the buttons
- * were placed after it, so they were clipped or pushed out of the window, more so with EDT-76's padding. The buttons'
- * room is measured from the current style (font size and scale, frame padding, item spacing) and the field gets the
- * rest; when that would leave the field narrower than [minFieldWidth], the buttons go on the next line instead.
+ * A field followed by buttons on the same row: a texture combo and its Delete, the Animator's controller combo and its
+ * buttons, a list item and its Remove. The field used to take its default or full width and the buttons were placed
+ * after it, so they were clipped or pushed out of the window, more so with large padding. The buttons' room is
+ * measured from the current style (font size and scale, frame padding, item spacing) and the field gets the rest; when
+ * that would leave the field narrower than [minFieldWidth], the buttons go on the next line instead.
  */
 object TrailingButtons {
     /** The narrowest a field gets before its buttons wrap, in multiples of the font size. */

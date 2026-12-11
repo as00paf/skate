@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.imgui
 
 /**
- * What the window headers and `ImGuiLayer` share about maximizing (EDT-88), like [DefaultDockLayout.docks]. Windows
- * only read the state and queue requests; the layer applies the requests once per frame, after the windows drew, so
- * the layout never changes in the middle of a frame.
+ * What the window headers and `ImGuiLayer` share about maximizing, like [DefaultDockLayout.docks]. Windows only read
+ * the state and queue requests; the layer applies the requests once per frame, after the windows drew, so the layout
+ * never changes in the middle of a frame.
  */
 object MaximizeSession {
-    /** Suffix of the full-editor host's ImGui ID: `<title>###<window>.maximized` (docs/design/EDT-88.md §3). */
+    /** Suffix of the full-editor host's ImGui ID: `<title>###<window>.maximized`. */
     const val HOST_ID_SUFFIX = ".maximized"
 
     /** The Game Viewport: the target of "over the viewport", never maximized itself (it has F12). */
@@ -39,8 +39,8 @@ object MaximizeSession {
     private val requests = ArrayList<Request>()
 
     /**
-     * The docked tool windows (those with a default dock zone), except the Game Viewport (EDT-88 Q7). Dialogs and
-     * floating helpers such as Search Everywhere are not.
+     * The docked tool windows (those with a default dock zone), except the Game Viewport. Dialogs and floating helpers
+     * such as Search Everywhere are not.
      */
     fun canMaximize(window: EditorWindow): Boolean =
         !window.isDialog && window.name != VIEWPORT_WINDOW && DefaultDockLayout.zoneOf(window.name) != null
@@ -48,8 +48,8 @@ object MaximizeSession {
     fun isMaximized(window: String): Boolean = model?.isMaximized(window) == true
 
     /**
-     * §3: while [full] fills the editor only it and the floating dialogs draw; the docked windows keep their place in
-     * the (undrawn) dock space.
+     * While [full] fills the editor only it and the floating dialogs draw; the docked windows keep their place in the
+     * (undrawn) dock space.
      */
     fun drawsWhileMaximized(window: EditorWindow, full: String?): Boolean =
         full == null || window.name == full || window.isDialog
@@ -72,7 +72,6 @@ object MaximizeSession {
     @Synchronized
     fun drain(): List<Request> = requests.toList().also { requests.clear() }
 
-    /** Applies [requests] to [model]. */
     fun apply(model: WindowMaximize, requests: List<Request>) {
         for (r in requests) {
             if (r.isRestore) model.restore() else model.toggle(r.window!!, r.mode ?: defaultMode())

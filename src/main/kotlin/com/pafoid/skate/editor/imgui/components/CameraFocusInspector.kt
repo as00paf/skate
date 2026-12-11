@@ -19,8 +19,8 @@ private const val FOCUS = "component.CameraFocusComponent"
 private const val TARGET = "component.CameraFocusTarget"
 
 /**
- * Edits of [CameraFocusComponent.targets] (GPL-33), free of ImGui so they are tested. The inspector runs inside the
- * edit tracker, which records each finished change as one undoable command.
+ * Edits of [CameraFocusComponent.targets], free of ImGui so they are tested. The inspector runs inside the edit
+ * tracker, which records each finished change as one undoable command.
  */
 object CameraFocusEdits {
     /** Appends a viewpoint at [pose] (the camera's own transform), named "View N" with the first free N. */
@@ -61,10 +61,10 @@ object CameraFocusEdits {
 }
 
 /**
- * CameraFocusComponent inspector (GPL-33, GPL-41): the smoothing [CameraFocusComponent.sharpness], then one section per
- * viewpoint of [CameraFocusComponent.targets] (name, the runtime UI button that flies there, position and rotation)
- * with reorder, remove and "Set from camera". "Add viewpoint" captures the camera's current pose, so a shot is framed
- * with the transform gizmo and then added.
+ * CameraFocusComponent inspector: the smoothing [CameraFocusComponent.sharpness], then one section per viewpoint of
+ * [CameraFocusComponent.targets] (name, the runtime UI button that flies there, position and rotation) with reorder,
+ * remove and "Set from camera". "Add viewpoint" captures the camera's current pose, so a shot is framed with the
+ * transform gizmo and then added.
  */
 fun CameraFocusComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

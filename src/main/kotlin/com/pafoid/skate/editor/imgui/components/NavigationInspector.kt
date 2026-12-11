@@ -21,8 +21,7 @@ private const val NAV = "component.NavigationComponent"
 internal val NAVIGATION_SKIP = setOf("bakedCells", "bakeMillis")
 
 /**
- * Navigation inspector (EDT-167, GPL-74 §5): the generic rows (bake box, agent, walkable layers, the saved `.nav`),
- * then the Bake section:
+ * Navigation inspector: the generic rows (bake box, agent, walkable layers, the saved `.nav`), then the Bake section:
  * - the state, baked / stale / not baked, with its walkable cells and spans;
  * - **Bake**, run off the UI thread with a progress bar and **Cancel** ([NavBakes]); the grid is saved beside the
  *   scene and the component points at it (one undo step);

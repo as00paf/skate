@@ -18,8 +18,8 @@ import java.lang.reflect.Field
 import kotlin.reflect.KClass
 
 /**
- * EDT-102: every color property of a registered component is edited with a color picker, never as raw numbers.
- * A color is a Vector3f / Vector4f saved field named `*color` or `*tint`.
+ * Every color property of a registered component is edited with a color picker, never as raw numbers. A color is a
+ * Vector3f / Vector4f saved field named `*color` or `*tint`.
  */
 class ColorPickerGuardTest {
 

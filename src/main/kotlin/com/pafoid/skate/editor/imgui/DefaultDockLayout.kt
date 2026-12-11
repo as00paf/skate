@@ -14,29 +14,29 @@ object DefaultDockLayout {
         "window.game_viewport" to Zone.CENTER,
         "window.properties" to Zone.RIGHT,
         "window.audio_inspector" to Zone.RIGHT,
-        // REN-45: next to the Properties panel, like the Audio Inspector
+        // Next to the Properties panel, like the Audio Inspector
         "window.post_process" to Zone.RIGHT,
         "window.asset_browser" to Zone.BOTTOM,
         "window.asset_store" to Zone.BOTTOM,
         "window.video_to_animation" to Zone.BOTTOM,
         "window.animation_editor" to Zone.BOTTOM,
         "window.animator" to Zone.BOTTOM,
-        // EDT-55: open by default as a bottom tab, so the viewport stays in front; Maximize can dock it over the
-        // viewport when needed (EDT-88).
+        // Open by default as a bottom tab, so the viewport stays in front; Maximize can dock it over the viewport when
+        // needed.
         "window.script_editor" to Zone.BOTTOM,
         "window.console" to Zone.BOTTOM,
         "window.profiler" to Zone.BOTTOM,
         "window.command_history" to Zone.BOTTOM,
         "window.render_graph" to Zone.BOTTOM,
         "window.shell" to Zone.BOTTOM,
-        // EDT-68: next to the Console when first opened.
+        // Next to the Console when first opened.
         "window.help" to Zone.BOTTOM,
         "window.version_control" to Zone.BOTTOM,
     )
 
     /**
      * The tab shown in front of its zone after the layout is built (first run, Reset Layout). Other default windows of
-     * the zone, such as the Render Graph (EDT-54), join as background tabs.
+     * the zone, such as the Render Graph, join as background tabs.
      */
     val ACTIVE_TABS = listOf("window.console")
 
@@ -46,7 +46,7 @@ object DefaultDockLayout {
     /** Windows that share [zone] in the default layout. */
     fun windowsIn(zone: Zone): List<String> = zones.filterValues { it == zone }.keys.toList()
 
-    /** Where each window was last docked, for the tab menu's Reset position (EDT-51 §2.3). */
+    /** Where each window was last docked, for the tab menu's Reset position. */
     val docks = DockMemory()
 
     /**
@@ -74,7 +74,7 @@ object DefaultDockLayout {
             return windowsIn(zone).filter { it != window }.firstNotNullOfOrNull { current[it] } ?: home[window]
         }
 
-        /** The dock node of the first of [windows] that is docked now, or null (EDT-84: re-docking next to them). */
+        /** The dock node of the first of [windows] that is docked now, or null (re-docking next to them). */
         fun dockOfAny(windows: List<String>): Int? = windows.firstNotNullOfOrNull { current[it] }
 
         fun clear() {

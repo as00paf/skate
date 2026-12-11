@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
 /**
- * How a labelled inspector row fits the space it has (EDT-100). Every value row of the inspectors and settings goes
- * through [MImGui.row], which asks this; no ImGui calls here.
+ * How a labelled inspector row fits the space it has. Every value row of the inspectors and settings goes through
+ * [MImGui.row], which asks this; no ImGui calls here.
  *
  * Before, the label column was a fixed 220 px whatever the window's width or UI scale: in a window docked on the
  * right (about 170 px wide at the editor's minimum size) the values started past the edge or were squeezed to nothing.
@@ -54,13 +54,13 @@ object InspectorLayout {
     /** One field drawn this frame, in screen pixels, with the right edge of the area it had to fit in. */
     data class Field(val id: String, val minX: Float, val maxX: Float, val areaMinX: Float, val areaMaxX: Float)
 
-    /** Test hook: when set, every row and axis field reports where it was drawn (the EDT-100 guard). */
+    /** Test hook: when set, every row and axis field reports where it was drawn (the layout guard tests). */
     @Volatile
     var probe: ((Field) -> Unit)? = null
 
     /**
      * Test hook: every standard window reports, right after `begin`, how much wider than itself its content was last
-     * frame (`getScrollMaxX`). Windows have no horizontal scrollbar, so anything above 0 is out of reach (EDT-100).
+     * frame (`getScrollMaxX`). Windows have no horizontal scrollbar, so anything above 0 is out of reach.
      */
     @Volatile
     var windowProbe: ((window: String, overflowX: Float) -> Unit)? = null

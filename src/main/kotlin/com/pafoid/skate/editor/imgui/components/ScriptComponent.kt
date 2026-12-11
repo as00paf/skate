@@ -54,7 +54,7 @@ fun ScriptComponent.imgui(engine: Engine) {
     ImGui.pushID(System.identityHashCode(this))
     val buffer = pathBuffers.getOrPut(this) { ImString(path, 512) }
     if (!ImGui.isAnyItemActive() && buffer.get() != path) buffer.set(path)
-    // EDT-123: one undoable change when the edit ends (Enter or focus leaves), not a direct write per keystroke
+    // One undoable change when the edit ends (Enter or focus leaves), not a direct write per keystroke
     val committed = MImGui.field(strings.getString("lbl.script_editor.path"), "path") {
         ImGui.inputText("##value", buffer)
         ImGui.isItemDeactivatedAfterEdit()
@@ -74,7 +74,7 @@ fun ScriptComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** SCR-08: one widget per parameter the script declares; every change is one undoable command. */
+/** One widget per parameter the script declares; every change is one undoable command. */
 private fun ScriptComponent.parametersImgui(engine: Engine) {
     val strings = engine.stringManager
     val declared = ScriptParameterCache.of(path)
@@ -96,7 +96,7 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
             }
             ScriptParameterType.STRING -> {
                 val held = drafts.getOrPut(this) { HashMap() }
-                // Resizable (EDT-123): a long value is not cut at the buffer's first size
+                // Resizable: a long value is not cut at the buffer's first size
                 val text = textBuffers.getOrPut(this) { HashMap() }.getOrPut(p.name) { ImString(value, 256).apply { inputData.isResizable = true } }
                 if (p.name !in held && text.get() != value) text.set(value)
                 val edited = MImGui.field(p.name, p.name) {
@@ -132,7 +132,7 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
         Tooltips.always(strings.getString("lbl.script_params.unused.tooltip"))
         unused.forEach { key ->
             ImGui.pushID("unused:$key")
-            // EDT-123: the button first, so a long value cannot push it out of a narrow dock; the value wraps
+            // The button first, so a long value cannot push it out of a narrow dock; the value wraps
             if (strings.tipped(ImGui.smallButton(strings.getString("btn.script_params.remove")), "btn.script_params.remove")) {
                 commit(LinkedHashMap(properties).apply { remove(key) })
             }

@@ -16,7 +16,7 @@ import java.io.File
 import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
-/** EDT-07: theme files are parsed strictly, the shipped themes load, and the effective theme follows preview/saved. */
+/** Theme files are parsed strictly, the shipped themes load, and the effective theme follows preview/saved. */
 class ThemeParserTest {
 
     private val dir: File = createTempDirectory("edt07").toFile()

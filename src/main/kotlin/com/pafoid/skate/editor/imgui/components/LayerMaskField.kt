@@ -11,8 +11,8 @@ import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import imgui.ImGui
 
 /**
- * Inspector widget for a [LayerMask] field (PHY-36): a combo with one checkbox per layer, named from the project's
- * collision layers (PHY-30). It lists layer 0, the named layers and any other layer set in the mask.
+ * Inspector widget for a [LayerMask] field: a combo with one checkbox per layer, named from the project's collision
+ * layers. It lists layer 0, the named layers and any other layer set in the mask.
  */
 object LayerMaskField {
 

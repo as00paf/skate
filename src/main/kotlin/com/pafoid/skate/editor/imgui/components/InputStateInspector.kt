@@ -10,7 +10,7 @@ import java.util.Locale
 
 private const val INPUT_STATE = "component.InputStateComponent"
 
-/** Pure text of the live rows of the InputStateComponent inspector (INP-14). */
+/** Pure text of the live rows of the InputStateComponent inspector. */
 object InputStateReadout {
     fun vector(x: Float, y: Float): String = String.format(Locale.ROOT, "%.2f, %.2f", x, y)
 
@@ -34,9 +34,9 @@ object InputStateReadout {
 }
 
 /**
- * InputStateComponent inspector (INP-14, EDT-106 Q2): [InputStateComponent.source] through the generic rows (the
- * component is code-only: not offered in Add Component), the two id lists through the List<String> editor (EDT-116;
- * action ids with the action picker), then the live values, read-only, while the scene plays.
+ * InputStateComponent inspector: [InputStateComponent.source] through the generic rows (the component is code-only: not
+ * offered in Add Component), the two id lists through the List<String> editor (action ids with the action picker), then
+ * the live values, read-only, while the scene plays.
  */
 fun InputStateComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

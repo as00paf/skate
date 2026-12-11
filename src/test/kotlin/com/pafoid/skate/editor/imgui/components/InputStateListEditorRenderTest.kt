@@ -19,7 +19,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-116, the docs/testing steps on the real InputStateComponent inspector (headless ImGui frames, real mouse and text). */
+/** The manual test steps on the real InputStateComponent inspector (headless ImGui frames, real mouse and text). */
 class InputStateListEditorRenderTest {
     private val input = InputStateComponent()
     private val tracker = InspectorEditTracker { 0L }

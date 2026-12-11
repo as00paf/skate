@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 /**
  * Grouping of windows in View > Windows. Windows without a category (dialogs, transient popups) are not listed: the
- * settings and Key Bindings dialogs open from the gear and Settings menus (EDT-52E, EDT-64).
+ * settings and Key Bindings dialogs open from the gear and Settings menus.
  */
 enum class WindowCategory(val labelKey: String) {
     SCENE("menu.view.windows.scene"),
@@ -36,7 +36,7 @@ enum class WindowCategory(val labelKey: String) {
             "window.version_control" to PROJECT,
         )
 
-        /** Every window listed in View > Windows (the tool windows, EDT-84). */
+        /** Every window listed in View > Windows (the tool windows). */
         val windows: Set<String> get() = byWindow.keys
 
         fun of(window: EditorWindow): WindowCategory? = of(window.name)

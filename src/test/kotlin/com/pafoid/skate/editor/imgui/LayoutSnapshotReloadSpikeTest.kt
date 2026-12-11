@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * EDT-88 step 1: ImGui documents ini loading as a start-up call. This proves that a docking layout saved to memory can
+ * ImGui documents ini loading as a start-up call. This proves that a docking layout saved to memory can
  * be reloaded between frames, after a window was docked elsewhere, and comes back byte for byte.
  */
 class LayoutSnapshotReloadSpikeTest {

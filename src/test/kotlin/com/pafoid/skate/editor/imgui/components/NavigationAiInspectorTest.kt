@@ -45,8 +45,8 @@ import java.util.Properties
 import java.util.concurrent.CompletableFuture
 
 /**
- * EDT-167 (GPL-74 §5): the Enemy AI inspector's ranged tuning rows, profile save and load and live state; the
- * Navigation inspector's Bake section; the `.aiprofile` file inspector; every string in English and French.
+ * The Enemy AI inspector's ranged tuning rows, profile save and load and live state; the Navigation inspector's Bake
+ * section; the `.aiprofile` file inspector; every string in English and French.
  */
 class NavigationAiInspectorTest {
     @TempDir
@@ -251,7 +251,7 @@ class NavigationAiInspectorTest {
         assertTrue(InspectorEditTracker.shared.settle(anyItemActive = false).isEmpty(), "drawing changes nothing")
     }
 
-    // ── .aiprofile files ────────────────────────────────────────────────────────────────────────────────────────
+    // ──.aiprofile files ────────────────────────────────────────────────────────────────────────────────────────
 
     @Test
     fun ProfileFile_EditRevertApply_AndAnUnreadableFile() {

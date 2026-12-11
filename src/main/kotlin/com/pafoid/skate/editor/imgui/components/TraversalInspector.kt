@@ -12,9 +12,9 @@ internal val TRAVERSAL_RUNTIME = setOf("state", "time", "plan", "lastRefusal", "
     "climbHold", "move", "pose", "lastClimbRefusal", "clipSource", "clipCache", "poseName", "active")
 
 /**
- * TraversalComponent inspector (GPL-55): the generic rows (move toggles, auto-vault speed, the sensor's bands, the
- * vault tuning and the animations map), then the live state read-only: the move playing, what the sensor sees ahead and
- * why the last vault or ledge move was refused.
+ * TraversalComponent inspector: the generic rows (move toggles, auto-vault speed, the sensor's bands, the vault tuning
+ * and the animations map), then the live state read-only: the move playing, what the sensor sees ahead and why the last
+ * vault or ledge move was refused.
  */
 fun TraversalComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

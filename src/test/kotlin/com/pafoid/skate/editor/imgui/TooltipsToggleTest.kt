@@ -8,8 +8,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * EDT-65: tooltips for hovers that are not ImGui items (the Render Graph canvas, the Script Editor gutter) follow the
- * Show tooltips setting like every other tooltip: help hides when it is off, explanations and data always show.
+ * Tooltips for hovers that are not ImGui items (the Render Graph canvas, the Script Editor gutter) follow the Show
+ * tooltips setting like every other tooltip: help hides when it is off, explanations and data always show.
  */
 class TooltipsToggleTest {
 

@@ -9,13 +9,13 @@ import java.io.File
 class EditorLayoutStore(
     val iniFile: File,
     private val openWindowsFile: File,
-    /** EDT-84: the tool window bars' placement ([ToolWindowBars.encode]); null keeps none. */
+    /** The tool window bars' placement ([ToolWindowBars.encode]); null keeps none. */
     private val toolBarsFile: File? = null,
 ) {
     /**
-     * True when the ini holds a layout in the current format. Window titles carry stable `###` IDs (EDT-38); an ini
-     * written before that names windows by translated text only, so nothing in it matches and the default layout is
-     * built instead of leaving every window floating.
+     * True when the ini holds a layout in the current format. Window titles carry stable `###` IDs; an ini written
+     * before that names windows by translated text only, so nothing in it matches and the default layout is built
+     * instead of leaving every window floating.
      */
     fun hasSavedDockLayout(): Boolean =
         iniFile.isFile && iniFile.length() > 0 && isCurrentFormat(runCatching { iniFile.readText() }.getOrDefault(""))

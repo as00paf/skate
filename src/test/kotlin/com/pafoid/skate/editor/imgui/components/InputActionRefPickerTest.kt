@@ -30,10 +30,9 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-119: review of INP-12's input action picker (translated group headers, tooltips, the pick as one undo step). */
+/** The input action picker (translated group headers, tooltips, the pick as one undo step). */
 class InputActionRefPickerTest {
 
-    // --- labels ---
 
     @Test
     fun Entries_ShowTheTranslatedContextAndCategory_LikeKeyBindings() {
@@ -56,7 +55,6 @@ class InputActionRefPickerTest {
         assertEquals("unknown_ctx", entries.getValue("other").contextLabel, "nothing known: the id")
     }
 
-    // --- the human's path: open the field's combo in the inspector, click an action, undo ---
 
     private val asserts = mutableListOf<String>()
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }

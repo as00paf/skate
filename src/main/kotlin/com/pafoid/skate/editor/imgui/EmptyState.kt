@@ -8,8 +8,8 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 /**
- * Empty states (EDT-10): what a panel shows when it has nothing to show, instead of a blank area. A dimmed icon and
- * message, an optional hint, and optional action buttons, centred in the remaining space of the current window.
+ * Empty states: what a panel shows when it has nothing to show, instead of a blank area. A dimmed icon and message, an
+ * optional hint, and optional action buttons, centred in the remaining space of the current window.
  */
 object EmptyState {
 
@@ -34,7 +34,7 @@ object EmptyState {
         val labels = actions.map { a -> strings.label(a.labelKey, a.icon?.let { "$it " } ?: "") }
         val widths = labels.map { ImGui.calcTextSize(it.substringBefore("###")).x + ImGui.getStyle().framePaddingX * 2 }
         val total = widths.sum() + spacing * (actions.size - 1)
-        // EDT-100: side by side and centred when they fit, else one under the other, each no wider than the window.
+        // Side by side and centred when they fit, else one under the other, each no wider than the window.
         val oneLine = total <= ImGui.getContentRegionAvailX()
         if (oneLine) ImGui.setCursorPosX(ImGui.getCursorPosX() + ((ImGui.getContentRegionAvailX() - total) / 2f).coerceAtLeast(0f))
         actions.forEachIndexed { i, action ->
@@ -52,24 +52,24 @@ object EmptyState {
         ),
     )
 
-    /** The "no scene open" state (EDT-51 §2.5); [hintKey] says where to get one in this window. */
+    /** The "no scene open" state; [hintKey] says where to get one in this window. */
     fun noScene(strings: StringManager, hintKey: String = "empty.no_scene.hint", actions: List<Action> = emptyList()) =
         render(strings, Icons.CUBE, "empty.no_scene", hintKey, actions)
 
-    /** "Nothing selected" (EDT-51 §2.5): [messageKey] says what selecting shows here. */
+    /** "Nothing selected": [messageKey] says what selecting shows here. */
     fun nothingSelected(strings: StringManager, messageKey: String) = render(strings, Icons.MOUSE_POINTER, messageKey)
 
-    /** "No results" for a search, with a Clear search button when [onClear] is given (EDT-51 §2.5). */
+    /** "No results" for a search, with a Clear search button when [onClear] is given. */
     fun noResults(strings: StringManager, onClear: (() -> Unit)? = null) = render(
         strings, Icons.SEARCH, "empty.search", "empty.search.hint",
         onClear?.let { listOf(Action("empty.search.clear", Icons.WINDOW_CLOSE, it)) } ?: emptyList(),
     )
 
-    /** An empty list (EDT-51 §2.5): [messageKey] says what is missing ("No commands yet"). */
+    /** An empty list: [messageKey] says what is missing ("No commands yet"). */
     fun nothingYet(strings: StringManager, icon: String, messageKey: String, hintKey: String? = null) =
         render(strings, icon, messageKey, hintKey)
 
-    /** Centred when it fits on one line; wrapped at the window's edge when it does not (EDT-100). */
+    /** Centred when it fits on one line; wrapped at the window's edge when it does not. */
     private fun centredDisabled(text: String) {
         val width = ImGui.calcTextSize(text).x
         if (width <= ImGui.getContentRegionAvailX()) {

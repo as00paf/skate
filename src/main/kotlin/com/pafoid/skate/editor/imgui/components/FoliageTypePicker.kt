@@ -8,10 +8,10 @@ import imgui.ImGui
 import java.io.File
 
 /**
- * EDT-158: the picker of a `.skfoliage` reference (a Foliage layer's type, a terrain scatter rule's foliage type): the
- * built-in grass and the project's `.skfoliage` files, with a drop target for files dragged from the Asset Browser or
- * Project window. `.skfoliage` has no asset folder of its own yet (REN-38, AST task 5), so the files are found
- * anywhere under `Assets/` and referenced by their project path, which is how the vegetation pass reads them.
+ * The picker of a `.skfoliage` reference (a Foliage layer's type, a terrain scatter rule's foliage type): the built-in
+ * grass and the project's `.skfoliage` files, with a drop target for files dragged from the Asset Browser or Project
+ * window. `.skfoliage` has no asset folder of its own yet (AST task 5), so the files are found anywhere under `Assets/`
+ * and referenced by their project path, which is how the vegetation pass reads them.
  */
 object FoliageTypePicker {
     private const val CACHE_MS = 2000L

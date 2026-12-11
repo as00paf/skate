@@ -7,13 +7,13 @@ import imgui.flag.ImGuiHoveredFlags
 import com.pafoid.skate.editor.data.EditorShortcuts
 
 /**
- * Tooltips for buttons and menu items (EDT-05). A control's tooltip key is derived from its label key:
- * `<labelKey>.tooltip` (e.g. `menu.file.save` -> `menu.file.save.tooltip`), in the same per-area string file.
+ * Tooltips for buttons and menu items. A control's tooltip key is derived from its label key: `<labelKey>.tooltip`
+ * (e.g. `menu.file.save` -> `menu.file.save.tooltip`), in the same per-area string file.
  *
  * Wrap the control call so the tooltip belongs to that item (the call runs first, so it is ImGui's last item):
  * ```
- * if (strings.tipped(ImGui.button(strings.label("btn.export.start")), "btn.export.start")) start()
- * if (strings.tippedWith(ImGui.button(Icons.PLAY), "tooltip.viewport_toolbar.play_simulation")) play()
+ * if (strings.tipped(ImGui.button(strings.label("btn.export.start")), "btn.export.start")) start if
+ * (strings.tippedWith(ImGui.button(Icons.PLAY), "tooltip.viewport_toolbar.play_simulation")) play
  * ```
  * `TooltipGuardTest` fails on buttons and menu items with a translated or icon label and no tooltip.
  */
@@ -21,8 +21,8 @@ object Tooltips {
     const val SUFFIX = ".tooltip"
 
     /**
-     * The Show tooltips setting (EDT-57), set by the editor. It gates the help tooltips of controls ([show], [text],
-     * `tipped`); field explanations and data ([showIfPresent], [always]) always show.
+     * The Show tooltips setting, set by the editor. It gates the help tooltips of controls ([show], [text], `tipped`);
+     * field explanations and data ([showIfPresent], [always]) always show.
      */
     var enabled: () -> Boolean = { true }
 
@@ -47,8 +47,8 @@ object Tooltips {
     }
 
     /**
-     * Shows [tooltipKey]'s text while the last item is hovered, with [shortcut]'s live combo when given (EDT-10).
-     * Disabled items keep their tooltip, so a grayed-out button still says what it does (EDT-45).
+     * Shows [tooltipKey]'s text while the last item is hovered, with [shortcut]'s live combo when given. Disabled items
+     * keep their tooltip, so a grayed-out button still says what it does.
      */
     fun show(strings: StringManager, tooltipKey: String, shortcut: EditorShortcut? = null) {
         if (shows(Kind.HELP) && ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.setTooltip(withShortcut(strings, strings.getString(tooltipKey), shortcut))
@@ -65,9 +65,9 @@ object Tooltips {
     }
 
     /**
-     * Shows [text] now, for something hovered that is not an ImGui item (canvas hit-tests, the script editor's
-     * gutter): the caller has checked the hover. A [Kind.HELP] tooltip is hidden when tooltips are off (EDT-65).
-     * Returns whether it was shown.
+     * Shows [text] now, for something hovered that is not an ImGui item (canvas hit-tests, the script editor's gutter):
+     * the caller has checked the hover. A [Kind.HELP] tooltip is hidden when tooltips are off. Returns whether it was
+     * shown.
      */
     fun set(kind: Kind, text: String): Boolean {
         if (!shows(kind)) return false

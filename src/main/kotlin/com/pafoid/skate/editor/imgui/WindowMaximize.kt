@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
-/** Where a maximized tool window goes (EDT-88). */
+/** Where a maximized tool window goes. */
 @kotlinx.serialization.Serializable
 enum class MaximizeMode(val labelKey: String) {
     /** Fills the editor between the menu bar and the status bar; the other panels are hidden until restored. */
@@ -29,9 +29,9 @@ interface MaximizeLayout {
 }
 
 /**
- * The maximize state (EDT-88, docs/design/EDT-88.md §2): at most one window is maximized, either over the editor
- * ([State.Full], the dock layout is not touched) or over the Game Viewport ([State.OverViewport], restored from the
- * layout [snapshot][MaximizeLayout.snapshot] taken before docking). Free of ImGui calls.
+ * The maximize state: at most one window is maximized, either over the editor ([State.Full], the dock layout is not
+ * touched) or over the Game Viewport ([State.OverViewport], restored from the layout
+ * [snapshot][MaximizeLayout.snapshot] taken before docking). Free of ImGui calls.
  */
 class WindowMaximize(private val layout: MaximizeLayout) {
 
@@ -44,7 +44,6 @@ class WindowMaximize(private val layout: MaximizeLayout) {
     var state: State = State.None
         private set
 
-    /** The maximized window's name, or null. */
     val window: String?
         get() = when (val s = state) {
             State.None -> null
@@ -59,7 +58,6 @@ class WindowMaximize(private val layout: MaximizeLayout) {
             is State.OverViewport -> MaximizeMode.OVER_VIEWPORT
         }
 
-    /** The window drawn over the whole editor, or null. */
     val fullEditorWindow: String? get() = (state as? State.Full)?.window
 
     /** True while the layout on screen is a temporary one that must not be saved (ImGui's autosave is off). */
@@ -109,8 +107,8 @@ class WindowMaximize(private val layout: MaximizeLayout) {
     }
 
     /**
-     * Play started (§6): a full-editor window is restored so the game is visible; over the viewport, the Game
-     * Viewport's tab comes to the front. Stop does not re-maximize.
+     * Play started: a full-editor window is restored so the game is visible; over the viewport, the Game Viewport's tab
+     * comes to the front. Stop does not re-maximize.
      */
     fun onPlay(viewportWindow: String) {
         when (state) {

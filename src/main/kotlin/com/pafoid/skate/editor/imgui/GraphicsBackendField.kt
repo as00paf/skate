@@ -5,8 +5,8 @@ import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import imgui.ImGui
 
 /**
- * The graphics backend picker of New Project and Project Settings (EDT-43). Its tooltip says that only exported games
- * use the choice and that the editor stays on OpenGL; an experimental backend shows a warning under it.
+ * The graphics backend picker of New Project and Project Settings. Its tooltip says that only exported games use the
+ * choice and that the editor stays on OpenGL; an experimental backend shows a warning under it.
  */
 object GraphicsBackendField {
     const val LABEL_KEY = "lbl.graphics_backend"

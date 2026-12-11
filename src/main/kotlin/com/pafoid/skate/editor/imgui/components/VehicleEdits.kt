@@ -12,8 +12,8 @@ import java.lang.reflect.Field
 import kotlin.math.abs
 
 /**
- * Pure logic of the vehicle inspector's drivetrain sections (EDT-152, PHY-19d): curve points, differentials, anti-roll
- * bars, per-wheel numbers and removing a wheel. Every edit returns new objects; the inspector writes them.
+ * Pure logic of the vehicle inspector's drivetrain sections: curve points, differentials, anti-roll bars, per-wheel
+ * numbers and removing a wheel. Every edit returns new objects; the inspector writes them.
  */
 internal object VehicleEdits {
     /**
@@ -65,7 +65,6 @@ internal object VehicleEdits {
         return FloatArray(count) { i -> LinearCurves.value(points, x0 + (x1 - x0) * i / (count - 1).coerceAtLeast(1)) }
     }
 
-    // --- Differentials ---
 
     /**
      * The differentials after Add. With none set and some derived from the driven wheels, Add sets those (what is
@@ -94,9 +93,8 @@ internal object VehicleEdits {
     /** True when the set differentials' engine torque shares do not add up to 1 (shown as a warning). */
     fun sharesOff(list: List<VehicleDifferential>): Boolean = list.isNotEmpty() && abs(list.sumOf { it.engineTorqueRatio.toDouble() } - 1.0) > 0.01
 
-    // --- Anti-roll bars ---
 
-    /** The bars after Add: a bar on the next pair of wheels (0-1, 2-3, ...) without one, else on wheels 0 and 1. */
+    /** The bars after Add: a bar on the next pair of wheels (0-1, 2-3,...) without one, else on wheels 0 and 1. */
     fun addAntiRollBar(vehicle: VehicleComponent): List<VehicleAntiRollBar> {
         val bars = vehicle.antiRollBars.map { it.copy() }
         val taken = bars.map { it.leftWheel to it.rightWheel }.toSet()
@@ -104,12 +102,10 @@ internal object VehicleEdits {
         return bars + VehicleAntiRollBar(pair.first, pair.second)
     }
 
-    // --- Wheel choices ---
 
     /** The wheel indices a picker offers: every wheel, and -1 (none) when [allowNone]. */
     fun wheelChoices(wheelCount: Int, allowNone: Boolean): List<Int> = (if (allowNone) listOf(-1) else emptyList()) + (0 until wheelCount)
 
-    // --- Wheels ---
 
     /** Number fields of a wheel drawn in its groups (radius, offset and the flags have their own rows). */
     val SUSPENSION = listOf("suspensionMinLength", "suspensionMaxLength", "suspensionFrequency", "suspensionDampingRatio")
@@ -148,9 +144,9 @@ internal object VehicleEdits {
     private val antiRollBarsField = field("antiRollBars")
 
     /**
-     * The one-command edit removing wheel [index] (EDT-151): the wheel goes, and the differentials and anti-roll bars,
-     * which name wheels by position, follow. A bar on the removed wheel goes; a differential loses that side, and goes
-     * when it has no wheel left (the others keep their share of the torque in proportion). Higher indices move down.
+     * The one-command edit removing wheel [index]: the wheel goes, and the differentials and anti-roll bars, which name
+     * wheels by position, follow. A bar on the removed wheel goes; a differential loses that side, and goes when it has
+     * no wheel left (the others keep their share of the torque in proportion). Higher indices move down.
      */
     fun removeWheel(vehicle: VehicleComponent, index: Int): Map<Field, Change> {
         val changes = LinkedHashMap(VehicleWheels.changes(vehicle, VehicleWheels.removed(vehicle.wheels, index)))

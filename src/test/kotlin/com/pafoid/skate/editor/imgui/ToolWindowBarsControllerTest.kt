@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-84: a button (or shortcut) opens, focuses or closes its window; a moved button is saved and re-docks. */
+/** A button (or shortcut) opens, focuses or closes its window; a moved button is saved and re-docks. */
 class ToolWindowBarsControllerTest {
 
     private class W(name: String) : EditorWindow(name) {

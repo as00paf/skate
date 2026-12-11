@@ -23,8 +23,8 @@ import java.io.File
 import java.lang.reflect.Field
 
 /**
- * The edits behind the RagdollComponent inspector (PHY-34), each one undoable field change: load a `*.ragdoll.json`
- * profile asset, start from the automatic layout of the object's skeleton, go back to automatic, and save.
+ * The edits behind the RagdollComponent inspector, each one undoable field change: load a `*.ragdoll.json` profile
+ * asset, start from the automatic layout of the object's skeleton, go back to automatic, and save.
  */
 object RagdollProfileEdits {
     private const val KEY = "component.RagdollComponent"
@@ -80,8 +80,8 @@ object RagdollProfileEdits {
 }
 
 /**
- * RagdollComponent inspector (PHY-34): mass and timing rows, then the profile: the asset it comes from, its body and
- * joint counts (or "automatic"), "From skeleton", "Automatic" and "Save", and the bodies and joints themselves, edited
+ * RagdollComponent inspector: mass and timing rows, then the profile: the asset it comes from, its body and joint
+ * counts (or "automatic"), "From skeleton", "Automatic" and "Save", and the bodies and joints themselves, edited
  * through the generic list widgets.
  */
 fun RagdollComponent.imgui(engine: Engine) {

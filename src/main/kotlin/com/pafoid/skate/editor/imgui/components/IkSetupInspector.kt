@@ -28,8 +28,8 @@ private const val IK_CHAIN = "component.IkChainDef"
 internal var ikSetupInspectorExpandAll = false
 
 /**
- * Pure edits of an [IkSetup]'s chains (ANI-36). [IkChainDef] is immutable, so every edit returns a copy that the
- * inspector stores back in the list; nothing here touches ImGui.
+ * Pure edits of an [IkSetup]'s chains. [IkChainDef] is immutable, so every edit returns a copy that the inspector
+ * stores back in the list; nothing here touches ImGui.
  */
 object IkChainEditing {
     /**
@@ -102,10 +102,10 @@ object IkChainEditing {
 }
 
 /**
- * IkSetup inspector (ANI-36): the chains as a list (add, remove, reorder), each with its name, kind, bones (humanoid
- * slots, or bone names picked from the character's skeleton), target, pole, goal, weight, ramp, end alignment, look
- * angle and axis, and its enabled toggle; then the chains the rig could not set up. Edits replace the immutable chain,
- * and the inspector edit tracker turns each finished gesture into one undoable command.
+ * IkSetup inspector: the chains as a list (add, remove, reorder), each with its name, kind, bones (humanoid slots, or
+ * bone names picked from the character's skeleton), target, pole, goal, weight, ramp, end alignment, look angle and
+ * axis, and its enabled toggle; then the chains the rig could not set up. Edits replace the immutable chain, and the
+ * inspector edit tracker turns each finished gesture into one undoable command.
  */
 fun IkSetup.imgui(engine: Engine) {
     val strings = engine.stringManager

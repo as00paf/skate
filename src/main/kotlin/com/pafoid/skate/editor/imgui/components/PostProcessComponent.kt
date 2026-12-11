@@ -18,8 +18,8 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import imgui.ImGui
 
 /**
- * One edit gesture of the post-processing editors (REN-45 §5.1): values are written live for the preview while a
- * slider moves, and the state from before the first change is kept so the finished gesture is one undo step.
+ * One edit gesture of the post-processing editors: values are written live for the preview while a slider moves, and
+ * the state from before the first change is kept so the finished gesture is one undo step.
  */
 internal class PostProcessGesture<T : Any> {
     private var before: T? = null
@@ -118,9 +118,9 @@ private fun row(
 private const val DRAG_STEPS = 400f
 
 /**
- * Scene-scope editing of [scene]'s overrides (REN-45 §5.1-5.2), shared by the window's This scene tab and the
- * inspector: Add / Remove scene override, per-field override boxes and values. Every change is published as a
- * [PostProcessAction.SetScene] (an undoable command); slider drags preview live and publish once when they end.
+ * Scene-scope editing of [scene]'s overrides, shared by the window's This scene tab and the inspector: Add / Remove
+ * scene override, per-field override boxes and values. Every change is published as a [PostProcessAction.SetScene] (an
+ * undoable command); slider drags preview live and publish once when they end.
  */
 internal fun postProcessSceneEditor(
     engine: Engine,
@@ -178,9 +178,9 @@ internal fun postProcessSceneEditor(
 private val INSPECTOR_GESTURE = PostProcessGesture<PostProcessOverrides>()
 
 /**
- * Inspector of the scene's post-processing overrides (REN-45 §5.2): the same rows as the Post-Processing window's
- * This scene tab. The `overrides` and `values` fields are edited only through undoable commands
- * ([PostProcessAction.SetScene]), so the shared edit tracker records nothing twice.
+ * Inspector of the scene's post-processing overrides: the same rows as the Post-Processing window's This scene tab. The
+ * `overrides` and `values` fields are edited only through undoable commands ([PostProcessAction.SetScene]), so the
+ * shared edit tracker records nothing twice.
  */
 fun PostProcessComponent.imgui(engine: Engine) {
     val scene = gameObject as? Scene ?: return

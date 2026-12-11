@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 import org.joml.Vector2f
 import org.joml.Vector4f
 
-/** An editor theme loaded from a `*.theme.json` file (EDT-07): colors, sizes and font scale. */
+/** An editor theme loaded from a `*.theme.json` file: colors, sizes and font scale. */
 data class EditorTheme(
     val id: String,
     /** String key of the name shown in the theme picker. */

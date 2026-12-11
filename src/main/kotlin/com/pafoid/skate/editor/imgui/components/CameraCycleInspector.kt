@@ -12,8 +12,9 @@ import imgui.ImGui
 private const val CYCLE = "component.CameraCycleComponent"
 
 /**
- * The camera list of a [CameraCycleComponent] (GPL-33), free of ImGui so it is tested. The component keeps
- * [CameraCycleComponent.cameraNames] as comma-separated text (what saved scenes hold); the inspector edits it as a list.
+ * The camera list of a [CameraCycleComponent], free of ImGui so it is tested. The component keeps
+ * [CameraCycleComponent.cameraNames] as comma-separated text (what saved scenes hold); the inspector edits it as a
+ * list.
  */
 object CameraCycleNames {
     fun split(text: String): List<String> = CameraCycle.parseNames(text)
@@ -33,9 +34,9 @@ object CameraCycleNames {
 }
 
 /**
- * CameraCycleComponent inspector (GPL-33): [CameraCycleComponent.cameraNames] as an ordered list of camera objects
- * (add, remove, reorder, a camera picker per row), saved as one undoable field change; the button and the input action
- * keep their generic pickers.
+ * CameraCycleComponent inspector: [CameraCycleComponent.cameraNames] as an ordered list of camera objects (add, remove,
+ * reorder, a camera picker per row), saved as one undoable field change; the button and the input action keep their
+ * generic pickers.
  */
 fun CameraCycleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

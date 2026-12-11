@@ -11,10 +11,10 @@ import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
 /**
- * EDT-74: editing a multi-selection in Properties. The window shows the primary object's components whose type every
- * selected object has ([shared]) and registers the matching components of the other objects as its mirrors
- * ([inspect]). A finished inspector edit on a primary component is then copied to its mirrors, field by field (and
- * axis by axis for a Transform), so each object keeps the values the user did not touch. One undo step covers all.
+ * Editing a multi-selection in Properties. The window shows the primary object's components whose type every selected
+ * object has ([shared]) and registers the matching components of the other objects as its mirrors ([inspect]). A
+ * finished inspector edit on a primary component is then copied to its mirrors, field by field (and axis by axis for a
+ * Transform), so each object keeps the values the user did not touch. One undo step covers all.
  *
  * Only edits that go through the edit trackers are mirrored; inspectors that run their own command (text fields,
  * materials, drafts) still edit the primary object only.

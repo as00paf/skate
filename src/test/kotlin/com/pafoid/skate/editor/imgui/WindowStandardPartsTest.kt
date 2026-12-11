@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-52A: the logic behind the window header, tab menu, footer and Reset position. */
+/** The logic behind the window header, tab menu, footer and Reset position. */
 class WindowStandardPartsTest {
 
     private class TestWindow(name: String) : EditorWindow(name) {
@@ -22,7 +22,7 @@ class WindowStandardPartsTest {
 
     @Test
     fun TabMenu_MaximizeItemsComeFirst_RestoreWhileMaximized() {
-        // EDT-88: Maximize and Maximize over Game Viewport, or Restore; Reset position is pointless while maximized.
+        // Maximize and Maximize over Game Viewport, or Restore; Reset position is pointless while maximized.
         assertEquals(
             listOf(TabMenuItem.MAXIMIZE, TabMenuItem.MAXIMIZE_OVER_VIEWPORT, TabMenuItem.HELP, TabMenuItem.RESET_POSITION, TabMenuItem.CLOSE),
             TabMenuItem.forWindow(isDialog = false, canMaximize = true),

@@ -38,10 +38,10 @@ import imgui.type.ImString
 
 /**
  * The terrain's recipe, material layers, biomes (layer and scatter rules), biome source and climate in the terrain
- * inspector (REN-51). Terrain data is immutable, so each widget returns a new value and the section writes it into the
- * component when it differs; the inspector edit tracker snapshots these fields (`InspectorEditTracker.STRUCTURED`) and
- * makes each finished gesture one undo step. Every list can add, remove and reorder; removing or moving a layer or a
- * biome remaps the indices that point at it (see [TerrainInspectorEdits]).
+ * inspector. Terrain data is immutable, so each widget returns a new value and the section writes it into the component
+ * when it differs; the inspector edit tracker snapshots these fields (`InspectorEditTracker.STRUCTURED`) and makes each
+ * finished gesture one undo step. Every list can add, remove and reorder; removing or moving a layer or a biome remaps
+ * the indices that point at it (see [TerrainInspectorEdits]).
  *
  * Labels are `component.TerrainComponent.<key>` with a `.tooltip` sibling; helpers take the key, so the string-key
  * scan resolves every call.
@@ -51,7 +51,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
 
     private enum class ListOp { UP, DOWN, REMOVE }
 
-    // ---- sections ------------------------------------------------------------------------------------------------
 
     fun recipeSection(terrain: TerrainComponent) {
         if (!section("recipe")) return
@@ -135,7 +134,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         if (out != c) terrain.climate = out
     }
 
-    // ---- values --------------------------------------------------------------------------------------------------
 
     private fun stepTitle(i: Int, step: TerrainStep): String {
         val kind = EnumLabels.of(strings, TerrainInspectorEdits.kindOf(step))
@@ -216,7 +214,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return l.copy(surface = surface("layer.surface", l.surface, index))
     }
 
-    /** A combo over the built-in surfaces (REN-60); the first entry follows the layer's role in the default set. */
+    /** A combo over the built-in surfaces; the first entry follows the layer's role in the default set. */
     private fun surface(key: String, value: String, index: Int): String {
         fun name(s: SurfaceType) = strings.getString("component.TerrainComponent.surface.${s.id}")
         val labels = arrayOf(strings.getString("component.TerrainComponent.layer.surface.byRole", name(SurfaceTypes.forLayerRole(index)))) +
@@ -255,7 +253,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
                     ?.let { op = i to it }
             }
             op?.let { (i, o) -> rules = apply(rules, i, o) }
-            // EDT-96 (REN-37): a unique id, since seeds and remembered state are keyed by it
+            // A unique id, since seeds and remembered state are keyed by it
             if (addButton("scatter.add")) rules = rules + TerrainInspectorEdits.newScatterRule(all + b.copy(scatter = rules))
             b = b.copy(scatter = rules)
             ImGui.treePop()
@@ -299,7 +297,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return s.copy(respawnAfterSeconds = float("scatter.respawnAfterSeconds", s.respawnAfterSeconds, TerrainRanges.RESPAWN))
     }
 
-    // ---- widgets (each helper takes the key under component.TerrainComponent) -------------------------------------
 
     /** A collapsing section header with its tooltip. */
     private fun section(key: String): Boolean {
@@ -318,7 +315,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return open
     }
 
-    /** A labelled row (the shared EDT-100 layout) with the field's tooltip. */
+    /** A labelled row (the shared row layout) with the field's tooltip. */
     private fun row(key: String, control: () -> Unit) {
         MImGui.row(strings.getString("component.TerrainComponent.$key"), key) {
             control()
@@ -387,7 +384,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
     }
 
     /** An asset path: the current file, a picker and a drop target for files dragged from the Asset Browser. */
-    /** EDT-158: a scatter rule's `.skfoliage` (None: the rule scatters its model or prefab). */
+    /** A scatter rule's `.skfoliage` (None: the rule scatters its model or prefab). */
     private fun foliage(key: String, value: String): String {
         var out = value
         row(key) { FoliageTypePicker.combo(engine, "terrain.$key", value, allowNone = true) { out = it } }
@@ -512,7 +509,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
     companion object {
         /**
          * A collapsing header showing [text] shortened to the width ("..."), with the stable ID [id] (`text###id`).
-         * ImGui sizes a header by its whole label, so a long title in a narrow dock widened the window (REN-51).
+         * ImGui sizes a header by its whole label, so a long title in a narrow dock widened the window.
          */
         fun fittedHeader(text: String, id: String): Boolean {
             val room = ImGui.getContentRegionAvailX() - ImGui.getTreeNodeToLabelSpacing() - ImGui.getStyle().framePaddingX

@@ -11,8 +11,8 @@ import imgui.ImGui
 import imgui.flag.ImGuiDir
 
 /**
- * EDT-158: the edits of a Foliage patch's layers list. Pure; each writes the component's list in place, which the
- * inspector edit tracker records as one undoable edit (FoliageComponent is in `InspectorEditTracker.STRUCTURED`).
+ * The edits of a Foliage patch's layers list. Pure; each writes the component's list in place, which the inspector edit
+ * tracker records as one undoable edit (FoliageComponent is in `InspectorEditTracker.STRUCTURED`).
  */
 object FoliageLayersEdits {
     fun canAdd(layers: List<FoliageLayer>): Boolean = layers.size < FoliageComponent.MAX_LAYERS
@@ -41,10 +41,10 @@ object FoliageLayersEdits {
 }
 
 /**
- * EDT-158: the Foliage inspector (REN-38 task 10b). The patch's own fields come from the reflected inspector; the
- * layers list is drawn here: each layer is a node with its `.skfoliage` picker (built-in grass and the project's files,
- * drop target) and its placement drags, which keep Scale Min ≤ Scale Max. Layers move up and down, are removed, and
- * are added up to [FoliageComponent.MAX_LAYERS]. Every edit is in place and undoable through the edit tracker.
+ * The Foliage inspector. The patch's own fields come from the reflected inspector; the layers list is
+ * drawn here: each layer is a node with its `.skfoliage` picker (built-in grass and the project's files, drop target)
+ * and its placement drags, which keep Scale Min ≤ Scale Max. Layers move up and down, are removed, and are added up to
+ * [FoliageComponent.MAX_LAYERS]. Every edit is in place and undoable through the edit tracker.
  */
 fun FoliageComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("layers"))

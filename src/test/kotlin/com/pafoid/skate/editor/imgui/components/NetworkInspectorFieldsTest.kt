@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.ecs.GameObject
 
-/** NET-09: network component inspector fields (runtime readouts, model and object pickers, ranges, translations). */
+/** Network component inspector fields (runtime readouts, model and object pickers, ranges, translations). */
 class NetworkInspectorFieldsTest {
 
     private fun field(c: Class<*>, f: String) = c.getDeclaredField(f)

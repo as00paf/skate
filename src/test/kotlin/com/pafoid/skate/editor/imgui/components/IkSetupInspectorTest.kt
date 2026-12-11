@@ -45,7 +45,7 @@ class IkSetupInspectorTest {
         assertEquals(listOf("a", "", ""), back.boneNames)
     }
 
-    /** ANI-46: HIPS shows one bone (the hips by default), CHAIN its start and end (spine to neck by default). */
+    /** HIPS shows one bone (the hips by default), CHAIN its start and end (spine to neck by default). */
     @Test
     fun IkSetupInspector_HipsAndChainKinds_GetTheirBones() {
         val look = IkChainDef("Look", IkChainKind.LOOK, listOf(HumanoidBone.HEAD))

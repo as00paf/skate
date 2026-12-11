@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.procedural.WarpKind
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.terrain.TerrainStep
 
-/** REN-51: a recipe with every kind of step, and noise that shows every conditional field (cellular, ping-pong, warp). */
+/** A recipe with every kind of step, and noise that shows every conditional field (cellular, ping-pong, warp). */
 internal fun everyStepRecipe(): TerrainRecipe = TerrainRecipe(
     listOf(
         TerrainStep.DomainWarp(strength = 4f),

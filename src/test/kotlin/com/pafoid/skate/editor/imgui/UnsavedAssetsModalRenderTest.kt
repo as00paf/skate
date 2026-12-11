@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-82: the unsaved-assets prompt renders (real ImGui frames, no GPU) with its list and a failed save. */
+/** The unsaved-assets prompt renders (real ImGui frames, no GPU) with its list and a failed save. */
 class UnsavedAssetsModalRenderTest {
     @BeforeEach
     fun setup() {

@@ -12,9 +12,9 @@ import imgui.type.ImString
 import java.lang.reflect.Field
 
 /**
- * The settings of an AI profile (`.aiprofile`, GPL-74 §4.1) as inspector rows (EDT-167): grouped as the design lists
- * them, each with its range (the profile is a plain data class, without the `@Range` the generic rows read). Pure
- * metadata; [AiProfileRows] draws it.
+ * The settings of an AI profile (`.aiprofile`) as inspector rows: grouped as the design lists them, each with its range
+ * (the profile is a plain data class, without the `@Range` the generic rows read). Pure metadata; [AiProfileRows] draws
+ * it.
  */
 object AiProfileFields {
     enum class Group { SIGHT, HEARING, COMBAT, COURAGE, PATROL }
@@ -89,7 +89,7 @@ object AiProfileFields {
     private const val PROFILE = "component.AiProfile"
 }
 
-/** Draws [AiProfileFields] (EDT-167). */
+/** Draws [AiProfileFields]. */
 internal object AiProfileRows {
 
     /** Called with each row's setting name as it is drawn (tests). */

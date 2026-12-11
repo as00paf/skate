@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.engine.ecs.Scene
 
 /**
- * Keeps the scene tab bar on the active scene and tells user tab clicks apart from programmatic switches (EDT-63).
+ * Keeps the scene tab bar on the active scene and tells user tab clicks apart from programmatic switches.
  *
  * ImGui remembers which tab it shows. When the active scene changes without a click (a game script's switch during
  * Play, Stop restoring the scenes, a new scene opening), ImGui still reports the old tab as selected, which used to

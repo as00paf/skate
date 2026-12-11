@@ -13,7 +13,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-07: switching theme changes the live ImGui style on the next sync, with no restart. */
+/** Switching theme changes the live ImGui style on the next sync, with no restart. */
 class ThemeApplyTest {
 
     @BeforeEach
@@ -73,7 +73,7 @@ class ThemeApplyTest {
 
     @Test
     fun Appearance_AppliesLiveOverTheTheme() {
-        // EDT-76: each option changes the live style on the next sync, with the theme unchanged.
+        // Each option changes the live style on the next sync, with the theme unchanged.
         var saved = AppearanceSettings()
         ImGuiStyleManager.appearance = { saved }
         ImGuiStyleManager.sync("dark")
@@ -115,7 +115,7 @@ class ThemeApplyTest {
 
     @Test
     fun Spacing_ReachesImGui() {
-        // EDT-72: imgui-java's ImVec2 style getters return copies; the theme's padding must use the setters.
+        // Imgui-java's ImVec2 style getters return copies; the theme's padding must use the setters.
         ImGuiStyleManager.sync("high_contrast")
         val s = ImGuiStyleManager.library.resolve("high_contrast").style
         val style = ImGui.getStyle()

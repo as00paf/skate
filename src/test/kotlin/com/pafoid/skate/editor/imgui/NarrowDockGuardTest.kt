@@ -38,10 +38,10 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.config.FogMode
 
 /**
- * EDT-100: every component inspector, drawn in a window as narrow as the default right dock at the editor's minimum
- * size (1024 px wide, both tool window bars), at 100 % and 150 % UI scale with the real editor font and strings: no
- * value field sticks out of the window or is squeezed below a usable width, and nothing makes the window wider than
- * itself (it has no horizontal scrollbar, so that part could not be reached).
+ * Every component inspector, drawn in a window as narrow as the default right dock at the editor's minimum size (1024
+ * px wide, both tool window bars), at 100 % and 150 % UI scale with the real editor font and strings: no value field
+ * sticks out of the window or is squeezed below a usable width, and nothing makes the window wider than itself (it has
+ * no horizontal scrollbar, so that part could not be reached).
  */
 class NarrowDockGuardTest {
 

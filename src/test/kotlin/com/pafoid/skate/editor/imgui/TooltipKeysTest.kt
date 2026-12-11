@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-05: tooltip texts exist for every control and property that asks for one. French coverage of the same keys is
- * enforced by StringTablesTest (every key has an entry in the matching `_fr` file).
+ * Tooltip texts exist for every control and property that asks for one. French coverage of the same keys is enforced by
+ * StringTablesTest (every key has an entry in the matching `_fr` file).
  */
 class TooltipKeysTest {
     private val keys = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS)).stringPropertyNames()
@@ -47,7 +47,7 @@ class TooltipKeysTest {
             var i = at + ".tipped(".length
             var depth = 0
             var lastLiteral: String? = null
-            var arg = 0 // The key is the second argument; a shortcut may follow it (EDT-10).
+            var arg = 0 // The key is the second argument; a shortcut may follow it.
             var inString = false
             val sb = StringBuilder()
             loop@ while (i < src.length) {

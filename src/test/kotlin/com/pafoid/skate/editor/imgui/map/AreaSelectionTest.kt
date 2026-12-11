@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-71 (AST-17 §3.1): drawing, resizing and moving the area on the map, kept within 4 km². */
+/** Drawing, resizing and moving the area on the map, kept within 4 km². */
 class AreaSelectionTest {
     private val w = 800.0
     private val h = 600.0

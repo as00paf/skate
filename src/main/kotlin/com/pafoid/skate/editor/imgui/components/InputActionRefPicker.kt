@@ -8,8 +8,8 @@ import imgui.ImGui
 import imgui.type.ImString
 
 /**
- * The picker half of an input action reference (INP-12): a combo listing the [ActionMap]'s actions grouped by context,
- * with a filter box, and an "unknown action" flag. It only reports the chosen id through `onPick`, like [AssetRefPicker].
+ * The picker half of an input action reference: a combo listing the [ActionMap]'s actions grouped by context, with a
+ * filter box, and an "unknown action" flag. It only reports the chosen id through `onPick`, like [AssetRefPicker].
  */
 object InputActionRefPicker {
     private val filters = HashMap<String, ImString>()

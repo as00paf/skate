@@ -15,8 +15,8 @@ import java.io.File
 import kotlin.random.Random
 
 /**
- * The fracture generator's choices (PHY-53, PHY-29 §11): piece count, seed, interior material (by index into the
- * model's [materials], -1 for the surface's own) and whether a base stays. Pure, so the modal's logic is tested.
+ * The fracture generator's choices: piece count, seed, interior material (by index into the model's [materials], -1 for
+ * the surface's own) and whether a base stays. Pure, so the modal's logic is tested.
  */
 class FractureGeneratorDraft(val materials: List<String>) {
     var pieces = FractureGenerator.DEFAULT_PIECES
@@ -52,8 +52,8 @@ class FractureGeneratorDraft(val materials: List<String>) {
 }
 
 /**
- * Asset Browser › Generate Fracture… (PHY-53): the generator's settings for one model, a Preview that cuts it without
- * saving and reports the pieces, and Generate, which publishes [FractureAction.Generate] (the handler saves
+ * Asset Browser › Generate Fracture…: the generator's settings for one model, a Preview that cuts it without saving and
+ * reports the pieces, and Generate, which publishes [FractureAction.Generate] (the handler saves
  * `<model>_fractured.obj` and its `.skfracture`, one undo step). Opened by [FractureAction.OpenGenerator].
  */
 class FractureGeneratorModal(
@@ -66,7 +66,7 @@ class FractureGeneratorModal(
     private var draft = FractureGeneratorDraft(emptyList())
     private var summary: String? = null
 
-    /** EDT-159: the last cut and the settings it was made with, shared by Preview and Generate. */
+    /** The last cut and the settings it was made with, shared by Preview and Generate. */
     private var lastCut: Pair<FractureGenerator.Settings, FractureGenerator.Result>? = null
 
     /** What the preview line shows now (null: nothing); for tests. */
@@ -148,9 +148,9 @@ class FractureGeneratorModal(
     }
 
     /**
-     * Generate (EDT-159): publishes [FractureAction.Generate] and returns true when the model can be cut with these
-     * settings. When the generator refuses it (not closed, too many triangles), the modal stays open and the preview
-     * line says why, instead of closing with the reason only in the console.
+     * Generate: publishes [FractureAction.Generate] and returns true when the model can be cut with these settings.
+     * When the generator refuses it (not closed, too many triangles), the modal stays open and the preview line says
+     * why, instead of closing with the reason only in the console.
      */
     internal fun generate(): Boolean {
         val file = model ?: return false
@@ -166,7 +166,7 @@ class FractureGeneratorModal(
 
     override fun buttons() = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL) { model = null },
-        // closes = false: the popup closes only once the cut succeeded (a refused model keeps it open with the reason)
+        // Not a closing button: the popup closes only once the cut succeeded (a refused model keeps it open with the reason)
         FooterButton(KEY_GENERATE, FooterButton.Role.PRIMARY, enabled = source?.mesh != null, closes = false) {
             if (generate()) ImGui.closeCurrentPopup()
         },

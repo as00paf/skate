@@ -6,10 +6,10 @@ import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiWindowFlags
 
 /**
- * Floating, non-dockable tool dialog (EDT-51 §2.1). It closes with the title-bar X, Esc or its footer, is not listed
- * in View > Windows and is not part of the docked layout (ImGui still remembers its size and position). The base
- * draws the standard parts: icon title, tab menu (Help, Close), header strip with `?`, and the standard footer
- * (a lone Close unless [footerButtons] says otherwise). Subclasses implement [content].
+ * Floating, non-dockable tool dialog. It closes with the title-bar X, Esc or its footer, is not listed in View >
+ * Windows and is not part of the docked layout (ImGui still remembers its size and position). The base draws the
+ * standard parts: icon title, tab menu (Help, Close), header strip with `?`, and the standard footer (a lone Close
+ * unless [footerButtons] says otherwise). Subclasses implement [content].
  */
 abstract class EditorDialog(
     name: String,
@@ -33,7 +33,7 @@ abstract class EditorDialog(
 
     final override fun imgui() {
         ImGui.setNextWindowSize(defaultWidth, defaultHeight, ImGuiCond.FirstUseEver)
-        // First use: centred on the editor (EDT-64); later ImGui remembers where it was left.
+        // First use: centred on the editor; later ImGui remembers where it was left.
         val viewport = ImGui.getMainViewport()
         ImGui.setNextWindowPos(
             viewport.workPosX + viewport.workSizeX / 2f, viewport.workPosY + viewport.workSizeY / 2f,

@@ -29,10 +29,9 @@ import java.io.File
 import com.pafoid.skate.editor.imgui.EnumLabels
 
 /**
- * EDT-90 review: the water and Environment inspectors with the real English and French strings, at 100 % and 150 %
- * and every Density, in a narrow inspector: no ImGui assert, and the rows this task adds (water preset, Freeze Time,
- * waves, material, wind preset) are never wider than the window (the wind presets used to be a row of buttons that
- * clipped).
+ * The water and Environment inspectors with the real English and French strings, at 100 % and 150 % and every Density,
+ * in a narrow inspector: no ImGui assert, and the rows this task adds (water preset, Freeze Time, waves, material, wind
+ * preset) are never wider than the window (the wind presets used to be a row of buttons that clipped).
  */
 class WaterInspectorLayoutTest {
     private val asserts = mutableListOf<String>()
@@ -120,7 +119,7 @@ class WaterInspectorLayoutTest {
                     water.materialPicker(it)
                 }
                 val windRow = overflow(engine, width) { environment.windPresetRow(it) }
-                // REN-52: the Audio section, on defaults and with every value custom
+                // The Audio section, on defaults and with every value custom
                 val custom = WaterComponent().apply {
                     ambienceClip = "Assets/Sounds/lake_loop.wav"; ambienceVolume = 0.4f; ambienceMinDistance = 2f; ambienceMaxDistance = 25f
                     splashClips = listOf("Assets/Sounds/a_rather_long_splash_name.wav"); splashVolume = 0.8f; splashMinDistance = 1f; splashMaxDistance = 30f

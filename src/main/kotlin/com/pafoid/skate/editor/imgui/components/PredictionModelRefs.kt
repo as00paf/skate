@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.engine.net.PredictionModelRef
 import java.lang.reflect.Field
 
-/** Pure logic of prediction model reference fields (NET-09): which fields are refs, and which ids get flagged. */
+/** Pure logic of prediction model reference fields: which fields are refs, and which ids get flagged. */
 object PredictionModelRefs {
 
     fun isPredictionModelRef(field: Field): Boolean = field.isAnnotationPresent(PredictionModelRef::class.java)

@@ -63,9 +63,8 @@ import org.joml.Vector4f
 import java.lang.reflect.Modifier
 
 /**
- * The inspector of a component. Every inspector runs inside [InspectorEditTracker.track], so values it writes
- * directly still become one undoable command per gesture (EDT-10). This is the only entry point;
- * UndoCoverageGuardTest checks that.
+ * The inspector of a component. Every inspector runs inside [InspectorEditTracker.track], so values it writes directly
+ * still become one undoable command per gesture. This is the only entry point; UndoCoverageGuardTest checks that.
  */
 fun Component.imgui(engine: Engine) {
     InspectorEditTracker.shared.track(this) { dispatchInspector(engine) }
@@ -139,7 +138,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     NavigationComponent::class.java, AiComponent::class.java,
 )
 
-/** True when [type]'s whole inspector is [reflectedImgui] (EDT-107 guard: it must draw every saved field). */
+/** True when [type]'s whole inspector is [reflectedImgui] (guarded by a test: it must draw every saved field). */
 fun usesReflectedInspector(type: Class<*>): Boolean =
     CUSTOM_INSPECTORS.none { it.isAssignableFrom(type) } && !type.name.startsWith(UI_COMPONENT_PACKAGE)
 
@@ -164,7 +163,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
             val saved = field in FieldKind.savedFields(this.javaClass)
 
             if (Readouts.isReadout(field)) {
-                // NET-09: runtime state (server-assigned ids, live measurements) is shown, never written.
+                // Runtime state (server-assigned ids, live measurements) is shown, never written.
                 MImGui.row(localizedName, name) {
                     // Arrays (NetState) can be longer than a narrow dock: wrap instead of widening the window.
                     ImGui.pushTextWrapPos(0f)
@@ -197,8 +196,8 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                 Boolean::class.java -> {
                     if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
                         val typedValue = value as Boolean
-                        // A checkbox carries its label on its right; it wraps nothing, so a long label is clipped
-                        // in a narrow window: keep it in the shared row like every other value (EDT-100).
+                        // A checkbox carries its label on its right; it wraps nothing, so a long label is clipped in a
+                        // narrow window: keep it in the shared row like every other value.
                         var toggled = false
                         MImGui.row(localizedName, name) { toggled = ImGui.checkbox("##value", typedValue) }
                         if (toggled) field.set(this, !typedValue)
@@ -248,7 +247,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     } else if (type.isEnum && isFinal && saved) {
                         readOnlyRow(engine, localizedName, name, (value as Enum<*>).name)
                     } else if (type.isEnum && !isFinal) {
-                        // EDT-100: the shared row, and translated value names (`enum.<Enum>.<VALUE>`).
+                        // The shared row, and translated value names (`enum.<Enum>.<VALUE>`).
                         val labels = EnumLabels.all(engine.stringManager, type.enumConstants.map { it as Enum<*> })
                         val index = ImInt((value as Enum<*>).ordinal)
                         var changed = false
@@ -270,7 +269,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
     }
 }
 
-/** A saved field that cannot change (a Kotlin `val`), shown disabled so it is never invisible (ECS-29). */
+/** A saved field that cannot change (a Kotlin `val`), shown disabled so it is never invisible. */
 private fun readOnlyRow(engine: Engine, label: String, id: String, value: Any?) {
     MImGui.row(label, id) {
         ImGui.textDisabled(value.toString())

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * EDT-101 (option B) with real docked windows: a docked window without tools gets Maximize and `?` over the top-right
+ * Header placement with real docked windows: a docked window without tools gets Maximize and `?` over the top-right
  * of its content (no row of their own: its first line starts on the buttons' row), the buttons keep their clicks even
  * over a full-width item, and a docked window with tools keeps them on the tools row.
  */
@@ -143,7 +143,7 @@ class HeaderPlacementTest {
     @Test
     fun NoWindowDrawsItsToolbarOnARowUnderTheHeader() {
         // A toolbar drawn right after a tool-less header would sit under the corner buttons (or, floating, leave the
-        // header buttons on a row of their own in older layouts): it must be the header's tools (EDT-101 step 3).
+        // header buttons on a row of their own in older layouts): it must be the header's tools.
         val pattern = Regex("""header\((strings|stringManager)\)\s*\n\s*(\w*[tT]oolbar|renderToolbar)\(""")
         val offenders = java.io.File("src/main/kotlin/com/pafoid/skate/editor").walkTopDown()
             .filter { it.isFile && it.extension == "kt" && pattern.containsMatchIn(it.readText()) }

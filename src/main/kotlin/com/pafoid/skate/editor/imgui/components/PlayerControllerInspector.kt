@@ -32,19 +32,19 @@ private val presetPaths = WeakHashMap<LocomotionComponent, String>()
 private val ownedAnimations = WeakHashMap<LocomotionComponent, Map<String, String>>()
 
 /**
- * Only `*.character.json` files are locomotion presets (EDT-121). Any other JSON object of the Data folder parses as a
- * default preset (unknown keys are ignored), so offering it would silently reset the tuning, and Save would replace
- * that file with a preset.
+ * Only `*.character.json` files are locomotion presets. Any other JSON object of the Data folder parses as a default
+ * preset (unknown keys are ignored), so offering it would silently reset the tuning, and Save would replace that file
+ * with a preset.
  */
 internal fun isLocomotionPreset(path: String): Boolean = path.lowercase().endsWith(LOCOMOTION_PRESET_SUFFIX)
 
 private const val LOCOMOTION_PRESET_SUFFIX = ".character.json"
 
 /**
- * Gives this component its own copy of [LocomotionComponent.animations] before the inspector edits the map in place
- * (EDT-121). The component copies the default and presets itself (GPL-51); this covers what it cannot, such as a
- * map handed to its constructor or assigned by code and still shared with others, where an edit would change them
- * too. Copies once per map, so the map editor keeps its key draft.
+ * Gives this component its own copy of [LocomotionComponent.animations] before the inspector edits the map in place.
+ * The component copies the default and presets itself; this covers what it cannot, such as a map handed to its
+ * constructor or assigned by code and still shared with others, where an edit would change them too. Copies once per
+ * map, so the map editor keeps its key draft.
  */
 internal fun LocomotionComponent.ownAnimations() {
     if (ownedAnimations[this] === animations) return
@@ -52,13 +52,13 @@ internal fun LocomotionComponent.ownAnimations() {
     ownedAnimations[this] = animations
 }
 
-/** The respawn delay only matters when water makes the player bail (GPL-34); the inspector greys it out otherwise. */
+/** The respawn delay only matters when water makes the player bail; the inspector greys it out otherwise. */
 internal fun PlayerController.respawnDelayApplies(): Boolean = waterResponse != WaterResponse.NONE
 
 /**
- * PlayerController inspector (GPL-34, GPL-40c): a Water section with the water response (a dropdown of
- * [WaterResponse]'s translated values), the respawn delay (greyed out when water does nothing) and the time left
- * before a pending respawn (GPL-40d). Edits go through the shared edit tracker, so each change is one undo step.
+ * PlayerController inspector: a Water section with the water response (a dropdown of [WaterResponse]'s translated
+ * values), the respawn delay (greyed out when water does nothing) and the time left before a pending respawn. Edits go
+ * through the shared edit tracker, so each change is one undo step.
  */
 fun PlayerController.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -74,9 +74,8 @@ fun PlayerController.imgui(engine: Engine) {
 }
 
 /**
- * LocomotionComponent inspector (GPL-40c): a preset row (load the on-foot values of a `*.character.json`, save them
- * back to a project preset), the generic tuning rows (with the animations map, state to clip), and the live state
- * read-only.
+ * LocomotionComponent inspector: a preset row (load the on-foot values of a `*.character.json`, save them back to a
+ * project preset), the generic tuning rows (with the animations map, state to clip), and the live state read-only.
  */
 fun LocomotionComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

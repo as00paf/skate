@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
 /**
- * A short message in the status bar (EDT-42), e.g. where a screenshot was saved. Safe to set from any thread; the
- * status bar shows the latest one for [DURATION_MS].
+ * A short message in the status bar, e.g. where a screenshot was saved. Safe to set from any thread; the status bar
+ * shows the latest one for [DURATION_MS].
  */
 object EditorToast {
     const val DURATION_MS = 6000L

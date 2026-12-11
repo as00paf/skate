@@ -12,9 +12,9 @@ import imgui.flag.ImGuiMouseCursor
 import java.util.Locale
 
 /**
- * The embedded slippy map (AST-17 §3.1, EDT-71), generic: one region of the window drawing, in order, the tiles of
- * [MapView] (a neutral grid where a tile is not ready), an optional [MapOverlay], the [AreaSelection] with its handles
- * and size, and the attribution, bottom-right and always visible.
+ * The embedded slippy map, generic: one region of the window drawing, in order, the tiles of [MapView] (a neutral grid
+ * where a tile is not ready), an optional [MapOverlay], the [AreaSelection] with its handles and size, and the
+ * attribution, bottom-right and always visible.
  *
  * Input: left-drag pans, or draws an area while [selecting] is on; dragging the area's handles resizes it, dragging
  * inside moves it; the wheel zooms around the cursor, a double-click zooms in, the arrow keys pan while it is focused.
@@ -57,7 +57,6 @@ class MapWidget(
         val mx = (ImGui.getMousePosX() - ox).toDouble()
         val my = (ImGui.getMousePosY() - oy).toDouble()
 
-        // ---- input
         val io = ImGui.getIO()
         if (hovered && io.mouseWheel != 0f) view.zoomAt(mx, my, w, h, io.mouseWheel * MapView.WHEEL_STEP)
         if (hovered && ImGui.isMouseDoubleClicked(ImGuiMouseButton.Left) && selection.hit(view, w, h, mx, my) == null) view.zoomAt(mx, my, w, h, 1.0)
@@ -82,7 +81,6 @@ class MapWidget(
         }
         if (hovered) cursor(mx, my, w, h)
 
-        // ---- draw
         val draw = ImGui.getWindowDrawList()
         draw.pushClipRect(ox, oy, ox + width, oy + height, true)
         draw.addRectFilled(ox, oy, ox + width, oy + height, BACKGROUND)

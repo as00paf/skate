@@ -48,7 +48,7 @@ fun RenderComponent.imgui(engine: Engine) {
     materialInspector(engine)
 }
 
-/** Model row (REN-47): current model, a picker and a drop target; the change is an undoable command. */
+/** Model row: current model, a picker and a drop target; the change is an undoable command. */
 private fun RenderComponent.modelPicker(engine: Engine) {
     val strings = engine.stringManager
     val kind = AssetFolder.MODELS
@@ -69,8 +69,8 @@ private fun RenderComponent.modelPicker(engine: Engine) {
 }
 
 /**
- * The linked `.skmat` (REN-50, field `materialPath`): label with its tooltip, the linked file, and a Materials asset
- * picker and drop target. Picking loads the file into the override as one undoable command (like Load...).
+ * The linked `.skmat` (field `materialPath`): label with its tooltip, the linked file, and a Materials asset picker and
+ * drop target. Picking loads the file into the override as one undoable command (like Load...).
  */
 private fun RenderComponent.materialAssetRow(engine: Engine) {
     val strings = engine.stringManager
@@ -101,16 +101,16 @@ internal fun materialFile(paths: AssetPaths, path: String): String? =
     if (EngineDefaults.isReference(path)) paths.engineDefaults.resolve(path)?.absolutePath
     else File(paths.absolute(path)).takeIf { it.isFile }?.absolutePath
 
-/** The Shader combo's choices, scanned once per opening (EDT-80). */
+/** The Shader combo's choices, scanned once per opening. */
 private val shaderOptions = ProjectShaders.OptionsCache()
 
 /** Shared by every material inspector so a gesture survives redraws; see [MaterialEditSession]. */
 private val materialSession = MaterialEditSession()
 
 /**
- * Material section (EDT-17): edits the component's material override live, one undo step per gesture, and links it
- * to a `.skmat` asset (save as / save / load / unlink). Without an override it shows the model's own material
- * read-only and offers to create one or load an asset.
+ * Material section: edits the component's material override live, one undo step per gesture, and links it to a `.skmat`
+ * asset (save as / save / load / unlink). Without an override it shows the model's own material read-only and offers to
+ * create one or load an asset.
  */
 private fun RenderComponent.materialInspector(engine: Engine) {
     val strings = engine.stringManager
@@ -163,8 +163,8 @@ private fun RenderComponent.materialInspector(engine: Engine) {
 }
 
 /**
- * Once per frame after every window drew (EDT-40): turns finished material gestures into commands. Runs even when
- * no material section is drawn, so a gesture cut short by a selection change is still recorded, on its own object.
+ * Once per frame after every window drew: turns finished material gestures into commands. Runs even when no material
+ * section is drawn, so a gesture cut short by a selection change is still recorded, on its own object.
  */
 fun settleMaterialEdits(events: EventSystem, anyItemActive: Boolean) {
     materialSession.settle(anyItemActive).forEach { edit ->
@@ -197,8 +197,8 @@ private fun materialFields(mat: Material, engine: Engine, target: String?, s: (S
 }
 
 /**
- * The material value rows (everything but textures), shared by the object inspector and the `.skmat` file inspector
- *. [shaderKey] keys the Shader combo's cached options; [onChange] gets every edit.
+ * The material value rows (everything but textures), shared by the object inspector and the `.skmat` file inspector.
+ * [shaderKey] keys the Shader combo's cached options; [onChange] gets every edit.
  */
 internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Engine, s: (String) -> String, onChange: (MaterialState) -> Unit) {
     var d = state
@@ -243,13 +243,13 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
         if (ImGui.checkbox("##value", d.doubleSided)) preview(d.copy(doubleSided = !d.doubleSided))
     }
     row("surface", engine.stringManager.getString("material.surface"), "material.surface.tooltip") {
-        // EDT-138 (REN-44): the built-in surfaces, by translated name.
+        // The built-in surfaces, by translated name.
         val names = SurfaceTypes.ALL.map { engine.stringManager.getString(surfaceNameKey(it.id)) }.toTypedArray()
         val index = ImInt(SurfaceTypes.ALL.indexOf(SurfaceTypes[d.surface]).coerceAtLeast(0))
         if (ImGui.combo("##value", index, names, names.size)) preview(d.copy(surface = SurfaceTypes.ALL[index.get()].id))
     }
     row("shader", s("shader"), "material.shader.tooltip") {
-        // EDT-80: null is the schema's shader
+        // Null is the schema's shader
         val engineTag = s("shader.engine")
         val none = s("shader.none")
         val current = d.shader
@@ -273,7 +273,7 @@ internal fun surfaceNameKey(id: String) = "component.TerrainComponent.surface.$i
 
 /** Label | control row with an ID that does not depend on the (translated) label. */
 private fun row(id: String, label: String, tooltipKey: String, control: () -> Unit) {
-    // EDT-100: the shared row sizes the label column to the window (or stacks it when narrow).
+    // The shared row sizes the label column to the window (or stacks it when narrow).
     MImGui.row(label, id) {
         control()
         MImGui.strings?.let { Tooltips.showIfPresent(it, tooltipKey) }

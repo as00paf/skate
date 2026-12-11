@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-139: the inspector locks the sun's colour, intensity and direction while the Day/Night cycle drives them. */
+/** The inspector locks the sun's colour, intensity and direction while the Day/Night cycle drives them. */
 class SunCycleLockTest {
     @TempDir
     lateinit var dir: File

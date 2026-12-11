@@ -22,7 +22,7 @@ import com.pafoid.skate.editor.imgui.components.DestructibleInspectorModel.Fract
 import imgui.ImGui
 import org.joml.Vector3f
 
-/** Pure parts of the Destructible inspector (PHY-29 §11, slice 29f): what the fracture field resolves to, the preview clock. */
+/** Pure parts of the Destructible inspector (slice 29f): what the fracture field resolves to, the preview clock. */
 object DestructibleInspectorModel {
     private const val KEY = "component.DestructibleComponent"
 
@@ -92,11 +92,11 @@ object DestructibleInspectorModel {
 private val previewClock = DestructibleInspectorModel.PreviewClock()
 
 /**
- * DestructibleComponent inspector (PHY-29 §11, slice 29f): the saved fields (the fracture picker offers `.skfracture`
- * files only), then the shatter section: what the pieces come from, "Break now", and the live debris count.
- * In edit mode "Break now" is held to preview the break as wireframes in the viewport, pieces flying apart from the
- * prop's centre; nothing in the scene changes. In play mode a click breaks the prop for real (when the destruction
- * system runs). Field edits are undoable through the inspector's edit tracker.
+ * DestructibleComponent inspector (slice 29f): the saved fields (the fracture picker offers `.skfracture` files only),
+ * then the shatter section: what the pieces come from, "Break now", and the live debris count. In edit mode "Break now"
+ * is held to preview the break as wireframes in the viewport, pieces flying apart from the prop's centre; nothing in
+ * the scene changes. In play mode a click breaks the prop for real (when the destruction system runs). Field edits are
+ * undoable through the inspector's edit tracker.
  */
 fun DestructibleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -120,7 +120,7 @@ fun DestructibleComponent.imgui(engine: Engine) {
 
     val debris = engine.systemManager.getSystem<DebrisSystem>()
     inspectorRow(strings, "destructible.debris", model.key("debris")) {
-        // EDT-157: wraps, so "no debris system running" fits a narrow dock
+        // Wraps, so "no debris system running" fits a narrow dock
         ImGui.pushTextWrapPos(0f)
         ImGui.textDisabled(debris?.let { "${it.activeCount} / ${it.maxActiveDebris}" } ?: strings.getString(model.key("debris.none")))
         ImGui.popTextWrapPos()

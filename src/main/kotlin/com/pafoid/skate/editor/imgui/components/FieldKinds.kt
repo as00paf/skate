@@ -14,8 +14,8 @@ import java.lang.reflect.WildcardType
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 
 /**
- * How the generic inspector draws a saved field (EDT-107). Free of ImGui so a guard test can ask, for every component,
- * which saved fields have no widget instead of letting the inspector skip them silently.
+ * How the generic inspector draws a saved field. Free of ImGui so a guard test can ask, for every component, which
+ * saved fields have no widget instead of letting the inspector skip them silently.
  */
 sealed interface FieldKind {
     object IntField : FieldKind
@@ -28,7 +28,7 @@ sealed interface FieldKind {
     object Vec3Field : FieldKind
     object Vec4Field : FieldKind
 
-    /** A Vector3f / Vector4f saved field named as a color (EDT-102): drawn with a color picker, never as raw numbers. */
+    /** A Vector3f / Vector4f saved field named as a color: drawn with a color picker, never as raw numbers. */
     object ColorRgb : FieldKind
     object ColorRgba : FieldKind
     data class EnumValue(val type: Class<*>) : FieldKind
@@ -54,7 +54,7 @@ sealed interface FieldKind {
         /** True for a field name that holds a color (`color`, `skyColor`, `tint`, `skyTint`). */
         fun isColorName(name: String): Boolean = name.endsWith("color", ignoreCase = true) || name.endsWith("tint", ignoreCase = true)
 
-        /** [of] for a saved [field]: a color-named vector is a [ColorRgb] / [ColorRgba] instead of a plain vector (EDT-102). */
+        /** [of] for a saved [field]: a color-named vector is a [ColorRgb] / [ColorRgba] instead of a plain vector. */
         fun ofField(field: Field): FieldKind {
             val kind = of(field.genericType)
             if (!isColorName(field.name)) return kind

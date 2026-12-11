@@ -1,16 +1,16 @@
 package com.pafoid.skate.editor.imgui
 
 /**
- * What the tool window bars do (EDT-84 §4, §5, §6): toggles a window like IntelliJ (from a button or the window's
- * shortcut), moves buttons and re-docks their windows on the new side, and saves the placement on every change.
- * Showing, focusing and closing windows is view state, not an undoable Command.
+ * What the tool window bars do: toggles a window like IntelliJ (from a button or the window's shortcut), moves buttons
+ * and re-docks their windows on the new side, and saves the placement on every change. Showing, focusing and closing
+ * windows is view state, not an undoable Command.
  */
 class ToolWindowBarsController(
     private val windowOf: (String) -> EditorWindow?,
     /** The placement saved by [save] last time, or null. */
     load: () -> String?,
     private val save: (String) -> Unit,
-    /** Opens [window] (`WindowAction.Show`, which also restores a full-editor maximize, EDT-88). */
+    /** Opens [window] (`WindowAction.Show`, which also restores a full-editor maximize). */
     private val show: (String) -> Unit,
     /** Brings [window] to the front and focuses it, after its next `begin`. */
     private val focus: (String) -> Unit,

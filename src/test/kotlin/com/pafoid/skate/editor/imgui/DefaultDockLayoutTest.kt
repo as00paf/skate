@@ -19,7 +19,7 @@ class DefaultDockLayoutTest {
 
     @Test
     fun DockLayout_ScriptEditor_IsADefaultBottomTab() {
-        // EDT-55: the centre node has no tab bar, so the script editor must not dock there.
+        // The centre node has no tab bar, so the script editor must not dock there.
         assertEquals(Zone.BOTTOM, DefaultDockLayout.zoneOf("window.script_editor"))
         val src = File("src/main/kotlin/com/pafoid/skate/editor/ui/windows/scripting/ScriptEditorWindow.kt").readText()
         assertTrue(src.contains("EditorWindow(\"window.script_editor\", true)"))
@@ -27,7 +27,7 @@ class DefaultDockLayoutTest {
 
     @Test
     fun DockLayout_RenderGraph_IsADefaultBackgroundTabNextToConsole() {
-        // EDT-54 §7: open by default in the bottom dock, behind Console, which stays the active tab.
+        // Open by default in the bottom dock, behind Console, which stays the active tab.
         assertEquals(Zone.BOTTOM, DefaultDockLayout.zoneOf("window.render_graph"))
         assertEquals(DefaultDockLayout.zoneOf("window.console"), DefaultDockLayout.zoneOf("window.render_graph"))
         assertTrue("window.console" in DefaultDockLayout.ACTIVE_TABS)
@@ -59,8 +59,8 @@ class DefaultDockLayoutTest {
 
     @Test
     fun DockLayout_CategorizedToolWindows_AllHaveAZone() {
-        // EDT-40: a tool window listed in View > Windows docks somewhere on first run and after Reset Layout
-        // (the Shell panel used to float). Settings/key-binding windows are floating by design.
+        // A tool window listed in View > Windows docks somewhere on first run and after Reset Layout (the Shell panel
+        // used to float). Settings/key-binding windows are floating by design.
         val floating = setOf("window.editor_settings", "window.project_settings", "window.keybindings")
         val categorized = Regex(""""(window\.[a-z_]+)" to [A-Z]+""")
             .findAll(File("src/main/kotlin/com/pafoid/skate/editor/imgui/WindowCategory.kt").readText())

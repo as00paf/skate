@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-62: deleting an object asks first, from every path; Cut does not; undo still restores. */
+/** Deleting an object asks first, from every path; Cut does not; undo still restores. */
 class DeleteObjectsConfirmationTest {
 
     private fun scene() = Scene("Main").apply {
@@ -76,7 +76,6 @@ class DeleteObjectsConfirmationTest {
         assertTrue(c.pending.isEmpty())
     }
 
-    // --- The delete paths, through the real event wiring ---
 
     private val events = EventSystem()
     private val objects = mockk<GameObjectManager>(relaxed = true)

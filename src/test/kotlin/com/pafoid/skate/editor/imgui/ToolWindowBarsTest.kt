@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-84: where the side-bar buttons go, how they move and are saved, and what a click does. */
+/** Where the side-bar buttons go, how they move and are saved, and what a click does. */
 class ToolWindowBarsTest {
 
     @AfterEach

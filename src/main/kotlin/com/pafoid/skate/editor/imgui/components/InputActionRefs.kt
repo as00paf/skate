@@ -7,12 +7,12 @@ import com.pafoid.skate.engine.input.InputActionRef
 import com.pafoid.skate.engine.input.ProjectActionSet
 import java.lang.reflect.Field
 
-/** Pure logic of input action reference fields (INP-12): which fields are refs, the picker list, unknown ids. */
+/** Pure logic of input action reference fields: which fields are refs, the picker list, unknown ids. */
 object InputActionRefs {
 
     /**
-     * One picker row: the stored [id], the shown [name], and its [context] / [category] for grouping. [contextLabel]
-     * is the context's shown name, as in Key Bindings (EDT-119).
+     * One picker row: the stored [id], the shown [name], and its [context] / [category] for grouping. [contextLabel] is
+     * the context's shown name, as in Key Bindings.
      */
     data class Entry(
         val id: String,

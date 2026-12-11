@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import imgui.ImGui
 
 /**
- * Read-only skeleton summary (ANI-35). The scene saves only the skeleton's definition ([SkeletonComponent.pose]'s
- * bones and bind pose, from the model); the animated pose is runtime state driven by the Animator.
+ * Read-only skeleton summary. The scene saves only the skeleton's definition ([SkeletonComponent.pose]'s bones and bind
+ * pose, from the model); the animated pose is runtime state driven by the Animator.
  */
 fun SkeletonComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

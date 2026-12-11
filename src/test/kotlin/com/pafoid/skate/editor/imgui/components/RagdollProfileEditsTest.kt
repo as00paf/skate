@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.lang.reflect.Field
 
-/** PHY-34: the RagdollComponent inspector's profile edits, each one undo step, and the profile asset file. */
+/** The RagdollComponent inspector's profile edits, each one undo step, and the profile asset file. */
 class RagdollProfileEditsTest {
     @TempDir
     lateinit var dir: File

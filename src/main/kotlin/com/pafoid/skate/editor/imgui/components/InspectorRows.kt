@@ -6,8 +6,8 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 /**
- * One inspector row of the water and wind sections (EDT-90) through the shared EDT-100 row layout ([MImGui.row]): the
- * label column adapts to the width and the row stacks in a narrow dock. [id] must not be translated text.
+ * One inspector row of the water and wind sections through the shared row layout ([MImGui.row]): the label
+ * column adapts to the width and the row stacks in a narrow dock. [id] must not be translated text.
  */
 internal inline fun inspectorRow(strings: StringManager, id: String, labelKey: String, crossinline widget: () -> Unit) {
     MImGui.row(strings.getString(labelKey), id, labelExtra = { Tooltips.showIfPresent(strings, labelKey + Tooltips.SUFFIX) }) {
@@ -25,7 +25,7 @@ internal fun wrappedHint(text: String) {
 
 /**
  * A section title that wraps, over a separator. `ImGui.separatorText` doesn't wrap, so a title such as "Flow and
- * Material" made the narrow right dock wider than itself (EDT-100 guard).
+ * Material" made the narrow right dock wider than itself.
  */
 internal fun sectionHeader(title: String) {
     ImGui.spacing()

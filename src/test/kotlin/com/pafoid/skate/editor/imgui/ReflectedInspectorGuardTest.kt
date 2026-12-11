@@ -18,9 +18,9 @@ import java.lang.reflect.Field
 import kotlin.reflect.KClass
 
 /**
- * EDT-107: the generic inspector skips no saved component field. Every saved field of a component drawn by
- * `reflectedImgui` alone, and of the objects nested in its lists, maps and fields, has a widget ([FieldKind]) or is
- * listed below with the reason it is not editable.
+ * The generic inspector skips no saved component field. Every saved field of a component drawn by `reflectedImgui`
+ * alone, and of the objects nested in its lists, maps and fields, has a widget ([FieldKind]) or is listed below with
+ * the reason it is not editable.
  */
 class ReflectedInspectorGuardTest {
 

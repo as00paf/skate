@@ -30,8 +30,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * EDT-141: the scene tab's Rename asks for a name and renames the scene to it. Before, it sent the current name, which
- * the rename handler ignores.
+ * The scene tab's Rename asks for a name and renames the scene to it. Before, it sent the current name, which the
+ * rename handler ignores.
  */
 class SceneTabRenameTest {
     @TempDir
@@ -52,7 +52,7 @@ class SceneTabRenameTest {
     private val main = Scene("Main")
 
     /**
-     * The rename and its undo save the scene into the temp project, and ECS-25 writes scene files on a background
+     * The rename and its undo save the scene into the temp project, and the scene manager writes scene files on a background
      * thread: wait for those writes before JUnit deletes the temp folder (a file still being written cannot be
      * deleted on Windows).
      */

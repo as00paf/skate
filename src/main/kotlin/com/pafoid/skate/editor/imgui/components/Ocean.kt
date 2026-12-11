@@ -22,7 +22,7 @@ import imgui.flag.ImGuiCol
 import kotlin.math.roundToInt
 
 private const val KEY = "component.OceanComponent"
-/** The wave rows and material names are the Water inspector's (EDT-90): same words, one translation. */
+/** The wave rows and material names are the Water inspector's: same words, one translation. */
 private const val WATER = "component.WaterComponent"
 private val SEA_FIELDS = setOf("seaLevel", "shoreMask", "shoalingDepth", "quadSize", "receiveShadows")
 private val WAVE_FIELDS = setOf("windDrivenWaves")
@@ -30,10 +30,10 @@ private val FLOW_FIELDS = setOf("current")
 private val BUOYANCY_FIELDS = setOf("density", "linearDrag", "angularDrag")
 
 /**
- * Ocean inspector (EDT-163, REN-29 §9 and task 21): the draw distance note, the sea fields with a preview of the shore
- * mask, the wave editor (as on Water), the current and a material picker, and buoyancy. Everything is written into
- * the component and recorded by the inspector edit tracker ([InspectorEditTracker.STRUCTURED]), so a wave drag, an
- * added or removed wave and a material pick are each one undo step. Only "Set 4 km" is an event.
+ * Ocean inspector: the draw distance note, the sea fields with a preview of the shore mask, the
+ * wave editor (as on Water), the current and a material picker, and buoyancy. Everything is written into the component
+ * and recorded by the inspector edit tracker ([InspectorEditTracker.STRUCTURED]), so a wave drag, an added or removed
+ * wave and a material pick are each one undo step. Only "Set 4 km" is an event.
  */
 fun OceanComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -59,7 +59,7 @@ fun OceanComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** The ocean's wave list, edited in place (EDT-163): at most [WaterWaves.MAX_WAVES], each a [GerstnerWave]. */
+/** The ocean's wave list, edited in place: at most [WaterWaves.MAX_WAVES], each a [GerstnerWave]. */
 internal object OceanWaveEdits {
     /** A new ocean wave: a moderate swell, larger than the Water inspector's ripple. */
     fun newWave() = GerstnerWave(directionDeg = 30f, wavelength = 24f, amplitude = 0.25f, steepness = 0.3f)
@@ -145,8 +145,8 @@ internal fun OceanComponent.pickMaterial(reference: String): Boolean {
 }
 
 /**
- * The draw distance (EDT-163, REN-29 §15.2): the scene camera's far plane, which ends the sea. At 4 km or more a
- * note; below, a warning and "Set 4 km"; without a camera, a hint. Shown on the ocean and on a streamed terrain.
+ * The draw distance: the scene camera's far plane, which ends the sea. At 4 km or more a note; below, a warning and
+ * "Set 4 km"; without a camera, a hint. Shown on the ocean and on a streamed terrain.
  */
 internal fun drawDistanceNote(engine: Engine, scene: GameObject?) {
     val strings = engine.stringManager
@@ -169,9 +169,9 @@ internal fun drawDistanceNote(engine: Engine, scene: GameObject?) {
 }
 
 /**
- * The shore mask preview (EDT-163, REN-29 §6.7): where the sea is, seen from above (X to the right, Z down), sea cells
- * shaded by depth, land and the inland basins the sea does not reach in sand. Shows why there is none when the mask is
- * off, there is no terrain, or it is still being built.
+ * The shore mask preview: where the sea is, seen from above (X to the right, Z down), sea cells shaded by depth, land
+ * and the inland basins the sea does not reach in sand. Shows why there is none when the mask is off, there is no
+ * terrain, or it is still being built.
  */
 internal object OceanMaskPreview {
     /** Cells per side, at most: the mask (8 m cells) is sampled down to this. */

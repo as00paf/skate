@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-92: the terrain inspector draws headless with its Asset, Tools and Stamps sections open, for every tool, with
- * and without an asset and a selected stamp, with balanced ImGui stacks and only string keys (no literal text).
+ * The terrain inspector draws headless with its Asset, Tools and Stamps sections open, for every tool, with and without
+ * an asset and a selected stamp, with balanced ImGui stacks and only string keys (no literal text).
  */
 class TerrainInspectorRenderTest {
     private val asserts = mutableListOf<String>()
@@ -135,7 +135,7 @@ class TerrainInspectorRenderTest {
         assertTrue(asserts.isEmpty(), "$asserts")
     }
 
-    /** REN-51: expanded, the recipe, layers, biomes and climate sections draw every field they have a key for. */
+    /** Expanded, the recipe, layers, biomes and climate sections draw every field they have a key for. */
     @Test
     fun TerrainInspector_Expanded_DrawsEverySettingsField() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
@@ -152,7 +152,7 @@ class TerrainInspectorRenderTest {
         assertTrue(keys.size > 80, "keys found: ${keys.size}")
         assertEquals(emptyList<String>(), keys.filter { it !in requested }, "settings fields the expanded inspector did not draw")
 
-        // EDT-96: two scatter rules sharing an id are flagged under the id field
+        // Two scatter rules sharing an id are flagged under the id field
         val duplicate = "component.TerrainComponent.scatter.id.duplicate"
         assertTrue(duplicate !in requested, "no duplicate ids in the fixture")
         t.biomes[0] = t.biomes[0].copy(scatter = listOf(com.pafoid.skate.engine.terrain.ScatterRule(id = "same"), com.pafoid.skate.engine.terrain.ScatterRule(id = "same")))
@@ -183,7 +183,7 @@ class TerrainInspectorRenderTest {
         )
     }
 
-    /** EDT-95: a streamed terrain with unsaved edits shows the memory note and Save; the reroll warning draws. */
+    /** A streamed terrain with unsaved edits shows the memory note and Save; the reroll warning draws. */
     @Test
     fun StreamedTerrainWithPinnedChunks_ShowsTheNote_AndTheRerollWarningDraws() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))

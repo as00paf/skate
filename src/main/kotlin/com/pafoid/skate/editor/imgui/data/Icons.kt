@@ -72,7 +72,7 @@ object Icons {
     const val SIGN_OUT = "\uf2f5"
     const val KEYBOARD = "\uf11c"
 
-    // Window header icons and the help button (EDT-51 §2.2); Font Awesome 7 solid.
+    // Window header icons and the help button; Font Awesome 7 solid.
     const val SITEMAP = "\uf0e8"
     const val SLIDERS = "\uf1de"
     const val HISTORY = "\uf1da"
@@ -85,6 +85,6 @@ object Icons {
     const val ROUTE = "\uf4d7"
     const val CARET_DOWN = "\uf0d7"
     const val QUESTION_CIRCLE = "\uf059"
-    /** Triangle with "!": conflicts and other warnings (EDT-79). */
+    /** Triangle with "!": conflicts and other warnings. */
     const val WARNING = "\uf071"
 }

@@ -14,9 +14,9 @@ enum class OverlayKind { BUILDING, ROAD, SURFACE, CHUNK_GRID }
 data class OverlayShape(val kind: OverlayKind, val points: List<GeoPoint>)
 
 /**
- * The fetched data drawn on the map (AST-17 §3.1): the snapshot's buildings, roads and surfaces, and the chunk grid
- * the generator will cut the city into ([chunkSize] metres from the area's centre, as `CityBuilder` does). Pure: built
- * once per fetch, drawn every frame.
+ * The fetched data drawn on the map: the snapshot's buildings, roads and surfaces, and the chunk grid the generator
+ * will cut the city into ([chunkSize] metres from the area's centre, as `CityBuilder` does). Pure: built once per
+ * fetch, drawn every frame.
  */
 class MapOverlay(val shapes: List<OverlayShape>) {
     fun count(kind: OverlayKind): Int = shapes.count { it.kind == kind }

@@ -50,7 +50,7 @@ private fun Component.requirementHint(engine: Engine) {
         UiProblem.NO_CANVAS -> strings.getString("ui.hint.no_canvas") to { UICanvasComponent() }
     }
     val (message, fix) = hint
-    ImGui.pushTextWrapPos(0f) // EDT-100: wraps in a narrow inspector
+    ImGui.pushTextWrapPos(0f) // Wraps in a narrow inspector
     ImGui.textColored(1f, 0.75f, 0.2f, 1f, message)
     ImGui.popTextWrapPos()
     if (strings.tipped(MImGui.fitButton(strings.getString("ui.hint.fix")), "ui.hint.fix")) engine.eventSystem.publish(ViewportAction.AddComponent(go, fix))
@@ -87,7 +87,7 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
     val type = field.type
     val value = field.get(target)
     val tooltipKey = "ui.inspector.${field.name}${Tooltips.SUFFIX}"
-    // EDT-100: each value in the shared row, its label on the left, so a narrow inspector stacks instead of clipping.
+    // Each value in the shared row, its label on the left, so a narrow inspector stacks instead of clipping.
     fun row(control: () -> Unit) = MImGui.row(label, field.name) {
         control()
         Tooltips.showIfPresent(engine.stringManager, tooltipKey)
@@ -106,7 +106,7 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
         type == Boolean::class.javaPrimitiveType -> row {
             if (ImGui.checkbox("##value", value as Boolean)) field.set(target, !(value))
         }
-        // GUI-23: an object name (map target, open/close buttons): the shared picker (scene objects, hierarchy drops, undo).
+        // An object name (map target, open/close buttons): the shared picker (scene objects, hierarchy drops, undo).
         type == String::class.java && target === owner && StringFields.isGameObjectRef(field) -> {
             StringFields.imgui(engine, owner, field, label)
             Tooltips.showIfPresent(engine.stringManager, tooltipKey)

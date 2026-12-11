@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-149: a `@GameObjectRef` String inside a nested object (SkateStateComponent.spotCamera.cameraName) gets the
- * object picker and hierarchy drop in the generic inspector, and a pick is one undoable edit. Headless ImGui frames.
+ * A `@GameObjectRef` String inside a nested object (SkateStateComponent.spotCamera.cameraName) gets the object picker
+ * and hierarchy drop in the generic inspector, and a pick is one undoable edit. Headless ImGui frames.
  */
 class NestedGameObjectRefTest {
     private val scene = Scene("S").apply { addChild(GameObject("SpotCamera")); addChild(GameObject("DroneCam")) }

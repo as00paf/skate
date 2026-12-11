@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-67: the `?` background must contain the icon glyph, and the button must stay inside its header column. */
+/** The `?` background must contain the icon glyph, and the button must stay inside its header column. */
 class HelpButtonLayoutTest {
 
     private fun iconHeight(fontSize: Float) = fontSize * ICON_FONT_SIZE / BASE_FONT_SIZE
@@ -46,7 +46,7 @@ class HelpButtonLayoutTest {
 
     @Test
     fun Row_KeepsTheButtonClearOfTheClipTop() {
-        // EDT-72: the header starts right at the clip top (no window padding): the row moves down to clear it.
+        // The header starts right at the clip top (no window padding): the row moves down to clear it.
         val row = HelpButtonLayout.row(startX = 100f, startY = 50f, contentMaxX = 500f, clipTop = 50f, buttonWidth = 24f, itemSpacingX = 8f)
         assertEquals(50f + HelpButtonLayout.MIN_CLIP_CLEARANCE, row.top)
         // With the theme's 8 px window padding the row stays where the cursor is.
@@ -55,7 +55,7 @@ class HelpButtonLayoutTest {
 
     @Test
     fun Row_Scrolled_MovesUpWithTheContent() {
-        // EDT-85: the clearance applies to the unscrolled row; scrolled by 40 the row is 40 px higher, past the clip top.
+        // The clearance applies to the unscrolled row; scrolled by 40 the row is 40 px higher, past the clip top.
         val unscrolled = HelpButtonLayout.row(100f, 50f, 500f, clipTop = 50f, buttonWidth = 24f, itemSpacingX = 8f, scrollY = 0f)
         val scrolled = HelpButtonLayout.row(100f, 10f, 500f, clipTop = 50f, buttonWidth = 24f, itemSpacingX = 8f, scrollY = 40f)
         assertEquals(unscrolled.top - 40f, scrolled.top)

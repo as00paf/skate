@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.ecs.components.Readout
 import java.lang.reflect.Field
 import java.util.Locale
 
-/** Pure logic of [Readout] fields (NET-09): runtime values the generic inspector shows read-only. */
+/** Pure logic of [Readout] fields: runtime values the generic inspector shows read-only. */
 object Readouts {
 
     fun isReadout(field: Field): Boolean = field.isAnnotationPresent(Readout::class.java)

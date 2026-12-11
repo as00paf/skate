@@ -18,7 +18,7 @@ import imgui.type.ImInt
 import java.lang.reflect.Field
 import java.util.WeakHashMap
 
-/** Pure logic of the vehicle inspector's wheel list (PHY-39): every edit returns a new list of new wheels. */
+/** Pure logic of the vehicle inspector's wheel list: every edit returns a new list of new wheels. */
 internal object VehicleWheels {
     val wheelsField: Field = VehicleComponent::class.java.getDeclaredField("wheels").also { it.isAccessible = true }
     val radiusRange: FieldRange = FieldRange.of(WheelConfig::class.java.getDeclaredField("radius"))
@@ -56,7 +56,7 @@ private val working = WeakHashMap<VehicleComponent, List<WheelConfig>>()
 private val vehicleFieldNames: Set<String> by lazy { FieldKind.savedFields(VehicleComponent::class.java).map { it.name }.toSet() }
 
 /**
- * VehicleComponent inspector (PHY-39, PHY-19d / EDT-152), in sections:
+ * VehicleComponent inspector, in sections:
  *
  * - steering and body limits, through the generic inspector (with their ranges);
  * - Engine: torque, RPM range, inertia and damping, and the torque curve;
@@ -85,11 +85,10 @@ fun VehicleComponent.imgui(engine: Engine) {
 
 private fun key(k: String) = "component.VehicleComponent.$k"
 
-/** The generic inspector for [names] alone. */
 private fun VehicleComponent.reflectedOnly(engine: Engine, vararg names: String) =
     reflectedImgui(engine, vehicleFieldNames - names.toSet())
 
-/** A collapsible section titled by [labelKey] (with its tooltip); call `ImGui.treePop()` when it returns true. */
+/** A collapsible section titled by [labelKey] (with its tooltip); call `ImGui.treePop` when it returns true. */
 private fun section(strings: StringManager, labelKey: String, id: String, title: String = strings.getString(labelKey), open: Boolean = true): Boolean {
     val shown = MImGui.treeHeader(title, id, if (open) ImGuiTreeNodeFlags.DefaultOpen else 0)
     Tooltips.showIfPresent(strings, labelKey + Tooltips.SUFFIX)
@@ -137,7 +136,6 @@ private fun curveEditor(strings: StringManager, id: String, spec: VehicleEdits.C
     val samples = VehicleEdits.samples(points)
     ImGui.plotLines("##plot", samples, samples.size, 0, "", spec.y.min.toFloat(), spec.y.max.toFloat(), ImGui.getContentRegionAvailX(), 60f)
     Tooltips.showIfPresent(strings, spec.key + Tooltips.SUFFIX)
-    // The axes over the two columns of point rows
     ImGui.textDisabled(strings.getString(spec.key + ".x") + "  |  " + strings.getString(spec.key + ".y"))
     var out = points
     var remove = -1

@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.assetimport.osm.map.TileKey
 import com.pafoid.skate.editor.assetstore.CancelToken
 
 /**
- * The map's tile textures (AST-17 §3.1, EDT-71): each frame the widget asks for the tiles in view ([frame]); missing
- * ones are loaded on a worker ([load]: fetch, decode, rasterise, pixels) and uploaded on the main thread ([upload]).
+ * The map's tile textures: each frame the widget asks for the tiles in view ([frame]); missing ones are loaded on a
+ * worker ([load]: fetch, decode, rasterise, pixels) and uploaded on the main thread ([upload]).
  *
  * The tile usage policy in code: only the tiles asked for this frame are requested, nearest the centre first (the
  * order of `wanted`), at most [maxInFlight] at a time; a request whose tile left the view is cancelled; a tile that

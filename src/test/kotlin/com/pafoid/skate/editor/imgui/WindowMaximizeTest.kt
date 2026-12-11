@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-88: the maximize state machine and what it asks of the layout (docs/design/EDT-88.md §2, §6, §8). */
+/** The maximize state machine and what it asks of the layout. */
 class WindowMaximizeTest {
 
     private class FakeLayout : MaximizeLayout {

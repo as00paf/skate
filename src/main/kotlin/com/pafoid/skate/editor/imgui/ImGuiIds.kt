@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.engine.core.StringManager
 
 /**
- * Stable ImGui IDs for translated labels (EDT-38).
+ * Stable ImGui IDs for translated labels.
  *
  * ImGui identifies windows, tabs, tree nodes, collapsing headers, menus and popups by hashing their label. A label
  * taken straight from [StringManager] therefore becomes a different ID when the editor language changes: the window

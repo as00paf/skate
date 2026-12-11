@@ -23,8 +23,8 @@ private const val INVENTORY = "component.InventoryComponent"
 private const val EQUIPMENT = "component.EquipmentComponent"
 
 /**
- * Edits of the health, inventory and equipment maps and lists (GPL-42), free of ImGui so they are tested. They change
- * the component in place; the inspector's edit tracker turns each change into one undo step.
+ * Edits of the health, inventory and equipment maps and lists, free of ImGui so they are tested. They change the
+ * component in place; the inspector's edit tracker turns each change into one undo step.
  */
 object ItemComponentEdits {
     private val RESISTANCE = 0f..DamageMath.MAX_RESISTANCE
@@ -95,8 +95,8 @@ object ItemComponentEdits {
 }
 
 /**
- * The items the pickers offer (GPL-42): the registered item sets and the project's `Assets/Items/`, read again when a
- * picker opens so new and edited item files show up.
+ * The items the pickers offer: the registered item sets and the project's `Assets/Items/`, read again when a picker
+ * opens so new and edited item files show up.
  */
 internal object InspectorItems {
     private var db = ItemDatabase()
@@ -115,7 +115,7 @@ internal object InspectorItems {
     }
 }
 
-/** Health inspector (GPL-42): the generic rows, then the resistances by damage type with Add Resistance. */
+/** Health inspector: the generic rows, then the resistances by damage type with Add Resistance. */
 fun HealthComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("resistances"))
     val strings = engine.stringManager
@@ -145,7 +145,7 @@ fun HealthComponent.imgui(engine: Engine) {
     Tooltips.showIfPresent(strings, "$HEALTH.resistances.add.tooltip")
 }
 
-/** Inventory inspector (GPL-42): capacity, then one row per slot with an item picker, its count and durability. */
+/** Inventory inspector: capacity, then one row per slot with an item picker, its count and durability. */
 fun InventoryComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("slots"))
     val strings = engine.stringManager
@@ -180,7 +180,7 @@ fun InventoryComponent.imgui(engine: Engine) {
     }
 }
 
-/** Equipment inspector (GPL-42): one row per slot of the character, each with the items that can be worn there. */
+/** Equipment inspector: one row per slot of the character, each with the items that can be worn there. */
 fun EquipmentComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = setOf("equipped"))
     val strings = engine.stringManager

@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-92 review (EDT-100 rules): the terrain inspector with its Asset, Tools and Stamps sections open, for every tool,
+ * The terrain inspector with its Asset, Tools and Stamps sections open, for every tool,
  * with a selected rectangle and circle stamp, with and without an asset and with the spacing note, fits the narrowest
  * right dock at 100 % and 150 % UI scale in English and French. NarrowDockGuardTest only sees the default inspector
  * with every section closed. Checks what the guard checks: no horizontal overflow, no value field past the edge.

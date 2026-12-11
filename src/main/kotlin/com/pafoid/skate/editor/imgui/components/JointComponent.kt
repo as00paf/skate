@@ -20,7 +20,7 @@ import java.util.WeakHashMap
 /** Edits are made on a working copy while a widget is held, then committed as one command on release. */
 private val working = WeakHashMap<JointComponent, JointSettings>()
 
-/** Pure logic of the joint's connected-body picker (PHY-39). */
+/** Pure logic of the joint's connected-body picker. */
 internal object JointBodies {
     /** Objects with a [RigidBody3D] under [root], in hierarchy order. */
     fun bodies(root: GameObject?, out: MutableList<GameObject> = ArrayList()): List<GameObject> {

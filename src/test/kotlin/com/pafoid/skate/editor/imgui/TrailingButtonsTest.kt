@@ -23,13 +23,12 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-86: buttons after a field in the inspector (texture Delete, a component's Edit/Refresh, a list item's Remove,
- * a property's reset) must never be cut off or pushed out of the window, at any density preset, font size or width.
- * The guard renders real ImGui frames (editor fonts and themes, no GPU) through the shared rows.
+ * Buttons after a field in the inspector (texture Delete, a component's Edit/Refresh, a list item's Remove, a
+ * property's reset) must never be cut off or pushed out of the window, at any density preset, font size or width. The
+ * guard renders real ImGui frames (editor fonts and themes, no GPU) through the shared rows.
  */
 class TrailingButtonsTest {
 
-    // --- Layout maths ---
 
     @Test
     fun Layout_FieldGetsWhatTheButtonsLeave() {
@@ -52,7 +51,7 @@ class TrailingButtonsTest {
 
     @Test
     fun ButtonWidth_GrowsWithFramePadding() {
-        // Compact vs Spacious frame padding (EDT-76): the reserved room follows the style, it is not a constant.
+        // Compact vs Spacious frame padding: the reserved room follows the style, it is not a constant.
         assertEquals(22f, TrailingButtons.buttonWidth(14f, 4f))
         assertEquals(38f, TrailingButtons.buttonWidth(14f, 12f))
     }
@@ -63,7 +62,6 @@ class TrailingButtonsTest {
         assertFalse(TrailingButtons.fitsOnLine(lineEndX = 100f, buttonWidth = 40f, itemSpacingX = 8f, rightX = 147f))
     }
 
-    // --- Guard: real frames at every density, font size and width ---
 
     private val assets = mockk<AssetsManager>(relaxed = true) {
         every { getTextures() } returns listOf(

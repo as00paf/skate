@@ -5,8 +5,8 @@ import com.pafoid.skate.engine.net.PredictionModels
 import imgui.ImGui
 
 /**
- * The picker half of a prediction model reference (NET-09): a combo listing the ids registered in [PredictionModels],
- * and an "unknown model" flag. It only reports the chosen id through `onPick`, like [InputActionRefPicker].
+ * The picker half of a prediction model reference: a combo listing the ids registered in [PredictionModels], and an
+ * "unknown model" flag. It only reports the chosen id through `onPick`, like [InputActionRefPicker].
  */
 object PredictionModelRefPicker {
 

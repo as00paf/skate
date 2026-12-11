@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-40: a custom inspector (`fun X.imgui(engine: Engine)`) only shows if `Component.imgui` dispatches to it; the
- * EDT-16 Animator inspector was written but never wired, so the Properties window fell back to reflected fields.
+ * A custom inspector (`fun X.imgui(engine: Engine)`) only shows if `Component.imgui` dispatches to it; the
+ * Animator inspector was written but never wired, so the Properties window fell back to reflected fields.
  */
 class InspectorDispatchTest {
     private val dir = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components")

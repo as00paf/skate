@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-88: requests from the headers, which windows draw while one fills the editor, and the viewport node's flags. */
+/** Requests from the headers, which windows draw while one fills the editor, and the viewport node's flags. */
 class MaximizeSessionTest {
 
     private class W(name: String, private val dialog: Boolean = false) : EditorWindow(name) {
@@ -83,7 +83,7 @@ class MaximizeSessionTest {
 
     @Test
     fun ViewportNode_AutoHidesItsTabBar_AndDropsTheOldNoTabBar() {
-        // A layout saved before EDT-88: NoTabBar and HiddenTabBar (the misnamed "no close" bit).
+        // A layout saved before maximize existed: NoTabBar and HiddenTabBar (the misnamed "no close" bit).
         val old = ImGuiDockNodeFlags.CentralNode or ImGuiDockNodeFlags.NoTabBar or ImGuiDockNodeFlags.HiddenTabBar
         val fixed = DockLayoutFlags.centralFlags(old)
         assertEquals(0, fixed and ImGuiDockNodeFlags.NoTabBar)

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-63: the tab bar follows programmatic scene switches instead of reporting them as clicks. */
+/** The tab bar follows programmatic scene switches instead of reporting them as clicks. */
 class SceneTabSyncTest {
     private val main = Scene("Main")
     private val showcase = Scene("Showcase")

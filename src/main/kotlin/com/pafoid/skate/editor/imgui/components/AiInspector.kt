@@ -26,7 +26,7 @@ private const val AI = "component.AiComponent"
 internal val AI_SKIP = setOf("tuning", "state", "stateTime", "targetName", "seesTarget", "lastKnownPosition")
 
 /**
- * Enemy AI inspector (EDT-167, GPL-74 §5):
+ * Enemy AI inspector:
  * - the generic rows: the profile (`.aiprofile`), faction, perception rate, removal after death, Debug Draw;
  * - **Save Profile** (writes the values shown into the profile file) and **Save as New Profile** (a new
  *   `Data/AI/<object>.aiprofile` the AI then uses); **Use Profile Values** drops the AI's own changes;

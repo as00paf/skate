@@ -22,13 +22,13 @@ import org.joml.Vector3f
 import java.lang.reflect.Field
 import java.util.WeakHashMap
 
-/** Pure logic of the baked-geometry collider inspectors (PHY-37): counts the inspector shows and the "bake" edit. */
+/** Pure logic of the baked-geometry collider inspectors: counts the inspector shows and the "bake" edit. */
 internal object BakedColliders {
     private fun field(name: String): Field = field(MeshCollider3D::class.java, name)
 
     private fun field(type: Class<*>, name: String): Field = type.getDeclaredField(name).also { it.isAccessible = true }
 
-    /** The model drawn by [component]'s object, when it has geometry: what "Generate from mesh" reads (PHY-33). */
+    /** The model drawn by [component]'s object, when it has geometry: what "Generate from mesh" reads. */
     fun sourceModel(component: Component): `3dModel`? =
         component.gameObject?.getComponent<RenderComponent>()?.model?.takeIf { m -> m.mesh.any { it.vertices.size >= 3 } }
 
@@ -84,8 +84,8 @@ internal object BakedColliders {
 }
 
 /**
- * The "Generate from mesh" button (PHY-33) under a collider's counts: [generate] gives the edit from the object's own
- * model, published as one undoable gesture. Without a model the button is disabled and a hint says why.
+ * The "Generate from mesh" button under a collider's counts: [generate] gives the edit from the object's own model,
+ * published as one undoable gesture. Without a model the button is disabled and a hint says why.
  */
 private fun Engine.generateButton(component: Component, labelKey: String, generate: (`3dModel`) -> Map<Field, Change>?) {
     val strings = stringManager
@@ -118,7 +118,7 @@ private fun Engine.count(key: String, id: String, labelKey: String, vararg args:
     }
 }
 
-/** MeshCollider3D inspector (PHY-37): offset and the model picker, the baked triangle counts read-only, and "bake". */
+/** MeshCollider3D inspector: offset and the model picker, the baked triangle counts read-only, and "bake". */
 fun MeshCollider3D.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
@@ -144,7 +144,7 @@ fun MeshCollider3D.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** CustomCollider3D inspector (PHY-37): offset and the hull point count, read-only; "Generate from mesh" (PHY-33). */
+/** CustomCollider3D inspector: offset and the hull point count, read-only; "Generate from mesh". */
 fun CustomCollider3D.imgui(engine: Engine) {
     ImGui.pushID(System.identityHashCode(this))
     reflectedImgui(engine, setOf("hullPoints"))
@@ -154,7 +154,7 @@ fun CustomCollider3D.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** CompoundHullCollider3D inspector (PHY-37): offset and the hull and point counts, read-only; "Generate from mesh" (PHY-33). */
+/** CompoundHullCollider3D inspector: offset and the hull and point counts, read-only; "Generate from mesh". */
 fun CompoundHullCollider3D.imgui(engine: Engine) {
     ImGui.pushID(System.identityHashCode(this))
     reflectedImgui(engine, setOf("hulls"))

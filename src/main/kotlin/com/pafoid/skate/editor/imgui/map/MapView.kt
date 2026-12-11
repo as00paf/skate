@@ -13,8 +13,8 @@ import kotlin.math.pow
 data class VisibleTile(val key: TileKey, val left: Double, val top: Double, val size: Double)
 
 /**
- * The map's camera (AST-17 §3.1, EDT-71): the geographic point at the view's centre and a fractional zoom. Screen
- * positions are pixels from the view's top-left for a view of `width × height`. Pure state: the widget draws it.
+ * The map's camera: the geographic point at the view's centre and a fractional zoom. Screen positions are pixels from
+ * the view's top-left for a view of `width × height`. Pure state: the widget draws it.
  */
 class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0) {
     var center: GeoPoint = center

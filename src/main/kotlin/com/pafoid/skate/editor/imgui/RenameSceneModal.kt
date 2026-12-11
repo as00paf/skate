@@ -12,8 +12,8 @@ import imgui.type.ImString
 private const val INPUT_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInputTextFlags.EnterReturnsTrue
 
 /**
- * The rename request for [scene] with the name the user [entered] (EDT-141), or null when there is nothing to send:
- * a blank or unchanged name, or a prefab stage (named after its `.prefab`, EDT-140).
+ * The rename request for [scene] with the name the user [entered], or null when there is nothing to send: a blank or
+ * unchanged name, or a prefab stage (named after its `.prefab`).
  */
 fun sceneRenameRequest(scene: Scene, entered: String): RenameRequested? {
     val name = entered.trim()
@@ -22,8 +22,8 @@ fun sceneRenameRequest(scene: Scene, entered: String): RenameRequested? {
 }
 
 /**
- * Asks for a scene's new name (EDT-141): the scene tab's Rename and the Rename scene search action. Before, both sent
- * the current name, which the rename handler ignores, so nothing happened.
+ * Asks for a scene's new name: the scene tab's Rename and the Rename scene search action. Before, both sent the current
+ * name, which the rename handler ignores, so nothing happened.
  */
 class RenameSceneModal(strings: StringManager, private val eventSystem: EventSystem) : EditorModal(strings, Icons.EDIT) {
     private val name = ImString(128)
