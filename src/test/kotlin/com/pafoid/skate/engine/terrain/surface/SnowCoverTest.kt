@@ -194,7 +194,7 @@ class SnowCoverTest {
     fun terrainSystem_ARampOverManyFrames_ClearsABoundedNumberOfTimes_AndOnceMoreAfterIt() {
         val env = EnvironmentComponent(snowCover = 0f, freshSnowResetsTrails = true)
         val (scene, t) = scene(env, ruleLayer = 3)
-        scene.isRunning = true // Play (ECS-46: fresh snowfall clears only in Play)
+        scene.isRunning = true // Fresh snowfall clears only in Play
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         val queries = SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }
@@ -223,7 +223,7 @@ class SnowCoverTest {
     fun terrainSystem_EnablingASnowyEnvironment_CountsAsASnowfall() {
         val env = EnvironmentComponent(snowCover = 0.5f, freshSnowResetsTrails = true).apply { enabled = false }
         val (scene, t) = scene(env, ruleLayer = 3)
-        scene.isRunning = true // Play (ECS-46: fresh snowfall clears only in Play)
+        scene.isRunning = true // Fresh snowfall clears only in Play
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT)

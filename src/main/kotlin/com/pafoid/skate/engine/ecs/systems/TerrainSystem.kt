@@ -44,7 +44,7 @@ class TerrainSystem(
     override fun update(dt: Float) {
         rebuilt = 0
         val seed = randomService?.seed ?: DEFAULT_RANDOM_SEED
-        TerrainAssets.poll() // AST-36: hot reload of `.skterrain` assets (editor; throttled)
+        TerrainAssets.poll() // Hot reload of `.skterrain` assets (editor; throttled)
         val running = scene.isRunning
         val freshSnow = freshSnowfall(dt, running)
         terrains.forEach { go ->

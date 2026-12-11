@@ -72,7 +72,7 @@ class SceneFrame(
     /** The environment probe may bake into its own target, so call this before any render pass begins. */
     fun begin(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f, environment: EnvironmentComponent?) {
         textureCompositor?.process()
-        RuntimeMeshPool.shared.beginFrame() // REN-72: runtime mesh uploads get a fresh per-frame budget
+        RuntimeMeshPool.shared.beginFrame()
         environmentProbe?.update(environment, scene.getComponent<DayNightCycleComponent>())
         this.camera = camera
         this.cameraPosition.set(cameraPosition)

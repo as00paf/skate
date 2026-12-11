@@ -155,7 +155,7 @@ class WaterRenderer(
         modelMatrix(transform, model)
         val amplitude = waves.totalAmplitude
         WaterLod.errors(mesh.grid.quadSize, amplitude, lodErrors)
-        val lodSettings = LodSettings.current() // REN-76: project-wide error scale and bias
+        val lodSettings = LodSettings.current() // Project-wide error scale and bias
         val cmd = device().commandList()
         cmd.setPipeline(pipeline)
         for (c in mesh.chunks) {

@@ -362,7 +362,7 @@ class TerrainRenderer(
         val geometry = colour && TerrainDebug.trailGeometry
         val patch = if (geometry) updatePatch(resident, draw, camera) else null
         if (colour) shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 0)
-        val lodSettings = LodSettings.current() // REN-76: project-wide error scale and bias
+        val lodSettings = LodSettings.current() // Project-wide error scale and bias
         for (c in chunks) {
             if (!frustum.testAab(c.min.x, c.min.y - SKIRT_MARGIN, c.min.z, c.max.x, c.max.y, c.max.z)) { chunksCulled++; continue }
             val lod = when {
