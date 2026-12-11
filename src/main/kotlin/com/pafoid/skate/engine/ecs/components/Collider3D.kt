@@ -7,10 +7,7 @@ interface Collider3D {
     val offset: Vector3f
     fun toShape(): ColliderShape
 
-    /**
-     * The shape to simulate, or null when this collider is unavailable (its source failed to load) and must add nothing
-     * to the body. Bodies are built from this; [toShape] stays for callers that always need a shape.
-     */
+    /** Null when the source failed to load: it must add nothing to the body. */
     fun toShapeOrNull(): ColliderShape? = toShape()
 
     /** True when a body carrying this collider can only be static (e.g. triangle meshes). */

@@ -2,14 +2,11 @@ package com.pafoid.skate.engine.ecs.components
 
 import kotlinx.serialization.Serializable
 
-/** One point of a piecewise-linear curve (PHY-19c): input [x], value [y]. */
+/** One point of a piecewise-linear curve: input [x], value [y]. */
 @Serializable
 data class CurvePoint(var x: Float = 0f, var y: Float = 0f)
 
-/**
- * Piecewise-linear curves given as [CurvePoint] lists, with the rules of Jolt's `LinearCurve` so both vehicle
- * backends read a curve the same way: points sorted by x, the end values held beyond the ends, 0 for no points.
- */
+/** Jolt's `LinearCurve` rules, so both vehicle backends read a curve alike: ends held, 0 for no points. */
 object LinearCurves {
     fun value(points: List<CurvePoint>, x: Float): Float {
         if (points.isEmpty()) return 0f
@@ -26,7 +23,6 @@ object LinearCurves {
     fun copyOf(points: List<CurvePoint>): MutableList<CurvePoint> = points.mapTo(ArrayList()) { it.copy() }
 }
 
-/** How a [VehicleTransmission] changes gear. */
 enum class TransmissionMode {
     /** Shifts by itself at [VehicleTransmission.shiftUpRpm] and [VehicleTransmission.shiftDownRpm]; a negative throttle selects reverse. */
     AUTO,
@@ -35,7 +31,7 @@ enum class TransmissionMode {
     MANUAL,
 }
 
-/** The engine of a [VehicleComponent] (PHY-19c), as in Jolt's `VehicleEngineSettings`. */
+/** The engine of a [VehicleComponent], as in Jolt's `VehicleEngineSettings`. */
 @Serializable
 data class VehicleEngine(
     /** Torque at full throttle at the peak of [torqueCurve], in N·m. */
@@ -57,7 +53,7 @@ data class VehicleEngine(
     var angularDamping: Float = 0.2f,
 )
 
-/** The gearbox and clutch of a [VehicleComponent] (PHY-19c), as in Jolt's `VehicleTransmissionSettings`. */
+/** The gearbox and clutch of a [VehicleComponent], as in Jolt's `VehicleTransmissionSettings`. */
 @Serializable
 data class VehicleTransmission(
     var mode: TransmissionMode = TransmissionMode.AUTO,
@@ -85,10 +81,7 @@ data class VehicleTransmission(
     var clutchStrength: Float = 10f,
 )
 
-/**
- * A differential: carries engine torque to one axle (PHY-19c), as in Jolt's `VehicleDifferentialSettings`. Wheel
- * indices point into `VehicleComponent.wheels`; -1 means no wheel on that side.
- */
+/** As in Jolt's `VehicleDifferentialSettings`; wheel index -1 means no wheel on that side. */
 @Serializable
 data class VehicleDifferential(
     var leftWheel: Int = -1,
@@ -107,10 +100,7 @@ data class VehicleDifferential(
     var engineTorqueRatio: Float = 1f,
 )
 
-/**
- * An anti-roll bar between two wheels (PHY-19c), as in Jolt's `VehicleAntiRollBar`: when one side compresses more,
- * it pushes that side down and the other up, so the body rolls less in turns.
- */
+/** As in Jolt's `VehicleAntiRollBar`: pushes the more compressed side down and the other up. */
 @Serializable
 data class VehicleAntiRollBar(
     var leftWheel: Int = 0,

@@ -5,13 +5,9 @@ import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
 /**
- * Makes its object the visual of one wheel of the [VehicleComponent] on its parent (PHY-61). In Play, the physics
- * system sets the object's local Transform each frame from that wheel's [WheelConfig] and [WheelState]: at the wheel's
- * mount, down its suspension, turned by its steer angle and spun about its axle. Put it on a direct child of the
- * vehicle object (the wheel mesh or an empty parent of it). The Transform is not changed in the editor.
- *
- * The vehicle object should not be scaled unevenly: the position takes the parent's scale into account, but a spinning
- * child of an unevenly scaled parent is drawn skewed. Keep the chassis mesh on another child instead.
+ * The physics system places it each Play frame from its wheel's config and state; the editor leaves it alone. Put it on
+ * a direct child of the vehicle, and do not scale the vehicle unevenly: a spinning child of such a parent is drawn
+ * skewed.
  */
 @Serializable
 data class VehicleWheelComponent(
@@ -24,9 +20,6 @@ data class VehicleWheelComponent(
     var followSuspension: Boolean = true,
     /** Spins about the axle (the chassis X axis) as the wheel rolls. */
     var spin: Boolean = true,
-    /**
-     * Rotation of the object at rest, in Euler degrees, applied before steering and spin: turns a mesh modelled along
-     * another axis (a cylinder standing on Y, for example 0, 0, 90) so its axle lies on X.
-     */
+    /** Turns a mesh modelled along another axis (a cylinder on Y: 0, 0, 90) so its axle lies on X. */
     @Contextual val restRotation: Vector3f = Vector3f(),
 ) : Component()
