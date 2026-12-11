@@ -26,14 +26,14 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Initial buffer capacities; both grow (doubling) to whatever a frame queues, up to the hard limits below. */
+/** Both grow (doubling) to whatever a frame queues, up to the hard limits below. */
 private const val INITIAL_LINES = 3000
 private const val INITIAL_TRIANGLES = 1000
 
 /**
- * REN-79: guards against a caller that leaks long-lived primitives (48 MB of line vertices, 18 MB of triangles).
- * Past these, further additions are dropped in add order and one warning is logged; nothing real comes close (a
- * terrain heightfield collider is about 8,000 lines).
+ * Guards against a caller that leaks long-lived primitives (48 MB of line vertices, 18 MB of triangles). Past these,
+ * additions are dropped and one warning is logged; nothing real comes close (a terrain heightfield collider is about
+ * 8,000 lines).
  */
 internal const val MAX_DEBUG_LINES = 1 shl 20
 internal const val MAX_DEBUG_TRIANGLES = 1 shl 18
@@ -47,7 +47,7 @@ private const val GROUND_UNIFORM = "uGround"
 class DebugRenderer(
     private val shader: Shader,
     private val cameraManager: CameraManager,
-    /** Hard limits (REN-79); tests lower them. */
+    /** Tests lower them. */
     private val maxLines: Int = MAX_DEBUG_LINES,
     private val maxTriangles: Int = MAX_DEBUG_TRIANGLES,
 ) {
@@ -57,11 +57,10 @@ class DebugRenderer(
     private val groundTriangles = mutableListOf<Triangle3D>()
     private val triangles = mutableListOf<Triangle3D>()
     
-    /** Vertex staging (direct, so neither backend copies it again); sized for [lineCapacity] / [triangleCapacity]. */
+    /** Direct, so neither backend copies it again. */
     private var lineVertexData: FloatBuffer? = null
     private var triangleVertexData: FloatBuffer? = null
 
-    /** Lines / triangles the GPU buffers hold now; grown by [ensureLines] / [ensureTriangles]. */
     internal var lineCapacity = INITIAL_LINES
         private set
     internal var triangleCapacity = INITIAL_TRIANGLES
@@ -79,7 +78,7 @@ class DebugRenderer(
     
     private var started = false
 
-    /** Frees all GL objects; [start] may be called again afterwards. */
+    /** [start] may be called again afterwards. */
     fun destroy() {
         listOf(vao, vbo, triangleVao, triangleVbo).forEach { it?.close() }
         vao = null; vbo = null; triangleVao = null; triangleVbo = null
@@ -135,7 +134,7 @@ class DebugRenderer(
         shader.stop()
     }
 
-    /** Radians per pixel at the view centre ([GroundDepthPull.pixelAngle]); set by the debug pass every frame. */
+    /** Set by the debug pass every frame. */
     var pixelAngle: Float = GroundDepthPull.pixelAngle(Math.toRadians(45.0).toFloat(), 1080)
 
     private val cameraPosition = Vector3f()
@@ -163,7 +162,6 @@ class DebugRenderer(
         }
     }
 
-    /** Ground lines then the others, uploaded once into one buffer and drawn as two ranges (ground pull on, then off). */
     private fun drawLines(cmd: RhiCommandList) {
         if (groundLines.isEmpty() && lines.isEmpty()) return
         val data = ensureLines(groundLines.size + lines.size)
@@ -193,7 +191,6 @@ class DebugRenderer(
     private fun lineBytes(lines: Int) = lines.toLong() * 2 * FLOATS_PER_VERTEX * Float.SIZE_BYTES
     private fun triangleBytes(triangles: Int) = triangles.toLong() * 3 * FLOATS_PER_VERTEX * Float.SIZE_BYTES
 
-    /** The line staging, with the GPU buffer grown (doubling) to hold [count] lines. */
     private fun ensureLines(count: Int): FloatBuffer {
         if (count > lineCapacity) {
             var capacity = lineCapacity
@@ -206,7 +203,6 @@ class DebugRenderer(
         return lineVertexData!!
     }
 
-    /** The triangle staging, with the GPU buffer grown (doubling) to hold [count] triangles. */
     private fun ensureTriangles(count: Int): FloatBuffer {
         if (count > triangleCapacity) {
             var capacity = triangleCapacity
@@ -219,30 +215,27 @@ class DebugRenderer(
         return triangleVertexData!!
     }
 
-    /** False (and one warning) once [maxLines] lines are queued. */
     private fun roomForLine(): Boolean {
         if (lines.size + groundLines.size < maxLines) return true
         if (!warnedLines) { warnedLines = true; log.warning("DebugRenderer: over $maxLines lines queued; further lines are dropped") }
         return false
     }
 
-    /** False (and one warning) when [n] more triangles would pass [maxTriangles]. */
     private fun roomForTriangles(n: Int): Boolean {
         if (triangles.size + groundTriangles.size + n <= maxTriangles) return true
         if (!warnedTriangles) { warnedTriangles = true; log.warning("DebugRenderer: over $maxTriangles triangles queued; further triangles are dropped") }
         return false
     }
 
-    /** Lines and triangles queued for the next [draw] (tests). */
     internal val queuedLines: Int get() = lines.size + groundLines.size
     internal val queuedTriangles: Int get() = triangles.size + groundTriangles.size
 
-    /** Vertices of the ground ribbons queued this frame (tests: they must lie on the floor plane). */
+    /** Tests: they must lie on the floor plane. */
     internal fun groundTriangleVertices(): List<Vector3f> = groundTriangles.flatMap { listOf(it.v1, it.v2, it.v3) }
 
     /**
-     * A line lying on a horizontal floor, e.g. the editor grid: it gets the grazing-angle depth pull
-     * ([GroundDepthPull]) so it does not z-fight with the floor far away.
+     * A line on a horizontal floor (the editor grid) gets the grazing-angle depth pull ([GroundDepthPull]) so it does
+     * not z-fight with the floor far away.
      */
     fun addGroundLine3D(from: Vector3f, to: Vector3f, color: Vector3f, lifetime: Int = 1) {
         if (!roomForLine()) return
@@ -260,7 +253,6 @@ class DebugRenderer(
         color: Vector3f = Vector3f(0f, 1f, 0f),
         thickness: Float = 0.08f,
         lifetime: Int = 1,
-        /** True for a ribbon lying on a horizontal floor (the grid's X/Z axes): it gets the ground depth pull. */
         ground: Boolean = false,
     ) {
         if (!roomForTriangles(2)) return
