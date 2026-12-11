@@ -1,8 +1,8 @@
 id: GPL-80
 title: Parkour controls and jump rework
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-gameplay
 deps: 
 note: 
 created: 2026-12-10

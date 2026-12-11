@@ -1,8 +1,8 @@
 id: ANI-59
 title: Foot IK stretches the skater's feet
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-animation
 deps: 
 note: 
 created: 2026-12-10

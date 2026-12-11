@@ -1,8 +1,8 @@
 id: TLG-62
 title: CLI and MCP parity with the editor: audit and design note
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-10
