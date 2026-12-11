@@ -28,7 +28,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-27 (AST-26 §3.1, §4.6): `engine:` items, narrower model companions, shaders and dedupe in exported packs. */
 class EngineDefaultsPackingTest {
     @TempDir
     lateinit var dir: File
@@ -57,7 +56,6 @@ class EngineDefaultsPackingTest {
 
     private fun packer() = AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings"), engineRoot = engine)
 
-    /** Opens the written pack like the exported game does and returns its paths and a reader. */
     private fun openPack(out: File): AssetPaths {
         val bin = File(out, AssetsPacker.BIN_FILE).readBytes()
         val headerSize = ByteBuffer.wrap(bin.copyOfRange(0, Int.SIZE_BYTES)).int + Int.SIZE_BYTES

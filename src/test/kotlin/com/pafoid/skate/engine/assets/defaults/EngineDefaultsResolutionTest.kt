@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-27 (AST-26 §4.2, §4.4, §5.2): `engine:` references, overrides and the derived GUIDs. */
 class EngineDefaultsResolutionTest {
     @TempDir
     lateinit var dir: File

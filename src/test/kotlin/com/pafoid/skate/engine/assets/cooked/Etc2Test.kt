@@ -10,7 +10,7 @@ import java.io.IOException
 import kotlin.math.log10
 import kotlin.random.Random
 
-/** AST-76: the ETC2 RGB8 / RGBA8 (EAC) codec. The hand-built blocks pin the decoder to the spec's bit layout. */
+/** The hand-built blocks pin the decoder to the spec's bit layout. */
 class Etc2Test {
     private fun image(w: Int, h: Int, texel: (Int, Int) -> IntArray) = ByteArray(w * h * 4).also { out ->
         for (y in 0 until h) for (x in 0 until w) texel(x, y).forEachIndexed { c, v -> out[(y * w + x) * 4 + c] = v.toByte() }
@@ -23,7 +23,6 @@ class Etc2Test {
 
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 
-    /** The texel at ([x], [y]) of a decoded 4x4 block. */
     private fun at(rgba: ByteArray, x: Int, y: Int) = (0 until 4).map { rgba[(y * 4 + x) * 4 + it].toInt() and 0xFF }
 
     @Test
@@ -56,7 +55,7 @@ class Etc2Test {
 
     @Test
     fun Decode_ReadsAPlanarModeBlock() {
-        // O = (63, 0, 0), H = (0, 127, 0), V = (0, 0, 63); blue's differential overflows (B1 0, dB -4): planar.
+        // Colours O (63, 0, 0), H (0, 127, 0), V (0, 0, 63); blue's differential overflows (B1 0, dB -4): planar.
         val block = bytes(0x7E, 0x00, 0x04, 0x02, 0xFE, 0x00, 0x00, 0x3F)
         val rgba = Etc2.decode(block, 4, 4, alpha = false)
         assertEquals(listOf(255, 0, 0, 255), at(rgba, 0, 0))

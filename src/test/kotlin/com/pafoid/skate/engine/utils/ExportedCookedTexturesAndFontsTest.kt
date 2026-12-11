@@ -28,10 +28,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import javax.imageio.ImageIO
 
-/**
- * AST-73: an exported pack carries cooked textures (ASTC, and ETC2 since AST-76) and baked fonts, and the desktop loads
- * them through the fallback.
- */
 class ExportedCookedTexturesAndFontsTest {
     @TempDir
     lateinit var dir: File
