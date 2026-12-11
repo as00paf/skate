@@ -4,14 +4,8 @@ import org.joml.Matrix3f
 import org.joml.Quaternionf
 
 /**
- * Motor targets of a POWERED ragdoll (PHY-19b). A joint's target is the rotation of its child body's joint frame
- * relative to its parent body's, where the bodies would be if their bones stood in the animation pose:
- *
- * `frameA⁻¹ · offsetA⁻¹ · boneA⁻¹ · boneB · offsetB · frameB`
- *
- * with `bone` the bones' rotations in the animation pose (GameObject space), `offset` each body's rotation in its bone's
- * frame (`RagdollComponent.bodyOffsets`) and `frame` the joint frame in each body (`rotA` / `rotB`). The builder makes
- * the frames match at the bind pose, so the bind pose gives the identity target.
+ * A joint's target is its child joint frame relative to its parent's with the bones in the animation pose: `frameA⁻¹ ·
+ * offsetA⁻¹ · boneA⁻¹ · boneB · offsetB · frameB`. The frames match at the bind pose, so it gives the identity target.
  */
 object RagdollMotorTargets {
     fun target(

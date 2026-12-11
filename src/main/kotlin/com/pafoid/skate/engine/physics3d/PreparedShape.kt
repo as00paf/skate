@@ -3,12 +3,9 @@ package com.pafoid.skate.engine.physics3d
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * A collision shape built ahead of its body (PHY-28), so the costly part (heightfield hierarchies, hulls) can run on a
- * worker thread: [IPhysics3D.prepareShape] may be called from any thread, [IPhysics3D.createRigidBody] then only adds
- * the body. [native] is the backend's own shape object, opaque here; null when the backend builds at creation.
- *
- * Used at most once: a prepared shape is consumed by the body made from it. One that will never be used must be
- * [discard]ed, which frees native memory on backends that hold any.
+ * Built ahead of its body so the costly part can run on a worker: [IPhysics3D.prepareShape] works from any thread,
+ * [IPhysics3D.createRigidBody] then only adds the body. Used at most once; one never used must be [discard]ed to free
+ * native memory.
  */
 class PreparedShape(
     val shape: ColliderShape,
@@ -17,7 +14,6 @@ class PreparedShape(
 ) {
     private val used = AtomicBoolean(false)
 
-    /** True once the shape was consumed by a body or discarded. */
     val isUsed: Boolean get() = used.get()
 
     /** Marks the shape consumed by a body; returns false when it was already used or discarded. */

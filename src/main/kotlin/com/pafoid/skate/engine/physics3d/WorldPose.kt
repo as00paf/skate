@@ -10,10 +10,8 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * An object's pose in world space (PHY-49): its [Transform] composed with every parent's, read straight from the
- * translation, Euler rotation (XYZ degrees) and scale fields, so it is right before `worldMatrix` is computed. For a
- * top-level object it equals the Transform. Scale composes per axis, which is exact unless a parent with a
- * non-uniform scale is also rotated (a shear no body can take).
+ * Read from the Transform fields, so it is right before `worldMatrix` is computed. Scale composes per axis, exact
+ * unless a non-uniformly scaled parent is rotated (a shear no body can take).
  */
 class WorldPose {
     val position = Vector3f()
@@ -37,7 +35,6 @@ class WorldPose {
     fun scaleMatches(other: WorldPose, epsilon: Float = 1e-5f): Boolean = scale.distance(other.scale) <= epsilon
 
     companion object {
-        /** [go]'s pose in world space. */
         fun of(go: GameObject, out: WorldPose = WorldPose()): WorldPose {
             parentOf(go, out)
             go.getComponent<Transform>()?.let { out.then(it) }

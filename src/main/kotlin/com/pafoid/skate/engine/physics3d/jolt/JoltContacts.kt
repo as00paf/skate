@@ -16,18 +16,11 @@ import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import org.joml.Vector3f
 
 /**
- * Turns Jolt contact callbacks into the engine's collision and trigger events, with the Bullet backend's semantics:
- * one `onCollisionStarted` per GameObject pair when it starts touching, `onTriggerEnter`/`onTriggerExit` per
- * (trigger, other) pair, all dispatched on the stepping thread after the step.
- *
- * Jolt calls the listener on worker threads, so callbacks only append to a locked buffer. The touching set is rebuilt
- * each step from the "added" and "persisted" callbacks rather than tracked through "removed": Jolt reports a contact
- * as removed when its bodies fall asleep, while Bullet keeps reporting it. A pair whose two bodies are both asleep
- * therefore stays touching until one of them wakes up without the contact being seen again.
+ * Bullet semantics: one `onCollisionStarted` per GameObject pair, dispatched on the stepping thread after the step.
+ * Jolt calls back on worker threads, so callbacks only append to a locked buffer. Touching pairs are rebuilt from
+ * "added" and "persisted": Jolt reports "removed" when bodies fall asleep, Bullet does not.
  */
 internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?) : AutoCloseable {
-
-    // --- worker-thread side: callback records ---
 
     private val lock = Any()
     private var count = 0
@@ -73,8 +66,6 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         }
     }
 
-    // --- per-contact surfaces (PHY-46), worker-thread side ---
-
     /** Set by the world; read on worker threads. */
     @Volatile
     var surfaces: ContactSurfaces? = null
@@ -84,8 +75,8 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
     private val rolling = HashMap<Int, Float>()
 
     /**
-     * A contact between a surface body and a dynamic one takes its friction from [surfaces]. Jolt 6.2 gives the
-     * manifold no contact points here, so the surface is looked up under the dynamic body's centre of mass.
+     * Jolt 6.2 gives the manifold no contact points here, so the surface under the dynamic body's centre of mass is
+     * used.
      */
     private fun surfaceContact(body1: Body, body2: Body, settingsVa: Long) {
         val lookup = surfaces ?: return
@@ -144,8 +135,6 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         data = data.copyOf(size * FLOATS)
     }
 
-    // --- stepping-thread side ---
-
     private var touchingPrev = LongSet()
     private var touchingNow = LongSet()
     private val events = ArrayList<PendingEvent>()
@@ -186,10 +175,7 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         }
     }
 
-    /**
-     * Drops the pairs of a body leaving the world. If it was inside a trigger, that trigger reports an exit right away;
-     * a removed trigger reports nothing (same as Bullet).
-     */
+    /** A body inside a trigger makes it report an exit right away; a removed trigger reports nothing (as in Bullet). */
     fun forget(handle: JoltRigidBodyHandle, listener: PhysicsContactListener?) {
         val go = handle.gameObject
         val id = handle.id
@@ -259,9 +245,7 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
     }
 
     /**
-     * Fills [tempPoint] (the contact point on body [bId]) and [tempNormal] (pointing away from b) from this step's
-     * records for [key], and returns the impulse estimate. Falls back to the midpoint and an up normal if Jolt reported
-     * the pair without a fresh collision (e.g. a woken pair).
+     * Falls back to the midpoint and an up normal when Jolt reported the pair without a fresh collision (a woken pair).
      */
     private fun contactDetails(key: Long, bId: Int, records: Int, aIsFirst: Boolean): Float {
         var impulse = 0f
@@ -348,8 +332,7 @@ internal fun lowId(key: Long): Int = (key ushr 32).toInt()
 internal fun highId(key: Long): Int = key.toInt()
 
 /**
- * Estimated collision impulse (N·s): approach speed along [nx],[ny],[nz] (body 1 → body 2) times the pair's
- * effective mass. Jolt only knows the solved impulse after the step; this is what the event reports.
+ * Jolt only knows the solved impulse after the step, so the event reports approach speed times effective mass (N·s).
  */
 private fun impulseEstimate(body1: Body, body2: Body, nx: Float, ny: Float, nz: Float): Float {
     if (body1.isSensor || body2.isSensor) return 0f

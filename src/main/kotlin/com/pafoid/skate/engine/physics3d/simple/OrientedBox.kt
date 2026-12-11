@@ -10,10 +10,7 @@ internal class BoxContact(val normal: Vector3f, val depth: Float, val point: Vec
 /** First hit of a (possibly inflated) segment on a box: [distance] along the unit direction and the face [normal]. */
 internal class BoxHit(val distance: Float, val normal: Vector3f)
 
-/**
- * An oriented box in world space: [halfExtents] along the box's own axes, centred at [localCenter] in the owning
- * body's frame. [place] puts it at the body's pose; the queries then work in world space.
- */
+/** [place] puts it at the body's pose; queries then work in world space. */
 internal class OrientedBox(halfExtents: Vector3f, localCenter: Vector3f = Vector3f()) : StaticSurface {
     val halfExtents = Vector3f(halfExtents).absolute()
     private val localCenter = Vector3f(localCenter)
@@ -71,9 +68,8 @@ internal class OrientedBox(halfExtents: Vector3f, localCenter: Vector3f = Vector
     }
 
     /**
-     * First entry of the segment from [from] along unit [direction] for [length] into the box grown by [inflate] on
-     * every side (a swept sphere of that radius, with square corners). Starting inside gives no hit, like the other
-     * backends' rays.
+     * The box is grown by [inflate] (a swept sphere with square corners). Starting inside gives no hit, as on other
+     * backends.
      */
     override fun raycast(from: Vector3f, direction: Vector3f, length: Float, inflate: Float): BoxHit? {
         val origin = toLocal(from, Vector3f())

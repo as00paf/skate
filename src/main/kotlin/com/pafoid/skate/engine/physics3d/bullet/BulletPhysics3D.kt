@@ -88,7 +88,7 @@ class BulletPhysics3D(
     private val contactSurface = ContactSurface()
     private val surfacePoint = JmeVector3f()
 
-    /** Highest rolling resistance each dynamic body touched during the step (PHY-46). */
+    /** Highest rolling resistance each dynamic body touched during the step. */
     private val rolling = java.util.IdentityHashMap<PhysicsRigidBody, Float>()
 
     /** A contact with a surface body takes its friction from [contactSurfaces] at the contact point. */
@@ -129,29 +129,19 @@ class BulletPhysics3D(
         this.physicsSpace.setGravity(JmeVector3f(0f, -9.81f, 0f))
     }
 
-    /**
-     * Gets the current gravity vector of the physics world.
-     *
-     * @return The gravity vector in m/s².
-     */
     override fun getGravity(): JomlVector3f {
         val g = physicsSpace.getGravity(null)
         return JomlVector3f(g.x, g.y, g.z)
     }
 
-    /**
-     * Sets the gravity vector for the physics world.
-     *
-     * @param gravity The new gravity vector in m/s².
-     */
     override fun setGravity(gravity: JomlVector3f) {
         physicsSpace.setGravity(JmeVector3f(gravity.x, gravity.y, gravity.z))
-        // Protected (scaled) bodies keep their own gravity: rescale them to the new world gravity (PHY-60)
+        // Protected (scaled) bodies keep their own gravity: rescale them to the new world gravity
         val g = getGravityJme()
         gravityScaled.keys.toList().forEach { it.applyGravity(g) }
     }
 
-    /** Handles whose gravity scale is not 1 (PHY-60), weakly held: a dropped body leaves on its own. */
+    /** Handles whose gravity scale is not 1, weakly held: a dropped body leaves on its own. */
     private val gravityScaled = WeakHashMap<BulletRigidBodyHandle, Unit>()
 
     internal fun trackGravityScale(handle: BulletRigidBodyHandle, scaled: Boolean) {
@@ -277,18 +267,10 @@ class BulletPhysics3D(
     private fun isQueryable(obj: PhysicsCollisionObject, layerMask: Int, excluded: PhysicsCollisionObject?): Boolean =
         obj !== excluded && obj.isContactResponse && (obj.collisionGroup and layerMask) != 0
 
-    /**
-     * Adds a GameObject to the physics simulation.
-     * It inspects the GameObject for [RigidBody3D] and [Collider3D] components,
-     * creates the necessary Bullet shapes, and adds them to the [PhysicsSpace].
-     *
-     * @param go The GameObject to add.
-     */
     override fun add(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return
         val desc = BodyDescription.of(go) ?: return
 
-        // Rebuild when the mass changed, otherwise just sync properties
         val rawBody = (rb.rawBody as? BulletRigidBodyHandle)?.body
         if (rawBody != null) {
             if (rawBody.mass != desc.mass) {
@@ -321,11 +303,7 @@ class BulletPhysics3D(
         contactBodies.add(body)
     }
 
-    /**
-     * Builds one body's shape from its collider [parts]. A lone part without offset keeps its own shape (Bullet only
-     * sweeps convex shapes for CCD); otherwise every part becomes a compound child at its offset, with compound hulls
-     * flattened into one child per hull since Bullet cannot nest compounds. No part gives a unit box.
-     */
+    /** A lone centred part keeps its shape (Bullet sweeps only convex shapes for CCD); compounds are never nested. */
     internal fun bodyShape(parts: List<ShapePart>): CollisionShape {
         if (parts.size == 1 && parts[0].offset.lengthSquared() == 0f) return createShape(parts[0].shape)
         val compound = CompoundCollisionShape()
@@ -338,17 +316,9 @@ class BulletPhysics3D(
         return compound
     }
 
-    /**
-     * Synchronizes properties from our component-based representation ([RigidBody3D], [GameObject] transform)
-     * to the underlying Bullet [PhysicsRigidBody].
-     *
-     * @param body The raw Bullet rigid body to update.
-     * @param rb The component containing the desired physics properties (friction, damping).
-     * @param go The game object providing the transform (position, rotation, scale).
-     */
     private fun syncBodyProperties(body: PhysicsRigidBody, rb: RigidBody3D, go: GameObject) {
         if (go.getComponent<Transform>() == null) return
-        // World pose (PHY-49): a child object's body sits where its parents put it
+        // World pose: a child object's body sits where its parents put it
         val pose = WorldPose.of(go)
         val trans = pose.position
         val scale = pose.scale
@@ -387,12 +357,6 @@ class BulletPhysics3D(
         }
     }
 
-    /**
-     * Removes a GameObject from the physics simulation.
-     * It destroys the associated Bullet rigid body.
-     *
-     * @param go The GameObject to remove.
-     */
     override fun remove(go: GameObject) {
         forgetContacts(go)
         val rb = go.getComponent<RigidBody3D>()
@@ -429,7 +393,7 @@ class BulletPhysics3D(
         }
     }
 
-    /** PHY-19e: a scene body for [owner] without a RigidBody3D (the fallback character capsule), like [add] builds. */
+    /** A scene body for [owner] without a RigidBody3D (the fallback character capsule), like [add] builds. */
     override fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle {
         val shape = bodyShape(desc.parts)
         applyScale(shape, desc.scale)
@@ -477,10 +441,8 @@ class BulletPhysics3D(
     }
 
     /**
-     * Libbulletjme centres a heightfield on its middle sample in X/Z and makes its height bounds symmetric around 0, so
-     * raw heights are local Y. The compound child moves it so the corner sample sits at the body origin, as
-     * [ColliderShape.Heightfield] defines. Quad edges are flipped: Bullet's default diagonal is (x+1, z)–(x, z+1), and
-     * flipping gives the (x, z)–(x+1, z+1) split Jolt and SimplePhysics3D use.
+     * Libbulletjme centres a heightfield on its middle sample: the child offset moves the corner sample to the origin,
+     * and quads are flipped to the (x, z)–(x+1, z+1) diagonal Jolt and Simple use.
      */
     private fun heightfieldShape(shape: ColliderShape.Heightfield): CollisionShape {
         val n = shape.samplesPerSide
@@ -564,9 +526,7 @@ class BulletPhysics3D(
     }
 
     /**
-     * A cone-twist joint as a [New6Dof] (PHY-19a, decision 3 of 2026-11-10), limp or motorised alike: frames
-     * `rotA/rotB` in XYZ order, twist (X) within ±twistSpan, swing Y within ±swingSpan2 and Z within ±swingSpan1,
-     * translation locked. A motor's servo and spring turn on with [setJointMotorTarget] and off with [releaseJointMotor].
+     * Limp or motorised alike: frames in XYZ order, twist about X, swing Y within ±swingSpan2 and Z within ±swingSpan1.
      */
     private fun coneTwistJoint(c: ConeTwistConstraint3D): New6Dof {
         val a = bodyOf(c.bodyA)
@@ -588,8 +548,7 @@ class BulletPhysics3D(
     }
 
     /**
-     * The reduced rotational inertia of the joint's two bodies (largest axis each); 1 when neither has mass. Static
-     * bodies don't turn; a kinematic one with mass counts, as it is about to be simulated (a ragdoll's bones).
+     * Largest-axis reduced inertia; a kinematic body with mass counts, as it is about to be simulated (ragdoll bones).
      */
     private fun effectiveInertia(a: PhysicsRigidBody, b: PhysicsRigidBody): Float {
         fun inverse(body: PhysicsRigidBody): Float =
@@ -628,10 +587,7 @@ class BulletPhysics3D(
         return true
     }
 
-    /**
-     * Switches [motor] on or off. Turning on sets the gains from [settings] and the joint's effective inertia at that
-     * moment (k = I·(2πf)², c = 2ζ·I·2πf; PHY-19 §3.3): bodies built kinematic are dynamic by then.
-     */
+    /** Gains use the inertia at switch-on (k = I·(2πf)², c = 2ζ·I·2πf): kinematic-built bodies are dynamic by then. */
     private fun enableMotor(motor: RotationMotor, on: Boolean, joint: New6Dof? = null, settings: JointMotor? = null) {
         if (motor.isMotorEnabled == on) return
         if (on && joint != null && settings != null) {
@@ -831,14 +787,6 @@ class BulletPhysics3D(
         }
     }
 
-    /**
-     * Dispatches the correct debug drawing method based on the [CollisionShape]'s type.
-     *
-     * @param shape The collision shape to draw.
-     * @param pos The world position of the shape.
-     * @param rot The world rotation of the shape.
-     * @param color The color to use for drawing.
-     */
     private fun debugDrawShape(shape: CollisionShape, pos: JomlVector3f, rot: Quaternionf, color: JomlVector3f) {
         when (shape) {
             is BoxCollisionShape -> drawBoxCollisionShape(shape, pos, rot, color)
@@ -881,17 +829,8 @@ class BulletPhysics3D(
         return ShapeWireframe.featureEdges(FloatArray(triangles.limit()).also { triangles.get(0, it) })
     }
 
-    /** Debug wireframes keyed by shape, with the scale they were built at. */
     private val wireframes = WeakHashMap<CollisionShape, Pair<JmeVector3f, FloatArray>>()
 
-    /**
-     * Recursively draws the child shapes of a [CompoundCollisionShape].
-     *
-     * @param shape The compound shape to draw.
-     * @param pos The world position of the compound shape's parent.
-     * @param rot The world rotation of the compound shape's parent.
-     * @param color The drawing color.
-     */
     private fun drawCompoundCollisionShape(
         shape: CompoundCollisionShape,
         pos: JomlVector3f,
@@ -903,8 +842,6 @@ class BulletPhysics3D(
             val childOffset = child.copyOffset(null)
             val childRot = child.copyRotation(null)
 
-            // Child's local to world: WorldPos + WorldRot * (ChildOffset + ChildRot * LocalPoint)
-            // We can combine them into a single transform
             val combinedRot =
                 Quaternionf(rot).mul(Quaternionf(childRot.getX(), childRot.getY(), childRot.getZ(), childRot.getW()))
             val combinedPos = JomlVector3f(childOffset.x, childOffset.y, childOffset.z)
@@ -915,14 +852,6 @@ class BulletPhysics3D(
         }
     }
 
-    /**
-     * Draws a wireframe representation of a [CylinderCollisionShape].
-     *
-     * @param shape The cylinder shape.
-     * @param pos The world position.
-     * @param rot The world rotation.
-     * @param color The drawing color.
-     */
     private fun drawCylinderCollisionShape(shape: CylinderCollisionShape, pos: JomlVector3f, rot: Quaternionf, color: JomlVector3f) {
         val axis = shape.axis
         val radius: Float
@@ -930,7 +859,6 @@ class BulletPhysics3D(
         val halfExtents = shape.getHalfExtents(null)
         val scale = shape.getScale(null)
 
-        // Apply scale to half-extents for correct debug visualization
         val scaledHalfExtents = JmeVector3f(
             halfExtents.x * scale.x,
             halfExtents.y * scale.y,
@@ -961,14 +889,6 @@ class BulletPhysics3D(
         debugRenderer.addCylinder3D(pos, rot, radius, height, axis, color)
     }
 
-    /**
-     * Draws a wireframe representation of a [CapsuleCollisionShape].
-     *
-     * @param shape The capsule shape.
-     * @param pos The world position.
-     * @param rot The world rotation.
-     * @param color The drawing color.
-     */
     private fun drawCapsuleCollisionShape(
         shape: CapsuleCollisionShape,
         pos: JomlVector3f,
@@ -979,25 +899,13 @@ class BulletPhysics3D(
         val radius = shape.radius
         val height = shape.height // In Bullet, this is usually the height of the cylinder part
 
-        // For debug drawing, a cylinder provides an approximate visualization of the capsule.
-        // Rendering full spheres at the ends is often overkill for wireframe debug view.
-        // The total height of capsule in bullet is height + 2 * radius
         debugRenderer.addCylinder3D(pos, rot, radius, height + 2f * radius, axis, color)
     }
 
-    /**
-     * Draws a wireframe representation of a [BoxCollisionShape].
-     *
-     * @param shape The box shape.
-     * @param pos The world position.
-     * @param rot The world rotation.
-     * @param color The drawing color.
-     */
     private fun drawBoxCollisionShape(shape: BoxCollisionShape, pos: JomlVector3f, rot: Quaternionf, color: JomlVector3f) {
         val halfExtents = shape.getHalfExtents(null)
         val scale = shape.getScale(null)
 
-        // Apply scale to half-extents for correct debug visualization
         val scaledHalfExtents = JomlVector3f(
             halfExtents.x * scale.x,
             halfExtents.y * scale.y,

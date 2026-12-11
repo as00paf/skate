@@ -4,10 +4,7 @@ import com.github.stephengold.joltjni.BroadPhaseLayerInterfaceTable
 import com.github.stephengold.joltjni.ObjVsBpFilter
 import com.github.stephengold.joltjni.ObjectLayerPairFilterTable
 
-/**
- * Maps the engine's 32-bit layer/mask pairs onto compact slots (native-free, unit tested). Two bodies collide when
- * `(a.layer & b.mask) != 0 && (b.layer & a.mask) != 0`; each distinct (layer, mask) pair gets one slot on first use.
- */
+/** Each distinct (layer, mask) pair gets one slot on first use. Native-free, so it is unit tested. */
 internal class LayerSlots(val capacity: Int) {
     private val layers = IntArray(capacity)
     private val masks = IntArray(capacity)
@@ -19,10 +16,7 @@ internal class LayerSlots(val capacity: Int) {
     fun layerOf(slot: Int) = layers[slot]
     fun maskOf(slot: Int) = masks[slot]
 
-    /**
-     * Slot for ([layer], [mask]). A new slot calls [onNewPair] once for every existing slot (itself included) it
-     * collides with, so the native pair table can be updated incrementally.
-     */
+    /** A new slot reports every existing slot it collides with, so the native pair table updates incrementally. */
     fun slotFor(layer: Int, mask: Int, onNewPair: (Int, Int) -> Unit = { _, _ -> }): Int {
         val key = (layer.toLong() shl 32) or (mask.toLong() and 0xFFFFFFFFL)
         lookup[key]?.let { return it }
@@ -40,9 +34,8 @@ internal class LayerSlots(val capacity: Int) {
 }
 
 /**
- * Jolt layer tables for one world. Broad phase: [NON_MOVING] and [MOVING]. The object-vs-broad-phase filter accepts
- * everything (it is only an early-out); the exact layer/mask rule lives in the incrementally filled pair table, so no
- * Java callback runs during the simulation.
+ * The broad-phase filter accepts everything; the exact rule is in the pair table, so no Java callback runs during the
+ * step.
  */
 internal class JoltLayers(slotCapacity: Int = DEFAULT_SLOTS) : AutoCloseable {
     val slots = LayerSlots(slotCapacity)

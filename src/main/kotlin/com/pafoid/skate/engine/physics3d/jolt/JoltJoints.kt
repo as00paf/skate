@@ -35,14 +35,12 @@ internal class JoltJoint(
     val bodyA: JoltRigidBodyHandle,
     val bodyB: JoltRigidBodyHandle,
 ) {
-    /** True while the constraint is in the physics system. */
     var added = false
 }
 
 /**
- * Builds Jolt constraints from the engine's backend-neutral descriptors, with the Bullet backend's frame conventions.
- * Descriptor pivots and axes are in each body's local (origin) frame; they are converted to world space through the
- * bodies' current poses and given to Jolt in [EConstraintSpace.WorldSpace], so no centre-of-mass correction is needed.
+ * Pivots and axes are converted to world space through the bodies' current poses and given in
+ * [EConstraintSpace.WorldSpace], so no centre-of-mass correction is needed.
  */
 internal object JoltJoints {
     private val X = Vector3f(1f, 0f, 0f)
@@ -128,7 +126,7 @@ internal object JoltJoints {
             val twist = constraint.twistSpan.coerceIn(0f, PI_F)
             setTwistMinAngle(-twist)
             setTwistMaxAngle(twist)
-            // PHY-19a: spring motors on swing and twist; they stay off until a target is set
+            // Spring motors on swing and twist; they stay off until a target is set
             constraint.motor?.let { m ->
                 for (motor in listOf(getSwingMotorSettings(), getTwistMotorSettings())) {
                     motor.getSpringSettings().setFrequency(m.frequency).setDamping(m.damping)
@@ -166,8 +164,6 @@ internal object JoltJoints {
         }
     }
 
-    // --- native-free rules (unit tested) ---
-
     enum class AxisMode { FIXED, FREE, LIMITED }
 
     fun sixDofAxisMode(lower: Float, upper: Float): AxisMode = when {
@@ -176,26 +172,17 @@ internal object JoltJoints {
         else -> AxisMode.LIMITED
     }
 
-    /**
-     * Jolt hinge limits must satisfy min ≤ 0 ≤ max within [-π, π]. Bullet's "lower > upper" means free, which is the
-     * full [-π, π] range here.
-     */
+    /** Jolt needs min ≤ 0 ≤ max within [-π, π]; Bullet's "lower > upper" (free) becomes the full range. */
     fun hingeLimits(min: Float, max: Float): Pair<Float, Float> =
         if (min > max) -PI_F to PI_F
         else min.coerceIn(-PI_F, 0f) to max.coerceIn(0f, PI_F)
 
-    /**
-     * Descriptor limits bound body A's displacement relative to body B; Jolt measures body 2 (B) relative to body 1
-     * (A), the opposite sign, so they are negated and swapped. Jolt needs min ≤ 0 ≤ max; lower > upper means free.
-     */
+    /** Jolt measures B relative to A, the opposite sign of the descriptor, so limits are negated and swapped. */
     fun sliderLimits(lower: Float, upper: Float): Pair<Float, Float> =
         if (lower > upper) -Float.MAX_VALUE to Float.MAX_VALUE
         else (-upper).coerceAtMost(0f) to (-lower).coerceAtLeast(0f)
 
-    /**
-     * Bullet's hinge reference normals: a perpendicular to axis A from `btPlaneSpace1`, and the same normal rotated
-     * by the shortest arc from axis A to axis B for body B. They define the zero angle the limits are measured from.
-     */
+    /** Bullet's reference normals (`btPlaneSpace1`); they define the zero angle the limits are measured from. */
     fun hingeNormals(axisA: Vector3f, axisB: Vector3f): Pair<Vector3f, Vector3f> {
         val a = Vector3f(axisA).normalize()
         val b = Vector3f(axisB).normalize()
@@ -219,10 +206,7 @@ internal object JoltJoints {
     /** Our joint frame (X twist, Y plane, Z = X × Y) to Jolt's swing-twist constraint space (X twist, Y = plane × twist, Z plane). */
     private val JOLT_FROM_JOINT_FRAME = Quaternionf().rotationX(-PI_F / 2f)
 
-    /**
-     * A target given in the engine's joint frames (B's frame relative to A's) in Jolt's swing-twist constraint space:
-     * Jolt's frame is ours times Rx(-90°) on both bodies, so the relative rotation is conjugated by it.
-     */
+    /** Jolt's swing-twist frame is ours times Rx(-90°) on both bodies, so the relative rotation is conjugated by it. */
     fun swingTwistTarget(target: Quaternionf): Quaternionf =
         Quaternionf(JOLT_FROM_JOINT_FRAME).conjugate().mul(Quaternionf(target).normalize()).mul(JOLT_FROM_JOINT_FRAME).normalize()
 

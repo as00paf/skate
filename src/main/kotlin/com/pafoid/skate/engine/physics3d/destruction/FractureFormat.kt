@@ -6,10 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.contextual
 
-/**
- * Reads and writes the `.skfracture` JSON (PHY-29 §6.1). The asset pipeline (registry, packing, hot reload) calls
- * these; a file from a newer engine is refused instead of read wrongly.
- */
+/** A file from a newer engine is refused instead of read wrongly. */
 object FractureFormat {
     private val json = Json {
         serializersModule = SerializersModule { contextual(Vector3fSerializer) }

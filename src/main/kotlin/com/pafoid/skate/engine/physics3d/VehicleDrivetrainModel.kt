@@ -11,9 +11,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The drivetrain pieces of Jolt's wheeled-vehicle model (PHY-19c), shared by [RaycastVehicleSolver] and its tests.
- * Each function reproduces the Jolt code named in its comment (Jolt Physics, MIT licence, `Jolt/Physics/Vehicle/`), so
- * the engine solver and Jolt's native `VehicleConstraint` behave alike.
+ * Each function reproduces the Jolt code named beside it (Jolt Physics, MIT licence), so the engine solver and Jolt's
+ * native vehicle behave alike.
  */
 internal object VehicleDrivetrainModel {
     /** Converts rad/s to revolutions per minute (`VehicleEngine::cAngularVelocityToRPM`). */
@@ -30,9 +29,8 @@ internal object VehicleDrivetrainModel {
         clampRpm(engine, rpm * max(0f, 1f - engine.angularDamping * dt))
 
     /**
-     * Left and right torque fractions of differential [d] for wheels turning at [left] and [right] rad/s
-     * (`VehicleDifferentialSettings::CalculateTorqueRatio`): [VehicleDifferential.leftRightSplit], shifted toward the
-     * slower wheel as the speed ratio approaches [VehicleDifferential.limitedSlipRatio].
+     * `VehicleDifferentialSettings::CalculateTorqueRatio`: the split shifts toward the slower wheel near
+     * [VehicleDifferential.limitedSlipRatio].
      */
     fun torqueRatio(d: VehicleDifferential, left: Float, right: Float, out: FloatArray = FloatArray(2)): FloatArray {
         var l = 1f - d.leftRightSplit
@@ -57,10 +55,7 @@ internal object VehicleDrivetrainModel {
         return out
     }
 
-    /**
-     * Solves `a · x = b` in place by Gaussian elimination with partial pivoting; [b] receives `x`. Returns false for a
-     * singular matrix (`GaussianElimination`).
-     */
+    /** In place with partial pivoting; [b] receives `x`. False for a singular matrix. */
     fun solveLinear(a: Array<FloatArray>, b: FloatArray): Boolean {
         val n = b.size
         for (col in 0 until n) {
@@ -87,10 +82,7 @@ internal object VehicleDrivetrainModel {
     }
 }
 
-/**
- * Gear and clutch state of a [VehicleTransmission] (`VehicleTransmission`): the gear (negative reverse, 0 neutral, 1
- * first) and the clutch friction (0 open to 1 engaged), with the automatic mode's shift timers.
- */
+/** Gear: negative reverse, 0 neutral, 1 first. Clutch friction: 0 open to 1 engaged. */
 internal class TransmissionState {
     var gear = 0
     var clutchFriction = 1f

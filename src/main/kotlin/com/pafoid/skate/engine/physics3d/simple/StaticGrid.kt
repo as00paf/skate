@@ -3,11 +3,7 @@ package com.pafoid.skate.engine.physics3d.simple
 import org.joml.Vector3f
 import kotlin.math.floor
 
-/**
- * Broad phase for SimplePhysics3D's static bodies: a uniform grid hash of [cellSize] metres. Each static body
- * is listed in every cell its bounds overlap; one covering more than [maxCellsPerBody] cells (a huge ground box) goes
- * to an "oversize" list that every query visits. Rebuilt only when the static set changes.
- */
+/** A body over more than [maxCellsPerBody] cells (a huge ground box) goes to an "oversize" list every query visits. */
 internal class StaticGrid(private val cellSize: Float = 16f, private val maxCellsPerBody: Int = 1024) {
     private val cells = HashMap<Long, MutableList<SimpleBody>>()
     private val oversize = ArrayList<SimpleBody>()
@@ -33,10 +29,7 @@ internal class StaticGrid(private val cellSize: Float = 16f, private val maxCell
         }
     }
 
-    /**
-     * Visits every static body whose cells overlap the box [lo]–[hi], once each. A query covering more than
-     * [maxCellsPerBody] cells (a very long ray) visits every static body instead.
-     */
+    /** A query over more than [maxCellsPerBody] cells (a very long ray) visits every static body instead. */
     fun query(lo: Vector3f, hi: Vector3f, visit: (SimpleBody) -> Unit) {
         if (all.isEmpty()) return
         val current = ++stamp

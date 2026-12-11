@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
-/**
- * Marks an `Int` component field that holds collision layer bit flags (bit `n` = layer `n`). The generic inspector
- * draws it as a per-layer checkbox list instead of a raw number (PHY-36).
- */
+/** The generic inspector draws it as a per-layer checkbox list. */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
 @MustBeDocumented
@@ -13,7 +10,6 @@ annotation class LayerMask
 object CollisionLayers {
     const val COUNT = 32
 
-    /** Mask with no layer set. */
     const val NONE = 0
 
     fun contains(mask: Int, layer: Int): Boolean {
@@ -27,13 +23,9 @@ object CollisionLayers {
         return if (enabled) mask or bit else mask and bit.inv()
     }
 
-    /** Layers set in [mask], lowest first. */
     fun layers(mask: Int): List<Int> = (0 until COUNT).filter { contains(mask, it) }
 
-    /**
-     * Short text for [mask]: [everything] when all layers are set, [nothing] when none are, the layer names when at
-     * most [maxNames] are set, otherwise [many] formatted with the count.
-     */
+    /** [everything], [nothing], the names when at most [maxNames] are set, else [many] with the count. */
     fun summary(mask: Int, name: (Int) -> String, everything: String, nothing: String, many: (Int) -> String, maxNames: Int = 3): String {
         if (mask == ALL_LAYERS) return everything
         if (mask == NONE) return nothing

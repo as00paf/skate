@@ -1,10 +1,6 @@
 package com.pafoid.skate.engine.physics3d.fracture
 
-/**
- * Triangulates the cap of a plane cut (PHY-29 §6.4.2 step 3): counter-clockwise outer loops, each with the
- * clockwise loops inside it as holes (a cut through a ring), bridged into one polygon and ear-clipped. Points are 2D
- * coordinates on the plane, by position id.
- */
+/** Outer loops are counter-clockwise, holes clockwise; holes are bridged into one polygon, then ear-clipped. */
 internal object CapTriangulator {
 
     /** Three position ids per triangle, counter-clockwise like the outer loops. */
@@ -98,9 +94,8 @@ internal object CapTriangulator {
     }
 
     /**
-     * Ear clipping of a counter-clockwise polygon (which may repeat points along its bridges) into [out]. Straight
-     * points (a cut across a subdivided face leaves many) go first as flat triangles, so the ear search only sees the
-     * polygon's corners.
+     * Straight points (many after a cut across a subdivided face) go first as flat triangles, so the ear search sees
+     * only corners.
      */
     private fun earClip(polygon: IntArray, px: DoubleArray, py: DoubleArray, out: IntList) {
         // A ring over the polygon's slots; head is the first slot left, so walks start where an array would

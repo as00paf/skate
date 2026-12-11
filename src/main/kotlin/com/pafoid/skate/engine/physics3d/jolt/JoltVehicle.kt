@@ -24,11 +24,7 @@ import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.max
 
-/**
- * A [VehicleComponent] simulated by Jolt's `VehicleConstraint` with a `WheeledVehicleController` (PHY-19c). Every
- * field maps 1:1 onto Jolt's settings ([settingsFor]); [drive] passes the inputs before a step and [read] fills the
- * read-back after it. [settings] is the snapshot it was built from: the owner rebuilds it when the component changes.
- */
+/** [settings] is the snapshot it was built from: the owner rebuilds it when the component changes. */
 internal class JoltVehicle private constructor(
     val chassis: JoltRigidBodyHandle,
     val settings: VehicleComponent,
@@ -46,7 +42,6 @@ internal class JoltVehicle private constructor(
     private val tempR = RVec3()
     private val tempV = Vec3()
 
-    /** True while the constraint and its step listener are in the physics system. */
     var added = false
 
     /** Native objects this vehicle owns (freed by [close]). */
@@ -129,10 +124,7 @@ internal class JoltVehicle private constructor(
             }
         }
 
-        /**
-         * Jolt settings for [vehicle]: chassis frame +Y up and +Z forward; each wheel, the engine, gearbox,
-         * differentials ([VehicleComponent.effectiveDifferentials]) and anti-roll bars field by field.
-         */
+        /** Chassis frame +Y up, +Z forward. */
         fun settingsFor(vehicle: VehicleComponent): VehicleConstraintSettings {
             val settings = VehicleConstraintSettings()
             settings.setUp(Vec3(0f, 1f, 0f))
