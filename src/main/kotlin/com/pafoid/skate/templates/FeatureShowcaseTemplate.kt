@@ -19,13 +19,8 @@ import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.game.samples.FeatureShowcase
 import java.io.File
 
-/**
- * The "Feature Showcase" template (TLG-05/TLG-08, EDT-59): a project whose only scene is the [FeatureShowcase]
- * regression scene, one labelled area per engine feature. Since EDT-59 it is no longer added to every new project.
- * See docs/samples.md.
- */
 object FeatureShowcaseTemplate : ProjectTemplate {
-    /** TLG-50: the city is shown at 1/40, so its flat layers are generated far enough apart to stay apart in the world. */
+    /** The city is shown at 1/40, so its flat layers are generated far enough apart to stay apart in the world. */
     val CITY_OPTIONS: CityOptions get() = CityOptions(layerStep = FeatureShowcase.CITY_LAYER_STEP.toDouble())
 
     const val ID = "feature-showcase"
@@ -52,8 +47,8 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     }
 
     /**
-     * TLG-26: the project's copy of the emitter's music, which `engine:` resolves to. Copy mode already made it;
-     * reference mode copies just this file. Null when the engine has no music file.
+     * The project's copy of the emitter's music, which `engine:` resolves to. Copy mode already made it; reference
+     * mode copies just this file. Null when the engine has no music file.
      */
     private fun musicCopy(projectDir: File): File? {
         val logical = EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC) ?: return null
@@ -61,13 +56,9 @@ object FeatureShowcaseTemplate : ProjectTemplate {
             ?: EngineAssetCopier().copy(projectDir, EngineDefaults.Sounds.MUSIC)
     }
 
-    /**
-     * TLG-42: the City area's city is generated from the engine's bundled MACBA tile (AST-53) into this project
-     * (`Assets/Prefabs`, `Assets/Models/<city>/`, its materials and snapshot), with colliders for the project's physics
-     * backend, with no network. The scene holds an instance of the generated prefab.
-     */
+    /** The city is generated from the engine's bundled tile, so no network is needed. */
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
-        // Rooted at the project, so the prefab and the instance store project-relative paths (AST-09)
+        // Rooted at the project, so the prefab and the instance store project-relative paths
         val serializer = Serializer(AssetPaths().apply { projectRoot = ctx.projectDir })
         val sample = OsmSamples.BARCELONA_MACBA
         val result = CityGenerator(ctx.projectDir, serializer).generateSample(sample, ctx.settings.physicsBackend, CITY_OPTIONS)
@@ -82,7 +73,6 @@ object FeatureShowcaseTemplate : ProjectTemplate {
 
     override fun configure(project: Project) {
         project.description = "One labelled area per engine feature; manual regression suite"
-        // INP-11: load the project actions FeatureShowcase.writeInputActions wrote.
         project.gameplaySettings.inputMappings.actionsPath = ProjectActionSet.DEFAULT_PATH
     }
 }

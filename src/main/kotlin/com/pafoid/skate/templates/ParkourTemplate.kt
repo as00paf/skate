@@ -39,19 +39,8 @@ import org.joml.Vector4f
 import java.io.File
 
 /**
- * The "Parkour" template (TLG-41, ANI-33 §7 i9; TLG-13's parkour demo): an on-foot runner with the engine's
- * traversal moves (GPL-55 vault, GPL-56 ledges, GPL-54 stairs foot IK) on a straight course along -Z. The course is
- * as wide as its floor, so each obstacle must be crossed:
- *
- * 1. two waist-high boxes to vault (run into them, or jump near them);
- * 2. a flight of stairs up and down (foot IK on the treads);
- * 3. a 2 m wall to grab and climb onto, then drop off its back;
- * 4. a 2 m wall under a low roof: grab it, shimmy right (D) to the open end, climb up there;
- * 5. the goal pad.
- *
- * The runner and camera use engine components only (`PlayerController`, `LocomotionComponent`, `TraversalComponent`,
- * `FollowCameraComponent`); the script `Assets/Scripts/course.kts` on `CourseController` only times the run, shows
- * the HUD and puts the runner back at the start (R, or a fall off the course).
+ * The course is as wide as its floor, so each obstacle must be crossed. The runner and camera use engine components
+ * only; the course script only times the run, shows the HUD and resets the runner.
  */
 object ParkourTemplate : ProjectTemplate {
     const val ID = "parkour"
@@ -63,12 +52,12 @@ object ParkourTemplate : ProjectTemplate {
     const val SCRIPT_FILE = "course.kts"
     const val SCRIPT_RESOURCE = "/templates/parkour/course.kts"
 
-    /** Half the course's width (m): every obstacle spans it. */
+    /** Metres: every obstacle spans it. */
     const val HALF_WIDTH = 6f
     const val RUNNER_MASS = 80f
     val RUNNER_HALF_EXTENTS: Vector3f get() = Vector3f(0.2f, 0.91f, 0.2f)
 
-    // Course stations along -Z (near faces)
+    // Near faces, along -Z
     const val VAULT_1_Z = -8f
     const val VAULT_2_Z = -16f
     const val VAULT_HEIGHT = 1f
@@ -92,7 +81,7 @@ object ParkourTemplate : ProjectTemplate {
     const val FLOOR_START_Z = 5f
     const val FLOOR_END_Z = -58f
 
-    /** A static axis-aligned box of the course, [min] to [max] in world metres. */
+    /** World metres. */
     data class CourseBox(val name: String, val min: Vector3f, val max: Vector3f, val color: Vector4f) {
         val center: Vector3f get() = Vector3f(min).add(max).mul(0.5f)
         val half: Vector3f get() = Vector3f(max).sub(min).mul(0.5f)
@@ -108,12 +97,11 @@ object ParkourTemplate : ProjectTemplate {
     private fun across(name: String, zNear: Float, depth: Float, bottom: Float, top: Float, color: Vector4f) =
         CourseBox(name, Vector3f(-HALF_WIDTH, bottom, zNear - depth), Vector3f(HALF_WIDTH, top, zNear), color)
 
-    /** Every solid piece of the course. */
     val COURSE: List<CourseBox> = buildList {
         add(CourseBox("Floor", Vector3f(-HALF_WIDTH, -0.5f, FLOOR_END_Z), Vector3f(HALF_WIDTH, 0f, FLOOR_START_Z), FLOOR))
         add(across("Vault_1", VAULT_1_Z, VAULT_DEPTH, 0f, VAULT_HEIGHT, ORANGE))
         add(across("Vault_2", VAULT_2_Z, VAULT_DEPTH, 0f, VAULT_HEIGHT, ORANGE))
-        // Stairs: up STAIRS_STEPS - 1 treads to a landing, then down the same treads
+        // Up STAIRS_STEPS - 1 treads to a landing, then down the same treads
         var z = STAIRS_Z
         for (i in 1 until STAIRS_STEPS) {
             add(across("Stairs_Up_$i", z, STAIRS_TREAD, 0f, i * STAIRS_RISER, STONE)); z -= STAIRS_TREAD
@@ -196,7 +184,6 @@ object ParkourTemplate : ProjectTemplate {
 
         val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
         scene.children.add(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
-            // Facing -Z, down the course
             getComponent<Transform>()?.rotation?.y = 180f
             addComponent(RigidBody3D(RUNNER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
             addComponent(BoxCollider3D(RUNNER_HALF_EXTENTS, Vector3f(0f, RUNNER_HALF_EXTENTS.y, 0f), 0.01f))

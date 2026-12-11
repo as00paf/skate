@@ -20,14 +20,7 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 
-/**
- * The "Skate Game" template (EDT-59, preselected in the wizard): the skate `MainScene` every new project used to get
- * from `PrefabsGenerator.spawnDefaults` (GPL-23 park, skater, board, cameras, HUD), without the Feature
- * Showcase, which is its own template now. TLG-27: on top of that park it adds what the skate game has gained since: a
- * respawn point, loose props (crate, barrel, bench) to ride past and push, and the skate set's hat and glasses as
- * pickups. The skater prefab itself already carries the full skate kit (tricks, combos, foot IK, inventory,
- * equipment).
- */
+/** The skater prefab already carries the full skate kit (tricks, combos, foot IK, inventory, equipment). */
 object SkateGameTemplate : ProjectTemplate {
     const val ID = "skate-game"
     const val SCENE_NAME = "MainScene"
@@ -45,15 +38,15 @@ object SkateGameTemplate : ProjectTemplate {
             .addComponent(GridLines())
             .addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI)))
             .addComponent(DayNightCycleComponent())
-        SceneSun.addDefaults(scene) // the "Sun" entity, driven by the day/night cycle (REN-26)
+        SceneSun.addDefaults(scene)
         val park = prefabs.spawnDefaultsSync()
         park.forEach { scene.addChild(it) }
-        // Path references only, like the park (GPL-37): generation never loads an asset, so it can run on a worker.
+        // Path references only: generation never loads an asset, so it can run on a worker.
         if (park.isNotEmpty()) extras(prefabs.referencesOnly()).forEach { scene.addChild(it) }
         return listOf(scene)
     }
 
-    /** Respawn point, props and item pickups placed on the plaza around the spawn, clear of the park's obstacles. */
+    /** Placed clear of the park's obstacles. */
     internal fun extras(prefabs: PrefabsGenerator): List<GameObject> {
         fun at(type: PrefabType, x: Float, z: Float) = prefabs.spawn(type, Vector3f(x, 0f, z), null)
         fun pickup(name: String, itemId: String, x: Float, z: Float) = at(PrefabType.CRATE, x, z).also {

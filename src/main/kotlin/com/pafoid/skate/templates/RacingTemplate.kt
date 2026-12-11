@@ -41,25 +41,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The "Racing" template (TLG-57, TLG-13b): a three-lap time trial for one car on a closed circuit, driven by the
- * engine's wheeled vehicle (`VehicleComponent`: `RaycastVehicleSolver` on Bullet and Simple, Jolt's own vehicle on
- * Jolt).
- *
- * The circuit is a rectangle with cut outer corners. Its centre line runs 2 × ([CENTER_HALF_X] + [CENTER_HALF_Z]) × 2 =
- * 280 m around a raised infield, between [TRACK_HALF_WIDTH] m-wide walls. Four gates, `Gate_0` (the start/finish
- * line) to `Gate_3`, must be driven through in order. Each gate is an empty object on the centre line, turned so
- * its local +Z is the driving direction; its posts, banner and line are children. Moving or turning a gate in the
- * editor moves the checkpoint.
- *
- * The script `Assets/Scripts/race.kts` on `RaceController`:
- * - maps the project actions [DRIVE_ACTION], [STEER_ACTION], [HANDBRAKE_ACTION] and [RESET_ACTION] to the car;
- * - checks the gates in order;
- * - times [LAPS] laps from the first crossing of the start line, and keeps the lap and best times;
- * - puts the car back on the last gate when it flips or falls;
- * - puts the car back at the start on R (gamepad Y).
- *
- * The wheels `Wheel_0`..`Wheel_3` are children of the car with a `VehicleWheelComponent` (PHY-61, TLG-58): in Play
- * they follow their wheel's suspension, steer angle and spin. The car's root is not scaled, so they are not skewed.
+ * Each gate is an empty object on the centre line turned so its local +Z is the driving direction, so moving or
+ * turning a gate in the editor moves the checkpoint. The car's root is not scaled, so the wheel children are not
+ * skewed.
  */
 object RacingTemplate : ProjectTemplate {
     const val ID = "racing"
@@ -84,7 +68,7 @@ object RacingTemplate : ProjectTemplate {
 
     const val LAPS = 3
 
-    /** The centre line is the rectangle x in ±[CENTER_HALF_X], z in ±[CENTER_HALF_Z] (m). */
+    /** Metres. */
     const val CENTER_HALF_X = 20f
     const val CENTER_HALF_Z = 50f
     const val TRACK_HALF_WIDTH = 6f
@@ -95,23 +79,21 @@ object RacingTemplate : ProjectTemplate {
     const val CORNER_CUT_HALF = 3.5f
     const val GATE_HEIGHT = 5f
 
-    /** Chassis: half extents (m) and mass (kg); the default `VehicleComponent` drivetrain is tuned for this car. */
+    /** The default `VehicleComponent` drivetrain is tuned for these half extents (m) and mass (kg). */
     val CAR_HALF_EXTENTS: Vector3f get() = Vector3f(0.9f, 0.3f, 2f)
     const val CAR_MASS = 1500f
-    /** The car starts on the start straight, [START_BEHIND_LINE] m before the line, facing +Z. */
     const val START_BEHIND_LINE = 8f
     const val START_HEIGHT = 1.2f
-    /** Turns the engine cylinder (standing on Y) onto its side, its axle on the car's X axis. */
+    /** The engine cylinder stands on Y: this puts its axle on the car's X axis. */
     val WHEEL_REST_ROTATION: Vector3f get() = Vector3f(0f, 0f, 90f)
     val START: Vector3f get() = Vector3f(CENTER_HALF_X, START_HEIGHT, -START_BEHIND_LINE)
 
-    /** A gate: its centre on the centre line and its yaw in degrees (0 drives toward +Z, 90 toward +X). */
+    /** Yaw in degrees: 0 drives toward +Z, 90 toward +X. */
     data class Gate(val name: String, val x: Float, val z: Float, val yaw: Float) {
-        /** The driving direction (x, z). */
         val direction: Pair<Float, Float> get() = Math.toRadians(yaw.toDouble()).let { sin(it).toFloat() to cos(it).toFloat() }
     }
 
-    /** The gates in driving order (anticlockwise from above): up the +X straight, then the far end, the -X straight and the near end. */
+    /** Driving order is anticlockwise from above. */
     val GATES: List<Gate> = listOf(
         Gate("${GATE_PREFIX}0", CENTER_HALF_X, 0f, 0f),
         Gate("${GATE_PREFIX}1", 0f, CENTER_HALF_Z, -90f),
@@ -119,7 +101,6 @@ object RacingTemplate : ProjectTemplate {
         Gate("${GATE_PREFIX}3", 0f, -CENTER_HALF_Z, 90f),
     )
 
-    /** A static box of the circuit, centred at [center], [half] extents, turned [yaw] degrees. */
     data class TrackBox(val name: String, val center: Vector3f, val half: Vector3f, val color: Vector4f, val yaw: Float = 0f)
 
     private val ASPHALT = Vector4f(0.22f, 0.23f, 0.25f, 1f)
@@ -131,11 +112,9 @@ object RacingTemplate : ProjectTemplate {
     private val CAR_PAINT = Vector4f(0.9f, 0.2f, 0.15f, 1f)
     private val TYRE = Vector4f(0.08f, 0.08f, 0.08f, 1f)
 
-    /** The outer walls' inner faces. */
     private val OUTER_X get() = CENTER_HALF_X + TRACK_HALF_WIDTH
     private val OUTER_Z get() = CENTER_HALF_Z + TRACK_HALF_WIDTH
 
-    /** Every solid piece of the circuit. */
     val TRACK: List<TrackBox> = buildList {
         val margin = 20f
         add(TrackBox("Ground", Vector3f(0f, -0.5f, 0f), Vector3f(OUTER_X + margin, 0.5f, OUTER_Z + margin), ASPHALT))
@@ -171,7 +150,6 @@ object RacingTemplate : ProjectTemplate {
     override val sceneNames = listOf(SCENE_NAME)
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
 
-    /** The racing project's input actions: drive and steer axes (keys, arrows, triggers, left stick) and reset. */
     fun inputActions(): ProjectActionSet = ProjectActionSet(
         actions = listOf(
             ProjectAction(
@@ -221,7 +199,7 @@ object RacingTemplate : ProjectTemplate {
         baseColor = Vector4f(color), roughnessFactor = 0.8f, emissiveFactor = Vector3f(color.x, color.y, color.z).mul(glow),
     )
 
-    /** A unit-cube mesh (it spans -1..1) scaled to [half], with no collider. */
+    /** The unit-cube mesh spans -1..1, so [half] is its scale. No collider. */
     private fun visual(name: String, center: Vector3f, half: Vector3f, color: Vector4f, yaw: Float = 0f, glow: Float = 0f) = GameObject(name)
         .addComponent(Transform(Vector3f(center), Vector3f(half)).also { it.rotation.y = yaw })
         .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material(color, glow)))
@@ -231,7 +209,6 @@ object RacingTemplate : ProjectTemplate {
         .addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
         .addComponent(BoxCollider3D(Vector3f(1f)))
 
-    /** A gate at [gate]: posts just outside both track edges, a banner over the track and a line on the ground. */
     private fun gate(gate: Gate, start: Boolean): GameObject {
         val root = GameObject(gate.name).addComponent(Transform(Vector3f(gate.x, 0f, gate.z)).also { it.rotation.y = gate.yaw })
         val post = Vector3f(0.25f, GATE_HEIGHT / 2f, 0.25f)
@@ -244,7 +221,6 @@ object RacingTemplate : ProjectTemplate {
         return root
     }
 
-    /** The car: the physics body at the root (box collider, vehicle), its painted body and four wheel blocks as children. */
     private fun car(): GameObject {
         val half = CAR_HALF_EXTENTS
         val vehicle = VehicleComponent()
@@ -261,10 +237,7 @@ object RacingTemplate : ProjectTemplate {
         return car
     }
 
-    /**
-     * Wheel [index]'s visual: a cylinder turned onto its side by the wheel component's rest rotation. In the editor
-     * it sits part way down the suspension; in Play the wheel component places it.
-     */
+    /** In the editor it sits part way down the suspension; in Play the wheel component places it. */
     private fun wheel(index: Int, w: WheelConfig): GameObject {
         val rest = Vector3f(w.offset).add(0f, -w.suspensionMaxLength * 0.6f, 0f)
         return GameObject("Wheel_$index")
@@ -310,9 +283,7 @@ object RacingTemplate : ProjectTemplate {
         return scene
     }
 
-    /** The car object of [scene]. */
     fun carOf(scene: Scene): GameObject = scene.children.single { it.name == CAR }
 
-    /** The car's vehicle in [scene]. */
     fun vehicleOf(scene: Scene): VehicleComponent = carOf(scene).getComponent<VehicleComponent>()!!
 }

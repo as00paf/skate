@@ -20,16 +20,11 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import java.io.File
 
-/**
- * The "Tetris" template (TLG-03, EDT-59, overhauled by TLG-30): a 3D Tetris whose rules live in a Kotlin script
- * (`Assets/Scripts/tetris.kts`) driving a pool of glowing cube entities, with a landing ghost, a next-piece preview,
- * a HUD and an in-game game-over panel that hands over to a game-over scene. See docs/samples.md.
- */
 object TetrisTemplate : ProjectTemplate {
     const val ID = "tetris"
     const val SCENE_NAME = "Game"
-    // Not under /samples/tetris/: stale tools/cli/build/resources from before EDT-59 still hold old copies there and
-    // shadow these on the CLI test classpath (TLG-30)
+    // Not under /samples/tetris/: stale tools/cli/build/resources still hold old copies there and shadow these on the
+    // CLI test classpath
     const val SCRIPT_RESOURCE = "/templates/tetris/tetris.kts"
     const val SCRIPT_FILE = "tetris.kts"
     const val GAME_OVER_SCENE = "GameOver"
@@ -49,11 +44,10 @@ object TetrisTemplate : ProjectTemplate {
     )
     val SOUND_NAMES: List<String> get() = SFX.keys.toList()
 
-    /** The texts the script updates or shows, by entity name. */
     val HUD_TEXTS = listOf("ScoreText", "LinesText", "LevelText", "BestText")
     val OVERLAY_TEXTS = listOf("PausedText", "GameOverText", "FinalScoreText", "RestartText")
 
-    // Piece colours, also used for the frame and backdrop accents (I, O, T, S, Z, J, L)
+    // Also used for the frame and backdrop accents (I, O, T, S, Z, J, L)
     private val CYAN = Vector4f(0.10f, 0.90f, 1.00f, 1f)
     private val MAGENTA = Vector4f(1.00f, 0.25f, 0.75f, 1f)
     private val YELLOW = Vector4f(1.00f, 0.88f, 0.10f, 1f)
@@ -111,7 +105,7 @@ object TetrisTemplate : ProjectTemplate {
         input.use { source -> target.outputStream().use { source.copyTo(it) } }
     }
 
-    /** A cube; [glow] adds an emissive copy of its colour so it stays bright whatever the light. */
+    /** [glow] adds an emissive copy of the colour so it stays bright whatever the light. */
     private fun cube(name: String, pos: Vector3f, half: Vector3f, color: Vector4f, glow: Float = 0f) = GameObject(name)
         .addComponent(Transform(pos, half))
         .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), Material(
@@ -121,7 +115,7 @@ object TetrisTemplate : ProjectTemplate {
 
     private fun canvas(name: String) = GameObject(name).addComponent(UICanvasComponent())
 
-    /** A line of text whose centre is [x] px from the screen centre and whose top is [y] px from the top. */
+    /** [x] px from the screen centre to the text's centre, [y] px from the top to its top. */
     private fun text(
         name: String, key: String, y: Float, size: Float, args: List<String> = emptyList(),
         x: Float = 0f, color: Vector4f = Vector4f(1f), visible: Boolean = true,
@@ -173,26 +167,23 @@ object TetrisTemplate : ProjectTemplate {
             GameObject("Camera").addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(Vector3f(0f, 9.5f, 30f)))
         )
-        // Backdrop: horizontal bands from deep violet at the top to blue at the bottom, behind everything
         val bands = 6
         repeat(bands) { i ->
             val t = i / (bands - 1f)
             val color = Vector4f(0.22f - 0.14f * t, 0.05f + 0.06f * t, 0.32f + 0.10f * t, 1f)
             scene.children.add(cube("Backdrop_$i", Vector3f(0f, 9.5f + 15f - (i + 0.5f) * 5f, -4f), Vector3f(32f, 2.5f, 0.2f), color, 1f))
         }
-        // The well behind the board, and a glowing frame around it
         scene.children.add(cube("Well", Vector3f(0f, 9.5f, -0.8f), Vector3f(COLS / 2f, ROWS / 2f, 0.1f), Vector4f(0.03f, 0.03f, 0.08f, 1f)))
         scene.children.add(cube("WallLeft", Vector3f(-5.4f, 9.3f, 0f), Vector3f(0.4f, 10.3f, 0.45f), CYAN, 0.8f))
         scene.children.add(cube("WallRight", Vector3f(5.4f, 9.3f, 0f), Vector3f(0.4f, 10.3f, 0.45f), CYAN, 0.8f))
         scene.children.add(cube("Floor", Vector3f(0f, -0.9f, 0f), Vector3f(5.8f, 0.4f, 0.45f), MAGENTA, 0.8f))
-        // The next piece sits in a small panel right of the board
         scene.children.add(cube("NextPanel", Vector3f(9.5f, 13.5f, -0.8f), Vector3f(3f, 2.5f, 0.1f), Vector4f(0.03f, 0.03f, 0.08f, 1f)))
 
         val block = Vector4f(0.2f, 0.8f, 0.9f, 1f)
         repeat(POOL_SIZE) { scene.children.add(cube("Cell_$it", Vector3f(0f, -1000f, 0f), Vector3f(0.46f), block, 0.3f)) }
         repeat(4) { scene.children.add(cube("Ghost_$it", Vector3f(0f, -1000f, 0f), Vector3f(0.3f), block, 0.2f)) }
         repeat(4) { scene.children.add(cube("Next_$it", Vector3f(0f, -1000f, 0f), Vector3f(0.46f), block, 0.3f)) }
-        // Dims the board when paused or over (the script moves it in front of the board)
+        // The script moves it in front of the board to dim it when paused or over
         scene.children.add(cube("Shade", Vector3f(0f, -1000f, 0.8f), Vector3f(COLS / 2f, ROWS / 2f, 0.05f), Vector4f(0.02f, 0.01f, 0.05f, 1f)))
 
         SFX.forEach { (name, tone) ->
