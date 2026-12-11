@@ -73,7 +73,6 @@ class SampleTemplatesTest {
         assertEquals(CliCommand.Sample("x"), CliArguments.parse(listOf("sample", "--dir", "x")))
     }
 
-    /** TLG-20: the saved Big Island scene keeps its streamed terrain, plateau park and fast free-fly camera, and runs headless. */
     @Test
     fun BigIsland_GeneratesValidProjectWithAStreamedIslandAndAFreeFlyCamera() {
         val dir = Files.createTempDirectory("skate-big-island").toFile()

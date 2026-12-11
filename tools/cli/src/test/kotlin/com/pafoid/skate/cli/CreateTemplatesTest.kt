@@ -13,7 +13,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** EDT-59: `skate create --template <id>` makes a project that validates in both engine-default modes and runs headless with referenced engine defaults. */
 class CreateTemplatesTest {
 
     // The Skate Game's skater and board load their models even with a path-only PrefabsGenerator, which needs the
