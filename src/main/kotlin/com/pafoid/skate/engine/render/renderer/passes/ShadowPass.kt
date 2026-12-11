@@ -26,14 +26,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Renders every shadow map for the frame and publishes the result in [frame] for the geometry pass:
- *
- * - **Directional light**: cascaded shadow maps (PSSM splits, sphere-fit and texel-snapped), one layer per cascade
- *   in [cascadeMap].
- * - **Spot / point lights**: the closest lights within the quality tier's layer budget get one layer (spot) or six
- *   cube-face layers (point) in [localMap].
- *
- * Resolution, cascade count, PCF radius and local budget come from [quality] (by default [ShadowSettings.quality]).
+ * Publishes the frame's shadow maps in [frame] for the geometry pass: cascades for the sun (one layer each in
+ * [cascadeMap]) and, within the tier's layer budget, one layer per spot and six per point light in [localMap].
  */
 class ShadowPass(
     private val shadowRenderer: ShadowRenderer,
@@ -54,7 +48,7 @@ class ShadowPass(
     private val localCache = ShadowLayerCache(LocalShadows.MAX_LAYERS)
     private var drawing = false
 
-    /** Layers actually rendered / skipped as unchanged in the last frame (shown in the Render Graph window). */
+    /** Shown in the Render Graph window. */
     var layersRendered = 0
         private set
     var layersSkipped = 0
@@ -152,7 +146,6 @@ class ShadowPass(
         frame.localResolution = localMap.resolution
     }
 
-    /** Clears [layer] of [map] to far depth and renders it with [draw]. */
     private inline fun renderLayer(map: ShadowMap, layer: Int, draw: () -> Unit) {
         val cmd = RhiContext.require().commandList()
         cmd.beginPass(map.target, layer, ClearValues.DEPTH)
@@ -163,7 +156,7 @@ class ShadowPass(
         }
     }
 
-    /** Records the layer as rendered or skipped and starts the shadow draw state on the first rendered layer. */
+    /** Starts the shadow draw state on the first rendered layer. */
     private fun needsRender(cache: ShadowLayerCache, layer: Int, signature: Long): Boolean {
         if (!cache.needsRender(layer, signature)) {
             layersSkipped++
@@ -178,6 +171,6 @@ class ShadowPass(
     }
 }
 
-/** Extra depth towards the sun so casters outside the view slice still land in the cascade. */
+/** Casters outside the view slice still land in the cascade. */
 private const val CASTER_EXTENSION = 50f
 private const val MIN_NEAR = 0.05f

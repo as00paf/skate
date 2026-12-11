@@ -23,29 +23,9 @@ import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 
 /**
- * Render pass for object picking (selection/hover detection).
- *
- * Renders all pickable objects to a special texture where pixel color
- * encodes the entity ID. This allows CPU-side identification of which
- * object the mouse is over.
- *
- * The pass renders on demand (REN-22): only in frames after a pick was requested ([requestPick], called by
- * [com.pafoid.skate.engine.render.renderer.Renderer.readPixel]). While the pointer hovers the viewport the editor
- * reads a pixel every frame, so the texture stays one frame old as before; with the pointer elsewhere the pass
- * costs nothing. A read of a stale texture first renders it with [renderNow].
- *
- * ## Technical Details
- *
- * - Objects are rendered with their entity ID encoded as a color value
- * - The CPU reads the pixel under the mouse to determine which object is hovered
- * - Objects marked with [NonPickable] component are excluded from picking
- *
- * @param pickingTexture The texture to render picking IDs to (provides width/height)
- * @param pickingShader3D The shader used for 3D picking rendering
- * @param pickingRenderer The renderer for executing picking draw calls
- * @param renderer2D The 2D renderer for sprite picking
- * @param pickingShader The shader used for 2D picking rendering
- * @param modelRenderer The 3D model renderer for simple rendering
+ * Renders entity ids into [pickingTexture] for the pixel under the mouse. Renders on demand: only in frames after
+ * [requestPick]. While the pointer hovers the viewport the editor reads a pixel every frame, so the texture stays one
+ * frame old; elsewhere the pass costs nothing. A read of a stale texture first renders it with [renderNow].
  */
 class PickingPass(
     private val pickingTexture: PickingTexture,
@@ -55,18 +35,16 @@ class PickingPass(
     private val pickingShader: Shader,
     private val modelRenderer: ModelRenderer,
     private val cameraManager: CameraManager,
-    /** Extra id draws after the meshes, into the bound picking target (water surfaces, REN-29 §6.6). */
+    /** Extra id draws after the meshes (water surfaces). */
     private val extraPicking: (Scene) -> Unit = {},
 ) : BaseRenderPass() {
 
     override val name: String = "PickingPass"
     override val outputs: Set<String> = setOf(RenderResourceIds.PICKING_IDS)
 
-    /** Renders only in frames after [requestPick] (REN-22). */
     override val onDemand: Boolean = true
     override val description: String = "Renders object IDs for mouse picking and selection"
 
-    /** Frees the GL objects owned by the picking renderer. */
     fun destroy() = pickingRenderer.destroy()
 
     fun resize(width: Int, height: Int) {
@@ -75,19 +53,18 @@ class PickingPass(
 
     private val schedule = PickingSchedule()
 
-    /** True when the picking texture was rendered in the last frame (or just now), i.e. it can be read as is. */
+    /** Rendered in the last frame (or just now), so it can be read as is. */
     val isFresh: Boolean get() = schedule.fresh
 
     override val ranThisFrame: Boolean get() = isEnabled && schedule.fresh
 
-    /** Asks for the picking texture to be rendered in the next frame. */
     fun requestPick() = schedule.request()
 
     override fun execute(scene: Scene) {
         if (schedule.onFrame()) render(scene)
     }
 
-    /** Renders the picking texture immediately (outside the render graph), for a read of a stale texture. */
+    /** Outside the render graph. */
     fun renderNow(scene: Scene) {
         if (!isEnabled) return
         render(scene)
@@ -100,7 +77,6 @@ class PickingPass(
         cmd.beginPass(pickingTexture.target, clear = CLEAR)
         cmd.setScissor(null)
 
-        // Render 2D and 3D objects for picking
         renderer2D.bindCamera(cameraManager.camera)
         render2D(scene, pickingShader)
         render3DPicking(scene)
@@ -127,7 +103,6 @@ class PickingPass(
                 pickingShader3D.uploadFloat(Uniforms.ENTITY_ID, EntityIdEncoder.encode(go.uId))
                 pickingShader3D.uploadBoolean(Uniforms.USE_BATCH, false)
 
-                // Use ModelRenderer's simple render (no textures/PBR)
                 modelRenderer.render(
                     transform = SkinSource.transformOf(go, renderComponent.model, transform),
                     renderComponent = renderComponent,
@@ -156,14 +131,9 @@ class PickingPass(
     }
 
     companion object {
-        /** Id 0 (nothing) everywhere, far depth. */
         private val CLEAR = ClearValues(floatArrayOf(0f, 0f, 0f, 0f), 1f)
 
-        /**
-         * Visits every rendered ([RenderTraversal]), unlocked descendant of [node] at any depth, so models on child
-         * objects get their own picking id. Hidden, disabled or locked objects prune their whole subtree;
-         * [NonPickable] skips only the object itself.
-         */
+        /** Hidden, disabled or locked objects prune their whole subtree; [NonPickable] skips only the object itself. */
         fun forEachPickable(node: GameObject, action: (GameObject) -> Unit) {
             for (go in node.children) {
                 if (!RenderTraversal.isRendered(go) || go.isLocked) continue
@@ -174,10 +144,7 @@ class PickingPass(
     }
 }
 
-/**
- * When the picking pass renders (pure bookkeeping, tested without GL): a request made during frame N renders the
- * picking texture in frame N's render graph, so reads in frame N+1 see a fresh texture.
- */
+/** A request made during frame N renders in frame N's render graph, so reads in frame N+1 see a fresh texture. */
 class PickingSchedule {
     private var requested = false
 
@@ -188,7 +155,7 @@ class PickingSchedule {
         requested = true
     }
 
-    /** Called once per render-graph frame; returns true when the pass must render this frame. */
+    /** Returns true when the pass must render this frame. */
     fun onFrame(): Boolean {
         val render = requested
         requested = false

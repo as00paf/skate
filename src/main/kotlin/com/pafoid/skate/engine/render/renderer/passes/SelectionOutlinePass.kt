@@ -26,17 +26,12 @@ import org.joml.Matrix4f
 import org.joml.Vector2f
 
 /**
- * Editor selection and hover outline (REN-58), drawn over the post-processed image, before the debug visuals:
- *
- * 1. Mask: the meshes of the selected and hovered hierarchies ([SelectionOutline.collect]) are drawn into an offscreen
- *    RGBA target without depth test, so all sub-meshes merge into one silhouette per state, recording whether each
- *    pixel is visible against the scene depth (`selection_mask.glsl`).
- * 2. Outline: a full-screen pass blends the outline colour over the scene target on the pixels just outside a
- *    silhouette, within a fixed pixel width (`selection_outline.glsl`). Hidden parts are faint, hover is thinner and
- *    semi-transparent.
- *
- * Nothing runs (no target, no draw) while nothing is selected or hovered, while the scene runs, or without the scene
- * framebuffer (exported games). The shaders are resolved on first use.
+ * Drawn over the post-processed image, before the debug visuals:
+ * 1. Mask: the selected and hovered meshes are drawn into an offscreen target without depth test, so all sub-meshes
+ * merge into one silhouette per state, recording whether each pixel is visible against the scene depth.
+ * 2. Outline: a full-screen pass blends the outline colour on the pixels just outside a silhouette, within a fixed
+ * pixel width.
+ * Nothing runs while nothing is selected or hovered, while the scene runs, or without the scene framebuffer.
  */
 class SelectionOutlinePass(
     private val maskShader: () -> Shader?,
@@ -62,10 +57,9 @@ class SelectionOutlinePass(
     private val outlinePipeline = PipelineCache(PipelineStates.SELECTION_OUTLINE, device)
     private var quad: MeshPart? = null
 
-    /** The silhouette mask of the last frame that drew an outline (GPU tests read it back). */
+    /** GPU tests read it back. */
     internal val maskTarget: RhiRenderTarget? get() = mask.target
 
-    /** Whether the last frame drew an outline. */
     var drewLastFrame: Boolean = false
         private set
 
@@ -152,7 +146,6 @@ class SelectionOutlinePass(
     }
 }
 
-/** Nothing selected, nothing hovered. */
 private val CLEAR = ClearValues(floatArrayOf(0f, 0f, 0f, 0f), null)
 
 /** Past the PBR slots, so the base colour texture of alpha-masked parts keeps slot 0. */

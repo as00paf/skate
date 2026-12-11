@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-22: the picking pass renders only in frames after a pick was requested. */
 class PickingScheduleTest {
 
     @Test

@@ -20,32 +20,25 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 
 /**
- * Draws vegetation ([com.pafoid.skate.engine.ecs.components.FoliageComponent] patches, REN-29 §4.2) after terrain and
- * before water, lit like meshes by the frame's [SceneFrame]. Also feeds the picking pass ([drawPicking]: a click
- * selects the patch) and the shadow pass ([shadowCaster]: meshes one LOD coarser, grass never casts).
- *
- * Wind in shadows (human, REN-29 §14.7): with [windShadows] (Medium quality and above) casters sway in the cascades and
- * the wind clock is part of their signature, so the cascades re-render every frame; without it (Low) they cast their
- * rest pose and stay cached while the plants themselves still sway.
+ * After terrain and before water. Feeds picking (a click selects the patch) and shadows (meshes one LOD coarser; grass
+ * never casts). With [windShadows] casters sway and the wind clock is part of their signature, so the cascades
+ * re-render every frame; without it they cast their rest pose and stay cached while the plants still sway.
  */
 class VegetationPass(
-    /** INSTANCED + WIND variant of the mesh shader. */
     private val shader: () -> Shader?,
-    /** INSTANCED + WIND variant of the picking shader. */
     private val pickingShader: () -> Shader?,
-    /** INSTANCED shadow shader: with WIND (swaying casters) and without (rest pose). */
+    /** With WIND (swaying casters) and without (rest pose). */
     private val shadowShader: () -> Shader?,
     private val restShadowShader: () -> Shader?,
-    /** INSTANCED + IMPOSTOR variant of the mesh shader (far LOD, REN-29 §4.3). */
+    /** Far LOD. */
     private val impostorShader: () -> Shader? = { null },
     private val renderer: VegetationRenderer,
     private val frameBuffer: FrameBuffer,
     private val sceneFrame: SceneFrame,
     private val cameraManager: CameraManager,
     private val useFbo: Boolean = true,
-    /** Swaying shadow casters (Medium quality and above). */
     private val windShadows: () -> Boolean = { true },
-    /** Grass draw distance in metres (quality-scaled). */
+    /** Metres, quality-scaled. */
     private val grassDistance: () -> Float = { VegetationRenderer.DEFAULT_GRASS_DISTANCE },
     private val device: () -> RhiDevice = RhiContext::require,
     /** Seconds, for LOD cross-fades. */
@@ -68,7 +61,7 @@ class VegetationPass(
         frame++
     }
 
-    /** Collects the patches and picks LODs once per frame, whichever of shadows, picking or colour comes first. */
+    /** Once per frame, whichever of shadows, picking or colour comes first. */
     private fun update(root: GameObject) {
         if (updatedFrame == frame) return
         updatedFrame = frame
@@ -104,7 +97,6 @@ class VegetationPass(
         cmd.endPass()
     }
 
-    /** Patch ids into the bound picking target. */
     fun drawPicking(scene: Scene) {
         update(scene)
         if (renderer.draws.isEmpty()) return
@@ -123,7 +115,6 @@ class VegetationPass(
         program.stop()
     }
 
-    /** Vegetation meshes as shadow casters. */
     val shadowCaster = object : ShadowCasterSource {
         private var environment: EnvironmentComponent? = null
 
@@ -158,10 +149,10 @@ class VegetationPass(
     }
 
     companion object {
-        /** Swaying tree shadows at Medium and above, cached rest-pose shadows at Low (human, REN-29 §14.7). */
+        /** Swaying tree shadows at Medium and above, cached rest-pose shadows at Low. */
         fun windShadows(quality: PostProcessQuality): Boolean = quality != PostProcessQuality.LOW
 
-        /** Grass draw distance per quality tier, in metres. */
+        /** Metres. */
         fun grassDistance(quality: PostProcessQuality): Float = when (quality) {
             PostProcessQuality.LOW -> 35f
             PostProcessQuality.MEDIUM -> VegetationRenderer.DEFAULT_GRASS_DISTANCE

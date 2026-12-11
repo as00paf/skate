@@ -6,16 +6,10 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.renderer.Renderer2D
 
 /**
- * Runtime UI overlay pass, the last pass of the frame.
+ * Last pass of the frame, after post-processing and the debug pass, so bloom/FXAA never blur the UI and grid lines or
+ * gizmos never draw over it.
  *
- * Draws the primitives the UI systems recorded into [Renderer2D.ui] (screen pixels, origin top-left). It runs after
- * post-processing and the debug pass, so bloom/FXAA never blur the UI and grid lines or gizmos never draw over it.
- *
- * @param renderer2D Shared 2D renderer holding the UI draw list
- * @param batchShader The 2D batch shader the UI quads are drawn with
- * @param bindTarget Binds the presented render target and its viewport (same target as the debug pass)
- * @param targetSize Size of the presented target in pixels, read every frame (it changes on resize)
- * @param endTarget Ends the pass [bindTarget] began
+ * @param targetSize Read every frame: it changes on resize.
  */
 class UiPass(
     private val renderer2D: Renderer2D,

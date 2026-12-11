@@ -3,28 +3,12 @@ package com.pafoid.skate.engine.render.renderer.passes
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 
 /**
- * Resolved state of the post-processing stack: what runs this frame.
+ * What runs this frame. The pass rewrites it every frame from the project defaults, the scene's overrides and the
+ * quality cap ([com.pafoid.skate.engine.render.post.PostProcessResolver]): edit those, not this object.
  *
- * Since REN-45 the pass rewrites it every frame from the project defaults, the scene's overrides and the quality cap
- * ([com.pafoid.skate.engine.render.post.PostProcessResolver]); edit those, not this object.
- *
- * Holds the enable flag and the tunable parameters of every [PostEffect] and
- * resolves which effects have to run for the current frame, in the canonical
- * [PostEffect.DEFAULT_PIPELINE] order. All logic here is pure and unit-testable
- * without a GL context.
- *
- * @param bloomEnabled Whether the bloom effect is enabled.
- * @param bloomIntensity Bloom strength multiplier.
- * @param bloomThreshold Bright threshold the bloom effect reacts to.
- * @param tonemappingEnabled Whether ACES tonemapping is enabled.
- * @param acesExposure Exposure applied during ACES tonemapping.
- * @param gammaCorrectionEnabled Whether gamma correction is enabled.
  * @param gammaValue Linear-to-sRGB gamma exponent.
- * @param fxaaEnabled Whether FXAA anti-aliasing is enabled.
  * @param fxaaStrength Mix factor between the original image and the FXAA result.
- * @param ssaoEnabled Whether screen-space ambient occlusion is enabled.
  * @param ssaoRadius Ambient occlusion radius in depth samples.
- * @param ssaoIntensity Ambient occlusion strength.
  */
 class PostProcessSettings {
 
@@ -33,7 +17,7 @@ class PostProcessSettings {
     var bloomThreshold: Float = 1.0f
 
     // Off by default: the scene shader already tonemaps (Reinhard) and gamma-corrects into the LDR scene target, so
-    // these would apply a second time and wash the image out. Enable them once the scene renders to an HDR target.
+    // these would apply a second time and wash the image out.
     var tonemappingEnabled: Boolean = false
     var acesExposure: Float = 1.0f
 
@@ -48,16 +32,14 @@ class PostProcessSettings {
     var ssaoIntensity: Float = 0.8f
 
     /**
-     * Screen-space reflection steps for water (REN-29 §6.3, task 8): 0 = IBL reflections only (Low), 16 (Medium),
-     * 32 (High and Ultra). Not a post effect: the water pass reads it.
+     * Water screen-space reflection steps: 0 = IBL reflections only (Low), 16 (Medium), 32 (High and Ultra). Not a post
+     * effect: the water pass reads it.
      */
     var ssrSteps: Int = SSR_STEPS_MEDIUM
 
-    /** The canonical post-processing pipeline order. */
     val pipelineOrder: List<PostEffect>
         get() = PostEffect.DEFAULT_PIPELINE
 
-    /** Returns true when the given effect is currently enabled. */
     fun isEnabled(effect: PostEffect): Boolean = when (effect) {
         PostEffect.SSAO -> ssaoEnabled
         PostEffect.BLOOM -> bloomEnabled
@@ -66,7 +48,7 @@ class PostProcessSettings {
         PostEffect.FXAA -> fxaaEnabled
     }
 
-    /** Enables or disables the given effect and clamps its parameters. */
+    /** Clamps its parameters. */
     fun setEnabled(effect: PostEffect, enabled: Boolean) {
         when (effect) {
             PostEffect.SSAO -> {
@@ -86,23 +68,20 @@ class PostProcessSettings {
         }
     }
 
-    /** Toggles the given effect and returns the new enabled state. */
+    /** Returns the new state. */
     fun toggle(effect: PostEffect): Boolean {
         val next = !isEnabled(effect)
         setEnabled(effect, next)
         return next
     }
 
-    /** Returns the enabled effects in canonical pipeline order. */
+    /** In canonical pipeline order. */
     fun enabledEffects(): List<PostEffect> = pipelineOrder.filter { isEnabled(it) }
 
-    /** Returns true when at least one post-processing effect is enabled. */
     fun isAnyEnabled(): Boolean = enabledEffects().isNotEmpty()
 
-    /** Returns the number of enabled effects. */
     fun enabledCount(): Int = enabledEffects().size
 
-    /** Restores all effects and parameters to their defaults. */
     fun reset() {
         bloomEnabled = true
         bloomIntensity = 0.05f
@@ -123,7 +102,6 @@ class PostProcessSettings {
         ssrSteps = SSR_STEPS_MEDIUM
     }
 
-    /** Returns a copy so callers cannot mutate shared state unintentionally. */
     fun copy(): PostProcessSettings {
         val copy = PostProcessSettings()
         copy.bloomEnabled = bloomEnabled
@@ -143,7 +121,6 @@ class PostProcessSettings {
     }
 
     companion object {
-        /** Default post-processing state used when none is configured. */
         val DEFAULT: PostProcessSettings = PostProcessSettings()
 
         const val SSR_STEPS_MEDIUM = 16
@@ -152,15 +129,14 @@ class PostProcessSettings {
 }
 
 /**
- * Former preset table. Since REN-45 the quality tier no longer writes effect values: it only caps the stack
- * ([com.pafoid.skate.engine.render.post.PostProcessQualityCap]) and the authored values come from the project and
- * scene ([com.pafoid.skate.engine.render.post.PostProcessResolver]).
+ * The quality tier no longer writes effect values: it only caps the stack
+ * ([com.pafoid.skate.engine.render.post.PostProcessQualityCap]).
  */
 object PostProcessQualityPreset {
 
     /**
-     * Sets the shared config's quality tier; [settings] is ignored (the pass re-resolves it every frame).
-     * Kept for `GameMain` until it sets `PostProcessConfig.shared.quality` itself; new code uses the config.
+     * [settings] is ignored (the pass re-resolves it every frame). Kept for `GameMain` until it sets
+     * `PostProcessConfig.shared.quality` itself.
      */
     @Suppress("UNUSED_PARAMETER")
     fun apply(quality: PostProcessQuality, settings: PostProcessSettings) {
