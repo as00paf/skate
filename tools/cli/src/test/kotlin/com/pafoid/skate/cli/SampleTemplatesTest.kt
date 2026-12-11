@@ -85,7 +85,7 @@ class SampleTemplatesTest {
             val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.components.filterIsInstance<TerrainComponent>().single()
             assertEquals(TerrainStreaming.ON, terrain.streaming)
             assertEquals(4096f, terrain.sizeMetres)
-            assertEquals(BigIslandTemplate.PLATEAU_HEIGHT, terrain.stamps.single().y)
+            assertEquals(BigIslandTemplate.PLATEAU_HEIGHT, terrain.stamps.maxBy { it.priority }.y)
             val fly = scene.children.single { it.name == BigIslandTemplate.CAMERA }.components.filterIsInstance<FreeFlyCameraComponent>().single()
             assertEquals(BigIslandTemplate.FLY_SPEED_FAST, fly.speed * fly.fastMultiplier)
             assertEquals(BigIslandTemplate.PARK.size, scene.children.count { it.name.startsWith("Park_") })
