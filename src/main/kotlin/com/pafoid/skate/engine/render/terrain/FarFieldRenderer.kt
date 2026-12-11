@@ -24,10 +24,9 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.rhi.RhiPipeline
 
 /**
- * Far field of one streamed terrain (REN-28 §15.4): quadtree tiles ([FarFieldQuadtree]) built from the
- * [TerrainOverview] into pooled tile slots (same grid and stream layout as chunks, [TILE_QUADS] quads), shaded with the
- * macro colour map. Tiles are cached by (level, x, z) and rebuilt only when the overview changes; the pool's capacity
- * bounds them (least recently used first).
+ * Quadtree tiles built from the [TerrainOverview] into pooled slots (same layout as chunks), shaded with the macro
+ * colour map. Tiles are cached by (level, x, z), rebuilt only when the overview changes, and evicted least recently
+ * used first.
  */
 class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) : AutoCloseable {
     private val mesh = TerrainMeshBuilder(TILE_QUADS)
@@ -45,17 +44,14 @@ class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) :
     var lastDrawn = 0
         private set
 
-    /**
-     * Draws the far tiles of a terrain at [position] around [camera] (world) with [shader] (bound: terrain colour or
-     * picking program); [detailed] tells which chunks the detail pass draws.
-     */
+    /** [shader] is bound; [detailed] tells which chunks the detail pass draws. */
     fun draw(
         shader: Shader, layout: TerrainLayout, overview: TerrainOverview, macro: TerrainMacro?, position: Vector3f,
         camera: Vector3f, farDistance: Float, frustum: FrustumIntersection, detailed: (Int, Int) -> Boolean, colour: Boolean,
         overviewVersion: Long = 0L,
         pipeline: () -> RhiPipeline?,
     ) {
-        // A new overview, or edits refreshed into it (REN-28 §15.7): rebuild the tiles from it
+        // A new overview, or edits refreshed into it: rebuild the tiles from it
         if (overview !== this.overview || overviewVersion != this.overviewVersion) {
             tiles.values.forEach(pool::release); tiles.clear()
             this.overview = overview; this.overviewVersion = overviewVersion
@@ -90,7 +86,7 @@ class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) :
         EngineStats.terrainFarTiles.addAndGet(lastDrawn)
     }
 
-    /** The cached slot of [tile], building its stream from the overview when new (evicting the oldest if full). */
+    /** Evicts the oldest if full. */
     private fun slot(tile: FarTile, layout: TerrainLayout, overview: TerrainOverview): ChunkBufferPool.Slot? {
         tiles[tile]?.let { return it }
         if (tiles.size >= MAX_TILES) { val oldest = tiles.entries.first(); pool.release(oldest.value); tiles.remove(oldest.key) }
@@ -126,7 +122,7 @@ class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) :
         const val TILE_QUADS = 32
         const val MAX_TILES = 512
 
-        /** A tile's heights (with apron) sampled from the overview, as chunk data for the mesh builder. */
+        /** Heights with apron, as chunk data for the mesh builder. */
         fun tileData(tile: FarTile, layout: TerrainLayout, overview: TerrainOverview): TerrainChunkData {
             val side = (1 shl tile.level) * layout.chunkSize
             val spacing = side / TILE_QUADS

@@ -5,10 +5,9 @@ import org.joml.Vector3f
 import kotlin.math.abs
 
 /**
- * Terrain chunk geometry (REN-28 §4.1), pure. Every chunk of a terrain shares one grid vertex buffer ([gridVertices]:
- * sample column i, row j and a skirt flag) and the LOD index buffers ([lodIndices], vertex step 2^lod, skirts included);
- * a chunk only adds its stream ([stream]: height, normal x, normal z, dominant biome per vertex). Quads split along the
- * (i, j)–(i+1, j+1) diagonal, as `ColliderShape.Heightfield` does, so LOD 0 is exactly the collided surface.
+ * Every chunk shares one grid vertex buffer (column i, row j, skirt flag) and the LOD index buffers; a chunk only adds
+ * its stream (height, normal x, normal z, dominant biome). Quads split along the (i, j)–(i+1, j+1) diagonal like
+ * `ColliderShape.Heightfield`, so LOD 0 is exactly the collided surface.
  */
 class TerrainMeshBuilder(val chunkQuads: Int) {
     init {
@@ -17,19 +16,19 @@ class TerrainMeshBuilder(val chunkQuads: Int) {
 
     private val n = chunkQuads + 1
 
-    /** Grid vertices, then one skirt vertex per border vertex: bottom (j = 0), top (j = q), left (i = 0), right (i = q). */
+    /** Then one skirt vertex per border vertex: bottom (j = 0), top (j = q), left (i = 0), right (i = q). */
     val vertexCount: Int = n * n + 4 * n
     private val bottom = n * n
     private val top = bottom + n
     private val left = top + n
     private val right = left + n
 
-    /** LOD count: steps 1, 2, 4, 8 (fewer for small chunks, so the coarsest level still has a quad). */
+    /** Fewer for small chunks, so the coarsest level still has a quad. */
     val lodCount: Int = minOf(MAX_LODS, Integer.numberOfTrailingZeros(chunkQuads) + 1)
 
     fun gridIndex(i: Int, j: Int) = j * n + i
 
-    /** For each vertex: (i, j, skirt) with skirt 1 on the skirt copies. */
+    /** Skirt 1 on the skirt copies. */
     fun gridVertices(): FloatArray {
         val out = FloatArray(vertexCount * 3)
         for (j in 0 until n) for (i in 0 until n) put(out, gridIndex(i, j), i, j, 0f)
@@ -44,7 +43,7 @@ class TerrainMeshBuilder(val chunkQuads: Int) {
         out[v * 3] = i.toFloat(); out[v * 3 + 1] = j.toFloat(); out[v * 3 + 2] = skirt
     }
 
-    /** Triangle indices of LOD [lod] (step 2^lod): surface counter-clockwise from above, then the four skirts. */
+    /** Surface counter-clockwise from above, then the four skirts. */
     fun lodIndices(lod: Int): IntArray {
         val step = 1 shl lod
         val idx = ArrayList<Int>()
@@ -75,7 +74,7 @@ class TerrainMeshBuilder(val chunkQuads: Int) {
         out += listOf(a, sa, b, b, sa, sb)
     }
 
-    /** The chunk's per-vertex stream (height, normal x, normal z, biome id), skirt copies included; into [out]. */
+    /** Skirt copies included. */
     fun stream(chunk: TerrainChunkData, out: FloatArray = FloatArray(vertexCount * STREAM_FLOATS)): FloatArray {
         require(chunk.chunkQuads == chunkQuads)
         val normal = Vector3f()
@@ -95,8 +94,8 @@ class TerrainMeshBuilder(val chunkQuads: Int) {
     }
 
     /**
-     * Largest height difference (m) between the full-resolution samples and LOD [lod]'s triangles over them, per LOD
-     * (LOD 0 is 0). Used for screen-space error selection and the skirt drop.
+     * Metres per LOD (LOD 0 is 0): largest height difference to the full-resolution samples. Drives screen-space error
+     * selection and the skirt drop.
      */
     fun lodErrors(chunk: TerrainChunkData): FloatArray = FloatArray(lodCount) { lod ->
         if (lod == 0) 0f else {
