@@ -5,10 +5,6 @@ import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/**
- * What a character stands on. The serialized fields tune the probe ([GroundConfig]); `GroundProbeSystem` writes the
- * `@Transient` ones each fixed step, and `CharacterMotionSystem` and the camera read them.
- */
 @Serializable
 class GroundStateComponent(
     var footOffset: Float = 0f,
@@ -27,18 +23,16 @@ class GroundStateComponent(
     @Transient
     var ground = GroundInfo()
 
-    /** Tag of the object under the feet (e.g. `GRINDABLE`); null when none or untagged. */
     @Transient
     var groundTag: String? = null
 
-    /** Height of a climbable step ahead, if any. */
     @Transient
     var stepAhead: Float? = null
 
     @Transient
     var wasGrounded = false
 
-    /** Standing on walkable ground. Steep slopes count as airborne. */
+    /** Steep slopes count as airborne. */
     val isGrounded: Boolean get() = ground.standing
 
     val config: GroundConfig

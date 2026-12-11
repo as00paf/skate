@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-43: FoliageComponent (REN-38) is in the component registry, so the editor can offer and find it. */
 class FoliageComponentRegistrationTest {
     @Test
     fun ComponentRegistry_FoliageIsAddable_InstantiatesAndMapsBack() {

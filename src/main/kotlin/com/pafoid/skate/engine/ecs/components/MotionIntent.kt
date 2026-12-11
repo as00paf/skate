@@ -6,11 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector3f
 
-/**
- * What a character wants to do with its body this frame (GPL-40 §2.2): written by `LocomotionSystem` or by a game's
- * state system (the skater's `SkateStateSystem`), applied and consumed by `CharacterMotionSystem`. Runtime only: nothing is
- * saved, and the systems add it when it is missing.
- */
+/** Runtime only: nothing is saved, and the systems add it when it is missing. */
 @Serializable
 class MotionIntent : Component() {
 
@@ -18,7 +14,6 @@ class MotionIntent : Component() {
     @Transient
     var pending: Boolean = false
 
-    /** Name of the state that produced it (for display). */
     @Transient
     var state: String = ""
 
@@ -40,19 +35,16 @@ class MotionIntent : Component() {
     @Transient
     var snapYaw: Boolean = false
 
-    /** Impulse to apply once (a jump), or null. */
     @Transient
     var impulse: Vector3f? = null
 
-    /** Mount change that happened this frame. */
     @Transient
     var mount: MountRequest = MountRequest.NONE
 
-    /** World vertical velocity to set (swimming, GPL-29), which replaces the ground following; NaN: none. */
+    /** World vertical velocity to set, which replaces the ground following; NaN: none. */
     @Transient
     var verticalVelocity: Float = Float.NaN
 
-    /** Copies [motion] and marks the intent [pending]. */
     fun set(motion: CharacterMotion) {
         state = motion.state
         val v = motion.horizontalVelocity
