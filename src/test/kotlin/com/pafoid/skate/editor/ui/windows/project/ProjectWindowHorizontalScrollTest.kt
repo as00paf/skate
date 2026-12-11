@@ -20,10 +20,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * The Project window's tree scrolls sideways at a narrow dock, so a file deep in nested folders can be reached;
- * revealing it (Search Anywhere) scrolls to its name. Real window, headless ImGui frames.
- */
 class ProjectWindowHorizontalScrollTest {
     @TempDir
     lateinit var dir: File

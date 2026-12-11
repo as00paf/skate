@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** Failed user actions reach the error dialog, not only the console. */
 class ErrorReportingTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-errors").toFile()
     private val events = EventSystem()

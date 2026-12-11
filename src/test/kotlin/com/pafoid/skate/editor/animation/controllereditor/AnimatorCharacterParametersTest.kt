@@ -25,7 +25,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
-/** The Animator window lists the parameters the preview character writes and declares them. */
 class AnimatorCharacterParametersTest {
     @TempDir lateinit var project: File
 
@@ -33,7 +32,6 @@ class AnimatorCharacterParametersTest {
 
     private val asset = AnimationControllerAsset(
         "c", "idle", listOf(StateDef("idle", ""), StateDef("move", "")),
-        // `turn` is used by a condition but not declared: it still shows as written by the character.
         listOf(TransitionDef("idle", "move", listOf(TransitionCondition("turn", ConditionOp.GREATER, 0.5f)))),
         parameters = listOf(ParameterDef("speed", ParameterType.FLOAT)),
     )
@@ -55,7 +53,6 @@ class AnimatorCharacterParametersTest {
         assertTrue(it.open(file.absolutePath))
     }
 
-    /** A skater the way the scene builds one: an Animator next to the skater's state component. */
     private fun skater(): Animator {
         SkateGameplay.register()
         val animator = Animator()

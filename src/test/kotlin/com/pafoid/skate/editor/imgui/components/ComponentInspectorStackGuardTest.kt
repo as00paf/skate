@@ -42,15 +42,6 @@ import java.lang.reflect.Modifier
 import kotlin.reflect.KClass
 import kotlin.reflect.full.createInstance
 
-/**
- * Every registered component's inspector, expanded in a Properties-like window, with default and with
- * populated data, at every density preset (plus the largest custom padding) and the smallest and largest font sizes.
- * Layout only moves width-dependent branches (wrapping, a picker beside or below its field), so each density is drawn
- * at one font size, the extremes included: THEME_ONLY and COMPACT at 100 %, default and the densest at the largest
- * scale (the full product took most of this test's time for no extra branch). Unbalanced Push/Pop, Begin/End, ID stack
- * or table/column use trips an ImGui assert when the window ends; with no assert callback (the editor) that aborts the
- * whole JVM, which is how expanding Input State crashed the editor.
- */
 class ComponentInspectorStackGuardTest {
 
     private val asserts = mutableListOf<String>()
@@ -69,7 +60,6 @@ class ComponentInspectorStackGuardTest {
         every { assetsManager.paths } returns AssetPaths()
     }
 
-    /** Holds the font atlas every case context shares: building it per case was most of the test's time. */
     private var fontOwner: ImGuiContext? = null
 
     @AfterEach
@@ -82,7 +72,6 @@ class ComponentInspectorStackGuardTest {
         MImGui.strings = null
     }
 
-    /** Every component class registered for scenes (the polymorphic `Component` subclasses of the serializer). */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     private fun registered(): List<KClass<out Component>> {
         val out = mutableListOf<KClass<out Component>>()
@@ -98,7 +87,6 @@ class ComponentInspectorStackGuardTest {
         return out.distinct()
     }
 
-    /** Non-default values in every simple field, so the populated branches of the inspectors draw too. */
     private fun populate(c: Component) {
         var cls: Class<*>? = c.javaClass
         while (cls != null && cls != Any::class.java) {
@@ -122,7 +110,6 @@ class ComponentInspectorStackGuardTest {
         }
     }
 
-    /** A fresh [cls]; components whose constructor needs data get a small valid one. */
     private fun build(cls: KClass<out Component>): Component = when (cls) {
         SkeletonComponent::class -> {
             val root = Bone(0, "root").apply { addChild(Bone(1, "child")) }
@@ -135,7 +122,6 @@ class ComponentInspectorStackGuardTest {
         @Suppress("UNCHECKED_CAST")
         (if (c is SceneComponent) Scene("probe_scene") else GameObject("probe")).addComponent(c::class as KClass<Component>, c)
 
-    /** A fresh context per case (an assert may leave one unusable) that reuses one built font atlas. */
     private fun newContext(): ImGuiContext {
         val owner = fontOwner ?: ImGui.createContext().also { owner ->
             fontOwner = owner
@@ -162,7 +148,6 @@ class ComponentInspectorStackGuardTest {
         return context
     }
 
-    /** Draws [c] expanded for two frames (the second with settled table widths); returns the asserts and any exception. */
     private fun draw(c: Component): List<String> {
         asserts.clear()
         var error: Throwable? = null

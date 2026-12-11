@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 
 private fun named(name: String): Command = mockk(relaxed = true) { every { getDisplayName() } returns name }
 
-/** Command History shows translated command names. */
 class CommandNamesTest {
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
@@ -25,7 +24,6 @@ class CommandNamesTest {
 
     private val editorKeys = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS)).stringPropertyNames()
 
-    /** Same simple class name as a real command, so the lookup key matches. */
     private class SaveSceneCommand : Command by mockk(relaxed = true)
     private class UnkeyedTestCommand : Command by named("Move a → b")
 
@@ -50,8 +48,6 @@ class CommandNamesTest {
 
     @Test
     fun EveryCommandWithAFixedName_HasAKey() {
-        // The key is named after the top-level class that declares the literal name (several commands can share a
-        // file; nested helper classes such as TransformCommand.Entry are not commands).
         val classDecl = Regex("""(?m)^(?:(?:private|internal|open|data|abstract)\s+)*class\s+(\w+)""")
         val fixed = Regex("""override fun getDisplayName\(\): String = "[^"$]*"\s*$""", RegexOption.MULTILINE)
         val missing = File("src/main/kotlin/com/pafoid/skate/editor").walkTopDown()

@@ -19,7 +19,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The manual test steps on the real InputStateComponent inspector (headless ImGui frames, real mouse and text). */
 class InputStateListEditorRenderTest {
     private val input = InputStateComponent()
     private val tracker = InspectorEditTracker { 0L }
@@ -80,7 +79,6 @@ class InputStateListEditorRenderTest {
         frames(2)
     }
 
-    /** Clicks the text box of item [index], types [text], then clicks away so the gesture ends. */
     private fun type(list: String, index: Int, text: String) {
         click("$list.$index.value")
         ImGui.getIO().addInputCharactersUTF8(text)
@@ -115,7 +113,6 @@ class InputStateListEditorRenderTest {
         type("contexts", 0, "vehicle")
         assertEquals(listOf("vehicle"), input.contexts)
 
-        // Each gesture is one undoable edit; undoing them in reverse order returns to the defaults.
         val fieldEdits = edits.flatMap { e -> e.changes.map { (f, c) -> EditComponentFieldsCommand(e.component, mapOf(f to c)) } }
         assertEquals(9, fieldEdits.size, "add, type, add, type, down, up, remove, then add and type for contexts")
         fieldEdits.asReversed().forEach { it.undo() }

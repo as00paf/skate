@@ -13,17 +13,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** Terrain brush maths on a small built terrain (no editor, no GPU). */
 class TerrainBrushTest {
 
-    /** 32 m terrain, 1 m spacing, 8-quad chunks: 4 × 4 chunks, samples -16..16 on each axis. */
     private fun built(preset: TerrainPreset = TerrainPreset.FLAT): TerrainComponent =
         TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, heightScaleMetres = 10f, recipe = preset.recipe(),
             streaming = TerrainStreaming.OFF, seedName = "terrain/brush-test").also {
             assertTrue(it.runtime.ensureBuilt(it.key(1L), parallel = false))
         }
 
-    /** Every resident copy of every global sample (owner and aprons) holds the same height. */
     private fun assertSeamsClosed(runtime: TerrainRuntime) {
         val layout = runtime.layout!!
         val n = layout.chunksPerSide * layout.chunkQuads
@@ -52,7 +49,6 @@ class TerrainBrushTest {
         assertNotNull(hit)
         assertEquals(3f, hit!!.x, 1e-3f); assertEquals(-2f, hit.z, 1e-3f)
         assertEquals(runtime.heightField!!.heightAt(3f, -2f), hit.y, 1e-3f)
-        // Slanted ray: the hit lies on the ray and on the ground
         val o = Vector3f(-30f, 20f, 0f); val d = Vector3f(1f, -0.6f, 0.1f)
         val slanted = TerrainBrush.raycast(runtime.heightField!!, runtime.layout!!, o, d)!!
         assertEquals(runtime.heightField!!.heightAt(slanted.x, slanted.z), slanted.y, 0.02f)
@@ -71,7 +67,6 @@ class TerrainBrushTest {
         assertTrue(t.runtime.heightField!!.heightAt(2f, 0f) in 0.01f..0.99f, "falls off towards the edge")
         assertEquals(0f, t.runtime.heightField!!.heightAt(5f, 0f), 0f, "nothing outside the radius")
         assertSeamsClosed(t.runtime)
-        // The four corner chunks and the neighbours whose apron holds a brushed sample were recorded once each
         assertTrue(r.before.size >= 4)
         assertTrue(r.before.values.all { snap -> snap.heights.all { it == 0f } }, "snapshots are taken before the first write")
     }
@@ -84,11 +79,9 @@ class TerrainBrushTest {
         TerrainBrush.sculpt(rt, TerrainTool.LOWER, 4f, 4f, 2f, 1f, 1f, 0f, r)
         assertEquals(-1f, rt.heightField!!.heightAt(4f, 4f), 1e-5f)
 
-        // Flatten towards 0 from the dent: strong enough to reach the target at the centre in one step
         TerrainBrush.sculpt(rt, TerrainTool.FLATTEN, 4f, 4f, 2f, 10f, 1f, 0f, r)
         assertEquals(0f, rt.heightField!!.heightAt(4f, 4f), 1e-5f)
 
-        // Smooth a single spike: it drops towards its neighbours' average and they rise a little
         TerrainBrush.sculpt(rt, TerrainTool.RAISE, -6f, -6f, 1.2f, 4f, 1f, 0f, r)
         val spike = rt.heightField!!.heightAt(-6f, -6f)
         TerrainBrush.sculpt(rt, TerrainTool.SMOOTH, -6f, -6f, 3f, 1f, 1f, 0f, r)
@@ -107,7 +100,6 @@ class TerrainBrushTest {
         val n = 9
         assertEquals(2.toByte(), rt.chunk(1, 1)!!.paintedBiomeIds!![8 * n + 8])
         assertEquals(2.toByte(), rt.chunk(2, 2)!!.paintedBiomeIds!![0])
-        // Far samples keep the dominant biome they had
         val far = rt.chunk(0, 0)!!
         assertNull(far.paintedBiomeIds, "untouched chunks are not seeded")
         val c = rt.chunk(1, 1)!!

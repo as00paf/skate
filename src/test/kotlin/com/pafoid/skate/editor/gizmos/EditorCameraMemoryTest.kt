@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The editor camera is remembered per scene, survives a restart, and never ships in an exported game. */
 class EditorCameraMemoryTest {
 
     @TempDir
@@ -58,7 +57,6 @@ class EditorCameraMemoryTest {
         val memory = memory()
         memory.switchTo("Level1")
         moveCamera(4f, 30f, ortho = false)
-        // Play's reset publishes Changed for a copy of the same scene.
         memory.switchTo("Level1")
         assertEquals(4f, transform.translation.x)
     }

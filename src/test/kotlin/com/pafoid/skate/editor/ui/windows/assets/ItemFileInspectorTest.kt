@@ -31,7 +31,6 @@ import java.io.File
 import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
-/** `*.item.json` files are edited in the Properties window and saved with undo. */
 class ItemFileInspectorTest {
 
     private val project: File = createTempDirectory("gpl36").toFile()

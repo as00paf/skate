@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Properties
 
-/** Every camera component is addable and edited without raw text. */
 class CameraInspectorsTest {
 
     private val cameraClasses = listOf(

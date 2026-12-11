@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test
 import java.net.URLDecoder
 import kotlin.math.abs
 
-/** Link parsing, projection, Overpass query and snapshot parsing, no sockets. */
 class OsmDataTest {
     companion object {
         val CENTER = GeoPoint(48.8566, 2.3522)

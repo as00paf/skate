@@ -5,13 +5,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The seed row of Project Settings › Random fits the control column at any dialog width. */
 class SeedRowLayoutTest {
 
     private val button = 90f
     private val spacing = 8f
 
-    /** Rightmost pixel the row draws on its widest line. */
     private fun rowWidth(l: SeedRowLayout.Layout): Float =
         if (l.buttonOnSameLine) l.fieldWidth + spacing + button else maxOf(l.fieldWidth, button)
 

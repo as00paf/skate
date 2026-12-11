@@ -41,15 +41,6 @@ import org.junit.jupiter.api.TestMethodOrder
 import java.io.File
 import java.util.Collections
 
-/**
- * Timings of the editor operations the human reported as sluggish (create project, Play) and the other heavy
- * main-thread paths, measured on the real code with only GPU work faked. Results go to stdout and to
- * `build/qa19-timings.txt`.
- *
- * The budgets are guards against regressions on paths that must stay on the main thread (Play capture and Stop
- * restore). They are about 10 times the measured value and take the best of several runs, so a slow CI machine
- * does not fail them. The work the audit moves off the main thread (decodes, script compiles) is only measured here.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class EditorResponsivenessTimingTest {
@@ -105,14 +96,6 @@ class EditorResponsivenessTimingTest {
         return value to (System.nanoTime() - start) / 1e6
     }
 
-    /**
-     * Create Project: the background steps (folder, then scenes generated, saved and decoded back), then the two
-     * main-thread steps of the loading screen: close the open project, open the new one. The scene work moved
-     * off the main thread (it took 230-250 ms warm, 1-1.3 s cold there). A wall-clock budget on the main steps failed
-     * on a busy shared build host (105-115 ms against 100 ms), so this asserts the split instead: the build runs on
-     * another thread, and the open step opens the very scenes it built, with no generation or decoding of its own. The
-     * times are still recorded in the report (about 40-70 ms warm on a quiet machine).
-     */
     @Test
     @Order(1)
     fun CreateProject_SplitIntoBackgroundAndMainThreadSteps() {
@@ -131,7 +114,6 @@ class EditorResponsivenessTimingTest {
             assertTrue(created.isSuccess, created.exceptionOrNull()?.toString())
             record("create project: open (MAIN, fake assets, $label)", openMs)
 
-            // The main step opens the background's scene objects: had it built or decoded them, they would be new ones.
             val opened = sceneManager.openScenes.toList()
             assertEquals(prepared.scenes.scenes.size, opened.size)
             assertTrue(prepared.scenes.scenes.all { scene -> opened.any { it === scene } }, "the open step rebuilt the scenes on the main thread")
@@ -139,7 +121,6 @@ class EditorResponsivenessTimingTest {
         assertTrue(sceneManager.openScenes.any { it.name == FeatureShowcase.SCENE_NAME })
     }
 
-    /** Runs [block] on a worker thread, as the loading screen's background steps do, and returns its result. */
     private fun <T> onWorker(block: () -> T): T {
         var result: Result<T>? = null
         val worker = Thread { result = runCatching(block) }
@@ -148,7 +129,6 @@ class EditorResponsivenessTimingTest {
         return result!!.getOrThrow()
     }
 
-    /** Play captures every open scene on the main thread; Stop decodes them back. Both must stay well under a second. */
     @Test
     @Order(2)
     fun PlayAndStop_SnapshotOfTheNewProjectScenes_StaysWithinBudget() {
@@ -167,7 +147,6 @@ class EditorResponsivenessTimingTest {
         assertTrue(bestRestore < STOP_RESTORE_BUDGET_MS, "Stop restore took $bestRestore ms")
     }
 
-    /** Open Scene decodes in the background; Save serializes and writes on the main thread. */
     @Test
     @Order(3)
     fun OpenAndSaveScene_ShowcaseTimings() {
@@ -183,10 +162,6 @@ class EditorResponsivenessTimingTest {
         record("save scene: showcase (MAIN)", saveMs)
     }
 
-    /**
-     * The real decodes behind the fakes: every texture and model the new project asked for. On the editor's main
-     * thread these run inside the create step and again when a scene opens (until cached).
-     */
     @Test
     @Order(4)
     fun RealAssetDecode_OfTheAssetsANewProjectLoads() {
@@ -213,7 +188,6 @@ class EditorResponsivenessTimingTest {
         assertTrue(modelFiles.isNotEmpty(), "no model resolved from $models")
     }
 
-    /** The showcase's seed script compiles with the Kotlin compiler on the first Play frame (main thread). */
     @Test
     @Order(5)
     fun ScriptCompile_ShowcaseSeedScript_ColdAndWarm() {
@@ -233,7 +207,6 @@ class EditorResponsivenessTimingTest {
         }
     }
 
-    /** The generation part of the create step alone (default scene + showcase built and saved), warm. */
     @Test
     @Order(6)
     fun CreateProject_SceneGenerationAlone() {
@@ -242,7 +215,6 @@ class EditorResponsivenessTimingTest {
         assertTrue(scenes.any { it.name == FeatureShowcase.SCENE_NAME })
     }
 
-    /** `engine:` keys live in the bundled `assets/` folder; project copies are absolute paths. */
     private fun resolve(key: String): File? {
         val candidates = listOf(File(key), File("assets", key.removePrefix("engine:")), File(key.removePrefix("assets/").let { "assets/$it" }))
         return candidates.firstOrNull { it.isFile }

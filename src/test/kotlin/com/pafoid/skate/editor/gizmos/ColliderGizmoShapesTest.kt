@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Collider wireframes and what each handle does, in the collider's object space. */
 class ColliderGizmoShapesTest {
     private fun close(a: Vector3f, b: Vector3f) = a.distance(b) < 1e-4f
 
@@ -21,7 +20,6 @@ class ColliderGizmoShapesTest {
 
         assertEquals(24, points.size)
         assertTrue(points.all { kotlin.math.abs(kotlin.math.abs(it.x - 10f) - 1f) < 1e-5f && kotlin.math.abs(kotlin.math.abs(it.y) - 2f) < 1e-5f })
-        // Every edge has exactly one axis changing, by the full size along that axis
         points.chunked(2).forEach { (a, b) ->
             val d = Vector3f(b).sub(a).absolute()
             assertEquals(1, listOf(d.x, d.y, d.z).count { it > 1e-5f })

@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 import java.io.File
 
-/** In-memory [StoreHttp]: no sockets in unit tests. */
 class FakeStoreHttp(private val routes: MutableMap<String, ByteArray> = mutableMapOf()) : StoreHttp {
     val gets = mutableListOf<String>()
     val downloads = mutableListOf<String>()
@@ -35,7 +34,6 @@ class FakeStoreHttp(private val routes: MutableMap<String, ByteArray> = mutableM
     }
 }
 
-/** Runs everything inline, so service state is final when the call returns. */
 object InlineJobs : StoreJobs {
     override fun io(block: () -> Unit) = block()
     override fun main(block: () -> Unit) = block()
@@ -45,7 +43,6 @@ object PolyHavenFixtures {
     private fun text(name: String): String =
         PolyHavenFixtures::class.java.getResource("/assetstore/polyhaven/$name")!!.readText()
 
-    /** Poly Haven API responses recorded on 2026-11-06 (trimmed catalogs). */
     fun http(): FakeStoreHttp = FakeStoreHttp()
         .route("${PolyHavenProvider.API_BASE}/assets?type=models", text("assets_models.json"))
         .route("${PolyHavenProvider.API_BASE}/assets?type=textures", text("assets_textures.json"))
@@ -66,10 +63,6 @@ fun cc0Details(sourceId: String = "WoodenTable_01", kind: StoreAssetKind = Store
         variants = listOf(StoreVariant("gltf-1k", SourceFormat.GLTF, "1k", 10)),
     )
 
-/**
- * A project folder inside [tmp] spelled so that `canonicalFile != absoluteFile`, as on GitHub's Windows runner whose
- * temp dir is an 8.3 short path (`RUNNER~1`): the 8.3 name on Windows, a symlink elsewhere, else `<dir>/x/..`.
- */
 fun nonCanonicalProjectRoot(tmp: File): File {
     val real = File(tmp, "longprojectname").apply { mkdirs() }
     File(tmp, "LONGPR~1").takeIf { it.isDirectory }?.let { return it }
@@ -78,7 +71,6 @@ fun nonCanonicalProjectRoot(tmp: File): File {
     return File(real, "x/..").also { File(real, "x").mkdirs() }
 }
 
-/** Hugging Face Hub responses for `nvidia/simready-assets`, recorded on 2026-11-25 (root listing trimmed to 2 pages). */
 object SimReadyFixtures {
     const val REPO = "nvidia/simready-assets"
     const val SHA = "99bb6c7c1247ff3a1f63e484996336e9e35b9cf8"

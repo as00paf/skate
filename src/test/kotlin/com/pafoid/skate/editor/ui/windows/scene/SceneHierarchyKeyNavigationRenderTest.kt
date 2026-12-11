@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
 import java.io.File
 
-/** The manual test steps on the real Hierarchy window (headless ImGui frames, real key events). */
 class SceneHierarchyKeyNavigationRenderTest {
     private val scene = Scene("Nav")
     private val rows = (0 until 30).map { GameObject("Row%02d".format(it)) }

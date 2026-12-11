@@ -34,10 +34,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The StreamingFocus the Feature Showcase's terrain ball carries shows Stream Physics (checkbox), Radius Scale
- * (0.1..10) and Priority (-10..10) in the inspector, each labelled and tooltipped in English and French.
- */
 class StreamingFocusInspectorTest {
     private val fields = listOf("physics", "radiusScale", "priority")
     private val asserts = mutableListOf<String>()
@@ -62,7 +58,6 @@ class StreamingFocusInspectorTest {
         MImGui.strings = null
     }
 
-    /** The focus on the showcase's terrain ball, where the human inspects it. */
     private fun showcaseFocus(): StreamingFocus {
         val assets = mockk<AssetsManager>(relaxed = true).also {
             every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))

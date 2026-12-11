@@ -39,10 +39,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * Open Project and Open Scene decode the scenes' textures and models on the loading worker; the main thread only
- * uploads them and opens the scenes. A refused open frees what was decoded.
- */
 class OpenAssetPrefetchTest {
     @TempDir
     lateinit var project: File
@@ -73,9 +69,7 @@ class OpenAssetPrefetchTest {
 
     private val main get() = Thread.currentThread().name
 
-    /** A sky and a textured model, like the scenes of a new project. */
     private fun level(skyTexture: String = "Assets/Textures/sky_hdri.png") = Scene("Level").apply {
-        // References resolve into the project only when the file is there (AssetPaths.absolute).
         listOf(skyTexture, "Assets/Models/james.glb", "Assets/Textures/james.png")
             .forEach { File(project, it).apply { parentFile.mkdirs(); writeText("x") } }
         addComponent(EnvironmentComponent(skyTexture = Texture(filePath = skyTexture)))

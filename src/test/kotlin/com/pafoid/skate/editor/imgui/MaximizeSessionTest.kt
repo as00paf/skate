@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Requests from the headers, which windows draw while one fills the editor, and the viewport node's flags. */
 class MaximizeSessionTest {
 
     private class W(name: String, private val dialog: Boolean = false) : EditorWindow(name) {

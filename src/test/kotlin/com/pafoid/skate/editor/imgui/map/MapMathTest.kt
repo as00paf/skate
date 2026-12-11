@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** Web Mercator and the map camera, without ImGui or the network. */
 class MapMathTest {
     private val paris = GeoPoint(48.8566, 2.3522)
 
@@ -21,7 +20,6 @@ class MapMathTest {
                 assertEquals(p.lon, back.lon, 1e-9, "$p at $zoom")
             }
         }
-        // The equator and the prime meridian are the centre of the world square
         assertEquals(WebMercator.worldSize(3.0) / 2, WebMercator.x(0.0, 3.0), 1e-9)
         assertEquals(WebMercator.worldSize(3.0) / 2, WebMercator.y(0.0, 3.0), 1e-9)
     }
@@ -84,7 +82,6 @@ class MapMathTest {
         val (x0, y0) = view.screenOf(GeoPoint(box.north, box.west), 800.0, 600.0)
         val (x1, y1) = view.screenOf(GeoPoint(box.south, box.east), 800.0, 600.0)
         assertTrue(x0 >= 20.0 - 1e-6 && y0 >= 20.0 - 1e-6 && x1 <= 780.0 + 1e-6 && y1 <= 580.0 + 1e-6, "inside: $x0 $y0 $x1 $y1")
-        // The limiting (vertical) side touches the padding
         assertEquals(560.0, y1 - y0, 1e-6)
     }
 
@@ -94,7 +91,6 @@ class MapMathTest {
             val view = MapView(paris, zoom)
             val tiles = view.visibleTiles(800.0, 600.0)
             assertTrue(tiles.all { it.key.z == view.tileZoom })
-            // Every view pixel is in a tile, unless it is off the world (at low zoom)
             val world = WebMercator.worldSize(view.zoom)
             for (sx in listOf(0.5, 399.0, 799.5)) for (sy in listOf(0.5, 299.0, 599.5)) {
                 val wx = WebMercator.x(view.center.lon, view.zoom) + sx - 400
@@ -102,7 +98,6 @@ class MapMathTest {
                 if (wx !in 0.0..world || wy !in 0.0..world) continue
                 assertTrue(tiles.any { sx >= it.left && sx < it.left + it.size && sy >= it.top && sy < it.top + it.size }, "pixel $sx,$sy at $zoom")
             }
-            // No tile entirely outside the view
             assertTrue(tiles.all { it.left < 800 && it.top < 600 && it.left + it.size > 0 && it.top + it.size > 0 }, "zoom $zoom")
             assertEquals(tiles.size, tiles.map { it.key }.toSet().size)
             val centre = tiles.first()

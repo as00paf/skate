@@ -24,14 +24,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Rerolling a terrain with edits, keeping or discarding them, with undo. */
 class RerollTerrainCommandTest {
     @TempDir
     lateinit var dir: File
 
     private val invalidated = mutableListOf<String>()
 
-    /** A terrain with an asset holding one sculpted chunk record. */
     private fun sculptedTerrain(): Pair<TerrainComponent, File> {
         val t = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, heightScaleMetres = 10f,
             recipe = TerrainPreset.ROLLING_HILLS.recipe(), streaming = TerrainStreaming.OFF, seedName = "terrain/reroll-test")

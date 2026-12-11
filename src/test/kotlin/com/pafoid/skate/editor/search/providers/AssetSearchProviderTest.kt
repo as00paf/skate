@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Search Anywhere finds the project's asset files by name and reveals them in the Project window. */
 class AssetSearchProviderTest {
     @TempDir
     lateinit var project: File
@@ -92,7 +91,6 @@ class AssetSearchProviderTest {
 
     @Test
     fun SearchEngine_NavigatesATextureResultToTheAssetProvider() {
-        // Only ASSET_MODEL results used to reached the provider (routing used its single category).
         val png = file("Assets/textures/james_face.png")
         val engine = SearchEngine(mockk(relaxed = true), mockk(relaxed = true), { project })
         val result = runBlocking { engine.search("james_face") }.getValue(SearchCategory.ASSET_TEXTURE).single()

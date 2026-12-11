@@ -31,11 +31,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * Renders the real Animation editor (real ImGui frames, no GPU) on a mocap clip (walking.fbx on the skater rig) through
- * the dope sheet, the curve editor (rotation and translation curves, handles, a range) and the cleanup tools. ImGui
- * aborts on unbalanced scopes, so finished frames mean the layout code is sound.
- */
 class AnimationEditorWindowRenderTest {
     @TempDir lateinit var dir: File
 
@@ -102,10 +97,6 @@ class AnimationEditorWindowRenderTest {
         assertEquals(1, undo.getUndoCount(), "drawing alone never edits (only the tangent change)")
     }
 
-    /**
-     * The IK weights tab, empty and with a smooth curve and a selected key; every string it asks for exists in EN and
-     * FR.
-     */
     @Test
     fun IkWeightsTab_RendersEmptyAndWithACurve_WithTranslatedStrings() {
         val asked = HashSet<String>()
@@ -139,10 +130,6 @@ class AnimationEditorWindowRenderTest {
         }
     }
 
-    /**
-     * The Warp row with a selected window, its inspector and the root path preview on the real walk; every warp string
-     * exists in EN and FR.
-     */
     @Test
     fun WarpRow_RendersWithASelectedWindowAndThePath_WithTranslatedStrings() {
         val asked = HashSet<String>()

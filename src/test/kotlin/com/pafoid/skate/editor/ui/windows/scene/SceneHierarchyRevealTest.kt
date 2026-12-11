@@ -21,10 +21,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The Hierarchy's "show selected" button on the real window (headless ImGui frames): an object selected in the
- * viewport, deep under closed parents and far down the list, gets its parents opened and its row scrolled into view.
- */
 class SceneHierarchyRevealTest {
     private val scene = Scene("Reveal")
     private val rows = (0 until 40).map { GameObject("Row%02d".format(it)) }

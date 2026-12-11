@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Where the side-bar buttons go, how they move and are saved, and what a click does. */
 class ToolWindowBarsTest {
 
     @AfterEach
@@ -16,7 +15,6 @@ class ToolWindowBarsTest {
 
     @Test
     fun EveryToolWindow_ExceptTheViewport_HasAButton() {
-        // A new window in View > Windows fails here until it is in ToolWindowShortcuts.WINDOWS (button + shortcut).
         val categorized = WindowCategory.windows
         assertEquals((categorized - MaximizeSession.VIEWPORT_WINDOW).toSet(), ToolWindowShortcuts.WINDOWS.toSet())
         val bars = ToolWindowBars()

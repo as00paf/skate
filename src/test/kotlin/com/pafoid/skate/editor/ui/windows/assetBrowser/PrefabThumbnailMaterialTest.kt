@@ -29,7 +29,6 @@ class PrefabThumbnailMaterialTest {
     private val project get() = File(dir, "Game")
     private val engine get() = File(dir, "engine")
 
-    /** A project copy of [surface]'s engine texture (an override: its `.meta` names the engine source). */
     private fun projectCopy(surface: MaterialType): File {
         val logical = EngineDefaults.logicalPath(surface.texturePath)!!
         val file = File(File(project, "Assets"), logical).apply { parentFile.mkdirs(); writeText("x") }

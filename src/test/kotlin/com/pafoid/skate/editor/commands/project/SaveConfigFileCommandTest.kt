@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** Apply in the config inspector is undoable and a failed write is reported. */
 class SaveConfigFileCommandTest {
 
     private val dir: File = createTempDirectory("gpl26cmd").toFile()

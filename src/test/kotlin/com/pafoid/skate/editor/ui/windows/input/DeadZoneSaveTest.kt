@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Project Settings › Input commits one undoable, saved change per dead-zone edit. */
 class DeadZoneSaveTest {
 
     private val published = mutableListOf<InputSettingsAction.SetDeadZones>()

@@ -18,16 +18,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The vehicle inspector's drivetrain sections. Each edit is checked as the inspector makes it, then undone and redone
- * through [EditComponentFieldsCommand]: the engine, differential and anti-roll bar edits are written in place and
- * recorded by [InspectorEditTracker]; wheel edits are commands of their own.
- */
 class VehicleDrivetrainInspectorTest {
     private var clock = 0L
     private val tracker = InspectorEditTracker { clock }
 
-    /** Runs [edit] as an inspector frame and returns the undo step the tracker makes of it. */
     private fun tracked(vehicle: VehicleComponent, edit: () -> Unit): EditComponentFieldsCommand {
         tracker.track(vehicle, edit)
         return EditComponentFieldsCommand(vehicle, tracker.settle(anyItemActive = false).single().changes)
@@ -66,7 +60,6 @@ class VehicleDrivetrainInspectorTest {
             val next = VehicleEdits.addPoint(vehicle.engine.torqueCurve, VehicleEdits.TORQUE)
             vehicle.engine.torqueCurve.clear(); vehicle.engine.torqueCurve.addAll(next)
             vehicle.engine.maxTorque = 900f
-            // The generic Transmission section edits its ratio list in place too
             vehicle.transmission.gearRatios[0] = 3f
         }
         val after = vehicle.engine.torqueCurve.toList()
@@ -97,7 +90,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(listOf(Triple(0, 1, 1f)), removed.map { Triple(it.leftWheel, it.rightWheel, it.engineTorqueRatio) })
         assertTrue(VehicleEdits.sharesOff(listOf(VehicleDifferential(0, 1, engineTorqueRatio = 0.4f))))
 
-        // Back to the state the first Add left, then its undo step
         vehicle.differentials.removeAt(1)
         vehicle.differentials[0].engineTorqueRatio = 1f
         command.undo()
@@ -144,7 +136,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(listOf(1 to 2), bars(vehicle), "the front bar was on the removed wheel; the rear one moves down")
         assertEquals(listOf(Triple(0, -1, 0.5f), Triple(1, 2, 0.5f)), diffs(vehicle))
 
-        // The inspector edits these lists in place; the undo step keeps its own saved copy
         vehicle.antiRollBars[0].stiffness = 1f
         command.undo()
         assertEquals(4, vehicle.wheels.size)

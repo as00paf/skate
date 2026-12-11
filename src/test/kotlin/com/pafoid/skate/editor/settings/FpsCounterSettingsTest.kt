@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempFile
 
-/** The Game Viewport counter's FPS and frame-time toggles default on and survive a restart. */
 class FpsCounterSettingsTest {
     private val file: File = createTempFile("editor", ".config").toFile().also { it.delete() }
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }

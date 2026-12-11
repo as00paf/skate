@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** `.blend` import with a fake Blender: the "process" writes what skate_export.py would. */
 class BlenderImporterTest {
     @TempDir
     lateinit var project: File
@@ -27,7 +26,6 @@ class BlenderImporterTest {
     private lateinit var blend: File
     private val install = BlenderInstall(File("C:/B/blender.exe"), BlenderVersion(5, 2, 3), BlenderSource.DEFAULT_DIR)
 
-    /** Actions the fake Blender exports; null makes it fail. */
     private var actions: List<String>? = emptyList()
     private var glbContent = "model-v1"
 

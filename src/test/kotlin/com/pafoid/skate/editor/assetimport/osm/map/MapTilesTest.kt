@@ -30,7 +30,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPOutputStream
 
-/** Tests with no sockets: vector tiles, rasteriser, cache rules and usage policy. */
 class MapTilesTest {
     @TempDir
     lateinit var dir: File
@@ -40,7 +39,6 @@ class MapTilesTest {
     private val source = TileSource.Vector("https://tiles.example/planet/20261110/{z}/{x}/{y}.pbf")
     private val key = TileKey(14, 8297, 5634)
 
-    /** Answers with [respond]; records every request. */
     private class FakeHttp(var respond: (String, Map<String, String>) -> HttpResult) : OsmHttp {
         val requests = ArrayList<Pair<String, Map<String, String>>>()
         override fun get(url: String, headers: Map<String, String>, cancel: CancelToken): HttpResult {
@@ -213,7 +211,6 @@ class MapTilesTest {
         while (synchronized(http.requests) { http.requests.size } < TileClient.MAX_IN_FLIGHT && System.currentTimeMillis() < deadline) Thread.sleep(10)
         Thread.sleep(100) // give the other six time to queue behind the limit
         assertEquals(TileClient.MAX_IN_FLIGHT, peak.get())
-        // Two tiles that are still waiting scroll out of view.
         val sent = synchronized(http.requests) { http.requests.map { it.first } }
         val waiting = (0 until 10).filter { i -> sent.none { url -> url.endsWith("/14/$i/0.pbf") } }
         assertEquals(10 - TileClient.MAX_IN_FLIGHT, waiting.size)

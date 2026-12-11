@@ -27,7 +27,6 @@ class DefaultDockLayoutTest {
 
     @Test
     fun DockLayout_RenderGraph_IsADefaultBackgroundTabNextToConsole() {
-        // Open by default in the bottom dock, behind Console, which stays the active tab.
         assertEquals(Zone.BOTTOM, DefaultDockLayout.zoneOf("window.render_graph"))
         assertEquals(DefaultDockLayout.zoneOf("window.console"), DefaultDockLayout.zoneOf("window.render_graph"))
         assertTrue("window.console" in DefaultDockLayout.ACTIVE_TABS)
@@ -59,8 +58,6 @@ class DefaultDockLayoutTest {
 
     @Test
     fun DockLayout_CategorizedToolWindows_AllHaveAZone() {
-        // A tool window listed in View > Windows docks somewhere on first run and after Reset Layout (the Shell panel
-        // used to float). Settings/key-binding windows are floating by design.
         val floating = setOf("window.editor_settings", "window.project_settings", "window.keybindings")
         val categorized = Regex(""""(window\.[a-z_]+)" to [A-Z]+""")
             .findAll(File("src/main/kotlin/com/pafoid/skate/editor/imgui/WindowCategory.kt").readText())

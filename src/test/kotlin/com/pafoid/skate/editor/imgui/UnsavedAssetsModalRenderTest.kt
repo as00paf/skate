@@ -17,7 +17,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The unsaved-assets prompt renders (real ImGui frames, no GPU) with its list and a failed save. */
 class UnsavedAssetsModalRenderTest {
     @BeforeEach
     fun setup() {
@@ -46,7 +45,6 @@ class UnsavedAssetsModalRenderTest {
 
     @Test
     fun Prompt_RendersTheListAndAFailedSave() {
-        // The real string tables, so every key the modal reads must exist (EN).
         val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
         var sceneSaves = false
         var sceneDirty = true

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** Revealing a file in the Project window opens its folders, selects it and stops after one draw. */
 class ProjectRevealTest {
     private val root = File("proj").absoluteFile
     private val james = File(root, "Assets/models/james.glb").path

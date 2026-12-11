@@ -21,10 +21,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
-/**
- * Stop and Reset restore everything Play can change: transforms, physics bodies, animators, audio, scripts, day/night
- * and UI, and drop objects spawned in Play.
- */
 class PlayModeRestoreTest {
     private val serializer = Serializer()
 
@@ -39,7 +35,6 @@ class PlayModeRestoreTest {
 
     private fun Scene.child(name: String) = children.single { it.name == name }
 
-    /** What a few seconds of Play does to the scene. */
     private fun play(s: Scene) {
         s.getComponent<DayNightCycleComponent>()!!.timeOfDay = 20f
         s.child("Box").getComponent<Transform>()!!.translation.set(0f, -3f, 0f)

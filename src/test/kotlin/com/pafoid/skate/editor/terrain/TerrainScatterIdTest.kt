@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** A new scatter rule gets an id no other rule of the terrain uses; duplicates are found. */
 class TerrainScatterIdTest {
     private fun biome(vararg ids: String) = Biome(scatter = ids.map { ScatterRule(id = it) })
 
@@ -27,7 +26,6 @@ class TerrainScatterIdTest {
     @Test
     fun NewScatterId_DrawsAgain_WhenTheRandomIdIsTaken() {
         val taken = TerrainInspectorEdits.newScatterId(emptyList(), Random(7))
-        // The same seed draws the taken id first, in another biome: the next draw is used instead
         val id = TerrainInspectorEdits.newScatterId(listOf(biome(), biome(taken)), Random(7))
         assertNotEquals(taken, id)
     }

@@ -48,7 +48,6 @@ class StringListEditTest {
     fun InputStateLists_EditsFromReadOnlyDefaultsAreOneUndoableChange() {
         val input = InputStateComponent()
         val tracker = InspectorEditTracker { 0L }
-        // A typing gesture over several frames: the add, then the text, while the text box stays active.
         tracker.track(input) { input.actionBindings = StringListEdit.add(input.actionBindings) }
         assertTrue(tracker.settle(anyItemActive = true).isEmpty(), "no edit while the text box is active")
         tracker.track(input) { input.actionBindings = StringListEdit.set(input.actionBindings, 0, "ju") }

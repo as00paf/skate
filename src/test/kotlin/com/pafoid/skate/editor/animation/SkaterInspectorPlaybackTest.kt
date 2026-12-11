@@ -29,12 +29,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * Inspector playback on the real skater: the Skater prefab with its real clips (the engine's FBX files) and its bundled
- * controller, driven every frame by the real SkateCharacter through CharacterAnimationDriver, as CharacterAnimationSystem
- * does in play mode. A clip picked in Properties > Animator must show and win over the controller and gameplay,
- * then hand back on Stop / Reset.
- */
 class SkaterInspectorPlaybackTest {
     private val dt = 1f / 60f
     private val clips: List<Animation> = Skater.DEFAULT_ANIMATIONS.map { AnimationLoader().loadAnimations(it.replace("engine:", "assets/")).first() }
@@ -50,10 +44,6 @@ class SkaterInspectorPlaybackTest {
         assertTrue(animator.resolveController(LoggerService(), skeleton.pose.skeleton), "the bundled skater controller builds")
     }
 
-    /**
-     * The humanoid test rig with the bone names the model loader gives (BoneNameMapper), plus every other bone the
-     * real clips animate (fingers, head top...) under the hips, like the real James model has them.
-     */
     private fun rig(): Skeleton {
         val src = TestHumanoid.skeleton()
         fun copy(b: Bone): Bone = Bone(b.index, BoneNameMapper.map(b.name), Matrix4f(b.bindLocalTransform)).also { c -> b.children.forEach { c.addChild(copy(it)) } }
@@ -70,7 +60,6 @@ class SkaterInspectorPlaybackTest {
 
     private fun clip(name: String): Animation = clips.single { it.name == name }
 
-    /** One game frame: gameplay drives the animator (walking forward fast), then the animation system runs. */
     private fun frame(withGameplay: Boolean = true) {
         if (withGameplay) {
             val motion = behavior.update(CharacterInput(move = Vector2f(0f, 1f), sprint = true, horizontalSpeed = 4f), dt)
@@ -79,7 +68,6 @@ class SkaterInspectorPlaybackTest {
         systems.update(dt)
     }
 
-    /** Hips local transform the clip gives at [time], sampled on a fresh rig. */
     private fun clipHips(clip: Animation, time: Float): Matrix4f {
         val rig = rig()
         clip.update(time, rig)

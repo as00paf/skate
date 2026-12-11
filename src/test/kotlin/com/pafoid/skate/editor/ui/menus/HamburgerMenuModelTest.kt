@@ -10,9 +10,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The hamburger menu follows the approved tree. */
 class HamburgerMenuModelTest {
-    /** A menu as ids, `-` for separators and `id>` for submenus (with their fixed children in brackets). */
     private fun shape(entries: List<HamburgerMenuModel.Entry>): List<String> = entries.map { e ->
         when (e) {
             is Item -> e.id
@@ -43,11 +41,9 @@ class HamburgerMenuModelTest {
             listOf("undo", "redo", "-", "cut", "copy", "paste", "duplicate", "delete", "-", "search"),
             shape(HamburgerMenuModel.EDIT.entries),
         )
-        // Tool Window Bars after the windows submenu.
         assertEquals(listOf("windows>", "tool_window_bars", "open_all", "close_all", "reset_layout"), shape(HamburgerMenuModel.VIEW.entries))
         assertEquals(listOf("play_pause", "stop", "reset"), shape(HamburgerMenuModel.PLAY.entries))
         assertEquals(listOf("test_input", "shell"), shape(HamburgerMenuModel.TOOLS.entries))
-        // Help Window… first, About last.
         assertEquals(listOf("help_window", "getting_started", "shortcuts", "about"), shape(HamburgerMenuModel.HELP.entries))
     }
 
@@ -66,7 +62,6 @@ class HamburgerMenuModelTest {
         assertEquals(HamburgerMenuModel.Kind.CHECK, items.getValue("show_gamepad_overlay").kind)
         assertEquals(HamburgerMenuModel.Kind.CHECK, items.getValue("show_fps_counter").kind)
         assertEquals(HamburgerMenuModel.Kind.CHECK, items.getValue("show_frame_time").kind)
-        // The overlay size slider moved to Editor Settings only.
         assertTrue(HamburgerMenuModel.MENUS.flatMap { it.items }.none { "size" in it.id })
     }
 

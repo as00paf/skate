@@ -29,11 +29,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * A generated city's saved data, `Assets/Data/<city>.osm.json`, is its Asset Browser entry. It is badged when built for
- * another physics backend, regenerates from its menu through the handler, and the Models tab's empty space opens the
- * City dialog.
- */
 class CityEntriesTest {
     @TempDir
     lateinit var dir: File
@@ -42,7 +37,6 @@ class CityEntriesTest {
     private val serializer get() = Serializer(AssetPaths().apply { projectRoot = projectDir.absoluteFile })
     private fun generator() = CityGenerator(projectDir, serializer)
 
-    /** A city generated for [backend] with roads off; its snapshot file. */
     private fun city(backend: PhysicsBackend = PhysicsBackend.BULLET): File =
         generator().generate(CityRequest(OsmDataTest.BOX, "Test Square", CityOptions(roads = false)), OsmDataTest.fixture(), backend).snapshotFile
 

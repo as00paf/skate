@@ -32,12 +32,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The terrain inspector with its Asset, Tools and Stamps sections open, for every tool,
- * with a selected rectangle and circle stamp, with and without an asset and with the spacing note, fits the narrowest
- * right dock at 100 % and 150 % UI scale in English and French. NarrowDockGuardTest only sees the default inspector
- * with every section closed. Checks what the guard checks: no horizontal overflow, no value field past the edge.
- */
 class TerrainInspectorNarrowDockTest {
     private val fields = ArrayList<InspectorLayout.Field>()
     private val asserts = ArrayList<String>()
@@ -72,7 +66,6 @@ class TerrainInspectorNarrowDockTest {
         return t
     }
 
-    /** Draws [t] at [width] with the sections open; returns what does not fit. */
     private fun check(t: TerrainComponent, strings: StringManager, engine: Engine, width: Float, case: String): List<String> {
         val problems = ArrayList<String>()
         var scrollMaxX = 0f

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Per-user editor files live in the OS user-data folder, not the working directory. */
 class EditorPathsTest {
 
     @Test

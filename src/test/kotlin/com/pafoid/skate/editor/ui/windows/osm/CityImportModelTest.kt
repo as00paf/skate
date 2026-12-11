@@ -32,10 +32,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * The city dialog's logic. An area is picked on the map, fetched (fake Overpass), generated into a real project folder,
- * and added to the scene as one undoable step.
- */
 class CityImportModelTest {
     @TempDir
     lateinit var dir: File
@@ -66,7 +62,6 @@ class CityImportModelTest {
     @Test
     fun anAreaPickedOnTheMap_IsFetched_Generated_AndAddedToTheSceneWithUndo() {
         val m = model()
-        // Go to the fixture's area and draw its box on the map, corner to corner
         assertTrue(m.go("${OsmDataTest.BOX.center.lat}, ${OsmDataTest.BOX.center.lon}", w, h))
         m.selection.set(null)
         val (x0, y0) = m.view.screenOf(GeoPoint(OsmDataTest.BOX.north, OsmDataTest.BOX.west), w, h)
@@ -97,7 +92,6 @@ class CityImportModelTest {
         assertEquals(CityGenerator.PROVIDER, AttributionLedger.load(projectDir).entries.single().provider)
         assertEquals("city.msg.generated", m.message!!.key)
 
-        // The handler adds it to the scene: one undo step
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val undo = UndoRedoManager(events, logger)
@@ -228,7 +222,6 @@ class CityImportModelTest {
         val first = generated.single()
         val snapshotFile = first.snapshotFile
 
-        // Asset Browser › Open in City Dialog: a fresh dialog, no fetch
         val opened = model()
         assertTrue(opened.openSnapshot(snapshotFile, w, h))
         assertTrue(fetched.isEmpty(), "offline")
@@ -239,7 +232,6 @@ class CityImportModelTest {
         assertEquals("city.msg.opened", opened.message!!.key)
         assertTrue(opened.rebuildsOpened)
 
-        // Generate rebuilds the same city for the current backend: no second city, nothing added to the scene
         backend = PhysicsBackend.SIMPLE
         opened.setOptions(opened.options.copy(roads = true))
         opened.generate()
@@ -249,7 +241,6 @@ class CityImportModelTest {
         assertTrue(CityGenerator(projectDir, serializer).lastOptions(snapshotFile)!!.roads)
         assertEquals(1, projectDir.resolve("Assets/Data").listFiles()!!.count { CityGenerator.isSnapshot(it) })
 
-        // A new name makes a new city
         opened.name = "Another Square"
         assertFalse(opened.rebuildsOpened)
         opened.generate()

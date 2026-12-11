@@ -29,10 +29,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The IkSetup inspector draws headless (real ImGui frames, no GPU) with its preset picker, IK preview toggle and a
- * "Create target here" button per chain, with balanced ImGui stacks and only string keys, at a wide and a narrow width.
- */
 class IkSetupInspectorRenderTest {
     private val asserts = mutableListOf<String>()
     private val requested = mutableSetOf<String>()
@@ -105,7 +101,6 @@ class IkSetupInspectorRenderTest {
         assertEquals(emptyList<String>(), expected.filter { it !in requested }, "keys the inspector should have drawn")
     }
 
-    /** The Parkour preset's HIPS and CHAIN rows draw, and every key they ask for is in EN and FR. */
     @Test
     fun IkSetupInspector_HipsAndChainKinds_DrawWithTranslatedStrings() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
@@ -117,7 +112,6 @@ class IkSetupInspectorRenderTest {
             "component.IkChainDef.maxReach", "component.IkChainDef.maxBendDegrees",
         )
         assertEquals(emptyList<String>(), wanted.filter { it !in requested }, "drawn keys")
-        // Enum labels (kinds, presets) are checked in EN and FR by IkSetupInspectorTest.
         val asked = requested.filter { it.startsWith("component.IkChainDef") }
         for (lang in listOf("", "_fr")) {
             val table = java.util.Properties()

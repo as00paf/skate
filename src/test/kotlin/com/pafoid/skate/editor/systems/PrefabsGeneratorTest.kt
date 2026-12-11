@@ -99,7 +99,6 @@ class PrefabsGeneratorTest {
             spawned.map { it.name },
         )
         assertNotNull(spawned[0].getComponent<CameraComponent>())
-        // The default camera follows the skater with spring-arm collision.
         val follow = spawned[0].getComponent<FollowCameraComponent>()!!
         assertEquals("Skater", follow.targetName)
         assertTrue(follow.collision)
@@ -141,7 +140,6 @@ class PrefabsGeneratorTest {
             assertEquals(listOf(PrefabsGenerator.CAMERA_THIRD_PERSON), cameras.filter { it.getComponent<CameraComponent>()!!.isDefault }.map { it.name })
             val cycle = scene.children.single { it.name == PrefabsGenerator.CAMERA_THIRD_PERSON }
                 .getComponent<CameraCycleComponent>()!!
-            // No HUD button, only the camera.cycle action.
             assertEquals("", cycle.buttonName)
             assertEquals(CameraCycle.ACTION, cycle.actionId)
             assertNotNull(scene.children.single { it.name == PrefabsGenerator.CAMERA_FIRST_PERSON }
@@ -180,7 +178,6 @@ class PrefabsGeneratorTest {
 
         assertTrue(t.translation.y > 2f)
         assertEquals(expected.rotation, t.rotation)
-        // No static camera; spots for the plaza and the four zones, all inside the 40 m park.
         val spots = spawned.filter { it.tag == PrefabsGenerator.CAMERA_SPOT_TAG }
         assertEquals(5, spots.size)
         val half = PrefabsGenerator.PARK_SIZE / 2f
@@ -194,18 +191,13 @@ class PrefabsGeneratorTest {
         val hud = PrefabsGenerator(engine).spawnHud()
 
         assertNotNull(hud.getComponent<UICanvasComponent>())
-        // No points or score yet.
         assertTrue(hud.children.none { it.name == "ScoreText" })
-        // The Camera button was removed at the human's request; cameras cycle with the camera.cycle action.
         assertTrue(hud.children.none { it.getComponent<UIButtonComponent>() != null })
         assertTrue(hud.children.none { it.name == "CameraButton" })
-        // Restart moved to the Esc pause menu.
         assertTrue(hud.children.none { it.name == "RestartButton" })
-        // Texts filled by the skate HUD while riding; hidden (no key) until then.
         listOf(PrefabsGenerator.TRICK_TEXT, PrefabsGenerator.COMBO_TEXT, PrefabsGenerator.HINT_TEXT, PrefabsGenerator.PROMPT_TEXT).forEach { name ->
             assertEquals("", hud.children.single { it.name == name }.getComponent<UITextComponent>()!!.key, name)
         }
-        // The balance meter shows only during a manual.
         val meter = hud.children.single { it.name == PrefabsGenerator.BALANCE_METER }
         assertNotNull(meter.getComponent<UIProgressBarComponent>())
         assertEquals(false, meter.getComponent<UIElementComponent>()!!.visible)
@@ -271,7 +263,6 @@ class PrefabsGeneratorTest {
 
         verify { assetsManager.loadModel(EngineDefaults.Models.HALF_PIPE) }
         verify { assetsManager.getTexture(EngineDefaults.Textures.WOOD_DARK) }
-        // Rails only come in metal.
         verify { assetsManager.getTexture(EngineDefaults.Textures.METAL) }
     }
 

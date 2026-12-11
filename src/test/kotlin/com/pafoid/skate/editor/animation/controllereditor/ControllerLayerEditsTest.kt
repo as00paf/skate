@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Controller layers edited in the Animator window, each change one undo step. */
 class ControllerLayerEditsTest {
     @TempDir lateinit var project: File
 

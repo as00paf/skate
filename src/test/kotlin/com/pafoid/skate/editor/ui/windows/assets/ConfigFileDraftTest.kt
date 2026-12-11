@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The Properties window edits character configs and animator controllers as fields, with Apply/Revert. */
 class ConfigFileDraftTest {
 
     private val character = File("Assets/Data/skater.character.json")

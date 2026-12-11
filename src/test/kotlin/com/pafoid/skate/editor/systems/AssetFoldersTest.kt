@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The type folder a new file lands in. */
 class AssetFoldersTest {
     @TempDir
     lateinit var dir: File

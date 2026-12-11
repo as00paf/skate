@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Inspector edits are stored in the `.blend` sidecar and used by the next (forced) import. */
 class BlenderImportSettingsEdt66Test {
     @TempDir
     lateinit var project: File
@@ -78,7 +77,6 @@ class BlenderImportSettingsEdt66Test {
         importer.apply(importer.convert(blend) as BlenderConversion.Converted)
         assertEquals("true", lastArgs["apply_modifiers"])
 
-        // What the inspector's Apply does: write the settings, then re-import with force.
         AssetMeta.write(blend, edited.applyTo(AssetMeta.read(blend)!!))
         val again = importer.convert(blend, force = true)
 

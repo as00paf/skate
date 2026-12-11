@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
-/** Closing a project announces it before its scenes are saved, so Play can stop and restore first. */
 class ProjectManagerCloseTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-close").toFile()
     private val serializer = Serializer()
@@ -56,7 +55,6 @@ class ProjectManagerCloseTest {
         projects.createProject("P", dir).getOrThrow()
         val scene = sceneManager.currentScene!!
         val snapshot = ScenePlaySnapshot.capture(scene, serializer)
-        // Play: runtime state that must never reach the scene file.
         scene.addChild(GameObject("SpawnedInPlay"))
         scene.isDirty = true
         events.subscribe(ProjectEvent.Closing::class) { snapshot.restore(sceneManager, serializer, scene) }

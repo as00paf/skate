@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The Search Anywhere palette's own commands (Test Input) and when the palette closes by itself. */
 class PaletteCommandsTest {
 
     private val english = mapOf(

@@ -8,11 +8,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import java.util.Collections
 
-/**
- * A list or map field holding a read-only collection (`listOf`, `emptyList`, `Arrays.asList`, `mapOf`) made undo throw,
- * because the value was refilled in place with clear/addAll. It is now replaced by a mutable copy; a mutable collection
- * is still refilled in place.
- */
 class ReadOnlyCollectionUndoTest {
     @Serializable
     data class Entry(val name: String, val weight: Float)
@@ -29,7 +24,6 @@ class ReadOnlyCollectionUndoTest {
 
     private fun field(name: String) = ComponentValues.fields(Shape::class.java).single { it.name == name }
 
-    /** The edit as the inspector records it: [after] written by the command, then undone. */
     private fun editAndUndo(shape: Shape, name: String, after: Any?): EditComponentFieldsCommand {
         val f = field(name)
         val before = ComponentValues.capture(shape, f)

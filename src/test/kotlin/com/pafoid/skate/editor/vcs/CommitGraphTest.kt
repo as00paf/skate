@@ -36,7 +36,6 @@ class CommitGraphTest {
         assertEquals(listOf(0), rows[1].through)
         // x's lane and y's lane both wait for a: they join in a's dot.
         assertEquals(Row(0, listOf(0, 1), emptyList(), emptyList()), rows[2])
-        // An unrelated root after that reuses lane 0.
         assertEquals(0, rows[3].lane)
     }
 

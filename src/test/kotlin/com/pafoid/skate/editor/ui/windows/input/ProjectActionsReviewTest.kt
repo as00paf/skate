@@ -17,7 +17,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.Properties
 
-/** The Key Bindings UI: skipped entries are listed, and outside edits are re-read. */
 class ProjectActionsReviewTest {
     @TempDir
     lateinit var dir: File

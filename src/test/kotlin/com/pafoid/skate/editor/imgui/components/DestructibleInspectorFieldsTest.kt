@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** DestructibleComponent inspector ranges, pickers, saved state and translations. */
 class DestructibleInspectorFieldsTest {
 
     private val type = DestructibleComponent::class.java

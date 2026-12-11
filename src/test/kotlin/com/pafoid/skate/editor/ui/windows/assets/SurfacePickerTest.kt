@@ -26,7 +26,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.Properties
 
-/** The surface pickers on materials and terrain layers; every pick is undoable. */
 class SurfacePickerTest {
     @TempDir
     lateinit var project: File
@@ -81,7 +80,6 @@ class SurfacePickerTest {
         val terrain = TerrainComponent()
         val layers = terrain.layers.toList()
 
-        // What the layer's Surface combo writes (TerrainSettingsInspector.layer).
         tracker.track(terrain) { terrain.layers[0] = terrain.layers[0].copy(surface = "snow") }
         val edit = tracker.settle(anyItemActive = false).single()
         assertEquals(setOf("layers"), edit.changes.keys.map { it.name }.toSet())

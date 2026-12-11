@@ -25,7 +25,6 @@ class DeleteFileCommandTest {
 
         assertFalse(file.exists())
         assertTrue(command.wasSuccessful())
-        // Trash file must NOT be created in the source directory
         assertFalse(tempDir.listFiles()?.any { it.name.startsWith(".trash_notes.txt_") } == true)
         assertNull(command.getFailureReason())
 
@@ -67,7 +66,6 @@ class DeleteFileCommandTest {
 
         assertTrue(command.wasSuccessful())
         assertFalse(directory.exists())
-        // Trash file must NOT be created in the source directory
         assertFalse(tempDir.listFiles()?.any { it.name.startsWith(".trash_folder_") } == true)
         assertNull(command.getFailureReason())
 

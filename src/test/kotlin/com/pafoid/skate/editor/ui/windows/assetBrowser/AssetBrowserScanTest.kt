@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** One scan serves every tab, however many tabs ask for it. */
 class AssetBrowserScanTest {
     private val jobs = ArrayDeque<() -> Unit>()
     private var builds = 0

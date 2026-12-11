@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** The Steam App ID field only publishes whole numbers (or blank); a typo keeps the saved ID. */
 class SteamAppIdEditTest {
     private val saved = SteamSettings(enabled = true, appId = 480)
 

@@ -32,12 +32,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Fixes from the review of round-16 editor work by other agents. */
 class Round16ReviewFixesTest {
 
     private val events = EventSystem(mockk(relaxed = true))
 
-    /** Data class on purpose: equal instances must not share a draft. */
     data class Named(var label: String = "a") : Component()
 
     private val labelField = Named::class.java.getDeclaredField("label")

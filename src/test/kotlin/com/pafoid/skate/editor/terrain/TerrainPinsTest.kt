@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Edited chunks are pinned until the asset is saved, and the inspector's memory note. */
 class TerrainPinsTest {
     private fun terrain(streamed: Boolean = false): TerrainComponent {
         val t = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, heightScaleMetres = 10f,
@@ -31,7 +30,6 @@ class TerrainPinsTest {
     fun AStroke_PinsTheChunksItTouches_AsItTouchesThem() {
         val t = terrain()
         val recorder = TerrainEditRecorder()
-        // A raise at the corner of four chunks (8 m each)
         val changed = TerrainBrush.sculpt(t.runtime, TerrainTool.RAISE, 8f, 8f, 2f, 5f, 0.1f, 0f, recorder)
         assertTrue(changed > 0)
         TerrainPins.pin(t.runtime, recorder.before.keys)

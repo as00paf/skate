@@ -37,10 +37,6 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeUnit
 
-/**
- * The Navigation inspector's Bake runs off the UI thread. The worker bakes; every physics query it makes is run on the
- * main thread within a per-frame budget; the grid is saved beside the scene and the component points at it.
- */
 class NavBakesTest {
     @TempDir
     lateinit var dir: File
@@ -53,7 +49,6 @@ class NavBakesTest {
         box(-0.25f, 0f, -4f, 0.25f, 2f, 1f, "Wall")
     }
 
-    /** The fake world, recording the threads its queries run on. */
     private val queryThreads = CopyOnWriteArraySet<Thread>()
     private val recording = object : ScenePhysicsQueries by world {
         override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): List<PhysicsHit> {
@@ -91,7 +86,6 @@ class NavBakesTest {
         NavAssets.clear()
     }
 
-    /** Runs editor frames until the bake ends; returns how many it took. */
     private fun frames(budgetNanos: Long = NavBakes.FRAME_BUDGET_NANOS): Int {
         var n = 0
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)

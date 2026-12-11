@@ -48,12 +48,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * Draws the Animator window (real ImGui frames with the editor's fonts and the real EN strings, no GPU) at a small
- * size, with every spacing density and the largest UI scale, through every panel state, and checks that no panel lays
- * anything out past its right edge: nothing scrolls sideways, so such an item would not be shown. Rows must wrap and
- * panels scroll vertically instead.
- */
 class AnimatorWindowLayoutTest {
 
     @TempDir
@@ -108,7 +102,6 @@ class AnimatorWindowLayoutTest {
                 Blend2DChild(0f, 0f, ClipRef("idle")), Blend2DChild(-1f, 0f, ClipRef("left strafe walking")), Blend2DChild(1f, 1f, ClipRef("idle")),
             )),
         ),
-        // The Layers section (an override layer and an additive one on a bone subtree)
         layers = listOf(
             LayerDef("upper body aiming", "Off", listOf(StateDef("Off", ""), StateDef("aiming with both arms", "idle")),
                 mask = AnimatorMaskDef(MaskPreset.UPPER_BODY)),
@@ -131,14 +124,12 @@ class AnimatorWindowLayoutTest {
         Case("transition with exit time") { it.selectTransition(1) },
         Case("any-state transition") { it.selectTransition(3) },
         Case("connecting") { it.transitions.startConnect("standing idle") },
-        // A layer's graph, then one of its states (the cases run in order; these come last)
         Case("layer graph") { it.showGraph("upper body aiming") },
         Case("layer state") { it.select("aiming with both arms") },
     )
 
     private fun strings(): StringManager = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
 
-    /** Draws every case at [width] x [height]; returns the overflows found. */
     private fun overflows(density: Density, scale: Float, width: Float, height: Float): List<String> {
         ImGuiStyleManager.uiScale = { scale }
         ImGuiStyleManager.appearance = { AppearanceSettings(density = density) }
@@ -180,7 +171,6 @@ class AnimatorWindowLayoutTest {
         controller.open(file.absolutePath)
         for (c in cases) { c.prepare(controller); draw(c.name); controller.transitions.cancelConnect() }
 
-        // Play mode: live values replace the defaults.
         val character = Animator(animations = mutableListOf(Animation("idle", emptyList(), 1f, "idle.glb")))
         character.controllerPath = file.absolutePath
         character.resolveController(LoggerService(), Skeleton(Bone(0, "root", Matrix4f()), 1))
@@ -188,7 +178,6 @@ class AnimatorWindowLayoutTest {
         controller.clearSelection()
         draw("live")
 
-        // A built-in controller: the read-only banner.
         controller.open("engine:Animations/c.controller.json")
         draw("read only")
         return found.distinct()
@@ -207,10 +196,8 @@ class AnimatorWindowLayoutTest {
     }
 
     private companion object {
-        /** About the bottom dock zone of a 1280 x 720 editor. */
         const val SMALL_W = 640f
         const val SMALL_H = 360f
-        /** A usual bottom dock zone. */
         const val NORMAL_W = 1280f
         const val NORMAL_H = 420f
     }

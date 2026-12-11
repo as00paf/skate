@@ -46,7 +46,6 @@ class ProjectManagerCreateTest {
     @AfterEach
     fun cleanup() {
         runCatching { dir.deleteRecursively() }
-        // Opening a project sets the factory's process-wide physics backend (round 44 leak)
         Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
     }
 
@@ -69,11 +68,6 @@ class ProjectManagerCreateTest {
         assertEquals(listOf("Sun", "Player"), sceneManager.currentScene?.children?.map { it.name }?.take(2))
     }
 
-    /**
-     * The background half of Create Project writes and decodes the new project's files with its own serializer, so the
-     * project open meanwhile (and the scenes the editor shows) stay as they are until the main thread opens the new
-     * one.
-     */
     @Test
     fun ProjectManager_BuildProject_LeavesTheOpenProjectAlone_UntilOpened() {
         val serializer = Serializer()
@@ -292,12 +286,10 @@ class ProjectManagerCreateTest {
         assertTrue(!File(dir, "P/Scenes/MainScene.scene").exists())
         val showcase = sceneManager.openScenes.single { it.name == "FeatureShowcase" }
         assertTrue(showcase.children.any { it.name == "[Vehicle] Car" })
-        // The audio emitter's MP3 resolves to the project's copy of the bundled track.
         val music = showcase.children.single { it.name == "[Audio] Emitter3D" }.components
             .filterIsInstance<AudioComponent>().single()
         assertTrue(File(music.soundFilePath).isFile, music.soundFilePath)
         assertTrue(music.soundFilePath.startsWith(File(dir, "P/Assets").absolutePath))
-        // The model the human tries Reduce mesh on is in the project, and it reduces.
         val board = File(dir, "P/Assets/Models/skateboard.obj")
         assertTrue(board.isFile, board.path)
         val reduction = ModelReducer.preview(board, 0.5f)

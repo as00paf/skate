@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
-/** Play/Stop/Reset against a real SceneManager with several open scenes (review B1, N5). */
 class PlayModeHandlerTest {
     private val events = EventSystem()
     private val serializer = Serializer()
@@ -40,7 +39,6 @@ class PlayModeHandlerTest {
     private val handler = PlayModeHandler(engine, undo).also { it.init() }
 
     init {
-        // What Engine does with the event.
         events.subscribe<EngineAction.SetRuntimePlaying> { playing = it.playing }
     }
 
@@ -59,7 +57,6 @@ class PlayModeHandlerTest {
         return main to showcase
     }
 
-    /** Play, switch to the second tab and let both scenes change. */
     private fun playAndChangeBoth(main: Scene, showcase: Scene) {
         events.publish(PlayModeAction.Play)
         handler.update()

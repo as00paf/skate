@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The Render Graph window's pure layout, view transform, hit testing and layout cache. */
 class RenderGraphLayoutTest {
     private val measure = { text: String -> text.length * 7f }
     private val label = { key: String -> key.substringAfterLast('.') }
@@ -21,7 +20,6 @@ class RenderGraphLayoutTest {
     private val effects = listOf("SSAO", "BLOOM", "TONEMAPPING", "GAMMA_CORRECTION", "FXAA")
         .map { StageInfo(it, "lbl.post_process.${it.lowercase()}", it == "FXAA", true, true) }
 
-    /** The real graph (RenderResources.inExecutionOrder with its I/O). */
     private fun realGraph(shadowWrites: List<String> = listOf("ShadowMap", "LocalShadowMap"), version: Int = 1, debugEnabled: Boolean = true) =
         RenderGraphInfo(version, listOf(
             pass("ShadowPass", writes = shadowWrites),
@@ -63,10 +61,8 @@ class RenderGraphLayoutTest {
             val later = (e.fromNode + 1 until e.toNode).filter { e.resource in info.passes[it].writes }
             assertTrue(later.isEmpty(), "${e.resource}: a later writer exists between ${e.fromNode} and ${e.toNode}")
         }
-        // SceneColor reads as a chain of versions: Geometry -> Particles -> PostProcess (R1).
         val sceneColor = l.edges.filter { it.resource == "SceneColor" }.map { it.fromNode to it.toNode }
         assertEquals(listOf(2 to 3, 3 to 4), sceneColor)
-        // Every edge starts at the writer's output pin and ends at the reader's input pin.
         l.edges.forEach { e ->
             val from = l.nodes[e.fromNode].outputs.first { it.resource == e.resource }
             val to = l.nodes[e.toNode].inputs.first { it.resource == e.resource }
@@ -86,7 +82,6 @@ class RenderGraphLayoutTest {
             }
         }
         assertEquals(2, l.laneCount, "ShadowMap and LocalShadowMap share a span; SceneDepth reuses the inner lane")
-        // Lane edges run above every node.
         val top = l.nodes.minOf { it.rect.y }
         routed.forEach { e -> assertTrue(e.points.drop(2).take(2).all { (_, y) -> y < top }) }
     }
@@ -140,7 +135,6 @@ class RenderGraphLayoutTest {
         val v = layout(orientation = GraphOrientation.VERTICAL)
         v.nodes.zipWithNext().forEach { (a, b) -> assertTrue(a.rect.bottom < b.rect.y) }
         assertEquals(h.edges.map { it.lane }, v.edges.map { it.lane })
-        // Inputs on the top edge, outputs on the bottom edge.
         v.nodes.forEach { n ->
             n.inputs.forEach { assertEquals(n.rect.y, it.y) }
             n.outputs.forEach { assertEquals(n.rect.bottom, it.y) }
@@ -217,7 +211,6 @@ class RenderGraphLayoutTest {
         cache.get(2, setOf("PostProcessPass"), 18f, 2000f, 300f)
         assertEquals(4, cache.computeCount)
 
-        // A narrow, tall dock computes the vertical layout once and keeps it.
         val v = cache.get(2, setOf("PostProcessPass"), 18f, 200f, 1200f)
         cache.get(2, setOf("PostProcessPass"), 18f, 210f, 1200f)
         assertEquals(GraphOrientation.VERTICAL, v.orientation)

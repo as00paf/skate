@@ -52,7 +52,6 @@ import com.pafoid.skate.editor.settings.Spacing
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.utils.ExportFailure
 
-/** The export dialog edits every export setting, undoably, persists them and shows the warnings. */
 class ExportDialogSettingsTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-export-ui").toFile()
     private val serializer = Serializer()
@@ -62,7 +61,6 @@ class ExportDialogSettingsTest {
     @AfterEach
     fun cleanup() {
         runCatching { dir.deleteRecursively() }
-        // The physics-backend setting writes the factory's process-wide default (round 44 leak)
         Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
     }
 
@@ -88,7 +86,6 @@ class ExportDialogSettingsTest {
         val project = projects.currentProject!!
         val icon = File(project.getProjectDirectory(), "Assets/Textures/icon.png").apply { parentFile.mkdirs(); writeText("png") }
 
-        // An image from outside the project is copied in, so the saved path stays project-relative (review).
         val outside = File(dir, "Downloads/logo.png").apply { parentFile.mkdirs(); writeText("logo") }
         events.publish(ProjectEvent.SetProjectSplashRequested(outside.absolutePath, 2f))
         val copied = File(project.getProjectDirectory(), "Assets/Textures/logo.png")
@@ -234,7 +231,6 @@ class ExportDialogSettingsTest {
         assertTrue(window.summary.snapshot!!.warnings.isEmpty() || window.summary.snapshot!!.warnings.all { it.warning.key.startsWith("lbl.export.warning.") })
         frames() // with the summary and its warnings
 
-        // Branches: no splash, Jolt (warning line), a custom frame cap, Debug mode.
         project.splashSeconds = 0f
         project.physicsBackend = PhysicsBackend.JOLT
         project.targetFps = 75
@@ -243,7 +239,6 @@ class ExportDialogSettingsTest {
         project.iconPath = ""
         frames()
 
-        // Finished export with warnings, then a failed one.
         window.wizard.start()
         window.wizard.onFinished(ExportResult(File(dir, "out"), assetCount = 3, warnings = listOf(ExportNotice(ExportWarning.ICON_NOT_SET), ExportNotice(ExportWarning.SPLASH_NOT_FOUND, listOf("x.png")))))
         frames()

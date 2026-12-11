@@ -12,11 +12,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * The editor surfaces of retargeting (the humanoid bone slots of the IkSetup inspector, the
- * Video to Animation target rig and smoothing, the "no rig" failure) show translated text in English and French.
- * [EnumLabels] silently falls back to the raw enum name, so a missing key would not show as `!!key!!`: checked here.
- */
 class RetargetUiTranslationTest {
     private fun table(lang: String) = StringManager(mockk(relaxed = true), lang).apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
 

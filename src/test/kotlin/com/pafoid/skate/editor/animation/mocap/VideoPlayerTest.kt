@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Range maths and playback of the Video to Animation preview. */
 class VideoPlayerTest {
     @Test
     fun Range_IsTheWholeVideoUntilMarked_AndItsLengthIsOutMinusIn() {

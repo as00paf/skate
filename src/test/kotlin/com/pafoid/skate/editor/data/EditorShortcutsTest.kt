@@ -10,7 +10,6 @@ import java.io.File
 import java.util.Properties
 import kotlin.reflect.full.memberProperties
 
-/** One shortcut catalog for the handler, menus, tooltips and the Key Bindings window. */
 class EditorShortcutsTest {
 
     @Test
@@ -26,7 +25,6 @@ class EditorShortcutsTest {
 
     @Test
     fun HierarchyKeys_DoNotConflictWithGlobalKeys() {
-        // Home selects the first object in the focused hierarchy and resets the camera elsewhere.
         val m = EditorInputMappings()
         assertEquals(EditorShortcuts.SELECT_FIRST.combo(m), EditorShortcuts.CAMERA_RESET.combo(m))
         assertTrue(EditorShortcuts.conflictsOf(EditorShortcuts.CAMERA_RESET, m).isEmpty())

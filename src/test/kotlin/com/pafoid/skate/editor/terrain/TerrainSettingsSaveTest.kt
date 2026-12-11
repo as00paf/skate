@@ -16,10 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Biome, layer-rule, scatter-rule, layer and climate edits made in the inspector reach the terrain asset when the scene
- * is saved, so the asset applied on reopen carries them; unchanged and unlinked terrains are not rewritten.
- */
 class TerrainSettingsSaveTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-terrain-settings").toFile()
     private val stores = HashMap<String, TerrainAssetStore>()
@@ -34,7 +30,6 @@ class TerrainSettingsSaveTest {
         dir.deleteRecursively()
     }
 
-    /** On its object before the asset is created, as in the editor: the stored seed name follows the object's name. */
     private fun linkedTerrain(name: String): TerrainComponent {
         val terrain = TerrainComponent()
         GameObject(name).addComponent(terrain)

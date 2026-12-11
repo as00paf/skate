@@ -11,15 +11,10 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 
-/**
- * The Reduce mesh dialog previews, saves and generates LODs on a background thread; its state only changes when the
- * main thread drains the results.
- */
 class ReduceMeshSessionTest {
     private val ui: Thread = Thread.currentThread()
     private val source = File("Models/board.obj")
 
-    /** Background blocks run on a new thread (joined, so the test is deterministic); main blocks wait for [drain]. */
     private val executor = object : StepExecutor {
         val mainQueue = ConcurrentLinkedQueue<() -> Unit>()
         override fun background(block: () -> Unit) {
@@ -111,7 +106,6 @@ class ReduceMeshSessionTest {
         assertEquals("board_30pct.glb", saved.file.name)
         assertEquals(listOf("board_30pct.glb"), written.map { it.name })
         assertTrue(session.canWrite)
-        // No preview had run for 0.3 yet: the dialog catches up so the numbers match the slider.
         assertEquals("preview 0.3", ops.calls.last())
     }
 

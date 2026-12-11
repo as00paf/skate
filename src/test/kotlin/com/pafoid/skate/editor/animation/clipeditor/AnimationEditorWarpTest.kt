@@ -23,9 +23,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * The Animation editor's Warp row: add, drag, rename, axes and delete, each one undo step, and the root path preview.
- */
 class AnimationEditorWarpTest {
     @TempDir lateinit var dir: File
 
@@ -33,7 +30,6 @@ class AnimationEditorWarpTest {
     private val executed = ArrayList<Command>()
     private val skeleton = Skeleton(Bone(0, "Hips", Matrix4f().translation(0f, 1f, 0f)), 1)
 
-    /** 2 s, 10 fps: the hips walk 2 m along +X in the first second. */
     private val walk = SkClip(
         name = "walk", fps = 10f, duration = 2f,
         tracks = listOf(SkTrack("Hips", TRANSLATION, keys = listOf(SkKey(0f, listOf(0f, 0f, 0f)), SkKey(1f, listOf(2f, 0f, 0f)), SkKey(2f, listOf(2f, 0f, 0f))))),
@@ -45,7 +41,6 @@ class AnimationEditorWarpTest {
         loadAnimationFile = { error("no") },
     ).also { c -> assertTrue(c.open(File(dir, "${clip.name}.skanim").apply { writeText(SkAnimFormat.encode(clip)) }), c.error) }
 
-    /** [w] with its ends rounded to frames (sums of frame times are not exact floats). */
     private fun frames(w: SkWarpWindow?) = w?.copy(start = Math.round(w.start * 10f) / 10f, end = Math.round(w.end * 10f) / 10f)
 
     private fun actions() = executed.map { (it as ClipEditCommand).action }

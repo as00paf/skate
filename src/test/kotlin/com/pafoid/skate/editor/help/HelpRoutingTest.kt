@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** `?`, the tab menu's Help and the Help menu all open the one Help window, on the right topic. */
 class HelpRoutingTest {
 
     private class TestWindow(name: String) : EditorWindow(name) {

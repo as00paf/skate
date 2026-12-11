@@ -17,7 +17,6 @@ class EditorCameraMotionTest {
         it.transform.translation.set(0f, 0f, 0f)
     }
 
-    /** Runs [seconds] of frames at [fps] through [frame]. */
     private fun simulate(fps: Int, seconds: Float, frame: (Float) -> Unit) {
         val dt = 1f / fps
         repeat(Math.round(seconds * fps)) { frame(dt) }

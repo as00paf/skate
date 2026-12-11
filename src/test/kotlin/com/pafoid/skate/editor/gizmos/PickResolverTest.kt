@@ -106,7 +106,6 @@ class PickResolverTest {
     fun selectionTarget_nearestPhysicsAncestorWins() {
         markBody(board)
         markBody(boardVisual)
-        // boardVisual is nearest body above the wheel
         assertSame(boardVisual, PickResolver.selectionTarget(wheel, null))
     }
 
@@ -123,8 +122,6 @@ class PickResolverTest {
         markBody(boardVisual)
         assertSame(board, PickResolver.selectionTarget(wheel, null))
     }
-
-    // Runtime-only objects (terrain scatter) are never picked; a click selects their saved owner.
 
     private val terrain = GameObject("Terrain").also { scene.addChild(it) }
     private val scatterRock = GameObject("Rock").apply { isRuntimeOnly = true }.also { terrain.addChild(it) }

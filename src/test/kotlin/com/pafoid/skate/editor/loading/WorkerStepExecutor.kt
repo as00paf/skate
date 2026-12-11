@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.loading
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 
-/**
- * Runs background steps on a real worker thread named [WORKER] and main-thread work on the test thread, one frame
- * per [frame] (work queued during a frame runs in the next one). Call [shutdown] when done.
- */
 class WorkerStepExecutor : StepExecutor {
     private val worker = Executors.newSingleThreadExecutor { Thread(it, WORKER) }
     private val backgroundQueue = ConcurrentLinkedQueue<() -> Unit>()

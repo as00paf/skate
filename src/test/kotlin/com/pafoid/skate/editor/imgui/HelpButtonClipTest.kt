@@ -18,21 +18,10 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import com.pafoid.skate.editor.help.HelpRouter
 
-/**
- * Renders real ImGui frames (editor fonts and themes, no GPU) and checks the header's `?` against the clip rectangle it
- * is drawn into: at 100 % and 150 % UI scale, with every theme, with no window padding (users can shrink it),
- * at a fractional window position and with and without tools on the left.
- */
 class HelpButtonClipTest {
 
     private val strings: StringManager = mockk(relaxed = true)
 
-    /**
-     * [titleBar]: a floating window whose Maximize and `?` sit in its title bar; otherwise a window without a title
-     * bar, standing for a docked one, whose buttons share the tools row. [corner]: no tools at all, so the buttons sit
-     * over the top-right corner of the content. [bodyInChild]: the content is a child window filling the window (Video
-     * to Animation's scrolling body).
-     */
     private class Probe(
         private val strings: StringManager,
         private val titleBar: Boolean,
@@ -137,7 +126,6 @@ class HelpButtonClipTest {
 
     @Test
     fun HelpButton_IsNeverClipped_WithEveryDensity() {
-        // The spacing presets (and Custom with no window padding) at both scales.
         val failures = mutableListOf<String>()
         for (density in Density.entries) for (scale in listOf(1f, 1.5f)) for ((toolsName, tools) in toolSets) {
             val padY = if (density == Density.CUSTOM) 0f else null
@@ -151,7 +139,6 @@ class HelpButtonClipTest {
 
     @Test
     fun MaximizeButton_IsNeverClipped_AndSitsLeftOfHelp() {
-        // The header reserves both buttons at every density, scale and theme.
         val failures = mutableListOf<String>()
         for (theme in listOf("dark", "light", "high_contrast")) for (density in Density.entries) for (scale in listOf(1f, 1.5f)) {
             for ((toolsName, tools) in toolSets) {
@@ -186,7 +173,6 @@ class HelpButtonClipTest {
 
     @Test
     fun TitleBar_ButtonsSitInTheTitleBar_LeftOfTheClose_AtEveryDensityAndScale() {
-        // Floating windows and dialogs carry Maximize and `?` in their title bar, never on a row of their own.
         val failures = mutableListOf<String>()
         for (theme in listOf("dark", "light", "high_contrast")) for (density in Density.entries) for (scale in listOf(1f, 1.5f)) {
             val (help, bar) = drawn(theme, scale, null, {}, titleBar = true, density = density)
@@ -247,8 +233,6 @@ class HelpButtonClipTest {
 
     @Test
     fun Corner_ButtonsAreNeverClipped_NeverAloneOnARow_AtEveryDensityAndScale() {
-        // A docked window without tools puts Maximize and `?` over the top-right of its content; its first line starts
-        // on their row, and both stay clear of every clip edge, flush right, on whole pixels.
         val failures = mutableListOf<String>()
         for (theme in listOf("dark", "light", "high_contrast")) for (density in Density.entries) for (scale in listOf(1f, 1.5f)) {
             val padY = if (density == Density.CUSTOM) 0f else null
@@ -269,8 +253,6 @@ class HelpButtonClipTest {
 
     @Test
     fun NoPlacement_LeavesTheButtonsAloneOnARow() {
-        // Title bar, tools row and corner; in none of them does the `?` get a line to itself. A window without tools
-        // passes none (null), on a floating window too.
         for ((name, titleBar, corner) in listOf(Triple("title bar", true, true), Triple("corner", false, true))) {
             drawn("dark", 1f, null, {}, titleBar = titleBar, corner = corner)
             val probe = lastProbe!!
@@ -283,9 +265,6 @@ class HelpButtonClipTest {
 
     @Test
     fun Corner_OverABodyChildWindow_IsNeverClipped_AndWidensNothing_AtEveryDensityAndScale() {
-        // The corner buttons live in a child window of their own, submitted after the content, so a body child window
-        // under them cannot cover them. That child keeps the clip clearance above and left of the buttons and ends at
-        // the content edge: the window gets no horizontal overflow from it.
         val failures = mutableListOf<String>()
         for (theme in listOf("dark", "light", "high_contrast")) for (density in Density.entries) for (scale in listOf(1f, 1.5f)) {
             val padY = if (density == Density.CUSTOM) 0f else null

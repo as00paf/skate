@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
-/** `uId` and `isDirty` are no longer saved, so the Play snapshot carries them. */
 class ScenePlaySnapshotIdsTest {
     private val serializer = Serializer()
 

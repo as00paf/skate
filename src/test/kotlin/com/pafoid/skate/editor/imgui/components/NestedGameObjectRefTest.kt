@@ -19,10 +19,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * A `@GameObjectRef` String inside a nested object (SkateStateComponent.spotCamera.cameraName) gets the object picker
- * and hierarchy drop in the generic inspector, and a pick is one undoable edit. Headless ImGui frames.
- */
 class NestedGameObjectRefTest {
     private val scene = Scene("S").apply { addChild(GameObject("SpotCamera")); addChild(GameObject("DroneCam")) }
     private lateinit var engine: Engine
@@ -52,7 +48,6 @@ class NestedGameObjectRefTest {
         ImGui.destroyContext()
     }
 
-    /** One frame of the spotCamera field with its header open; [pick] runs inside the inspector call, as a click would. */
     private fun frame(skater: SkateStateComponent, tracker: InspectorEditTracker, pick: ((String?) -> Unit) -> Unit = {}): List<String> {
         val drawn = mutableListOf<String>()
         StringFields.pickerProbe = { id, set -> drawn += id; pick(set) }

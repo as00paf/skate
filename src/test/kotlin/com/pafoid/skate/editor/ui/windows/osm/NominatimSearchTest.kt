@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** The place search on Nominatim, with a fake HTTP (no sockets) and a fake clock. */
 class NominatimSearchTest {
     private val response = """
         [

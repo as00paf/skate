@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Esc opens the pause menu in Play and only deselects while editing; no scene saves in Play. */
 class PlayModeGuardsTest {
     private val actions = CharacterActions.register(UiNavigationActions.register(ActionMap()))
     private val cancel get() = actions.bindings(UiNavigationActions.CANCEL)
@@ -18,7 +17,6 @@ class PlayModeGuardsTest {
 
     @Test
     fun DefaultDeselectKey_IsTheGameCancelKey() {
-        // The conflict this guard exists for; if the defaults diverge the guard simply never triggers.
         assertTrue(cancel.any { it is ActionBinding.Key && it.key == defaultDeselect })
     }
 

@@ -26,7 +26,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The manual test steps on the real Key Bindings › Test › Rumble section (headless ImGui frames, real handler). */
 class RumbleProfilePanelRenderTest {
     private val events = EventSystem()
     private val mappings = InputMappings()

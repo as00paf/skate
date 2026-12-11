@@ -25,12 +25,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Collections
 
-/**
- * Opening a project (File > Open, Recent Projects and the wizard publish [ProjectEvent.OpenProjectRequested]; startup
- * publishes [ProjectEvent.LoadLastProjectRequested]) runs behind the loading screen through the real [ProjectManager]:
- * the screen shows at once, the project file is read on a worker thread, progress is published over several frames, and
- * only the scene swap runs on the main thread.
- */
 class ProjectOpenLoadingTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-open-loading").toFile()

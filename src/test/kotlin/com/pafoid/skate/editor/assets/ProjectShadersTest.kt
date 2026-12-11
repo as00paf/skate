@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The material Shader field's choices, New Shader's file, and create → assign → undo. */
 class ProjectShadersTest {
     @TempDir
     lateinit var project: File
@@ -71,7 +70,6 @@ class ProjectShadersTest {
 
     @Test
     fun newShader_CanBeCreatedAssignedToAMaterialSavedAndUndone() {
-        // New Shader: the template, in Assets/Shaders/, through the undoable create command
         val file = ProjectShaders.newShaderFile(project)
         val create = CreateFileCommand(file.absolutePath, false, mockk(relaxed = true), ShaderTemplates.PBR_MATERIAL)
         create.execute()
@@ -80,7 +78,6 @@ class ProjectShadersTest {
         val reference = "Assets/Shaders/NewShader.glsl"
         assertTrue(reference in ProjectShaders.options(project, null))
 
-        // Assigned in the inspector: one gesture, one EditMaterialCommand
         val material = Material()
         val session = MaterialEditSession()
         session.preview(material, session.current(material).copy(shader = reference))
@@ -89,7 +86,6 @@ class ProjectShadersTest {
         val command = EditMaterialCommand(edit.material, edit.before, edit.after)
         assertFalse(command.isNoOp)
 
-        // Saved into the.skmat
         assertEquals(reference, MaterialAsset.from(material).shader)
 
         command.undo()

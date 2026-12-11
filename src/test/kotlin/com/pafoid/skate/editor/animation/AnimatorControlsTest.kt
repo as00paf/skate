@@ -28,12 +28,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The Animator inspector's Play, Reset and timeline do something visible in edit and play mode. */
 class AnimatorControlsTest {
     private val skeleton = Skeleton(Bone(0, "Hips", Matrix4f()), 1)
     private val skeletonComponent = SkeletonComponent(SkeletonPose(skeleton))
 
-    /** Hips move from x=0 to x=2 over one second. */
     private val clip = Animation(
         "slide",
         listOf(AnimationChannel(AnimationSampler(floatArrayOf(0f, 1f), floatArrayOf(0f, 0f, 0f, 2f, 0f, 0f), InterpolationType.LINEAR, 3), "Hips", TRANSLATION)),

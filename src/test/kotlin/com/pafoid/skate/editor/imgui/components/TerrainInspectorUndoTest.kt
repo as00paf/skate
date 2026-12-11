@@ -13,10 +13,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/**
- * The terrain inspector writes new recipe, layer, biome and climate values straight into the component; the inspector
- * edit tracker must turn each gesture into one undoable edit, and every field it shows needs EN and FR text.
- */
 class TerrainInspectorUndoTest {
     private var clock = 0L
     private val tracker = InspectorEditTracker { clock }
@@ -80,7 +76,6 @@ class TerrainInspectorUndoTest {
         val fr = table("components_fr.properties")
         val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/TerrainSettingsInspector.kt").readText()
         val keys = EditorStringKeysTest.referencedKeys(source).map { it.second }.filter { it.startsWith("component.TerrainComponent.") }.toSet()
-        // Hints and list titles are plain text, not fields
         val plain = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted", "layer.noMaterial", "layer.surface.byRole", "scatter.id.duplicate").map { "component.TerrainComponent.$it" }
         val labels = keys.filterNot { it.endsWith(".tooltip") || it in plain } +
             listOf("asset", "stamps", "stamp.priority", "stamp.prefabGuid").map { "component.TerrainComponent.$it" }

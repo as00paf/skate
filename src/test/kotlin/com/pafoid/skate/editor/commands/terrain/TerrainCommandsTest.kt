@@ -35,7 +35,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Terrain commands: strokes, stamps, presets, painted biomes and asset creation, with undo. */
 class TerrainCommandsTest {
     @TempDir
     lateinit var projectDir: File
@@ -139,7 +138,6 @@ class TerrainCommandsTest {
         assertTrue(editing.ensureAsset(t))
         assertEquals(1, ran.size, "an asset is created once")
 
-        // A sculpt saved through the service lands in a region file; a second terrain gets its own name
         TerrainBrush.sculpt(t.runtime, TerrainTool.RAISE, 0f, 0f, 4f, 3f, 1f, 0f, TerrainEditRecorder())
         editing.save(t)
         assertTrue(File(folder, "regions").listFiles().orEmpty().isNotEmpty())

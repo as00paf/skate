@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Deleting an object asks first, from every path; Cut does not; undo still restores. */
 class DeleteObjectsConfirmationTest {
 
     private fun scene() = Scene("Main").apply {

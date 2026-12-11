@@ -41,7 +41,6 @@ class BranchModelsTest {
             assertEquals(listOf<Any>("main"), it.args)
             assertEquals(Click.POPUP, it.click)
         }
-        // A.meta goes with its asset: two files, one entry.
         val changed = clean.copy(changes = listOf(change("Assets/a.png"), change("Assets/a.png.meta"), change("Scenes/A.scene")))
         assertEquals("vcs.button.changes", label(changed).textKey)
         assertEquals(listOf<Any>("main", 2), label(changed).args)
@@ -87,7 +86,6 @@ class BranchModelsTest {
         assertEquals("vcs.error.playing", BranchPopupModel.actions(remote, playing = true).first { it.action == Action.PUSH }.reasonKey)
         val detached = remote.copy(branches = remote.branches!!.copy(current = null))
         assertEquals("vcs.error.detached", BranchPopupModel.actions(detached, false).first { it.action == Action.PUSH }.reasonKey)
-        // An SSH or local remote has nothing to sign in to here.
         val ssh = remote.copy(remotes = listOf(VcsRemote("origin", "git@github.com:me/game.git")))
         assertFalse(BranchPopupModel.actions(ssh, false).any { it.action == Action.SIGN_IN })
     }

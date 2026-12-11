@@ -16,10 +16,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * Merge into current from the branch popup to Git and back: the popup's refusals, the session's merge state and
- * preview, and the handler's commands, toasts, reloads and refusals on a real repository.
- */
 class MergeFlowTest {
     @TempDir
     lateinit var dir: File
@@ -92,7 +88,6 @@ class MergeFlowTest {
         VcsActionHandler(events, undo, session, { playing }, { unsaved }, { "C:/p/Game.skateproject" }) { key, args -> toasts += "$key$args" }
     }
 
-    /** main and feature both change the scene ([conflicting]) or feature only adds a script. */
     private fun repo(conflicting: Boolean) {
         val vcs = JGitVcsService(dir)
         write("Scenes/A.scene", "{\"a\":0}\n")

@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** Direct inspector writes become one undoable edit per gesture. */
 class InspectorEditTrackerTest {
     private var clock = 0L
     private val tracker = InspectorEditTracker { clock }

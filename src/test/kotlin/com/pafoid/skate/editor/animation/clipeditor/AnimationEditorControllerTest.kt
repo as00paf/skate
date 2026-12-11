@@ -31,7 +31,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.engine.assets.Assets
 
-/** A clip is scrubbed, keyed, retimed and saved, every edit undoable (no ImGui, no GL). */
 class AnimationEditorControllerTest {
     @TempDir lateinit var dir: File
 

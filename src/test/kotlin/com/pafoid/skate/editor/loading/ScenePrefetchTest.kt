@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Decoded assets reach the GPU over several frames, and a failed operation frees what is left. */
 class ScenePrefetchTest {
     @TempDir
     lateinit var project: File
@@ -32,7 +31,6 @@ class ScenePrefetchTest {
     @AfterEach
     fun tearDown() = executor.shutdown()
 
-    /** [n] scenes, each with its own sky texture. */
     private fun scene(n: Int) = (0 until n).map { i ->
         Scene("S$i").apply { addComponent(EnvironmentComponent(skyTexture = Texture(filePath = "Assets/sky$i.png"))) }
     }

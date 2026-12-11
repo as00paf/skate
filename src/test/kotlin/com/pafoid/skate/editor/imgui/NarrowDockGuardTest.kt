@@ -37,12 +37,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.config.FogMode
 
-/**
- * Every component inspector, drawn in a window as narrow as the default right dock at the editor's minimum size (1024
- * px wide, both tool window bars), at 100 % and 150 % UI scale with the real editor font and strings: no value field
- * sticks out of the window or is squeezed below a usable width, and nothing makes the window wider than itself (it has
- * no horizontal scrollbar, so that part could not be reached).
- */
 class NarrowDockGuardTest {
 
     private val strings = StringManager(mockk(relaxed = true), "en").apply {
@@ -79,13 +73,11 @@ class NarrowDockGuardTest {
         ImGui.destroyContext()
     }
 
-    /** The right dock's width at the minimum editor size: (1024 - both bars) × (1 - left) × right ratio. */
     private fun narrowestRightDock(): Float =
         (1024f - 2f * ToolWindowBarView.width()) * (1f - DefaultDockLayout.LEFT_RATIO) * DefaultDockLayout.RIGHT_RATIO
 
     private class Problem(val text: String)
 
-    /** Draws [component]'s inspector at [width]; returns what does not fit. */
     private fun check(component: Component, width: Float): List<Problem> {
         val problems = ArrayList<Problem>()
         var scrollMaxX = 0f
@@ -166,7 +158,6 @@ class NarrowDockGuardTest {
         }
     }
 
-    /** The dockable windows a test can build: every one must fit the narrowest right dock too. */
     private fun windows(): List<EditorWindow> {
         val logger = LoggerService().also { it.consoleSink = { _, _ -> } }
         val events = EventSystem(logger)

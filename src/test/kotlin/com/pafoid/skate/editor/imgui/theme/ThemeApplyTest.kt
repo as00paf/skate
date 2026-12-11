@@ -13,7 +13,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** Switching theme changes the live ImGui style on the next sync, with no restart. */
 class ThemeApplyTest {
 
     @BeforeEach
@@ -73,7 +72,6 @@ class ThemeApplyTest {
 
     @Test
     fun Appearance_AppliesLiveOverTheTheme() {
-        // Each option changes the live style on the next sync, with the theme unchanged.
         var saved = AppearanceSettings()
         ImGuiStyleManager.appearance = { saved }
         ImGuiStyleManager.sync("dark")

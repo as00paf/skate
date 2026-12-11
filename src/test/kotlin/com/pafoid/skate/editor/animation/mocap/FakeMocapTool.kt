@@ -9,7 +9,6 @@ import java.io.StringReader
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** A process that prints [stdout] lines, [stderr] lines, and exits with [exit]; optionally blocks until destroyed. */
 class FakeProcess(stdout: List<String>, stderr: List<String> = emptyList(), private val exit: Int = 0, private val blockUntilDestroyed: Boolean = false) : MocapProcess {
     private val released = CountDownLatch(1)
     var destroyed = false; private set
@@ -26,12 +25,6 @@ class FakeProcess(stdout: List<String>, stderr: List<String> = emptyList(), priv
     override fun destroy() { destroyed = true; released.countDown() }
 }
 
-/**
- * Plays the role of `python mediapipe_extract.py`: answers check/probe/extract from the argv it is given and picks the
- * pose API like the real script: the Tasks API when `--model` names a file, the legacy solutions API only when
- * [hasSolutions] (MediaPipe before 0.10.14), else the script's "No MediaPipe pose API works" error. [checkLine]
- * replaces the check answer outright.
- */
 class FakeMocapTool(
     var landmarkJson: String = "",
     var checkLine: String? = null,
@@ -41,7 +34,6 @@ class FakeMocapTool(
 ) : ProcessLauncher {
     val calls = ArrayList<List<String>>()
 
-    /** The API the real script would open for [argv], or its error. */
     fun api(argv: List<String>): Pair<String?, String?> {
         val i = argv.indexOf("--model")
         val model = if (i >= 0) argv[i + 1] else null
@@ -71,7 +63,6 @@ class FakeMocapTool(
                 FakeProcess(listOf("""{"fps":30.0,"frames":90,"width":1280,"height":720,"duration":3.0}"""))
             }
             "frames" -> {
-                // Every 2nd frame, like the real script's step for long videos.
                 val dir = File(arg("--dir")).apply { mkdirs() }
                 val total = videoFrames
                 for (f in 0 until total step 2) File(dir, "f_%06d.jpg".format(f)).writeBytes(ByteArray(4))
@@ -91,10 +82,8 @@ class FakeMocapTool(
         }
     }
 
-    /** Total frames the fake video has (probe estimate stays 90, like a real container header can be off). */
     var videoFrames: Int = 12
 
-    /** Frames [start]..[end] of a landmark file, times rebased to 0: what the real script writes for a trim range. */
     private fun slice(json: String, start: Int, end: Int): String {
         val root = kotlinx.serialization.json.Json.parseToJsonElement(json).jsonObject
         val fps = root["fps"]!!.jsonPrimitive.content.toFloat()
@@ -108,7 +97,6 @@ class FakeMocapTool(
     private fun errorLine(message: String) = """{"error":${quote(message)}}"""
 }
 
-/** Stands in for the model download: writes [size] bytes in two progress steps, or throws [failure]. */
 class FakeModelFetcher(var size: Int = 2_000, var failure: String? = null) : ModelFetcher {
     var fetches = 0; private set
 
@@ -121,5 +109,4 @@ class FakeModelFetcher(var size: Int = 2_000, var failure: String? = null) : Mod
     }
 }
 
-/** A model store in [dir] that "downloads" through [fetcher]; files of 1 kB and more count as complete. */
 fun fakeModels(dir: File, fetcher: FakeModelFetcher = FakeModelFetcher()) = PoseModelStore({ File(dir, "models") }, fetcher, "https://example.invalid/pose.task", minBytes = 1_000)

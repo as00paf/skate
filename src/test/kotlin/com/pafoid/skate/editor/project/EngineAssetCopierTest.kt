@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The engine-default catalog and the copier's two modes. */
 class EngineAssetCopierTest {
     @TempDir
     lateinit var dir: File
@@ -61,10 +60,8 @@ class EngineAssetCopierTest {
 
         assertEquals(EngineDefaults.ALWAYS_COPIED.size, report.copied.size)
         assertEquals(EngineDefaults.Shaders.BASIC.size, report.copied.count { it.parentFile.name == "Shaders" })
-        // Users edit the skater configs in the editor, so every project has them.
         assertTrue(File(assets, "Data/skater.character.json").isFile)
         assertTrue(File(assets, "Animations/skater.controller.json").isFile)
-        // Victor Mono and its licence are default fonts of every project.
         assertTrue(File(assets, "Fonts/VictorMono-Regular.ttf").isFile)
         assertTrue(File(assets, "Fonts/VictorMono-OFL.txt").isFile)
         assertFalse(File(assets, "Animations/idle_0.fbx").exists())
@@ -96,7 +93,6 @@ class EngineAssetCopierTest {
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()!!.message!!.contains("Models/cube.obj"))
-        // Shaders and the app icon still come from the classpath
         assertTrue(File(assets, "Shaders/shader_3d_default.glsl").isFile)
         assertTrue(File(assets, "Textures/app_icon.png").isFile)
     }
@@ -145,7 +141,6 @@ class EngineAssetCopierTest {
         assertEquals(4, states.size, "only copies are listed")
     }
 
-    /** The shared lighting include is a basic shader: copied in both modes and overridable. */
     @Test
     fun LightingInclude_IsCopiedAndOverridable() {
         assertTrue("engine:Shaders/lighting.glsl" in EngineDefaults.Shaders.BASIC)

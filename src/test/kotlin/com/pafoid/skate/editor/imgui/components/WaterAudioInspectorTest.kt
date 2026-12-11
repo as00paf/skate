@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The water inspector's Audio section: defaults, custom values, ranges and undo tracking. */
 class WaterAudioInspectorTest {
     private val defaults = WaterAudioConfig()
 

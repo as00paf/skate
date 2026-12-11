@@ -35,11 +35,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The Feature Showcase's `[Terrain] Hills`, where the human tests the terrain inspector, draws every recipe, layer,
- * biome, scatter-rule and climate field through the real inspector entry point, and drawing alone records no edit (a
- * spurious write would add an undo step every frame).
- */
 class TerrainInspectorShowcaseTest {
     private val asserts = mutableListOf<String>()
     private val requested = mutableSetOf<String>()

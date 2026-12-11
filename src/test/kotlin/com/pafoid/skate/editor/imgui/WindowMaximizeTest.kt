@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The maximize state machine and what it asks of the layout. */
 class WindowMaximizeTest {
 
     private class FakeLayout : MaximizeLayout {

@@ -5,17 +5,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * A custom inspector (`fun X.imgui(engine: Engine)`) only shows if `Component.imgui` dispatches to it; the
- * Animator inspector was written but never wired, so the Properties window fell back to reflected fields.
- */
 class InspectorDispatchTest {
     private val dir = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components")
 
-    /** Older inspectors left unwired on purpose (direct mutation); wire them through commands before removing. */
     private val legacyUnwired = setOf("DayNightCycleComponent")
 
-    /** Not components, or the dispatcher itself. */
     private val notComponents = setOf("Component", "GameObject")
 
     @Test

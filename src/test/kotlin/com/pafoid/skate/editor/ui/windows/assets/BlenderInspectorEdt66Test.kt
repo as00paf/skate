@@ -21,7 +21,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.editor.ui.windows.settings.BlenderTestMessage
 
-/** The `.blend` inspector's selection and edit state, and the Editor Settings Blender section. */
 class BlenderInspectorEdt66Test {
     @TempDir
     lateinit var dir: File

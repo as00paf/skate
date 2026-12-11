@@ -33,10 +33,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Opening or creating a project points the engine's GameSaves at the project's save slots, so scripts' `ctx.saves` (and
- * the pause menu) can save; closing the project closes them.
- */
 class ProjectGameSavesTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-saves").toFile()
@@ -51,7 +47,6 @@ class ProjectGameSavesTest {
     private val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
     private val opened = mutableListOf<String>()
 
-    /** The engine's open/close/current GameSaves, with the save folder in the temp dir instead of the user's. */
     private var current: GameSaves? = null
     private val engine = mockk<Engine>(relaxed = true).also {
         every { it.eventSystem } returns EventSystem()
@@ -67,7 +62,6 @@ class ProjectGameSavesTest {
         every { it.gameSaves } answers { current }
     }
 
-    /** One tick of a script that saves [slot] through `ctx.saves`, with the services the engine gives scripts. */
     private fun scriptSaves(slot: String): Boolean {
         var saved = false
         val script = object : Script {
@@ -124,7 +118,6 @@ class ProjectGameSavesTest {
         assertTrue(File(dir, "saves/Island/slot-1.sksave").isFile)
         assertTrue(created !== engine.gameSaves, "a fresh instance after the close")
 
-        // Opening while open closes the project first: its saves close and the new open gives them again.
         assertTrue(projects.openProjectFile(file))
         assertEquals(listOf("Island", "Island", "Island"), opened)
         assertTrue(scriptSaves("slot-2"))

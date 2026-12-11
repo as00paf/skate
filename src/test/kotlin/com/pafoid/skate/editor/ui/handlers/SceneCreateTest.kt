@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** One New Scene request (+ button, File menu, shortcut) creates exactly one scene, and undo removes it. */
 class SceneCreateTest {
     @TempDir
     lateinit var projectDir: File

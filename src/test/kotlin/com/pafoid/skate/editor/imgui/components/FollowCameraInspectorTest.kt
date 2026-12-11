@@ -30,7 +30,6 @@ import java.io.File
 import java.lang.reflect.Modifier
 import java.util.Properties
 
-/** The follow camera's spring arm and shake, and the spot camera, are edited on the camera components. */
 class FollowCameraInspectorTest {
 
     private val requested = mutableSetOf<String>()

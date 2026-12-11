@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** An open project reads models' CPU meshes (runtime fracture) from its files; closing it stops that. */
 class ProjectModelCpuMeshesTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-cpumesh").toFile()
@@ -40,7 +39,6 @@ class ProjectModelCpuMeshesTest {
         every { it.serializer } returns serializer
     }
 
-    /** A closed unit cube, 12 triangles. */
     private fun cube(file: File): File = file.apply {
         parentFile.mkdirs()
         writeText(

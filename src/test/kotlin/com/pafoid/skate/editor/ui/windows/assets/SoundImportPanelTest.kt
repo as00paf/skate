@@ -39,7 +39,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The sound import settings section of the Properties window, their sidecar and the default bus. */
 class SoundImportPanelTest {
 
     private val dir = createTempDirectory("aud14-editor").toFile()
@@ -60,10 +59,6 @@ class SoundImportPanelTest {
 
     private var lastStamp = 0L
 
-    /**
-     * Moves the sidecar's timestamp on, as the time between two clicks does; the play-time cache keys on it. Always
-     * past the last stamp: two writes in the same millisecond would otherwise get the same one and hit the cache.
-     */
     private fun later() {
         val sidecar = AssetMeta.sidecarOf(sound)
         if (!sidecar.exists()) return
@@ -73,7 +68,6 @@ class SoundImportPanelTest {
 
     @Test
     fun `Apply loops the region on the next play and undo and redo take it out and back from Command History`() {
-        // The editor path: select the sound in the Project window, set loop points, press Apply, play; then Ctrl+Z, Ctrl+Y.
         val al = FakeAudioBackend().apply { bufferInfo[BUFFER] = BufferInfo(sampleRate = 100, frames = 1000) }
         val logger = mockk<LoggerService>(relaxed = true)
         val cameraManager = mockk<CameraManager>(relaxed = true).also {

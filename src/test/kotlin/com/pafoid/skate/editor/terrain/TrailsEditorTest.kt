@@ -20,14 +20,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Properties
 
-/** The deformation overlay and Clear Trails (undoable) on a terrain's TrailStore. */
 class TrailsEditorTest {
     private val sand = TrailSurfaceLookup { _, _ -> SurfaceTypes["sand"] }
 
     @AfterEach
     fun reset() { TrailOverlay.enabled = false }
 
-    /** A wheel rut along X at z = [z], from x = 1 to [length] (terrain-local metres). */
     private fun TrailStore.rut(z: Float, length: Float = 3f) =
         assertTrue(stamp(1f, z, length, z, 0.1f, 1f, TrailStampKind.WHEEL, 0f, sand))
 
@@ -133,7 +131,6 @@ class TrailsEditorTest {
     @Test
     fun overlay_DrawsOnlyTheNearestTiles_AroundTheCamera() {
         val store = TrailStore()
-        // A short rut in every tile of a 40 × 40 m grid (100 tiles), and one far line of 70 tiles along Z
         for (i in 0 until 10) for (k in 0 until 10) {
             val x = i * TrailStore.TILE_METRES + 1f
             assertTrue(store.stamp(x, k * TrailStore.TILE_METRES + 2f, x + 2f, k * TrailStore.TILE_METRES + 2f, 0.1f, 1f, TrailStampKind.WHEEL, 0f, sand))

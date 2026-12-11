@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Project Settings › Collision Layers. */
 class CollisionLayersSettingTest {
     @AfterEach
     fun reset() {

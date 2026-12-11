@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Review fixes of the LocomotionComponent inspector (preset filter, owned animations map, undo). */
 class LocomotionInspectorTest {
     private var clock = 0L
     private val tracker = InspectorEditTracker { clock }
@@ -33,7 +32,6 @@ class LocomotionInspectorTest {
     fun ownAnimations_EditingOneComponentLeavesTheDefaultAndOthersAlone() {
         val edited = LocomotionComponent()
         val other = locomotionOf(LocomotionConfig())
-        // Each component starts with its own copy of the default.
         assertEquals(LocomotionConfig.DEFAULT_ANIMATIONS, edited.animations)
         assertNotSame(LocomotionConfig.DEFAULT_ANIMATIONS, edited.animations)
 

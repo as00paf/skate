@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** The inspector's Add Component adds Terrain to a GameObject; undo removes it. */
 class AddTerrainComponentCommandTest {
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
 

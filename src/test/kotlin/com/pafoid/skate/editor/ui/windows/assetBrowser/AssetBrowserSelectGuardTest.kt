@@ -30,14 +30,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * Every Asset Browser tab, with an item of every engine-badge state, survives selecting each item: click,
- * double-click, right-click (context menu) and press-and-drag over the whole tab. The mouse visits a grid over the tab;
- * the actions run once per hovered item, and once per row over empty space. An ImGui assert aborts the editor's JVM;
- * here the assert callback records and prints it with the tab and mouse position. ImGui may still not survive its own
- * assert, so a failure can show as the test JVM dying (Gradle: SKIPPED, build failed) after the `select guard: ImGui
- * assert in...` line.
- */
 class AssetBrowserSelectGuardTest {
 
     private val project = createTempDirectory("edt98").toFile()
@@ -85,7 +77,6 @@ class AssetBrowserSelectGuardTest {
         project.deleteRecursively()
     }
 
-    /** One item per badge state, plus a model texture for the Textures tab (shown with its checkbox). */
     private fun entriesFor(folder: AssetFolder): List<BrowserEntry> {
         val ext = when (folder) {
             AssetFolder.SOUNDS -> "wav"; AssetFolder.TEXTURES -> "png"; AssetFolder.ANIMATIONS -> "fbx"
@@ -148,12 +139,10 @@ class AssetBrowserSelectGuardTest {
                         else -> { emptyDone = true; true }
                     }
                     if (!fresh) { x += STEP_X; continue }
-                    // Click, then double-click
                     repeat(2) {
                         io.addMouseButtonEvent(0, true); frame(tab, search)
                         io.addMouseButtonEvent(0, false); frame(tab, search)
                     }
-                    // Right-click opens the item's menu; Escape closes it
                     io.addMouseButtonEvent(1, true); frame(tab, search)
                     io.addMouseButtonEvent(1, false); frame(tab, search)
                     io.addKeyEvent(imgui.flag.ImGuiKey.Escape, true); frame(tab, search)
@@ -174,7 +163,6 @@ class AssetBrowserSelectGuardTest {
         assertTrue(asserts.isEmpty(), asserts.joinToString("\n"))
     }
 
-    /** Presses each row's play button (the Sounds table's last column) until [stop] says it is done. */
     private fun pressPlayButtons(tab: AssetBrowserTab, stop: () -> Boolean) {
         val io = ImGui.getIO()
         val search = ImString(64)
@@ -215,11 +203,9 @@ class AssetBrowserSelectGuardTest {
     private companion object {
         const val WIDTH = 520f
         const val HEIGHT = 420f
-        /** Down to the last row of the tallest tab (Prefabs' catalog grows past this; its tiles are all alike). */
         const val SWEEP_HEIGHT = 400f
         const val STEP_X = 26f
         const val STEP_Y = 18f
-        /** Consecutive rows with nothing hovered that end the sweep: past the last item of a list tab. */
         const val EMPTY_ROWS_AFTER_CONTENT = 3
     }
 }

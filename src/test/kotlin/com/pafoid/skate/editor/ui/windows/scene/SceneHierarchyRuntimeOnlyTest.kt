@@ -18,7 +18,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The real Hierarchy window (headless ImGui frames) never shows runtime-only objects (terrain scatter). */
 class SceneHierarchyRuntimeOnlyTest {
 
     @BeforeEach
@@ -41,7 +40,6 @@ class SceneHierarchyRuntimeOnlyTest {
     }
 
     private val scene = Scene("Scatter")
-    // The parent matches the search too: the "no results" check only looks at expanded rows.
     private val ground = GameObject("Rockfield")
     private val sign = GameObject("Rock sign")
     private val scatterRock = GameObject("Rock").apply { isRuntimeOnly = true; addChild(GameObject("Rock moss")) }
@@ -78,7 +76,6 @@ class SceneHierarchyRuntimeOnlyTest {
         frames(window)
         assertEquals(listOf(ground), window.drawnRowsLastFrame)
 
-        // "rock" matches the saved sign and every scatter object; the search opens the matching branches.
         window.searchQuery.set("rock")
         frames(window)
         assertEquals(listOf(ground, sign), window.drawnRowsLastFrame)

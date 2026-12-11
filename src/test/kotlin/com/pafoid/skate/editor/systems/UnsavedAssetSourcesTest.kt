@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The animation back ends feed the registry, and Close Project goes through the prompt. */
 class UnsavedAssetSourcesTest {
     @TempDir lateinit var dir: File
 

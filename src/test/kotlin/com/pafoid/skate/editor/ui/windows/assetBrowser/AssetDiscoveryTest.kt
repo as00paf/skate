@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Every type folder's files are found, by type over the whole `Assets/` tree. */
 class AssetDiscoveryTest {
 
     @TempDir

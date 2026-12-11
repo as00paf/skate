@@ -23,10 +23,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * The editor gives FoliageSystem the open scene's file, so a patch reads its density masks from
- * `Scenes/<scene>.scene.foliage/<guid>/<layer>.png`, and a repaint shows after invalidateMasks.
- */
 class FoliageSceneSyncTest {
     @TempDir
     lateinit var project: File
@@ -37,7 +33,6 @@ class FoliageSceneSyncTest {
     private var hasProject = true
     private val sync = FoliageSceneSync({ foliage }, { sceneManager.currentScene }, { hasProject })
 
-    /** A mask of one density over the whole patch. */
     private fun paint(go: GameObject, scene: String, density: Float) {
         val mask = DensityMask(8, 8)
         for (z in 0 until 8) for (x in 0 until 8) mask[x, z] = density

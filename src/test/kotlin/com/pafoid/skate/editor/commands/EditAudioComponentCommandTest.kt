@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The audio source inspector and mixer edit through undoable commands and apply to the live mixer. */
 class EditAudioComponentCommandTest {
 
     @Test

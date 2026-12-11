@@ -16,7 +16,6 @@ import java.io.File
 import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
-/** Theme files are parsed strictly, the shipped themes load, and the effective theme follows preview/saved. */
 class ThemeParserTest {
 
     private val dir: File = createTempDirectory("edt07").toFile()
@@ -87,7 +86,6 @@ class ThemeParserTest {
         assertTrue(lib.errors.isEmpty(), "theme errors: ${lib.errors}")
         assertEquals(setOf("dark", "high_contrast", "light"), lib.themes.map { it.id }.toSet())
         lib.themes.forEach { t ->
-            // Every color is set explicitly in a shipped theme.
             val text = File(Assets.Themes.DIR, "${t.id}${ThemeLibrary.SUFFIX}").readText()
             ThemeParser.COLOR_NAMES.forEach { assertTrue(text.contains("\"$it\""), "${t.id} lacks color $it") }
         }

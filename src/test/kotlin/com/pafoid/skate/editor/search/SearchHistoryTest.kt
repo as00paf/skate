@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Search history persists to the given (user-data) file and reports problems through the logger. */
 class SearchHistoryTest {
 
     @TempDir

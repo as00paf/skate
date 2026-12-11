@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Collider and rigid body inspector ranges, layer mask widget and translations. */
 class PhysicsInspectorFieldsTest {
 
     private fun range(c: Class<*>, f: String) = FieldRange.of(c.getDeclaredField(f))

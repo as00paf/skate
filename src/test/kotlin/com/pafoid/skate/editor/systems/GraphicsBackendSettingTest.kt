@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** The graphics backend is chosen in New Project and Project Settings, undoably, and saved with the project. */
 class GraphicsBackendSettingTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-backend").toFile()

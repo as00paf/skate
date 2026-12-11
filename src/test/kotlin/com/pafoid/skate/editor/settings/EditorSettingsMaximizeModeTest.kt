@@ -5,7 +5,6 @@ import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Maximize fills the editor by default; the choice is saved with the editor settings. */
 class EditorSettingsMaximizeModeTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 

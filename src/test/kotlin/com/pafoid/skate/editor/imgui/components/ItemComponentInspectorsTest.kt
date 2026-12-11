@@ -35,7 +35,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** The health resistances, inventory slots and worn items are drawn, edited with pickers, and undoable. */
 class ItemComponentInspectorsTest {
     private companion object {
         const val SET = "test.gpl42"
@@ -140,7 +139,6 @@ class ItemComponentInspectorsTest {
         every { eventSystem } returns EventSystem()
     }
 
-    // The pickers read the registered item sets: one with a stackable and a wearing item.
     private val itemDir: File = kotlin.io.path.createTempDirectory("gpl42").toFile()
 
     @AfterEach

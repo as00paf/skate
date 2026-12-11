@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** An undo that reports a failure opens the error dialog, stays undoable and stops an undo-to. */
 class UndoRedoFailedUndoTest {
     private val events = EventSystem()
     private val manager = UndoRedoManager(events, mockk(relaxed = true))

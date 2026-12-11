@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.help
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** The Markdown subset of help articles. */
 class HelpMarkdownTest {
 
     private fun t(text: String, bold: Boolean = false, italic: Boolean = false) = Inline.Text(text, bold, italic)

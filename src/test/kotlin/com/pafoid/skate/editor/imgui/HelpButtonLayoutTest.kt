@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The `?` background must contain the icon glyph, and the button must stay inside its header column. */
 class HelpButtonLayoutTest {
 
     private fun iconHeight(fontSize: Float) = fontSize * ICON_FONT_SIZE / BASE_FONT_SIZE
@@ -49,17 +48,14 @@ class HelpButtonLayoutTest {
         // The header starts right at the clip top (no window padding): the row moves down to clear it.
         val row = HelpButtonLayout.row(startX = 100f, startY = 50f, contentMaxX = 500f, clipTop = 50f, buttonWidth = 24f, itemSpacingX = 8f)
         assertEquals(50f + HelpButtonLayout.MIN_CLIP_CLEARANCE, row.top)
-        // With the theme's 8 px window padding the row stays where the cursor is.
         assertEquals(58f, HelpButtonLayout.row(100f, 58f, 500f, 50f, 24f, 8f).top)
     }
 
     @Test
     fun Row_Scrolled_MovesUpWithTheContent() {
-        // The clearance applies to the unscrolled row; scrolled by 40 the row is 40 px higher, past the clip top.
         val unscrolled = HelpButtonLayout.row(100f, 50f, 500f, clipTop = 50f, buttonWidth = 24f, itemSpacingX = 8f, scrollY = 0f)
         val scrolled = HelpButtonLayout.row(100f, 10f, 500f, clipTop = 50f, buttonWidth = 24f, itemSpacingX = 8f, scrollY = 40f)
         assertEquals(unscrolled.top - 40f, scrolled.top)
-        // With window padding nothing is pushed, scrolled or not.
         assertEquals(18f, HelpButtonLayout.row(100f, 18f, 500f, 50f, 24f, 8f, scrollY = 40f).top)
     }
 
@@ -78,7 +74,6 @@ class HelpButtonLayoutTest {
         val row = HelpButtonLayout.row(startX = 400f, startY = 60f, contentMaxX = 800f, clipTop = 50f, buttonWidth = 24f, itemSpacingX = 8f)
         assertEquals(776f, row.buttonX)
         assertEquals(368f, row.toolsWidth) // 776 - 8 - 400
-        // Narrower than the button: the button stays at the start, the tools get nothing.
         val narrow = HelpButtonLayout.row(400f, 60f, 410f, 50f, 24f, 8f)
         assertEquals(400f, narrow.buttonX)
         assertEquals(0f, narrow.toolsWidth)

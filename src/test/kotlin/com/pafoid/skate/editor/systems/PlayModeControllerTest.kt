@@ -12,10 +12,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Play/Pause/Stop/Reset state machine. */
 class PlayModeControllerTest {
 
-    /** Engine stand-in: a "scene" value that Play mutates and a snapshot restores. */
     private class FakeHost(var hasScene: Boolean = true) : PlayModeController.Host {
         override var isPlaying = false
         override var isPaused = false
@@ -43,7 +41,6 @@ class PlayModeControllerTest {
                 restores++
                 calls += "restore"
                 sceneValue = saved
-                // Loading a scene clears the pause, as SystemManager.loadScene does.
                 isPaused = false
             }
         }
@@ -151,7 +148,6 @@ class PlayModeControllerTest {
         controller.stop(restore = false)
         assertEquals(PlayMode.EDIT, controller.mode)
         assertEquals(2, host.sceneValue)
-        // The next Play captures again.
         controller.play()
         assertEquals(2, host.captures)
     }
@@ -183,7 +179,6 @@ class PlayModeControllerTest {
         controller.reset()
         assertEquals(PlayMode.PLAYING, controller.mode)
         assertEquals(1, host.sceneValue)
-        // Still the same snapshot: a second Reset goes back to the same state.
         host.sceneValue = 60
         controller.reset()
         assertEquals(1, host.sceneValue)
@@ -234,10 +229,6 @@ class PlayModeControllerTest {
         assertEquals(PlayMode.PAUSED, controller.mode)
     }
 
-    /**
-     * Play from Edit starts the platform services from the project's Steam settings; Stop ends the run but keeps Steam,
-     * and a second Play reuses it; the platform is shut down once, at editor exit.
-     */
     @Test
     fun Play_StartsPlatformServicesFromTheProjectSettings_ASecondPlayReusesThem() {
         val steam = SteamSettings(enabled = true, appId = 480)
@@ -260,7 +251,6 @@ class PlayModeControllerTest {
             assertEquals(1, systems.size)
             val services = Platform.services
 
-            // Pause, resume and Reset keep the same run.
             controller.pause(); controller.play(); controller.reset()
             assertEquals(1, created.size)
 
@@ -269,14 +259,12 @@ class PlayModeControllerTest {
             assertTrue(systems.isEmpty())
             assertFalse(runtime.isRunning)
 
-            // A second Play reuses the running services: Steam is not initialized again.
             controller.play()
             assertEquals(1, created.size)
             assertEquals(services, Platform.services)
             assertEquals(1, systems.size)
             controller.stop()
 
-            // No scene: Play does not start, so neither does a run.
             PlayModeController(FakeHost(hasScene = false), runtime).play()
             assertFalse(runtime.isRunning)
 

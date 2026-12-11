@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The model section of the Properties window, from Apply to the model on screen. */
 class ModelImportPanelTest {
     @TempDir
     lateinit var dir: File
@@ -44,7 +43,6 @@ class ModelImportPanelTest {
 
     private val zUpCentimetres = ModelImportSettings(scale = 0.01f, upAxis = ModelUpAxis.Z_UP, collision = ModelCollision.BOX)
 
-    /** A triangle 100 units wide along X and 200 along Z (height, when Z is up). */
     private fun projectModel(): File {
         val project = File(dir, "Game").also { ProjectLayout.create(it) }
         return File(ProjectLayout.assetsDir(project), "Models/tri.obj").apply {

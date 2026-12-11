@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** IK targets draw as spheres with a tripod, can be clicked, and a selected one highlights the chain it drives. */
 class IkTargetGizmoTest {
     private val pose = SkeletonPose(TestHumanoid.skeleton()).also { SkeletonMath.buildSkinMatrices(it, Array(it.skeleton.boneCount) { Matrix4f() }) }
     private val target = GameObject("Left foot target").addComponent(Transform()).addComponent(IkTarget())
