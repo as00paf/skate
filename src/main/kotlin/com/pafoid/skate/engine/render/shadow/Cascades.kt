@@ -45,9 +45,8 @@ class CascadeFit {
 }
 
 /**
- * The slice is enclosed in its bounding sphere (rotation-invariant size, so cascades do not "breathe" as the camera
- * turns) and the sphere centre is snapped to whole shadow texels in a fixed light frame (so shadow edges do not shimmer
- * as the camera moves). Allocation-free after construction.
+ * A bounding sphere keeps the size rotation-invariant, so cascades do not breathe as the camera turns; snapping its
+ * centre to whole texels stops edges shimmering as it moves.
  */
 class CascadeFitter {
     private val corners = Array(8) { Vector3f() }

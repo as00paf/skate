@@ -8,8 +8,7 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 
 /**
- * The burst a board or a body raises on a surface, keyed by [SurfaceType.particles] and tinted by the terrain's macro
- * colour ([macroColorAt]) so the dust matches the ground. An empty or unknown id means no particles, so a typo in a
+ * Tinted by the terrain's macro colour so the dust matches the ground. An unknown id means no particles, so a typo in a
  * custom surface never spawns the wrong effect.
  */
 object SurfaceParticles {

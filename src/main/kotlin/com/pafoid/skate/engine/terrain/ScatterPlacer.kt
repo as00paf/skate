@@ -9,9 +9,8 @@ import kotlin.math.ceil
 import kotlin.math.min
 
 /**
- * Pure and deterministic: a jittered grid at the rule's `minSpacing`, every cell drawing the same random numbers in the
- * same order whatever is rejected, seeded per rule and chunk. A chunk places the same items alone, in any order, on any
- * thread.
+ * Every cell draws the same random numbers whatever is rejected, seeded per rule and chunk, so a chunk places the same
+ * items alone, in any order, on any thread.
  */
 object ScatterPlacer {
 

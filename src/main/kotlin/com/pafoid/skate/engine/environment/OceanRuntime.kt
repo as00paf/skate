@@ -16,9 +16,8 @@ import java.util.concurrent.ForkJoinPool
 import kotlin.math.ceil
 
 /**
- * Shared by the renderer, the underwater view and physics, so they all see one sea. [refresh] is cheap when nothing
- * changed. The mask is rebuilt on [executor] when the terrain, its overview, its position, the sea level or the shore
- * mask mode change; the previous mask stays in use meanwhile. Null [mask]: the sea is everywhere.
+ * Shared by the renderer, underwater view and physics, so they see one sea. The mask is rebuilt on [executor] when its
+ * inputs change, the previous one in use meanwhile. Null [mask]: sea everywhere.
  */
 class OceanRuntime {
     val waves = WaterWaves()

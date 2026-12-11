@@ -4,11 +4,8 @@ import com.pafoid.skate.engine.terrain.TerrainLayout
 import kotlin.math.sqrt
 
 /**
- * Pure and allocation-free in steady state.
- * - **Wanted:** within any focus's detail ring (physics ring for [physicsWanted]).
- * - **Load order:** physics-ring chunks first, then by distance to the *predicted* focus position (`position + velocity
- *   × lookahead`), minus a focus priority bonus.
- * - **Evictions:** outside every focus's unload radius (`unloadFactor` × detail), farthest first, never pinned ones.
+ * Allocation-free. Physics-ring chunks load first, then by distance to the *predicted* focus (`position + velocity ×
+ * lookahead`). Evictions: outside every unload radius, farthest first, never pinned ones.
  */
 class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LOOKAHEAD_SECONDS) {
     private val count = layout.chunkCount

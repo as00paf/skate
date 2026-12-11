@@ -20,9 +20,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 
 /**
- * After terrain and before water. Feeds picking (a click selects the patch) and shadows (meshes one LOD coarser; grass
- * never casts). With [windShadows] casters sway and the wind clock is part of their signature, so the cascades
- * re-render every frame; without it they cast their rest pose and stay cached while the plants still sway.
+ * With [windShadows] casters sway and the cascades re-render every frame; without it they cast their rest pose and stay
+ * cached while the plants still sway.
  */
 class VegetationPass(
     private val shader: () -> Shader?,

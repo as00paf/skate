@@ -38,9 +38,8 @@ data class StageInfo(
 )
 
 /**
- * Filled in place by [RenderGraph.readTimings] (no allocation once sized). Index *i* is pass *i* of the
- * [RenderGraphInfo] whose version is [version]; when they differ, call [RenderGraph.info] again first. Nanoseconds; -1
- * means unknown or disabled. GPU times arrive a few frames late.
+ * Filled in place by [RenderGraph.readTimings]. Index *i* is pass *i* of the info with the same [version]. Nanoseconds,
+ * -1 unknown; GPU times arrive a few frames late.
  */
 class PassTimings(capacity: Int = 0) {
     var version: Int = -1

@@ -1,10 +1,8 @@
 package com.pafoid.skate.engine.render.shadow
 
 /**
- * Names match the editor's `ShadowQuality` setting, so the engine maps it by name without importing editor code.
- *
- * @param pcfRadius PCF kernel radius in texels: 0 = one hardware 2x2 compare, 1 = 3x3, 2 = 5x5.
- * @param localLayers Layers for spot (1 each) and point (6 each) shadows; 0 disables local shadows.
+ * Names match the editor's `ShadowQuality`, mapped by name without importing editor code.
+ * @param pcfRadius 0 = one hardware 2x2 compare, 1 = 3x3, 2 = 5x5.
  */
 enum class ShadowQualityLevel(
     val cascadeCount: Int,

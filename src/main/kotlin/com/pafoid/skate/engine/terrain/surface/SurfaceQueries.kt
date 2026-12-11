@@ -28,12 +28,8 @@ class SurfaceBlend {
 }
 
 /**
- * For physics, the skater, audio and particles. Terrain gives the surface of the **dominant splat layer** at the
- * nearest sample (what the shader blends towards, so gameplay never flickers on the height-blended border); water above
- * the ground wins; a non-resident chunk falls back to the overview heights and the biome rules. A mesh gives its
- * material's surface.
- *
- * Call [refresh] once per fixed step (after `WaterQueries.refresh`), then query. Queries do not allocate. Main thread.
+ * Terrain gives the **dominant splat layer** (what the shader blends towards, so gameplay never flickers on borders);
+ * water above wins. Refresh once per fixed step after `WaterQueries`.
  */
 class SurfaceQueries {
     private class TerrainSource {
@@ -185,9 +181,8 @@ class SurfaceQueries {
     }
 
     /**
-     * The stamp writers' entry point (wheel contacts, foot plants, bails), into the terrain under the capsule's middle.
-     * [strength] is the fraction of each surface's sink depth; water above the ground never takes it. Returns true when
-     * the ground changed.
+     * For wheel contacts, foot plants and bails. [strength] is the fraction of each surface's sink depth. Returns true
+     * when the ground changed.
      */
     fun stamp(ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind): Boolean {
         val src = terrainAt((ax + bx) * 0.5f, (az + bz) * 0.5f) ?: return false

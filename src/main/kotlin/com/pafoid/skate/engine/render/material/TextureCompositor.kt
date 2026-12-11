@@ -59,9 +59,8 @@ data class CompositeLayer(
 }
 
 /**
- * A base colour texture with [CompositeLayer]s baked over it once per change, at the start of the next rendered frame.
- * The [texture] object stays the same across re-bakes, so a material pointing at it picks up every change; its alpha
- * stays the base's. Safe to call from any thread.
+ * Baked at the start of the next rendered frame. [texture] stays the same object across re-bakes, so a material
+ * pointing at it picks up every change. Thread-safe.
  */
 class TextureComposite {
     /** Its `rhi` is null until the first bake. */

@@ -8,12 +8,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The baker and the far-LOD shader must agree, so both derive it from the last mesh LOD's vertices. Each view is a
- * square tile [side] model units wide, centred on the Y axis, from [bottom] up, with a [MARGIN] so mipmaps don't bleed
- * between tiles.
- *
- * [VIEWS] tiles across: albedo + alpha on top, object-space normals (0..1) below, image rows top-down. View *i* is seen
- * from (sin θ, 0, cos θ), θ = 2π·i / [VIEWS].
+ * The baker and the far-LOD shader both derive it from the last mesh LOD, so they agree. [MARGIN] keeps mipmaps from
+ * bleeding between tiles. View *i* is seen from (sin θ, 0, cos θ), θ = 2π·i / [VIEWS].
  */
 data class ImpostorFrame(val side: Float, val bottom: Float) {
 

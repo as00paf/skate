@@ -3,9 +3,8 @@ package com.pafoid.skate.engine.render.rhi
 import kotlinx.serialization.Serializable
 
 /**
- * Chosen per project; the editor always uses OpenGL. An export carries it in the packed project, in
- * `game.settings.json` (which a player can edit, e.g. to fall back to OpenGL), and in `manifest.json` (metadata only,
- * nothing reads it at startup).
+ * The editor always uses OpenGL. An export reads it from `game.settings.json`, which a player can edit to fall back to
+ * OpenGL; `manifest.json` only records it.
  */
 @Serializable
 enum class GraphicsBackend(val experimental: Boolean) {

@@ -4,16 +4,8 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * The ocean's camera-following clipmap, in grid units; only the ring uniforms change per frame.
- *
- * - **Patch:** [QUADS] × [QUADS] quads, for the innermost ring drawn.
- * - **Ring:** the same grid with a hole of ±[HOLE] quads. Ring r has twice the quad size of ring r − 1 and is snapped
- *   to twice its own quad size, so the ring inside it is off-centre by at most one of its quads. The hole is one quad
- *   smaller than the inner ring's extent, so rings always overlap a little; there the inner ring has geomorphed onto
- *   the outer ring's grid, so both draw the same surface.
- * - **Skirt:** a flat annulus from the last ring to the far plane.
- *
- * Indices are grouped by quadrant so the renderer culls each one: at most 8 rings × 4 + 1 = 33 draws.
+ * Each ring doubles the previous quad size and its hole is one quad smaller than the inner ring, so rings overlap where
+ * the inner one has geomorphed onto the outer grid. At most 33 draws.
  */
 object OceanMeshBuilder {
     const val QUADS = 64

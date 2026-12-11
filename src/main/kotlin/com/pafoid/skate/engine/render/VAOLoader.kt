@@ -14,9 +14,8 @@ import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 import org.joml.Matrix4f
 
 /**
- * One tightly packed buffer per attribute ([VertexLayouts.MeshAttribute] locations). [MeshPart.vaoId] is the loader's
- * id of the mesh (positive, never reused): draw sorting and [deleteVAO] use it. Call [cleanUp] or [deleteVAO], or GPU
- * memory leaks.
+ * [MeshPart.vaoId] is the loader's mesh id (never reused), used by draw sorting and [deleteVAO]. Call [cleanUp] or
+ * [deleteVAO], or GPU memory leaks.
  */
 class VAOLoader(private val device: () -> RhiDevice = RhiContext::require) {
 

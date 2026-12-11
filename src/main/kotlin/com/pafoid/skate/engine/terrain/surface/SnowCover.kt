@@ -5,9 +5,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Snow settles on high, flat ground first: the snow line comes down from the top of the terrain (its height scale) to
- * its origin as the cover goes from 0 to 1, and holds on steeper slopes as it thickens. `terrain.glsl` (`snowWeight`)
- * mirrors [weight]; [SurfaceQueries] uses it so physics and audio feel the snow the player sees.
+ * The snow line comes down from the terrain top as the cover rises, and holds on steeper slopes as it thickens.
+ * `terrain.glsl` (`snowWeight`) mirrors [weight], so physics feels the snow players see.
  */
 object SnowCover {
     /** Fraction of the height scale. */

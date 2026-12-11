@@ -39,12 +39,8 @@ class UiBatch internal constructor() {
 }
 
 /**
- * GL-free recorder of runtime-UI geometry. Vertices use the 2D batch layout (pos2, color4, uv2, texId, entityId); texId
- * is 0 with a texture, -1 without; entityId is [SDF_MODE] for SDF glyphs. Consecutive quads with the same texture and
- * scissor share a batch; quads fully outside the scissor are culled.
- *
- * Recording a frame like the previous one allocates nothing: batches are pooled, each push's scissor rect is reused
- * while unchanged, and the vertex array only grows.
+ * Vertices use the 2D batch layout; entityId is [SDF_MODE] for SDF glyphs. Recording a frame like the previous one
+ * allocates nothing.
  */
 class UiDrawList {
     private var vertices = FloatArray(256 * 4 * VERTEX_SIZE)

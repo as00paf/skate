@@ -10,13 +10,8 @@ import kotlin.math.floor
 class TrailSource(var store: TrailStore, var originX: Float, var originZ: Float)
 
 /**
- * The camera-centred deformation clipmap: [size]² texels of trail depth (R8, 0..[TrailStore.MAX_DEPTH]). Only an upload
- * cache of the [TrailStore]s, never read back.
- *
- * **Toroidal addressing:** world texel (gx, gz) lives at texture texel (gx mod [size], gz mod [size]), so the shader
- * samples at `world / (size · texel)` without an offset. When the camera moves more than [step] texels off centre the
- * window moves by whole texels and only the newly exposed strips are filled; changed and removed tiles are patched
- * where they overlap. A cleared store, or a terrain that moved or went away, refreshes the whole window. Main thread.
+ * An upload cache of the [TrailStore]s, never read back. Toroidal: world texel (gx, gz) lives at (gx mod [size], gz mod
+ * [size]), so the shader needs no offset and a camera move only fills the newly exposed strips.
  */
 class DeformationField(
     val size: Int = DEFAULT_SIZE,

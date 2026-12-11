@@ -152,9 +152,8 @@ object ScatterFingerprint {
 }
 
 /**
- * Sections keyed by terrain id (asset GUID, else seed name), restored before the first prefetch. A section whose world
- * fingerprint no longer matches still restores; per-chunk validation then drops records that no longer match their
- * items.
+ * Keyed by terrain id, restored before the first prefetch. A section whose world fingerprint changed still restores;
+ * per-chunk validation drops records that no longer match.
  */
 object TerrainStateService {
     class Terrain(val id: String, val worldSeed: Long, val worldFingerprint: Long, val store: ScatterStateStore)

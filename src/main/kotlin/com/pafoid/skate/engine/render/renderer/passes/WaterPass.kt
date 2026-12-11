@@ -32,16 +32,8 @@ import org.joml.Vector2f
 import org.joml.Vector3f
 
 /**
- * Draws water after opaque geometry and before transparent meshes. It copies the scene colour and depth first
- * ([sceneCopy]), so the water can refract, absorb and reflect what is behind it without sampling the target it draws
- * into. Depth is written, so transparent meshes and particles test against the surface. No water: nothing is allocated.
- *
- * Without [useFbo] the scene is drawn straight into the back buffer, which the RHI cannot copy (blits read render
- * targets, and the window's depth format is not ours). The water then samples a 1 × 1 copy cleared to "nothing behind"
- * ([fallbackCopy]): no refraction or screen-space reflections, but IBL reflections, waves and lighting as usual.
- *
- * The infinite ocean draws last with the same scene copy, cut out inside bounded waters that set `cutsOcean`.
- *
+ * Copies the scene colour and depth first, so water can refract and reflect without sampling its own target. Without
+ * [useFbo] the back buffer cannot be copied, so water samples a 1 × 1 "nothing behind" copy: no refraction or SSR.
  * @param ssrSteps 0: IBL reflections only.
  */
 class WaterPass(

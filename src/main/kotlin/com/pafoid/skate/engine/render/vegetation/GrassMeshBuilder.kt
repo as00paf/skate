@@ -5,10 +5,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Tapered blades, roots on y = 0, 5 vertices and 3 triangles each, leaning outwards and spread with the golden angle so
- * a clump reads as a tuft from any side. Vertex colours carry the root-to-tip gradient in rgb and the height (0 root, 1
- * tip) in alpha for the `GRASS` wind profile. Normals lean up so a patch shades like a lawn instead of a field of
- * cards.
+ * Blades spread with the golden angle so a clump reads as a tuft from any side; alpha carries the height for the
+ * `GRASS` wind profile. Normals lean up so a patch shades like a lawn, not cards.
  */
 object GrassMeshBuilder {
 

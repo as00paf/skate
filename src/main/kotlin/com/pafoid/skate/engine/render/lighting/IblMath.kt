@@ -16,15 +16,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * GL-free; `shader_3d_default.glsl` mirrors the encoding, the sky mapping and the SH evaluation.
- *
- * - **Radiance encoding.** The sky texture holds display values (the sky shader draws them as is), while meshes are lit
- *   in linear radiance and then tonemapped (Reinhard) and gamma-corrected. [decode] inverts that, so a perfect mirror
- *   shows the sky exactly as the dome draws it; [encode] stores baked radiance in RGBA8, which uploads the same on
- *   every backend.
- * - **Sky mapping.** The sky dome's UV sphere: `v` 0 at the nadir, 1 at the zenith.
- * - **Specular.** GGX importance sampling, one roughness per mip level, and the split-sum BRDF table.
- * - **Diffuse.** Irradiance as 9 spherical-harmonic coefficients.
+ * `shader_3d_default.glsl` mirrors it. The sky holds display values while meshes are lit in linear radiance: [decode]
+ * inverts the tonemap, so a mirror shows the sky as the dome draws it.
  */
 object IblMath {
     /** A display value of about 0.98. */

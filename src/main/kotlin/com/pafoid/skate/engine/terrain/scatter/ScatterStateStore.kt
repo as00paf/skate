@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.terrain.scatter
 
 /**
- * Only differences are stored (untouched items regenerate from the seed). Deltas are **never evicted** with their
- * chunk, so a broken crate stays broken however far the player goes. Main thread; [snapshot] hands workers an immutable
- * copy. Each change bumps [version] and the chunk's [chunkVersion], so its batches and spawns refresh.
+ * Only differences from the seed, **never evicted** with their chunk, so a broken crate stays broken however far the
+ * player goes. [snapshot] hands workers an immutable copy.
  */
 class ScatterStateStore(
     /** Gameplay data: never shrinks with quality. */

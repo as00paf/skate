@@ -27,13 +27,8 @@ import java.util.IdentityHashMap
 import kotlin.math.sqrt
 
 /**
- * Per patch and layer:
- * - **Grass**: one static [InstanceBatch] per cell, uploaded once; distance thinning happens in the vertex shader
- *   (`uFoliageFade`) and cells beyond the fade end are skipped.
- * - **Meshes**: every frame [update] picks each instance's LOD by projected size (with hysteresis) and buckets the
- *   visible ones into one stream batch per LOD and part. A LOD change cross-fades over [FADE_SECONDS] with a
- *   screen-door dither, drawing the instance in both LODs meanwhile. Shadow casters use a LOD one coarser; LOD ≥ 2 and
- *   grass never cast.
+ * Grass is one static [InstanceBatch] per cell, thinned in the vertex shader; mesh LODs are picked per frame and
+ * cross-faded over [FADE_SECONDS]. LOD ≥ 2 and grass never cast.
  */
 class VegetationRenderer(
     private val modelRenderer: ModelRenderer,

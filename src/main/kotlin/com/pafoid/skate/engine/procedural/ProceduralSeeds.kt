@@ -3,12 +3,8 @@ package com.pafoid.skate.engine.procedural
 import com.pafoid.skate.engine.ecs.random.streamSeed
 
 /**
- * Every seed is a hash of the project seed and a name, never drawn from a sequential `RandomStream`, so a result
- * depends neither on generation order, thread count nor what other systems draw: a chunk regenerates identically on its
- * own.
- *
- * Names: `"terrain/<entity>"`, `"<base>/<layer>"` for a noise layer, `"<base>/scatter/<rule>/<cx>,<cz>"` for per-chunk
- * placement.
+ * A hash of the project seed and a name, never a sequential stream, so a chunk regenerates identically whatever the
+ * order, threads or other systems' draws.
  */
 object ProceduralSeeds {
 

@@ -4,10 +4,8 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 
 /**
- * Project-wide LOD setting for terrain and water:
- * - [pixelErrorScale] multiplies the screen-space error threshold (and terrain's hysteresis): above 1 coarsens sooner;
- * - [bias] is added to the chosen level and clamped to the levels that exist.
- * Null follows the graphics [quality] tier: see [defaults].
+ * [pixelErrorScale] above 1 coarsens sooner; [bias] is added to the chosen level and clamped. Null follows the graphics
+ * [quality] tier ([defaults]).
  */
 object LodSettings {
     data class Values(val pixelErrorScale: Float, val bias: Int)

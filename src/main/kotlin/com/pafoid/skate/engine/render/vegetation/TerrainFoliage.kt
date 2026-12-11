@@ -14,9 +14,8 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 /**
- * Scatter rules with a `foliageType` become one foliage cell per resident terrain chunk, a patch keyed by the chunk, so
- * terrain foliage streams with the terrain. A cell is rebuilt when its scatter list or remembered state changes or the
- * terrain moves. Items with a record (taken, destroyed) are not drawn.
+ * One foliage cell per resident chunk, so terrain foliage streams with the terrain. Items with a record (taken,
+ * destroyed) are not drawn.
  */
 class TerrainFoliage {
 

@@ -31,9 +31,8 @@ private const val INITIAL_LINES = 3000
 private const val INITIAL_TRIANGLES = 1000
 
 /**
- * Guards against a caller that leaks long-lived primitives (48 MB of line vertices, 18 MB of triangles). Past these,
- * additions are dropped and one warning is logged; nothing real comes close (a terrain heightfield collider is about
- * 8,000 lines).
+ * Guards against a caller leaking primitives (48 MB of lines, 18 MB of triangles): past these, additions are dropped
+ * with one warning. A terrain collider is about 8,000 lines.
  */
 internal const val MAX_DEBUG_LINES = 1 shl 20
 internal const val MAX_DEBUG_TRIANGLES = 1 shl 18

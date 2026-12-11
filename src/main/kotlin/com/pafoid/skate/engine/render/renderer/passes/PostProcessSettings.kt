@@ -3,12 +3,8 @@ package com.pafoid.skate.engine.render.renderer.passes
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 
 /**
- * What runs this frame. The pass rewrites it every frame from the project defaults, the scene's overrides and the
- * quality cap ([com.pafoid.skate.engine.render.post.PostProcessResolver]): edit those, not this object.
- *
- * @param gammaValue Linear-to-sRGB gamma exponent.
- * @param fxaaStrength Mix factor between the original image and the FXAA result.
- * @param ssaoRadius Ambient occlusion radius in depth samples.
+ * Rewritten every frame by [com.pafoid.skate.engine.render.post.PostProcessResolver]: edit the project defaults or
+ * scene overrides, not this object.
  */
 class PostProcessSettings {
 

@@ -48,10 +48,8 @@ object ShaderPreprocessor {
         process(source, defines, origin, firstLine = 1) { name, _ -> resolve(name)?.let { ResolvedSource(name, it) } }.text
 
     /**
-     * Includes resolve relative to their **includer**: [resolve] gets the include name and the includer's id. The
-     * once-only set, the cycle check and [ProcessedSource.dependencies] use the resolved ids, so `fog.glsl` included
-     * from two folders is two files, and one file reached by two names is included once. [firstLine] is where [source]
-     * starts in its file (a stage of a `#type` file starts mid-file).
+     * Includes resolve relative to their includer, and dedup uses resolved ids: `fog.glsl` from two folders is two
+     * files. [firstLine] is where [source] starts (a `#type` stage starts mid-file).
      */
     fun process(
         source: String, defines: Set<String>, origin: String, firstLine: Int = 1,

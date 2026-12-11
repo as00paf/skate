@@ -5,8 +5,7 @@ import org.joml.Vector3f
 import kotlin.math.abs
 
 /**
- * Every chunk shares one grid vertex buffer (column i, row j, skirt flag) and the LOD index buffers; a chunk only adds
- * its stream (height, normal x, normal z, dominant biome). Quads split along the (i, j)–(i+1, j+1) diagonal like
+ * Chunks share one grid vertex buffer and the LOD index buffers. Quads split along the (i, j)–(i+1, j+1) diagonal like
  * `ColliderShape.Heightfield`, so LOD 0 is exactly the collided surface.
  */
 class TerrainMeshBuilder(val chunkQuads: Int) {

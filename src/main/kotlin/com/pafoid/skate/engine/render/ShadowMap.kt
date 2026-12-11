@@ -11,9 +11,8 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
 
 /**
- * One layer per cascade or per spot light / point light cube face. Hardware depth comparison with linear filtering, so
- * every tap is a 2x2 bilinear PCF sample. Storage is (re)allocated by [ensure] when the quality tier changes, never per
- * frame.
+ * Hardware depth compare with linear filtering, so every tap is a 2x2 PCF sample. Reallocated by [ensure] when the
+ * quality tier changes, never per frame.
  */
 class ShadowMap(
     resolution: Int = 2048,

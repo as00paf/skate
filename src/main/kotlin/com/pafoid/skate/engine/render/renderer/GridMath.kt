@@ -7,14 +7,8 @@ import kotlin.math.max
 import kotlin.math.pow
 
 /**
- * CPU mirror of `editor_grid.glsl` for tests; keep the two in sync ([GridRenderer] uploads these constants).
- *
- * - **Spacing (LOD):** each pixel picks its level from how many world units it covers. As the camera moves away, minor
- *   lines fade out and the next level takes over (the old major lines become minor), so lines never pack tighter than
- *   [MIN_PIXELS_BETWEEN_LINES].
- * - **Anti-aliasing:** distance to a line is measured in pixels with screen-space derivatives, so a line keeps its
- *   pixel width at any distance or angle and never thickens at grazing angles.
- * - **Distance fade:** the fade range grows with the camera height, between the grid component's min and max extent.
+ * CPU mirror of `editor_grid.glsl` for tests; keep in sync. Distances are in pixels via derivatives, so lines keep
+ * their width at any angle and never pack tighter than [MIN_PIXELS_BETWEEN_LINES].
  */
 object GridMath {
     /** Lines of a level fade out as they get closer than this on screen. */

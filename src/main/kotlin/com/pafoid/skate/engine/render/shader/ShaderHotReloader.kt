@@ -1,11 +1,8 @@
 package com.pafoid.skate.engine.render.shader
 
 /**
- * GL-free: the caller recompiles on its own (GL) thread. Each [watch]ed id is checked through [fingerprint], which
- * re-resolves it, so an edit, an override appearing or disappearing, or a contract fix all count. A change is reported
- * once stable for two polls, so a half-written file is not compiled. [folderSignature] covers overrides added where no
- * watched id would see them (a new `.meta` in `Assets/Shaders`): when it changes, [onFolderChanged] runs first and
- * every id is checked again.
+ * The caller recompiles on its GL thread. A change is reported once stable for two polls, so a half-written file is not
+ * compiled. [folderSignature] catches new overrides no watched id would see.
  */
 class ShaderHotReloader(
     private val intervalMs: Long = 500,

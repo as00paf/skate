@@ -5,14 +5,8 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 
 /**
- * Only switches expensive effects off and sets SSR steps; never changes an authored value or switches an effect on.
- * Tonemapping and gamma are never capped: they are cheap, and switching them off changes the colours.
- *
- * | Quality | SSAO | Bloom | FXAA | SSR steps |
- * |---|---|---|---|---|
- * | LOW | off | off | off | 0 |
- * | MEDIUM | off | authored | authored | 16 |
- * | HIGH / ULTRA | authored | authored | authored | 32 |
+ * Only switches expensive effects off (LOW: SSAO, bloom, FXAA; MEDIUM: SSAO) and sets SSR steps (0, 16, 32).
+ * Tonemapping and gamma are never capped: cheap, and switching them off changes the colours.
  */
 object PostProcessQualityCap {
     private val EFFECTS: Array<PostEffect> = PostEffect.entries.toTypedArray()

@@ -10,10 +10,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 
 /**
- * Its own [SkeletonComponent], else, when its model carries joint weights, the nearest ancestor's. A skinned jacket is
- * a child of the skater with only a `RenderComponent`: it reuses the skater's palette and world matrix, since clothes
- * are exported in the body's bind space. Rigid children (a hat on a socket) have no joints and keep their own
- * transform. Every pass that draws meshes goes through here.
+ * Its own [SkeletonComponent], else the nearest ancestor's when its model has joint weights: a skinned jacket reuses
+ * the skater's palette, since clothes are exported in the body's bind space.
  */
 object SkinSource {
     /** Null when not skinned. */

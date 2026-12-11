@@ -18,9 +18,8 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Pure and deterministic: a jittered grid at the layer's `minSpacing`, each point drawing the same random numbers in
- * the same order whatever is rejected, seeded per layer and cell (`"<seedName>/<layer>/<cx>,<cz>"`). A cell places the
- * same plants alone, in any order, on any thread, and other layers or cells never shift it.
+ * Every grid point draws the same random numbers whatever is rejected, seeded per layer and cell, so a cell places the
+ * same plants alone, in any order, on any thread.
  */
 object FoliagePlacer {
 

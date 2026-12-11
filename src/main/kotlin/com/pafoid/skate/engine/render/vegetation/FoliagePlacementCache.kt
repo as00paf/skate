@@ -11,11 +11,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Saved after a bake so Play and the exported game load the cells instead of raycasting. [keyHash] covers the patch
- * fields, the seed and the surface signature; another hash is stale.
- *
- * Format (big-endian): magic `SKFC`, version, key hash, cell count; per cell: cx, cz, bounds (6 floats), layer count;
- * per layer: instance count, scales, then [InstancePacking.FLOATS] floats per instance.
+ * Saved after a bake so Play loads cells instead of raycasting; another [keyHash] is stale. Big-endian: `SKFC`,
+ * version, key hash, cells (cx, cz, bounds, layers of scaled instances).
  */
 object FoliagePlacementCache {
     private const val MAGIC = 0x534B4643 // "SKFC"

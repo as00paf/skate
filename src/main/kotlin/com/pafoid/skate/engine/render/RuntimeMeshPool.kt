@@ -17,14 +17,8 @@ import java.nio.ByteOrder
 import java.util.IdentityHashMap
 
 /**
- * Meshes built at runtime (fracture pieces, procedural meshes), drawn by a `RenderComponent` like an imported model.
- *
- * Buffers are pooled by size class (vertex and index counts rounded up to a power of two), so breaking a row of crates
- * allocates once. At most [maxPooledBytes] stay pooled; beyond that a release frees its buffers.
- *
- * Uploads are limited to [frameBudgetTriangles] per frame (about 0.2 ms): [tryUpload] returns null once the budget is
- * spent and the caller retries next frame; a single larger mesh is still accepted as the frame's first upload. Main
- * thread only. Parts are not serialized: their model has an empty path.
+ * Buffers pooled by power-of-two size, so breaking a row of crates allocates once. [tryUpload] returns null once
+ * [frameBudgetTriangles] is spent, except for the frame's first upload.
  */
 class RuntimeMeshPool(
     private val device: () -> RhiDevice = RhiContext::require,

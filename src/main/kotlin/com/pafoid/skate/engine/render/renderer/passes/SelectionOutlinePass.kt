@@ -26,12 +26,8 @@ import org.joml.Matrix4f
 import org.joml.Vector2f
 
 /**
- * Drawn over the post-processed image, before the debug visuals:
- * 1. Mask: the selected and hovered meshes are drawn into an offscreen target without depth test, so all sub-meshes
- * merge into one silhouette per state, recording whether each pixel is visible against the scene depth.
- * 2. Outline: a full-screen pass blends the outline colour on the pixels just outside a silhouette, within a fixed
- * pixel width.
- * Nothing runs while nothing is selected or hovered, while the scene runs, or without the scene framebuffer.
+ * Selected and hovered meshes go into a mask without depth test, so sub-meshes merge into one silhouette; a full-screen
+ * pass then outlines it. Skipped while running.
  */
 class SelectionOutlinePass(
     private val maskShader: () -> Shader?,

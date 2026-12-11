@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.render.shader
 
 /**
- * The `// @skate-contract <n>` header of an engine shader, bumped whenever its contract with Kotlin changes (uniform
- * names, [ShaderFeature] defines, UBO layouts). A project override written for an older contract would render wrong, so
- * the engine shader is used instead.
+ * `// @skate-contract <n>`, bumped when an engine shader's uniforms, defines or UBO layouts change. An override written
+ * for an older contract would render wrong, so the engine shader is used.
  */
 object ShaderContract {
     private val header = Regex("""^\s*//\s*@skate-contract\s+(\d+)\s*$""", RegexOption.MULTILINE)

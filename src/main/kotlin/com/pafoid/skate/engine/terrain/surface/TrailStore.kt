@@ -49,10 +49,8 @@ class TrailTile internal constructor(val tx: Int, val tz: Int) {
 }
 
 /**
- * The CPU source of truth, independent of chunk residency and cleared only when the world changes. Sparse 4 m tiles
- * exist only where something pressed the ground. Stamps are max-blended discs or capsules, accepted only by deformable
- * surfaces. The renderer's deformation field is an upload cache following [revision]. Main thread; terrain-local
- * metres.
+ * The CPU source of truth, independent of chunk residency: sparse 4 m tiles exist only where the ground was pressed.
+ * The renderer's deformation field is an upload cache following [revision].
  */
 class TrailStore(
     /** Independent of quality settings. */
@@ -201,11 +199,7 @@ class TrailStore(
         return visited
     }
 
-    /**
-     * Drops the least recently stamped tiles first, far ones (beyond [NEAR_FOCUS_METRES] of every focus in [foci] and
-     * the last stamp) before near ones. Logs once per store. Returns the tiles dropped; allocates only when over
-     * budget.
-     */
+    /** Least recently stamped first, far tiles before near ones. Logs once per store; returns the tiles dropped. */
     fun enforceBudget(foci: FloatArray = EMPTY, focusCount: Int = foci.size / 2): Int {
         if (bytes <= budgetBytes) return 0
         fun near(t: TrailTile): Boolean {

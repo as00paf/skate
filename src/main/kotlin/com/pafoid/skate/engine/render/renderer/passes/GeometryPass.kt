@@ -26,12 +26,8 @@ import com.pafoid.skate.engine.render.state.SortKey
 import org.joml.Vector3f
 
 /**
- * Clears the scene target and draws opaque and alpha-masked meshes, 2D sprites and the sky dome. Blended meshes go to
- * [TransparentPass] through [sceneFrame], which also carries the frame's lights, shadows and IBL for the later lit
- * passes.
- *
- * @param materialShader Program of a material's custom shader, or null for [defaultShader]. Custom shaders replace the
- * colour pass only; shadows and picking keep the engine shaders.
+ * Blended meshes go to [TransparentPass] through [sceneFrame].
+ * @param materialShader custom shaders replace the colour pass only; shadows and picking keep the engine shaders.
  */
 class GeometryPass(
     private val defaultShader: Shader,

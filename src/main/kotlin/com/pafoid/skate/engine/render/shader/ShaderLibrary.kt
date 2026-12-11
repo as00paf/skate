@@ -7,15 +7,9 @@ open class ShaderLoadException(message: String, val dependencies: Set<String>, c
     RuntimeException(message, cause)
 
 /**
- * The one shader cache, keyed by `ShaderVariantKey(reference, defines)` with a canonical reference; empty defines is
- * the base program. GL-free.
- *
- * - **Fallback:** when an engine shader fails (a broken project override or overridden include), the engine's own
- *   version of the **same** reference is used and the error is logged: a broken `post_bloom` override gets the engine
- *   `post_bloom`, never the mesh shader. If that fails too, or a project shader fails, it is a [ShaderLoadException].
- * - **Hot reload:** [reload] recompiles, in place, exactly the programs that depend on a changed file, re-resolving
- *   first (an override added or removed changes the source). A program that fails to recompile keeps its previous
- *   version.
+ * A failing engine shader falls back to the engine's own version of the **same** reference (a broken `post_bloom`
+ * override never gets the mesh shader). [reload] recompiles in place only the programs depending on a changed file; a
+ * failed recompile keeps the previous version.
  */
 class ShaderLibrary<P : Any>(
     private val load: (reference: String, defines: Set<String>) -> Loaded<P>,

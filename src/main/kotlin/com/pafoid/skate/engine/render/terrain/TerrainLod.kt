@@ -4,9 +4,8 @@ import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.render.lod.ScreenErrorLod
 
 /**
- * The coarsest level whose error projects under [PIXEL_ERROR] at the chunk's nearest point, with [HYSTERESIS] pixels so
- * a chunk at a threshold does not flicker; skirts drop by `max(1 m, 2 × error)`. The caller applies
- * [LodSettings.biased] after the hysteresis state is kept.
+ * The coarsest level whose error projects under [PIXEL_ERROR], with [HYSTERESIS] so a chunk at a threshold does not
+ * flicker. The caller applies [LodSettings.biased] after that.
  */
 object TerrainLod {
     const val PIXEL_ERROR = 2f

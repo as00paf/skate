@@ -21,15 +21,8 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector2f
 
 /**
- * Effects ping-pong between two scratch targets as planned by [PostChain]: no effect samples the texture it draws into
- * (that feedback loop is undefined in GL and produced mirrored, tiled garbage). The result is copied back into the
- * scene colour, so the viewport keeps showing [FrameBuffer.getTextureId] and the scene depth stays untouched for the
- * debug pass. Skipped without the scene framebuffer (`useFbo == false`).
- *
- * Each frame resolves the project defaults of [config], the scene's [PostProcessComponent] overrides and the quality
- * cap. Its stages show and edit the **authored** enable flags, saved in the project or the scene.
- *
- * @param settings The resolved state, rewritten every frame.
+ * Effects ping-pong between two scratch targets: sampling the target being drawn into is undefined in GL (it produced
+ * mirrored, tiled garbage). Stages edit the **authored** flags.
  */
 open class PostProcessPass(
     private val frameBuffer: FrameBuffer,

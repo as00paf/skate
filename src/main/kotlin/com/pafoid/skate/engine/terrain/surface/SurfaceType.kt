@@ -81,9 +81,8 @@ object SurfaceTypes {
     val BUILT_IN: List<SurfaceType> = GENERAL + SKATE
 
     /**
-     * The built-ins in their fixed order, each replaced by the open project's `.sksurface` of the same id, then the
-     * project's new ids. Built-in positions never move, so the trail store's surface bytes stay valid when the project
-     * adds or removes surfaces.
+     * The built-ins, each replaced by the project's `.sksurface` of the same id, then the project's new ids. Built-in
+     * positions never move, so saved trail surface bytes stay valid.
      */
     val ALL: List<SurfaceType> get() = resolved().all
 

@@ -23,9 +23,8 @@ import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 
 /**
- * Renders entity ids into [pickingTexture] for the pixel under the mouse. Renders on demand: only in frames after
- * [requestPick]. While the pointer hovers the viewport the editor reads a pixel every frame, so the texture stays one
- * frame old; elsewhere the pass costs nothing. A read of a stale texture first renders it with [renderNow].
+ * Renders only after [requestPick]. While the pointer hovers the viewport the texture stays one frame old; a read of a
+ * stale texture first calls [renderNow].
  */
 class PickingPass(
     private val pickingTexture: PickingTexture,

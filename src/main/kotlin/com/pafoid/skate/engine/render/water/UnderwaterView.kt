@@ -14,13 +14,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Finds the water the camera is in and turns its material into the frame's [FogUniforms.UnderwaterFog].
- *
- * - **Detection:** bounded waters first (inside the rectangle, below the moving surface, above the floor); one that
- *   cuts the ocean hides it there. Then the ocean, where the [com.pafoid.skate.engine.environment.OceanMask] says sea.
- *   Physics sees no faded waves either, so what you see from below is what floats.
- * - **Fog:** the material's `deepColor` lit like the water body in `water.glsl`, in display space, with density 1 /
- *   `absorptionDistance`.
+ * Bounded waters first (one that cuts the ocean hides it), then the ocean's mask. Physics sees no faded waves either,
+ * so what you see from below is what floats.
  */
 class UnderwaterView(private val renderer: WaterRenderer) {
     private val draws = ArrayList<WaterRenderer.Draw>()

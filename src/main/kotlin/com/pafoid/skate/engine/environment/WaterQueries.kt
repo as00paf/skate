@@ -40,12 +40,8 @@ class Submersion {
 }
 
 /**
- * For physics, gameplay and audio. Bounded [WaterComponent] volumes span `depth` below the rest surface up to the
- * highest crest. The scene's [OceanComponent] is sea wherever its mask floods, but not on land nor inside a bounded
- * water with `cutsOcean`, where that water alone counts.
- *
- * Heights use [WaterWaves] with the renderer's wind settings, so what floats is what you see. Bounded waters win where
- * they overlap the ocean. Call [refresh] once per fixed step, then query.
+ * Heights use [WaterWaves] with the renderer's wind, so what floats is what you see. Bounded waters win over the ocean,
+ * which also stops inside a `cutsOcean` water. Call [refresh] once per fixed step, then query.
  */
 class WaterQueries {
     sealed class Volume(val source: GameObject) {

@@ -11,13 +11,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * A [QUADS]² grid at [STEP] m under the camera that replaces the 1 m terrain mesh where deep surfaces (snow, mud: sink
- * depth above [DEEP_SINK]) carry trails, so the vertex shader can displace it at 25 cm and tracks get real depth.
- *
- * Split along chunk borders into [Piece]s drawn with their chunk's uniforms, its vertices in the chunk's (fractional)
- * grid coordinates, so the terrain shader shades it exactly like the chunk. Heights are interpolated on the chunk's LOD
- * 0 triangles, so the undisplaced patch lies exactly on the terrain. Layout matches `VertexLayouts.TERRAIN`;
- * terrain-local metres.
+ * Replaces the 1 m terrain mesh under the camera where deep surfaces carry trails, so tracks get real depth. Split into
+ * per-chunk [Piece]s in the chunk's grid coordinates and interpolated on its LOD 0 triangles, so the undisplaced patch
+ * lies exactly on the terrain.
  */
 class TrailPatchMesh {
     /** Indices [firstIndex] until [firstIndex] + [indexCount]. */

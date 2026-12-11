@@ -33,9 +33,8 @@ import kotlin.math.max
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 
 /**
- * When the sky changes (texture, tint, exposure or fog colour) the probe draws the sky into a small target, reads it
- * back and bakes it on the CPU ([EnvironmentBake]). Scenes without a sky keep the plain ambient term. The sky's
- * rotation is a uniform, so turning the sky never re-bakes. A null [captureShader] disables IBL.
+ * When the sky changes it is drawn into a small target, read back and baked on the CPU. The sky's rotation is a
+ * uniform, so turning it never re-bakes. A null [captureShader] disables IBL.
  */
 class EnvironmentProbe(
     private val captureShader: Shader?,

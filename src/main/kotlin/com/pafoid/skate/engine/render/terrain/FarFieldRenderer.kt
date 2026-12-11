@@ -24,9 +24,8 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.rhi.RhiPipeline
 
 /**
- * Quadtree tiles built from the [TerrainOverview] into pooled slots (same layout as chunks), shaded with the macro
- * colour map. Tiles are cached by (level, x, z), rebuilt only when the overview changes, and evicted least recently
- * used first.
+ * Quadtree tiles from the [TerrainOverview] in pooled slots, shaded with the macro colour map; cached by (level, x, z)
+ * and rebuilt only when the overview changes.
  */
 class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) : AutoCloseable {
     private val mesh = TerrainMeshBuilder(TILE_QUADS)

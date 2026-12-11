@@ -4,9 +4,8 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * Each triangle's tangent along +u, summed per vertex, made perpendicular to the normal (Gram-Schmidt) and normalized.
- * Where the UVs give no direction, any unit vector perpendicular to the normal is used, so the shader's tangent basis
- * never holds a zero or NaN vector.
+ * Where the UVs give no direction, any perpendicular unit vector is used, so the shader's tangent basis never holds a
+ * zero or NaN vector.
  */
 object MeshTangents {
     /** Written into [out] when given. */

@@ -20,9 +20,8 @@ import org.lwjgl.opengl.GL30.glFramebufferTextureLayer
 import org.lwjgl.opengl.GL30.glGenFramebuffers
 
 /**
- * A layered target attaches one layer at a time ([attachLayer], called by `beginPass`). MSAA uses plain 2D textures
- * (multisampled FBOs need GL extensions this LWJGL configuration does not bind); [msaaSamples] only tells the editor's
- * FrameBuffer when MSAA changes.
+ * MSAA uses plain 2D textures: multisampled FBOs need GL extensions this LWJGL configuration does not bind.
+ * [msaaSamples] only tells the FrameBuffer when MSAA changes.
  */
 internal class GlRenderTarget(
     desc: RenderTargetDesc,

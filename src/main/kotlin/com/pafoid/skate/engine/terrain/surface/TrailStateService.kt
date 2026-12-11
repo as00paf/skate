@@ -8,10 +8,8 @@ import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
 
 /**
- * Magic `SKTR`, format version, terrain id, world fingerprint, the surface id table, then every tile (sorted by
- * position) with its last-stamp and last-fade times, depths and surface bytes; deflated. Deterministic. Surfaces are
- * saved by id, not index, so adding or reordering surfaces never turns sand into snow; an unknown id loads as an
- * untouched texel.
+ * `SKTR`, version, terrain id, world fingerprint, surface id table, sorted tiles; deflated and deterministic. Surfaces
+ * are saved by id, so reordering them never turns sand into snow.
  */
 object TrailStateService {
     const val MAGIC = 0x534B5452 // "SKTR"

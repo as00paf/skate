@@ -1,18 +1,16 @@
 package com.pafoid.skate.engine.terrain.scatter
 
 /**
- * The ordinal is the item's cell in the rule's jittered placement grid: placement is a pure function of the seed
- * stream, the rule and the chunk, so the same item gets the same key on every load and machine, and removing one never
- * shifts another.
+ * The ordinal is the item's cell in the rule's jittered grid, a pure function of seed, rule and chunk: the same item
+ * gets the same key on every load, and removing one never shifts another.
  */
 data class ScatterItemKey(val ruleId: String, val cx: Int, val cz: Int, val ordinal: Int)
 
 enum class ScatterRecordKind { DESTROYED, TAKEN, MOVED_OUT, CHANGED }
 
 /**
- * [originX], [originZ] are where placement put it (terrain-local), to match the record again after a patch. [transform]
- * is 10 floats (position, rotation quaternion, scale) when it moved; [overrides] maps `nodePath|component|property` to
- * JSON. [time] is the game time of the capture, for `respawnAfterSeconds`.
+ * [originX], [originZ] match the record again after a patch. [transform] is 10 floats when it moved; [overrides] maps
+ * `nodePath|component|property` to JSON.
  */
 data class ScatterRecord(
     val kind: ScatterRecordKind,

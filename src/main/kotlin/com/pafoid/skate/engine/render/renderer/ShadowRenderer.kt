@@ -41,9 +41,8 @@ class ShadowCaster {
 }
 
 /**
- * Per frame: [collect] once, then [begin], one draw per layer ([drawCascade] / [drawLocal], each culling casters by
- * bounding sphere), then [end]. No faces are culled so open meshes (planes, decks) still cast; acne is handled by the
- * slope-scaled polygon offset plus the receiver normal offset in the main shader.
+ * [collect], [begin], one draw per layer, [end]. No face culling, so open meshes (planes, decks) still cast; acne is
+ * handled by slope-scaled offset plus the receiver normal offset.
  */
 class ShadowRenderer(
     private val shadowShader: Shader,

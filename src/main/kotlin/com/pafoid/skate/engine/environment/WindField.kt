@@ -6,11 +6,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Pure, so gameplay, particles, audio and water sample it without the renderer. `wind.glsl` evaluates exactly the same
- * function (sines, no noise texture); `WindFieldTest` pins a table of values.
- *
- * Gust fronts, 3 sines along the wind with a cross-wind modulation, roll across the world at [speed]: `sample = dir ×
- * speed × (1 + gustStrength × gust)`.
+ * Pure, so gameplay and audio sample it without the renderer; `wind.glsl` evaluates exactly the same sines and
+ * `WindFieldTest` pins them. `sample = dir × speed × (1 + gustStrength × gust)`.
  */
 class WindField(
     directionDeg: Float = 45f,

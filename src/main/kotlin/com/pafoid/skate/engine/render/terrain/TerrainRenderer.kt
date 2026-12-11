@@ -502,9 +502,8 @@ class TerrainRenderer(
         const val UNIT_ORM = 4
 
         /**
-         * Its own unit: a sampler2D sharing a unit with the sampler2DArray splat and layer maps fails program
-         * validation, and strict drivers then drop every chunk draw while the sampler-free shadow variant still draws.
-         * Clear of shadows (5, 6) and IBL (7–9).
+         * Its own unit: sharing one with the splat sampler2DArray fails validation, and strict drivers then drop every
+         * chunk draw. Clear of shadows (5, 6) and IBL (7–9).
          */
         const val UNIT_MACRO = 10
 

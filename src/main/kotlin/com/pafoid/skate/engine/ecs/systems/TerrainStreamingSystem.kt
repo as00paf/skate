@@ -21,11 +21,8 @@ import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainRuntime
 
 /**
- * After [TerrainSystem], gathers the focuses (the camera for the render rings, [StreamingFocus] entities for every
- * ring, with velocity for the lookahead) in each streamed terrain's local space and runs its [TerrainStreamer].
- * Non-streamed terrains keep every chunk resident.
- *
- * @param cameraPosition null when there is no camera (headless server)
+ * The camera drives the render rings, [StreamingFocus] entities every ring.
+ * @param cameraPosition null on a headless server
  */
 class TerrainStreamingSystem(
     private val cameraPosition: () -> Vector3f? = { null },

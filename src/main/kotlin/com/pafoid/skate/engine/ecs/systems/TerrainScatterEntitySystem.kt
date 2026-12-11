@@ -70,16 +70,8 @@ class PrefabFileResolver(
 }
 
 /**
- * Runtime-only entities ([GameObject.isRuntimeOnly]): never saved, hidden from the hierarchy, rebuilt from the
- * terrain's chunks. Each rule keeps at most `maxEntities` items, those with the lowest per-item random value, so they
- * spread over the whole terrain whatever the chunk order.
- *
- * While the scene runs, destroying, detaching or taking an item records it in the terrain's [ScatterStateStore]; an
- * entity moved by gameplay is captured when it despawns. Spawning reads the store, so recorded items come back as they
- * were left.
- *
- * Items are placed in terrain-local metres and terrains ignore rotation and scale, so a scattered terrain's object
- * should keep rotation 0 and scale 1.
+ * Runtime-only entities. Each rule keeps the `maxEntities` items with the lowest random value, so they spread evenly
+ * whatever the chunk order; gameplay changes go to [ScatterStateStore].
  */
 class TerrainScatterEntitySystem(
     private val resolver: ScatterPrefabResolver,

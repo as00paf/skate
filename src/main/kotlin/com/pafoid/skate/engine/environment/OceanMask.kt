@@ -3,10 +3,7 @@ package com.pafoid.skate.engine.environment
 import kotlin.math.floor
 
 /**
- * A cell is sea when it lies below sea level **and** connects (4-neighbours) to the grid border through such cells, so
- * inland basins stay dry. Outside the grid it is all open sea. Immutable: built on a worker, read by the renderer, the
- * underwater view and physics.
- *
+ * Sea is below sea level **and** connected to the grid border, so inland basins stay dry.
  * @param depth sea level minus the ground height per cell (negative on land)
  */
 class OceanMask(

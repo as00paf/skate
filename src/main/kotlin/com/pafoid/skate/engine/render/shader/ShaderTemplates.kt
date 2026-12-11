@@ -1,8 +1,7 @@
 package com.pafoid.skate.engine.render.shader
 
 /**
- * [PBR_MATERIAL] declares what the colour pass uploads and lights through `lighting.glsl` and `fog.glsl`, so it renders
- * like the default mesh shader until changed. It stays inside the GLSL subset the Vulkan backend supports
+ * [PBR_MATERIAL] renders like the default mesh shader until changed, within the GLSL subset the Vulkan backend supports
  * (docs/shaders.md).
  */
 object ShaderTemplates {

@@ -4,9 +4,8 @@ import kotlin.math.ceil
 import kotlin.math.min
 
 /**
- * In the water's local XZ. [vertices] holds the grid on y = 0, then skirt copies of the border vertices on y = -1 (the
- * vertex shader drops them, hiding cracks between chunks at different LODs). [lodIndices] holds one triangle list per
- * LOD (vertex step 1, 2, 4).
+ * Skirt copies of the border vertices sit on y = -1 (the vertex shader drops them), hiding cracks between chunks at
+ * different LODs. [lodIndices]: vertex step 1, 2, 4.
  */
 class WaterChunk(
     val minX: Float,

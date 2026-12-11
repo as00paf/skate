@@ -13,14 +13,8 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * Grid, debug lines and triangles (colliders, camera and light visuals) after post-processing, so they are not
- * tonemapped; they depth-test against the scene. The X and Z axes are drawn by the grid shader, the Y axis as a debug
- * ribbon.
- *
- * @param grid Null draws no grid (tests without a shader).
- * @param bindTarget Binds the presented target and its viewport: earlier passes (shadow, picking) bind their own
- * targets.
- * @param targetHeight Pixels, for the grid's depth pull.
+ * After post-processing, so debug visuals are not tonemapped.
+ * @param bindTarget earlier passes (shadow, picking) bind their own targets.
  */
 class DebugPass(
     private val debugRenderer: DebugRenderer,

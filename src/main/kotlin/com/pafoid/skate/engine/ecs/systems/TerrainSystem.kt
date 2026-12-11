@@ -85,10 +85,9 @@ class TerrainSystem(
     }
 
     /**
-     * The scene's snow cover rose during Play and [EnvironmentComponent.freshSnowResetsTrails] is on. While the cover
-     * keeps rising, the clear (a scan of every trail tile) runs at most every [FRESH_SNOW_CLEAR_INTERVAL] s, and once
-     * more after. Outside Play the cover is only recorded, so starting Play with a cover raised in edit mode is no
-     * snowfall. The cover is compared clamped to 0..1; a disabled environment reads as 0.
+     * The snow cover rose during Play with [EnvironmentComponent.freshSnowResetsTrails] on. While it keeps rising the
+     * clear (a scan of every tile) runs at most every [FRESH_SNOW_CLEAR_INTERVAL] s, and once after. Outside Play the
+     * cover is only recorded.
      */
     private fun freshSnowfall(dt: Float, running: Boolean): Boolean {
         val env = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }

@@ -24,14 +24,8 @@ fun interface PosedModelRenderer {
 }
 
 /**
- * An offscreen viewport that draws a skinned model in a pose, shown with `ImGui.image` under the Animation Editor's
- * bone overlay.
- *
- * - Its own target and program, so the preview's camera and lighting uniforms never leak into the scene's draws.
- * - A fixed studio light, no shadows, no fog, no sky lighting.
- * - The palette is filled by [PreviewSkinning], so the shared skeleton's bones are never written.
- *
- * Main (GL) thread only. [render]'s texture has rows bottom-up: use UVs (0,1)-(1,0).
+ * Its own target and program, so preview uniforms never leak into scene draws; [PreviewSkinning] fills the palette, so
+ * the shared skeleton is never written. [render]'s texture is bottom-up: use UVs (0,1)-(1,0).
  */
 class SkinnedPreviewViewport(
     private val shader: () -> Shader,

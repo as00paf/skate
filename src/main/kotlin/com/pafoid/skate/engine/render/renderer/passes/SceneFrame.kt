@@ -30,9 +30,8 @@ import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.water.UnderwaterView
 
 /**
- * Lit-scene state shared by the geometry, transparent and water passes. The geometry pass [begin]s the frame (lights,
- * environment probe, this frame's shadow maps); later passes only [uploadFrame]. It also carries the blended draws to
- * the transparent pass, in scene order.
+ * Shared by the geometry, transparent and water passes: the geometry pass [begin]s the frame, later passes only
+ * [uploadFrame]. Carries blended draws to the transparent pass in scene order.
  */
 class SceneFrame(
     private val lightingUniformsLoader: LightingUniformsLoader,

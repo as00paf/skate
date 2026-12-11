@@ -5,9 +5,8 @@ import org.joml.Vector2f
 import org.joml.Vector3f
 
 /**
- * Same [settings] and [seed] give the same values on every run, thread and machine, whatever the sampling order, so
- * chunks generate independently on workers. Sampling allocates nothing and is thread-safe (the warp scratch is per
- * thread). Build fields once per recipe change, not per sample.
+ * The same values on every run, thread and machine whatever the order, so chunks generate on workers. Thread-safe and
+ * allocation-free; build once per recipe change, not per sample.
  */
 class NoiseField(val settings: NoiseSettings, val seed: Int) {
 

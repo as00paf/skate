@@ -18,11 +18,8 @@ fun interface ChunkSource {
 }
 
 /**
- * Every consumer already follows the runtime through `runtime.chunks` and `runtime.version`.
- *
- * `UNLOADED → LOADING` (worker) `→ RESIDENT → UNLOADED`; a chunk that leaves every keep radius while loading is
- * cancelled. Evicted chunks stay in a CPU LRU cache up to [cacheBytes], so turning around doesn't regenerate them. Pure
- * (no GL): the headless server streams physics with it too.
+ * A chunk leaving every keep radius while loading is cancelled. Evicted chunks stay in an LRU cache up to [cacheBytes],
+ * so turning around doesn't regenerate them. No GL: the headless server streams physics with it.
  */
 class TerrainStreamer(
     val runtime: TerrainRuntime,

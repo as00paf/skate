@@ -21,11 +21,8 @@ data class GerstnerWave(
 )
 
 /**
- * Pure, so rendering (`water_waves.glsl` mirrors it; a table test pins both) and buoyancy see the same surface at the
- * same clock time.
- *
- * Wave i has phase `θ = k (d · p) − ω t` with `k = 2π / λ`, `ω = sqrt(g k)` and moves p by `(Q A d.x cos θ, A sin θ, Q
- * A d.z cos θ)`. Steepness is scaled so `Σ Q k A ≤ 1`: crests never loop.
+ * `water_waves.glsl` mirrors it (a table test pins both), so rendering and buoyancy see the same surface. Steepness is
+ * scaled so `Σ Q k A ≤ 1`: crests never loop.
  */
 class WaterWaves {
     var count = 0

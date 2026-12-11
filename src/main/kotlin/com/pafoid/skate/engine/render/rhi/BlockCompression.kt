@@ -4,12 +4,9 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * Both backends store COMPRESSED formats as BC3 (DXT5) blocks encoded here, so OpenGL and Vulkan sample identical
- * texels. The GPU cannot mip-map block compressed images, so the mip chain is built here too, in linear light for sRGB
- * data.
- *
- * Colour endpoints are the extremes of the block along its principal axis (so channels that run in opposite directions
- * keep their contrast), inset by 1/16.
+ * Encoded here, not by the driver, so OpenGL and Vulkan sample identical texels; the GPU cannot mip-map compressed
+ * images, so mips are built here in linear light. Endpoints follow the block's principal axis, so opposing channels
+ * keep their contrast.
  */
 object BlockCompression {
     const val BLOCK_BYTES = 16

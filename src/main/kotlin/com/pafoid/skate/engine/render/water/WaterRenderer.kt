@@ -32,10 +32,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Surface meshes cached per component, materials per reference, wave uniforms, chunk culling and LOD, shared by the
- * water and picking passes.
- *
- * @param readText Reads a project `.skmat` (null when missing: the bundled presets are used).
+ * Shared by the water and picking passes.
+ * @param readText null when missing: the bundled presets are used.
  */
 class WaterRenderer(
     private val readText: (String) -> String? = { null },

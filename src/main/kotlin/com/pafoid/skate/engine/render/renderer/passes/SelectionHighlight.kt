@@ -4,9 +4,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 
 /**
- * Highlighted when the object or an ancestor below the [Scene] is selected or hovered, so a mesh-less physics root (the
- * skateboard) highlights its visual children. Selection takes precedence over hover. Nothing while the scene runs, like
- * the grid.
+ * An ancestor's selection counts, so a mesh-less physics root (the skateboard) highlights its children. Selection wins
+ * over hover; nothing while the scene runs.
  */
 object SelectionHighlight {
     const val NONE = 0.0f

@@ -15,9 +15,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * Square, axis-aligned and centred on the Transform position (rotation ignored). Seeded from the project seed and
- * [seedName], so the same seed gives the same ground everywhere. The collider is a separate `HeightfieldCollider3D`
- * reading [runtime]'s chunks.
+ * Centred on the Transform position (rotation ignored). The same project seed and [seedName] give the same ground
+ * everywhere; the collider is a separate `HeightfieldCollider3D`.
  */
 @Serializable
 data class TerrainComponent(

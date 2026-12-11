@@ -6,10 +6,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.renderer.Renderer2D
 
 /**
- * Last pass of the frame, after post-processing and the debug pass, so bloom/FXAA never blur the UI and grid lines or
- * gizmos never draw over it.
- *
- * @param targetSize Read every frame: it changes on resize.
+ * Last, so bloom and FXAA never blur the UI and gizmos never draw over it.
+ * @param targetSize read every frame: it changes on resize.
  */
 class UiPass(
     private val renderer2D: Renderer2D,

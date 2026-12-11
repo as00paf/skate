@@ -23,19 +23,10 @@ class ShaderSource(val id: String, val text: String, val origin: ShaderOrigin, v
 }
 
 /**
- * Engine shaders are `engine:Shaders/<name>` (the legacy `/shaders/<name>` means the same). For an engine shader, in
- * order:
- * 1. the exported game's pack entry, or a **modified** project override of a basic shader if its `@skate-contract` is
- * current ([ShaderContract]); a stale override logs one error and is skipped;
- * 2. the repo's `assets/Shaders` (dev runs), else the jar's `/shaders/`.
- * Internal engine shaders (picking, splash, ...) are never overridden.
- *
- * Includes resolve relative to their includer: inside an engine shader a name is a sibling engine shader
- * (override-aware, so overriding `fog.glsl` changes every includer); inside a project shader it is a sibling project
- * file, else the engine shader. An explicit `#include "engine:Shaders/fog.glsl"` always means the engine's own file, so
- * an override can wrap the original.
- *
- * With [engineOnly], overrides and pack entries are ignored: the fallback when an override fails to compile.
+ * An engine shader resolves to the pack entry, else a modified project override whose `@skate-contract` is current,
+ * else the engine's file; internal shaders are never overridden. Includes resolve relative to their includer, so
+ * overriding `fog.glsl` changes every includer; `engine:Shaders/x` always means the engine's own file, so an override
+ * can wrap it.
  */
 class ShaderSourceResolver(
     private val engineDefaults: () -> EngineDefaultResolver? = { null },

@@ -39,9 +39,8 @@ import org.lwjgl.opengl.GL30.glGenerateMipmap
 import java.nio.ByteBuffer
 
 /**
- * Every call binds it on the active unit with raw GL, then invalidates [GLBindings] so the binding cache never skips a
- * later bind. With [blockCompression], a 2D COMPRESSED texture is stored as CPU-encoded BC3 blocks with a CPU-built mip
- * chain; otherwise the driver picks the storage.
+ * Every call binds with raw GL, then invalidates [GLBindings] so the cache never skips a later bind. With
+ * [blockCompression] a COMPRESSED texture stores CPU-encoded BC3 blocks.
  */
 internal class GlTexture(
     override val desc: TextureDesc,
