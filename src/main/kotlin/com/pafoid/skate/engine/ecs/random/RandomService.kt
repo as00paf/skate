@@ -3,9 +3,8 @@ package com.pafoid.skate.engine.ecs.random
 import kotlin.random.Random
 
 /**
- * One deterministic random sequence (ECS-14), SplitMix64. The same seed gives the same values on every run, JVM and
- * platform. It is a [Random], so every Kotlin helper (`nextInt(from, until)`, `shuffled(random)`, ...) works with it.
- * Not thread-safe: use one stream per thread or system.
+ * SplitMix64: the same seed gives the same values on every run, JVM and platform. Not thread-safe: use one stream per
+ * thread or system.
  */
 class RandomStream internal constructor(val name: String, seed: Long) : Random() {
     private var state = seed
@@ -30,24 +29,17 @@ class RandomStream internal constructor(val name: String, seed: Long) : Random()
 
     override fun nextInt(): Int = (nextLong() ushr 32).toInt()
 
-    /** Uniform in [[min], [max]). */
     fun range(min: Float, max: Float): Float = min + nextFloat() * (max - min)
 
-    /** True with probability [p] (0 never, 1 always). */
     fun chance(p: Float): Boolean = nextFloat() < p
 
-    /** A uniformly chosen element of [items]; throws when it is empty. */
     fun <T> pick(items: List<T>): T = items[nextInt(items.size)]
 }
 
 /**
- * Seeded random numbers for the whole engine (ECS-14). Everything random that should replay the same way (gameplay,
- * spawns, procedural content) draws from a named [stream]. Each stream's sequence depends only on the [seed] and its
- * own name, so adding a stream (or a system that draws from one) never shifts the values of the others.
- *
- * The seed comes from the project (`Project.randomSeed`), can be overridden at launch ([resolveSeed]: the
- * [SEED_SYSTEM_PROPERTY], then `game.settings.json`) and at runtime ([reseed], also from scripts). Every Play run starts
- * the streams again from the seed ([restart], called by `SystemManager` when the scene starts running).
+ * Each stream's sequence depends only on the [seed] and its own name, so adding a stream (or a system that draws from
+ * one) never shifts the values of the others. Every Play run starts the streams again from the seed ([restart], called
+ * by `SystemManager` when the scene starts running).
  */
 class RandomService(seed: Long = DEFAULT_RANDOM_SEED) {
     var seed: Long = seed
@@ -55,24 +47,21 @@ class RandomService(seed: Long = DEFAULT_RANDOM_SEED) {
 
     private val streams = LinkedHashMap<String, RandomStream>()
 
-    /** Names of the streams created so far, in creation order. */
     val streamNames: List<String> @Synchronized get() = streams.keys.toList()
 
-    /** The stream called [name], created on first use. The same object is returned for the same name. */
     @Synchronized
     fun stream(name: String): RandomStream {
         require(name.isNotBlank()) { "Random stream name must not be blank" }
         return streams.getOrPut(name) { RandomStream(name, streamSeed(seed, name)) }
     }
 
-    /** Switches to [newSeed] and rewinds every stream; streams already handed out keep working with the new seed. */
+    /** Streams already handed out keep working with the new seed. */
     @Synchronized
     fun reseed(newSeed: Long) {
         seed = newSeed
         streams.values.forEach { it.reset(streamSeed(newSeed, it.name)) }
     }
 
-    /** Rewinds every stream to the start of the current seed's sequence. */
     fun restart() = reseed(seed)
 }
 
@@ -85,7 +74,6 @@ internal fun mix64(value: Long): Long {
     return z xor (z ushr 31)
 }
 
-/** Seed of projects that never set one. */
 const val DEFAULT_RANDOM_SEED = 20_240_601L
 
 /** `-Dskate.seed=1234` overrides the seed everywhere (testing, bug reports). */
@@ -94,7 +82,6 @@ const val SEED_SYSTEM_PROPERTY = "skate.seed"
 /** Seed of stream [name] under [seed]: a hash of both, so streams do not depend on each other. */
 fun streamSeed(seed: Long, name: String): Long = mix64(mix64(seed) xor fnv1a64(name))
 
-/** A seed typed by a person: a decimal or `0x` hex number; null when blank or not a number. */
 fun parseSeed(value: String?): Long? {
     val text = value?.trim()?.replace("_", "") ?: return null
     if (text.isEmpty()) return null

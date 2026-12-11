@@ -29,7 +29,6 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
 
     fun isSelected(go: GameObject): Boolean = go in selection
 
-    /** Adds [go] to the selection and makes it the primary object. */
     fun addToSelection(go: GameObject) {
         selection.remove(go)
         selection.add(go)
@@ -39,23 +38,19 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         selection.remove(go)
     }
 
-    /** Removes [go] from the selection if present, otherwise adds it. */
     fun toggleSelection(go: GameObject) {
         if (!selection.remove(go)) selection.add(go)
     }
 
-    /** Replaces the selection; the last element of [objects] becomes the primary object. */
     fun setSelection(objects: Collection<GameObject>) {
         selection.clear()
         objects.forEach { addToSelection(it) }
     }
 
-    /** All descendants carrying [tag], pre-order. */
     fun findByTag(tag: String): List<GameObject> = collectWhere { it.tag == tag }
 
     fun findFirstByTag(tag: String): GameObject? = findByTag(tag).firstOrNull()
 
-    /** First descendant named [name] in pre-order (any depth), skipping [exclude]; null when none. */
     fun findFirstByName(name: String, exclude: GameObject? = null): GameObject? {
         fun walk(node: GameObject): GameObject? {
             for (child in node.children) {
@@ -67,7 +62,6 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         return walk(this)
     }
 
-    /** All descendants whose layer is set in [layerMask] (bit i = layer i), pre-order. */
     fun findByLayer(layerMask: Int): List<GameObject> = collectWhere { (layerMask and layerBit(it.layer)) != 0 }
 
     private fun collectWhere(predicate: (GameObject) -> Boolean): List<GameObject> {
@@ -86,22 +80,20 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         selection.clear()
     }
 
-    /** In Play (set by the engine each frame). Runtime state: never saved to scene files or snapshots. */
+    /** Runtime state: never saved to scene files or snapshots. */
     @Transient
     var isRunning: Boolean = false
 
-    /** In Play but paused (pause menu); set by [com.pafoid.skate.engine.ecs.systems.SystemManager.paused]. */
     @Transient
     var isPaused: Boolean = false
     /**
-     * Set while [SceneManager.prepareScene] sets up this scene before it opens, possibly on a loader thread (ECS-36).
-     * Nothing else sees the scene then, so mutating it off the main thread is allowed.
+     * Set while [SceneManager.prepareScene] sets up this scene before it opens, possibly on a loader thread. Nothing
+     * else sees the scene then, so mutating it off the main thread is allowed.
      */
     @Transient
     @Volatile
     internal var isPreparing: Boolean = false
 
-    /** True once [SceneManager.prepareScene] ran: opening the scene skips that part (ECS-36). */
     @Transient
     @Volatile
     internal var isPrepared: Boolean = false
@@ -110,14 +102,10 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
     @Transient
     var isDirty: Boolean = false
 
-    /**
-     * Set when this scene is a prefab stage (ECS-23): the `.prefab` it edits. Saving writes that file instead of a
-     * scene file. Editor state, never saved.
-     */
+    /** A prefab stage's `.prefab`: saving writes that file instead of a scene file. Editor state, never saved. */
     @Transient
     var prefabSource: PrefabSource? = null
 
-    /** The prefab being edited: a prefab stage's one saved top-level object; null in a normal scene. */
     val prefabRoot: GameObject? get() = if (prefabSource == null) null else children.firstOrNull { !it.isRuntimeOnly }
 
     /** A prefab stage keeps one top-level object: anything else added at top level goes under [prefabRoot]. */

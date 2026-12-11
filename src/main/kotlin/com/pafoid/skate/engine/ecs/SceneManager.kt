@@ -38,7 +38,6 @@ class SceneManager(
 
     val openScenes = mutableListOf<Scene>()
 
-    /** Writes saved scene files off the main thread (ECS-25). */
     internal var sceneWriter = SceneWriter()
 
     /**
@@ -103,11 +102,10 @@ class SceneManager(
     }
 
     /**
-     * The CPU part of opening [scene], safe on a loader thread while the scene is not open yet (ECS-36): parent links,
-     * prefab instances brought up to date with their prefabs (ECS-23), and every component initialised. Loads no
-     * asset and touches no open scene. [paths] are where the scene's references resolve when its project is not open
-     * yet (Open Project prepares before it switches); null uses the open project's. Opening the scene
-     * ([openScene], [openScenes]) runs it when it was not done.
+     * The CPU part of opening [scene], safe on a loader thread while the scene is not open yet: parent links, prefab
+     * instances brought up to date with their prefabs, and every component initialised. Loads no asset and touches no
+     * open scene. [paths] are where the scene's references resolve when its project is not open yet (Open Project
+     * prepares before it switches); null uses the open project's.
      */
     fun prepareScene(scene: Scene, paths: AssetPaths? = null) {
         scene.isPreparing = true
@@ -142,10 +140,7 @@ class SceneManager(
         obj.children.forEach(::initTree)
     }
 
-    /**
-     * Loads the models, animations and sprites referenced in [obj]'s tree, whose components are already initialised
-     * (ECS-28: a prefab instance rebuilt in place by `PrefabService.update`).
-     */
+    /** [obj]'s components are already initialised (a prefab instance rebuilt in place by `PrefabService.update`). */
     fun resolveReferences(obj: GameObject) {
         resolveAssets(obj)
         obj.children.forEach(::resolveReferences)
@@ -162,9 +157,8 @@ class SceneManager(
     }
 
     /**
-     * Gives an animated, skinned object without a [SkeletonComponent] one at its model's bind pose (ECS-33): scene
-     * generation keeps models as path references (GPL-37), so the skeleton is built once the model is loaded. An
-     * existing [SkeletonComponent] is kept; a model without bones is not skinned and gets none.
+     * Scene generation keeps models as path references, so the skeleton is built once the model is loaded. An existing
+     * [SkeletonComponent] is kept; a model without bones is not skinned and gets none.
      */
     private fun addBindPoseSkeleton(obj: GameObject) {
         if (obj.getComponent<Animator>() == null || obj.getComponent<SkeletonComponent>() != null) return
@@ -173,15 +167,13 @@ class SceneManager(
         obj.addComponent(SkeletonComponent(SkeletonPose(skeleton)))
     }
 
-    /** The prefab [id] of the open project, as the `.prefab` files hold it now; null when there is none. */
     fun findPrefab(id: String): PrefabAsset? = prefabLibrary.find(projectRoot, id)
 
-    /** The `.prefab` file [findPrefab] reads [id] from. */
     fun prefabFileOf(id: String): File? = prefabLibrary.fileOf(projectRoot, id)
 
     /**
-     * Every prefab instance of [id] in the open scenes, prefab stages excluded, in scene and tree order. Runtime-only
-     * objects are skipped: the system that spawned them owns them (ECS-37: terrain scatter entities are not rebuilt).
+     * Prefab stages excluded. Runtime-only objects are skipped: the system that spawned them owns them (terrain scatter
+     * entities are not rebuilt).
      */
     fun prefabInstancesOf(id: String): List<GameObject> {
         val out = mutableListOf<GameObject>()
@@ -208,10 +200,7 @@ class SceneManager(
         sceneOf(instance)?.isDirty = true
     }
 
-    /**
-     * Opens [file] in a prefab stage (ECS-23 §3), or switches to the stage already editing it. Returns the stage, or
-     * null when the file cannot be read (reported).
-     */
+    /** Switches to the stage already editing [file] if there is one. Null when the file cannot be read (reported). */
     fun openPrefab(file: File): Scene? {
         openScenes.firstOrNull { it.prefabSource?.isFile(file) == true }?.let {
             switchScene(it)
@@ -254,7 +243,7 @@ class SceneManager(
     private fun warnUnreadablePrefab(file: File, e: Throwable) =
         logger.log("Could not read prefab ${file.name}: ${e.message}", LogLevel.WARN)
 
-    /** ECS-23 Q1: each instance whose prefab changed since its overrides were captured is rebuilt from the prefab. */
+    /** Each instance whose prefab changed since its overrides were captured is rebuilt from the prefab. */
     private fun refreshPrefabInstances(scene: Scene, root: File?, service: PrefabService, library: PrefabLibrary) {
         if (root == null) return
         forEachInstance(scene, find = { id -> library.find(root, id) }) { instance, asset ->
@@ -276,10 +265,7 @@ class SceneManager(
         }
     }
 
-    /**
-     * Calls [action] for each prefab instance in [scene] whose prefab is found; nested instances after their parent.
-     * Runtime-only objects are skipped (never saved, owned by the system that spawned them; ECS-37).
-     */
+    /** Nested instances after their parent. Runtime-only objects are skipped: never saved, owned by their spawner. */
     private fun forEachInstance(
         scene: Scene,
         find: (String) -> PrefabAsset? = ::findPrefab,
@@ -320,8 +306,7 @@ class SceneManager(
     }
 
     /**
-     * Puts [new] in [old]'s tab, at the same position, and destroys [old] (Play's Stop/Reset, EDT-45). Systems are
-     * loaded once, and only when [old] was the active scene. The tab stays, so the only event is one
+     * Systems are loaded once, and only when [old] was the active scene. The tab stays, so the only event is one
      * [SceneAction.Changed], published for the active scene. Returns false when [old] is not open.
      */
     fun replaceScene(old: Scene, new: Scene): Boolean {
@@ -350,7 +335,6 @@ class SceneManager(
         openScenes.removeAt(index)
         eventSystem.publish(SceneAction.Closed(scene))
 
-        // Adjust active index
         if (openScenes.isEmpty()) {
             activeSceneIndex = -1
             logger.log("All scenes closed. Clearing resource cache.", LogLevel.INFO)
@@ -391,8 +375,6 @@ class SceneManager(
     }
 
     fun createNewScene(name: String, dirPath: String): Scene {
-        // Every new scene starts lit (environment ambient, day/night cycle and a "Sun" entity, REN-26) and with a
-        // default camera looking at the origin (ECS-22).
         val newScene = SceneCamera.addDefault(SceneSun.addDefaults(Scene(name)))
         val dir = File(dirPath)
         if (!dir.exists()) dir.mkdirs()
@@ -407,12 +389,12 @@ class SceneManager(
     }
 
     /**
-     * Writes [scene] to `<dirPath>/<name>.scene`. Each prefab instance's overrides are captured first, so the file
-     * holds what to re-apply when the prefab changes (ECS-23). A prefab stage writes its `.prefab` instead.
+     * Each prefab instance's overrides are captured first, so the file holds what to re-apply when the prefab
+     * changes. A prefab stage writes its `.prefab` instead.
      *
-     * The scene is encoded here and the file is written in the background (ECS-25): false means the scene could not be
-     * encoded. A failed write logs an error, marks the scene dirty again and publishes [SceneAction.SaveFailed] on the
-     * main thread. Use [flushSaves] before reading the file back.
+     * The file is written in the background: false means the scene could not be encoded. A failed write logs an error,
+     * marks the scene dirty again and publishes [SceneAction.SaveFailed] on the main thread. Use [flushSaves] before
+     * reading the file back.
      */
     fun saveScene(scene: Scene, dirPath: String): Boolean {
         scene.prefabSource?.let { return savePrefabStage(scene, it) }
@@ -424,7 +406,7 @@ class SceneManager(
             logger.logEditor("Failed to save scene to ${file.absolutePath}: ${e.message}", LogLevel.ERROR)
             return false
         }
-        // ECS-25: the scene is read here, on the main thread; the file is written on the scene writer's thread.
+        // The scene is read here, on the main thread; the file is written on the scene writer's thread.
         scene.isDirty = false
         sceneWriter.submit(file, text).whenComplete { _, error ->
             mainThreadPoster { onSceneWritten(scene, file, error?.let { it.cause ?: it }) }
@@ -443,7 +425,6 @@ class SceneManager(
         eventSystem.publish(SceneAction.SaveFailed(scene, file, reason))
     }
 
-    /** Waits until every scene file queued by [saveScene] is written (ECS-25): before a project closes or reopens. */
     fun flushSaves() = sceneWriter.flush()
 
     fun deleteScene(projectPath: String, scene: Scene): Boolean {

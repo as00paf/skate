@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-36: the CPU part of opening a scene runs on a loader thread; the opened scene is the same as before. */
 class SceneManagerPrepareTest {
     @TempDir
     lateinit var project: File
@@ -39,7 +38,6 @@ class SceneManagerPrepareTest {
         MainThread.unbind()
     }
 
-    /** A saved scene: a nested object, a scene component and an instance of a prefab edited since (lid scale 0.5). */
     private fun sceneText(): String {
         val service = PrefabService(serializer)
         val file = File(project, "Assets/Prefabs/Crate.prefab")
