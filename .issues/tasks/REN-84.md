@@ -1,8 +1,8 @@
 id: REN-84
 title: Rendering issues on Big Island and the Feature Showcase island water
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-10
