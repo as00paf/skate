@@ -23,21 +23,19 @@ import com.pafoid.skate.engine.input.RumbleManager
 import com.pafoid.skate.engine.input.UiNavigationActions
 
 /**
- * Device and action plumbing (INP-10): refreshes gamepads (hot-plug events), advances action edges, samples the
+ * Device and action plumbing: refreshes gamepads (hot-plug events), advances action edges, samples the
  * [history], publishes opt-in [ActionEvent]s and ticks rumble. It knows no game actions; gameplay code reads
  * [reader] (e.g. `InputSampleSystem`, the writer of `InputStateComponent`).
  */
 class InputSystem(
     val inputProvider: InputProvider,
     private val eventSystem: EventSystem,
-    /** Reads a project asset (`AssetsManager.readText`); used to load the project's own actions (INP-11). */
     readText: (String) -> String? = { null },
     warn: (String) -> Unit = {},
-    /** Which device family drives the actions (INP-20): the last used one, or the one a setting pins. */
     val schemes: InputSchemeTracker = InputSchemeTracker(),
 ) : System(priority = ExecutionPriority.EARLY) {
 
-    /** Keeps reading actions while paused so the pause menu can be driven. */
+    /** So the pause menu can be driven. */
     override val runsWhilePaused get() = true
 
     /**
@@ -49,22 +47,20 @@ class InputSystem(
     private val actionReader =
         ActionInputReader(ProviderRawInput(inputProvider), actionMap, deadZones = { mappings.deadZones }, schemes = schemes)
 
-    /** Editor-independent key/action read API for scripts and runtime code. */
     val reader: InputReader get() = actionReader
 
-    /** Prioritized input contexts; the base stack is `gameplay` with `ui` above it. Push/pop to change. */
+    /** The base stack is `gameplay` with `ui` above it. */
     val contexts: InputContextStack get() = actionReader.contexts
 
-    /** Time history of tracked 2D sources (gestures); sampled once per update, nothing tracked by default. */
     val history = InputHistory()
     private var time = 0f
 
-    /** Controller rumble. Unsupported (no-op) until a backend is assigned: GLFW has no haptics API. */
+    /** A no-op until a backend is assigned: GLFW has no haptics API. */
     val rumble = RumbleManager()
 
     /**
-     * Plays the project's rumble profile [id] (INP-17, [InputMappings.rumbleProfiles]) on [pad]. False when no
-     * profile has that id; nothing plays then.
+     * Plays the project's rumble profile [id] ([InputMappings.rumbleProfiles]) on [pad]. False when no profile has
+     * that id; nothing plays then.
      */
     fun playRumble(pad: Int, id: String): Boolean {
         val profile = mappings.rumbleProfiles.profile(id) ?: return false
@@ -72,7 +68,6 @@ class InputSystem(
         return true
     }
 
-    /** The project's own actions and contexts (INP-11), loaded from [InputMappings.actionsPath]. */
     val projectActions = ProjectActions(actionMap, readText, warn)
 
     var mappings: InputMappings = InputMappings()
@@ -82,7 +77,6 @@ class InputSystem(
             projectActions.load(value.actionsPath)
         }
 
-    /** Reads the project actions again from [InputMappings.actionsPath] (e.g. after the project's files changed). */
     fun reloadProjectActions() = projectActions.load(mappings.actionsPath)
 
     private var wasPlaying = false
@@ -95,7 +89,7 @@ class InputSystem(
     private var gamepadsInitialized = false
 
     init {
-        // INP-19: once per engine, not per scene load, so it also applies before the first scene is loaded.
+        // Once per engine, not per scene load, so it also applies before the first scene is loaded.
         eventSystem.subscribe<EngineAction.ApplyMappings> { event -> mappings = event.mappings }
     }
 
@@ -129,7 +123,7 @@ class InputSystem(
     /** Holds the project's "active at start" contexts exactly while the scene plays (editor Play or export). */
     private fun syncStartContexts() {
         val playing = scene.isRunning
-        // ECS-26: the mappings can arrive before the project folder or the exported pack can be read (the exported
+        // The mappings can arrive before the project folder or the exported pack can be read (the exported
         // game opens the pack after applying them). Retry once per Play start while the last load found no file.
         if (playing && !wasPlaying && projectActions.loadPending) reloadProjectActions()
         wasPlaying = playing

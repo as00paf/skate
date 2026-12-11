@@ -28,7 +28,6 @@ import kotlin.math.sign
 @Serializable
 @JvmInline
 value class InputContext(val id: String) {
-    /** Sort order for binding UIs: built-in contexts first in declaration order, then game contexts. */
     val displayOrder: Int get() = BUILT_IN.indexOf(this).let { if (it < 0) BUILT_IN.size else it }
 
     override fun toString(): String = id
@@ -41,10 +40,9 @@ value class InputContext(val id: String) {
     }
 }
 
-/** Where an action is defined (INP-11): engine or game code, or the project's actions asset. */
 enum class ActionOrigin { CODE, PROJECT }
 
-/** UI metadata (INP-11): an axis shows "+" and "-" slots. Both kinds are read the same way, as a scaled float. */
+/** UI metadata only: an axis shows "+" and "-" slots. Both kinds are read the same way, as a scaled float. */
 @Serializable
 enum class ActionKind {
     @SerialName("button") BUTTON,
@@ -85,7 +83,6 @@ sealed class ActionBinding {
         is GamepadAxis -> copy(scale = newScale)
     }
 
-    /** Human readable label without any backend dependency; UIs may substitute localized names. */
     fun description(): String = when (this) {
         is Key -> Keys.nameOf(key)
         is MouseButton -> "Mouse ${listOf("Left", "Right", "Middle").getOrElse(button) { "Button ${button + 1}" }}"
@@ -102,7 +99,6 @@ sealed class ActionBinding {
 data class ActionDefinition(
     val id: String,
     val context: InputContext,
-    /** Grouping used by binding UIs (e.g. "Movement", "Camera"). */
     val category: String,
     /** Translation key for the action name; falls back to [displayName], then [id], in UIs. */
     val displayKey: String = "action.$id",
@@ -117,7 +113,7 @@ data class ActionDefinition(
 )
 
 /**
- * Compact binding JSON (INP-11): `{"type":"key","key":70}`, with `scale` only when it is not 1. Still reads the class
+ * Compact binding JSON: `{"type":"key","key":70}`, with `scale` only when it is not 1. Still reads the class
  * names that older profiles were written with (`com.pafoid.skate.engine.input.ActionBinding.Key`, ...).
  */
 object ActionBindingSerializer : KSerializer<ActionBinding> {
@@ -160,7 +156,6 @@ data class BindingProfile(
     val version: Int = CURRENT_VERSION,
     val overrides: Map<String, List<ActionBinding>> = emptyMap()
 ) {
-    /** Serializes with [json], the engine's shared [engineJson] by default. */
     fun toJson(json: Json = engineJson): String = json.encodeToString(this)
 
     companion object {
@@ -172,10 +167,7 @@ data class BindingProfile(
 data class ActionConflict(val actionId: String, val binding: ActionBinding)
 
 enum class ConflictResolution {
-    /** Do not change anything if the binding is already used by another action in the same context. */
     REJECT,
-
-    /** Remove the binding from the other action(s) and assign it here. */
     UNBIND_OTHERS,
 
     /** Give the other action(s) the binding that is being replaced (or nothing when adding a new slot). */
@@ -211,8 +203,8 @@ class ActionMap {
     }
 
     /**
-     * Removes the action [id] (INP-11: a project action deleted from its asset). Its override is kept aside, like a
-     * profile override of an unknown action, so it comes back if the action is defined again.
+     * The override of a removed action is kept aside, like a profile override of an unknown action, so it comes back
+     * if the action is defined again.
      */
     fun remove(id: String): Boolean {
         if (definitions.remove(id) == null) return false
@@ -237,10 +229,7 @@ class ActionMap {
             .flatMap { other -> bindings(other.id).filter { it.sourceId() == source }.map { ActionConflict(other.id, it) } }
     }
 
-    /**
-     * Replaces the binding at [index] of [id], or appends when [index] is null.
-     * With [ConflictResolution.REJECT] nothing changes if the source is already used in the same context.
-     */
+    /** Appends when [index] is null; with [ConflictResolution.REJECT] a conflict changes nothing. */
     fun rebind(
         id: String,
         index: Int?,

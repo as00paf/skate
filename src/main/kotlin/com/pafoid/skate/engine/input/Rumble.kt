@@ -21,16 +21,13 @@ object NoOpRumbleBackend : RumbleBackend {
 
 /** How an effect's strength changes over its duration; [envelope] scales both motors. */
 enum class RumblePattern {
-    /** Full strength for the whole duration. */
     CONSTANT,
 
     /** On/off every [RUMBLE_PULSE_PERIOD] / 2 seconds. */
     PULSE,
 
-    /** Linear 0 → 1 over the duration. */
     RAMP_UP,
 
-    /** Linear 1 → 0 over the duration. */
     RAMP_DOWN,
 
     /** Two short beats per [RUMBLE_HEARTBEAT_PERIOD]. */
@@ -74,7 +71,6 @@ class RumbleManager(var backend: RumbleBackend = NoOpRumbleBackend, private val 
         flush(pad)
     }
 
-    /** Plays [profile] (clamped) on [pad]. */
     fun play(pad: Int, profile: RumbleProfile) {
         val p = profile.clamped()
         play(pad, p.strong, p.weak, p.duration, p.pattern)
@@ -87,7 +83,6 @@ class RumbleManager(var backend: RumbleBackend = NoOpRumbleBackend, private val 
 
     fun stopAll() = effects.indices.forEach(::stop)
 
-    /** True while an effect runs on [pad]. */
     fun isPlaying(pad: Int): Boolean = effects.getOrNull(pad) != null
 
     /** Fraction (0..1) of the running effect on [pad] already played, or 0 when idle. */

@@ -13,7 +13,7 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 
 /**
- * The engine's device input: keys, text, mouse and gamepads, fed by the platform [backend] (INP-24: GLFW on desktop).
+ * The engine's device input: keys, text, mouse and gamepads, fed by the platform [backend] (GLFW on desktop).
  */
 class InputProvider(
     val logger: LoggerService,
@@ -39,7 +39,6 @@ class InputProvider(
         mouseListener.endFrame()
     }
 
-    // Keys
     fun isKeyPressed(key: Int): Boolean = keyListener.isKeyPressed(key)
     fun keyBeginPress(key: Int): Boolean = keyListener.keyBeginPress(key)
     /** Text typed since the last call (Unicode, respects layout/IME); for text fields. */
@@ -48,7 +47,6 @@ class InputProvider(
     fun isControlKeyDown(): Boolean =
         isKeyPressed(Keys.LEFT_CONTROL) || isKeyPressed(Keys.RIGHT_CONTROL)
 
-    // Mouse (pointer contract: docs/design/INP-09.md)
     /** Cursor motion this frame in window (screen) units; for look/drag sensitivity, not for positions. */
     fun getMouseDx() = mouseListener.dx
     fun getMouseDy() = mouseListener.dy
@@ -85,7 +83,6 @@ class InputProvider(
 
     fun getMouseScrollY() = mouseListener.getScrollY()
 
-    // Gamepad
     /** Joystick id of logical pad [pad] (0 = primary), or -1 when no such pad is connected. */
     fun joystickForPad(pad: Int = 0): Int = gamepadListener.joystickForPad(pad)
     fun isJoystickPresent(jid: Int): Boolean = gamepadListener.isGamepadPresent(jid)
@@ -105,14 +102,12 @@ class InputProvider(
 
     fun isCursorDisabled(): Boolean = getCursorMode() == CursorMode.CAPTURED
 
-    // Utils
-    /** World ray through the pointer. Built from NDC, so it does not depend on the camera's pixel size or DPI. */
+    /** Built from NDC, so it does not depend on the camera's pixel size or DPI. */
     fun screenToRay(camera: CameraComponent): Ray {
         val (x, y) = mouseListener.viewNdc()
 
         val invProjView = Matrix4f(camera.projection).mul(camera.view).invert()
 
-        // Ray start (near plane) and end (far plane) in world space
         val near = Vector4f(x, y, -1f, 1f).mul(invProjView)
         val far = Vector4f(x, y, 1f, 1f).mul(invProjView)
 
