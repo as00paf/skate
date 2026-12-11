@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.utils.EntityIdEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Entity-id target of mouse picking: RGB32F color (the encoded id in red) plus depth. */
+/** RGB32F colour (the encoded id in red) plus depth. */
 class PickingTexture(
     width: Int,
     height: Int,
@@ -24,7 +24,6 @@ class PickingTexture(
     var height: Int = height
         private set
 
-    /** The RHI target the picking pass renders into. */
     val target: RhiRenderTarget = device().createRenderTarget(desc(width, height))
 
     private val pixel: ByteBuffer = ByteBuffer.allocateDirect(PixelFormat.RGB32F.bytesPerPixel).order(ByteOrder.nativeOrder())
@@ -36,7 +35,7 @@ class PickingTexture(
         target.resize(width, height)
     }
 
-    /** Entity id at pixel ([x], [y]) (bottom-left origin); waits for the GPU. */
+    /** Bottom-left origin; waits for the GPU. */
     fun readPixel(x: Int, y: Int): Int {
         pixel.clear()
         device().readPixels(target, 0, IntRect(x, y, 1, 1), PixelFormat.RGB32F, pixel)

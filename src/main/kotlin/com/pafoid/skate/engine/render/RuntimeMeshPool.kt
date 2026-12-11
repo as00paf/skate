@@ -17,26 +17,20 @@ import java.nio.ByteOrder
 import java.util.IdentityHashMap
 
 /**
- * Meshes built at runtime (fracture pieces, PHY-29 §6.4.3, REN-72; any procedural mesh) uploaded as [MeshPart]s that
- * a `RenderComponent` draws like an imported model, and released back to a pool when they go away.
+ * Meshes built at runtime (fracture pieces, procedural meshes), drawn by a `RenderComponent` like an imported model.
  *
- * Buffers are pooled by size class: positions, UVs and normals by vertex count, indices by index count, both rounded
- * up to a power of two (at least [MIN_VERTICES] / [MIN_INDICES]). A released part's buffers and vertex input go back
- * to the pool and the next upload of the same class rewrites them, so breaking a row of crates allocates once. At most
- * [maxPooledBytes] stay pooled; beyond that a release frees its buffers.
+ * Buffers are pooled by size class (vertex and index counts rounded up to a power of two), so breaking a row of crates
+ * allocates once. At most [maxPooledBytes] stay pooled; beyond that a release frees its buffers.
  *
- * Uploads are limited to [frameBudgetTriangles] per frame (§6.4.3: 8192 triangles, about 0.2 ms): [tryUpload] returns
- * null once the frame's budget is spent, and the caller tries again next frame. A single mesh larger than the budget
- * is still accepted as the frame's first upload. The renderer calls [beginFrame].
- *
- * Main thread only (the render thread). Upload parts are not serialized: their model has an empty path (§6.4.3).
+ * Uploads are limited to [frameBudgetTriangles] per frame (about 0.2 ms): [tryUpload] returns null once the budget is
+ * spent and the caller retries next frame; a single larger mesh is still accepted as the frame's first upload. Main
+ * thread only. Parts are not serialized: their model has an empty path.
  */
 class RuntimeMeshPool(
     private val device: () -> RhiDevice = RhiContext::require,
     var frameBudgetTriangles: Int = DEFAULT_FRAME_BUDGET,
     var maxPooledBytes: Long = DEFAULT_MAX_POOLED_BYTES,
 ) {
-    /** A size class's GPU objects: three vertex streams, an index buffer and the vertex input over them. */
     private class Slot(
         val vertexCapacity: Int,
         val indexCapacity: Int,
@@ -62,25 +56,21 @@ class RuntimeMeshPool(
     var pooledBytes = 0L
         private set
 
-    /** Parts currently uploaded and not released. */
     val liveCount: Int get() = live.size
 
-    /** Buffers created so far (tests: pooling allocates once per size class). */
+    /** Tests: pooling allocates once per size class. */
     var buffersCreated = 0
         private set
 
     private var trianglesThisFrame = 0
 
-    /** Triangles still allowed this frame. */
     val remainingTriangles: Int get() = (frameBudgetTriangles - trianglesThisFrame).coerceAtLeast(0)
 
     fun beginFrame() { trianglesThisFrame = 0 }
 
     /**
-     * Uploads a triangle mesh: [positions] and [normals] (x, y, z per vertex), [uvs] (u, v per vertex), [indices]
-     * (three per triangle, counter-clockwise from outside). Returns null when this frame's budget can't take it.
-     * Vertex colours are white (the mesh shader multiplies albedo by them, like an imported model's); tangents are
-     * computed from the UVs ([MeshTangents]).
+     * Indices are counter-clockwise from outside. Returns null when this frame's budget can't take it. Vertex colours
+     * are white (the mesh shader multiplies albedo by them); tangents come from the UVs.
      */
     fun tryUpload(positions: FloatArray, normals: FloatArray, uvs: FloatArray, indices: IntArray, material: Material = Material()): MeshPart? {
         val triangles = indices.size / 3
@@ -88,7 +78,7 @@ class RuntimeMeshPool(
         return upload(positions, normals, uvs, indices, material)
     }
 
-    /** [tryUpload] without the frame budget (loading, tools). */
+    /** Without the frame budget (loading, tools). */
     fun upload(positions: FloatArray, normals: FloatArray, uvs: FloatArray, indices: IntArray, material: Material = Material()): MeshPart {
         val vertices = positions.size / 3
         require(positions.size % 3 == 0 && normals.size == positions.size && uvs.size == vertices * 2) {
@@ -112,10 +102,10 @@ class RuntimeMeshPool(
         return part
     }
 
-    /** A model of runtime [parts] for a `RenderComponent` (empty path: never saved). */
+    /** Empty path: never saved. */
     fun model(parts: List<MeshPart>): `3dModel` = `3dModel`(path = "", mesh = parts)
 
-    /** Returns [part]'s buffers to the pool; parts not from this pool, or already released, are ignored. */
+    /** Parts not from this pool, or already released, are ignored. */
     fun release(part: MeshPart) {
         val slot = live.remove(part) ?: return
         if (pooledBytes + slot.bytes > maxPooledBytes) { slot.close(); return }
@@ -123,10 +113,9 @@ class RuntimeMeshPool(
         pooledBytes += slot.bytes
     }
 
-    /** Releases every part of [model] (the debris piece expired). */
     fun release(model: `3dModel`) = model.mesh.forEach(::release)
 
-    /** Frees every buffer, pooled or live (renderer teardown); live parts must not be drawn afterwards. */
+    /** Live parts must not be drawn afterwards. */
     fun clear() {
         for (slots in free.values) slots.forEach { it.close() }
         free.clear()
@@ -169,13 +158,12 @@ class RuntimeMeshPool(
     }
 
     companion object {
-        /** §6.4.3: pieces uploaded per frame. */
         const val DEFAULT_FRAME_BUDGET = 8192
         const val DEFAULT_MAX_POOLED_BYTES = 16L * 1024 * 1024
         const val MIN_VERTICES = 64
         const val MIN_INDICES = 192
 
-        /** Ids of runtime parts ([MeshPart.vaoId], sort keys) start here, apart from `VAOLoader`'s. */
+        /** Kept apart from `VAOLoader`'s ids. */
         const val FIRST_ID = 1 shl 30
 
         private val ATTRIBUTES = listOf(
@@ -189,10 +177,10 @@ class RuntimeMeshPool(
         /** Positions 12 + UVs 8 + normals 12 + tangents 12 + colours 16. */
         private const val VERTEX_BYTES = 60L
 
-        /** The engine's pool: the renderer resets its budget each frame and clears it on teardown. */
+        /** The renderer resets its budget each frame and clears it on teardown. */
         val shared = RuntimeMeshPool()
 
-        /** The size class holding [count]: the next power of two, at least [min]. */
+        /** The next power of two, at least [min]. */
         fun classOf(count: Int, min: Int): Int {
             if (count <= min) return min
             return Integer.highestOneBit(count - 1) shl 1

@@ -14,29 +14,9 @@ import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 import org.joml.Matrix4f
 
 /**
- * Uploads mesh data (positions, normals, texture coordinates, tangents, colors, skinning) to the GPU and tracks the
- * buffers it creates for cleanup.
- *
- * ## Vertex Attribute Layout
- *
- * The loader uses the following standard attribute locations:
- * - **Location 0**: Vertex positions (3 floats)
- * - **Location 1**: Texture coordinates (2 floats)
- * - **Location 2**: Vertex normals (3 floats)
- * - **Location 3**: Tangents (3 floats, optional)
- * - **Location 4**: Vertex colors (4 floats, optional)
- * - **Location 5**: Secondary texture coordinates (2 floats, optional)
- * - **Location 6**: Joint indices for skeletal animation (4 ints, optional)
- * - **Location 7**: Bone weights for skeletal animation (4 floats, optional)
- *
- * Each attribute gets its own tightly packed buffer ([VertexLayouts.mesh]). Buffers and the vertex input
- * ([MeshPart.input]) come from the RHI device ([RhiContext], REN-12). [MeshPart.vaoId] is the loader's id of the mesh
- * (positive, never reused): draw sorting and [deleteVAO] use it.
- *
- * ## Memory Management
- *
- * Every mesh is tracked by its id. Call [cleanUp] to delete everything, or [deleteVAO] to free one mesh and
- * its buffers. Failure to call these methods leaks GPU memory.
+ * One tightly packed buffer per attribute ([VertexLayouts.MeshAttribute] locations). [MeshPart.vaoId] is the loader's
+ * id of the mesh (positive, never reused): draw sorting and [deleteVAO] use it. Call [cleanUp] or [deleteVAO], or GPU
+ * memory leaks.
  */
 class VAOLoader(private val device: () -> RhiDevice = RhiContext::require) {
 
@@ -46,7 +26,7 @@ class VAOLoader(private val device: () -> RhiDevice = RhiContext::require) {
         val vertexBuffers: List<RhiBuffer>,
         val indices: RhiBuffer?,
     ) {
-        /** Instanced inputs over these buffers plus an instance buffer (REN-29 §4.1), by instance buffer. */
+        /** By instance buffer. */
         val instanced = java.util.IdentityHashMap<RhiBuffer, RhiVertexInput>()
     }
 
@@ -56,9 +36,8 @@ class VAOLoader(private val device: () -> RhiDevice = RhiContext::require) {
     private val instancedLayouts = HashMap<List<Pair<Int, AttributeType>>, RhiVertexLayout>()
 
     /**
-     * A vertex input drawing [part]'s buffers with [instanceBuffer] as the per-instance stream
-     * ([VertexLayouts.INSTANCE_TRANSFORM]). Cached per (part, buffer); released with the mesh or by
-     * [releaseInstanced]. Null when [part] was not uploaded by this loader.
+     * Cached per (part, buffer); released with the mesh or by [releaseInstanced]. Null when [part] was not uploaded by
+     * this loader.
      */
     fun instancedInput(part: MeshPart, instanceBuffer: RhiBuffer): RhiVertexInput? {
         val mesh = meshes[part.vaoId] ?: return null
@@ -68,26 +47,12 @@ class VAOLoader(private val device: () -> RhiDevice = RhiContext::require) {
         return d.createVertexInput(layout, mesh.vertexBuffers + instanceBuffer, mesh.indices).also { mesh.instanced[instanceBuffer] = it }
     }
 
-    /** Closes every instanced input built over [instanceBuffer] (the batch owning it is going away). */
+    /** The batch owning [instanceBuffer] is going away. */
     fun releaseInstanced(instanceBuffer: RhiBuffer) {
         for (mesh in meshes.values) mesh.instanced.remove(instanceBuffer)?.close()
     }
 
-    /**
-     * Uploads a mesh: one buffer per non-empty attribute plus the index buffer.
-     *
-     * @param positions Vertex position data (x, y, z triplets). **Required** - must not be empty.
-     * @param textureCoords UV texture coordinates (u, v pairs). **Required** - must not be empty.
-     * @param normals Vertex normal vectors (x, y, z triplets). **Required** - must not be empty.
-     * @param indices Index buffer for indexed drawing. If empty, non-indexed rendering is used.
-     * @param rawVertices Optional raw vertex data kept on the [MeshPart]. Default: empty.
-     * @param tangents Optional tangent vectors for normal mapping (x, y, z triplets). Default: empty.
-     * @param colors Optional vertex colors (r, g, b, a quads). Default: empty.
-     * @param textureCoords1 Optional secondary UV coordinates. Default: empty.
-     * @param joints Optional bone joint indices (4 per vertex, integer attribute). Default: empty.
-     * @param weights Optional bone weights (4 per vertex). Default: empty.
-     * @return A [MeshPart] with the VAO name, vertex count (index count when indexed) and enabled attribute locations.
-     */
+    /** Empty [indices] draws non-indexed. [joints] are integer attributes, 4 per vertex. */
     fun loadToVAO(
         positions: FloatArray,
         textureCoords: FloatArray,
@@ -140,12 +105,7 @@ class VAOLoader(private val device: () -> RhiDevice = RhiContext::require) {
         )
     }
 
-    /**
-     * Uploads positions only, at attribute location 0 (debug geometry, sky box, full-screen quads).
-     *
-     * @param coordinateSize Number of float components per vertex (1 to 4).
-     * @param rawVertices Optional raw vertex data kept on the [MeshPart]. Default: empty.
-     */
+    /** Positions only, at location 0 (debug geometry, sky box, full-screen quads). */
     fun loadToVAO(positions: FloatArray, coordinateSize: Int, rawVertices: FloatArray = floatArrayOf()): MeshPart {
         val d = device()
         val type = when (coordinateSize) {
@@ -174,17 +134,13 @@ class VAOLoader(private val device: () -> RhiDevice = RhiContext::require) {
         return id to input
     }
 
-    /**
-     * Deletes every mesh this loader created. Their [MeshPart]s must not be drawn afterwards.
-     */
+    /** Their [MeshPart]s must not be drawn afterwards. */
     fun cleanUp() {
         meshes.values.forEach(::release)
         meshes.clear()
     }
 
-    /**
-     * Deletes the mesh whose id is [vaoId] ([MeshPart.vaoId]) and its buffers; unknown names are ignored.
-     */
+    /** Unknown ids are ignored. */
     fun deleteVAO(vaoId: Int) {
         meshes.remove(vaoId)?.let(::release)
     }

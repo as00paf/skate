@@ -4,13 +4,12 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * Per-vertex tangents for a triangle mesh (REN-72), pure: each triangle's tangent along +u from its UV gradient,
- * summed per vertex, then made perpendicular to the vertex normal (Gram-Schmidt) and normalized. Where the UVs give
- * no direction (degenerate or missing), any unit vector perpendicular to the normal is used, so the shader's tangent
- * basis never holds a zero or NaN vector.
+ * Each triangle's tangent along +u, summed per vertex, made perpendicular to the normal (Gram-Schmidt) and normalized.
+ * Where the UVs give no direction, any unit vector perpendicular to the normal is used, so the shader's tangent basis
+ * never holds a zero or NaN vector.
  */
 object MeshTangents {
-    /** Tangents (x, y, z per vertex) of [positions], [normals], [uvs] and [indices]; written into [out] when given. */
+    /** Written into [out] when given. */
     fun compute(positions: FloatArray, normals: FloatArray, uvs: FloatArray, indices: IntArray, out: FloatArray = FloatArray(positions.size)): FloatArray {
         out.fill(0f, 0, positions.size)
         var t = 0
