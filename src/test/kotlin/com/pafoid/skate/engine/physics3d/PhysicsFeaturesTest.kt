@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** Contract tests every backend in [PhysicsBackends] must pass (PHY-17). */
 class PhysicsFeaturesTest {
     private companion object {
         const val CORE = "com.pafoid.skate.engine.physics3d.PhysicsBackends#core"
@@ -172,7 +171,7 @@ class PhysicsFeaturesTest {
     @ParameterizedTest
     @MethodSource(CORE)
     fun collisionLayerMatrix_PairDisabled_BodiesPassThrough(backend: PhysicsBackend) {
-        // PHY-30: layer 0 (ground) and layer 1 (box) no longer collide, though both masks accept everything
+        // Layer 0 (ground) and layer 1 (box) no longer collide, though both masks accept everything
         Physics3DFactory.collisionLayers = CollisionLayerTable().withPair(0, 1, false)
         use(backend)
         ground()

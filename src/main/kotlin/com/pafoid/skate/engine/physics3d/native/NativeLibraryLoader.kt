@@ -3,13 +3,9 @@ package com.pafoid.skate.engine.physics3d.native
 import electrostatic4j.snaploader.platform.util.PlatformPredicate
 import java.io.File
 
-/**
- * A native physics library packed in a dependency jar: its base [name] (no `lib` prefix or extension) and the jar
- * folders holding the binary for each platform.
- */
+/** [name] has no `lib` prefix or extension; [platforms] are the jar folders holding the binary per platform. */
 class NativeLibrarySpec(val name: String, val platforms: List<Pair<String, PlatformPredicate>>) {
     companion object {
-        /** libbulletjme (Bullet backend). */
         val BULLET = NativeLibrarySpec(
             "bulletjme",
             listOf(
@@ -22,11 +18,7 @@ class NativeLibrarySpec(val name: String, val platforms: List<Pair<String, Platf
             ),
         )
 
-        /**
-         * jolt-jni (Jolt backend), one row per `jolt-jni-<OS>` ReleaseSp jar (PHY-48). The editor's classpath has the
-         * Windows jar; Linux and macOS exports (AST-30) bundle Linux64, MacOSX64 and MacOSX_ARM64. The Linux ARM64 row
-         * is ready for a `jolt-jni-Linux_ARM64` jar, which no build adds yet.
-         */
+        /** One row per `jolt-jni-<OS>` jar. The Linux ARM64 row waits for a jar no build adds yet. */
         val JOLT = NativeLibrarySpec(
             "joltjni",
             listOf(
@@ -41,17 +33,10 @@ class NativeLibrarySpec(val name: String, val platforms: List<Pair<String, Platf
 }
 
 /**
- * Extracts and loads one [spec]'s native library once per process. Defaults to Bullet. The binary is installed by
- * [NativeExtractor] into a content-hashed subfolder of [nativesDir], so concurrent processes share it safely.
- * [isCurrentPlatform] picks the [NativeLibrarySpec.platforms] row for this machine (replaced in tests).
- *
- * A load the OS refuses is retried after each of [retryDelaysMs] (PHY-42): Windows Smart App Control checks an
- * unsigned DLL it has not seen before (jolt-jni's is unsigned) against a cloud reputation service and, when that answer
- * is late, blocks the load ("An Application Control policy has blocked this file"); the same file loads moments later.
- *
- * On Android (AND-1) nothing is extracted: the APK carries each library under `lib/<abi>/` (from the
- * `Libbulletjme-Android` and `jolt-jni-Android` AARs) and [systemLibraryLoader] loads it by name. It is
- * `System.loadLibrary` there and null on desktop JVMs.
+ * Extracts and loads [spec]'s library once per process, into a content-hashed folder so concurrent processes share it.
+ * A refused load is retried after each of [retryDelaysMs]: Windows Smart App Control can block an unsigned DLL
+ * (jolt-jni's) until its cloud reputation answer arrives. On Android nothing is extracted: the APK carries the library
+ * and [systemLibraryLoader] loads it by name.
  */
 class NativeLibraryLoader(
     private val nativeLibraryLoaderService: INativeLibraryLoaderService = DefaultNativeLibraryLoaderService(),
@@ -88,7 +73,7 @@ class NativeLibraryLoader(
         /** Overrides [nativesDir] (CI, tests); the per-user folder is used when unset. */
         const val NATIVES_DIR_PROPERTY = "skate.natives.dir"
 
-        /** Per-user data directory for physics natives (EDT-18 safety), created if missing. */
+        /** Per-user data directory for physics natives, created if missing. */
         fun nativesDir(): File {
             val dir = System.getProperty(NATIVES_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let(::File) ?: nativesDirFor(
                 System.getProperty("os.name").orEmpty(),
@@ -111,10 +96,6 @@ class NativeLibraryLoader(
         }
     }
 
-    /**
-     * Loads the library unless it already is; returns true when it is loaded. Failures are reported (stderr and
-     * [failureOf]), not thrown.
-     */
     fun loadNativeLibrary(): Boolean = synchronized(loaded) {
         if (spec.name in loaded) return true
         try {

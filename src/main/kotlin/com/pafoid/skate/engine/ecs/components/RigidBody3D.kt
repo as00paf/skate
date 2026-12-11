@@ -38,7 +38,6 @@ open class RigidBody3D(
             rawBody?.restitution = value
         }
 
-    /** Layer bit flags this body belongs to. */
     @field:LayerMask
     var collisionLayer: Int = 1
         set(value) {
@@ -47,10 +46,7 @@ open class RigidBody3D(
             applyCollisionMask()
         }
 
-    /**
-     * Layer bit flags this body collides with; [ALL_LAYERS] collides with everything. The project's layer matrix
-     * narrows it further (PHY-30, see [effectiveCollisionMask]).
-     */
+    /** The project's layer matrix narrows it further ([effectiveCollisionMask]). */
     @field:LayerMask
     var collisionMask: Int = ALL_LAYERS
         set(value) {
@@ -89,10 +85,7 @@ open class RigidBody3D(
     /** How water treats this body: buoyancy and drag, events only, or nothing. */
     var buoyancy: BuoyancyMode = BuoyancyMode.AUTO
 
-    /**
-     * Multiplies the world's gravity on this body (PHY-60, GPL-29 §4.4): 1 normal, 0 none (a swimmer), negative pulls
-     * it up. Takes effect at once, in Play too.
-     */
+    /** 0 for a swimmer, negative pulls it up. Takes effect at once, in Play too. */
     @field:Range(min = -2.0, max = 4.0, step = 0.05)
     var gravityScale: Float = 1f
         set(value) {

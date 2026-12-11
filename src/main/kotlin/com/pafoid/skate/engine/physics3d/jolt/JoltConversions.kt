@@ -13,18 +13,15 @@ internal object JoltConversions {
     private const val MAX_DAMPING = 0.999f
 
     /**
-     * Bullet damps velocity by `(1 - c)^dt` per step, Jolt by `1 - c·dt`. Returns the Jolt coefficient whose decay per
-     * second matches Bullet's for [bulletDamping] in [0, 1], so `RigidBody3D` damping values mean the same on both.
+     * Bullet damps by `(1 - c)^dt`, Jolt by `1 - c·dt`; this matches the decay per second, so damping means the same on
+     * both.
      */
     fun damping(bulletDamping: Float): Float {
         val c = bulletDamping.coerceIn(0f, MAX_DAMPING)
         return if (c == 0f) 0f else -ln(1f - c)
     }
 
-    /**
-     * Rotation that turns Jolt's Y-aligned capsules and cylinders onto engine [axis] 0 (X), 1 (Y) or 2 (Z).
-     * Returns null for Y, which needs no wrapper.
-     */
+    /** Jolt's capsules and cylinders lie along Y; null for Y, which needs no wrapper. */
     fun axisRotation(axis: Int): Quaternionf? = when (axis) {
         0 -> Quaternionf().rotationTo(WORLD_UP, UNIT_X)
         2 -> Quaternionf().rotationTo(WORLD_UP, UNIT_Z)

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-29l §13: runtime fracture of closed meshes. */
 class RuntimeFractureTest {
 
     private fun voxels(cells: Set<Triple<Int, Int, Int>>, size: Float = 1f) = RuntimeFractureReference.voxels(cells, size)
@@ -120,7 +119,7 @@ class RuntimeFractureTest {
 
     @Test
     fun AnotherFractureInBetween_OrAnotherThread_GivesTheSamePieces() {
-        // The working memory is kept per thread between fractures (PHY-50): nothing may carry over
+        // The working memory is kept per thread between fractures: nothing may carry over
         val request = RuntimeFracture.Request(block(3, 0.5f), Vector3f(0.3f, 1.2f, 0.7f), pieces = 10, seed = 11L)
         val first = pieces(request).pieces
         pieces(RuntimeFracture.Request(block(6, 0.25f), Vector3f(1f, 1f, 0f), pieces = 32, seed = 2L))
@@ -168,7 +167,7 @@ class RuntimeFractureTest {
 
     @Test
     fun Output_IsBitForBitTheSameAsSlice29l() {
-        // PHY-50 made fracture faster without changing a single output bit: this hash was taken from the 29l code
+        // Speed work must not change a single output bit: this hash was taken from the original fracture code
         assertEquals(-4356288957192119947L, RuntimeFractureReference.hash())
     }
 
@@ -212,8 +211,8 @@ class RuntimeFractureTest {
         return work
     }
     /**
-     * PHY-59: a site placed next to the anchor leaves the anchor's cell a sliver under the dust share; it is still the
-     * base (the remains), not dust. This seed did that on the 1 m crate of `RuntimeBreakTest`, supported along −X.
+     * A site placed next to the anchor leaves the anchor's cell a sliver under the dust share; it is still the base
+     * (the remains), not dust. This seed did that on the 1 m crate of `RuntimeBreakTest`, supported along −X.
      */
     @Test
     fun TheBase_IsKept_EvenWhenItsCellIsUnderTheDustShare() {

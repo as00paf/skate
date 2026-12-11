@@ -9,10 +9,8 @@ import org.joml.Vector3f
 import kotlin.math.acos
 
 /**
- * A `CharacterBody3D` on a backend without native characters (Bullet, Simple), PHY-19e: a dynamic capsule that does
- * not rotate (angular factor 0, like the characters before it), frictionless so it slides along walls instead of
- * sticking to them. Gravity and pushing come from the backend; climbing steps and holding slopes stay with gameplay's
- * ground handling. [update] probes the ground after each step; crouching rebuilds the capsule.
+ * A non-rotating, frictionless dynamic capsule, so it slides along walls. Steps and slopes stay with gameplay's ground
+ * handling.
  */
 class RigidBodyCharacter private constructor(
     private val world: IPhysics3D,
@@ -90,10 +88,7 @@ class RigidBodyCharacter private constructor(
             .any { it !== owner }
     }
 
-    /**
-     * Probes the ground under the feet with a sphere slightly narrower than the capsule: walkable ground within
-     * [GROUND_DISTANCE] is [CharacterGround.ON_GROUND], steeper ground [CharacterGround.ON_STEEP_GROUND].
-     */
+    /** The probe sphere is slightly narrower than the capsule. */
     fun update() {
         val probeRadius = desc.radius * PROBE_RADIUS_FRACTION
         val feet = getPosition(tmp)

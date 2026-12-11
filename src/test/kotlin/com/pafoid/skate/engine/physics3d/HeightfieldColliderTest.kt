@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-15: heightfield terrain collider on every backend (`docs/design/REN-28.md` §8). */
 class HeightfieldColliderTest {
     companion object {
         @JvmStatic
@@ -43,8 +42,6 @@ class HeightfieldColliderTest {
     private fun hitY(x: Float, z: Float): Float? =
         physics.raycast(Vector3f(x, 50f, z), Vector3f(x, -50f, z))?.point?.y
 
-    // --- shape ---
-
     @Test
     fun heightfield_RejectsWrongSampleCounts_AndComparesByContent() {
         assertThrows(IllegalArgumentException::class.java) { ColliderShape.Heightfield(3, 1f, FloatArray(8)) }
@@ -68,8 +65,6 @@ class HeightfieldColliderTest {
         // First row segment: sample (0, 0) to (1, 0)
         assertEquals(listOf(0f, 0f, 0f, 2f, 2f, 0f), edges.take(6))
     }
-
-    // --- queries ---
 
     @ParameterizedTest
     @MethodSource("backends")
@@ -140,8 +135,6 @@ class HeightfieldColliderTest {
         assertEquals(2f + 0.8f, hit!!.point.y, 0.06f, "$backend: capsule centre at impact")
     }
 
-    // --- simulation ---
-
     @ParameterizedTest
     @MethodSource("backends")
     fun dynamicHeightfield_IsSimulatedAsStatic(backend: PhysicsBackend) {
@@ -170,7 +163,7 @@ class HeightfieldColliderTest {
         assertNotNull(physics.raycast(Vector3f(at), Vector3f(at).sub(0f, 2f, 0f), excludeBody = null), "$backend: ground ray")
     }
 
-    /** Design §8: neighbouring chunks share edge samples, so a body crosses the seam without a bump. */
+    /** Neighbouring chunks share edge samples, so a body crosses the seam without a bump. */
     @ParameterizedTest
     @MethodSource("backends")
     fun rollingAcrossAChunkSeam_HasNoBump(backend: PhysicsBackend) {

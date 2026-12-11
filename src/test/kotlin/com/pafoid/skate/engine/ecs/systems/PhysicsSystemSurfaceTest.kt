@@ -29,7 +29,6 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.terrain.TerrainWeights
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 
-/** PHY-47: PhysicsSystem owns the scene's SurfaceQueries and refreshes them every fixed step. */
 class PhysicsSystemSurfaceTest {
 
     /** A flat 16 m terrain at [at], every biome rule painting [layer], whose surface is set to [surface]. */
@@ -105,10 +104,7 @@ class PhysicsSystemSurfaceTest {
         assertSame(SurfaceTypes.DEFAULT, w.physics.surfaceQueries.surfaceAt(-4f, -4f))
     }
 
-    /**
-     * PHY-46: a 64 m flat terrain whose west half (x < 0) is painted rock and east half ice, through the splat. Two
-     * crates pushed side by side: the one on ice slides much farther, on every backend.
-     */
+    /** Half rock, half ice through the splat: the crate on ice slides much farther, on every backend. */
     @ParameterizedTest
     @MethodSource("backends")
     fun contactFriction_FollowsTheSplat_AtARockIceBorder(backend: PhysicsBackend) {

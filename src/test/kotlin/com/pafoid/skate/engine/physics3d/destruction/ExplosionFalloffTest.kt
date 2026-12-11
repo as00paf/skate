@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.physics3d.destruction
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** PHY-29d: explosion damage and push fall off linearly with distance (§5.1, like GPL-24's area attacks). */
 class ExplosionFalloffTest {
     @Test
     fun Falloff_IsFullAtTheCentreAndZeroAtTheRadius() {

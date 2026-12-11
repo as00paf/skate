@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 
-/** PHY-60 (GPL-29 slice p1): per-body gravity scale on every backend, for rigid bodies and characters. */
 class GravityScaleTest {
     private val worlds = ArrayList<IPhysics3D>()
 

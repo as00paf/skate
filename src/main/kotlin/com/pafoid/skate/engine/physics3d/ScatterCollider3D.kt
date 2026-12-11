@@ -14,22 +14,9 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 /**
- * Static colliders for a terrain's scatter items: every item of a rule with
- * `collider = true` and a `model` gets one static box body, placed like the rendered instance
- * (`TerrainScatterRenderer.matrixOf`: on the ground, tilted by `alignToNormal`, turned by its yaw, scaled). Prefab rules
- * are skipped: their entities bring their own colliders.
- *
- * A vegetation rule (`foliageType`, REN-38) with `collider = true` takes its shape from the foliage type's collider
- * (PHY-57), never from `model`: `CAPSULE` is an upright capsule of the type's radius and total height standing on the
- * ground, `FROM_MODEL` the box fitted to its first mesh LOD, and `NONE` or grass nothing. Types come from [foliageOf].
- *
- * The box is fitted once per model ([fitScatterBox]): its bounding box, or for a tree-like model (a canopy much wider
- * than its base) the trunk footprint over the full height, so the character walks under branches and stops at the
- * trunk. Boxes work on every backend, `SimplePhysics3D` included.
- *
- * Driven by `PhysicsSystem` next to [HeightfieldCollider3D]; a chunk's bodies are rebuilt when its `scatter` list or the
- * terrain's rule list is replaced, and all of them when the terrain moves. On a streamed terrain only physics-ring
- * chunks have bodies, and `maxChanges` caps the chunks added or removed per [sync].
+ * One static box per scatter item of a `collider = true` rule, placed like the rendered instance. Prefab rules bring
+ * their own colliders; vegetation rules take the foliage type's collider. A tree-like model gets its trunk footprint
+ * over the full height, so the character walks under branches. Boxes work on every backend.
  */
 class ScatterCollider3D(
     private val physics: IPhysics3D,
@@ -38,7 +25,6 @@ class ScatterCollider3D(
     /** A vegetation rule's foliage type; null when unavailable (that rule then has no colliders). */
     private val foliageOf: (String) -> FoliageType? = FoliageColliders::get,
 ) {
-    /** A box in the model's own frame. */
     class FittedBox(val center: Vector3f, val halfExtents: Vector3f)
 
     /** The collider of one rule's items, in the item's frame (scaled by the item). */
@@ -64,17 +50,12 @@ class ScatterCollider3D(
     private val shapes = HashMap<String, ItemShape?>()
     private val origin = Vector3f(Float.NaN)
 
-    /** Scatter bodies currently in the world. */
     val bodyCount: Int get() = chunks.values.sumOf { it.handles.size }
 
-    /** Chunks whose bodies the last [sync] rebuilt (tests, stats). */
     var lastRebuilt = 0
         private set
 
-    /**
-     * Brings the scatter bodies in line with [terrain] at [position]. A terrain move rebuilds every chunk regardless of
-     * [maxChanges]; otherwise at most [maxChanges] chunks are built or removed, the rest on later calls.
-     */
+    /** A terrain move rebuilds every chunk regardless of [maxChanges]. */
     fun sync(terrain: TerrainComponent, position: Vector3f, maxChanges: Int = Int.MAX_VALUE) {
         lastRebuilt = 0
         if (!terrain.collider || !terrain.enabled) return clear()
@@ -118,7 +99,7 @@ class ScatterCollider3D(
                 friction = TERRAIN_FRICTION
                 setRotation(rotation)
                 // Terrain is on the Default layer and accepts every layer: the body's own mask (narrowed by the
-                // project's layer matrix, PHY-30) decides. Bullet's default would accept the Default layer only.
+                // project's layer matrix) decides. Bullet's default would accept the Default layer only.
                 collisionLayer = DEFAULT_LAYER_BIT
                 collisionMask = ALL_LAYERS
                 setLocation(center)
@@ -167,10 +148,7 @@ private const val BASE_FRACTION = 0.25f
 /** A full footprint this many times the base area marks a canopy: only the trunk collides. */
 private const val CANOPY_RATIO = 4f
 
-/**
- * Rotation of a scattered item, as `TerrainScatterRenderer.matrixOf`: tilted towards the ground normal by
- * `alignToNormal`, then turned by the item's yaw.
- */
+/** As `TerrainScatterRenderer.matrixOf`: tilted towards the ground normal by `alignToNormal`, then turned by yaw. */
 internal fun scatterPlacement(item: ScatterInstance, rule: ScatterRule, out: Quaternionf): Quaternionf {
     val normal = Vector3f(item.nx, item.ny, item.nz)
     return out.identity().rotationTo(WORLD_UP, normal).nlerp(Quaternionf(), 1f - rule.alignToNormal.coerceIn(0f, 1f))

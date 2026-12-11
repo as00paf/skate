@@ -22,14 +22,9 @@ import kotlin.math.abs
 import kotlin.math.asin
 
 /**
- * PHY-19c: the default 1000 kg car on every backend. Jolt simulates the vehicle natively and is the reference; Bullet and
- * Simple run the engine's [RaycastVehicleSolver] and must match it within the design's tolerances (PHY-19 §8): ride
- * height ±2 cm, 0→50 km/h and braking from 50 ±10 %, top speed and upshift RPM ±5 %, body roll ±1°.
- *
- * Simple's chassis is a small box: the backend collides a dynamic body as its bounding sphere, so the car's real box
- * would rest on the ground. Simple has no shape inertia either (its inverse inertia is the inverse mass): the springs,
- * whose stiffness follows the chassis's effective mass at the wheel, come out stiffer, so its ride height gets ±3 cm
- * and its body roll is only checked to shrink with anti-roll bars.
+ * Jolt simulates the vehicle natively and is the reference; Bullet and Simple run [RaycastVehicleSolver] within these
+ * tolerances. Simple collides dynamic bodies as spheres and has no shape inertia, so its chassis is a small box, its
+ * ride height gets ±3 cm and its roll is only checked to shrink with anti-roll bars.
  */
 class VehicleScenarioTest {
 
@@ -98,7 +93,6 @@ class VehicleScenarioTest {
         }
     }
 
-    /** One backend's results, measured once and shared by the tests (Jolt's are the reference for the others). */
     private class Results(backend: PhysicsBackend) {
         val rideHeight: Float by lazy {
             Rig(backend).run {
@@ -172,8 +166,7 @@ class VehicleScenarioTest {
         val rollWithoutBars: Float by lazy { roll(backend, antiRoll = false) }
 
         /**
-         * Mean roll in a steady 2 m/s² turn (10 m/s, about 48 m radius). The bars are stiffened to 20 kN/m: the
-         * default 1 kN/m changes the roll of springs this stiff by too little to measure.
+         * Bars stiffened to 20 kN/m: the default 1 kN/m changes the roll of springs this stiff too little to measure.
          */
         private fun roll(backend: PhysicsBackend, antiRoll: Boolean): Float = Rig(backend, {
             if (antiRoll) antiRollBars.forEach { it.stiffness = 20000f } else antiRollBars.clear()

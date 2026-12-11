@@ -4,12 +4,7 @@ import com.pafoid.skate.engine.render.vegetation.FoliageType
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Process-wide cache of the `.skfoliage` types that scatter rules point to (`ScatterRule.foliageType`, REN-38), read
- * for their collider by [ScatterCollider3D] (PHY-57). Each type is read once; one that can't be read counts as having
- * no collider. The host sets [source] (the editor from the open project, an exported game from its pack), as for
- * [CollisionMeshes].
- */
+/** Each type is read once; one that can't be read has no collider. */
 object FoliageColliders {
     private val cache = ConcurrentHashMap<String, Optional<FoliageType>>()
 

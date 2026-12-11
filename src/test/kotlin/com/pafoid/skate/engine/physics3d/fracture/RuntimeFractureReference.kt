@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.physics3d.fracture
 
 import org.joml.Vector3f
 
-/** Test meshes and a hash of a fixed set of fractures, to check that speed work leaves the output bit for bit the same. */
 internal object RuntimeFractureReference {
     /** A closed surface of voxels (faces between filled and empty cells), split per face like exporters do. */
     fun voxels(cells: Set<Triple<Int, Int, Int>>, size: Float = 1f, material: Int = 0): FractureMesh {
@@ -36,10 +35,7 @@ internal object RuntimeFractureReference {
         return FractureMesh(positions.toFloatArray(), normals.toFloatArray(), uvs.toFloatArray(), indices.toIntArray(), IntArray(indices.size / 3) { material })
     }
 
-    /**
-     * 29l's two-pass weld, the reference for `MeshClipper.weldedResult`: positions rounded to float and merged within
-     * [quantum], in id order, then the triangles that collapse dropped.
-     */
+    /** The original two-pass weld, the reference for `MeshClipper.weldedResult`. */
     fun welded(mesh: WorkMesh, quantum: Double): WorkMesh {
         val out = WorkMesh(mesh.pool, mesh.triCount)
         val ids = PosMap(mesh.posCount)

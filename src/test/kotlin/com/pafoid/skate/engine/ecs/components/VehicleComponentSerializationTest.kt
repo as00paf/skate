@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
-/** PHY-19c: the drivetrain fields save and load; scenes saved with the old fields still load, with the new defaults. */
 class VehicleComponentSerializationTest {
 
     private val serializer = Serializer()
@@ -33,7 +32,7 @@ class VehicleComponentSerializationTest {
     @Test
     fun oldScene_WithRemovedVehicleFields_LoadsWithTheNewDefaults() {
         val current = serializer.json.parseToJsonElement(serializer.encode<Component>(VehicleComponent())).jsonObject
-        // A PHY-39 vehicle: the flat spring / engine / tyre fields, and wheels with only offset, radius and flags
+        // An old-format vehicle: the flat spring / engine / tyre fields, and wheels with only offset, radius and flags
         val oldWheel = JsonObject(
             mapOf(
                 "offset" to current.getValue("wheels").jsonArray[0].jsonObject.getValue("offset"),

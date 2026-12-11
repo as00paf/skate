@@ -6,10 +6,7 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 
-/**
- * Loads the triangles of the collision model named by a `MeshCollider3D.meshRef`. Returns null, or throws with a
- * reason, when it cannot.
- */
+/** Returns null, or throws with a reason, when it cannot. */
 fun interface CollisionMeshSource {
     fun load(reference: String): ColliderShape.TriangleMesh?
 
@@ -20,9 +17,7 @@ fun interface CollisionMeshSource {
 }
 
 /**
- * Model files as collision meshes (AST-17 / PHY-24). [resolve] turns a reference (an asset GUID; a project-relative
- * path also works) into a path, [localPath] turns that into a file on disk (an exported game extracts it from the
- * pack, with its cooked `.skmodel`), and [read] imports its triangles: by default [readModel].
+ * [resolve] takes an asset GUID or a project-relative path; [localPath] extracts it from the pack in an exported game.
  */
 class ModelCollisionMeshSource(
     private val resolve: (String) -> String?,
@@ -36,9 +31,8 @@ class ModelCollisionMeshSource(
 
     companion object {
         /**
-         * The triangles of the model at [path] (PHY-63): its cooked `.skmodel` when there is one, so an exported game
-         * needs no Assimp (AST-72); otherwise [assimp], as in the editor and in packs exported before AST-72. Where
-         * Assimp is not on the platform (Android), such a pack fails with a reason instead of crashing.
+         * The cooked `.skmodel` when there is one, so an exported game needs no Assimp; on Android without one it fails
+         * with a reason.
          */
         fun readModel(
             path: String,
@@ -64,11 +58,8 @@ class ModelCollisionMeshSource(
 data class CollisionMeshFailure(val reference: String, val reason: String)
 
 /**
- * Process-wide cache of the collision meshes that `MeshCollider3D.meshRef` points to. Each model is read once, and its
- * triangles are shared by every collider, body and backend that use it. Failures are cached as well and reported once
- * per reference through [drainFailures] (published by `PhysicsSystem` as `CollisionMeshUnavailable`).
- *
- * The host sets [source]: the editor from the open project's `AssetRegistry`, an exported game from its pack.
+ * Each model is read once and its triangles shared by every collider and backend. Failures are cached too and reported
+ * once per reference through [drainFailures].
  */
 object CollisionMeshes {
     private val cache = ConcurrentHashMap<String, Optional<ColliderShape.TriangleMesh>>()

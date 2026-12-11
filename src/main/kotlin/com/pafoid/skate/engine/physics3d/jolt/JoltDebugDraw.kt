@@ -8,11 +8,7 @@ import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/**
- * Collider wireframes for Jolt bodies, drawn from the bodies' backend-neutral [ShapePart]s so they look like the Bullet
- * backend's: boxes and cylinders through the renderer's primitives (capsules as a cylinder spanning the caps), hulls and
- * meshes as feature edges from [ShapeWireframe], cached per body.
- */
+/** Drawn from the backend-neutral [ShapePart]s so they look like the Bullet backend's; cached per body. */
 internal object JoltDebugDraw {
     val COLOR = Vector3f(0f, 1f, 0f)
     private val UNIT_BOX = listOf(ShapePart(ColliderShape.Box(Vector3f(1f)), Vector3f()))
@@ -91,10 +87,7 @@ internal object JoltDebugDraw {
         return out
     }
 
-    /**
-     * Jolt's debug mesh for a hull too large for [ShapeWireframe.hullEdges], moved so its bounds line up with the input
-     * points (Jolt may return it relative to the centre of mass).
-     */
+    /** Moved so its bounds line up with the input points: Jolt may return it relative to the centre of mass. */
     private fun joltHullTriangles(points: List<Vector3f>): FloatArray {
         val shape = JoltShapes.create(ColliderShape.ConvexHull(points))
         try {

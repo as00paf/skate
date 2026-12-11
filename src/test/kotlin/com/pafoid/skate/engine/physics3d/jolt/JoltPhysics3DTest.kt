@@ -38,7 +38,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** Jolt-specific behaviour (PHY-17b); the shared contract runs in PhysicsFeaturesTest. */
 class JoltPhysics3DTest {
 
     private val dt = 1f / 60f
@@ -73,8 +72,6 @@ class JoltPhysics3DTest {
     private fun GameObject.rb() = components.filterIsInstance<RigidBody3D>().first()
     private fun GameObject.y() = rb().getWorldPosition().y
 
-    // --- factory ---
-
     @Test
     fun JoltFactory_CreatesAJoltWorld() {
         assertInstanceOf(JoltPhysics3D::class.java, Physics3DFactory.create(mockk(relaxed = true), PhysicsBackend.JOLT).also { worlds += it })
@@ -105,8 +102,6 @@ class JoltPhysics3DTest {
         verify { events.publish(PhysicsBackendFellBack(PhysicsBackend.JOLT, PhysicsBackend.BULLET, "broken")) }
     }
 
-    // --- shapes ---
-
     @Test
     fun JoltShapes_CapsuleAlongX_LiesOnItsSide() {
         val w = world()
@@ -116,11 +111,7 @@ class JoltPhysics3DTest {
         assertEquals(0.3f, capsule.y(), 0.03f)
     }
 
-    /**
-     * PHY-17: the showcase's balls are capsules 0.7 m round and 0.01 m tall, scaled 0.3. Jolt lost the ground contact
-     * of such a near-flat capsule while it tumbled, and a ball rolling across the floor sank 0.24 m into it. Each one,
-     * spinning in place or rolling, keeps its radius above the ground, on both backends.
-     */
+    /** Jolt lost the contact of the showcase's near-flat scaled capsule balls, which sank 0.24 m into the floor. */
     @ParameterizedTest
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
     fun JoltShapes_NearFlatCapsule_TumblesOnTheGroundWithoutSinking(backend: PhysicsBackend) {
@@ -203,8 +194,6 @@ class JoltPhysics3DTest {
         w.steps(180)
         assertEquals(1f, box.y(), 0.03f)
     }
-
-    // --- bodies ---
 
     @Test
     fun JoltBodies_LocationIsTheOriginNotTheCentreOfMass() {
@@ -346,8 +335,6 @@ class JoltPhysics3DTest {
         }
     }
 
-    // --- contacts ---
-
     @Test
     fun JoltContacts_LandingImpulse_IsAboutMassTimesImpactSpeed() {
         val w = world()
@@ -379,8 +366,6 @@ class JoltPhysics3DTest {
         assertTrue(go.y() < 4.5f)
     }
 
-    // --- queries ---
-
     @Test
     fun JoltQueries_ShapeCastNormal_FacesTheCaster() {
         val w = world()
@@ -411,8 +396,6 @@ class JoltPhysics3DTest {
         assertEquals(0.425f, w.raycastClosest(from, to)!!, 1e-3f)
         assertEquals(0.5f, w.raycastClosest(from, to, box.rb())!!, 1e-3f)
     }
-
-    // --- lifecycle ---
 
     @Test
     fun JoltLifecycle_DestroyTwiceAndStepAfterDestroy_AreSafe() {

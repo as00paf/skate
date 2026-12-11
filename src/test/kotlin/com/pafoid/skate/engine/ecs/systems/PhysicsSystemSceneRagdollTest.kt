@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-43: a RagdollComponent placed in a scene (and saved) gets its bones built by the physics system in Play. */
 class PhysicsSystemSceneRagdollTest {
     private var backend: IPhysics3D? = null
 

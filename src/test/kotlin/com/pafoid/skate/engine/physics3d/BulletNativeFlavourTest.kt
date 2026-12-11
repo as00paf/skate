@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-20: the engine runs libbulletjme's single-precision release native, not the (several times slower) debug one. */
 class BulletNativeFlavourTest {
 
     @Test

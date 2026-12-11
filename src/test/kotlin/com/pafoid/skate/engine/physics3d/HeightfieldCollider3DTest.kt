@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-26: chunk heightfield bodies for a generated terrain (REN-28 §8, task 9). */
 class HeightfieldCollider3DTest {
     companion object {
         @JvmStatic
@@ -40,7 +39,7 @@ class HeightfieldCollider3DTest {
     @ParameterizedTest
     @MethodSource("backends")
     fun bodyOnAnotherLayer_LandsOnTheTerrain(backend: PhysicsBackend) {
-        // PHY-30: terrain accepts every layer, so naming a layer for a body does not drop it through the ground
+        // Terrain accepts every layer, so naming a layer for a body does not drop it through the ground
         use(backend)
         val terrain = terrain()
         val position = Vector3f(0f, 0f, 0f)
@@ -163,8 +162,6 @@ class HeightfieldCollider3DTest {
         assertEquals(0, collider.bodyCount)
         assertEquals(0, physics.rigidBodyCount)
     }
-
-    // --- PHY-28: streamed terrains ---
 
     @Test
     fun onlyPhysicsRingChunks_GetBodies_AndPresenceIsPublished() {

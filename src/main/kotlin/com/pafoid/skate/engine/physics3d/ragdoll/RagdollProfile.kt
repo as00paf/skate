@@ -4,14 +4,9 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/**
- * One body of a [RagdollProfile]: a capsule along [bone], reaching the joint of [end].
- *
- * Bone names match with or without a rig prefix (`Hips` finds `mixamorig:Hips`).
- */
+/** Bone names match with or without a rig prefix (`Hips` finds `mixamorig:Hips`). */
 @Serializable
 data class RagdollBody(
-    /** The bone the body follows. */
     var bone: String = "",
     /** The bone whose origin the capsule reaches; empty: the bone's main child (the one with the most descendants). */
     var end: String = "",
@@ -40,10 +35,8 @@ data class RagdollJoint(
 }
 
 /**
- * Bone-to-body mapping, mass shares and joint limits of a ragdoll (PHY-34), as data: saved inline on a
- * `RagdollComponent` and as a `*.ragdoll.json` asset ([RagdollProfiles]). [RagdollBuilder] builds from it; an empty
- * profile means "automatic" ([RagdollBuilder.autoProfile]: the [MIXAMO] humanoid for Mixamo rigs, one body per parent
- * bone for any other).
+ * Saved inline on a `RagdollComponent` and as a `*.ragdoll.json` asset; empty means automatic
+ * ([RagdollBuilder.autoProfile]).
  */
 @Serializable
 data class RagdollProfile(
@@ -56,7 +49,7 @@ data class RagdollProfile(
     fun deepCopy() = RagdollProfile(bodies.mapTo(ArrayList()) { it.copy() }, joints.mapTo(ArrayList()) { it.copy() })
 
     companion object {
-        /** The humanoid layout for Mixamo rigs (the one `RagdollBuilder` had in code before PHY-34). */
+        /** The humanoid layout for Mixamo rigs. */
         val MIXAMO: RagdollProfile
             get() = RagdollProfile(
                 arrayListOf(
@@ -85,7 +78,7 @@ data class RagdollProfile(
     }
 }
 
-/** Reads and writes `*.ragdoll.json` profile assets (PHY-34), kept in the project's Data folder. */
+/** Reads and writes `*.ragdoll.json` profile assets, kept in the project's Data folder. */
 object RagdollProfiles {
     const val EXTENSION = ".ragdoll.json"
 
@@ -95,7 +88,6 @@ object RagdollProfiles {
         ignoreUnknownKeys = true
     }
 
-    /** Whether [path] names a ragdoll profile asset. */
     fun isProfile(path: String): Boolean = path.endsWith(EXTENSION, ignoreCase = true)
 
     fun write(profile: RagdollProfile): String = json.encodeToString(RagdollProfile.serializer(), profile)

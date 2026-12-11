@@ -116,7 +116,7 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun NativeLoader_LoadBlockedThenAllowed_RetriesAndLoads() {
-        // PHY-42: Smart App Control refuses a new unsigned DLL until its reputation check answers, then allows it
+        // Smart App Control refuses a new unsigned DLL until its reputation check answers, then allows it
         var refusals = 2
         every { service.load(capture(loadedFiles)) } answers {
             if (refusals-- > 0) throw UnsatisfiedLinkError("joltjni.dll: An Application Control policy has blocked this file")
@@ -162,10 +162,7 @@ class NativeLibraryLoaderTest {
         Assertions.assertTrue(NativeLibrarySpec.JOLT.platforms.any { it.first == "windows/x86-64/com/github/stephengold" })
     }
 
-    /**
-     * PHY-48: the Jolt natives per OS, as packed in the jolt-jni 6.2.0 `ReleaseSp` jars (`jolt-jni-Linux64`,
-     * `-Linux_ARM64`, `-MacOSX64`, `-MacOSX_ARM64`, `-Windows64`): Linux and macOS exports (AST-30) ship Jolt too.
-     */
+    /** As packed in the jolt-jni 6.2.0 `ReleaseSp` jars: Linux and macOS exports ship Jolt too. */
     @Test
     fun NativeLoader_JoltSpec_ListsTheNativesOfEachOs_AndEachMachineLoadsItsOwn() {
         val expected = mapOf(
@@ -187,7 +184,7 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun NativeLoader_OnAndroid_LoadsEachLibraryByNameWithoutExtracting() {
-        // AND-1: the APK carries lib<name>.so; nothing is extracted and the desktop loader is never used
+        // The APK carries lib<name>.so; nothing is extracted and the desktop loader is never used
         val names = mutableListOf<String>()
         val android = { spec: NativeLibrarySpec ->
             NativeLibraryLoader(service, spec, { false }, { root }, emptyList(), systemLibraryLoader = { names += it })
@@ -224,8 +221,8 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun NativeLoader_DirIsUserHomeBasedNotCwd() {
-        // PHY-18: natives must extract to a per-user data folder, not the app's working directory (which can be
-        // read-only, e.g. Program Files for an exported game).
+        // Natives must extract to a per-user data folder, not the app's working directory (which can be read-only, e.g.
+        // Program Files for an exported game).
         val dir = NativeLibraryLoader.nativesDirFor(
             System.getProperty("os.name").orEmpty(),
             System.getProperty("user.home").orEmpty(),

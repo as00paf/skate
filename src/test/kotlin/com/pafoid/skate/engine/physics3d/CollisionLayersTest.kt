@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** PHY-36: bit operations behind the collision layer/mask inspector widget. */
 class CollisionLayersTest {
 
     private fun summary(mask: Int) = CollisionLayers.summary(mask, { "L$it" }, "All", "None", { "$it layers" })

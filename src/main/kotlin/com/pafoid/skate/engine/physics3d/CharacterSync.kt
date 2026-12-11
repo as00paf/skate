@@ -10,12 +10,7 @@ import org.joml.Vector3f
 import java.util.Collections
 import java.util.IdentityHashMap
 
-/**
- * Keeps each [CharacterBody3D] in line with its backend character (PHY-19e), for `PhysicsSystem`: creates it (a native
- * character, else a [RigidBodyCharacter]), rebuilds it when its settings change, follows Transform edits while the scene
- * is not running, feeds crouch requests and forces in before each step, reads ground state and pose back after it,
- * and interpolates the pose into the Transform every frame.
- */
+/** Creates, rebuilds and steps each character, and interpolates its pose into the Transform every frame. */
 class CharacterSync(private val world: () -> IPhysics3D) {
 
     private class State(val go: GameObject, var component: CharacterBody3D) {
@@ -58,13 +53,9 @@ class CharacterSync(private val world: () -> IPhysics3D) {
     private val tempRot = Quaternionf()
     private val tempEuler = Vector3f()
 
-    /** Characters currently in the world. */
     val count: Int get() = states.values.count { it.handle != null }
 
-    /**
-     * Adds characters for new objects, rebuilds those whose settings or effective mask changed, drops those whose
-     * object left [characters] or lost its component. With [followEdits] (edit mode), moved objects teleport.
-     */
+    /** With [followEdits] (edit mode), moved objects teleport. */
     fun sync(characters: Iterable<GameObject>, followEdits: Boolean) {
         val now = ++stamp
         for (go in characters) {

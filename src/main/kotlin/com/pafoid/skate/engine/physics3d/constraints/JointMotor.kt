@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.physics3d.constraints
 
 /**
- * A pose motor on a joint (PHY-19 §3.1): spring-style terms, so each backend derives its own gains from the same
- * numbers. [frequency] in Hz (stiffness), [damping] as a ratio (1 = critically damped), [maxTorque] in N·m.
- * Targets are set per step with `IPhysics3D.setJointMotorTarget`.
+ * Spring-style terms, so each backend derives its own gains: [frequency] in Hz, [damping] ratio (1 critical),
+ * [maxTorque] in N·m.
  */
 data class JointMotor(
     var frequency: Float = 20f,

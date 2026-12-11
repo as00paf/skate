@@ -8,14 +8,10 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.sqrt
 
-/**
- * The real geometry of a static SimplePhysics3D body, placed at the body's pose.
- * Moving bodies are spheres, so a surface answers sphere contacts and (inflated) ray casts.
- */
+/** Moving bodies are spheres, so a surface answers sphere contacts and (inflated) ray casts. */
 internal interface StaticSurface {
     fun place(position: Vector3f, rotation: Quaternionf)
 
-    /** World-space axis-aligned bounds. */
     fun bounds(min: Vector3f, max: Vector3f)
 
     /** Contact with a sphere, the normal pointing from the surface to the sphere; null when they do not touch. */
@@ -26,9 +22,8 @@ internal interface StaticSurface {
 }
 
 /**
- * A [ColliderShape.Heightfield] for SimplePhysics3D: two triangles per quad split along the (x, z)–(x+1, z+1)
- * diagonal like the Bullet and Jolt backends. Its corner sample sits at the body position; rotation is ignored
- * (terrain is axis-aligned). Rays hit the upper faces only; a sphere whose centre is below the surface is pushed up.
+ * Corner sample at the body position, quads split like Bullet and Jolt, rotation ignored. A sphere below the surface is
+ * pushed up.
  */
 internal class HeightGrid(private val field: ColliderShape.Heightfield) : StaticSurface {
     private val origin = Vector3f()

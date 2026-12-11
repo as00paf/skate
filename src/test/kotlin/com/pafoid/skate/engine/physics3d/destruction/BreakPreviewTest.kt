@@ -5,7 +5,6 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** PHY-29f: the editor's "Break now" preview moves pieces ballistically and leaves anchored ones. */
 class BreakPreviewTest {
     private fun cube(center: Vector3f) =
         listOf(-0.1f, 0.1f).flatMap { x -> listOf(-0.1f, 0.1f).flatMap { y -> listOf(-0.1f, 0.1f).map { z -> Vector3f(center).add(x, y, z) } } }
