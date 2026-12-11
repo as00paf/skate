@@ -16,14 +16,13 @@ import com.pafoid.skate.engine.terrain.surface.TrailDecay
 import com.pafoid.skate.engine.ui.UIButtonComponent
 
 /**
- * Keeps every [TerrainComponent]'s chunks built (REN-28 task 3): early in the frame, before physics and rendering read
- * them, it rebuilds a terrain whose settings, stamps or the project seed changed. Runs while paused (edits in a paused
- * Play session still show). Streaming (REN-28 phase D) replaces "all chunks" with the rings around the focus.
+ * Rebuilds a terrain whose settings, stamps or project seed changed, early in the frame before physics and rendering
+ * read it. Runs while paused, so edits in a paused Play session still show.
  */
 class TerrainSystem(
-    /** Reports a terrain that could not be built (once per settings change). */
+    /** Once per settings change. */
     private val report: (String) -> Unit = {},
-    /** Seconds the settings of an already built terrain must stay unchanged before it is rebuilt. */
+    /** Debounce for an already built terrain. */
     private val debounceSeconds: Float = TERRAIN_DEBOUNCE_SECONDS,
 ) : System(priority = ExecutionPriority.EARLY) {
     override val runsWhilePaused: Boolean get() = true
@@ -33,7 +32,7 @@ class TerrainSystem(
     private val focusEntities = query(StreamingFocus::class)
     private var foci = FloatArray(8)
 
-    /** Terrains rebuilt by the last [update] (tests, stats). */
+    /** For tests and stats. */
     var rebuilt = 0
         private set
 
@@ -52,12 +51,12 @@ class TerrainSystem(
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach
             if (running) terrain.runtime.stateTime += dt // scatter respawn timers and trail decay run in game time
             if (!terrain.enabled) {
-                // A disabled terrain frees its chunks (and with them the GPU slots and colliders); enabling rebuilds
+                // Frees the GPU slots and colliders too
                 if (terrain.runtime.key != null) terrain.runtime.clear()
                 pending.remove(terrain)
                 return@forEach
             }
-            // AST-36: the asset's document, then its saved chunks (DATA, or sculpted chunks of a procedural terrain).
+            // The asset's document, then its saved chunks
             TerrainAssets.beforeBuild(terrain)
             val key = terrain.key(seed)
             val built = if (key == terrain.runtime.key || key == failed[terrain]) false else if (ready(terrain, key, dt)) build(terrain, key) else false
@@ -73,11 +72,11 @@ class TerrainSystem(
     private var snowfallPending = false
     private var sinceSnowfallClear = Float.POSITIVE_INFINITY
 
-    /** Snow-trail clears run by fresh snowfall since this system started (tests, stats). */
+    /** For tests and stats. */
     var snowfallClears = 0
         private set
 
-    /** A newly loaded scene starts a new snow cover history (ECS-46): its first update only records the cover, no clear is pending. */
+    /** A newly loaded scene's first update only records the snow cover: no clear pending. */
     override fun init(scene: Scene) {
         super.init(scene)
         lastSnowCover = Float.NaN
@@ -86,13 +85,10 @@ class TerrainSystem(
     }
 
     /**
-     * True when snow trails must be cleared (REN-65, REN-81): the scene's snow cover rose during Play and
-     * [EnvironmentComponent.freshSnowResetsTrails] is on. The first rise clears at once; while the cover keeps ramping
-     * up, the clear (a scan of every trail tile) runs at most once per [FRESH_SNOW_CLEAR_INTERVAL] seconds, and once
-     * more after the ramp ends. Outside Play ([running] false) the cover is only recorded, so starting Play with a
-     * cover raised in edit mode is no snowfall (ECS-46). The first update after a scene loads only records the cover
-     * ([init]). The cover is compared as drawn (0..1), so a script pushing it past 1 is no snowfall. A disabled or
-     * missing environment reads as cover 0, so enabling an Environment with snow during Play counts as a snowfall.
+     * The scene's snow cover rose during Play and [EnvironmentComponent.freshSnowResetsTrails] is on. While the cover
+     * keeps rising, the clear (a scan of every trail tile) runs at most every [FRESH_SNOW_CLEAR_INTERVAL] s, and once
+     * more after. Outside Play the cover is only recorded, so starting Play with a cover raised in edit mode is no
+     * snowfall. The cover is compared clamped to 0..1; a disabled environment reads as 0.
      */
     private fun freshSnowfall(dt: Float, running: Boolean): Boolean {
         val env = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
@@ -109,10 +105,7 @@ class TerrainSystem(
         return true
     }
 
-    /**
-     * Fades a few trail tiles of [terrain] in game time (REN-44 §4.2, under the scene's [EnvironmentComponent.trailDecay])
-     * and keeps its trails within their memory budget, farthest from the streaming focuses first.
-     */
+    /** Farthest from the streaming focuses first when over budget. */
     private fun updateTrails(go: GameObject, terrain: TerrainComponent) {
         val trails = terrain.runtime.trails
         if (trails.tileCount == 0) return
@@ -131,11 +124,7 @@ class TerrainSystem(
         trails.enforceBudget(foci, n)
     }
 
-    /**
-     * Binds the button named by [TerrainComponent.rerollButton] (if unbound) to [TerrainComponent.reroll] (REN-66), the
-     * way EnvironmentSystem binds its fog cycle button. The click looks the terrain up on its entity again, so it acts
-     * on the component in place then (it may be replaced after binding, e.g. re-added in the inspector).
-     */
+    /** Looks the terrain up again on click: the component may have been replaced since binding. */
     private fun bindRerollButton(owner: GameObject, terrain: TerrainComponent) {
         val name = terrain.rerollButton.takeIf { it.isNotEmpty() } ?: return
         buttons.forEach { go ->
@@ -145,10 +134,7 @@ class TerrainSystem(
         }
     }
 
-    /**
-     * A first build happens at once; a terrain that is already built waits until its settings stop changing for
-     * [debounceSeconds], so dragging a slider in the inspector rebuilds once at the end instead of every frame.
-     */
+    /** A built terrain waits until its settings stop changing, so dragging a slider rebuilds once at the end. */
     private fun ready(terrain: TerrainComponent, key: TerrainKey, dt: Float): Boolean {
         if (terrain.runtime.key == null) return true
         val p = pending[terrain]
@@ -178,8 +164,8 @@ class TerrainSystem(
 
 const val TERRAIN_DEBOUNCE_SECONDS = 0.25f
 
-/** Trail tiles faded per terrain per update (round-robin; each tile at most every `TrailStore.DECAY_INTERVAL`). */
+/** Round-robin. */
 const val TRAIL_DECAY_TILES_PER_UPDATE = 16
 
-/** Fresh snowfall clears snow trails at most this often (seconds) while the snow cover ramps up (REN-81). */
+/** Seconds. */
 const val FRESH_SNOW_CLEAR_INTERVAL = 0.5f

@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-16: WaterComponent (REN-35) is in the component registry and survives a scene save/reload. */
 class WaterComponentRegistrationTest {
 
     private val serializer = Serializer()

@@ -6,11 +6,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
 
-/**
- * Steps every [ParticleEmitter] while the scene is running, after transforms are final for the frame.
- * Emitters with `playOnStart` start on the first running frame. Leaving play mode, or disabling an emitter or
- * its game object, clears its particles.
- */
+/** After transforms are final. Leaving play mode, or disabling an emitter or its object, clears its particles. */
 class ParticleSystem : System(priority = ExecutionPriority.LATE) {
 
     override val runsAfter = listOf(TransformSystem::class)

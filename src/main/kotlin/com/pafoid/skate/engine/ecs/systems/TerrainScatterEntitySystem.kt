@@ -23,27 +23,18 @@ import java.io.File
 import java.util.IdentityHashMap
 import kotlinx.serialization.json.Json
 
-/** Makes a fresh entity tree for a scatter rule's `prefab` reference; null when it cannot be resolved. */
+/** Null when the prefab cannot be resolved. */
 fun interface ScatterPrefabResolver {
     fun instantiate(prefab: String): GameObject?
 
-    /**
-     * [prefab]'s entity with recorded [overrides] (prefab override key → JSON text, ECS-38) applied. Resolvers that
-     * know no prefab assets ignore them.
-     */
+    /** Resolvers that know no prefab assets ignore [overrides]. */
     fun instantiate(prefab: String, overrides: Map<String, String>): GameObject? = instantiate(prefab)
 
-    /**
-     * What [entity] (made by [instantiate]) now changes from its prefab, as override key → JSON text, leaving out the
-     * root's Transform (scatter records hold it separately). Reads only; empty when the resolver cannot tell.
-     */
+    /** Leaves out the root's Transform (scatter records hold it separately); empty when the resolver cannot tell. */
     fun overridesOf(prefab: String, entity: GameObject): Map<String, String> = emptyMap()
 }
 
-/**
- * Resolves a prefab reference as a `.prefab` path (project-relative or packed) through [localPath], caching each
- * template. Failures are reported once per reference through [onError] and the rule spawns nothing.
- */
+/** Caches each template; failures are reported once per reference and the rule spawns nothing. */
 class PrefabFileResolver(
     serializer: Serializer,
     private val localPath: (String) -> String,
@@ -79,24 +70,16 @@ class PrefabFileResolver(
 }
 
 /**
- * Spawns the items of prefab scatter rules (REN-28 §7, `ScatterRule.prefab`) as entities under their terrain
- * (ECS-19). They are runtime-only ([GameObject.isRuntimeOnly]): never saved, hidden from the hierarchy, and rebuilt
- * from the terrain's chunks. Each rule keeps at most `maxEntities` items: the ones with the lowest per-item random
- * value, so the kept items spread over the whole terrain and the choice does not depend on chunk order.
+ * Runtime-only entities ([GameObject.isRuntimeOnly]): never saved, hidden from the hierarchy, rebuilt from the
+ * terrain's chunks. Each rule keeps at most `maxEntities` items, those with the lowest per-item random value, so they
+ * spread over the whole terrain whatever the chunk order.
  *
- * Items follow chunk changes: when the terrain's runtime version or its scatter state changes, the wanted set is
- * recomputed and diffed by (rule, chunk, item key). Items still wanted keep their entity and state; the others are
- * removed; new ones are spawned, at most [spawnsPerFrame] per frame.
+ * While the scene runs, destroying, detaching or taking an item records it in the terrain's [ScatterStateStore]; an
+ * entity moved by gameplay is captured when it despawns. Spawning reads the store, so recorded items come back as they
+ * were left.
  *
- * Remembered state (REN-28 §15.10.3, REN-68): every entity carries a [ScatterItem]. While the scene runs, destroying
- * it, [ScatterItem.detach] or taking it out of the terrain records `DESTROYED` / `TAKEN` in the terrain's
- * [ScatterStateStore], and an entity moved by gameplay is captured when it despawns (`CHANGED`, or `MOVED_OUT` plus a
- * foreign item in the chunk it rests in). Spawning reads the store: recorded items are not spawned from placement,
- * changed and foreign ones spawn at their recorded transform. Records also carry what the entity changes from its
- * prefab (`PrefabService.liveOverrides` through [ScatterPrefabResolver.overridesOf], ECS-38), re-applied on spawn.
- *
- * Terrains ignore their Transform's rotation and scale, and items are placed in terrain-local metres, so a scattered
- * terrain's object should keep rotation 0 and scale 1.
+ * Items are placed in terrain-local metres and terrains ignore rotation and scale, so a scattered terrain's object
+ * should keep rotation 0 and scale 1.
  */
 class TerrainScatterEntitySystem(
     private val resolver: ScatterPrefabResolver,
@@ -107,22 +90,15 @@ class TerrainScatterEntitySystem(
 
     private val terrains = query(TerrainComponent::class, includeDisabled = true)
 
-    /** One placed item: entry index in the generator's scatter entries, the prefab it uses, chunk and item key. */
     data class ItemKey(val entry: Int, val prefab: String, val cx: Int, val cz: Int, val key: Int)
 
-    /**
-     * What to spawn for an item: from placement ([item]), or from a record ([transform], 10 floats) for changed and
-     * foreign items. [foreignChunk] is the packed chunk a foreign item rests in.
-     */
+    /** [transform] is 10 floats; [foreignChunk] is the packed chunk a foreign item rests in. */
     private class Spawn(
         val item: ScatterInstance?, val originX: Float, val originZ: Float, val transform: FloatArray?, val foreignChunk: Long?,
         val overrides: Map<String, String> = emptyMap(),
     )
 
-    /**
-     * A spawned item, the prefab root's own scale (which the item's scale multiplies) and the transform it got.
-     * [fromRecord]: it spawned at a recorded transform; [overrides]: the recorded component state it spawned with.
-     */
+    /** [baseScale] is the prefab root's own scale, which the item's scale multiplies. */
     private class Spawned(
         val go: GameObject, val baseScale: Vector3f,
         var fromRecord: Boolean = false, var overrides: Map<String, String> = emptyMap(),
@@ -136,7 +112,7 @@ class TerrainScatterEntitySystem(
             placedAt.set(t.translation); placedRotation.set(t.rotation); placedScale.set(t.scale)
         }
 
-        /** Moved by gameplay since spawned (> 1 cm, > 0.5°, or rescaled). */
+        /** More than 1 cm, 0.5° or any rescale. */
         fun moved(): Boolean {
             val t = go.getComponent<Transform>() ?: return false
             return t.translation.distance(placedAt) > MOVE_EPSILON ||
@@ -153,15 +129,14 @@ class TerrainScatterEntitySystem(
         var generation = Long.MIN_VALUE
         var running = false
         val items = LinkedHashMap<ItemKey, Spawned>()
-        /** Wanted but not spawned yet (spawn budget), in spawn order. */
+        /** Over the spawn budget, in spawn order. */
         val pending = ArrayDeque<Pair<ItemKey, Spawn>>()
-        /** Prefabs that failed to resolve this version: not retried every frame. */
+        /** Not retried every frame. */
         val unresolved = HashSet<String>()
     }
 
     private val states = IdentityHashMap<TerrainComponent, TerrainState>()
 
-    /** Entities currently spawned for [terrain] (tests, stats). */
     fun spawned(terrain: TerrainComponent): List<GameObject> = states[terrain]?.items?.values?.map { it.go } ?: emptyList()
 
     override fun update(dt: Float) {
@@ -189,9 +164,8 @@ class TerrainScatterEntitySystem(
             dropDetached(go, state)
             val store = terrain.runtime.scatterState
             if (state.generation != store.generation) {
-                // A loaded save or a new world replaced the state: live entities describe the old one. They are
-                // respawned from the new state, never captured into it (a moved crate must not overwrite a loaded
-                // DESTROYED record).
+                // Live entities describe the old state: respawn them, never capture them (a moved crate must not
+                // overwrite a loaded DESTROYED record).
                 state.generation = store.generation
                 clear(go, state)
                 state.version = Long.MIN_VALUE
@@ -204,7 +178,7 @@ class TerrainScatterEntitySystem(
             }
             budget = spawnPending(go, terrain, state, budget)
         }
-        // Terrains removed from the scene (or a scene replaced on Stop): forget them; their children went with them.
+        // Their children went with them.
         states.keys.removeIf { terrain -> (terrain !in seen).also { gone -> if (gone) terrain.runtime.setScatterCapture(this, null) } }
     }
 
@@ -216,7 +190,7 @@ class TerrainScatterEntitySystem(
 
     private fun storeOf(terrain: TerrainComponent, running: Boolean): ScatterStateStore? = if (running) terrain.runtime.scatterState else null
 
-    /** Items the terrain's chunks want now, capped per rule, keyed for diffing (placement only, before records). */
+    /** Placement only, before records. */
     internal fun wanted(terrain: TerrainComponent): LinkedHashMap<ItemKey, ScatterInstance> {
         val entries = terrain.runtime.generator?.scatterEntries ?: return LinkedHashMap()
         val byEntry = HashMap<Int, MutableList<Triple<Int, Int, ScatterInstance>>>()
@@ -239,8 +213,8 @@ class TerrainScatterEntitySystem(
     }
 
     /**
-     * [wanted] with the terrain's records applied (REN-28 §15.10.3): destroyed, taken and moved-out items dropped,
-     * changed ones at their recorded transform, plus the foreign items resting in resident chunks.
+     * Destroyed, taken and moved-out items dropped, changed ones at their recorded transform, plus foreign items
+     * resting in resident chunks.
      */
     private fun spawns(terrain: TerrainComponent): LinkedHashMap<ItemKey, Spawn> {
         val runtime = terrain.runtime
@@ -287,8 +261,8 @@ class TerrainScatterEntitySystem(
     }
 
     /**
-     * Records what gameplay changed on [terrain]'s spawned items, which stay spawned (REN-75: a save made while their
-     * chunks are loaded). Each recorded item then counts as spawned from its record, so only later changes record again.
+     * For a save made while their chunks are loaded. Recorded items then count as spawned from their record, so only
+     * later changes record again.
      */
     fun captureResident(terrain: TerrainComponent) {
         val state = states[terrain] ?: return
@@ -316,25 +290,20 @@ class TerrainScatterEntitySystem(
         }
     }
 
-    /** What [capture] recorded. */
     private enum class Captured { NOTHING, STATE, TRANSFORM }
 
-    /**
-     * An entity leaving with its chunk (evict, REN-28 §15.10.3): if gameplay moved it or changed its components,
-     * records where it rests now and what it changes from its prefab (ECS-38). Items untouched since they spawned
-     * record nothing, so items already recorded keep their record.
-     */
+    /** Called when the entity leaves with its chunk. Untouched items record nothing, so an existing record stays. */
     private fun capture(go: GameObject, terrain: TerrainComponent, key: ItemKey, spawned: Spawned): Captured {
         val item = spawned.go.getComponent<ScatterItem>() ?: return Captured.NOTHING
         val store = item.store ?: return Captured.NOTHING
         val itemKey = item.key ?: return Captured.NOTHING
-        // A loaded save or a new world superseded this entity (REN-70): it must not overwrite the loaded state
+        // A loaded save or a new world superseded this entity: it must not overwrite the loaded state
         if (!item.isRecording || store.generation != item.generation || spawned.go.isDead || spawned.go.parent !== go) return Captured.NOTHING
         val overrides = resolver.overridesOf(key.prefab, spawned.go)
         val moved = spawned.moved()
         if (!moved && overrides == spawned.overrides) return Captured.NOTHING
         if (!moved && !spawned.fromRecord && item.foreignChunk == null) {
-            // Changed in place, never moved: placement still puts it there, so only the component state is recorded
+            // Placement still puts it there, so only the component state is recorded
             store.change(itemKey, item.originX, item.originZ, null, overrides, terrain.runtime.stateTime)
             return Captured.STATE
         }
@@ -385,8 +354,8 @@ class TerrainScatterEntitySystem(
     }
 
     /**
-     * Entities taken out of the terrain by someone else (gameplay, undo) are forgotten, not respawned. While the scene
-     * runs, one moved elsewhere without [ScatterItem.detach] is recorded as taken; destroyed ones recorded themselves.
+     * Entities taken out by gameplay or undo are forgotten, not respawned; while running, one moved elsewhere without
+     * [ScatterItem.detach] is recorded as taken.
      */
     private fun dropDetached(go: GameObject, state: TerrainState) {
         state.items.values.removeIf { s ->
@@ -417,7 +386,7 @@ class TerrainScatterEntitySystem(
             return minOf(d, 360f - d)
         }
 
-        /** Position, rotation (quaternion xyzw) and scale of a record (10 floats) onto [t]. */
+        /** Quaternion is xyzw. */
         fun applyRecordedTransform(t: Transform, f: FloatArray) {
             t.translation.set(f[0], f[1], f[2])
             val euler = Quaternionf(f[3], f[4], f[5], f[6]).getEulerAnglesXYZ(Vector3f())
@@ -427,13 +396,9 @@ class TerrainScatterEntitySystem(
     }
 }
 
-/** Spawns per frame across all terrains (REN-28 §15.5 budget). */
 const val DEFAULT_SCATTER_SPAWNS_PER_FRAME = 32
 
-/**
- * Puts [entity] on [item]: terrain-local position, yaw, the item's uniform scale times [baseScale] (the prefab
- * root's own scale) and a tilt towards the ground normal by [alignToNormal].
- */
+/** [baseScale] is the prefab root's own scale; [alignToNormal] tilts it towards the ground normal. */
 internal fun placeScatterEntity(entity: GameObject, item: ScatterInstance, alignToNormal: Float, baseScale: Vector3f) {
     val t = entity.getComponent<Transform>() ?: return
     t.translation.set(item.x, item.y, item.z)
