@@ -12,7 +12,6 @@ data class RecentProjectDisplayInfo(
     val lastOpened: Long,
     val exists: Boolean
 ) {
-    /** "Just now", "5 minutes ago",... in the editor language; older than a week shows the date. */
     fun getLastOpenedString(strings: StringManager, now: Long = System.currentTimeMillis()): String {
         val diff = now - lastOpened
 

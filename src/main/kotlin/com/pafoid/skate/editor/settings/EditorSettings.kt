@@ -14,12 +14,10 @@ data class EditorSettings(
     var autoSaveEnabled: Boolean = true,
     var autorSaveIntervalMinutes: Int = 5,
     var language: String = "en",
-    /** Id of the editor theme (`src/main/resources/editor/themes/<id>.theme.json`). */
     var theme: String = EditorTheme.DEFAULT_ID,
     /** UI scale, multiplied with the theme's own font scale; 1 = 100 %. */
     var fontSize: Float = 1.0f,
     var showGamepadOverlay: Boolean = true,
-    /** The Game Viewport counter's FPS value. */
     var showFpsCounter: Boolean = true,
     /** The Game Viewport counter's frame time (ms); with [showFpsCounter] off as well, no counter is drawn. */
     var showFrameTime: Boolean = true,
@@ -32,33 +30,26 @@ data class EditorSettings(
     var editorInputMappings: EditorInputMappings = EditorInputMappings(),
     var completionAutoPopup: Boolean = true,
     var completionDelayMs: Int = 200,
-    /** Game jar (or folder holding it) used for exports when none is found next to the editor. */
     var gameJarPath: String? = null,
     var defaultProjectsPath: String? = null,
     /** `blender.exe` for `.blend` import; null finds it on PATH, the file association or Program Files. */
     var blenderPath: String? = null,
-    /** A `.blend` import is cancelled after this long. */
     var blenderTimeoutSeconds: Int = DEFAULT_BLENDER_TIMEOUT,
-    /** Import `.blend` files that changed while the project was closed, when it opens. */
     var blenderImportOnOpen: Boolean = true,
     /** Video to animation: the Python and MediaPipe model used by the mocap adapter. Per machine. */
     var mocap: MocapSettings = MocapSettings(),
-    /** Button and menu tooltips. Off hides them; inspector and settings field explanations stay. */
     var showTooltips: Boolean = true,
     var gizmoSnap: GizmoSnapSettings = GizmoSnapSettings(),
     var camera: EditorCameraSettings = EditorCameraSettings(),
     var selectionOutline: SelectionOutlineSettings = SelectionOutlineSettings(),
-    /** Spacing presets and overrides over the theme. */
     var appearance: AppearanceSettings = AppearanceSettings(),
-    /** Where Maximize, a tab double-click and the shortcut put a tool window. */
     var maximizeMode: MaximizeMode = MaximizeMode.FULL_EDITOR,
-    /** The tool window bars on the left and right (View > Tool Window Bars). */
     var showToolWindowBars: Boolean = true,
     /** Export wizard choices per project path; build choices, kept out of the `.skateproject`. */
     var exportPreferences: Map<String, ExportPreferences> = emptyMap(),
     /**
      * City from OpenStreetMap: an optional raster tile template (`https://…/{z}/{x}/{y}.png`) replacing the OpenFreeMap
-     * vector map, with its mandatory attribution, and the Overpass endpoint. See `MapSettings.validate`.
+     * vector map, with its mandatory attribution, and the Overpass endpoint.
      */
     var osmTileUrl: String? = null,
     var osmTileAttribution: String? = null,
@@ -67,7 +58,6 @@ data class EditorSettings(
     var steamCmdPath: String? = null,
     /** Steam build account name. The password is never stored; steamcmd keeps its own login session. */
     var steamUsername: String? = null,
-    /** Editor Settings › Version Control: Git identity, default branch, auto-fetch, line endings. */
     val vcs: VcsSettings = VcsSettings(),
 ) {
 
@@ -87,11 +77,6 @@ data class EditorSettings(
     }
 }
 
-/**
- * Mocap tool setup (docs/mocap-setup.md). [pythonPath] is the Python executable (or a venv's) that has MediaPipe;
- * [modelPath] an optional MediaPipe `pose_landmarker_*.task` file (without it the legacy pose solution is used, when
- * the installed MediaPipe still has it).
- */
 @Serializable
 data class MocapSettings(
     val pythonPath: String = "python",

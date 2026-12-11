@@ -10,13 +10,6 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * Viewport handles of a terrain stamp and the "Flatten terrain under" footprint, in terrain-local metres. Pure,
- * unit-tested; `TerrainBrushTool` draws and drags them.
- *
- * Yaw follows [TerrainStamp]: degrees about +Y, so the stamp's local +X axis points to `(cos yaw, 0, -sin yaw)` and its
- * local +Z axis to `(sin yaw, 0, cos yaw)`.
- */
 object TerrainStampHandles {
 
     enum class Handle { CENTER, WIDTH, DEPTH, RADIUS, YAW }
@@ -35,10 +28,8 @@ object TerrainStampHandles {
         return out.set(sin(r).toFloat(), 0f, cos(r).toFloat())
     }
 
-    /** Half extent along the stamp's +Z axis (where the yaw knob sits). */
     private fun halfDepth(s: TerrainStamp) = if (s.footprint == StampFootprint.CIRCLE) s.radius else s.depth * 0.5f
 
-    /** The handles shown for [s] with their positions (terrain-local, at the stamp's height). */
     fun handles(s: TerrainStamp): List<Pair<Handle, Vector3f>> {
         val c = Vector3f(s.x, s.y, s.z)
         val x = axisX(s.yaw); val z = axisZ(s.yaw)
@@ -54,7 +45,6 @@ object TerrainStampHandles {
         return out
     }
 
-    /** The handle within [tolerance] (XZ distance) of [point], nearest first, or null. */
     fun pick(s: TerrainStamp, point: Vector3f, tolerance: Float): Handle? =
         handles(s).map { (h, p) -> h to xzDistance(p, point) }.filter { it.second <= tolerance }.minByOrNull { it.second }?.first
 
@@ -71,7 +61,6 @@ object TerrainStampHandles {
         }
     }
 
-    /** Footprint corners (RECT/PREFAB) or a circle polyline, for drawing. */
     fun outline(s: TerrainStamp, segments: Int = 48): List<Vector3f> {
         val c = Vector3f(s.x, s.y, s.z)
         val x = axisX(s.yaw); val z = axisZ(s.yaw)
@@ -89,8 +78,7 @@ object TerrainStampHandles {
 
     /**
      * "Flatten terrain under": a RECT FLATTEN stamp covering the world-space bounding spheres [bounds] (centre, radius)
-     * plus [margin], flattened to their lowest point, in the frame of a terrain at [terrainPosition]. Null when there
-     * are no bounds.
+     * plus [margin], flattened to their lowest point, in the frame of a terrain at [terrainPosition].
      */
     fun flattenUnder(bounds: List<Pair<Vector3f, Float>>, terrainPosition: Vector3f, margin: Float = 1f, falloff: Float = 4f): TerrainStamp? {
         if (bounds.isEmpty()) return null

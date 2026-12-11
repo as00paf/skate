@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.vcs
 import com.pafoid.skate.editor.imgui.data.Theme
 import org.joml.Vector4f
 
-/** How the shared diff view draws each line kind, free of ImGui. */
 object DiffStyle {
     enum class Role { HUNK, ADDED, REMOVED, PLAIN }
 
@@ -16,7 +15,6 @@ object DiffStyle {
         DiffLine.Kind.CONTEXT -> Style("  ", Role.PLAIN)
     }
 
-    /** The [theme] colour of a [Role]; null keeps the text colour. */
     fun color(role: Role, theme: Theme): Vector4f? = when (role) {
         Role.HUNK -> theme.accent
         Role.ADDED -> theme.success
@@ -24,7 +22,6 @@ object DiffStyle {
         Role.PLAIN -> null
     }
 
-    /** "12 KB"-style size of a binary side, `-` when the file does not exist on that side. */
     fun size(bytes: Long?): String = when {
         bytes == null -> "-"
         bytes < 1024 -> "$bytes B"

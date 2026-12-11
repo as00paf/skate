@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.vcs
 
-/** Groups of the Changes list, in display order. */
 enum class ChangeGroup(val labelKey: String) {
     CONFLICTS("vcs.group.conflicts"),
     SCENES("vcs.group.scenes"),
@@ -17,16 +16,11 @@ data class ChangeEntry(val change: FileChange, val meta: FileChange? = null) {
     val paths: List<String> get() = listOfNotNull(change.path, meta?.path)
 }
 
-/**
- * Pure logic behind the Version Control window. Groups changed files, pairs each asset with its `.meta` and decides
- * whether Commit is allowed. No JGit, no ImGui.
- */
 object VcsStatusModel {
     private const val META = ".meta"
     private val scriptExtensions = setOf("kts", "kt", "ts", "js", "lua")
     private val settingsFiles = setOf("game.settings.json", ".gitignore", ".gitattributes")
 
-    /** Files under the never-committed folders ([GitIgnoreTemplate.ignoredFolders]). */
     fun isIgnored(path: String): Boolean {
         val top = path.substringBefore('/')
         return path.contains('/') && GitIgnoreTemplate.ignoredFolders.any { it.equals(top, ignoreCase = true) }
@@ -63,11 +57,9 @@ object VcsStatusModel {
     fun grouped(entries: List<ChangeEntry>): Map<ChangeGroup, List<ChangeEntry>> =
         entries.groupBy { groupOf(it.change) }.toSortedMap()
 
-    /** Every path to commit or discard for the selected rows ([selected] holds row paths), `.meta` sidecars included. */
     fun pathsFor(entries: List<ChangeEntry>, selected: Set<String>): List<String> =
         entries.filter { it.path in selected && it.change.kind != ChangeKind.CONFLICTING }.flatMap { it.paths }
 
-    /** Why Commit is disabled (a `vcs.commit.blocked.*` key), or null when it is allowed. */
     fun commitBlockedReason(message: String, selectedPaths: List<String>, playing: Boolean, busy: Boolean, hasConflicts: Boolean): String? = when {
         playing -> "vcs.commit.blocked.playing"
         busy -> "vcs.commit.blocked.busy"
@@ -77,10 +69,6 @@ object VcsStatusModel {
         else -> null
     }
 
-    /**
-     * Why a Git action is refused before it starts (a `vcs.error.*` key), or null. Nothing runs during Play (same rule
-     * as saving), and an action that rewrites project files ([changesFiles]) waits for unsaved scenes.
-     */
     fun actionRefusal(changesFiles: Boolean, playing: Boolean, unsavedScenes: Boolean): String? = when {
         playing -> "vcs.error.playing"
         changesFiles && unsavedScenes -> "vcs.error.unsaved_scenes"
@@ -100,7 +88,6 @@ object VcsStatusModel {
         ext == "scene" || ext == "prefab" || ext == "skateproject" || p == "game.settings.json"
     }
 
-    /** One-letter status shown in front of a file, like `git status --short`. */
     fun letter(kind: ChangeKind): String = when (kind) {
         ChangeKind.ADDED, ChangeKind.UNTRACKED -> "A"
         ChangeKind.MODIFIED -> "M"

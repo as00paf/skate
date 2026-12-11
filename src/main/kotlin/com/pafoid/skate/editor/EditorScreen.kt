@@ -20,7 +20,7 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
 
     /**
      * Opens the last project behind the loading screen: the frames keep drawing while it is read, and the windows show
-     * once it is open. False when there is none to open; a failure shows the wizard, and the error.
+     * once it is open.
      */
     fun startLoadingLastProject(): Boolean {
         // "Open the last project on startup" off starts on the project wizard.

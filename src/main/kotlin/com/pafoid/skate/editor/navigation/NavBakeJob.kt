@@ -17,14 +17,6 @@ import java.util.concurrent.CancellationException
 import kotlin.math.ceil
 import kotlin.math.max
 
-/**
- * One editor bake of a [NavigationComponent], run off the UI thread (rule 10).
- *
- * What a bake reads from the scene is taken on the main thread when it starts: the bake box and agent, the hash of the
- * static level (to tell later whether the bake is stale) and which objects are static. The worker then runs the
- * engine's [NavBaker], whose physics queries the main thread answers in [serve] ([MainThreadQueries]). The scene can
- * be edited meanwhile; an edit made during the bake shows the result as stale.
- */
 class NavBakeJob internal constructor(
     val scene: Scene,
     val owner: GameObject,
@@ -37,7 +29,6 @@ class NavBakeJob internal constructor(
 ) {
     private val bridge = MainThreadQueries(queries)
 
-    /** Columns of the grid: one floor ray each. */
     val columns: Int = max(1, ceil((settings.max.x - settings.min.x) / settings.cellSize).toInt()) *
         max(1, ceil((settings.max.z - settings.min.z) / settings.cellSize).toInt())
 
@@ -54,14 +45,12 @@ class NavBakeJob internal constructor(
     var millis: Float = 0f
         private set
 
-    /** The worker has ended: baked, failed or cancelled. */
     @Volatile
     var finished: Boolean = false
         private set
 
     val cancelled: Boolean get() = bridge.cancelled
 
-    /** Share of the columns baked, 0..1. */
     val progress: Float get() = if (finished) 1f else (bridge.raycastAllCount.toFloat() / columns).coerceIn(0f, MAX_RUNNING_PROGRESS)
 
     init {
@@ -80,7 +69,6 @@ class NavBakeJob internal constructor(
         })
     }
 
-    /** Runs the worker's waiting queries for at most [budgetNanos] on the calling (main) thread. */
     fun serve(budgetNanos: Long): Int = bridge.serve(budgetNanos)
 
     fun cancel() = bridge.cancel()
@@ -94,7 +82,7 @@ class NavBakeJob internal constructor(
 
         /**
          * Starts baking [owner]'s navigation in [scene] through [queries]; reads the scene now, on the calling (main)
-         * thread. Null when [owner] has no Navigation.
+         * thread.
          */
         fun start(scene: Scene, owner: GameObject, queries: ScenePhysicsQueries, launch: (Runnable) -> Unit = THREAD): NavBakeJob? {
             val navigation = owner.getComponent<NavigationComponent>() ?: return null

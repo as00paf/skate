@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 
 /**
  * Controller assets offered by the Animator inspector: the engine's bundled controllers plus every `*.controller.json`
- * under the open project. The project folder is set by AnimatorActionHandler on project open.
+ * under the open project.
  */
 class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
     var projectRoot: File? = null
@@ -23,7 +23,6 @@ class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
         return (bundled + project + listOfNotNull(current)).distinct()
     }
 
-    /** Forgets the project scan so newly added controller files show up. */
     fun refresh() { scanned = null }
 
     private fun scan(): List<String> {
@@ -37,17 +36,14 @@ class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
     }
 
     companion object {
-        /** The editor's catalog, read by the Animator inspector. */
         val shared by lazy { AnimatorControllerCatalog() }
 
         const val SKATER = EngineDefaults.Animations.SKATER_CONTROLLER
         val BUNDLED = listOf(SKATER)
         private val SKIPPED_DIRS = setOf("Builds", ".git", "build")
 
-        /** Files the picker lists and the drop target accepts. */
         fun isController(path: String) = path.endsWith(".controller.json", ignoreCase = true)
 
-        /** Short label for a controller path: its file name without `.controller.json`. */
         fun displayName(path: String): String =
             path.substringAfterLast('/').substringAfterLast('\\').removeSuffix(".controller.json").removeSuffix(".json")
 

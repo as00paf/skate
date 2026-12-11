@@ -8,9 +8,8 @@ import com.pafoid.skate.engine.animation.graph.LayerDef
 import com.pafoid.skate.engine.animation.graph.StateDef
 
 /**
- * Layer edits of the Animator window (`LayerDef`): add, remove, rename and reorder layers and set their mask,
- * blend mode and weight. Each is one undo step through `ControllerEditCommand`; a refused edit (an empty or duplicate
- * name) adds no history and shows the reason in the window.
+ * Layer edits of the Animator window (`LayerDef`): add, remove, rename and reorder layers and set their mask, blend
+ * mode and weight.
  */
 class ControllerLayerEdits(private val controller: AnimatorWindowController) {
 
@@ -18,7 +17,7 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
 
     /**
      * Adds "New Layer" (or a free variant) at the top of the stack, with one motionless state, [OFF_STATE]: the layer
-     * stays off until it gets states with clips and transitions into them. Returns its name.
+     * stays off until it gets states with clips and transitions into them.
      */
     fun add(base: String = "New Layer"): String? {
         val taken = layers().map { it.name }.toSet()
@@ -29,7 +28,6 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
         return if (controller.editFull(ControllerAction.ADD_LAYER) { it.copy(layers = it.layers + layer) }) name else null
     }
 
-    /** Removes the layer and its box positions; its graph, if shown, gives way to the base states. */
     fun remove(name: String): Boolean {
         val ok = controller.editFull(ControllerAction.REMOVE_LAYER) { a ->
             if (a.layers.none { it.name == name }) a
@@ -39,7 +37,6 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
         return ok
     }
 
-    /** Renames the layer; its box positions and, if shown, its graph follow. */
     fun rename(old: String, new: String): Boolean {
         val trimmed = new.trim()
         if (trimmed == old) return false
@@ -54,11 +51,9 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
 
     fun setBlend(name: String, blend: LayerBlend): Boolean = update(name) { it.copy(blend = blend) }
 
-    /** The layer's weight while one of its clips plays, clamped to 0..1. */
     fun setWeight(name: String, weight: Float): Boolean =
         update(name) { it.copy(weight = if (weight.isNaN()) it.weight else weight.coerceIn(0f, 1f)) }
 
-    /** Moves the layer [by] places in the stack (later layers play over earlier ones); false at either end. */
     fun move(name: String, by: Int): Boolean = controller.editFull(ControllerAction.MOVE_LAYER) { a ->
         val from = a.layers.indexOfFirst { it.name == name }
         val to = from + by
@@ -75,7 +70,6 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
     }
 
     companion object {
-        /** Name of the motionless state a new layer starts in (the layer is off while it plays). */
         const val OFF_STATE = "Off"
     }
 }

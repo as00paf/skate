@@ -9,11 +9,6 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UiRequirements
 import com.pafoid.skate.engine.ui.UiTree
 
-/**
- * Viewport picking of runtime UI elements. UI is drawn over the 3D scene and is not in the object-id buffer, so a click
- * is hit-tested against the canvases first, top-most first, and only reaches the 3D pick when no element is under the
- * pointer.
- */
 object UiViewportPick {
 
     /** Enabled canvases of [scene] in hierarchy (pre-)order, the order the UI render system sees them in. */
@@ -39,8 +34,7 @@ object UiViewportPick {
 
     /**
      * The top-most visible UI element under ([x], [y]), given in logical pixels from the viewport image's top-left
-     * corner; [dpiScale] is the framebuffer pixels per logical pixel. Null when the point is over no element, so the
-     * click falls through to the 3D scene. Only elements that draw something catch a click ([catchesClicks]).
+     * corner; [dpiScale] is the framebuffer pixels per logical pixel.
      */
     fun pick(canvases: List<GameObject>, x: Float, y: Float, dpiScale: Float): GameObject? {
         for (canvasGo in topFirst(canvases)) {
@@ -58,10 +52,6 @@ object UiViewportPick {
         return null
     }
 
-    /**
-     * Whether [go] draws something (a widget, a map or a map marker). Empty containers, such as full-screen layout
-     * groups or a canvas root, are invisible: they must not swallow clicks meant for the 3D scene.
-     */
     fun catchesClicks(go: GameObject) = UiRequirements.hasWidget(go) ||
         go.getComponent<UIMapComponent>() != null || go.getComponent<UIMapMarkerComponent>() != null
 

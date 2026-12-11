@@ -9,11 +9,6 @@ import imgui.flag.ImGuiMouseCursor
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
 
-/**
- * Draws parsed help articles with ImGui. The editor has one font, so headings are scaled, **bold** is overstruck by one
- * pixel and *italic* is tinted. Text wraps word by word at the window's right edge. [onLink] runs when a link is
- * clicked; [linkTooltip] gives a link's hover text.
- */
 class HelpMarkdownRenderer(
     private val onLink: (LinkTarget) -> Unit,
     private val linkTooltip: (LinkTarget) -> String?,
@@ -87,10 +82,6 @@ class HelpMarkdownRenderer(
         ImGui.popStyleColor()
     }
 
-    /**
-     * Inline runs as words that wrap at the right edge. [continuesLine]: the first word goes on the current line
-     * (after a list marker).
-     */
     private fun flow(inlines: List<Inline>, style: Style, continuesLine: Boolean = false) {
         var lineStart = !continuesLine
         var first = true
@@ -162,14 +153,12 @@ class HelpMarkdownRenderer(
     }
 }
 
-/** The ImGui-free parts of the text flow, unit-tested. */
 object HelpTextFlow {
     private val TOKEN = Regex("""\S+\s*|\s+""")
 
     /** Words with their trailing spaces, so wrapping happens between words: `"a b"` -> `["a ", "b"]`. */
     fun tokens(text: String): List<String> = TOKEN.findAll(text).map { it.value }.toList()
 
-    /** [a] moved toward [b] by [t] (0..1), alpha included. */
     fun mix(a: ImVec4, b: ImVec4, t: Float): ImVec4 =
         ImVec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t)
 }

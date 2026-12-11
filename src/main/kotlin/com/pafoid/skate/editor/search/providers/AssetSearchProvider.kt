@@ -16,11 +16,7 @@ import com.pafoid.skate.editor.systems.FileTypeResolver
 
 /**
  * Finds asset files of the open project by file name: models, textures, animations, sounds, prefabs and scripts
- * anywhere under [projectDirectory], skipping the folders the Project window skips. Also lists the built-in prefab
- * catalog. Opening a file result asks [reveal] to show it in the Project window.
- *
- * @param projectDirectory Root of the open project; null when no project is open (only the catalog is searched).
- * @param reveal Shows an absolute file path in the Project window.
+ * anywhere under [projectDirectory], skipping the folders the Project window skips.
  */
 class AssetSearchProvider(
     private val logger: LoggerService,
@@ -71,7 +67,6 @@ class AssetSearchProvider(
         if (score > 0f) createPrefabResult(prefab, score) else null
     }
 
-    /** Asset kinds the search finds, by extension (as the Project window resolves them). */
     internal enum class Kind(val type: String, val category: SearchCategory, val subcategory: String, val icon: String, val extensions: List<String>) {
         MODEL("model", SearchCategory.ASSET_MODEL, "Model", Icons.CUBE, FileType.MODEL_3D.extensions),
         TEXTURE("texture", SearchCategory.ASSET_TEXTURE, "Texture", Icons.CAMERA, FileType.TEXTURE.extensions),

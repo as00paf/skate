@@ -5,9 +5,7 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.render.post.PostProcessOverrides
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 
-/** Edits from the Post-Processing window and inspector; handled with undoable commands. */
 sealed class PostProcessAction(eventName: String) : Event(eventName) {
-    /** A finished edit of the project defaults: [before] is the profile from before the gesture started. */
     data class SetDefaults(
         val before: PostProcessProfile,
         val after: PostProcessProfile,

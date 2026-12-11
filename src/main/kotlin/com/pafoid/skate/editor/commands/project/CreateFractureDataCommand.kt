@@ -5,14 +5,12 @@ import java.io.File
 
 /**
  * Writes [content] to [file], creating it or replacing what it held (a model's `.skfracture`, made again after the
- * model changes). Undo restores the old text, or deletes a file this command created.
+ * model changes).
  */
 class CreateFractureDataCommand(
     private val file: File,
     private val content: String,
-    /** Registers the written file with the project (its GUID sidecar). */
     private val register: (File) -> Unit = {},
-    /** Deletes a file this command created, with its sidecar. */
     private val delete: (File) -> Unit = { it.delete() },
 ) : ExecutionTrackedCommand {
     private var previous: String? = null

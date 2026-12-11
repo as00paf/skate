@@ -22,9 +22,6 @@ class FileSystemScanner(
         loadFavorites()
     }
 
-    /**
-     * Scan the current project directory and return the root FileSystemItem tree.
-     */
     fun scanProject(): List<FileSystemItem> {
         val projectDir = projectManager.getProjectDirectory()
             ?: return emptyList()
@@ -104,7 +101,6 @@ class FileSystemScanner(
     }
 }
 
-/** Folders the Project window and the asset search skip (VCS, IDE and build output). */
 val PROJECT_SCAN_SKIP_NAMES = setOf(
     ".git", ".idea", "build", "gradle", ".kotlin", ".gradle",
     "out", ".vscode", ".settings", "target"
@@ -113,5 +109,4 @@ val PROJECT_SCAN_SKIP_NAMES = setOf(
 /** Where favorites lived before they moved into the project's hidden editor folder; still read once. */
 private const val LEGACY_FAVORITES_FILE = ".favorites.json"
 
-/** The Project window's favorites of [projectDir], kept with the other per-project editor state. */
 fun favoritesFile(projectDir: File): File = File(projectDir, "${EditorCameraMemory.DIR}/favorites.json")

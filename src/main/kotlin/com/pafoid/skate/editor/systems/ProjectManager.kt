@@ -36,44 +36,36 @@ import com.pafoid.skate.templates.ProjectCreator
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import java.io.File
 
-/** Scenes decoded off the main thread; [failed] lists the files that could not be read, with the reason. */
 class DecodedScenes(val scenes: List<Scene>, val failed: List<String>)
 
-/**
- * A project read and its scenes decoded in the background, ready to open on the main thread. [paths] resolve the
- * scenes' references in the project's folder before it is open (the asset prefetch uses them).
- */
+/** A project read and its scenes decoded in the background, ready to open on the main thread. */
 class PreparedProject(val project: Project, val scenes: DecodedScenes, val paths: AssetPaths = AssetPaths())
 
 class ProjectManager(
     private val engine: Engine,
-    /** Where the open project's post-processing defaults live at runtime; tests pass their own. */
     private val postProcessConfig: PostProcessConfig = PostProcessConfig.shared,
 ) {
     private val runtime = ProjectRuntime(engine, postProcessConfig)
     private val engineAssetCopier = EngineAssetCopier()
     private val projectCreator = ProjectCreator(engine.serializer, engineAssetCopier)
 
-    /** Editor Settings › Version Control: the branch, line endings and author of a new project's repository. */
     var vcsSettings: () -> VcsSettings = { VcsSettings() }
 
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
-    /** Saves inspector edits of linked terrains into their assets when a dirty scene is saved on close. */
     internal var terrainSettingsSave = TerrainSettingsSave()
     private val sceneManager = engine.sceneManager
 
     var currentProject: Project? = null
         private set
 
-    /** Why the last open or save failed, for the error dialog; null after a success. */
     @Volatile
     var lastError: String? = null
         private set
 
     /**
      * True when the open project has changes not yet written to its file (post-processing defaults edited in the
-     * editor). [saveProject] clears it; the close prompt lists the project while it is set.
+     * editor).
      */
     @Volatile
     var isProjectDirty: Boolean = false
@@ -91,7 +83,6 @@ class ProjectManager(
         }
     }
 
-    /** Registry rooted at the current project folder (not scanned), or null when no project is open. */
     fun assetRegistry(): AssetRegistry? {
         val root = currentProject?.getProjectFile()?.absoluteFile?.parentFile ?: return null
         if (assetRegistry?.root != root) assetRegistry = AssetRegistry(root)
@@ -102,8 +93,7 @@ class ProjectManager(
 
     /**
      * Creates [name] in [folder] from [settings] through the shared [ProjectCreator] and opens it: [buildProject] then
-     * [openCreatedProject], on one thread. The editor runs the two apart, behind the loading screen. [preparedDir] is
-     * the folder [prepareProjectFolder] already filled off the main thread.
+     * [openCreatedProject], on one thread.
      */
     fun createProject(
         name: String,
@@ -114,8 +104,7 @@ class ProjectManager(
 
     /**
      * The scenes part of Create Project, safe on a background thread: builds the template's scenes, writes them and the
-     * project file, and decodes the scenes back, as Open Project does ([prepareProject]). It uses a serializer and a
-     * references-only prefab generator of its own, so the open project is not touched.
+     * project file, and decodes the scenes back, as Open Project does ([prepareProject]).
      */
     fun buildProject(
         name: String,
@@ -135,7 +124,7 @@ class ProjectManager(
 
     /**
      * The main-thread part of Create Project: closes the open project and opens [prepared], whose files and decoded
-     * scenes [buildProject] made. Only engine state and the scene list change here.
+     * scenes [buildProject] made.
      */
     fun openCreatedProject(prepared: PreparedProject): Result<Project> {
         return try {
@@ -165,7 +154,7 @@ class ProjectManager(
     /**
      * The file part of [createProject], safe on a background thread: the project folder and its typed sub-folders, the
      * strings file, the engine defaults, the template's own files, the splash image and the AI files
-     * ([ProjectCreator.prepare]). Fails when the project exists or [settings] are invalid.
+     * ([ProjectCreator.prepare]).
      */
     fun prepareProjectFolder(name: String, folder: File, settings: NewProjectSettings = NewProjectSettings()): Result<File> {
         logger.logEditor("Creating project: $name in ${folder.absolutePath} from the ${settings.template} template")
@@ -175,11 +164,7 @@ class ProjectManager(
         }
     }
 
-    /**
-     * The file part of [openProjectFile], safe on a background thread: reads [projectFile] and decodes its scenes.
-     * Scene references resolve in the folder the project is in, with a serializer of its own, so the open project is
-     * not touched. Null (and [lastError] set) when the project file cannot be read.
-     */
+    /** The file part of [openProjectFile], safe on a background thread: reads [projectFile] and decodes its scenes. */
     fun prepareProject(projectFile: File): PreparedProject? {
         lastError = null
         val path = projectFile.absolutePath
@@ -201,7 +186,6 @@ class ProjectManager(
         return PreparedProject(project, decoded, serializer.assetPaths)
     }
 
-    /** Opens [projectFile]; [prepared] skips the reading already done by [prepareProject]. */
     fun openProjectFile(projectFile: File, prepared: PreparedProject? = null): Boolean {
         val ready = prepared ?: prepareProject(projectFile) ?: return false
         lastError = null
@@ -237,7 +221,6 @@ class ProjectManager(
         scenes: DecodedScenes? = null,
     ): Boolean = openProject(project, binData?.let(::ByteArrayPackSource), assetAtlas, headerSize, scenes)
 
-    /** [pack] gives random access to the exported game's `game.bin`; null opens the project from its folder. */
     fun openProject(
         project: Project,
         pack: PackSource?,
@@ -309,7 +292,6 @@ class ProjectManager(
         eventSystem.publish(ProjectEvent.Closed(project))
     }
 
-    /** Engine asset caches that resolve GUIDs through the open project's registry (editor, not an exported game). */
     private fun useProjectAssetSources() {
         val registry = assetRegistry()
         // meshRef GUIDs resolve through the project's registry (scanned once on the first miss).

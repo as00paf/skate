@@ -5,7 +5,6 @@ import java.time.Duration
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Cancels a running [ProcessRunner.run] from another thread. */
 class CancelToken {
     private val cancelled = AtomicBoolean(false)
     val isCancelled: Boolean get() = cancelled.get()
@@ -21,14 +20,9 @@ data class ProcessResult(
 ) {
     val isSuccess: Boolean get() = exitCode == 0 && !timedOut && !cancelled
 
-    /** The last [n] log lines, for error messages. */
     fun tail(n: Int = 50): String = log.takeLast(n).joinToString("\n")
 }
 
-/**
- * Runs external tools (Blender for `.blend` import, the USD converter). Editor-only; behind an interface so tests
- * never start a process. Blocking: call it from a JobSystem IO worker.
- */
 interface ProcessRunner {
     fun run(
         command: List<String>,

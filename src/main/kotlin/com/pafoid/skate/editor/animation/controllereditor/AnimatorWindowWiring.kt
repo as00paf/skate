@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.getComponent
 import java.io.File
 
-/** Builds the Animator window's controller with the editor's services. */
 object AnimatorWindowWiring {
     const val WINDOW = "window.animator"
 
@@ -63,7 +62,6 @@ object AnimatorWindowWiring {
         return ResolvedController(path, null, text)
     }
 
-    /** The editable file behind [path]; for an `engine:` reference, the project's override copy, if any. */
     fun fileFor(path: String, projectDir: File?): File? {
         if (EngineDefaults.isReference(path)) {
             val logical = EngineDefaults.logicalPath(path) ?: return null
@@ -75,7 +73,6 @@ object AnimatorWindowWiring {
         return null
     }
 
-    /** Rebuilds every Animator in the open scenes whose controller is [file] (edit and play mode alike, Q5). */
     fun reload(engine: Engine, projectDir: File?, file: File): Int {
         val target = file.absoluteFile.normalize()
         val assets = engine.assetsManager

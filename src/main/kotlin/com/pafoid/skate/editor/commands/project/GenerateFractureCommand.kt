@@ -5,17 +5,14 @@ import java.io.File
 
 /**
  * Saves a generated fracture: the pieces' model [obj] with [objText], then the `.skfracture` [fracture], whose text
- * [fractureText] names the model by the reference [register] gave it (its GUID). One undo step: undo puts back what
- * both files held, or deletes the ones this command created.
+ * [fractureText] names the model by the reference [register] gave it (its GUID).
  */
 class GenerateFractureCommand(
     private val obj: File,
     private val objText: String,
     private val fracture: File,
     private val fractureText: (modelReference: String) -> String,
-    /** Registers a written file with the project and returns its reference (GUID; its path without a project). */
     private val register: (File) -> String,
-    /** Deletes a file this command created, with its sidecar. */
     private val delete: (File) -> Unit = { it.delete() },
 ) : ExecutionTrackedCommand {
     private class Previous(val existed: Boolean, val text: String?)

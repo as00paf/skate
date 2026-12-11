@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.Component
 import java.lang.reflect.Field
 
-/** Sets one reflected field of [component] (generic inspector); undo restores the previous value. */
 class SetComponentFieldCommand(
     component: Component,
     private val field: Field,
@@ -23,7 +22,6 @@ class SetComponentFieldCommand(
     private fun read(): Any? = field.also { it.isAccessible = true }.get(component)
     private fun write(value: Any?) = field.also { it.isAccessible = true }.set(component, value)
 
-    /** Scene that owns the component (top of its parent chain), marked dirty on execute, undo and redo. */
     private fun scene(): Scene? = generateSequence<GameObject>(component.gameObject) { it.parent }.filterIsInstance<Scene>().firstOrNull()
 
     override fun execute() {

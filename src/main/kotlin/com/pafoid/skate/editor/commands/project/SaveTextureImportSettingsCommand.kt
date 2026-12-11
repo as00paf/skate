@@ -9,8 +9,7 @@ import java.io.File
 /**
  * Applies the texture section of the Properties window: writes [value] into [texture]'s `.meta` sidecar (registered
  * with a GUID first when it has none), then [reimport]s the texture (`AssetsManager.reimportTexture`) so a texture on
- * screen picks the settings up at once. Undo puts the previous sidecar back and reimports again; the GUID created for a
- * texture without a sidecar stays, so references to it keep working. A failed write opens the error dialog.
+ * screen picks the settings up at once.
  */
 class SaveTextureImportSettingsCommand(
     private val texture: File,

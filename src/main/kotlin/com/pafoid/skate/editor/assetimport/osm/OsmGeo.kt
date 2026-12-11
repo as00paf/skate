@@ -7,7 +7,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sqrt
 
-/** A WGS84 position in degrees. */
 @Serializable
 data class GeoPoint(val lat: Double, val lon: Double) {
     val isValid: Boolean get() = lat in -90.0..90.0 && lon in -180.0..180.0 && !lat.isNaN() && !lon.isNaN()
@@ -22,7 +21,6 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
 
     val center: GeoPoint get() = GeoPoint((south + north) / 2, (west + east) / 2)
 
-    /** Width (east-west) and height (north-south) in metres, measured through [center]. */
     val sizeMetres: Pair<Double, Double>
         get() {
             val p = LocalProjection(center)
@@ -34,7 +32,6 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
     /** Overpass `(south,west,north,east)` bbox order. */
     fun overpass(): String = "$south,$west,$north,$east"
 
-    /** This box shrunk around its centre to at most [maxKm2] (4 km²), keeping its aspect ratio. */
     fun clamped(maxKm2: Double = MAX_AREA_KM2): GeoBox {
         val area = areaKm2
         if (area <= maxKm2 || area <= 0.0) return this
@@ -48,7 +45,6 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
     companion object {
         const val MAX_AREA_KM2 = 4.0
 
-        /** A [sideMetres] square around [center] (the dialog's size presets). */
         fun square(center: GeoPoint, sideMetres: Double): GeoBox {
             val p = LocalProjection(center)
             val halfLat = sideMetres / 2 / p.metresPerDegreeLat
@@ -60,7 +56,7 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
 
 /**
  * Local metres around [origin]: equirectangular, `x = R·Δλ·cos φ0`, `z = −R·Δφ`. +Y is up and −Z is north, like the
- * editor's axes. Under 0.1 % error at 2 km.
+ * editor's axes.
  */
 class LocalProjection(val origin: GeoPoint) {
     val metresPerDegreeLat: Double = EARTH_RADIUS * PI / 180.0
@@ -72,12 +68,11 @@ class LocalProjection(val origin: GeoPoint) {
     fun toGeo(x: Double, z: Double): GeoPoint = GeoPoint(origin.lat - z / metresPerDegreeLat, origin.lon + x / metresPerDegreeLon)
 }
 
-/** Where a pasted link or coordinates point: a position and, for map links, a zoom. */
 data class OsmLocation(val point: GeoPoint, val zoom: Int? = null)
 
 /**
  * Parses what users paste in the "Where" field: `https://www.openstreetmap.org/#map=17/48.8566/2.3522`,
- * `…?mlat=48.85&mlon=2.35`, or plain `48.8566, 2.3522`. Null when nothing valid is found. Works offline.
+ * `…?mlat=48.85&mlon=2.35`, or plain `48.8566, 2.3522`.
  */
 object OsmLink {
     private val MAP_FRAGMENT = Regex("""map=(\d{1,2})/(-?\d+(?:\.\d+)?)/(-?\d+(?:\.\d+)?)""")
@@ -114,7 +109,6 @@ object OsmLink {
     }
 }
 
-/** File-name slug of a place name (`Place de la Bastille` → `place_de_la_bastille`), or of [fallback] coordinates. */
 fun citySlug(name: String?, fallback: GeoPoint): String {
     val ascii = Normalizer.normalize(name.orEmpty(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
     val slug = ascii.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_").trim('_').take(40)

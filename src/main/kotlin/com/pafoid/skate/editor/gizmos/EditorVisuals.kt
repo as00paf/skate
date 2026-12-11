@@ -13,7 +13,6 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 import org.joml.Vector3fc
 
-/** Pure geometry for camera/light visuals in the scene view and for picking them. No rendering or ECS access. */
 object EditorVisuals {
     class Segment(val a: Vector3f, val b: Vector3f)
 
@@ -21,9 +20,8 @@ object EditorVisuals {
     class ViewBasis(val right: Vector3f, val up: Vector3f, val forward: Vector3f)
 
     /**
-     * Axes of a camera with Euler [rotationDegrees], built the same way as the view matrix in `CameraManager`
-     * (rotate X, then Y, then Z). Taking the basis from the camera transform (not from `camera.view`, which is
-     * computed before the editor camera moves) keeps icons facing the view they are rendered with.
+     * Axes of a camera with Euler [rotationDegrees], built the same way as the view matrix in `CameraManager` (rotate
+     * X, then Y, then Z).
      */
     fun viewBasis(rotationDegrees: Vector3f): ViewBasis {
         val m = Matrix4f()
@@ -40,10 +38,6 @@ object EditorVisuals {
         Vector3f(-view.m02(), -view.m12(), -view.m22()).normalize(),
     )
 
-    /**
-     * View-space depth of [point]: what perspective divides by. Sizing icons by depth (not by straight-line distance)
-     * keeps their screen size constant anywhere on screen, also near the edges.
-     */
     fun viewDepth(cameraPosition: Vector3f, forward: Vector3f, point: Vector3f, minDepth: Float = 0.001f): Float =
         Vector3f(point).sub(cameraPosition).dot(forward).coerceAtLeast(minDepth)
 
@@ -65,11 +59,9 @@ object EditorVisuals {
         return out.set(r * scale, g * scale, b * scale)
     }
 
-    /** Ring drawn around a selected icon facing the viewer. */
     fun selectionRing(center: Vector3f, right: Vector3f, up: Vector3f, size: Float): List<Segment> =
         circle(center, right, up, size * SELECTION_RING_SCALE, SELECTION_RING_SEGMENTS)
 
-    /** An object that can be clicked in the scene view through its icon. */
     class Target<T>(val value: T, val position: Vector3f)
 
     /** Frustum wireframe of a camera at [position]/[rotation] looking down its local -Z, drawn out to [length]. */
@@ -96,7 +88,6 @@ object EditorVisuals {
         return segments
     }
 
-    /** Distance at which a point light's attenuation `1 / (c + l*d + q*d^2)` falls to [cutoff]. */
     fun pointLightRange(constant: Float, linear: Float, quadratic: Float, cutoff: Float = 0.02f): Float {
         val k = constant - 1f / cutoff
         val range = when {
@@ -107,14 +98,12 @@ object EditorVisuals {
         return if (range.isNaN()) DEFAULT_RANGE else range.coerceIn(0.1f, MAX_RANGE)
     }
 
-    /** Three axis-aligned circles around [center]. */
     fun rangeSphere(center: Vector3f, radius: Float, segments: Int = 32): List<Segment> =
         listOf(UNIT_X, WORLD_UP, UNIT_Z).flatMap { axis ->
             val (u, v) = basis(axis)
             circle(center, u, v, radius, segments)
         }
 
-    /** Cone from [apex] along [direction] with the given half-angle, ending in a circle at [range]. */
     fun spotCone(apex: Vector3f, direction: Vector3f, outerAngleDegrees: Float, range: Float, segments: Int = 24): List<Segment> {
         val dir = Vector3f(direction).normalize()
         val centre = Vector3f(apex).add(Vector3f(dir).mul(range))
@@ -129,7 +118,6 @@ object EditorVisuals {
         return segs
     }
 
-    /** Arrow of [length] from [origin] along [direction], with a small head. */
     fun arrow(origin: Vector3f, direction: Vector3f, length: Float): List<Segment> {
         val dir = Vector3f(direction).normalize()
         val tip = Vector3f(origin).add(Vector3f(dir).mul(length))
@@ -141,7 +129,6 @@ object EditorVisuals {
         }
     }
 
-    /** Light bulb symbol facing the viewer: a circle with rays. */
     fun lightIcon(center: Vector3f, right: Vector3f, up: Vector3f, size: Float): List<Segment> {
         val segs = ArrayList(circle(center, right, up, size * 0.5f, 16))
         for (k in 0 until 8) {
@@ -152,7 +139,6 @@ object EditorVisuals {
         return segs
     }
 
-    /** Camera symbol facing the viewer: a body rectangle with a lens triangle. */
     fun cameraIcon(center: Vector3f, right: Vector3f, up: Vector3f, size: Float): List<Segment> {
         fun p(x: Float, y: Float) = Vector3f(center).add(Vector3f(right).mul(x * size)).add(Vector3f(up).mul(y * size))
         val body = listOf(p(-1f, -0.6f), p(0.3f, -0.6f), p(0.3f, 0.6f), p(-1f, 0.6f))
@@ -164,7 +150,6 @@ object EditorVisuals {
         return segs
     }
 
-    /** Nearest target whose icon sphere of [radius] is hit by the ray, or null. */
     fun <T> pick(rayOrigin: Vector3f, rayDir: Vector3f, targets: List<Target<T>>, radius: Float): T? {
         var best: T? = null
         var bestT = Float.MAX_VALUE

@@ -39,15 +39,6 @@ import java.io.File
 import java.io.IOException
 import java.net.URLEncoder
 
-/**
- * ambientCG: CC0 PBR materials, API v3, no login. Texture sets download as one zip per resolution/format (`1K-JPG`, …)
- * holding `<id>_<attr>_Color`, `_NormalGL`, `_Roughness`, `_Metalness`, `_AmbientOcclusion`, … images. [postProcess]
- * unzips in staging and packs roughness/metal/AO into one ORM PNG.
- *
- * The API is documented as "not as reliable or stable as needed for an enterprise-level application", so the
- * provider fails soft: malformed assets or downloads are skipped instead of failing the page, and a non-JSON or
- * error response becomes a [StoreHttpException] the window shows inline.
- */
 class AmbientCgProvider(
     private val http: StoreHttp,
     private val apiBase: String = API_BASE,
@@ -183,13 +174,11 @@ class AmbientCgProvider(
         const val MAP_METALNESS = "Metalness"
         const val MAP_AO = "AmbientOcclusion"
 
-        /** Texture-set zips we import: `<n>K-JPG` / `<n>K-PNG` (not `-LQ-`/model variants). */
         private val VARIANT = Regex("""(\d+K)-(JPG|PNG)""", RegexOption.IGNORE_CASE)
         private val IMAGE = setOf("jpg", "jpeg", "png")
 
         private fun assets(body: JsonObject): List<JsonObject> = body.array("assets").orEmpty().mapNotNull { it as? JsonObject }
 
-        /** First top-level image whose name ends with `_<map>` (case-insensitive). */
         private fun find(files: List<String>, map: String): String? = files.firstOrNull { rel ->
             val n = name(rel)
             n.substringAfterLast('.').lowercase() in IMAGE && n.substringBeforeLast('.').endsWith("_$map", ignoreCase = true)

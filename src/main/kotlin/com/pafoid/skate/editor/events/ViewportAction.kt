@@ -18,17 +18,11 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
         ViewportAction("viewport.create_primitive")
     data class CreateUi(val kind: UiKind, val parent: GameObject? = null) : ViewportAction("viewport.create_ui")
     data class CreateEmptyChild(val parent: GameObject) : ViewportAction("viewport.create_empty_child")
-    /** Adds the component [create] makes (an engine type or a game's registered component). */
     data class AddComponent(val gameObject: GameObject, val create: () -> Component) : ViewportAction("viewport.add_component")
     data class RemoveComponent(val component: Component) :
         ViewportAction("viewport.remove_component")
     data class Duplicate(val gameObject: GameObject) : ViewportAction("viewport.duplicate")
-    /**
-     * Delete [gameObject] and its children. With [confirm] (every user path) the editor asks first
-     * (`DeleteObjectsDialog`); Cut passes false, since the object goes to the clipboard.
-     */
     data class Delete(val gameObject: GameObject, val scene: Scene, val confirm: Boolean = true) : ViewportAction("viewport.delete")
-    /** The user confirmed deleting [gameObjects]: run the undoable delete, one undo step for all of them. */
     data class DeleteConfirmed(val gameObjects: List<GameObject>, val scene: Scene) : ViewportAction("viewport.delete_confirmed") {
         constructor(gameObject: GameObject, scene: Scene) : this(listOf(gameObject), scene)
     }
@@ -49,7 +43,6 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
     data class CreateCamera(val scene: Scene) : ViewportAction("viewport.create_camera")
     data object FocusSelected : ViewportAction("viewport.focus_selected")
 
-    /** Start renaming [gameObject] in the hierarchy (F2). */
     data class StartRename(val gameObject: GameObject) : ViewportAction("viewport.start_rename")
     data object ResetCamera : ViewportAction("viewport.reset_camera")
 
@@ -61,7 +54,6 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
 
     data class DropTexture(val texturePath: String, val targetObject: GameObject? = null, val dropPosition: Vector3f? = null) : ViewportAction("viewport.drop_texture")
     data class DropSound(val soundPath: String, val targetObject: GameObject) : ViewportAction("viewport.drop_sound")
-    /** A model file (or a `.blend`, through its imported GLB) dropped from the Project window. */
     data class DropModel(val modelPath: String, val dropPosition: Vector3f? = null) : ViewportAction("viewport.drop_model")
     data class ApplyAnimation(val animation: Animation, val targetObject: GameObject) :
         ViewportAction("viewport.apply_animation")
@@ -79,7 +71,6 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
     data class PasteClipboard(val parent: GameObject? = null) : ViewportAction("viewport.paste_clipboard")
 
     data class GameObjectSelected(val gameObject: GameObject) : ViewportAction("editor.gameobject_selected")
-    /** Replaces the selection with [selectedObjects]; the last one is the primary object. */
     data class MultiSelectionChanged(val selectedObjects: List<GameObject>) : ViewportAction("editor.multi_selection_changed")
     data object SelectionCleared : ViewportAction("editor.selection_cleared")
 

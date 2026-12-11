@@ -1,15 +1,11 @@
 package com.pafoid.skate.editor.vcs
 
-/**
- * A scene or prefab with Git conflict markers is not JSON. Loaders check for markers first, so the user sees "resolve
- * the conflict" instead of a JSON parse error (this also covers merges made outside the editor).
- */
+/** A scene or prefab with Git conflict markers is not JSON. */
 object ConflictMarkers {
     private val marker = Regex("""^(<{7}|>{7})( |$)""", RegexOption.MULTILINE)
 
     fun hasMarkers(text: String): Boolean = marker.containsMatchIn(text)
 
-    /** Returns [text], or throws [ConflictMarkersException] when [text] of [fileName] holds conflict markers. */
     fun requireClean(fileName: String, text: String): String {
         if (hasMarkers(text)) throw ConflictMarkersException(fileName)
         return text

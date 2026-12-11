@@ -8,12 +8,6 @@ import com.pafoid.skate.editor.vcs.VcsException
 import com.pafoid.skate.editor.vcs.VcsService
 import com.pafoid.skate.editor.vcs.VcsSession
 
-/**
- * Git actions of the branch button and the VCS dialogs. Git history cannot be undone with Ctrl+Z, so every one is
- * execute-only (listed in `UndoCoverageGuardTest`). Each runs in the background through [VcsSession.run]; refusals and
- * failures go to [VcsSession.onActionFailed]. [onSuccess] runs on the main side once Git is done (reload the project,
- * show a toast).
- */
 abstract class VcsCommand(
     private val session: VcsSession,
     private val onSuccess: () -> Unit = {},
@@ -26,7 +20,6 @@ abstract class VcsCommand(
 
     protected abstract fun action(vcs: VcsService)
 
-    /** Runs on the main side after a successful [action]; the default runs [onSuccess]. */
     protected open fun succeeded() = onSuccess()
 
     override fun execute() {
@@ -52,7 +45,6 @@ class CommitChangesCommand(
 ) : VcsCommand(session) {
     private val author = session.author()
 
-    /** The new commit's id, once Git is done. */
     @Volatile
     var commitId: String? = null
         private set
@@ -111,14 +103,12 @@ class ResolveConflictCommand(
     override fun getTargetName(): String = paths.joinToString()
 }
 
-/** Sets `origin` to [url] (already stripped of credentials). */
 class SetRemoteCommand(session: VcsSession, private val url: String, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.setRemote(url)
     override fun getDisplayName(): String = "Set Remote"
     override fun getTargetName(): String? = url
 }
 
-/** [quiet]: the automatic fetch of Version Control's interval, which never shows an error. */
 class FetchCommand(private val session: VcsSession, quiet: Boolean = false, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess, quiet) {
     override fun action(vcs: VcsService) = vcs.fetch(session.credentialFor(vcs))
     override fun getDisplayName(): String = "Fetch"
@@ -151,7 +141,6 @@ class PushCommand(private val session: VcsSession, onSuccess: () -> Unit = {}) :
     override fun getTargetName(): String? = null
 }
 
-/** Merges [branch] into the current branch; [onMerged] gets what the merge did, on the main side. */
 class MergeBranchCommand(
     private val session: VcsSession,
     private val branch: String,
@@ -172,7 +161,6 @@ class MergeBranchCommand(
     override fun getTargetName(): String = branch
 }
 
-/** Puts the branch, the index and the files back to before the merge in progress. */
 class AbortMergeCommand(session: VcsSession, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.abortMerge()
     override fun getDisplayName(): String = "Abort Merge"

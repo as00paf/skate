@@ -9,7 +9,6 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Cooperative cancellation for downloads; checked between chunks. */
 class CancelToken {
     private val flag = AtomicBoolean(false)
     val isCancelled: Boolean get() = flag.get()
@@ -25,25 +24,19 @@ class HttpResult(val status: Int, val body: ByteArray, val headers: Map<String, 
     val isSuccess: Boolean get() = status in 200..299
 }
 
-/**
- * The asset store's only route to the network, so tests use a fake and never open sockets. [get] returns any status;
- * [download] throws [StoreHttpException] on a non-2xx status.
- */
+/** The asset store's only route to the network, so tests use a fake and never open sockets. */
 interface StoreHttp {
     fun get(url: String, headers: Map<String, String> = emptyMap()): HttpResult
 
-    /** Streams [url] into [target]; [progress] gets (bytes so far, total or null). Returns the response content type. */
     fun download(url: String, headers: Map<String, String>, target: File, cancel: CancelToken, progress: (Long, Long?) -> Unit = { _, _ -> }): String?
 
     companion object {
         const val USER_AGENT = "SkateEngine/0.1 (asset-store)"
         private val SECRET_HEADERS = setOf("authorization", "x-auth-token", "cookie")
 
-        /** [headers] safe to log: credentials replaced with `***`. */
         fun redact(headers: Map<String, String>): Map<String, String> =
             headers.mapValues { (k, v) -> if (k.lowercase() in SECRET_HEADERS) "***" else v }
 
-        /** File extension for an image content type (`image/jpeg; charset=…` → `jpg`), or null. */
         fun imageExtension(contentType: String?): String? = when (contentType?.substringBefore(';')?.trim()?.lowercase()) {
             "image/png" -> "png"
             "image/jpeg", "image/jpg" -> "jpg"

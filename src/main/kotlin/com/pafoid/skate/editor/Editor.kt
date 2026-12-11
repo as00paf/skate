@@ -52,7 +52,6 @@ class Editor(
         EditorSettingsManager(engine.serializer, engine.eventSystem, engine.logger, engine.stringManager)
     val clipboardService = ClipboardService(engine.serializer)
     val editorInputState = EditorInputState()
-    /** Game Viewport focus/hover, reported by its window and read by the camera input. */
     val viewportFocus = ViewportFocusReport()
 
     init {
@@ -74,7 +73,6 @@ class Editor(
 
     val undoRedoManager = UndoRedoManager(engine.eventSystem, engine.logger)
 
-    /** Documents with unsaved changes, by back end; the close prompt reads it. */
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
         registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { engine.eventSystem.publish(SceneAction.SaveRequested(it)) })
         registry.register(
@@ -87,7 +85,6 @@ class Editor(
         )
     }
 
-    /** Asks before the project or the editor closes with unsaved assets. */
     val closeGuard = CloseGuard(unsavedAssets)
 
     /** Play/Pause/Stop/Reset; subscribed before any window so project close always stops Play first. */
@@ -111,7 +108,6 @@ class Editor(
             closeGuard,
         )
 
-    /** The project's local Git repository, shared by the branch button, the VCS dialogs and the Git log. */
     val vcsSession = VcsSession(
         projectRoot = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
         runner = VcsRunner.Jobs(engine.jobSystem),
@@ -134,7 +130,6 @@ class Editor(
 
     val gizmoSystem = GizmoSystem(engine, settingsManager, undoRedoManager, editorCamera, editorInputState)
 
-    /** Imports `.blend` files under the project's Assets and re-imports them when saved. */
     val blenderSync = BlenderSync(engine, projectManager, { settingsManager.editorSettings })
 
     val imGuiLayer = ImGuiLayer(engine, this, projectManager)
@@ -193,7 +188,6 @@ class Editor(
         },
     ).also { NavBakes.shared = it }
 
-    /** Keeps FoliageSystem.scenePath on the current scene's file; a mask paint stroke calls its invalidateMasks. */
     val foliageScenes = FoliageSceneSync(
         foliage = { engine.systemManager.getSystem<FoliageSystem>() },
         currentScene = { engine.sceneManager.currentScene },

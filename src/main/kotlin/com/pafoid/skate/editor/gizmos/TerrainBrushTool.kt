@@ -65,7 +65,6 @@ class TerrainBrushTool(
     private val localOrigin = Vector3f()
     private val hit = Vector3f()
 
-    /** The terrain the tool acts on: a tool is chosen and the inspected terrain's object is the only selection. */
     fun claims(selection: List<GameObject>): TerrainComponent? {
         if (state.tool == TerrainTool.NONE) return null
         val terrain = state.terrain ?: return null
@@ -73,7 +72,6 @@ class TerrainBrushTool(
         return terrain.takeIf { go.getComponent<TerrainComponent>() === it && it.enabled }
     }
 
-    /** One editor frame on [terrain] seen through [camera] at [cameraPosition]. */
     fun update(terrain: TerrainComponent, camera: CameraComponent, cameraPosition: Vector3f, dt: Float) {
         val go = terrain.gameObject ?: return
         go.getComponent<Transform>()?.worldMatrix?.getTranslation(origin) ?: origin.set(0f)
@@ -158,7 +156,6 @@ class TerrainBrushTool(
         }
     }
 
-    /** Ends the current stroke: one undoable command for everything it changed, then the asset is saved. */
     fun endStroke() {
         val r = recorder ?: return
         val terrain = strokeTerrain

@@ -2,15 +2,7 @@ package com.pafoid.skate.editor.systems
 
 import java.io.File
 
-/**
- * Where the editor keeps per-user files, instead of the working directory:
- * - Windows: `%APPDATA%\Skate`
- * - macOS: `~/Library/Application Support/Skate`
- * - Linux/other: `$XDG_CONFIG_HOME/skate` or `~/.config/skate`
- *
- * The JVM property [OVERRIDE_PROPERTY] (e.g. `-Dskate.userDataDir=build/userdata`) replaces the folder, for tests
- * and side-by-side installs. New projects default to [defaultProjectsDir].
- */
+/** Where the editor keeps per-user files, instead of the working directory: */
 object EditorPaths {
     const val OVERRIDE_PROPERTY = "skate.userDataDir"
     const val APP_NAME = "Skate"
@@ -19,11 +11,9 @@ object EditorPaths {
     const val SETTINGS_FILE = "editor.config"
     const val IMGUI_INI = "imgui.ini"
     const val OPEN_WINDOWS_FILE = "imgui.windows"
-    /** Which tool window button sits on which side bar. */
     const val TOOL_BARS_FILE = "imgui.toolbars"
     const val SEARCH_HISTORY_FILE = "search_history.json"
 
-    /** The user-data folder for this OS; pure, so callers can pass their own environment. */
     fun userDataDir(
         env: Map<String, String> = System.getenv(),
         osName: String = System.getProperty("os.name").orEmpty(),
@@ -39,7 +29,6 @@ object EditorPaths {
         }
     }
 
-    /** `Documents/Skate Projects` when the user has a Documents folder, else `~/Skate Projects`. */
     fun defaultProjectsDir(home: String = System.getProperty("user.home").orEmpty()): File {
         val documents = File(home, "Documents")
         return File(if (documents.isDirectory) documents else File(home), PROJECTS_FOLDER)
@@ -48,7 +37,6 @@ object EditorPaths {
     fun projectsDir(configured: String?, home: String = System.getProperty("user.home").orEmpty()): File =
         configured?.trim()?.takeIf { it.isNotEmpty() }?.let(::File) ?: defaultProjectsDir(home)
 
-    /** [userDataDir], created on first use. */
     val dir: File by lazy { userDataDir().also { it.mkdirs() } }
 
     fun file(name: String): File = File(dir, name)

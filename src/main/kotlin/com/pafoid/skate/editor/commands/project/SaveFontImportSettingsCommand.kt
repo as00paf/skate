@@ -8,8 +8,7 @@ import java.io.File
 
 /**
  * Applies the font section of the Properties window: writes [value] into [font]'s `.meta` sidecar, registered with a
- * GUID first when it has none. The settings apply the next time the font's atlas is generated. Undo puts the previous
- * sidecar back; the GUID created for a font without a sidecar stays. A failed write opens the error dialog.
+ * GUID first when it has none.
  */
 class SaveFontImportSettingsCommand(
     private val font: File,

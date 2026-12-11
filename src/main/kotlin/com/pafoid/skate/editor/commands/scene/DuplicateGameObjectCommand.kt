@@ -34,7 +34,6 @@ class DuplicateGameObjectCommand(
         return duplicated
     }
 
-    /** A sibling of the original: top-level stays top-level, a child stays under the same parent. */
     override fun parent(): GameObject = original.parent ?: scene
 
     override fun getDisplayName(): String = "Duplicate ${original.name}"

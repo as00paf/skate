@@ -9,9 +9,7 @@ class LoadingStep(val labelKey: String, val weight: Float = 1f) {
     }
 }
 
-/** The progress of a sequence of weighted steps. */
 object LoadingProgress {
-    /** Overall fraction (0..1) when [stepIndex] is running and [stepFraction] of it is done. */
     fun overall(steps: List<LoadingStep>, stepIndex: Int, stepFraction: Float = 0f): Float {
         if (steps.isEmpty()) return 1f
         if (stepIndex >= steps.size) return 1f
@@ -22,10 +20,7 @@ object LoadingProgress {
     }
 }
 
-/**
- * What the loading screen shows, built from [LoadingEvent]s. Main thread only. A short operation does not flash a
- * modal: the screen shows only once the operation has run for [showDelayMs].
- */
+/** What the loading screen shows, built from [LoadingEvent]s. Main thread only. */
 class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
     var titleKey: String? = null
         private set

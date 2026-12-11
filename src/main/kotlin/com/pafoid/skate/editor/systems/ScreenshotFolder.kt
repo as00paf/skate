@@ -4,7 +4,7 @@ import java.io.File
 
 /**
  * Where editor screenshots go: `<project>/Screenshots` while a project is open, else `Screenshots` in the editor's
- * user-data folder. Never the working directory, which depends on how the editor was started.
+ * user-data folder.
  */
 object ScreenshotFolder {
     const val NAME = "Screenshots"

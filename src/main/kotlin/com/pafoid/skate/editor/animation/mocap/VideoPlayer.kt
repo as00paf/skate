@@ -1,10 +1,5 @@
 package com.pafoid.skate.editor.animation.mocap
 
-/**
- * Playback and trim range of the video preview in Video to Animation. Frames are source video frames (0 until
- * [frameCount]); [inFrame]..[outFrame] (both included) is the part that becomes the animation, so the clip lasts
- * `(outFrame - inFrame) / fps` seconds. Playback loops inside the range. Pure: the window draws it, tests drive it.
- */
 class VideoPlayer(val fps: Float, frameCount: Int) {
     var frameCount: Int = frameCount.coerceAtLeast(1); private set
     /** Current frame (fractional while playing, so slow frame rates still advance smoothly). */
@@ -14,10 +9,8 @@ class VideoPlayer(val fps: Float, frameCount: Int) {
     var inFrame = 0; private set
     var outFrame = this.frameCount - 1; private set
 
-    /** True when the markers cover less than the whole video. */
     val trimmed: Boolean get() = inFrame > 0 || outFrame < frameCount - 1
     val rangeFrames: Int get() = outFrame - inFrame + 1
-    /** Length of the clip the range makes, in seconds. */
     val rangeSeconds: Float get() = (outFrame - inFrame) / fps
     val time: Float get() = frame / fps
 
@@ -41,7 +34,6 @@ class VideoPlayer(val fps: Float, frameCount: Int) {
 
     fun pause() { playing = false }
 
-    /** Advances by [dt] seconds; wraps from the out marker back to the in marker. */
     fun tick(dt: Float) {
         if (!playing) return
         position += dt * fps
@@ -51,7 +43,6 @@ class VideoPlayer(val fps: Float, frameCount: Int) {
         }
     }
 
-    /** Sets the in marker (at the current frame by default); the out marker moves along if it would come first. */
     fun markIn(frame: Int = this.frame) {
         inFrame = frame.coerceIn(0, frameCount - 1)
         if (outFrame < inFrame) outFrame = inFrame

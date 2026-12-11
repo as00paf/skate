@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.ecs.components.Animator
 
-/** Changes the Animator's root motion settings. */
 class SetAnimatorRootMotionCommand(private val animator: Animator, settings: RootMotionSettings) : Command {
     private val before = animator.rootMotion
     private val after = settings.copy(rootBone = settings.rootBone.trim())

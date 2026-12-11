@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ui.PauseMenuActions
 
 /**
  * The runtime pause menu's Restart and Quit in editor Play, as the viewport toolbar does them: Restart = Reset to the
- * pre-play state and keep playing, Quit = Stop. Save and Load use the engine's `gameSaves`, opened with the project.
+ * pre-play state and keep playing, Quit = Stop.
  */
 object EditorPauseActions {
     fun install(actions: PauseMenuActions, events: EventSystem) {

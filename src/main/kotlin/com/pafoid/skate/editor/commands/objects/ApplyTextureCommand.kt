@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
 
-/** Replaces the object's RenderComponent with one using [newTexturePath]; undo puts the previous one back. */
 class ApplyTextureCommand(
     private val gameObject: GameObject,
     private val newTexturePath: String,

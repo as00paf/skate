@@ -11,7 +11,6 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
-/** A tile's bytes and where they came from. [offline]: the network failed and an expired cached copy is shown. */
 data class TileData(val key: TileKey, val bytes: ByteArray, val fromCache: Boolean, val offline: Boolean = false)
 
 /**
@@ -23,8 +22,6 @@ data class TileData(val key: TileKey, val bytes: ByteArray, val fromCache: Boole
  *   revalidated with `If-None-Match`/`If-Modified-Since` (a 304 keeps the file); never `no-cache`;
  * - offline, expired cached tiles are still returned ([TileData.offline]); after a network failure no request is
  *   sent for [RETRY_AFTER] (no retry storm).
- *
- * Call [fetch] from `JobSystem` workers; decoding and rasterising also happen there, GL upload on the main thread.
  */
 class TileClient(
     private val http: OsmHttp,
@@ -36,10 +33,8 @@ class TileClient(
     @Volatile
     private var offlineUntil: Instant = Instant.MIN
 
-    /** True while the last network failure is recent: the widget shows "Map offline: showing cached tiles". */
     val isOffline: Boolean get() = clock().isBefore(offlineUntil)
 
-    /** The tile, or null when it is neither cached nor fetchable now (offline or HTTP error). */
     fun fetch(source: TileSource, key: TileKey, cancel: CancelToken): TileData? {
         if (key.z > source.maxZoom) return null // callers over-zoom from TileKey.ancestorAt(source.maxZoom)
         val cached = cache.read(source, key)
@@ -87,7 +82,6 @@ class TileClient(
         }
     }
 
-    /** Expiry and validators from the response headers (case-insensitive), keeping [previous] validators on a 304. */
     private fun meta(headers: Map<String, List<String>>, previous: TileEntryMeta?): TileEntryMeta {
         fun header(name: String) = headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
         val now = clock()

@@ -25,17 +25,11 @@ class EditorSettingsManager(
 ) {
     var editorSettings: EditorSettings = EditorSettings()
 
-    /** Called when MSAA samples change, allowing the editor to recreate the scene frame buffer. */
     var onMsaaChanged: ((samples: Int) -> Unit)? = null
 
-    /**
-     * Recent projects that still exist, newest first. The absolute `.skateproject` path kept in the settings is the
-     * source of truth for [Project.projectPath]: the file itself stores it project-relative.
-     */
     val recentProjects: List<Project>
         get() = editorSettings.recentProjects.mapNotNull { path -> ProjectFileReader.readOrNull(serializer, File(path)) }.take(5)
 
-    /** The most recent project file that still exists, as stored in the settings, or null. */
     fun lastProjectFile(): File? = editorSettings.recentProjects.asSequence().map(::File).firstOrNull { it.isFile }
 
     init {
@@ -134,7 +128,6 @@ class EditorSettingsManager(
         }
     }
 
-    /** Applies [change] to the settings and saves them; values are clamped to their editable ranges. */
     fun update(change: (EditorSettings) -> EditorSettings) {
         val next = change(editorSettings)
         editorSettings = next.copy(
@@ -150,16 +143,13 @@ class EditorSettingsManager(
         saveSettings()
     }
 
-    /** The Settings ▸ Show tooltips checkbox and Editor Settings › Interface. */
     fun setShowTooltips(show: Boolean) = update { it.copy(showTooltips = show) }
 
-    /** Stores the export's game jar override ([EditorSettings.gameJarPath]); blank clears it. */
     fun updateGameJarPath(path: String?) {
         editorSettings = editorSettings.copy(gameJarPath = path?.trim()?.ifEmpty { null })
         saveSettings()
     }
 
-    /** Stores the mocap tool setup; a blank model path clears it. */
     fun updateMocapSettings(settings: MocapSettings) {
         editorSettings = editorSettings.copy(mocap = settings.copy(
             pythonPath = settings.pythonPath.trim().ifEmpty { "python" },

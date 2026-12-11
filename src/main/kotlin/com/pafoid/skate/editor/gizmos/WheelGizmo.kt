@@ -22,13 +22,7 @@ import kotlin.math.sin
 
 /**
  * Vehicle wheel gizmo: in edit mode, draws each wheel of the selected object's [VehicleComponent] (its suspension at
- * rest and the wheel circle) and gives each wheel a handle at its mount offset. Dragging a handle moves that offset in
- * the view plane; each drag is one undo step. Offsets are in chassis space, placed as `RaycastVehicleSolver` places
- * them: the object's position plus its rotation (scale does not apply).
- *
- * A drag replaces the dragged wheel with a new [WheelConfig] every frame rather than changing it in place, so wheel
- * objects held by earlier undo steps are never touched. While a drag runs, [update] returns true and the transform
- * gizmos leave the mouse alone.
+ * rest and the wheel circle) and gives each wheel a handle at its mount offset.
  */
 class WheelGizmo(
     private val inputProvider: InputProvider,
@@ -49,13 +43,8 @@ class WheelGizmo(
 
     private var drag: Drag? = null
 
-    /** Index of the wheel handle under the pointer this frame, highlighted. */
     private var hot = -1
 
-    /**
-     * Draws and drives the gizmo for [scene] seen through [camera] at [cameraPosition]. Returns true while a handle
-     * drag owns the mouse (including the frame it starts and the frame it ends).
-     */
     fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f): Boolean {
         if (!visible || scene.isRunning) {
             drag?.let { finish(scene, it) }
@@ -139,7 +128,6 @@ class WheelGizmo(
         d.vehicle.wheels[d.index] = VehicleWheels.copyOf(wheel).apply { offset.set(d.startOffset).add(local) }
     }
 
-    /** Ends [d]: records the change as one undoable command when the offset moved. */
     private fun finish(scene: Scene, d: Drag) {
         drag = null
         val after = ComponentValues.capture(d.vehicle, VehicleWheels.wheelsField)
@@ -170,7 +158,6 @@ class WheelGizmo(
         }
     }
 
-    /** The wheel's circle around [hub], in the plane facing along [axle] (spanned by up and [forward]). */
     private fun circle(hub: Vector3f, axle: Vector3f, forward: Vector3f, radius: Float, color: Vector3f) {
         val up = Vector3f(forward).cross(axle).normalize()
         var last: Vector3f? = null

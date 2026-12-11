@@ -9,23 +9,16 @@ import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 
-/** Operators offered for a condition on a parameter of [type]. */
 fun conditionOperatorsFor(type: ParameterType?): List<ConditionOp> =
     type?.let(ControllerParameters::operatorsFor) ?: ConditionOp.entries
 
-/** Transition and condition edits of the Animator window, and the "Make transition" connect gesture. */
 class ControllerTransitionEdits(private val controller: AnimatorWindowController) {
 
-    /** Source box while making a transition (right-click > Make transition, then click the target). */
     var connectFrom: String? = null; private set
 
     fun startConnect(from: String) { if (controller.document?.readOnly == false) connectFrom = from }
     fun cancelConnect() { connectFrom = null }
 
-    /**
-     * Ends "Make transition" on [to]. A new transition from a state waits for the end of the clip (it fires as
-     * soon as it exists); from Any State it needs a condition first.
-     */
     fun connectTo(to: String): Int? {
         val from = connectFrom ?: return null
         connectFrom = null
@@ -35,7 +28,6 @@ class ControllerTransitionEdits(private val controller: AnimatorWindowController
         return if (ok) controller.asset!!.transitions.lastIndex.also { controller.selectTransition(it) } else null
     }
 
-    /** "Go here when requested": [from] -> [to] when the bool named after [to] is on. */
     fun addRequest(from: String, to: String): Int? {
         var index: Int? = null
         controller.edit(ControllerAction.ADD_TRANSITION) { index = it.addRequestTransition(if (from == ANY_STATE_NODE) null else from, to) }
@@ -46,7 +38,6 @@ class ControllerTransitionEdits(private val controller: AnimatorWindowController
     fun update(index: Int, change: (TransitionDef) -> TransitionDef) =
         controller.edit(ControllerAction.SET_TRANSITION) { it.updateTransition(index, change) }
 
-    /** Moves a transition up (-1) or down (+1) among the transitions checked from the same source (priority). */
     fun move(index: Int, direction: Int): Boolean {
         val a = controller.asset ?: return false
         val source = a.transitions.getOrNull(index)?.from
@@ -64,14 +55,12 @@ class ControllerTransitionEdits(private val controller: AnimatorWindowController
         return ok
     }
 
-    /** Transitions leaving [node] in evaluation order (the order the inspector lists). */
     fun from(node: String): List<Int> {
         val a = controller.asset ?: return emptyList()
         val source = if (node == ANY_STATE_NODE) null else node
         return a.transitions.indices.filter { a.transitions[it].from == source }
     }
 
-    /** Adds a condition on the first parameter (declaring a bool named after the target when there is none). */
     fun addCondition(index: Int): Boolean {
         val a = controller.asset ?: return false
         val t = a.transitions.getOrNull(index) ?: return false
@@ -86,7 +75,6 @@ class ControllerTransitionEdits(private val controller: AnimatorWindowController
         e.updateTransition(index) { t -> t.copy(conditions = t.conditions.filterIndexed { i, _ -> i != condition }) }
     }
 
-    /** Changes a condition; picking a parameter of another type switches to that type's first operator. */
     fun setCondition(index: Int, condition: Int, value: TransitionCondition) = controller.edit(ControllerAction.SET_TRANSITION) { e ->
         val type = controller.parameters().firstOrNull { it.name == value.parameter }?.type
         val fitted = if (type != null && value.op !in ControllerParameters.operatorsFor(type)) value.copy(op = ControllerParameters.operatorsFor(type).first()) else value

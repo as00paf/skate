@@ -69,7 +69,6 @@ sealed class EnvironmentAction(eventName: String) : Event(eventName) {
         val newValue: Float,
     ) : EnvironmentAction("environment.action.set_slope_scaled_bias_requested")
 
-    /** Ambient light colour of the scene environment. */
     data class SetAmbientLightRequested(
         val environment: EnvironmentComponent,
         val oldValue: Vector3f,

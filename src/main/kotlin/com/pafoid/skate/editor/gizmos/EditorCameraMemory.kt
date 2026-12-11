@@ -7,7 +7,6 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import com.pafoid.skate.engine.utils.AssetsPacker
 
-/** The editor camera of one scene: where it is, where it looks, and its projection mode. */
 @Serializable
 data class EditorCameraState(
     val position: List<Float>,
@@ -28,14 +27,6 @@ data class EditorCameraState(
 @Serializable
 private data class EditorCameraFile(val version: Int = 1, val scenes: Map<String, EditorCameraState> = emptyMap())
 
-/**
- * Remembers the editor camera per scene. Leaving a scene stores its camera, entering one restores it. The states are
- * editor-only data: they live in [FILE_NAME] inside the project's hidden [DIR] folder, which the exporter never packs
- * (hidden folders are skipped), so exported games never see them. They are written on every scene switch and when the
- * current scene closes, so they survive an editor restart.
- *
- * [projectDir] is the open project's folder (null without a project). Scenes are keyed by name, like their files.
- */
 class EditorCameraMemory(
     private val camera: () -> CameraComponent,
     private val transform: () -> Transform,
@@ -45,7 +36,6 @@ class EditorCameraMemory(
     private val states = LinkedHashMap<String, EditorCameraState>()
     private var loadedFrom: File? = null
 
-    /** The scene whose camera is live in the editor right now. */
     var currentScene: String? = null
         private set
 
@@ -54,7 +44,6 @@ class EditorCameraMemory(
         return states[scene]
     }
 
-    /** The editor now shows [scene]: keep the previous scene's camera, then restore [scene]'s if it has one. */
     fun switchTo(scene: String) {
         ensureLoaded()
         if (scene == currentScene) return
@@ -64,12 +53,10 @@ class EditorCameraMemory(
         save()
     }
 
-    /** Re-applies [scene]'s saved camera (after something reset the camera, e.g. a scene's default projection). */
     fun restore(scene: String) {
         stateOf(scene)?.applyTo(camera(), transform())
     }
 
-    /** [scene] closes: keep its camera if it is the live one. */
     fun onClosing(scene: String) {
         if (scene != currentScene) return
         storeCurrent()
@@ -77,13 +64,11 @@ class EditorCameraMemory(
         currentScene = null
     }
 
-    /** Keeps the live camera on disk (editor shutdown). */
     fun flush() {
         storeCurrent()
         save()
     }
 
-    /** The project closed: forget everything; the next project loads its own file. */
     fun reset() {
         states.clear()
         loadedFrom = null

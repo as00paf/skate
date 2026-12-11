@@ -20,9 +20,7 @@ import java.lang.reflect.Field
 /**
  * Collider gizmo: in edit mode, draws the colliders of every selected object as wireframes, and gives the colliders of
  * the primary selection handles: a centre handle that moves the collider (its offset) in the view plane, box face
- * handles, and capsule/cylinder radius and end handles. A face or end drag keeps the opposite side in place. Each drag
- * is one undo step. While a drag runs, [update] returns true and the transform gizmos leave the mouse alone. The
- * geometry lives in [ColliderGizmoShapes].
+ * handles, and capsule/cylinder radius and end handles.
  */
 class ColliderGizmo(
     private val inputProvider: InputProvider,
@@ -50,13 +48,8 @@ class ColliderGizmo(
 
     private var drag: Drag? = null
 
-    /** The handle under the pointer this frame, highlighted. */
     private var hot: Pair<Collider3D, ColliderGizmoShapes.Handle>? = null
 
-    /**
-     * Draws and drives the gizmo for [scene] seen through [camera] at [cameraPosition]. Returns true while a handle
-     * drag owns the mouse (including the frame it starts and the frame it ends).
-     */
     fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f): Boolean {
         if (!visible || scene.isRunning) {
             drag?.let { finish(scene, it) }
@@ -148,7 +141,6 @@ class ColliderGizmo(
         ColliderGizmoShapes.resize(d.collider, d.handle, d.start, (t - d.startParam) / d.worldPerUnit)
     }
 
-    /** Ends [d]: records the change as one undoable command when anything moved. */
     private fun finish(scene: Scene, d: Drag) {
         drag = null
         val component = d.collider as Component

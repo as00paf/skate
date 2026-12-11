@@ -6,18 +6,12 @@ import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 
-/**
- * Editor-only files (strings, themes, help) ship in the jar under `/editor/<name>/`. Dev runs read them
- * live from `src/main/resources/editor/<name>`, so edits show without a rebuild; otherwise the classpath folder is used
- * directly (a classes directory) or copied once out of the jar to a temporary folder.
- */
 object EditorResources {
     const val CLASSPATH_DIR = "/editor"
     const val DEV_DIR = "src/main/resources/editor"
 
     private val extracted = HashMap<String, File>()
 
-    /** A folder holding the editor resources [name] (`strings`, `themes`, `help`), or null when there is none. */
     @Synchronized
     fun dir(name: String, devRoot: File = File(DEV_DIR)): File? {
         File(devRoot, name).takeIf { it.isDirectory }?.let { return it }
@@ -37,7 +31,6 @@ object EditorResources {
         return target
     }
 
-    /** [dir] as a path string for loaders that take one; the dev path when nothing is found (they then report it). */
     fun path(name: String): String = (dir(name) ?: File(DEV_DIR, name)).path
 
     private fun copyTree(source: Path, target: File) {

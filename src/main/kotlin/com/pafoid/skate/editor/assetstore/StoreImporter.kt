@@ -27,50 +27,30 @@ data class StoreImportRequest(
     val ref: StoreAssetRef get() = details.summary.ref
 }
 
-/**
- * Result of [StoreImporter.stage]: files are copied and backed up, nothing is registered yet.
- * [backups] maps a project file to its previous content; the sidecar backup sits next to it (`AssetMeta.sidecarOf`).
- */
 class StagedImport internal constructor(
     val request: StoreImportRequest,
     val targetDir: File,
-    /** Item folders and single files this import owns (see [ImportLayout.roots]). */
     val roots: List<File>,
     val files: List<File>,
     val created: List<File>,
     val backups: Map<File, File>,
-    /** Files of the previous version that the new version no longer has (backed up, still on disk). */
     val toRemove: List<File>,
     val previousEntry: LedgerEntry?,
     val backupDir: File,
 )
 
-/** What an import changed, so [StoreImporter.revert] can undo it exactly. */
 class ImportOutcome(
-    /** The main folder of the import (the model's or texture set's folder; a single file's type folder). */
     val targetDir: File,
-    /** Item folders and single files this import owns; the ledger's `folders`. */
     val roots: List<File>,
-    /** Every file of the imported version (registered, with `store.*` sidecar settings). */
     val files: List<File>,
     val created: List<File>,
     /** Previous content of files the import overwrote or removed; the key is the project file. */
     val backups: Map<File, File>,
-    /** Files of the previous version that the new version no longer has. */
     val removed: List<File>,
     val previousEntry: LedgerEntry?,
 )
 
-/**
- * Where one import lands in the project's type folders, for the item slug [slug]:
- * - a model (any `.gltf`/`.glb`/`.obj`; a Kenney/Quaternius pack too): every file under `Assets/Models/<slug>/`, its
- *   internal layout kept, so the model finds its `.bin` and textures;
- * - a texture set (several files, or a material): the files in `Assets/Textures/<slug>/` (or the files' type folder);
- * - a single file (an HDRI, one texture, a sound): `Assets/<Type>/<slug>.<ext>`;
- * - a generated material: `Assets/Materials/<slug>.skmat`.
- *
- * [destinations] are parallel to the plan's entries. [roots] are what the import owns: item folders and single files.
- */
+/** Where one import lands in the project's type folders, for the item slug [slug]: */
 internal class ImportLayout(val primary: File, val roots: List<File>, val destinations: List<File>, val material: File?)
 
 /**
@@ -93,7 +73,6 @@ class StoreImporter(
      */
     private val projectDir: File = projectDir.canonicalFile
 
-    /** Both phases on the calling thread. */
     fun import(request: StoreImportRequest): ImportOutcome = commit(stage(request))
 
     fun stage(request: StoreImportRequest): StagedImport {
@@ -185,13 +164,11 @@ class StoreImporter(
         return outcome
     }
 
-    /** Undoes a staged-but-not-committed import (IO failure or a rejected request): raw file operations only. */
     fun discard(staged: StagedImport) {
         rollbackStage(staged.created, staged.backups)
         staged.roots.forEach(::deleteEmptyDirs)
     }
 
-    /** Undoes [outcome]: created files via `AssetRegistry.delete`, overwritten/removed files restored from backups. */
     fun revert(outcome: ImportOutcome, ref: StoreAssetRef) {
         outcome.created.forEach { registry.delete(it) }
         for ((file, backup) in outcome.backups) {
@@ -278,7 +255,6 @@ class StoreImporter(
         copy()
     }
 
-    /** Copies [file] and its sidecar (when present) under [backupDir], keeping the project-relative layout. */
     private fun backup(file: File, backupDir: File): File {
         val rel = StorePaths.relativeInside(projectDir, file) ?: throw IOException("Backup source is outside the project: ${file.path}")
         val copy = File(backupDir, rel)
@@ -300,13 +276,11 @@ class StoreImporter(
         backups.forEach { (file, backup) -> if (backup.isFile) restore(file, backup) }
     }
 
-    /** Keeps the newest [KEEP_BACKUPS] backup folders of one item (older undo steps can no longer restore). */
     private fun pruneBackups(itemDir: File?) {
         val dirs = itemDir?.listFiles { f -> f.isDirectory && f.name.startsWith(BACKUP_PREFIX) }.orEmpty()
         dirs.sortedByDescending { it.name.removePrefix(BACKUP_PREFIX).toLongOrNull() ?: 0L }.drop(KEEP_BACKUPS).forEach { it.deleteRecursively() }
     }
 
-    /** Registers [file] (keeping an existing sidecar's GUID) and adds the `store.*` settings; no `AssetMeta` schema bump. */
     private fun tag(file: File, ref: StoreAssetRef, license: LicenseInfo): String {
         val id = registry.register(file)
         val meta = AssetMeta.read(file) ?: AssetMeta(guid = id, importer = AssetMeta.importerFor(file))
@@ -325,7 +299,6 @@ class StoreImporter(
     private fun projectFilesIn(dir: File): List<File> =
         dir.walkTopDown().filter { it.isFile && !AssetMeta.isSidecar(it) }.toList()
 
-    /** Removes empty folders under an item folder (and the folder itself); a single-file root is left alone. */
     private fun deleteEmptyDirs(dir: File) {
         if (!dir.isDirectory) return
         dir.walkBottomUp().filter { it.isDirectory && it.listFiles()?.isEmpty() == true }.forEach { it.delete() }
@@ -340,7 +313,6 @@ class StoreImporter(
         const val KEEP_BACKUPS = 5
         private const val MAX_SLUG_TRIES = 1000
 
-        /** Deletes every re-import backup of the project (on project close, when the undo history goes away). */
         fun pruneAllBackups(projectDir: File) {
             val root = File(projectDir, "${StorePaths.PROJECT_HIDDEN_DIR}/${StorePaths.STAGING_DIR}")
             if (!root.isDirectory) return

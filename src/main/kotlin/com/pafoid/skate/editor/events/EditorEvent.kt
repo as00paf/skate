@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.events.Event
 sealed class EditorEvent(eventName: String) : Event(eventName) {
     object OpenSearch : EditorEvent("editor.open_search")
 
-    /** Asks for [scene]'s new name, shown by the scene tab bar. */
     data class RenameScenePrompt(val scene: Scene) : EditorEvent("editor.rename_scene_prompt")
 
     object Exit : EditorEvent("editor.exit")

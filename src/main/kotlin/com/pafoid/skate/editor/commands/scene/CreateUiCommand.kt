@@ -10,11 +10,6 @@ import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiKind
 
-/**
- * Creates a UI canvas or element. Elements go under [preferredParent] when it is part of a UI tree, otherwise under the
- * scene's first canvas, which is created on demand. A map marker goes under the map [preferredParent] is in, otherwise
- * the scene's first map, which is created on demand.
- */
 class CreateUiCommand(
     private val kind: UiKind,
     private val scene: Scene,

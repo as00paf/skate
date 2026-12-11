@@ -11,12 +11,6 @@ import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.RebindResult
 
-/**
- * Snapshot edit of the project's actions asset. Execute and undo write the asset (through [write], an atomic file write
- * in the editor) and apply it to the live [ActionMap]; a failed write changes nothing and is reported. The first edit
- * of a project without an asset gives it [ProjectActionSet.DEFAULT_PATH]. [afterProfile] carries the code-action
- * overrides of a binding edit that also touched code actions (a swap).
- */
 class EditProjectActionsCommand(
     private val map: ActionMap,
     private val mappings: InputMappings,
@@ -67,8 +61,7 @@ class EditProjectActionsCommand(
     companion object {
         /**
          * Turns a Key Bindings [operation] into an edit of the asset when it changes a project action's bindings:
-         * project actions keep their bindings as defaults in the asset, not as overrides. Returns null when no
-         * project action is affected (use [EditBindingsCommand]), or the rejected [RebindResult] as [Baked.result].
+         * project actions keep their bindings as defaults in the asset, not as overrides.
          */
         fun bake(map: ActionMap, set: ProjectActionSet, profileName: String, operation: BindingOperation): Baked? {
             val scratch = map.copy()

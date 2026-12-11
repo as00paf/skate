@@ -16,7 +16,6 @@ class OpenSceneFileCommand(
     private val serializer: Serializer,
     private val sceneManager: SceneManager,
     private val eventSystem: EventSystem,
-    /** The scene decoded off the main thread by the loading screen; null decodes it here. */
     private val decoded: Result<Scene?>? = null,
 ) : AsyncCommand {
     var openedScene: Scene? = null

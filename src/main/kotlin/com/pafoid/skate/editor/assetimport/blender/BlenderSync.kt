@@ -19,9 +19,7 @@ import java.time.Duration
 /**
  * Keeps `.blend` files under the open project's `Assets/` imported: scans once a second on an IO worker, imports new
  * files and re-imports saved ones through [BlenderImportQueue], logs the result and announces the new files
- * (`FileSystemChangedEvent`, so the Asset Browser and Project window refresh; a loaded GLB hot-reloads). Also serves
- * the `.blend` inspector and the Editor Settings Blender section: import settings, forced re-import ([reimport], also
- * on [FileSystemEvent.ReimportRequested]), Blender availability and the Test button. Call [update] every editor frame.
+ * (`FileSystemChangedEvent`, so the Asset Browser and Project window refresh; a loaded GLB hot-reloads).
  */
 class BlenderSync(
     private val engine: Engine,
@@ -42,7 +40,6 @@ class BlenderSync(
 
     private val logger get() = engine.logger
 
-    /** Last result of looking for Blender; checked again when the Blender path setting changes. */
     var availability: BlenderAvailability = BlenderAvailability.Unknown
         private set
 
@@ -89,20 +86,17 @@ class BlenderSync(
         }
     }
 
-    /** Re-imports [blend] now, even when it has not changed (inspector button, Project window menu). */
     fun reimport(blend: File) {
         queue?.request(blend, force = true)
     }
 
     fun isImporting(blend: File): Boolean = queue?.isImporting(blend) == true
 
-    /** The import settings stored in [blend]'s sidecar (defaults when it has none yet). */
     fun settingsOf(blend: File): BlenderImportSettings =
         BlenderImportSettings.from(AssetMeta.read(blend)?.settings.orEmpty())
 
     fun lastImport(blend: File): BlenderImportRecord? = BlenderImportRecord.from(AssetMeta.read(blend))
 
-    /** Writes [value] into [blend]'s sidecar (created with a GUID when missing). False when no project is open. */
     fun saveSettings(blend: File, value: BlenderImportSettings): Boolean {
         val registry = projectManager.assetRegistry() ?: return false
         val meta = AssetMeta.read(blend) ?: run {
@@ -115,7 +109,7 @@ class BlenderSync(
 
     /**
      * Editor Settings "Test": looks for Blender with [path] as the setting, on an IO worker (it runs `blender
-     * --version`), and hands the result to [onResult] on the main thread. Does not change the settings.
+     * --version`), and hands the result to [onResult] on the main thread.
      */
     fun test(path: String?, onResult: (BlenderTestResult) -> Unit) {
         engine.jobSystem.runIO {

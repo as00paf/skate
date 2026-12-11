@@ -2,10 +2,6 @@ package com.pafoid.skate.editor.vcs
 
 import com.pafoid.skate.editor.vcs.auth.RemoteUrls
 
-/**
- * The branch popup's entries and their enabling rules, free of ImGui. The rules reuse [VcsStatusModel.actionRefusal],
- * so the popup, the dialogs and `VcsActionHandler` agree on what is refused.
- */
 object BranchPopupModel {
     enum class Action { UPDATE, PUSH, COMMIT, CHANGES, RESOLVE, ABORT_MERGE, HISTORY, NEW_BRANCH, REMOTE, SIGN_IN, INITIALIZE, CLONE }
 
@@ -14,7 +10,6 @@ object BranchPopupModel {
 
     data class BranchRow(val name: String, val current: Boolean)
 
-    /** The action rows for [state], top to bottom (actions first, destructive last). */
     fun actions(state: VcsSession.State, playing: Boolean): List<Entry> {
         val busy = state.busy
         fun gate(action: Action, count: Int = 0, refusal: String? = null) =
@@ -55,11 +50,9 @@ object BranchPopupModel {
         }
     }
 
-    /** The host to sign in to: `origin`'s, when it is an http(s) URL. */
     fun signInHost(state: VcsSession.State): String? =
         state.origin?.url?.takeIf { RemoteUrls.isHttp(it) }?.let { RemoteUrls.host(it) }
 
-    /** The local branches matching [query] (case-insensitive substring), the current branch first. */
     fun branches(state: VcsSession.State, query: String): List<BranchRow> {
         val b = state.branches ?: return emptyList()
         val q = query.trim().lowercase()
@@ -77,10 +70,6 @@ object BranchPopupModel {
         else -> VcsStatusModel.actionRefusal(true, playing, unsavedScenes)
     }
 
-    /**
-     * Why merging [branch] into the current branch is refused right now, or null. The service checks again when it runs
-     * (the state may be a second old).
-     */
     fun mergeRefusal(state: VcsSession.State, branch: String, playing: Boolean, unsavedScenes: Boolean): String? = when {
         state.busy -> "vcs.busy"
         else -> VcsStatusModel.actionRefusal(true, playing, unsavedScenes)
@@ -99,14 +88,9 @@ object BranchPopupModel {
     }
 }
 
-/**
- * Branch-name rules checked live in the New Branch modal. They follow `git check-ref-format` closely enough for a hint;
- * JGit's own check still runs when the branch is created.
- */
 object BranchNames {
     private val FORBIDDEN = Regex("""[\s~^:?*\[\\\u0000-\u001f\u007f]""")
 
-    /** Null when [name] is acceptable, else the string key of what is wrong. */
     fun problem(name: String, existing: Collection<String>): String? {
         val n = name.trim()
         return when {

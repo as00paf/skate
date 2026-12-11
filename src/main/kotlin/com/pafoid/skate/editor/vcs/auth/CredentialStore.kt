@@ -7,10 +7,6 @@ data class GitCredential(val username: String, val secret: String) {
     override fun toString(): String = "GitCredential($username, ***)"
 }
 
-/**
- * Where Git credentials live. Only the OS credential store is [persistent]; nothing secret is ever written to project
- * files, `.git/config`, a remote URL, `editor.config` or a log.
- */
 interface CredentialStore {
     /** False for the in-memory fallback: credentials are forgotten when the editor closes (the UI says so). */
     val persistent: Boolean
@@ -20,7 +16,6 @@ interface CredentialStore {
     fun delete(key: String)
 }
 
-/** The fallback when no OS store is available, and the store used by tests: memory only, for this session. */
 class SessionCredentialStore : CredentialStore {
     private val entries = ConcurrentHashMap<String, GitCredential>()
     override val persistent: Boolean = false

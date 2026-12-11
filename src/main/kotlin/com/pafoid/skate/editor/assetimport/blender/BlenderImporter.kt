@@ -18,7 +18,6 @@ import java.nio.file.StandardCopyOption
 import java.time.Duration
 import java.time.Instant
 
-/** Per-`.blend` import settings, stored in its `.meta` `settings`; no `AssetMeta` schema change. */
 data class BlenderImportSettings(
     val applyModifiers: Boolean = true,
     val onlyVisible: Boolean = false,
@@ -28,7 +27,6 @@ data class BlenderImportSettings(
 ) {
     enum class ActionMode { FILES, EMBEDDED }
 
-    /** The `blender.*` sidecar keys for these settings (all of them, so the sidecar shows what is used). */
     fun toSettings(): Map<String, String> = mapOf(
         APPLY_MODIFIERS to applyModifiers.toString(),
         ONLY_VISIBLE to onlyVisible.toString(),
@@ -37,7 +35,6 @@ data class BlenderImportSettings(
         AUTO_REIMPORT to autoReimport.toString(),
     )
 
-    /** [meta] with these settings written over its import settings; the import record and other keys are kept. */
     fun applyTo(meta: AssetMeta): AssetMeta = meta.copy(settings = meta.settings + toSettings())
 
     companion object {
@@ -57,10 +54,8 @@ data class BlenderImportSettings(
     }
 }
 
-/** The last import of a `.blend`, as recorded in its sidecar by [BlenderImporter.apply] (shown in the inspector). */
 data class BlenderImportRecord(val blenderVersion: String, val importedAt: String, val outputs: List<String>) {
     companion object {
-        /** Null when the file has never been imported. */
         fun from(meta: AssetMeta?): BlenderImportRecord? {
             val settings = meta?.settings ?: return null
             val at = settings[BlenderImporter.IMPORTED_AT] ?: return null
@@ -69,7 +64,6 @@ data class BlenderImportRecord(val blenderVersion: String, val importedAt: Strin
     }
 }
 
-/** `report.json` written by `skate_export.py`. */
 @Serializable
 data class BlenderReport(
     val blender: String = "",
@@ -86,7 +80,6 @@ data class BlenderReport(
     @Serializable data class ExportedAction(val action: String, val file: String)
     @Serializable data class SkippedAction(val action: String, val reason: String = "")
 
-    /** Things the user should know about, in plain words (shown in the console). */
     fun warnings(): List<String> = buildList {
         if (unitScale != 1.0) add("Scene unit scale is $unitScale; the model may come in at the wrong size")
         simplifiedMaterials.forEach { add("Material '${it.material}' was simplified on export (unsupported nodes: ${it.nodes.joinToString()})") }
@@ -96,11 +89,9 @@ data class BlenderReport(
     }
 }
 
-/** Blender's output for one `.blend`, still in the staging folder (IO side of an import). */
 sealed interface BlenderConversion {
     val blend: File
 
-    /** The `.blend` has not changed since its last import and every output exists. */
     data class UpToDate(override val blend: File) : BlenderConversion
 
     data class Converted(override val blend: File, val stagingDir: File, val report: BlenderReport, val sourceHash: String, val blenderVersion: String) : BlenderConversion
@@ -108,16 +99,8 @@ sealed interface BlenderConversion {
     data class Failed(override val blend: File, val reason: String, val log: String = "") : BlenderConversion
 }
 
-/** What an applied import changed in the project. */
 data class BlenderImportResult(val blend: File, val outputs: List<File>, val keptStale: List<File>, val warnings: List<String>)
 
-/**
- * `.blend` → GLB import. [convert] runs Blender into `.skate/cache/blender/` (IO worker, blocking); [apply] copies the
- * results into `<file>.blend.import/` next to the source, in place so existing `.meta` sidecars and GUIDs survive,
- * registers them and records the import in the `.blend`'s sidecar (main thread). A failed conversion leaves the
- * previous outputs untouched. Outputs that a re-import no longer produces (an action deleted in Blender) are kept, with
- * a warning (human decision).
- */
 class BlenderImporter(
     private val projectDir: File,
     private val registry: AssetRegistry,
@@ -221,7 +204,6 @@ class BlenderImporter(
     }
 }
 
-/** Where a `.blend`'s generated files live and how they are named. */
 object BlenderOutputs {
     const val EXTENSION = "blend"
     const val DIR_SUFFIX = ".import"
@@ -237,14 +219,11 @@ object BlenderOutputs {
 
     fun mainFileName(blend: File): String = baseName(blend) + ".glb"
 
-    /** The model GLB a dropped or referenced `.blend` stands for, or null before its first import. */
     fun mainFile(blend: File): File? = File(dir(blend), mainFileName(blend)).takeIf { it.isFile }
 
-    /** Output names recorded in the `.blend`'s sidecar by the last import. */
     fun recorded(meta: AssetMeta?): List<String> =
         meta?.settings?.get(BlenderImporter.OUTPUTS)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
 
-    /** A plain file name (no folders) of a kind the script writes. */
     fun isSafeName(name: String): Boolean =
         name.isNotBlank() && '/' !in name && '\\' !in name && name != "." && name != ".." &&
             (name.endsWith(".glb", ignoreCase = true) || name == BlenderImporter.REPORT_FILE)

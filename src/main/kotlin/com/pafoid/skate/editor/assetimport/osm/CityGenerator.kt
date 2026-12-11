@@ -33,23 +33,20 @@ import java.io.File
 import java.time.Instant
 import java.util.Locale
 
-/** A generation request: [box] is the selected area, [name] the place name (or null for coordinates). */
 data class CityRequest(val box: GeoBox, val name: String? = null, val options: CityOptions = CityOptions())
 
 /**
  * An OpenStreetMap snapshot bundled with the engine: an `engine:` reference to an Overpass response, its area and place
- * name. [CityGenerator.generateSample] builds a city from it with no network.
+ * name.
  */
 data class OsmSample(val reference: String, val box: GeoBox, val name: String)
 
 object OsmSamples {
-    /** The MACBA square in Barcelona, about 270 m x 280 m (`assets/Data/Osm/LICENSE.txt`). */
     val BARCELONA_MACBA = OsmSample(EngineDefaults.Osm.BARCELONA_MACBA, GeoBox(41.3818, 2.1648, 41.3842, 2.1682), "MACBA, Barcelona")
 
     val ALL = listOf(BARCELONA_MACBA)
 }
 
-/** What [CityGenerator] wrote; [files] are absolute, the prefab first. [root] is the generated tree (not in a scene). */
 class CityResult(
     val slug: String,
     val prefabFile: File,
@@ -63,21 +60,8 @@ class CityResult(
 )
 
 /**
- * Writes a generated city into a project:
- *
- * ```
- * Assets/Data/<city>.osm.json snapshot (never packed) Assets/Models/<city>/chunk_<x>_<z>_<material>.glb render parts,
- * one per material and chunk Assets/Models/<city>/chunk_<x>_<z>.collision.glb collider source for
- * MeshCollider3D.meshRef (Bullet/Jolt) Assets/Materials/<city>_<material>.skmat the styling surface; kept when it
- * already exists Assets/Prefabs/<city>.prefab City <name> › Chunk_x_z › parts (+ colliders)
- * ```
- *
- * Each render part is its own child object with its `.skmat`, because a `RenderComponent` takes one material file (no
- * per-part `.skmat` binding exists yet); draw calls per chunk stay ≈ the number of materials. On the Simple backend
- * each chunk gets box colliders instead (one GameObject per box). Every file gets a `.meta` GUID (kept across
- * regenerations) and the import is recorded in the attribution ledger under ODbL. Runs on a worker: no GL.
- *
- * Adding an instance to the open scene (one undoable command) is the dialog's job.
+ * Controller assets offered by the Animator inspector: the engine's bundled controllers plus every `*.controller.json`
+ * under the open project.
  */
 class CityGenerator(
     private val projectDir: File,
@@ -89,7 +73,6 @@ class CityGenerator(
     private val materialsDir get() = ProjectLayout.typeDir(projectDir, AssetFolder.MATERIALS)
     private val prefabsDir get() = ProjectLayout.typeDir(projectDir, AssetFolder.PREFABS)
 
-    /** Saves [snapshot] (the Overpass response for [request]) and generates from it. */
     fun generate(request: CityRequest, snapshot: String, backend: PhysicsBackend): CityResult =
         generate(request, snapshot, backend, now().toString())
 
@@ -123,8 +106,7 @@ class CityGenerator(
     }
 
     /**
-     * Rebuilds a city from its saved snapshot, offline (Q-N4: after a physics backend change, or with other options).
-     * Files that are no longer produced (e.g. collision models after a switch to Simple) are deleted.
+     * Rebuilds a city from its saved snapshot, offline (after a physics backend change, or with other options).
      */
     fun regenerate(snapshotFile: File, options: CityOptions? = null, backend: PhysicsBackend): CityResult {
         val meta = AssetMeta.read(snapshotFile) ?: error("${snapshotFile.name} has no .meta with the city area")
@@ -137,12 +119,11 @@ class CityGenerator(
 
     /**
      * Snapshots whose city was generated for another kind of collider than [backend] needs (boxes on Simple, mesh
-     * colliders on Bullet/Jolt): after a physics backend change the dialog offers to [regenerate] them (Q-N4).
+     * colliders on Bullet/Jolt): after a physics backend change the dialog offers to [regenerate] them.
      */
     fun outdatedCities(backend: PhysicsBackend): List<File> =
         dataDir.listFiles().orEmpty().filter { isSnapshot(it) && isOutdated(it, backend) }.sortedBy { it.name }
 
-    /** The options [snapshotFile]'s city was last generated with, or null. */
     fun lastOptions(snapshotFile: File): CityOptions? =
         AssetMeta.read(snapshotFile)?.settings?.get(META_OPTIONS)?.let { runCatching { optionsJson.decodeFromString(CityOptions.serializer(), it) }.getOrNull() }
 
@@ -213,7 +194,7 @@ class CityGenerator(
         return CityResult(slug, prefabFile, prefab, root, snapshotFile, files, chunks, entry, backend)
     }
 
-    /** The category's `.skmat`, written once: a user's later edits (the styling surface, answer 5) are kept. */
+    /** The category's `.skmat`, written once: a user's later edits are kept. */
     private fun writeMaterial(slug: String, material: CityMaterial): File {
         val file = File(materialsDir, "${slug}_${material.id}.${MaterialAsset.EXTENSION}")
         if (!file.isFile) {
@@ -279,7 +260,6 @@ class CityGenerator(
         const val OSM_AUTHOR = "OpenStreetMap contributors"
         const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
-        /** The attribution line the dialog shows and the export credits carry. */
         const val ATTRIBUTION = "© OpenStreetMap contributors, ODbL 1.0"
 
         private val TEXTURES = mapOf(
@@ -289,20 +269,16 @@ class CityGenerator(
             CityMaterial.WALL to EngineDefaults.Textures.CONCRETE_SIMPLE,
         )
 
-        /** A city's saved OSM data, `Assets/Data/<city>.osm.json` (the Asset Browser's city entries). */
         fun isSnapshot(file: File): Boolean = file.isFile && file.name.endsWith(SNAPSHOT_SUFFIX)
 
-        /** The physics backend [snapshot]'s city was last built for, or null (never built, or no `.meta`). */
         fun builtFor(snapshot: File): PhysicsBackend? =
             AssetMeta.read(snapshot)?.settings?.get(META_BACKEND)?.let { runCatching { PhysicsBackend.valueOf(it) }.getOrNull() }
 
-        /** True when [snapshot]'s city has the other kind of colliders than [backend] needs (boxes on Simple, meshes else). */
         fun isOutdated(snapshot: File, backend: PhysicsBackend): Boolean {
             val built = builtFor(snapshot) ?: return false
             return (built == PhysicsBackend.SIMPLE) != (backend == PhysicsBackend.SIMPLE)
         }
 
-        /** The area and place name saved with [snapshot], or null when its `.meta` has no area. */
         fun savedArea(snapshot: File): Pair<GeoBox, String?>? {
             val settings = AssetMeta.read(snapshot)?.settings ?: return null
             val box = parseBox(settings[META_BOX]) ?: return null

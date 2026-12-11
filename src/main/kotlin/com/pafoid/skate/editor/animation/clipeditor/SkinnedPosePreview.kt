@@ -9,9 +9,7 @@ import org.joml.Matrix4f
 /**
  * The Animation Editor's character preview: the clip's pose at the playhead drawn on the rig's skinned mesh by an
  * offscreen [PosedModelRenderer], with the same orbit camera as the bone overlay ([SkeletonPreview]), so joints drawn
- * on top line up with the mesh. [modelFor] gives the mesh of the current preview rig (the skater, or the selected
- * object); without one, or with a mesh whose skeleton doesn't match the rig, [draw] returns 0 and the window keeps the
- * skeleton-only view.
+ * on top line up with the mesh.
  */
 class SkinnedPosePreview(
     private val renderer: () -> PosedModelRenderer?,

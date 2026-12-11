@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.help
 
-/** A run of an article's inline text. */
 sealed class Inline {
     data class Text(val text: String, val bold: Boolean = false, val italic: Boolean = false) : Inline()
     data class Code(val text: String) : Inline()
@@ -10,7 +9,6 @@ sealed class Inline {
     }
 }
 
-/** Where a link goes: another help topic (`console.md`), a web page, or something the Help window cannot open. */
 sealed class LinkTarget {
     data class Topic(val id: String) : LinkTarget()
     data class Web(val url: String) : LinkTarget()
@@ -44,8 +42,7 @@ sealed class Block {
 /**
  * The Markdown subset of help articles: `#`–`###` headings, paragraphs and hard line breaks, ordered and unordered
  * (nested) lists, **bold**, *italic*, `inline code`, fenced code blocks, links to topics (`[Console](console.md)`) and
- * web pages, block quotes and horizontal rules. Anything else (tables, images) stays plain text. Pure Kotlin: the ImGui
- * side is [HelpMarkdownRenderer].
+ * web pages, block quotes and horizontal rules.
  */
 object HelpMarkdown {
     private val HEADING = Regex("""^(#{1,6})\s+(.*?)\s*#*\s*$""")
@@ -157,7 +154,6 @@ object HelpMarkdown {
         }
     }
 
-    /** Inline runs of one line of text: emphasis, code spans, links, bare web addresses and `\` escapes. */
     fun inlines(text: String): List<Inline> {
         val out = mutableListOf<Inline>()
         val buf = StringBuilder()
@@ -195,7 +191,6 @@ object HelpMarkdown {
         return merge(out)
     }
 
-    /** A `[label](target)` starting at [start]: the label, the target and the index after it; null when not a link. */
     private fun link(text: String, start: Int): Triple<String, String, Int>? {
         val close = text.indexOf("](", start + 1).takeIf { it > start } ?: return null
         if (text.substring(start + 1, close).contains('[')) return null
@@ -214,7 +209,6 @@ object HelpMarkdown {
 
     private const val ESCAPABLE = "\\`*_[]()#+-.!>"
 
-    /** Adjacent text runs with the same style become one. */
     private fun merge(runs: List<Inline>): List<Inline> {
         val out = mutableListOf<Inline>()
         runs.forEach { run ->
@@ -228,7 +222,6 @@ object HelpMarkdown {
         return out
     }
 
-    /** The visible text of a run. */
     fun plain(inline: Inline): String = when (inline) {
         is Inline.Text -> inline.text
         is Inline.Code -> inline.text
@@ -236,10 +229,8 @@ object HelpMarkdown {
         Inline.LineBreak -> "\n"
     }
 
-    /** The visible text of several runs. */
     fun plain(inlines: List<Inline>): String = inlines.joinToString("") { plain(it) }
 
-    /** The article title: the text of its first `#` heading. */
     fun title(blocks: List<Block>): String? =
         blocks.firstOrNull { it is Block.Heading && it.level == 1 }?.let { plain((it as Block.Heading).inlines).trim() }
 

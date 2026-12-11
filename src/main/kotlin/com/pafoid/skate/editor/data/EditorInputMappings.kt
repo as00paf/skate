@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.input.InputBinding
 import kotlinx.serialization.Serializable
 import org.lwjgl.glfw.GLFW
 
-/** The editor's rebindable keys; [EditorShortcuts] describes each one (label, modifiers, scope). */
 @Serializable
 data class EditorInputMappings(
     var playToggle: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F5),
@@ -40,13 +39,10 @@ data class EditorInputMappings(
     var toggleFullScreen: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F12),
     /** With Shift. */
     var maximizeWindow: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_SPACE),
-    /** Help on the focused window. */
     var openHelp: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F1),
-    /** Each tool window's key, with Alt ([ToolWindowShortcuts]); a missing window uses its default. */
     var toolWindows: Map<String, InputBinding> = ToolWindowShortcuts.defaults(),
 ) {
 
-    /** Every binding back to its default (all of them, from the constructor defaults). */
     fun resetToDefault() {
         val defaults = EditorInputMappings()
         EditorShortcuts.rebindable.forEach { shortcut ->

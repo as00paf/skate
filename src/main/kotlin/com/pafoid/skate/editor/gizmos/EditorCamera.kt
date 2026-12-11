@@ -17,7 +17,6 @@ import kotlin.math.sign
 class EditorCamera(
     private val engine: Engine,
     private val editorState: EditorInputState,
-    /** Move speed and look sensitivity from the editor settings. */
     private val settings: () -> EditorCameraSettings = { EditorCameraSettings() },
 ) {
     var camera = CameraComponent().also { it.name = "EditorCamera" }

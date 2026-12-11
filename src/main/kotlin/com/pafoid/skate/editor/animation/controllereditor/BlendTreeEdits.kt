@@ -15,25 +15,19 @@ import com.pafoid.skate.engine.animation.graph.StateDef
 
 const val NO_CLIP_MESSAGE = "A blend tree needs a clip: add clips to the character or the project first"
 
-/** Free spots for new 2D motions: the four directions, then the diagonals (unit parameter space). */
 private val SPOTS = listOf(0f to 0f, 0f to 1f, 1f to 0f, 0f to -1f, -1f to 0f, 1f to 1f, -1f to 1f, 1f to -1f, -1f to -1f)
 
-/** Blend tree edits of the Animator window and the editor-only preview marker of each tree. */
 class BlendTreeEdits(private val controller: AnimatorWindowController) {
 
-    /** Where the preview marker of each tree is when not playing (editor only, not saved). */
     private val preview = HashMap<String, FloatArray>()
 
-    /** The blend tree [state] plays (a named 1D or 2D motion), or null for a clip or the rest pose. */
     fun of(state: StateDef): MotionDef? = controller.asset?.motions?.get(state.motion)?.takeIf { it !is ClipRef }
 
-    /** Float parameters a blend tree can follow, declared first. */
     fun floatParameters(): List<String> = controller.parameters().filter { it.type == ParameterType.FLOAT }.map { it.name }
 
     /**
      * Turns [state] into a blend tree of [kind] named "<state> Blend" whose first motion is the state's clip (else the
-     * first clip on offer). It follows the first float parameters, declaring `speed` (1D) or `moveX`/`moveY` (2D)
-     * when there are not enough. Returns the tree's name.
+     * first clip on offer).
      */
     fun create(state: String, kind: BlendKind): String? {
         val a = controller.asset ?: return null
@@ -61,7 +55,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
         return if (ok) key else null
     }
 
-    /** Sets the parameter of a 1D tree ([axis] 0) or the X (0) / Y (1) parameter of a 2D tree. */
     fun setParameter(key: String, axis: Int, parameter: String) = editTree(key) { def ->
         when (def) {
             is Blend1DDef -> def.copy(parameter = parameter)
@@ -70,7 +63,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
         }
     }
 
-    /** Adds [option] as a new motion of the tree: after the last threshold (1D) or on a free spot around the origin (2D). */
     fun addMotion(key: String, option: ClipOption): Boolean {
         val def = controller.asset?.motions?.get(key) ?: return false
         val motion = ClipRef(option.name)
@@ -86,7 +78,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
         }
     }
 
-    /** Removes motion [index]; refused for the last one (a tree needs a motion). */
     fun removeMotion(key: String, index: Int) = editTree(key) { def ->
         when (def) {
             is Blend1DDef -> def.withoutChild(index)
@@ -99,7 +90,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
 
     fun setPosition(key: String, index: Int, x: Float, y: Float) = editTree(key) { (it as? Blend2DDef)?.withPosition(index, x, y) ?: it }
 
-    /** Plays [option] as motion [index] of the tree. */
     fun setMotionClip(key: String, index: Int, option: ClipOption) = editTree(key, option) { def ->
         when (def) {
             is Blend1DDef -> def.withChildMotion(index, ClipRef(option.name))
@@ -116,9 +106,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
         return ok
     }
 
-    /**
-     * Back to a single clip: [state] plays the tree's first clip. The tree is deleted when no other state uses it.
-     */
     fun remove(state: String) = controller.edit(ControllerAction.REMOVE_BLEND_TREE) { e ->
         val s = e.asset.states.firstOrNull { it.name == state } ?: return@edit
         val def = e.asset.motions[s.motion] ?: return@edit
@@ -150,7 +137,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
         return default(px) to default(py)
     }
 
-    /** Moves the preview marker; in play mode it writes the live parameters (not undoable, not saved). */
     fun setPreviewPoint(key: String, x: Float, y: Float = 0f) {
         val def = controller.asset?.motions?.get(key) ?: return
         val (px, py) = axes(def)
@@ -159,7 +145,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
         preview[key] = floatArrayOf(x, y)
     }
 
-    /** Each motion's share of the mix at the preview point (same weights as the runtime, [BlendWeights]). */
     fun previewWeights(key: String): FloatArray? {
         val def = controller.asset?.motions?.get(key) ?: return null
         val (x, y) = previewPoint(key)

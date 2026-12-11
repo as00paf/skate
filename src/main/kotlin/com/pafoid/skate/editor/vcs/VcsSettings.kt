@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.vcs
 
 import kotlinx.serialization.Serializable
 
-/** How Initialize writes `.gitattributes`: Git's own detection, or LF for every text file. */
 @Serializable
 enum class GitLineEndings { AUTO, LF }
 
@@ -26,7 +25,6 @@ data class VcsSettings(
     /** The branch Initialize creates: [defaultBranch], or `main` when it is not a valid branch name. */
     val initialBranch: String get() = defaultBranch.trim().takeIf { branchNameProblem(it) == null } ?: DEFAULT_BRANCH
 
-    /** Trimmed text, a valid branch and an interval in range: what Save stores. */
     fun sanitized(): VcsSettings = copy(
         authorName = authorName.trim(),
         authorEmail = authorEmail.trim(),
@@ -51,7 +49,6 @@ data class VcsSettings(
 
         private val forbidden = Regex("""[\s~^:?*\[\\]|\.\.|@\{|//""")
 
-        /** The string key saying why [name] is not a valid Git branch name (`git check-ref-format`), or null. */
         fun branchNameProblem(name: String): String? {
             val ok = name.isNotEmpty() && name != "@" && !forbidden.containsMatchIn(name) &&
                 name.none { it.code < 32 || it.code == 127 } &&

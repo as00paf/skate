@@ -20,8 +20,7 @@ private val AXES = listOf(Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f), Vector3f(0
 
 /**
  * IK target gizmos, in edit mode: every [IkTarget] draws as a sphere in its colour with an orientation tripod (X red, Y
- * green, Z blue), and can be picked by clicking it. A selected target turns white, and the chains it drives are
- * highlighted: their bones, and a line from the end bone to the target.
+ * green, Z blue), and can be picked by clicking it.
  */
 class IkTargetGizmo(private val debugRenderer: DebugRenderer) {
     var visible = true
@@ -42,7 +41,6 @@ class IkTargetGizmo(private val debugRenderer: DebugRenderer) {
         }
     }
 
-    /** The target whose sphere is under [ray], nearest first, or null. */
     fun pick(scene: Scene, ray: Ray, iconSizeAt: (Vector3f) -> Float): GameObject? {
         if (!visible) return null
         return ikTargets(scene)
@@ -60,7 +58,6 @@ private const val SPHERE_SEGMENTS = 16
 private const val TRIPOD_LENGTH = 0.9f
 private const val PICK_SLACK = 1.4f
 
-/** Every object with an [IkTarget] in [scene], in hierarchy order. */
 fun ikTargets(scene: Scene): List<GameObject> {
     val out = ArrayList<GameObject>()
     fun walk(go: GameObject) {
@@ -74,7 +71,6 @@ fun ikTargets(scene: Scene): List<GameObject> {
 private fun position(go: GameObject): Vector3f =
     go.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
 
-/** Three axis segments of [length] from [origin], turned by [rotation]: X, Y, Z. */
 fun tripod(origin: Vector3f, rotation: Quaternionf, length: Float): List<EditorVisuals.Segment> =
     AXES.map { axis -> EditorVisuals.Segment(Vector3f(origin), rotation.transform(Vector3f(axis)).mul(length).add(origin)) }
 

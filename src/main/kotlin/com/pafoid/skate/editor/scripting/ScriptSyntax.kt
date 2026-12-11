@@ -4,7 +4,6 @@ enum class TokenKind { PLAIN, KEYWORD, STRING, COMMENT, NUMBER, ANNOTATION }
 
 data class Token(val start: Int, val end: Int, val kind: TokenKind)
 
-/** Languages the Script Editor highlights; picked from the file extension. */
 enum class ScriptLanguage {
     KOTLIN, GLSL;
 
@@ -15,7 +14,6 @@ enum class ScriptLanguage {
     }
 }
 
-/** Minimal Kotlin and GLSL lexer for highlighting. Tokens are per line; block comments and raw strings carry state across lines. */
 object ScriptSyntax {
     val KEYWORDS: Set<String> = setOf(
         "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is",
@@ -34,7 +32,6 @@ object ScriptSyntax {
 
     private enum class State { NONE, BLOCK_COMMENT, RAW_STRING }
 
-    /** Tokenizes [text] and returns the tokens of each line, with offsets relative to that line. */
     fun tokenize(text: String, language: ScriptLanguage = ScriptLanguage.KOTLIN): List<List<Token>> {
         val glsl = language == ScriptLanguage.GLSL
         val keywords = if (glsl) GLSL_KEYWORDS else KEYWORDS

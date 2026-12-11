@@ -6,8 +6,7 @@ import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 
 /**
  * Chunks with unsaved edits are pinned in [TerrainRuntime.pinned], so streaming never evicts them (which would drop the
- * edits) until the terrain asset is saved. The brush pins the chunks a stroke touches, as it touches them; undo and
- * redo pin the chunks they write back; a successful asset save unpins them all.
+ * edits) until the terrain asset is saved.
  */
 object TerrainPins {
     /** Pins chunks ([cx], [cz]) of [runtime]: their edits are not saved yet. */
@@ -36,10 +35,6 @@ object TerrainPins {
         val suggestSave: Boolean get() = pinnedChunks > 0
     }
 
-    /**
-     * The note for [runtime], or null when it does not stream or there is nothing to say. Mirrors
-     * `TerrainStreamingSystem`'s fit: [bytesPerChunk] is a resident chunk's size, [budgetBytes] the system's CPU budget.
-     */
     fun note(runtime: TerrainRuntime, rings: StreamingRings, budgetBytes: Long, bytesPerChunk: Long): Note? {
         if (!runtime.streamed) return null
         val layout = runtime.layout ?: return null

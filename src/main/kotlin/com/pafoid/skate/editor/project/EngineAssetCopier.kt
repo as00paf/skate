@@ -8,29 +8,16 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 
-/**
- * Copies engine defaults into a new project. Copy mode copies the whole [EngineDefaults.CATALOG]; reference mode only
- * [EngineDefaults.ALWAYS_COPIED] (the basic shaders and the skater configs), which every project gets. A copy lands at
- * `Assets/<logical path>` with `engine.source` / `engine.sha256` in its `.meta`, which makes it the override of its
- * `engine:` reference.
- *
- * A file already at the target that is not the override of that reference keeps its name; the copy becomes `<name>
- * (engine).<ext>` (decision 9). A source missing from the engine makes the result a failure listing it (the other
- * defaults are still copied), so a broken entry is an error instead of a silently missing texture.
- */
 class EngineAssetCopier(
     private val engineRoot: File = File(System.getProperty("user.dir")),
 ) {
     private val resolver = EngineDefaultResolver(engineRoot)
 
-    /** What a copy run did. */
     data class Report(val copied: List<File>, val missing: List<String>)
 
-    /** Catalog references whose engine source does not exist (neither in the repo nor on the classpath). */
     fun missingSources(entries: List<String> = EngineDefaults.CATALOG): List<String> =
         entries.filter { ref -> EngineDefaults.logicalPath(ref)?.let(resolver::engineFile) == null }
 
-    /** Copies the catalog ([copyAll]) or only the basic shaders into [projectDir]; failure when sources are missing. */
     fun copyEngineDefaults(projectDir: File, copyAll: Boolean = true): Result<Report> = runCatching {
         val entries = if (copyAll) EngineDefaults.CATALOG else EngineDefaults.ALWAYS_COPIED
         val projectResolver = EngineDefaultResolver(engineRoot) { projectDir }
@@ -63,8 +50,7 @@ class EngineAssetCopier(
 
     /**
      * "Replace with engine version": overwrites the project copy [copy] with the engine's file and records the new
-     * hash, so the copy reads as unchanged again. Its GUID and `engine.source` stay. False when [copy] is not an engine
-     * copy or the engine has no such file.
+     * hash, so the copy reads as unchanged again.
      */
     fun replaceWithEngine(copy: File): Boolean {
         val meta = AssetMeta.read(copy) ?: return false
@@ -77,7 +63,7 @@ class EngineAssetCopier(
 
     /**
      * Refreshes the project's **unchanged** basic shader copies whose engine shader changed (NQ7): they follow the
-     * engine silently on project open. Modified copies are never touched. Returns the refreshed files.
+     * engine silently on project open.
      */
     fun refreshUnchangedShaders(projectDir: File): List<File> {
         val projectResolver = EngineDefaultResolver(engineRoot) { projectDir }
@@ -96,15 +82,13 @@ class EngineAssetCopier(
         }
     }
 
-    /** How a project copy of an engine default compares with its copy-time hash and the engine's file now. */
     enum class CopyState { UNCHANGED, MODIFIED, UPDATE_AVAILABLE, MODIFIED_AND_UPDATED }
 
     data class CopyStatus(val reference: String, val file: File, val state: CopyState)
 
     /**
      * Every engine copy in [projectDir] with its state, for the Asset Browser badges and the "N engine defaults have
-     * newer versions" notification. Unchanged shader copies never show UPDATE_AVAILABLE for long: they are refreshed on
-     * open ([refreshUnchangedShaders]).
+     * newer versions" notification.
      */
     fun copyStatuses(projectDir: File): List<CopyStatus> {
         val projectResolver = EngineDefaultResolver(engineRoot) { projectDir }
@@ -124,7 +108,6 @@ class EngineAssetCopier(
         }
     }
 
-    /** [target], or `<name> (engine).<ext>` (then ` (engine 2)`...) when a file of the user's is already there. */
     private fun freeTarget(target: File): File {
         if (!target.exists()) return target
         val ext = target.extension.let { if (it.isEmpty()) "" else ".$it" }

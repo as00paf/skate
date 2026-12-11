@@ -4,12 +4,8 @@ import com.pafoid.skate.editor.search.data.SearchCategory
 import com.pafoid.skate.editor.search.data.SearchResult
 
 interface SearchProvider {
-    /**
-     * The category of resources this provider searches.
-     */
     val category: SearchCategory
 
-    /** Every category this provider returns results in; [SearchEngine.navigate] routes results by it. */
     val categories: Set<SearchCategory> get() = setOf(category)
 
     suspend fun search(query: String): List<SearchResult>

@@ -7,12 +7,6 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.SceneAction
 import java.io.File
 
-/**
- * Creates the scene file `<sceneDir>/<name>.scene` and opens the new scene (via [SceneAction.Created]).
- *
- * Undo closes the scene, deletes the file it wrote and returns to the scene that was active before. Redo creates it
- * again.
- */
 class CreateSceneCommand(
     private val name: String,
     private val sceneDir: String,

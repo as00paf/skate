@@ -4,10 +4,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 
-/**
- * Moves [gameObject] under [newParent]; pass the [Scene] to make it top-level. Undo restores the previous
- * parent and sibling position. Keeps the local transform.
- */
 class ReparentGameObjectCommand(
     private val gameObject: GameObject,
     private val newParent: GameObject,

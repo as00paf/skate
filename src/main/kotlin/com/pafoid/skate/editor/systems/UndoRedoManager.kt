@@ -72,7 +72,6 @@ class UndoRedoManager(
         redoStack.clear()
     }
 
-    /** Undoes the last command; false when there was none or its undo failed. */
     fun undo(): Boolean {
         synchronized(historyLock) {
             if (undoStack.isNotEmpty()) {

@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.Component
 import java.lang.reflect.Field
 
-/** One finished inspector gesture on [component]: each field goes from its before to its after value. */
 class EditComponentFieldsCommand(
     component: Component,
     private val changes: Map<Field, Change>,
@@ -31,7 +30,6 @@ class EditComponentFieldsCommand(
     override fun getTargetName(): String? = component.gameObject?.name ?: component.name
 }
 
-/** Reset to default: runs [Component.reset]; undo puts the previous values back. */
 class ResetComponentCommand(component: Component) : Command {
     private val componentRef = ComponentRef(component)
     /** Found again by guid after a prefab instance rebuild. */

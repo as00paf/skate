@@ -14,16 +14,6 @@ fun interface ImportRunner {
     fun launch(io: () -> Unit, main: () -> Unit): Job
 }
 
-/**
- * Copies a staged store download into the project's type folders. File copies and backups run on an IO worker
- * ([StoreImporter.stage]); registration, sidecars and the ledger run on the main thread ([StoreImporter.commit]). Undo
- * removes the imported files through `AssetRegistry.delete` (or restores the previous version of a re-import) and the
- * ledger entry; redo imports again from the staging folder, which is kept.
- *
- * [projectStillOpen] is checked before committing (a project switched during the copy discards the import) and before
- * undoing.
- * [onChange] is called on the main thread after every import, failure and undo, so views can refresh.
- */
 class ImportStoreAssetCommand(
     private val importer: StoreImporter,
     private val request: StoreImportRequest,

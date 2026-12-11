@@ -45,7 +45,6 @@ class GizmoSystem(
     var uiGizmo: UiRectGizmo? = null
 
     var localSpace = false
-    /** The toolbar's Snap toggle; the steps come from Editor Settings › Scene view, read live. */
     var snapEnabled = false
         private set
 
@@ -66,7 +65,7 @@ class GizmoSystem(
 
     /**
      * Objects the gizmos act on: the whole selection, without objects whose ancestor is also selected, which already
-     * move with it. The gizmo sits at their centre.
+     * move with it.
      */
     private fun selection(scene: Scene) = SelectionLogic.roots(scene.selectedGameObjects)
 
@@ -78,13 +77,10 @@ class GizmoSystem(
     private val selectionGizmo by lazy { SelectionGizmo(undoRedoManager, engine) }
     val sceneVisuals by lazy { SceneVisualsGizmo(debugRenderer) }
 
-    /** IK target spheres and tripods, pickable; a selected target highlights the chains it drives. */
     val ikTargetGizmo by lazy { IkTargetGizmo(debugRenderer) }
 
-    /** Wireframes and size/offset handles of the selection's colliders; a handle drag wins over the tools. */
     val colliderGizmo by lazy { ColliderGizmo(engine.inputProvider, undoRedoManager, debugRenderer) }
 
-    /** Wheels of the selected vehicle with a handle per mount offset; a handle drag wins over the tools. */
     val wheelGizmo by lazy { WheelGizmo(engine.inputProvider, undoRedoManager, debugRenderer) }
 
     /** Editor camera axes for this frame, taken from its transform (`camera.view` is one frame behind). */
@@ -99,7 +95,6 @@ class GizmoSystem(
 
     val measureGizmo by lazy { MeasureTool(engine, undoRedoManager, debugRenderer, settingsManager) }
 
-    /** Terrain sculpt, paint and stamp tools, chosen in the terrain inspector. */
     val terrainTool by lazy { TerrainBrushTool(engine, undoRedoManager, debugRenderer) }
 
     fun update(dt: Float) {
@@ -196,7 +191,6 @@ class GizmoSystem(
         NavigationOverlay.draw(scene, eye(scene), scene.selectedGameObjects, engine.assetsManager.paths) { a, b, c -> debugRenderer.addLine3D(a, b, c) }
     }
 
-    /** Where the overlays are drawn round: the editor camera, or the game's camera while the scene runs. */
     private fun eye(scene: Scene): Vector3f = if (scene.isRunning) {
         engine.cameraManager.camera.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
             ?: editorCamera.transform.translation

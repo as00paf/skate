@@ -14,7 +14,6 @@ data class GizmoSnapSettings(
     val scale: Float = DEFAULT_SCALE,
     val ui: Float = DEFAULT_UI,
 ) {
-    /** Steps clamped to their editable ranges (a hand-edited config can hold anything). */
     fun sanitized() = GizmoSnapSettings(
         translate.coerceIn(MIN_STEP, MAX_TRANSLATE),
         rotateDegrees.coerceIn(MIN_STEP, MAX_ROTATE_DEGREES),
@@ -36,7 +35,6 @@ data class GizmoSnapSettings(
     }
 }
 
-/** The editor camera's feel: fly speed in world units per second and a mouse-look multiplier. */
 @Serializable
 data class EditorCameraSettings(
     val moveSpeed: Float = DEFAULT_MOVE_SPEED,

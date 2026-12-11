@@ -6,7 +6,7 @@ import java.io.IOException
 
 /**
  * Downloads a [DownloadPlan] into a staging folder: sanitised paths, size and MD5 checks, and reuse of files already
- * staged with the right MD5. Nothing here touches the assets folder.
+ * staged with the right MD5.
  */
 class StagingDownloader(private val http: StoreHttp) {
 

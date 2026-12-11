@@ -4,19 +4,16 @@ import java.text.Collator
 import java.util.Locale
 import com.pafoid.skate.editor.imgui.WindowRegistry
 
-/** A topic of the Help window's list: its id (`console`) and its title in the current language. */
 data class HelpTopic(val id: String, val title: String)
 
 /**
  * The Help window's topic list: the general topics first (Getting started, Keyboard shortcuts), then every other topic
- * by title in the current language. A topic's title is its article's `#` heading, else [fallbackTitle] (the window's
- * translated title), else its id.
+ * by title in the current language.
  */
 object HelpTopics {
     const val GETTING_STARTED = "getting_started"
     const val SHORTCUTS = "shortcuts"
 
-    /** Topics opened from the Help menu rather than from a window's `?`, in list order. */
     val GENERAL = listOf(GETTING_STARTED, SHORTCUTS)
 
     fun list(
@@ -36,7 +33,6 @@ object HelpTopics {
         return general.sortedBy { GENERAL.indexOf(it.id) } + rest.sortedWith { a, b -> collator.compare(a.title, b.title) }
     }
 
-    /** Topics whose title or id contains every word of [query], ignoring case and accents. */
     fun filter(topics: List<HelpTopic>, query: String): List<HelpTopic> {
         val words = normalize(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return topics
@@ -50,10 +46,6 @@ object HelpTopics {
         java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 }
 
-/**
- * What the Help window shows and its back/forward history. [current] null is the topic list
- * alone, as the Help menu opens it.
- */
 class HelpNavigation {
     var current: String? = null
         private set
@@ -63,7 +55,6 @@ class HelpNavigation {
     val canGoBack: Boolean get() = back.isNotEmpty()
     val canGoForward: Boolean get() = forward.isNotEmpty()
 
-    /** Shows [topic] (null: no article, the list only); the old one goes to the back history. */
     fun open(topic: String?) {
         if (topic == current) return
         back.addLast(current)
@@ -91,10 +82,9 @@ class HelpNavigation {
 
 /**
  * Routes "show help" from anywhere in the editor to the Help window: a window's `?`, its tab menu's Help, the Help
- * menu. [WindowRegistry] connects it to the window.
+ * menu.
  */
 object HelpRouter {
-    /** Opens the Help window on a topic, or on the topic list when null. */
     var open: (topic: String?) -> Unit = {}
 
     /** Draws a topic's article inline in the current ImGui window (modals, which hide every other window). */

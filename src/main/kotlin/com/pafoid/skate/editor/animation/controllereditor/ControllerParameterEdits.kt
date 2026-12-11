@@ -5,10 +5,8 @@ import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.ecs.components.Animator
 
-/** Parameter edits of the Animator window, including declaring the parameters the preview character writes. */
 class ControllerParameterEdits(
     private val controller: AnimatorWindowController,
-    /** Parameters the character owning an Animator writes every frame. */
     private val writtenParameters: (Animator?) -> List<ParameterDef>,
 ) {
 
@@ -27,7 +25,6 @@ class ControllerParameterEdits(
         return controller.editWhole(ControllerAction.RENAME_PARAMETER) { it.renameParameter(old, trimmed) }
     }
 
-    /** Changes type or default; conditions whose operator no longer fits are flagged by warnings, not deleted. */
     fun set(name: String, type: ParameterType, default: Float) =
         controller.editWhole(ControllerAction.SET_PARAMETER) { it.updateParameter(name) { p -> p.copy(type = type, default = default) } }
 
@@ -35,7 +32,7 @@ class ControllerParameterEdits(
 
     /**
      * Parameters the preview character writes every frame (speed, air time...) that the controller does not declare
-     * yet, with the type and default the character publishes. Empty without a preview or a character behind it.
+     * yet, with the type and default the character publishes.
      */
     fun characterParameters(): List<ParameterDef> {
         val a = controller.fullAsset ?: return emptyList()
@@ -43,13 +40,11 @@ class ControllerParameterEdits(
         return writtenParameters(controller.preview).filter { it.name !in declared }.distinctBy { it.name }
     }
 
-    /** Declares the written parameter [name] as the character publishes it (one undo step). */
     fun declareCharacterParameter(name: String): Boolean {
         val p = characterParameters().firstOrNull { it.name == name } ?: return false
         return controller.editWhole(ControllerAction.ADD_PARAMETER) { it.addParameter(p) }
     }
 
-    /** Declares every written parameter not declared yet, in one undo step. */
     fun declareAllCharacterParameters(): Boolean {
         val missing = characterParameters()
         if (missing.isEmpty()) return false

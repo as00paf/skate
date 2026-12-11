@@ -13,13 +13,10 @@ sealed class ScriptEditorAction(eventName: String) : Event(eventName) {
     /** [file] was written with [text] (the editor marks it saved only then). */
     data class Saved(val file: File, val text: String) : ScriptEditorAction("script_editor.saved")
 
-    /** Creates a script from the template in [directory] and opens it. */
     data class Create(val directory: File, val input: String) : ScriptEditorAction("script_editor.create")
 
-    /** Points [component] at the script file [path] as one undoable command. */
     data class SetPath(val component: ScriptComponent, val path: String) : ScriptEditorAction("script_editor.set_path")
 
-    /** Sets [component]'s parameter values to [properties] as one undoable command. */
     data class EditProperties(val component: ScriptComponent, val properties: Map<String, String>) :
         ScriptEditorAction("script_editor.edit_properties")
 }

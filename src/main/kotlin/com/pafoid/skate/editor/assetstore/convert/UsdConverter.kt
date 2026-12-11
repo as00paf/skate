@@ -17,12 +17,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.pafoid.skate.editor.tools.external.CancelToken as ProcessCancelToken
 import com.pafoid.skate.editor.tools.external.ProcessResult
 
-/** How a USD → glTF conversion ended. */
 sealed interface ConversionResult {
-    /**
-     * [outputs] are paths relative to the output folder, already checked to stay inside it; [main] is the `.gltf`.
-     * [warnings] are for the user (materials that fell back to defaults, missing textures).
-     */
+    /** [outputs] are paths relative to the output folder, already checked to stay inside it; [main] is the `.gltf`. */
     data class Converted(val main: String, val outputs: List<String>, val warnings: List<String>, val tool: String) : ConversionResult
 
     data class Failed(val message: String, val log: String = "") : ConversionResult
@@ -30,13 +26,11 @@ sealed interface ConversionResult {
 
 /** Converts OpenUSD to glTF once, at import time, so the runtime never sees USD. */
 interface UsdConverter {
-    /** Shown in the ledger: `converted USD -> glTF via <id>`. */
     val id: String
 
     /** Blocking (may probe for an external tool): call it on an IO worker. */
     fun isAvailable(): Boolean
 
-    /** Converts [input] into the empty folder [outDir] as `<name>.gltf` plus its `.bin` and textures. Blocking. */
     fun run(input: File, outDir: File, name: String, cancel: CancelToken): ConversionResult
 
     companion object {
@@ -46,7 +40,6 @@ interface UsdConverter {
     }
 }
 
-/** `report.json` written by `skate_usd_to_gltf.py`. */
 @Serializable
 data class UsdConversionReport(
     val blender: String = "",
@@ -72,8 +65,7 @@ data class UsdConversionReport(
 
 /**
  * Headless Blender (option 1): Blender's USD importer, then its glTF exporter (metres, Y-up), through the bundled
- * `skate_usd_to_gltf.py`. Shares the Blender locator and process runner with the `.blend` import. Blender reads `UsdPreviewSurface`
- * materials; MDL-only materials fall back to defaults and are reported as warnings.
+ * `skate_usd_to_gltf.py`.
  */
 class BlenderUsdConverter(
     private val runner: ProcessRunner,
@@ -122,10 +114,7 @@ class BlenderUsdConverter(
         const val REPORT_FILE = "report.json"
         const val NEEDS_BLENDER = "Blender 4.2+ is needed to convert USD; set its path in Editor Settings"
 
-        /**
-         * Background, factory settings (no user add-ons), Python errors become a non-zero exit. No `.blend` is opened
-         * and never `-y`/`--enable-autoexec`: only our script runs.
-         */
+        /** Background, factory settings (no user add-ons), Python errors become a non-zero exit. */
         fun command(blender: File, script: File, argsFile: File): List<String> =
             listOf(blender.path, "-b", "--factory-startup", "--python-exit-code", "1", "--python", script.path, "--", argsFile.path)
 
@@ -155,7 +144,6 @@ class BlenderUsdConverter(
             return ConversionResult.Converted(main, outputs.sorted(), report.warnings(), "Blender ${report.blender}".trim())
         }
 
-        /** Copies the bundled script to a temp file once per editor session. */
         fun extractScript(): File {
             val file = Files.createTempFile("skate_usd_to_gltf", ".py").toFile().apply { deleteOnExit() }
             val stream = BlenderUsdConverter::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing $SCRIPT_RESOURCE")
@@ -167,7 +155,6 @@ class BlenderUsdConverter(
 
 /**
  * The Blender install for the store, following the Editor Settings path: the locator is rebuilt when the path changes.
- * [best] is blocking (runs `blender --version` on first use); call it on an IO worker.
  */
 class StoreBlender(private val runner: ProcessRunner, private val path: () -> String?) {
     private var locator: BlenderLocator? = null

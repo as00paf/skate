@@ -38,12 +38,7 @@ import org.eclipse.jgit.treewalk.EmptyTreeIterator
 import org.eclipse.jgit.treewalk.TreeWalk
 import java.io.File
 
-/**
- * [VcsService] on JGit, so users need no Git install. The only file that imports `org.eclipse.jgit`
- * (`VcsLayeringGuardTest`). The repository must sit directly in [root] (`<root>/.git`): a project inside another
- * repository (e.g. under the engine checkout) is not treated as versioned. Each call opens and closes the repository,
- * so no pack file stays locked on Windows between calls.
- */
+/** [VcsService] on JGit, so users need no Git install. */
 /** [settings] gives Initialize its branch and line endings; the default is `main` and Git's detection. */
 class JGitVcsService(private val root: File, private val settings: () -> VcsSettings = { VcsSettings() }) : VcsService {
     private val gitDir get() = File(root, Constants.DOT_GIT)
@@ -325,7 +320,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
         g.remoteList().call().firstOrNull { it.name == VcsService.ORIGIN }?.urIs?.firstOrNull()?.toString()
             ?: throw VcsException("vcs.error.no_remote")
 
-    /** Runs a network command with [credential]; maps authentication and network failures to clear messages. */
     private fun <C : TransportCommand<C, T>, T> C.withAuth(g: Git, credential: GitCredential?): T {
         val url = remoteUrl(g)
         credential?.let { setCredentialsProvider(UsernamePasswordCredentialsProvider(it.username, it.secret)) }
@@ -358,8 +352,7 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
 
     /**
      * The merge shared by Pull and Merge into current: fast-forward when possible, a clean merge commits with [author],
-     * conflicts leave the merge in progress with structured files on our version. Anything else (a file in the way)
-     * changes nothing and is refused with [blockedKey].
+     * conflicts leave the merge in progress with structured files on our version.
      */
     private fun mergeRef(g: Git, ref: Ref, message: String, author: VcsAuthor, blockedKey: String): MergeOutcome {
         val result = g.merge().include(ref).setCommit(false).setFastForward(MergeCommand.FastForwardMode.FF)
@@ -413,7 +406,7 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
             if (branch == current) throw VcsException("vcs.error.merge_self", branch)
             val ref = repo.findRef(Constants.R_HEADS + branch) ?: throw VcsException("vcs.error.unknown_branch", branch)
             if (changes.any { it.kind != ChangeKind.UNTRACKED }) throw VcsException("vcs.error.uncommitted_changes_merge")
-            // An untracked file where the other branch adds one would be overwritten: refuse, naming them (R3).
+            // An untracked file where the other branch adds one would be overwritten: refuse, naming them.
             val untracked = changes.filter { it.kind == ChangeKind.UNTRACKED }.map { it.path }.toSet()
             if (untracked.isNotEmpty()) {
                 val inTheWay = RevWalk(repo).use { walk ->
@@ -448,7 +441,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
         }
     }
 
-    /** The newest common ancestor of [a] and [b], or null for unrelated histories. */
     private fun mergeBase(repo: Repository, a: RevCommit, b: RevCommit): RevCommit? = RevWalk(repo).use { walk ->
         walk.revFilter = RevFilter.MERGE_BASE
         walk.markStart(walk.parseCommit(a))
@@ -456,7 +448,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
         walk.next()
     }
 
-    /** The files changed from [from] (null: nothing) to [to], with how each changed. */
     private fun treeChanges(repo: Repository, from: RevCommit?, to: RevCommit): List<Pair<DiffEntry.ChangeType, String>> =
         repo.newObjectReader().use { reader ->
             TreeWalk(repo, reader).use { tw ->
@@ -520,7 +511,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
 
         fun isStructured(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in STRUCTURED
 
-        /** An authentication failure asks for sign-in ([host] as the argument); anything else is a network error. */
         internal fun transportError(url: String, e: Exception): VcsException {
             val m = (e.message ?: "").lowercase()
             val auth = listOf("not authorized", "authentication", "credentialsprovider", "not permitted", "401", "403")
@@ -555,7 +545,6 @@ object JGitCloner : VcsCloner {
     }
 }
 
-/** Unified diff of two file versions, three lines of context, or a [FileDiff.Binary] when either side is binary. */
 internal object TextDiff {
     private const val CONTEXT = 3
 

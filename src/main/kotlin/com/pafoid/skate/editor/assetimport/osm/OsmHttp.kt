@@ -14,21 +14,19 @@ import java.util.concurrent.TimeoutException
 
 /**
  * The OSM code's only route to the network (Overpass, Nominatim, map tiles), so tests use a fake and never open
- * sockets. Every request carries [USER_AGENT] (Q-N3). [get] returns any status.
+ * sockets.
  */
 fun interface OsmHttp {
     fun get(url: String, headers: Map<String, String>, cancel: CancelToken): HttpResult
 
     companion object {
-        /** Stable, distinct User-Agent required by the OpenFreeMap, Overpass and Nominatim policies (Q-N3). */
+        /** Stable, distinct User-Agent required by the OpenFreeMap, Overpass and Nominatim policies. */
         const val USER_AGENT = "SkateEngine/0.1 (+https://github.com/as00paf/skate)"
 
-        /** Headers every OSM request starts from; callers add theirs. */
         fun headers(vararg extra: Pair<String, String>): Map<String, String> = mapOf("User-Agent" to USER_AGENT) + extra
     }
 }
 
-/** JDK 17 `HttpClient` implementation; [CancelToken] aborts the request in flight. */
 class JdkOsmHttp(
     private val client: HttpClient = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NORMAL)

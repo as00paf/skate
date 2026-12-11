@@ -8,11 +8,10 @@ import org.joml.Vector2f
 
 /**
  * The parts of a [WaterComponent] a preset or the per-wave editor changes: the waves (deep copies), the flow and the
- * material. The other fields are plain values the inspector's edit tracker already makes undoable.
+ * material.
  */
 data class WaterWaveSettings(val waves: List<GerstnerWave>, val flow: Vector2f, val material: String) {
 
-    /** At most [WaterWaves.MAX_WAVES] waves, each with a positive wavelength, non-negative amplitude and steepness in 0..1. */
     fun validated() = copy(
         waves = waves.take(WaterWaves.MAX_WAVES).map {
             it.copy(
@@ -38,10 +37,6 @@ data class WaterWaveSettings(val waves: List<GerstnerWave>, val flow: Vector2f, 
     }
 }
 
-/**
- * Applies a water preset or a finished per-wave edit. The inspector previews edits live, so [before] is the state
- * from before the gesture and [after] the state it ended on.
- */
 class EditWaterWavesCommand(
     private val water: WaterComponent,
     before: WaterWaveSettings,

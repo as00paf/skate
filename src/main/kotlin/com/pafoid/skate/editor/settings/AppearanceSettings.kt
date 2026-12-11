@@ -31,7 +31,6 @@ data class Spacing(
     }
 }
 
-/** Spacing presets. [THEME] keeps the theme file's own values; [CUSTOM] uses the user's values. */
 enum class Density(val labelKey: String, val spacing: Spacing?) {
     THEME("settings.editor.interface.density.theme", null),
     COMPACT("settings.editor.interface.density.compact", Spacing(6f, 6f, 4f, 2f, 6f, 3f)),
@@ -42,23 +41,19 @@ enum class Density(val labelKey: String, val spacing: Spacing?) {
 
 /**
  * Editor Settings › Interface › Appearance, applied over the theme by `ImGuiStyleManager` and saved with the editor
- * settings. The default, [Density.COMFORTABLE], gives menus and buttons room around their text. [rounding] null keeps
- * the theme's corner rounding. The font size is [EditorSettings.fontSize] (the UI scale).
+ * settings.
  */
 @Serializable
 data class AppearanceSettings(
     val density: Density = Density.COMFORTABLE,
-    /** The values [Density.CUSTOM] uses; starts from the default preset. */
     val custom: Spacing = Density.COMFORTABLE.spacing!!,
     val rounding: Float? = null,
 ) {
-    /** The spacing in effect, or null for the theme's own. */
     val spacing: Spacing? get() = if (density == Density.CUSTOM) custom else density.spacing
 
     /** Switches to [density]; picking a preset copies it into [custom], so tuning starts from what is showing. */
     fun withDensity(density: Density): AppearanceSettings = copy(density = density, custom = density.spacing ?: custom)
 
-    /** Edits one value: the current spacing (or [themeSpacing] when on the theme's) becomes custom, then [change]. */
     fun withCustom(themeSpacing: Spacing, change: (Spacing) -> Spacing): AppearanceSettings =
         copy(density = Density.CUSTOM, custom = change(spacing ?: themeSpacing).sanitized())
 
@@ -68,16 +63,13 @@ data class AppearanceSettings(
         const val MIN_ROUNDING = 0f
         const val MAX_ROUNDING = 12f
 
-        /** The theme's values alone (tests, and code that has no editor settings). */
         val THEME_ONLY = AppearanceSettings(density = Density.THEME)
 
-        /** A theme's spacing, as the starting point of custom values when the density is [Density.THEME]. */
         fun spacingOf(style: Style) = Spacing(
             style.windowPadding.x, style.windowPadding.y, style.framePadding.x, style.framePadding.y,
             style.itemSpacing.x, style.itemSpacing.y,
         )
 
-        /** [style] with [appearance]'s spacing and rounding over it; colours and other sizes stay the theme's. */
         fun apply(style: Style, appearance: AppearanceSettings): Style {
             val spacing = appearance.spacing
             return style.copy(

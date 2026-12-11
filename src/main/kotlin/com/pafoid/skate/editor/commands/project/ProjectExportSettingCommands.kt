@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 
 /**
  * Sets [project]'s icon: a project image or an `engine:` reference; blank falls back to the engine icon at export (with
- * a warning). Undo restores the previous icon. Saved with the project.
+ * a warning).
  */
 class SetProjectIconCommand(private val project: Project, private val iconPath: String) : Command {
     private val before = project.iconPath
@@ -22,7 +22,7 @@ class SetProjectIconCommand(private val project: Project, private val iconPath: 
 
 /**
  * Sets the exported game's splash: [splashPath] (blank = the engine splash) shown for [seconds] (0 = no splash, clamped
- * by [Project.normalizedSplashSeconds]). Undo restores both.
+ * by [Project.normalizedSplashSeconds]).
  */
 class SetProjectSplashCommand(private val project: Project, private val splashPath: String, seconds: Float) : Command {
     private val seconds = Project.normalizedSplashSeconds(seconds)
@@ -50,7 +50,6 @@ class SetProjectTargetFpsCommand(private val project: Project, fps: Int) : Comma
     override fun getTargetName(): String = project.name
 }
 
-/** Sets the physics backend the exported game and Play use. */
 class SetProjectPhysicsBackendCommand(private val project: Project, private val backend: PhysicsBackend) : Command {
     private val before = project.physicsBackend
 
@@ -67,7 +66,6 @@ class SetProjectPhysicsBackendCommand(private val project: Project, private val 
     override fun getTargetName(): String = project.name
 }
 
-/** Frame caps offered in the export dialog: 0 = uncapped; anything else is "Custom". */
 object TargetFpsChoices {
     val PRESETS = listOf(0, 30, 60, 120, 144)
 

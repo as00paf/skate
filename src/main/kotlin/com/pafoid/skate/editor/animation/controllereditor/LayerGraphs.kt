@@ -6,16 +6,10 @@ import com.pafoid.skate.engine.animation.graph.NodePos
 /**
  * A controller layer's states and transitions shown and edited as a controller of their own, so the Animator window's
  * graph, inspectors and edits work on a layer the way they work on the base states.
- *
- * [view] gives the layer as a controller: its default state, states and transitions, with the controller's shared
- * parts (parameters, motions, clips, poses). [merge] writes an edited view back into its layer. A layer's box
- * positions live in the controller's editor-only `layout`, under keys prefixed by [prefix].
  */
 object LayerGraphs {
-    /** Layout key prefix of [layer]'s boxes. */
     fun prefix(layer: String) = "@$layer/"
 
-    /** [full] as the graph of [layer]; [full] itself for the base graph (null) or a layer it does not have. */
     fun view(full: AnimationControllerAsset, layer: String?): AnimationControllerAsset {
         val l = full.layers.firstOrNull { it.name == layer } ?: return full
         val p = prefix(l.name)
@@ -28,9 +22,8 @@ object LayerGraphs {
 
     /**
      * Writes [edited], a [view] of [layer] after an edit, back into [full]: the layer's states, transitions, default
-     * state and box positions, and the shared parts the edit may have changed (parameters it declared, motions,
-     * clips, poses, name). Graph edits only add parameters; renames and removals are made on the whole controller, so
-     * they reach every layer.
+     * state and box positions, and the shared parts the edit may have changed (parameters it declared, motions, clips,
+     * poses, name).
      */
     fun merge(full: AnimationControllerAsset, layer: String?, edited: AnimationControllerAsset): AnimationControllerAsset {
         if (full.layers.none { it.name == layer }) return edited
@@ -44,13 +37,11 @@ object LayerGraphs {
         )
     }
 
-    /** [layout] with [layer]'s boxes replaced by [boxes] (keyed by state name). */
     fun withLayerLayout(layout: Map<String, NodePos>, layer: String, boxes: Map<String, NodePos>): Map<String, NodePos> {
         val p = prefix(layer)
         return layout.filterKeys { !it.startsWith(p) } + boxes.mapKeys { p + it.key }
     }
 
-    /** [layout] with [old]'s boxes moved to [new] (layer rename), or dropped when [new] is null (layer removed). */
     fun renamedLayout(layout: Map<String, NodePos>, old: String, new: String?): Map<String, NodePos> {
         val p = prefix(old)
         val boxes = layout.filterKeys { it.startsWith(p) }.mapKeys { it.key.removePrefix(p) }

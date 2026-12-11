@@ -19,8 +19,7 @@ import imgui.ImGui
 /**
  * Viewport editing of the selected UI element: outline with resize handles, a pivot marker and anchor markers, drag to
  * move/resize/re-pivot/re-anchor with snapping (one undo step per drag), and click-to-select of UI elements over the 3D
- * scene ([UiViewportPick]). Inactive while the scene is running. [claimsMouse] tells the 3D gizmos to leave the mouse
- * alone. All maths lives in [UiEditing].
+ * scene ([UiViewportPick]).
  */
 class UiRectGizmo(
     private val engine: Engine,
@@ -28,7 +27,6 @@ class UiRectGizmo(
     private val viewport: ViewportRenderer,
     /** Rect snap step in canvas units; 0 while the toolbar's Snap is off. */
     private val snap: () -> Float = { 0f },
-    /** Whether the Select tool is active: then a click on any UI element selects it. */
     private val selectTool: () -> Boolean = { true },
 ) {
     var claimsMouse = false

@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.settings.graphicsSettings
 
 /**
  * Sets [project]'s terrain and water LOD overrides: the error scale and the level bias, each null to follow the
- * graphics quality. Values are kept in range; the viewport follows at once. Undo restores both.
+ * graphics quality.
  */
 class SetProjectLodCommand(private val project: Project, errorScale: Float?, bias: Int?) : Command {
     private val scale = errorScale?.let(GraphicsSettings::sanitizeLodScale)

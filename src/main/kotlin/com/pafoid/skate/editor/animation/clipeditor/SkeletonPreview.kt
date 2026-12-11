@@ -10,7 +10,7 @@ import kotlin.math.tan
 
 /**
  * The preview's bone overlay: world joint positions from the clip's locals, an orbit camera, and the projection to the
- * preview area. Pure (no GL): the window draws the result with ImGui and picks bones with [pick].
+ * preview area.
  */
 class SkeletonPreview {
     /** Orbit camera: [yaw]/[pitch] in degrees around [target], [distance] in metres. */
@@ -19,7 +19,6 @@ class SkeletonPreview {
     var distance = 3f
     val target = Vector3f(0f, 1f, 0f)
 
-    /** World position of every joint for bone [locals] (`ClipEvaluator.locals`). */
     fun joints(rig: ClipRig, locals: Array<Matrix4f>): Array<Vector3f> {
         val world = arrayOfNulls<Matrix4f>(rig.boneCount)
         fun worldOf(i: Int): Matrix4f = world[i] ?: run {
@@ -29,7 +28,6 @@ class SkeletonPreview {
         return Array(rig.boneCount) { worldOf(it).getTranslation(Vector3f()) }
     }
 
-    /** Frames [points]: the camera looks at their centre from far enough to see them all. */
     fun frame(points: Array<Vector3f>) {
         if (points.isEmpty()) return
         val min = Vector3f(Float.MAX_VALUE); val max = Vector3f(-Float.MAX_VALUE)
@@ -55,7 +53,6 @@ class SkeletonPreview {
 
     fun viewProjection(width: Float, height: Float): Matrix4f = projection(width, height).mul(view())
 
-    /** The orbit camera's view matrix (the skinned preview renders with it). */
     fun view(): Matrix4f = Matrix4f().lookAt(eye(), target, WORLD_UP)
 
     fun projection(width: Float, height: Float): Matrix4f =
@@ -72,7 +69,6 @@ class SkeletonPreview {
         }
     }
 
-    /** Index of the joint nearest to ([x], [y]) within [radius] pixels, or -1. */
     fun pick(screen: Array<FloatArray?>, x: Float, y: Float, radius: Float = 8f): Int {
         var best = -1
         var bestD = radius * radius

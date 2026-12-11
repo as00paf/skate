@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.tools.external
 import java.io.File
 import java.time.Duration
 
-/** `major.minor.patch` of a Blender build, ordered. */
 data class BlenderVersion(val major: Int, val minor: Int, val patch: Int = 0) : Comparable<BlenderVersion> {
     override fun compareTo(other: BlenderVersion): Int =
         compareValuesBy(this, other, BlenderVersion::major, BlenderVersion::minor, BlenderVersion::patch)
@@ -11,12 +10,10 @@ data class BlenderVersion(val major: Int, val minor: Int, val patch: Int = 0) : 
     override fun toString() = "$major.$minor.$patch"
 
     companion object {
-        /** Oldest supported release (4.2 LTS). */
         val MINIMUM = BlenderVersion(4, 2)
 
         private val PATTERN = Regex("""Blender\s+(\d+)\.(\d+)(?:\.(\d+))?""")
 
-        /** Parses the first line of `blender --version` (`Blender 5.2.3 LTS`); null when it is not Blender's. */
         fun parse(output: String): BlenderVersion? = PATTERN.find(output)?.destructured?.let { (a, b, c) ->
             BlenderVersion(a.toInt(), b.toInt(), c.toIntOrNull() ?: 0)
         }
@@ -27,12 +24,6 @@ enum class BlenderSource { SETTING, PATH, REGISTRY, DEFAULT_DIR }
 
 data class BlenderInstall(val executable: File, val version: BlenderVersion, val source: BlenderSource)
 
-/**
- * Finds Blender (also used by the USD converter). Order: the editor setting, `PATH`, the Windows file association (`HKCR\.blend` →
- * ProgID → open command, which names `blender-launcher.exe` next to `blender.exe`), then `Program Files\Blender
- * Foundation\Blender x.y`. Each candidate is checked with `blender --version`; versions below [BlenderVersion.MINIMUM]
- * are dropped. Results are cached until [invalidate].
- */
 class BlenderLocator(
     private val runner: ProcessRunner,
     private val setting: () -> String? = { null },
@@ -105,7 +96,6 @@ class BlenderLocator(
     }
 }
 
-/** Whether a usable Blender is installed, as last checked (the inspector's "Needs Blender" badge). */
 sealed interface BlenderAvailability {
     data object Unknown : BlenderAvailability
     data object Checking : BlenderAvailability
@@ -113,7 +103,6 @@ sealed interface BlenderAvailability {
     data object Missing : BlenderAvailability
 }
 
-/** What the Editor Settings "Test" button found for a typed [path] (blank: automatic search). */
 sealed interface BlenderTestResult {
     /** [install] is the typed path, or the best automatic find when no path was typed. */
     data class Found(val install: BlenderInstall) : BlenderTestResult
@@ -138,7 +127,7 @@ sealed interface BlenderTestResult {
 
 /**
  * The Blender command line: background, factory settings (no user add-ons or preferences), Python errors become a
- * non-zero exit. Never `-y`/`--enable-autoexec`: a `.blend` can embed Python, and only our script may run.
+ * non-zero exit.
  */
 object BlenderCommand {
     val FORBIDDEN = setOf("-y", "--enable-autoexec")

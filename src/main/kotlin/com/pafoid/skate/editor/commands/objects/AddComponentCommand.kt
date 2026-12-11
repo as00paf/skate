@@ -14,9 +14,6 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 /**
  * Adds a new component made by [create] to [gameObject] (an engine type or a game's registered component), replacing
  * one of the same class; undo restores the replaced one.
- *
- * [followUp] may return a command to run right after the add, in the same undo step: adding an ocean or a streamed
- * terrain raises the camera's draw distance. It is asked again on redo, for the new component.
  */
 class AddComponentCommand(
     private val gameObject: GameObject,
@@ -26,7 +23,6 @@ class AddComponentCommand(
 ) : Command {
     private var addedComponent: Component? = null
     private var replacedComponent: Component? = null
-    /** Components added because [addedComponent] requires them (e.g. a UI rect and canvas); undone together. */
     private var requiredComponents: List<Component> = emptyList()
     /** What [followUp] ran after the add; undone first. */
     var followUpCommand: Command? = null

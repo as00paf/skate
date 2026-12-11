@@ -4,10 +4,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.TerrainStamp
 
-/**
- * Replaces a terrain's stamp list: add, remove, a field edit or a handle drag. Stamps are immutable data, so the lists
- * are the whole state. The terrain rebuilds from its new key (after `TerrainSystem`'s debounce).
- */
 class SetTerrainStampsCommand(
     private val terrain: TerrainComponent,
     after: List<TerrainStamp>,

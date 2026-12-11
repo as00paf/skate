@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.vcs.auth.SessionCredentialStore
 import com.pafoid.skate.engine.core.JobSystem
 import java.io.File
 
-/** Where [VcsSession] runs Git work and where it publishes results. */
 interface VcsRunner {
     fun background(block: () -> Unit)
     fun main(block: () -> Unit)
@@ -31,7 +30,7 @@ interface VcsRunner {
 
 /**
  * One view's diff: the Commit dialog, the Conflicts dialog and the Git log each own one, so they never overwrite each
- * other's. [key] says what was asked for; a result that arrives after the view asked for something else is dropped.
+ * other's.
  */
 class DiffSlot {
     var key: String? = null
@@ -50,7 +49,6 @@ class DiffSlot {
     }
 }
 
-/** The merge confirmation's preview: what [branch] would bring in, or why it could not be read. */
 class MergePreviewSlot {
     var branch: String? = null
         internal set
@@ -59,7 +57,6 @@ class MergePreviewSlot {
     var error: VcsException? = null
         internal set
 
-    /** True while the preview of [branch] is being read. */
     val loading: Boolean get() = branch != null && preview == null && error == null
 
     fun clear() {
@@ -71,12 +68,7 @@ class MergePreviewSlot {
 
 /**
  * The editor's view of the current project's repository, shared by the status-bar branch button, the Commit and
- * Conflicts dialogs and the Git log window. Reads (status, branches, history, diffs) and the commands' Git actions run
- * one at a time in the background through [runner]; [state] changes only on the main side, so the UI reads it without
- * locking.
- *
- * [state.error] only holds read errors (a failed `git status`). A refused or failed action goes to [onActionFailed]
- * instead (the handler shows it as an `EditorError`).
+ * Conflicts dialogs and the Git log window.
  */
 class VcsSession(
     private val projectRoot: () -> File?,
@@ -84,9 +76,7 @@ class VcsSession(
     private val factory: (File) -> VcsService = ::JGitVcsService,
     private val historyLimit: Int = 300,
     private val clock: () -> Long = System::currentTimeMillis,
-    /** Git credentials per host; the editor passes the OS store. */
     val credentials: GitCredentials = GitCredentials(SessionCredentialStore()),
-    /** Editor Settings › Version Control: identity and auto-fetch, read when used. */
     private val settings: () -> VcsSettings = { VcsSettings() },
 ) {
     data class State(
@@ -94,14 +84,11 @@ class VcsSession(
         val isRepository: Boolean = false,
         val changes: List<FileChange> = emptyList(),
         val branches: VcsBranches? = null,
-        /** Every local branch's history, newest first (the Git log). */
         val history: List<VcsCommit> = emptyList(),
         val error: VcsException? = null,
-        /** The remotes, without credentials. */
         val remotes: List<VcsRemote> = emptyList(),
         val busy: Boolean = false,
         val loaded: Boolean = false,
-        /** The merge in progress (Merge into current, or a conflicting Update Project), or null. */
         val merging: VcsMerge? = null,
         /** Goes up with every completed read, so views can tell their data is stale. */
         val version: Int = 0,
@@ -172,23 +159,18 @@ class VcsSession(
         return clock() - lastAutoFetchAt >= minutes * 60_000L
     }
 
-    /** Re-reads now (an explicit Refresh button). */
     fun refresh() {
         run(action = null)
     }
 
     /**
      * Asks for a re-read soon (a popup or dialog opened, the editor window got focus, files changed, a scene was
-     * saved). Requests are coalesced: [followProject] runs at most one read per [REFRESH_INTERVAL_MS].
+     * saved).
      */
     fun requestRefresh() {
         refreshRequested = true
     }
 
-    /**
-     * Runs [action] on the repository in the background, then re-reads status, branches and history. Returns false
-     * (and does nothing) while another action runs or no project is open. [onSuccess] runs on the main side.
-     */
     fun run(action: ((VcsService) -> Unit)?, onSuccess: () -> Unit = {}): Boolean = start(action, null, onSuccess)
 
     /** [run] for a background action (auto-fetch): a failure is dropped instead of reaching [onActionFailed]. */
@@ -235,7 +217,6 @@ class VcsSession(
     fun showCommitDiff(slot: DiffSlot, commitId: String, path: String) =
         loadDiff(slot, "commit:$commitId:$path") { it.diffInCommit(commitId, path) }
 
-    /** Loads a conflicted file's two sides (ours against theirs) into [slot]. */
     fun showConflictDiff(slot: DiffSlot, path: String) = loadDiff(slot, "conflict:$path") { it.conflictDiff(path) }
 
     private fun loadDiff(slot: DiffSlot, key: String, read: (VcsService) -> FileDiff) {
@@ -256,7 +237,7 @@ class VcsSession(
 
     /**
      * Reads what merging [branch] into the current branch would do into [slot] (the merge confirmation), in the
-     * background and without touching the repository. A result for a branch the slot no longer asks for is dropped.
+     * background and without touching the repository.
      */
     fun previewMerge(slot: MergePreviewSlot, branch: String) {
         val root = state.root ?: return
@@ -274,12 +255,10 @@ class VcsSession(
         }
     }
 
-    /** Reports a refusal decided before any Git work (Play running, unsaved scenes, another action running). */
     fun refuse(error: VcsException) {
         onActionFailed(error)
     }
 
-    /** The stored credential for [vcs]'s `origin` host, or null (public remotes, local paths, not signed in). */
     fun credentialFor(vcs: VcsService): GitCredential? =
         vcs.remotes().firstOrNull { it.name == VcsService.ORIGIN }?.let { credentials.forUrl(it.url) }
 

@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.terrain.BiomeSource
 /**
  * Switches a terrain to painted biomes before its first paint stroke: every resident chunk starts from its current
  * dominant biomes, so nothing changes on screen, and the asset is saved so the rebuild that follows the source change
- * loads the painted ids. Undo goes back to the climate map and drops the painted ids.
+ * loads the painted ids.
  */
 class UsePaintedBiomesCommand(
     private val terrain: TerrainComponent,

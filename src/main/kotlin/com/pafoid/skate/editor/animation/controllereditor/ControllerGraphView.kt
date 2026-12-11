@@ -8,12 +8,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * Pure geometry of the Animator window's graph canvas: box positions (stored or laid out automatically), arrows, hit
- * tests and the pan/zoom view. Canvas units; the window converts with [toScreen] and [toCanvas]. No ImGui, unit-tested.
- */
 class ControllerGraphView {
-    /** Canvas point shown at the top-left of the canvas widget. */
     var panX = -40f
     var panY = -40f
     var zoom = 1f
@@ -22,7 +17,6 @@ class ControllerGraphView {
     fun toScreen(x: Float, y: Float, originX: Float, originY: Float) = (originX + (x - panX) * zoom) to (originY + (y - panY) * zoom)
     fun toCanvas(sx: Float, sy: Float, originX: Float, originY: Float) = (panX + (sx - originX) / zoom) to (panY + (sy - originY) / zoom)
 
-    /** Zooms by [factor] keeping the canvas point under the screen point ([sx], [sy]) still. */
     fun zoomAt(factor: Float, sx: Float, sy: Float, originX: Float, originY: Float) {
         val (cx, cy) = toCanvas(sx, sy, originX, originY)
         zoom *= factor
@@ -32,7 +26,6 @@ class ControllerGraphView {
 
     fun panBy(dxScreen: Float, dyScreen: Float) { panX -= dxScreen / zoom; panY -= dyScreen / zoom }
 
-    /** Fits every box in a [width] x [height] canvas widget, at most at 100 %. */
     fun frameAll(positions: Map<String, NodePos>, width: Float, height: Float) {
         if (positions.isEmpty() || width <= 0f || height <= 0f) return
         val minX = positions.values.minOf { it.x } - MARGIN
@@ -44,7 +37,6 @@ class ControllerGraphView {
         panY = (minY + maxY) / 2f - height / 2f / zoom
     }
 
-    /** A drawn arrow: every transition between [from] and [to] (in list order) shares it. */
     data class Arrow(val from: String, val to: String, val indices: List<Int>, val x0: Float, val y0: Float, val x1: Float, val y1: Float)
 
     companion object {
@@ -57,13 +49,12 @@ class ControllerGraphView {
         const val MIN_ZOOM = 0.25f
         const val MAX_ZOOM = 2.5f
 
-        /** The node key of a transition source: the state, or [ANY_STATE_NODE]. */
         fun sourceNode(from: String?) = from ?: ANY_STATE_NODE
 
         /**
          * Box top-left corners: the stored [AnimationControllerAsset.layout], and for states it lacks an automatic
          * grid: the default state first, then breadth-first along the transitions, one column per step, below any
-         * stored box. The Any State box appears when an Any State transition exists.
+         * stored box.
          */
         fun positions(asset: AnimationControllerAsset): Map<String, NodePos> {
             val out = LinkedHashMap<String, NodePos>()
@@ -97,20 +88,14 @@ class ControllerGraphView {
             return out
         }
 
-        /** The box under canvas point ([x], [y]), topmost (last drawn) first. */
         fun nodeAt(positions: Map<String, NodePos>, x: Float, y: Float): String? =
             positions.entries.lastOrNull { (_, p) -> x >= p.x && x <= p.x + NODE_W && y >= p.y && y <= p.y + NODE_H }?.key
 
-        /** Boxes intersecting the rectangle between two canvas corners. */
         fun nodesIn(positions: Map<String, NodePos>, ax: Float, ay: Float, bx: Float, by: Float): Set<String> {
             val x0 = min(ax, bx); val x1 = max(ax, bx); val y0 = min(ay, by); val y1 = max(ay, by)
             return positions.filter { (_, p) -> p.x <= x1 && p.x + NODE_W >= x0 && p.y <= y1 && p.y + NODE_H >= y0 }.keys
         }
 
-        /**
-         * One arrow per (source, target) pair, from box edge to box edge. A→B and B→A are offset to either side so
-         * both stay visible; a transition from a state to itself is not drawn as an arrow.
-         */
         fun arrows(asset: AnimationControllerAsset, positions: Map<String, NodePos>): List<Arrow> {
             val groups = LinkedHashMap<Pair<String, String>, MutableList<Int>>()
             asset.transitions.forEachIndexed { i, t ->
@@ -131,7 +116,6 @@ class ControllerGraphView {
             }
         }
 
-        /** Where the ray from a box centre along (dx, dy) leaves the box. */
         private fun boxExit(cx: Float, cy: Float, dx: Float, dy: Float): Pair<Float, Float> {
             val tx = if (abs(dx) < 1e-6f) Float.MAX_VALUE else (NODE_W / 2) / abs(dx)
             val ty = if (abs(dy) < 1e-6f) Float.MAX_VALUE else (NODE_H / 2) / abs(dy)
@@ -139,7 +123,6 @@ class ControllerGraphView {
             return (cx + dx * t) to (cy + dy * t)
         }
 
-        /** The arrow within [tolerance] canvas units of ([x], [y]), nearest first. */
         fun arrowAt(arrows: List<Arrow>, x: Float, y: Float, tolerance: Float = 6f): Arrow? =
             arrows.map { it to distanceToSegment(x, y, it.x0, it.y0, it.x1, it.y1) }
                 .filter { it.second <= tolerance }

@@ -15,12 +15,7 @@ sealed interface BlenderImportOutcome {
     data class Failed(override val blend: File, val reason: String, val log: String = "") : BlenderImportOutcome
 }
 
-/**
- * Runs `.blend` imports: [convert] on an IO worker, [apply] on the main thread. One job per `.blend` at a time; saving
- * again while it runs queues exactly one follow-up (the newest save wins); at most [maxJobs] Blender processes run at
- * once, the rest wait in order. A forced request (Re-import) converts even an unchanged file; forcing sticks to a
- * queued or follow-up job. Call [request] from the main thread.
- */
+/** Runs `.blend` imports: [convert] on an IO worker, [apply] on the main thread. */
 class BlenderImportQueue(
     private val io: (() -> Unit) -> Unit,
     private val main: (() -> Unit) -> Unit,
@@ -30,7 +25,6 @@ class BlenderImportQueue(
     private val maxJobs: Int = 2,
 ) {
     private val running = LinkedHashSet<File>()
-    /** Follow-up jobs per file, true when forced. */
     private val followUps = LinkedHashMap<File, Boolean>()
     private val waiting = LinkedHashMap<File, Boolean>()
 
@@ -83,17 +77,12 @@ class BlenderImportQueue(
     private fun key(blend: File): File = blend.absoluteFile.normalize()
 }
 
-/**
- * Detects new and saved `.blend` files from periodic folder scans. A file is reported once its size and modified time
- * have been the same for two scans in a row, so a save in progress is never read. Pure; main thread.
- */
 class BlendWatch {
     data class Stamp(val modified: Long, val length: Long)
 
     private val accepted = HashMap<File, Stamp>()
     private val pending = HashMap<File, Stamp>()
 
-    /** Files new or changed since they were last reported, now stable. Files gone from [current] are forgotten. */
     fun observe(current: Map<File, Stamp>): List<File> {
         accepted.keys.retainAll(current.keys)
         pending.keys.retainAll(current.keys)
@@ -112,7 +101,6 @@ class BlendWatch {
         return ready.sortedBy { it.path }
     }
 
-    /** Treats every file in [current] as already imported (import on open is off). */
     fun seed(current: Map<File, Stamp>) {
         accepted.clear()
         pending.clear()

@@ -9,8 +9,7 @@ import java.io.File
 /**
  * The textures, models and clips of scenes about to open are decoded on a loading step's worker
  * ([AssetsManager.prefetch]), then uploaded on the main thread a frame-sized batch at a time, so opening the scenes
- * only finds them in the caches. Whatever is left when the operation ends (it failed, the open was refused, a scene was
- * dropped) is freed by [discard]. One loading operation runs at a time, so one instance is enough.
+ * only finds them in the caches.
  */
 class ScenePrefetch(
     private val assets: () -> AssetsManager,
@@ -29,7 +28,7 @@ class ScenePrefetch(
         total = assets().prefetchedCount
     }
 
-    /** Main thread, once per frame: uploads for at most the frame budget (at least one asset). Returns the fraction done. */
+    /** Main thread, once per frame: uploads for at most the frame budget (at least one asset). */
     fun uploadTick(): Float {
         val manager = assets()
         val start = clock()
@@ -48,7 +47,6 @@ class ScenePrefetch(
     }
 }
 
-/** Adds the upload step: [prefetch]'s decoded assets reach the GPU over as many frames as they need. */
 fun LoadingOperation.Builder.uploadPrefetched(prefetch: ScenePrefetch, weight: Float = 1f) =
     mainRepeating("loading.step.upload_assets", weight) { prefetch.uploadTick() }
 

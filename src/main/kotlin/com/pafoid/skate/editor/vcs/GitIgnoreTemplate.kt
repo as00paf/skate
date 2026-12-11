@@ -1,10 +1,5 @@
 package com.pafoid.skate.editor.vcs
 
-/**
- * The `.gitignore` and `.gitattributes` text that Initialize writes. The Skate lines sit in a marked block, so
- * [mergeInto] can add them to a user's existing file exactly once and keep the user's own lines. `.meta`, `.scene` and
- * `.skateproject` files are never ignored: losing a `.meta` breaks every reference to its asset.
- */
 object GitIgnoreTemplate {
     const val BEGIN = "# --- Skate (managed by the editor; edit outside this block) ---"
     const val END = "# --- end Skate ---"

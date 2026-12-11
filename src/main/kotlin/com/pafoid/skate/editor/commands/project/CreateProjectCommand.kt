@@ -13,7 +13,6 @@ class CreateProjectCommand(
     private val projectManager: ProjectManager,
     /** Folder made and filled off the main thread by the loading screen; null does it here. */
     private val preparedDir: File? = null,
-    /** Files written and scenes decoded off the main thread: only the opening is left. */
     private val prepared: PreparedProject? = null,
 ) : ExecuteOnlyCommand, ReportsFailure {
     override val errorTitleKey = "error.create_project.title"

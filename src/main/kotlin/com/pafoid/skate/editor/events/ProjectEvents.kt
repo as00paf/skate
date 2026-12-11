@@ -36,43 +36,28 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
         val settings: NewProjectSettings = NewProjectSettings(),
 ) : ProjectEvent("project.action.create_project_requested")
 
-    /** Change the open project's graphics backend, as an undoable command. */
     data class SetGraphicsBackendRequested(val backend: GraphicsBackend) : ProjectEvent("project.action.set_graphics_backend")
 
-    /** Change the open project's random seed, as an undoable command. */
     data class SetRandomSeedRequested(val seed: Long) : ProjectEvent("project.action.set_random_seed")
-    /** Project Settings: the scene the project opens with, as an undoable command. */
     data class SetDefaultSceneRequested(val scenePath: String) : ProjectEvent("project.action.set_default_scene")
-    /** Project Settings: physics steps per second, as an undoable command applied to the engine. */
     data class SetPhysicsRateRequested(val stepsPerSecond: Int) : ProjectEvent("project.action.set_physics_rate")
-    /** Project Settings: constraint solver iterations per physics step, as an undoable command. */
     data class SetPhysicsSolverIterationsRequested(val iterations: Int) :
         ProjectEvent("project.action.set_physics_solver_iterations")
-    /** Project Settings: the collision layer names and matrix, as an undoable command. */
     data class SetCollisionLayersRequested(val table: CollisionLayerTable) :
         ProjectEvent("project.action.set_collision_layers")
-    /** Project Settings: the networking tunables, as an undoable command. */
     data class SetNetConfigRequested(val config: NetConfig) : ProjectEvent("project.action.set_net_config")
     data class SetSteamSettingsRequested(val settings: SteamSettings) : ProjectEvent("project.action.set_steam_settings")
-    /** Project Settings: the language the game starts in, as an undoable command. */
     data class SetGameLanguageRequested(val locale: String) : ProjectEvent("project.action.set_game_language")
-    /** Change the open project's overall graphics quality preset. */
     data class SetGraphicsQualityRequested(val quality: GraphicsQuality) : ProjectEvent("project.action.set_graphics_quality")
-    /** Change the open project's MSAA sample count. */
     data class SetMsaaSamplesRequested(val samples: Int) : ProjectEvent("project.action.set_msaa_samples")
-    /** Change the open project's texture quality. */
     data class SetTextureQualityRequested(val quality: TextureQuality) : ProjectEvent("project.action.set_texture_quality")
-    /** Change the open project's shadow quality. */
     data class SetShadowQualityRequested(val quality: ShadowQuality) : ProjectEvent("project.action.set_shadow_quality")
 
     /** The project's terrain and water LOD overrides; null follows the graphics quality. */
     data class SetLodRequested(val errorScale: Float?, val bias: Int?) : ProjectEvent("project.action.set_lod")
-    /** Change the open project's fullscreen setting. */
     data class SetFullscreenRequested(val enabled: Boolean) : ProjectEvent("project.action.set_fullscreen")
-    /** Change the open project's VSync setting. */
     data class SetVsyncRequested(val enabled: Boolean) : ProjectEvent("project.action.set_vsync")
 
-    /** Export dialog, Game section; each becomes an undoable command. */
     data class SetProjectIconRequested(val iconPath: String) : ProjectEvent("project.action.set_icon")
     data class SetProjectSplashRequested(val splashPath: String, val seconds: Float) : ProjectEvent("project.action.set_splash")
     data class SetProjectTargetFpsRequested(val fps: Int) : ProjectEvent("project.action.set_target_fps")
@@ -80,7 +65,6 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
         ProjectEvent("project.action.set_physics_backend")
     data class CreateProjectSucceeded(val name: String, val folderPath: String) : ProjectEvent("project.action.create_project_succeeded")
     data class CreateProjectFailed(val name: String, val folderPath: String, val reason: String) : ProjectEvent("project.action.create_project_failed")
-    /** Create a file or folder at [path]; a new file starts with [content] when given (shader template). */
     data class CreateFileRequested(val path: String, val isDirectory: Boolean, val content: String? = null) : ProjectEvent("project.action.create_file_requested")
     data class RenameFileRequested(val path: String, val newName: String) : ProjectEvent("project.action.rename_file_requested")
     data class MoveFileRequested(val path: String, val targetDir: String) : ProjectEvent("project.action.move_file_requested")
@@ -89,13 +73,10 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     object SaveRequested : ProjectEvent("project.action.save_project_requested")
     object SaveAsRequested : ProjectEvent("project.action.save_project_as_requested")
     object LoadLastProjectRequested : ProjectEvent("project.action.load_last_project_requested")
-    /** The last project's load behind the loading screen ended; [opened] is false when there was none or it failed. */
     data class LoadLastProjectFinished(val opened: Boolean) : ProjectEvent("project.action.load_last_project_finished")
 
-    /** Saves the project, then exports it in the background with [options] (export wizard). */
     data class ExportRequested(val options: ExportOptions = ExportOptions()) : ProjectEvent("project.action.export_project_requested")
     /** Published on the main thread for every export step while an export runs. */
     data class ExportProgressed(val progress: ExportProgress) : ProjectEvent("project.action.export_progressed")
-    /** Published on the main thread when an export ends, successful or not. */
     data class ExportFinished(val result: ExportResult) : ProjectEvent("project.action.export_finished")
 }

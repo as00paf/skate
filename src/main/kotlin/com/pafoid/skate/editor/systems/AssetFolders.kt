@@ -6,10 +6,6 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
-/**
- * Which type folder a new file lands in. Drop and import, store imports, Blender imports and the engine default copier
- * all use [folderFor]; null means the root of `Assets/` (or, for scenes, `Scenes/`).
- */
 object AssetFolders {
     /** Model companions with no type of their own: they stay with their model. */
     private val MODEL_COMPANIONS = setOf("mtl", "bin")
@@ -37,12 +33,10 @@ object AssetFolders {
         }
     }
 
-    /** Where [file] should go in [projectDir]: its type folder, `Scenes/` for scenes, else the root of `Assets/`. */
     fun targetDir(projectDir: File, file: File): File = when {
         FileTypeResolver.resolve(file) == FileType.SCENE -> ProjectLayout.scenesDir(projectDir)
         else -> folderFor(file)?.let { ProjectLayout.typeDir(projectDir, it) } ?: ProjectLayout.assetsDir(projectDir)
     }
 
-    /** Gameplay item definitions. */
     const val ITEM_SUFFIX = ".item.json"
 }

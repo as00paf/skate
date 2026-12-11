@@ -17,7 +17,6 @@ import org.joml.Vector4f
  */
 object CommitGraph {
     data class Row(val lane: Int, val up: List<Int>, val down: List<Int>, val through: List<Int>) {
-        /** Number of lane positions this row needs. */
         val width: Int get() = (listOf(lane) + up + down + through).max() + 1
     }
 
@@ -56,19 +55,15 @@ object CommitGraph {
     }
 }
 
-/** The Git log graph's colours, all from the theme (lanes cycle through a theme palette). */
 object GraphStyle {
     fun palette(theme: Theme): List<Vector4f> = listOf(theme.accent, theme.success, theme.danger, theme.accentHover, theme.textDisabled)
 
     fun laneColor(lane: Int, theme: Theme): Vector4f = palette(theme).let { it[Math.floorMod(lane, it.size)] }
 
-    /** A `[branch]` tag (and the dot of the commit it points at): the current branch stands out. */
     fun tagColor(current: Boolean, theme: Theme): Vector4f = if (current) theme.warning else theme.accent
 }
 
-/** The Git log's filters, a branch and a text, free of ImGui. */
 object GitLogFilter {
-    /** The commits reachable from [tip] by parent links, within the loaded [commits]. */
     fun reachable(commits: List<VcsCommit>, tip: String): Set<String> {
         val byId = commits.associateBy { it.id }
         val seen = mutableSetOf<String>()
@@ -83,7 +78,7 @@ object GitLogFilter {
 
     /**
      * The commits to list: those reachable from [branch]'s tip (null: every branch), whose message, author or id
-     * contains [text] (case-insensitive). The graph is laid out on the branch-filtered list, so it stays connected.
+     * contains [text] (case-insensitive).
      */
     fun apply(commits: List<VcsCommit>, branches: VcsBranches?, branch: String?, text: String): List<VcsCommit> {
         val tip = branch?.let { branches?.tips?.get(it) }
@@ -93,7 +88,6 @@ object GitLogFilter {
         return onBranch.filter { c -> c.message.lowercase().contains(q) || c.author.lowercase().contains(q) || c.id.startsWith(q) }
     }
 
-    /** Branch names pointing at each commit id, for the `[name]` labels in the graph column. */
     fun labels(branches: VcsBranches?): Map<String, List<String>> =
         branches?.tips.orEmpty().entries.groupBy({ it.value }, { it.key }).mapValues { (_, names) -> names.sorted() }
 }
@@ -105,7 +99,6 @@ object GitLogFilter {
 class ConflictPrompt {
     private var offered: Set<String> = emptySet()
 
-    /** True when the dialog should open now for [conflicts]. */
     fun shouldOpen(conflicts: Collection<String>): Boolean {
         val now = conflicts.toSet()
         if (now.isEmpty()) {

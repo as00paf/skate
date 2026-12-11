@@ -32,14 +32,6 @@ import kotlinx.serialization.json.jsonObject
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Poly Haven: CC0 models and textures, public API, no login. The API asks for a unique User-Agent (sent by [StoreHttp])
- * and for users to be told assets come from Poly Haven ([poweredByKey]).
- *
- * Search joins `/search` (ranked slugs) with the `/assets?type=…` catalog (names, authors), cached per kind for the
- * session. Models import as glTF plus its `include` files; textures as the diffuse, OpenGL normal and ARM maps plus a
- * `.skmat` (ARM = AO/roughness/metal, the glTF ORM layout, so it fills both metallicRoughness and ao).
- */
 class PolyHavenProvider(
     private val http: StoreHttp,
     private val apiBase: String = API_BASE,
@@ -121,7 +113,6 @@ class PolyHavenProvider(
         return ImportPlan(entries, MaterialSpec(details.summary.ref.sourceId, textures).takeIf { textures.isNotEmpty() })
     }
 
-    /** `/assets?type=…` for [kind], fetched once per session. */
     private fun catalog(kind: StoreAssetKind): Map<String, JsonObject> = catalogs.getOrPut(kind) {
         fetch("$apiBase/assets?type=${apiType(kind)}").mapValues { it.value.jsonObject }
     }
@@ -162,7 +153,6 @@ class PolyHavenProvider(
         const val THUMBS = "https://cdn.polyhaven.com/asset_img/thumbs"
         private const val SEARCH_LIMIT = 200
 
-        /** Maps downloaded for a texture set: base colour, OpenGL normal, packed AO/rough/metal. */
         val TEXTURE_MAPS = listOf("Diffuse", "nor_gl", "arm")
 
         fun apiType(kind: StoreAssetKind): String = when (kind) {
@@ -178,7 +168,6 @@ class PolyHavenProvider(
             else -> StoreAssetKind.MODEL
         }
 
-        /** `1k` < `2k` < … by numeric value. */
         fun resolutionOrder(res: String?): Int = res?.removeSuffix("k")?.toIntOrNull() ?: Int.MAX_VALUE
 
         private fun authors(obj: JsonObject): List<String> = obj.obj("authors")?.keys?.toList().orEmpty()

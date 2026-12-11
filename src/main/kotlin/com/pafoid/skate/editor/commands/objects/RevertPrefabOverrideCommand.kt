@@ -7,13 +7,8 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import kotlinx.serialization.json.JsonElement
 
 /**
- * Sets overridden properties of a prefab instance back to the prefab's values (one row's Revert; Revert all, as
- * one undo step).
- *
- * The instance's live changes are captured as its overrides first, so the rebuild ([PrefabService.update]) keeps
- * every other change, including ones made in the inspector since the instance was placed. Undo restores those captured
- * overrides and rebuilds again. A rebuild replaces the instance's components and children (the root keeps its identity);
- * [resolve] then loads the models and animations they reference.
+ * Sets overridden properties of a prefab instance back to the prefab's values (one row's Revert; Revert all, as one
+ * undo step).
  */
 class RevertPrefabOverrideCommand(
     private val instance: GameObject,
@@ -27,7 +22,6 @@ class RevertPrefabOverrideCommand(
 
     private var before: Map<String, JsonElement> = emptyMap()
 
-    /** True when none of [keys] is overridden any more (already reverted, or the prefab changed). */
     val isNoOp: Boolean get() = service.liveOverrides(instance, asset).keys.none { it in keys }
 
     override fun execute() {

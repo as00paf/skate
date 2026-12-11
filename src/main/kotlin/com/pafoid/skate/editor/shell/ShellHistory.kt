@@ -2,10 +2,6 @@ package com.pafoid.skate.editor.shell
 
 import java.io.File
 
-/**
- * Command history of the shell panel, newest last: consecutive duplicates collapse, at most [capacity] entries.
- * Up/Down recall works like a terminal ([previous]/[next]). Persisted one command per line in [file] (UTF-8).
- */
 class ShellHistory(private val file: File? = null, private val capacity: Int = 200) {
 
     private val entries = ArrayList<String>()
@@ -29,7 +25,6 @@ class ShellHistory(private val file: File? = null, private val capacity: Int = 2
         runCatching { f.parentFile?.mkdirs(); f.writeText(entries.joinToString("\n", postfix = if (entries.isEmpty()) "" else "\n"), Charsets.UTF_8) }
     }
 
-    /** Records a run command (and saves); resets recall to a new line. */
     fun add(command: String) {
         val c = command.trim()
         if (c.isEmpty()) return
@@ -44,7 +39,6 @@ class ShellHistory(private val file: File? = null, private val capacity: Int = 2
         while (entries.size > capacity) entries.removeAt(0)
     }
 
-    /** Older entry (Up), or null when there is none. */
     fun previous(): String? {
         if (cursor == 0 || entries.isEmpty()) return null
         cursor--

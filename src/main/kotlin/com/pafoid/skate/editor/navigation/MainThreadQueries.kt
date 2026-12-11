@@ -13,14 +13,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * Physics queries for a worker thread that are run on the main thread (rule 10).
- *
- * The editor's physics world changes every frame in edit mode (bodies follow edits, the world is rebuilt), so a
- * worker must never query it directly. Each query the worker makes waits here until the main thread runs it in
- * [serve], a few milliseconds per frame. The UI never blocks on the worker and physics is only touched from one
- * thread. [cancel] makes every waiting and later query throw [CancellationException].
- */
+/** Physics queries for a worker thread that are run on the main thread. */
 class MainThreadQueries(private val target: ScenePhysicsQueries) : ScenePhysicsQueries {
 
     private class Request(val run: () -> Any?) {
@@ -35,12 +28,11 @@ class MainThreadQueries(private val target: ScenePhysicsQueries) : ScenePhysicsQ
 
     private val rays = AtomicInteger()
 
-    /** `raycastAll` calls made so far (a bake makes one per column). */
     val raycastAllCount: Int get() = rays.get()
 
     /**
      * Runs the waiting queries on the calling (main) thread for at most [budgetNanos]; stops early once no query has
-     * come in for [idleNanos] (the worker is busy with something else). Returns the number of queries run.
+     * come in for [idleNanos] (the worker is busy with something else).
      */
     fun serve(budgetNanos: Long, idleNanos: Long = DEFAULT_IDLE_NANOS): Int {
         val end = System.nanoTime() + budgetNanos
@@ -62,7 +54,6 @@ class MainThreadQueries(private val target: ScenePhysicsQueries) : ScenePhysicsQ
         return served
     }
 
-    /** Fails every waiting and later query, which ends the worker's job. */
     fun cancel() {
         cancelled = true
         while (true) queue.poll()?.result?.completeExceptionally(CancellationException()) ?: break

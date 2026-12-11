@@ -5,15 +5,11 @@ import com.pafoid.skate.editor.assetstore.StoreHttpException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
-/**
- * Fetches the OSM features of a box from the Overpass API: one query, `out geom` so node positions come inline. The raw
- * response is the snapshot; it is never refetched to regenerate. Run it on a worker.
- */
+/** Fetches the OSM features of a box from the Overpass API: one query, `out geom` so node positions come inline. */
 class OverpassClient(
     private val http: OsmHttp,
     private val endpoint: String = DEFAULT_ENDPOINT,
 ) {
-    /** The response text of [box] (clamped to [GeoBox.MAX_AREA_KM2]); throws [StoreHttpException] on HTTP errors. */
     fun fetch(box: GeoBox, cancel: CancelToken = CancelToken()): String {
         val url = "$endpoint?data=" + URLEncoder.encode(query(box.clamped()), StandardCharsets.UTF_8)
         val result = http.get(url, OsmHttp.headers("Accept" to "application/json"), cancel)
@@ -34,7 +30,6 @@ class OverpassClient(
     companion object {
         const val DEFAULT_ENDPOINT = "https://overpass-api.de/api/interpreter"
 
-        /** The Overpass QL query for [box]: buildings, roads and paths, parks, grass, water and plazas. */
         fun query(box: GeoBox): String = """
             [out:json][timeout:90][bbox:${box.overpass()}];
             (
