@@ -25,7 +25,7 @@ class PauseMenuActions(
     var restart: () -> Unit = {},
     /** Game: close the window. Editor: Stop. */
     var quit: () -> Unit = {},
-    /** Saves the playing scene (GUI-27); null: no save game, Save is disabled. */
+    /** Saves the playing scene; null: no save game, Save is disabled. */
     var save: ((Scene) -> Unit)? = null,
     /** Loads the save into the playing scene; false when there is none. Null: Load is disabled. */
     var load: ((Scene) -> Boolean)? = null,
@@ -33,8 +33,8 @@ class PauseMenuActions(
     var savesAvailable: () -> Boolean = { true },
 ) {
     /**
-     * Save and Load go to [slot] of the [saves] current at each click (the engine's shared `gameSaves`, GUI-28, so
-     * scripts' `ctx.saves` and the menu use the same slots), and are disabled while it is null.
+     * Save and Load go to [slot] of the [saves] current at each click (the engine's shared `gameSaves`, so scripts'
+     * `ctx.saves` and the menu use the same slots), and are disabled while it is null.
      */
     fun useSaves(slot: String = PauseMenu.SAVE_SLOT, saves: () -> GameSaves?) {
         save = { scene -> checkNotNull(saves()) { "No save game open" }.save(slot, scene) }
@@ -43,19 +43,16 @@ class PauseMenuActions(
     }
 }
 
-/** One row of the pause menu panel, see [PauseMenu.definition]. */
 data class PauseMenuEntry(val name: String, val kind: Kind, val textKey: String, val height: Float) {
     enum class Kind { TEXT, BUTTON, SLIDER, OTHER }
 }
 
-/** The runtime pause menu: a modal canvas with Resume, Restart, Save and Load, Language, Quit and a volume slider. */
 object PauseMenu {
     const val NAME = "PauseMenu"
     const val RESUME = "Resume"
     const val RESTART = "Restart"
     const val LANGUAGE = "Language"
     const val QUIT = "Quit"
-    /** The row holding [SAVE] and [LOAD] side by side. */
     const val SAVE_ROW = "SaveLoad"
     const val SAVE = "Save"
     const val LOAD = "Load"
@@ -128,9 +125,8 @@ object PauseMenu {
     }
 
     /**
-     * Everything [menu] draws, one line per object in tree order: its path, canvas, element (anchors,
-     * offsets, size, layout, laid-out rect), image, text, button and slider fields, with each text and label resolved
-     * through [strings] when given. Two hosts show the same menu exactly when their snapshots are equal.
+     * One line per object of [menu] in tree order with every drawn field, texts resolved through [strings] when
+     * given. Two hosts show the same menu exactly when their snapshots are equal.
      */
     fun snapshot(menu: GameObject, strings: StringManager? = null): List<String> = buildList {
         fun text(key: String) = if (strings == null || key.isEmpty()) "" else " \"${strings.getString(key)}\""
@@ -177,7 +173,6 @@ object PauseMenu {
         addComponent(UITextComponent(key = key, fontSize = size, alignX = alignX))
     }
 
-    /** The pause menu row of [option] showing [value]. */
     fun optionButton(option: GameOption, value: String): GameObject = button(OPTION_PREFIX + option.id, option.labelKey(value))
 
     private fun button(name: String, labelKey: String) = GameObject(name).apply {
@@ -205,7 +200,6 @@ class PauseMenuSystem(
     private val volume: () -> Float = { 1f },
     private val setVolume: (Float) -> Unit = {},
     private val defer: (() -> Unit) -> Unit = { it() },
-    /** Game options shown after Language; none by default. */
     private val options: GameOptions = GameOptions(),
     /** Where option choices are saved (null: kept for this session only). */
     private val settings: () -> GameSettingsStore? = { null },
@@ -268,7 +262,6 @@ class PauseMenuSystem(
         return key == null
     }
 
-    /** Resets the Save and Load labels and disables them when the host has no save game. */
     private fun syncSaveRow() {
         listOf(PauseMenu.SAVE to "pause.save", PauseMenu.LOAD to "pause.load").forEach { (name, key) ->
             button(name).labelKey = key
@@ -282,7 +275,7 @@ class PauseMenuSystem(
     private var builtOptions = -1
     private var builtHidden: Set<String>? = null
 
-    /** The options whose rows the menu shows: all registered ones but those hidden in the settings (GUI-24). */
+    /** All registered options but those hidden in the settings. */
     fun shownOptions(): List<GameOption> = options.shown(hidden())
 
     private fun hidden(): Set<String> = settings()?.settings?.hiddenOptions.orEmpty()
@@ -291,7 +284,6 @@ class PauseMenuSystem(
     fun valueOf(option: GameOption): String =
         option.valid(settings()?.settings?.options?.get(option.id) ?: chosen[option.id])
 
-    /** Cycles [option] to its next value, saves it, applies it and relabels its row. */
     fun cycle(option: GameOption) {
         val value = option.next(valueOf(option))
         chosen[option.id] = value
@@ -349,7 +341,6 @@ class PauseMenuSystem(
         if (menu.parent != null && menu.parent !== scene) menu.parent?.removeChild(menu)
     }
 
-    /** Opens the menu and freezes the game; ignored when the scene is not playing. */
     fun open() {
         if (isOpen || !scene.isRunning) return
         attach()

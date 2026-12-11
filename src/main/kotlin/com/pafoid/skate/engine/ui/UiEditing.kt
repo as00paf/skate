@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.getComponent
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Which part of an element rect a viewport drag grabs. */
 enum class UiHandle(val west: Boolean = false, val east: Boolean = false, val north: Boolean = false, val south: Boolean = false) {
     MOVE,
     /** The pivot marker: moves the pivot inside the rect, the rect stays put. */
@@ -142,7 +141,6 @@ object UiEditing {
         return rectHit
     }
 
-    /** [value] rounded to the nearest multiple of [step]; unchanged when [step] is 0 or less. */
     fun snapped(value: Float, step: Float): Float = if (step > 0f) (value / step).roundToInt() * step else value
 
     /**
@@ -232,7 +230,6 @@ object UiEditing {
         }
     }
 
-    /** Canvas ancestor of [go] (or [go] itself), if any. */
     fun canvasOf(go: GameObject): GameObject? {
         var cur: GameObject? = go
         while (cur != null) {
@@ -269,7 +266,7 @@ object UiFactory {
         UiKind.LIST -> element("List", 400f, 240f).apply {
             addComponent(UIListComponent(items = listOf(UiListItem(DEFAULT_TEXT_KEY), UiListItem(DEFAULT_TEXT_KEY))))
         }
-        // GUI-21: a minimap that works at once: it follows the player and shows them with a "You" marker.
+        // A minimap that works at once: it follows the player and shows them with a "You" marker.
         UiKind.MAP -> element("Map", 300f, 300f).apply {
             addComponent(UIImageComponent(tint = org.joml.Vector4f(0.05f, 0.07f, 0.1f, 0.85f)))
             addComponent(UIMapComponent(follow = true))
@@ -284,13 +281,10 @@ object UiFactory {
         }
     }
 
-    /** Name of the marker a new map shows the player with. */
     const val YOU_MARKER = "You"
 
-    /** Whether [go] is a map a marker can go under. */
     fun isMap(go: GameObject) = go.getComponent<UIMapComponent>() != null
 
-    /** Whether [go] is a canvas or an element a UI tree can contain. */
     fun isUi(go: GameObject) = go.getComponent<UICanvasComponent>() != null || go.getComponent<UIElementComponent>() != null
 
     private fun element(name: String, w: Float, h: Float) = GameObject(name).apply {

@@ -39,7 +39,7 @@ data class GameSettings(
     /** Game-defined pause menu options ([GameOption]) by id, e.g. the control scheme. */
     val options: Map<String, String> = emptyMap(),
     /**
-     * Ids of the registered [GameOption]s the pause menu does not show (GUI-24). Chosen in the editor (Project Settings
+     * Ids of the registered [GameOption]s the pause menu does not show. Chosen in the editor (Project Settings
      * › Game), so the export takes it from the project, never from the player's file. A hidden option still applies its
      * saved value or default.
      */
@@ -79,7 +79,6 @@ data class GameSettings(
         hiddenOptions = editor.hiddenOptions,
     )
 
-    /** These settings with option [id] shown in the pause menu ([shown] true) or hidden. */
     fun withOptionShown(id: String, shown: Boolean): GameSettings =
         copy(hiddenOptions = if (shown) hiddenOptions - id else hiddenOptions + id)
 }
@@ -92,7 +91,7 @@ fun gameSettingsFileIn(dir: File): File = File(dir, GAME_SETTINGS_FILE_NAME)
 
 /**
  * Loads and saves [GameSettings] as JSON in [file]. A missing file gives [defaults] (the JSON an export packed inside
- * the game jar, AST-43), else the built-in defaults; nothing is written until [update].
+ * the game jar), else the built-in defaults; nothing is written until [update].
  */
 class GameSettingsStore(val file: File, private val logger: LoggerService, private val defaults: String? = null) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
