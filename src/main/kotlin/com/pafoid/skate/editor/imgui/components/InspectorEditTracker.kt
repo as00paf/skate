@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.systems.CommandClock
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
@@ -100,6 +101,8 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             HealthComponent::class.java,
             InventoryComponent::class.java,
             EquipmentComponent::class.java,
+            // EDT-167: the Enemy AI inspector replaces its nested tuning (a profile) in place
+            AiComponent::class.java,
         )
 
         /** The tracker the editor's inspectors use; settled by [InspectorDrafts.endFrame]. */

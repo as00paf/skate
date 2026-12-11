@@ -1,6 +1,7 @@
 # GPL-74: Enemy AI and navigation
 
-Status: **awaiting approval** (skate-gameplay, 2026-12-08)
+Status: **approved** 2026-12-08: Q1 own grid, Q2 editor bake + `.nav`, Q3 the character controller through an AI
+input (lead); Q4 tinted humanoid with new clips, Q5 ragdoll then gone after 5 s (human). Slice 74a is GPL-75.
 
 ## 1. Goal
 
@@ -253,7 +254,7 @@ Order: everything in a row can start once the rows it depends on are done.
 | **TLG-13a** FPS arena | TLG | the arena template of §7 | GPL-73 (done), 74c, ANI-a, SCR-a | per TLG-13: in New Project, plays and exports |
 | (later) **GPL-74d** Dynamic obstacles and links | GPL | local re-bake for moved obstacles; jump and drop links | 74b | — |
 
-## 9. Questions for the human
+## 9. Questions for the human (answered: see Status)
 
 1. **Navigation technique.**
    - *Recommended:* our own 2.5D layered grid in Kotlin. It has no new dependency and covers arenas, buildings and

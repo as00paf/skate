@@ -125,7 +125,8 @@ class VulkanDevice private constructor(
     override fun createTimer(): RhiTimer = NoVkTimer
 
     override fun createPipeline(desc: PipelineDesc): RhiPipeline = VkRhiPipeline(desc).also { p ->
-        p.destroy = { vkDestroyPipeline(core.device, it.handle, null) }
+        // Once the GPU is done with it (VK-07, VUID-vkDestroyPipeline-pipeline-00765)
+        p.destroy = { b -> core.destroyLater { vkDestroyPipeline(core.device, b.handle, null) } }
         pipelines += p
     }
 
@@ -224,7 +225,9 @@ class VulkanDevice private constructor(
     override fun commandList(): RhiCommandList = commands
 
     override fun close() {
-        frames.close()
+        frames.close() // ends an open frame and waits until the GPU is idle
+        // What the engine left open is the device's to free (VK-07, VUID-vkDestroyDevice-device-05137)
+        core.closeLive()
         pipelines.forEach { it.close() }
         renderPasses.values.forEach { vkDestroyRenderPass(core.device, it, null) }
         commands.destroy()

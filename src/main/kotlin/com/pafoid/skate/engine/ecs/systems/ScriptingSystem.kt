@@ -11,11 +11,14 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
+import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.events.AiStateChanged
+import com.pafoid.skate.engine.events.AiTargetSpotted
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.ecs.GameObject
 import java.io.File
@@ -29,8 +32,14 @@ class ScriptingSystem(
     private val sceneManager: SceneManager? = null,
     projectRoot: () -> File? = { null },
     compileExecutor: Executor = compileThread,
+    /**
+     * Bytes of a script path or a pack path: `AssetPaths.readBytes` in the engine, so an exported game reads its
+     * scripts and their precompiled classes (SCR-19) from the pack; plain files by default.
+     */
+    private val readBytes: (String) -> ByteArray? = { path -> File(path).takeIf { it.isFile }?.readBytes() },
     hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
-        register(KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }))
+        // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time.
+        register(PrecompiledKotlinScriptHost(readBytes, fallback = KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } })))
         register(TypeScriptHost())
         register(LuaScriptHost())
     },
@@ -52,11 +61,17 @@ class ScriptingSystem(
 
     private val runtime = ScriptRuntime(
         hosts = hosts,
-        services = ScriptServices(services.input, services.physics, if (sceneManager != null) switcher else services.scenes, services.random, services.inputContexts, services.saves, services.teleport, services.projectContext),
+        services = ScriptServices(
+            services.input, services.physics, if (sceneManager != null) switcher else services.scenes, services.random,
+            services.inputContexts, services.saves, services.teleport, services.projectContext,
+            navigation = services.navigation,
+            noise = { noise -> eventSystem?.publish(noise) },
+        ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
         logSink = { level, message -> logger?.log(message, level, source = "engine") },
         compileExecutor = compileExecutor,
+        readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
 
     /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */
@@ -65,6 +80,9 @@ class ScriptingSystem(
     init {
         eventSystem?.subscribe<SceneAction.Opened> { precompile(it.scene) }
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
+        // GPL-74: AI events reach the scripts' handlers (ScriptAiEvents) during Play.
+        eventSystem?.subscribe<AiStateChanged> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<AiTargetSpotted> { if (scene.isRunning) runtime.post(it) }
     }
 
     override fun init(scene: Scene) {

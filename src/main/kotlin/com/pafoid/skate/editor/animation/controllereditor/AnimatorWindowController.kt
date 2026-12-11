@@ -46,7 +46,37 @@ class AnimatorWindowController(
     private val documents = HashMap<String, ControllerDocument>()
 
     var document: ControllerDocument? = null; private set
-    val asset: AnimationControllerAsset? get() = document?.asset
+    /**
+     * The graph shown and edited (EDT-169): the controller's base states, or the layer [graph] as a controller of its
+     * own ([LayerGraphs.view]). The canvas, the inspectors and the state and transition edits all work on it.
+     */
+    val asset: AnimationControllerAsset? get() = document?.asset?.let { LayerGraphs.view(it, graph) }
+
+    /** The whole controller, layers included: parameters, layers and saving work on it. */
+    val fullAsset: AnimationControllerAsset? get() = document?.asset
+
+    /** The layer chosen with [showGraph], kept through undo (the layer may come back). */
+    private var shownLayer: String? = null
+
+    /** The layer whose graph is shown, or null for the base states. A layer that no longer exists (undo) shows the base. */
+    val graph: String? get() = shownLayer?.takeIf { g -> document?.asset?.layers?.any { it.name == g } == true }
+
+    /** Shows the base states (null) or [layer]'s graph; clears the selection and frames the boxes. */
+    fun showGraph(layer: String?) {
+        val target = layer?.takeIf { l -> fullAsset?.layers?.any { it.name == l } == true }
+        if (target == graph && target == shownLayer) return
+        shownLayer = target
+        clearSelection()
+        transitions.cancelConnect()
+        view.frameAll(positions(), 640f, 360f)
+    }
+
+    /** The layer [old] was renamed to [new], or removed (null): the graph follows it, or goes back to the base states. */
+    internal fun layerRenamed(old: String, new: String?) {
+        if (shownLayer != old) return
+        shownLayer = new
+        clearSelection()
+    }
 
     /** The character whose clips fill the clip picker and whose state machine play mode shows ("Preview on"). */
     var preview: Animator? = null
@@ -57,6 +87,7 @@ class AnimatorWindowController(
     val parameterEdits = ControllerParameterEdits(this, writtenParameters)
     val ikWeights = StateIkWeightEdits(this)
     val blendTrees = BlendTreeEdits(this)
+    val layers = ControllerLayerEdits(this)
 
     /** Selected boxes: state names and [ANY_STATE_NODE]. */
     var selectedNodes: Set<String> = emptySet(); private set
@@ -92,11 +123,12 @@ class AnimatorWindowController(
         return animator.controllerPath?.let { open(it) } ?: false
     }
 
-    fun close() { document = null; clearSelection(); transitions.cancelConnect() }
+    fun close() { document = null; shownLayer = null; clearSelection(); transitions.cancelConnect() }
 
     private fun show(doc: ControllerDocument) {
         if (document !== doc) {
             document = doc
+            shownLayer = null
             clearSelection()
             transitions.cancelConnect()
             view.frameAll(positions(), 640f, 360f)
@@ -181,23 +213,25 @@ class AnimatorWindowController(
 
     private var positionsCache: Pair<Long, Map<String, NodePos>>? = null
     private var positionsDoc: ControllerDocument? = null
+    private var positionsGraph: String? = null
 
-    /** Box positions (stored, else laid out), cached per document revision. */
+    /** Box positions of the shown graph (stored, else laid out), cached per document revision and graph. */
     fun positions(): Map<String, NodePos> {
         val doc = document ?: return emptyMap()
-        positionsCache?.let { (rev, p) -> if (rev == doc.revision && positionsDoc === doc) return p }
-        return ControllerGraphView.positions(doc.asset).also { positionsCache = doc.revision to it; positionsDoc = doc }
+        val g = graph
+        positionsCache?.let { (rev, p) -> if (rev == doc.revision && positionsDoc === doc && positionsGraph == g) return p }
+        return ControllerGraphView.positions(LayerGraphs.view(doc.asset, g)).also { positionsCache = doc.revision to it; positionsDoc = doc; positionsGraph = g }
     }
 
     fun arrows(): List<ControllerGraphView.Arrow> = asset?.let { ControllerGraphView.arrows(it, positions()) } ?: emptyList()
 
     /** Declared parameters, then the undeclared ones the controller reads (ANI-21 Q4). */
-    fun parameters(): List<ParameterDef> = asset?.let { ControllerParameters.effective(it) } ?: emptyList()
+    fun parameters(): List<ParameterDef> = fullAsset?.let { ControllerParameters.effective(it) } ?: emptyList()
 
-    fun isDeclared(name: String) = asset?.parameters?.any { it.name == name } == true
+    fun isDeclared(name: String) = fullAsset?.parameters?.any { it.name == name } == true
 
-    /** A bool parameter named after a state: set by `Animator.play(name)` (§3.4). */
-    fun isRequest(p: ParameterDef) = p.type == ParameterType.BOOL && asset?.states?.any { it.name == p.name } == true
+    /** A bool parameter named after a base state: set by `Animator.play(name)` (§3.4). */
+    fun isRequest(p: ParameterDef) = p.type == ParameterType.BOOL && fullAsset?.states?.any { it.name == p.name } == true
 
     /** Clip picker entries: the preview character's clips, the controller's own, project files, then the poses. */
     fun clipOptions(): List<ClipOption> {
@@ -213,13 +247,13 @@ class AnimatorWindowController(
 
     /** Errors that stop the controller from running on the preview character (empty without a preview). */
     fun errors(): List<String> {
-        val a = asset ?: return emptyList()
+        val a = fullAsset ?: return emptyList()
         val p = preview ?: return emptyList()
         val own = projectClips().filter { it.path in a.clips }.map { it.name }
         return a.issues((p.animations.map { it.name } + p.controllerClips.map { it.name } + own).toSet())
     }
 
-    fun warnings(): List<String> = asset?.warnings() ?: emptyList()
+    fun warnings(): List<String> = fullAsset?.warnings() ?: emptyList()
 
     /** The preview character's state machine when it runs this controller (play mode view, §6). */
     val liveMachine: AnimationStateMachine?
@@ -227,6 +261,17 @@ class AnimatorWindowController(
             val doc = document ?: return null
             val p = preview ?: return null
             return p.stateMachine?.takeIf { uses(p, doc) }
+        }
+
+    /** The running machine of the shown graph: [liveMachine], or its layer's machine when a layer is shown (EDT-169). */
+    val graphMachine: AnimationStateMachine?
+        get() {
+            val live = liveMachine ?: return null
+            val g = graph ?: return live
+            // The running machine has the saved controller's layers, in order; unsaved layer changes may not match it
+            val layers = fullAsset?.layers ?: return null
+            if (live.layers.size != layers.size) return null
+            return live.layers.getOrNull(layers.indexOfFirst { it.name == g })
         }
 
     fun select(node: String, additive: Boolean = false) {
@@ -247,19 +292,37 @@ class AnimatorWindowController(
     val selectedState: StateDef?
         get() = selectedNodes.singleOrNull()?.let { n -> asset?.states?.firstOrNull { it.name == n } }
 
-    internal fun edit(action: ControllerAction, block: (ControllerEditor) -> Unit): Boolean {
+    /** An edit of the shown graph through `ControllerEditor` (base states, or the shown layer: EDT-169). */
+    internal fun edit(action: ControllerAction, block: (ControllerEditor) -> Unit): Boolean =
+        editAsset(action) { ControllerEditor(it).also(block).asset }
+
+    /** An edit of the whole controller through `ControllerEditor`, whatever graph is shown (parameters). */
+    internal fun editWhole(action: ControllerAction, block: (ControllerEditor) -> Unit): Boolean =
+        editFull(action) { ControllerEditor(it).also(block).asset }
+
+    /** One undoable edit of the shown graph: [change] gets and returns [asset]; a layer's result goes back into it. */
+    internal fun editAsset(action: ControllerAction, change: (AnimationControllerAsset) -> AnimationControllerAsset): Boolean {
+        val g = graph
+        return editFull(action) { full -> LayerGraphs.merge(full, g, change(LayerGraphs.view(full, g))) }
+    }
+
+    /**
+     * One undoable edit computing the next whole asset from the current one (EDT-168: the layer edits, which
+     * `ControllerEditor` does not cover). A refused edit (the asset's own checks throw) sets [message] and adds no
+     * history; an edit that changes nothing adds none either.
+     */
+    internal fun editFull(action: ControllerAction, change: (AnimationControllerAsset) -> AnimationControllerAsset): Boolean {
         val doc = document ?: return false
         if (doc.readOnly) { message = READ_ONLY_MESSAGE; return false }
-        val editor = ControllerEditor(doc.asset)
-        try {
-            block(editor)
+        val next = try {
+            change(doc.asset)
         } catch (e: IllegalArgumentException) {
             message = e.message
             return false
         }
         message = null
-        if (editor.asset == doc.asset) return false
-        execute(ControllerEditCommand(doc, doc.asset, editor.asset, action))
+        if (next == doc.asset) return false
+        execute(ControllerEditCommand(doc, doc.asset, next, action))
         return true
     }
 
@@ -321,7 +384,7 @@ class AnimatorWindowController(
 
     fun setDefault(state: String) = edit(ControllerAction.SET_DEFAULT) { it.setDefaultState(state) }
 
-    fun setControllerName(name: String) = edit(ControllerAction.SET_CONTROLLER) { it.setName(name.trim()) }
+    fun setControllerName(name: String) = editWhole(ControllerAction.SET_CONTROLLER) { it.setName(name.trim()) }
 
     /** Sets the state's clip; a project file not yet listed is added to the controller's `clips` (§4.3). */
     fun setClip(state: String, option: ClipOption?) = edit(ControllerAction.SET_MOTION) { e ->
@@ -357,7 +420,9 @@ class AnimatorWindowController(
     fun dragTo(dx: Float, dy: Float) {
         val doc = document ?: return
         val (start, from) = dragStart ?: return
-        doc.replace(start.copy(layout = start.layout + from.mapValues { (_, p) -> NodePos(p.x + dx, p.y + dy) }))
+        val moved = from.mapValues { (_, p) -> NodePos(p.x + dx, p.y + dy) }
+        val g = graph
+        doc.replace(start.copy(layout = if (g == null) start.layout + moved else start.layout + moved.mapKeys { LayerGraphs.prefix(g) + it.key }))
     }
 
     /** Ends the drag: one command for the whole move. */

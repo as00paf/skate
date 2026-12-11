@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.utils
 
+import com.pafoid.skate.engine.scripting.host.KotlinScriptCooker
+import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
+import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.project.Project
@@ -11,6 +14,10 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.cooked.CookedFontFormat
+import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
+import com.pafoid.skate.engine.assets.cooked.TextureCooker
+import com.pafoid.skate.engine.assets.loaders.ModelCooker
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
 import com.pafoid.skate.engine.assets.pack.PackManifest
@@ -20,10 +27,15 @@ import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.surface.SurfaceAsset
+import com.pafoid.skate.engine.assets.ai.AiProfile
+import com.pafoid.skate.engine.assets.navigation.NavFormat
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
+import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.render.vegetation.FoliageType
+import com.pafoid.skate.engine.ui.isFontFile
+import com.pafoid.skate.engine.ui.readFontImportSettings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -126,6 +138,8 @@ class AssetsPacker(
         all.filter { it.name.endsWith(ItemDatabase.EXTENSION) && it.canonicalPath.startsWith(itemsDir) }.forEach { roots += it }
         // Project surfaces are named by id, never by path, so every one ships (AST-57).
         all.filter { it.extension.equals(SurfaceAsset.EXTENSION, ignoreCase = true) }.forEach { roots += it }
+        // AI profiles are often named only by scripts (an arena spawning enemies), so they all ship (AST-74).
+        all.filter { it.extension.equals(AiProfile.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val collector = ReferenceCollector(projectDir, registry, engineDefaults = resolver)
@@ -184,6 +198,37 @@ class AssetsPacker(
      * The pack path of [path] (absolute, project-relative or `engine:`), or null when it is not a readable file the
      * pack can hold. A project copy of an engine default keeps its `engine:` reference, as saved projects do.
      */
+    /**
+     * Engine formats beside the files they come from, so the game needs no Assimp, image codec or font rasterizer
+     * (TLG-12 §6): models and animations to `.skmodel` (AST-72); images to ASTC `.ktx2` when [cookTextures], fonts to
+     * baked `.sdffont` atlases, plus the default UI font's (AST-73). A file that fails to cook is logged and skipped.
+     */
+    private fun cookedInputs(inputs: List<PackInput>, cookTextures: Boolean): List<PackInput> {
+        val cooked = inputs.mapNotNull { input ->
+            val file = File(input.path)
+            val (path, cook) = when {
+                ModelCooker.canCook(file) -> CookedModelFormat.cookedPath(input.relativePath) to { ModelCooker.cook(file) }
+                cookTextures && TextureCooker.isCookable(file.name) -> TextureCooker.cookedPath(input.relativePath) to { TextureCooker.cook(file) }
+                isFontFile(file) -> CookedFontFormat.cookedPath(input.relativePath) to {
+                    CookedFontFormat.encode(SdfFont.generate(file, readFontImportSettings(file)))
+                }
+                else -> return@mapNotNull null
+            }
+            cook(input.relativePath, path, input.path, input.type, cook)
+        }
+        val defaultFont = cook(DEFAULT_FONT_SOURCE, CookedFontFormat.DEFAULT_PATH, DEFAULT_FONT_SOURCE, FileType.FONT.name) {
+            CookedFontFormat.encode(SdfFont.generate(null))
+        }
+        return cooked + listOfNotNull(defaultFont)
+    }
+
+    private fun cook(source: String, path: String, from: String, type: String, cook: () -> ByteArray?): PackInput? {
+        val bytes = runCatching(cook)
+            .onFailure { logger.logEngine("Could not cook $source: ${it.message}", LoggerService.LogLevel.WARN) }
+            .getOrNull() ?: return null
+        return PackInput(from, path, type, bytes)
+    }
+
     private fun packPath(path: String, projectDir: File, resolver: EngineDefaultResolver): String? {
         if (EngineDefaults.isReference(path)) return path.takeIf { resolver.resolve(it) != null }
         val file = File(path).let { if (it.isAbsolute) it else File(projectDir, path) }.canonicalFile
@@ -224,7 +269,7 @@ class AssetsPacker(
     private fun isModelCompanion(file: File): Boolean =
         file.extension.lowercase() in MODEL_COMPANIONS && file.name != BIN_FILE
 
-    /** Engine data packed by extension (`.skfracture` AST-61, `.sksurface` AST-57, `.skfoliage` AST-65), whatever its editor file type. */
+    /** Engine data packed by extension (`.skfracture` AST-61, `.sksurface` AST-57, `.skfoliage` AST-65, `.nav` and `.aiprofile` AST-74), whatever its editor file type. */
     private fun isEngineData(file: File): Boolean = file.extension.lowercase() in ENGINE_DATA
 
     /**
@@ -234,6 +279,7 @@ class AssetsPacker(
      * the report always goes to the log. [onProgress] gets the current step, its completed fraction (0..1) and the
      * file being read, if any. The packed project file carries the export's resolved icon, splash and frame cap
      * ([art], [packedProject]), so the game needs no fallback logic of its own.
+     * [cookTextures] adds each image's ASTC `.ktx2` (AST-73).
      */
     fun pack(
         project: Project,
@@ -243,6 +289,7 @@ class AssetsPacker(
         excludedScenes: Set<String> = emptySet(),
         writeReport: Boolean = true,
         writeDir: File = outputDir,
+        cookTextures: Boolean = true,
         onProgress: (ExportStep, Float, String) -> Unit = { _, _, _ -> },
     ): Boolean {
         atlas = Atlas()
@@ -275,7 +322,9 @@ class AssetsPacker(
         lastPackedIds = guids.keys
         // AST-52 / AST-45: sounds and textures keep their import settings through a packed sidecar.
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
-        val inputs = projectInputs + engineInputs + importSidecars + gameStringInputs(projectInputs) + PackedGuids.input(guids)
+        val cooked = cookedInputs(projectInputs + engineInputs, cookTextures)
+        val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectInputs) + PackedGuids.input(guids) +
+            cookedScripts(projectDir, projectInputs)
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
             val type = FileType.valueOf(input.type)
@@ -308,6 +357,19 @@ class AssetsPacker(
         return true
     }
 
+    /**
+     * SCR-19: the packed `.kts` scripts compiled to classes ([PrecompiledScripts]), so the game runs them without the
+     * Kotlin compiler (Android has none). A script that does not compile is reported and left to the game's runtime
+     * compiler, which reports the same errors on desktop.
+     */
+    private fun cookedScripts(projectDir: File, projectInputs: List<PackInput>): List<PackInput> {
+        val result = KotlinScriptCooker(File(projectDir, SCRIPT_CACHE_DIR)).cook(projectInputs.associate { it.relativePath to it.bytes })
+        result.errors.forEach { e ->
+            logger.logEngine("Script ${e.path} not precompiled: ${e.line?.let { "line $it: " }.orEmpty()}${e.message}", LoggerService.LogLevel.WARN)
+        }
+        return result.inputs
+    }
+
     /** GUIDs of folder assets (`.skterrain`, AST-36) whose files are packed: GUID → the folder's pack path. */
     private fun folderAssetGuids(files: List<File>, projectDir: File): Map<String, String> =
         files.mapNotNull { f -> generateSequence(f.canonicalFile.parentFile) { it.parentFile }.takeWhile { it != projectDir }.firstOrNull(AssetRegistry::isFolderAsset) }
@@ -331,7 +393,8 @@ class AssetsPacker(
         const val MANIFEST_FILE = "manifest.json"
         const val BUILDS_DIR = ProjectLayout.BUILDS_DIR
         private val MODEL_COMPANIONS = setOf("mtl", "bin")
-        private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION)
+        private const val DEFAULT_FONT_SOURCE = "default UI font"
+        private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION)
 
         /** Raw OpenStreetMap snapshots stay in the project (ODbL, AST-17 §7): never packed, referenced or not. */
         const val OSM_SNAPSHOT_SUFFIX = ".osm.json"

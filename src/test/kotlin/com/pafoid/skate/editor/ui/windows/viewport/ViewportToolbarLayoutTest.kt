@@ -42,7 +42,7 @@ class ViewportToolbarLayoutTest {
     @Test
     fun ToolbarLayout_PlayPauseAndUtilitiesAlwaysEnabled() {
         PlayMode.entries.forEach { mode ->
-            listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.HELP).forEach {
+            listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.HELP).forEach {
                 assertTrue(ViewportToolbarLayout.isEnabled(it, mode, canReset = false), "$it in $mode")
             }
         }
@@ -73,7 +73,7 @@ class ViewportToolbarLayoutTest {
             listOf(
                 ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE,
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP,
-                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.SCREENSHOT,
+                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT,
                 ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP,
                 ToolbarButton.HELP,
             ),

@@ -16,6 +16,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.ecs.components.ScatterItem
+import com.pafoid.skate.engine.ecs.components.AiComponent
+import com.pafoid.skate.engine.ecs.components.NavAgentComponent
+import com.pafoid.skate.engine.events.NoiseEvent
+import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptAi
+import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
+import com.pafoid.skate.engine.scripting.api.ScriptNavigation
 import org.joml.Vector4f
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -54,6 +61,10 @@ class ScriptServices(
     val teleport: (GameObject) -> Unit = {},
     /** The project's input context by id (priority, blocking) for `pushContext(id)`; null when the project has none. */
     val projectContext: (String) -> ProjectContext? = { null },
+    /** The scene's baked navigation (`ctx.navigation`, GPL-74). */
+    val navigation: ScriptNavigation = NoScriptNavigation,
+    /** Publishes a noise AIs hear (`ctx.events.publishNoise`); a no-op without an engine. */
+    val noise: (NoiseEvent) -> Unit = {},
 ) {
     /** What component facades get from the engine. */
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
@@ -129,6 +140,12 @@ object ScriptFacades {
 
         register(ScriptScatterItem::class) { go -> go.getComponent<ScatterItem>()?.let { ScatterItemFacade(it) } }
         registerName("ScatterItem", ScriptScatterItem::class)
+
+        registerWithEnv(ScriptNavAgent::class) { go, env -> go.getComponent<NavAgentComponent>()?.let { NavAgentFacade(it, go, env) } }
+        registerName("NavAgent", ScriptNavAgent::class)
+
+        registerWithEnv(ScriptAi::class) { go, env -> go.getComponent<AiComponent>()?.let { AiFacade(it, env) } }
+        registerName("Ai", ScriptAi::class)
     }
 
     fun <T : Any> register(type: KClass<T>, factory: (GameObject) -> T?) {
@@ -275,12 +292,13 @@ class ScriptEventBus {
         handlers.add(Handler(owner, name, callback))
     }
 
-    fun emit(name: String, payload: Any?, onError: (Throwable) -> Unit) {
+    /** [onError] gets the failing handler's owner. */
+    fun emit(name: String, payload: Any?, onError: (owner: Any, Throwable) -> Unit) {
         handlers.filter { it.name == name }.forEach {
             try {
                 it.callback(payload)
             } catch (t: Throwable) {
-                onError(t)
+                onError(it.owner, t)
             }
         }
     }
@@ -311,6 +329,7 @@ class ScriptContextImpl(
     override val reloadCount: Int,
     override val random: ScriptRandom,
     override val saves: ScriptSaves = NoScriptSaves,
+    override val navigation: ScriptNavigation = NoScriptNavigation,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

@@ -6,21 +6,17 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
-import org.lwjgl.stb.STBImage.stbi_failure_reason
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
-import com.pafoid.skate.engine.platform.memory.DirectBufferAllocator
 import com.pafoid.skate.engine.assets.data.Texture
-import org.lwjgl.stb.STBImage.stbi_image_free
-import org.lwjgl.stb.STBImage.stbi_load
-import org.lwjgl.stb.STBImage.stbi_load_from_memory
-import org.lwjgl.stb.STBImage.stbi_set_flip_vertically_on_load
-import org.lwjgl.stb.STBImage.stbi_set_flip_vertically_on_load_thread
+import com.pafoid.skate.engine.assets.decode.ImageDecoder
+import com.pafoid.skate.engine.assets.decode.PlatformDecoders
+import com.pafoid.skate.engine.assets.cooked.Ktx2
+import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import java.io.File
 import java.nio.ByteBuffer
-import java.nio.IntBuffer
 
 /**
- * CPU-side decoded pixels (owned by stb); hand to [TextureLoader.upload] or [TextureLoader.discard]. [settings] are the
+ * CPU-side decoded pixels (owned by the [ImageDecoder]); hand to [TextureLoader.upload] or [TextureLoader.discard]. [settings] are the
  * file's import settings (AST-45), read with the pixels so the upload needs no file access.
  */
 class TextureData(
@@ -32,30 +28,53 @@ class TextureData(
     val settings: TextureImportSettings = TextureImportSettings(),
 )
 
-class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
+class TextureLoader(
+    private val images: () -> ImageDecoder = { PlatformDecoders.image },
+    private val device: () -> RhiDevice = RhiContext::require,
+) {
 
     /** Thread-safe: touches no GL state. Reads the file's import settings from its `.meta` sidecar (AST-45). */
-    fun decodeFromFile(filePath: String, flipOnLoad: Boolean = false): TextureData = run {
-        val w = intOut(); val h = intOut(); val c = intOut()
-        stbi_set_flip_vertically_on_load_thread(if (flipOnLoad) 1 else 0)
-        val image = stbi_load(filePath, w, h, c, 4)
-        if (image != null) return@run TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
-        val webp = WebpDecoder.decodeFile(File(filePath), flipOnLoad)
-            ?: throw IllegalStateException("Could not decode texture $filePath")
-        TextureData(webp.width, webp.height, webp.pixels, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
+    fun decodeFromFile(filePath: String, flipOnLoad: Boolean = false): TextureData {
+        cookedFile(filePath)?.let { return decodeCooked(it.readBytes(), flipOnLoad, filePath, TextureImportSettings.forPath(filePath)) }
+        val image = images().decodeFile(filePath, flipOnLoad) ?: throw IllegalStateException("Could not decode texture $filePath")
+        return TextureData(image.width, image.height, image.pixels, flipOnLoad, filePath, TextureImportSettings.forPath(filePath))
     }
 
     /** Thread-safe: decodes an encoded image (PNG, JPEG, ...) held in [buffer]; touches no GL state. */
-    fun decodeFromMemory(buffer: ByteBuffer, flipOnLoad: Boolean = false, filePath: String? = null): TextureData =
-        run {
-            val w = intOut(); val h = intOut(); val c = intOut()
-            stbi_set_flip_vertically_on_load_thread(if (flipOnLoad) 1 else 0)
-            val image = stbi_load_from_memory(buffer, w, h, c, 4)
-            if (image != null) return@run TextureData(w.get(0), h.get(0), image, flipOnLoad, filePath)
-            val webp = WebpDecoder.decode(buffer, flipOnLoad)
-                ?: throw IllegalStateException("Could not decode texture data: ${stbi_failure_reason()}")
-            TextureData(webp.width, webp.height, webp.pixels, flipOnLoad, filePath)
+    fun decodeFromMemory(buffer: ByteBuffer, flipOnLoad: Boolean = false, filePath: String? = null): TextureData {
+        if (isKtx2(buffer)) {
+            val bytes = ByteArray(buffer.remaining()).also { buffer.duplicate().get(it) }
+            return decodeCooked(bytes, flipOnLoad, filePath, null)
         }
+        val image = images().decode(buffer, flipOnLoad)
+            ?: throw IllegalStateException("Could not decode texture data: ${images().failureReason()}")
+        return TextureData(image.width, image.height, image.pixels, flipOnLoad, filePath)
+    }
+
+    /**
+     * AST-73: the cooked `.ktx2` to read for [filePath]: the file itself, or its companion when the image is missing (a
+     * pack that carries only cooked textures). A present image wins: the desktop keeps full quality.
+     */
+    private fun cookedFile(filePath: String): File? {
+        val file = File(filePath)
+        if (file.extension.equals(TextureCooker.EXTENSION, ignoreCase = true)) return file
+        if (file.isFile || !TextureCooker.isCookable(filePath)) return null
+        return File(TextureCooker.cookedPath(filePath)).takeIf { it.isFile }
+    }
+
+    /** The desktop fallback for ASTC, which its GPUs lack: level 0 decoded to RGBA8 (mips are generated on upload). */
+    private fun decodeCooked(bytes: ByteArray, flip: Boolean, filePath: String?, settings: TextureImportSettings?): TextureData {
+        val (decoded, pixels) = TextureCooker.decodeToNative(bytes, flip)
+        // In memory there is no sidecar: the cooked file says whether it is sRGB and has mips.
+        val used = settings ?: TextureImportSettings(srgb = decoded.srgb, mipmaps = decoded.levels > 1)
+        return TextureData(decoded.width, decoded.height, pixels, flip, filePath, used)
+    }
+
+    private fun isKtx2(buffer: ByteBuffer): Boolean {
+        if (buffer.remaining() < 12) return false
+        val head = ByteArray(12).also { buffer.duplicate().get(it) }
+        return Ktx2.isKtx2(head)
+    }
 
     /** Must be called on the GL thread. Frees the decoded pixels. */
     fun upload(data: TextureData): Texture {
@@ -64,7 +83,7 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         return texture
     }
 
-    fun discard(data: TextureData) = stbi_image_free(data.pixels)
+    fun discard(data: TextureData) = images().free(data.pixels)
 
     /** Hot reload: swaps the GPU payload of [texture] for [data] while keeping the same object. GL thread only. */
     fun replace(texture: Texture, data: TextureData) {
@@ -82,46 +101,9 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
         texture.texId = -1
     }
 
-    fun loadFromFile(filePath: String, flipOnLoad: Boolean = false): Texture {
-        val width = intOut()
-        val height = intOut()
-        val channels = intOut()
-        stbi_set_flip_vertically_on_load(flipOnLoad)
-        val image = stbi_load(filePath, width, height, channels, 4) // Force 4 channels
-        if (image == null) {
-            val webp = WebpDecoder.decodeFile(File(filePath), flipOnLoad)
-                ?: throw IllegalStateException("Could not decode texture $filePath: ${stbi_failure_reason()}")
-            val texture = Texture(webp.width, webp.height, 1, 4, flipOnLoad, filePath)
-            uploadToGPU(texture, webp.pixels, TextureImportSettings.forPath(filePath))
-            return texture
-        }
-        val texture = Texture(width.get(0), height.get(0), 1, 4, flipOnLoad, filePath)
-        uploadToGPU(texture, image, TextureImportSettings.forPath(filePath))
+    fun loadFromFile(filePath: String, flipOnLoad: Boolean = false): Texture = upload(decodeFromFile(filePath, flipOnLoad))
 
-        return texture
-    }
-
-    fun loadFromBuffer(buffer: ByteBuffer, flipOnLoad: Boolean = false): Texture {
-        val width = intOut()
-        val height = intOut()
-        val channels = intOut()
-        stbi_set_flip_vertically_on_load(flipOnLoad)
-        val image = stbi_load_from_memory(buffer, width, height, channels, 4) // Force 4 channels
-        if (image == null) {
-            val webp = WebpDecoder.decode(buffer, flipOnLoad)
-                ?: throw IllegalStateException("Could not decode texture data: ${stbi_failure_reason()}")
-            val texture = Texture(webp.width, webp.height, 1, 4, flipOnLoad)
-            uploadToGPU(texture, webp.pixels, TextureImportSettings())
-            return texture
-        }
-        val texture = Texture(width.get(0), height.get(0), 1, 4, flipOnLoad)
-        uploadToGPU(texture, image, TextureImportSettings())
-
-        return texture
-    }
-
-    /** An out-parameter for STB, reclaimed by the garbage collector. */
-    private fun intOut(): IntBuffer = DirectBufferAllocator.alloc(Int.SIZE_BYTES).asIntBuffer()
+    fun loadFromBuffer(buffer: ByteBuffer, flipOnLoad: Boolean = false): Texture = upload(decodeFromMemory(buffer, flipOnLoad))
 
     private fun uploadToGPU(texture: Texture, pixels: ByteBuffer, settings: TextureImportSettings) { // GL thread only
         try {
@@ -132,7 +114,7 @@ class TextureLoader(private val device: () -> RhiDevice = RhiContext::require) {
             texture.rhi = rhi
             texture.texId = rhi.nativeHandle.toInt()
         } finally {
-            stbi_image_free(pixels)
+            images().free(pixels)
         }
     }
 

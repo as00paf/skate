@@ -18,8 +18,7 @@ import org.lwjgl.glfw.GLFW.glfwDestroyWindow
 import org.lwjgl.glfw.GLFW.glfwInit
 
 /**
- * GPL-19 on a real GPU (opt-in like the other Vulkan tests: `SKATE_RHI=vulkan`, and `SKATE_VK_VALIDATION=0` until the
- * LunarG SDK is installed). The game's own start path: [GameGraphics] opens a Vulkan [Window], the engine starts on
+ * GPL-19 on a real GPU (opt-in like the other Vulkan tests: `SKATE_RHI=vulkan`; validation on, VK-07). The game's own start path: [GameGraphics] opens a Vulkan [Window], the engine starts on
  * its device and plays a new project's MainScene with every render pass, presenting each frame like GameMain.
  */
 @GpuTest
@@ -29,6 +28,7 @@ class GameVulkanStartGpuTest {
     fun GameStart_VulkanWindowRunsTheDefaultSceneAndPresents() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
         assumeTrue(glfwInit(), "no GLFW")
+        val validationErrors = VulkanDevice.validationErrors
 
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val started = GameGraphics.start(GraphicsBackend.VULKAN, logger, null) { backend -> Window(1280, 720, "GPL-19", backend = backend) }
@@ -58,5 +58,7 @@ class GameVulkanStartGpuTest {
             glfwDestroyWindow(window.glfwWindow)
             runCatching { dir.deleteRecursively() }
         }
+        // VK-07: with the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message
+        assertEquals(validationErrors, VulkanDevice.validationErrors, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 }

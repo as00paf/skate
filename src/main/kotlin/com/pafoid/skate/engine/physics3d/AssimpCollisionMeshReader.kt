@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.assets.loaders.toJomlMatrix
+import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIMesh
@@ -13,9 +14,10 @@ import org.lwjgl.assimp.Assimp.aiProcess_Triangulate
 import org.lwjgl.assimp.Assimp.aiReleaseImport
 
 /**
- * Reads a model file's triangles for collision, on the CPU only (no GL, any thread). Node transforms are baked into the
- * positions exactly like the render path (`AssimpLoader.processNode`), so the collider lines up with the rendered mesh.
- * Normals, UVs, materials and bones are not imported.
+ * Reads a model file's triangles for collision, on the CPU only (no GL, any thread). Node transforms and the `.meta`
+ * import transform (scale, up axis) are baked into the positions exactly like the render path (`AssimpModelReader`), so
+ * the collider lines up with the rendered mesh and with the cooked model an exported game reads (PHY-63). Normals, UVs,
+ * materials and bones are not imported. Editor only: an exported game reads [CookedCollisionMeshReader].
  */
 object AssimpCollisionMeshReader {
     private const val FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices
@@ -26,7 +28,7 @@ object AssimpCollisionMeshReader {
             val vertices = ArrayList<Vector3f>()
             val indices = ArrayList<Int>()
             val root = scene.mRootNode() ?: error("model $file has no root node")
-            collect(root, scene, Matrix4f(), vertices, indices)
+            collect(root, scene, ModelImportSettings.forPath(file).rootTransform(), vertices, indices)
             return ColliderShape.TriangleMesh(vertices, indices)
         } finally {
             aiReleaseImport(scene)

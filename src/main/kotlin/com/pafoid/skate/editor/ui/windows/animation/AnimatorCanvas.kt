@@ -191,7 +191,7 @@ class AnimatorCanvas(
         var gy = floor(view.panY / step) * step
         while (sy(gy) < oy + canvasH) { dl.addLine(ox, sy(gy), ox + canvasW, sy(gy), grid); gy += step }
 
-        val live = controller.liveMachine
+        val live = controller.graphMachine // EDT-169: the shown layer's machine when a layer is shown
         updateFlashes(live)
 
         val selected = controller.selectedTransition

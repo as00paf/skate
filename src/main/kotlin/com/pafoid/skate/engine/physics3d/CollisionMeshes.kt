@@ -22,12 +22,12 @@ fun interface CollisionMeshSource {
 /**
  * Model files as collision meshes (AST-17 / PHY-24). [resolve] turns a reference (an asset GUID; a project-relative
  * path also works) into a path, [localPath] turns that into a file on disk (an exported game extracts it from the
- * pack), and [read] imports its triangles.
+ * pack, with its cooked `.skmodel`), and [read] imports its triangles: by default [readModel].
  */
 class ModelCollisionMeshSource(
     private val resolve: (String) -> String?,
     private val localPath: (String) -> String = { it },
-    private val read: (String) -> ColliderShape.TriangleMesh = AssimpCollisionMeshReader::read,
+    private val read: (String) -> ColliderShape.TriangleMesh = { readModel(it) },
 ) : CollisionMeshSource {
     override fun load(reference: String): ColliderShape.TriangleMesh {
         val path = resolve(reference) ?: error("unknown asset reference")
@@ -35,6 +35,23 @@ class ModelCollisionMeshSource(
     }
 
     companion object {
+        /**
+         * The triangles of the model at [path] (PHY-63): its cooked `.skmodel` when there is one, so an exported game
+         * needs no Assimp (AST-72); otherwise [assimp], as in the editor and in packs exported before AST-72. Where
+         * Assimp is not on the platform (Android), such a pack fails with a reason instead of crashing.
+         */
+        fun readModel(
+            path: String,
+            assimp: (String) -> ColliderShape.TriangleMesh = { AssimpCollisionMeshReader.read(it) },
+        ): ColliderShape.TriangleMesh {
+            CookedCollisionMeshReader.read(path)?.let { return it }
+            return try {
+                assimp(path)
+            } catch (e: LinkageError) {
+                error("$path has no cooked collision mesh and this platform cannot import it (export the game again): ${e.message}")
+            }
+        }
+
         /** Resolves GUIDs (and paths) through a project's [registry]; files are read from the project folder. */
         fun forRegistry(registry: AssetRegistry) = ModelCollisionMeshSource(
             resolve = registry::resolve,

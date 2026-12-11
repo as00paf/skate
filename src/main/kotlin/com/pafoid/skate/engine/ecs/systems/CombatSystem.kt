@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -10,6 +11,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
 import com.pafoid.skate.engine.events.HitEvent
+import com.pafoid.skate.engine.events.NoiseEvent
+import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.getComponent
@@ -30,7 +33,9 @@ import kotlin.reflect.KClass
  *   its edge ([Combat.falloff]). The attacker's own body is skipped, and nothing it carries is hurt.
  * - each target gets a [HitEvent] (`HealthSystem` applies it), then the request gets an [AttackResolved].
  * - every [AttackComponent] turns its action press (Local Input State only) or its [AttackComponent.interval] into a
- *   request, from its object's position and forward.
+ *   request, from its object's position and forward; an AI fires one with [fire].
+ * - every attack made is a [NoiseEvent] AIs may hear ([Combat.loudness] unless the attack sets its own).
+ * - an AI never hurts its own faction ([Factions]): its shot stops on an ally without harming it.
  *
  * Attacks run in Play only; a paused Play keeps them queued.
  */
@@ -75,15 +80,26 @@ class CombatSystem(
                 fire = true
             }
         }
-        if (!fire || a.cooldownLeft > 0f) return
+        if (fire) fire(go, a)
+    }
+
+    /**
+     * Makes [a] (an attack of [go]) attack now unless it is cooling down, as its action would (an AI's trigger); true when it fired.
+     */
+    fun fire(go: GameObject, a: AttackComponent): Boolean {
+        if (!a.enabled || a.cooldownLeft > 0f) return false
+        val request = requestOf(go, a) ?: return false
         a.cooldownLeft = a.cooldown
-        events.publish(requestOf(go, a) ?: return)
+        events.publish(request)
+        val loudness = if (a.loudness >= 0f) a.loudness else Combat.loudness(a.kind)
+        if (loudness > 0f) events.publish(NoiseEvent(Vector3f(request.origin), loudness, request.attacker))
+        return true
     }
 
     /**
      * [a] made by [go] now: from [AttackComponent.height] above its origin, along its forward (+Z); the attacker is
-     * [go]'s character ([characterOf]). A RANGED ray tilts to the character's aim pitch ([PlayerController.aimPitch],
-     * a first-person look, GPL-73); other attacks stay level.
+     * [go]'s character ([characterOf]). A RANGED ray follows the character's aim ([PlayerController.aimYaw] and
+     * [PlayerController.aimPitch]: a first-person look or an AI's aim) where set; other attacks stay level.
      */
     fun requestOf(go: GameObject, a: AttackComponent): AttackRequest? {
         val world = go.getComponent<Transform>()?.worldMatrix ?: return null
@@ -94,7 +110,9 @@ class CombatSystem(
         forward.normalize()
         val character = characterOf(go)
         if (a.kind == AttackKind.RANGED) {
-            character.getComponent<PlayerController>()?.aimPitch?.takeUnless { it.isNaN() }?.let { pitch -> tilt(forward, pitch) }
+            val controller = character.getComponent<PlayerController>()
+            controller?.aimYaw?.takeUnless { it.isNaN() }?.let { yaw -> forward.set(sin(yaw), 0f, cos(yaw)) }
+            controller?.aimPitch?.takeUnless { it.isNaN() }?.let { pitch -> tilt(forward, pitch) }
         }
         return AttackRequest(character, a.kind, origin, forward, a.damage, a.damageType, a.range, a.radius)
     }
@@ -134,6 +152,7 @@ class CombatSystem(
     }
 
     private fun hitTarget(request: AttackRequest, target: GameObject, amount: Float, point: Vector3f, normal: Vector3f, out: MutableList<GameObject>) {
+        if (request.attacker?.getComponent<AiComponent>() != null && Factions.allied(request.attacker, target)) return
         events.publish(HitEvent(request.attacker, target, amount, request.type, Vector3f(point), Vector3f(normal)))
         out += target
     }

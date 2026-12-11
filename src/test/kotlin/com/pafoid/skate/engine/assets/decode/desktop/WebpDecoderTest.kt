@@ -1,5 +1,6 @@
-package com.pafoid.skate.engine.assets.loaders
+package com.pafoid.skate.engine.assets.decode.desktop
 
+import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull

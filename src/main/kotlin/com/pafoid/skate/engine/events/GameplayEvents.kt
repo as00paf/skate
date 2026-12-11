@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.events
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.gameplay.ai.AiState
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import org.joml.Vector3f
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
@@ -127,3 +128,15 @@ data class SwimSurfaced(val body: GameObject) : GameplayEvent("swim.surfaced")
 
 /** [body] went under (GPL-69): a dive from the surface, or a running jump that dives into deep water ([diveIn]). */
 data class SwimDived(val body: GameObject, val diveIn: Boolean = false) : GameplayEvent("swim.dived")
+
+/**
+ * A noise AIs may hear: heard within [loudness] metres of [position], scaled by each listener's hearing.
+ * The engine makes one per attack and per running step or landing; games and scripts may publish their own.
+ */
+data class NoiseEvent(val position: Vector3f, val loudness: Float, val source: GameObject?) : GameplayEvent("ai.noise")
+
+/** [ai]'s brain went from [from] to [to]. */
+data class AiStateChanged(val ai: GameObject, val from: AiState, val to: AiState) : GameplayEvent("ai.state_changed")
+
+/** [ai] noticed [target]: it saw it, felt a hit from it, or an ally reported it. */
+data class AiTargetSpotted(val ai: GameObject, val target: GameObject) : GameplayEvent("ai.target_spotted")

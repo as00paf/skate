@@ -1,8 +1,10 @@
 package com.pafoid.skate.engine.assets.foliage
 
+import com.pafoid.skate.engine.assets.decode.ImageDecoder
+import com.pafoid.skate.engine.assets.decode.PlatformDecoders
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.awt.image.BufferedImage
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -56,18 +58,26 @@ object FoliageMasks {
     /** The mask at [path] (editor file or pack entry), or null when there is none or it cannot be decoded. */
     fun read(paths: AssetPaths, path: String): DensityMask? = paths.readBytes(path)?.let(::decode)
 
-    fun decode(png: ByteArray): DensityMask? {
-        val image = runCatching { ImageIO.read(ByteArrayInputStream(png)) }.getOrNull() ?: return null
-        val mask = DensityMask(image.width, image.height)
-        val grey = image.type == BufferedImage.TYPE_BYTE_GRAY
-        for (z in 0 until image.height) for (x in 0 until image.width) {
-            val value = if (grey) image.raster.getSample(x, z, 0) else (image.getRGB(x, z) shr 16) and 0xFF
-            mask.values[z * image.width + x] = value.toByte()
+    /** The grey levels of [png] (a colour image is read as its luminance), or null when it cannot be decoded. */
+    fun decode(png: ByteArray, images: ImageDecoder = PlatformDecoders.image): DensityMask? {
+        val encoded = NativeMemory.alloc(png.size)
+        try {
+            encoded.put(png).flip()
+            val image = images.decode(encoded, channels = 1) ?: return null
+            try {
+                return DensityMask(image.width, image.height, ByteArray(image.width * image.height).also { image.pixels.duplicate().get(it) })
+            } finally {
+                images.free(image.pixels)
+            }
+        } finally {
+            NativeMemory.free(encoded)
         }
-        return mask
     }
 
-    /** Writes [mask] to [file] as an 8-bit grey PNG (through a temporary file, so a reader never sees half of it). */
+    /**
+     * Writes [mask] to [file] as an 8-bit grey PNG (through a temporary file, so a reader never sees half of it).
+     * Editor painting only: it still uses ImageIO.
+     */
     fun write(file: File, mask: DensityMask) {
         file.parentFile?.mkdirs()
         val image = BufferedImage(mask.width, mask.height, BufferedImage.TYPE_BYTE_GRAY)

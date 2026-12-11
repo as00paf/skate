@@ -95,6 +95,21 @@ internal class VkCore private constructor(
      */
     fun destroyLater(block: () -> Unit) = submissions.release(block)
 
+    /**
+     * RHI resources (buffers, textures, render targets, shaders) not closed yet, in creation order. The device closes
+     * what is left when it closes (VK-07: destroying a device with live children is a validation error).
+     */
+    private val live = LinkedHashSet<AutoCloseable>()
+
+    fun track(resource: AutoCloseable) { live += resource }
+
+    fun untrack(resource: AutoCloseable) { live -= resource }
+
+    /** Closes every RHI resource still open (device shutdown, after [waitIdle]); their releases then run at once. */
+    fun closeLive() {
+        while (live.isNotEmpty()) live.first().let { r -> live -= r; r.close() }
+    }
+
     /** Waits until the GPU is idle and runs every release that became safe. */
     fun waitIdle() {
         vk(vkDeviceWaitIdle(device), "vkDeviceWaitIdle")

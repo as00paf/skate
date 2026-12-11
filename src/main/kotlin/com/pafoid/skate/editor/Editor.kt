@@ -1,5 +1,9 @@
 package com.pafoid.skate.editor
 
+import com.pafoid.skate.editor.navigation.NavBakes
+import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.editor.systems.FoliageSceneSync
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.editor.data.EditorShortcuts
@@ -169,12 +173,25 @@ class Editor(
             editorCamera.update(dt)
             gizmoSystem.update(dt)
         }
+        // EDT-167: bakes run while the editor draws; the overlays (navigation, deformation) show in edit mode and Play.
+        navBakes.update(engine.sceneManager.currentScene)
+        gizmoSystem.drawOverlays()
         blenderSync.update()
         settingsManager.editorSettings.selectionOutline.sanitized().let {
             SelectionOutline.configure(it.widthPx, it.color[0], it.color[1], it.color[2], it.hoverWidthPx, it.hoverOpacity)
         }
         imGuiLayer.update(dt)
     }
+
+    /** EDT-167: the Navigation inspector's bakes, run off the UI thread; [update] answers their physics queries. */
+    val navBakes = NavBakes(
+        queries = { engine.systemManager.getSystem<PhysicsSystem>()?.queries },
+        paths = { engine.assetsManager.paths },
+        setNavData = { nav, guid -> engine.eventSystem.publish(ComponentFieldAction.Set(nav, NavBakes.NAV_DATA, guid)) },
+        report = { message, e ->
+            if (e != null) engine.logger.logError(message, e, source = "editor") else engine.logger.log(message, LoggerService.LogLevel.WARN, source = "editor")
+        },
+    ).also { NavBakes.shared = it }
 
     /** EDT-160: keeps FoliageSystem.scenePath on the current scene's file; a mask paint stroke calls its invalidateMasks(). */
     val foliageScenes = FoliageSceneSync(
