@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** AND-1 (AND-0 toolchain check) on the emulator or a device: GL ES 3.0 or newer, and the physics natives. */
+/** Toolchain check on the emulator or a device: GL ES 3.0 or newer, and the physics natives. */
 @RunWith(AndroidJUnit4::class)
 class DeviceToolchainTest {
     @Test
@@ -25,7 +25,7 @@ class DeviceToolchainTest {
 
     @Test
     fun physicsNatives_loadFromTheApkThroughNativeLibraryLoader() {
-        // PHY-62: the engine's own loader, on its Android branch (System.loadLibrary by name, nothing extracted)
+        // The engine's loader on its Android branch: System.loadLibrary by name, nothing extracted
         assertTrue("ART not detected", NativeLibraryLoader.isAndroidRuntime())
         for (spec in listOf(NativeLibrarySpec.BULLET, NativeLibrarySpec.JOLT)) {
             val loaded = NativeLibraryLoader(spec = spec).loadNativeLibrary()
