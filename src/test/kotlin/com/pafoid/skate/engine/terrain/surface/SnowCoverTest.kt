@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.cos
 
-/** REN-65 (REN-44 §7, Q3): global snow cover: the weight, the surface queries, and the fresh-snowfall trail reset. */
 class SnowCoverTest {
     private fun ny(degrees: Double) = cos(Math.toRadians(degrees)).toFloat()
 
@@ -161,7 +160,7 @@ class SnowCoverTest {
 
     @Test
     fun terrainSystem_FreshSnowfall_OnlyInPlay_AndStartingPlayIsNoSnowfall() {
-        // ECS-46 review: the reset is documented for Play; editing the slider in the editor keeps the trails.
+        // The reset applies in Play; editing the slider in the editor keeps the trails.
         val (env, t, system) = snowed(0.2f, running = false)
         env.snowCover = 0.6f
         system.update(0.1f)
@@ -174,7 +173,7 @@ class SnowCoverTest {
 
     @Test
     fun terrainSystem_ANewSceneStartsANewSnowHistory() {
-        // ECS-46 review: the last cover belonged to the previous scene, so loading a snowier one looked like snowfall.
+        // The last cover belonged to the previous scene, so loading a snowier one looked like snowfall.
         val (_, _, system) = snowed(0.1f, running = true)
         val (_, next, _) = snowed(0.8f, running = true)
         val nextScene = generateSequence(next.gameObject) { it.parent }.filterIsInstance<Scene>().first()

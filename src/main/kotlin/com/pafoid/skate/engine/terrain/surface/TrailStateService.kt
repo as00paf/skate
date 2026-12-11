@@ -8,24 +8,18 @@ import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
 
 /**
- * The trail section of a save game (REN-44 §4.2, human Q2): magic `SKTR`, format version, terrain id, world
- * fingerprint, the table of surface ids the tiles use, then every tile (sorted by position) with its last-stamp and
- * last-fade game times, 16-bit depths and surface bytes; deflated. Next to the scatter `SKSD` section in the save
- * container (AST-41); opaque bytes to it. Encoding is deterministic: encoding a store restored from a section gives
- * the same bytes.
- *
- * Surfaces are saved by id, not by their index in [SurfaceTypes.ALL], so adding or reordering surfaces in a later
- * version never turns sand into snow; an id that no longer exists loads as an untouched texel (no trail).
+ * Magic `SKTR`, format version, terrain id, world fingerprint, the surface id table, then every tile (sorted by
+ * position) with its last-stamp and last-fade times, depths and surface bytes; deflated. Deterministic. Surfaces are
+ * saved by id, not index, so adding or reordering surfaces never turns sand into snow; an unknown id loads as an
+ * untouched texel.
  */
 object TrailStateService {
     const val MAGIC = 0x534B5452 // "SKTR"
     const val VERSION = 1
     private const val TEXELS = TrailStore.TILE_TEXELS * TrailStore.TILE_TEXELS
 
-    /** The header of a section, read without its tiles. */
     data class Header(val terrainId: String, val worldFingerprint: Long, val tiles: Int)
 
-    /** Encodes [store] of terrain [terrainId] whose world hashes to [worldFingerprint]. */
     fun snapshot(terrainId: String, worldFingerprint: Long, store: TrailStore): ByteArray {
         val tiles = ArrayList<TrailTile>(store.tileCount).also { list -> store.forEachTile { list += it } }
         tiles.sortWith(compareBy<TrailTile>({ it.tx }, { it.tz }))
@@ -60,9 +54,8 @@ object TrailStateService {
     fun header(bytes: ByteArray): Header = read(bytes) { input, id, fingerprint -> Header(id, fingerprint, input.readTilesCount()) }
 
     /**
-     * Restores [bytes] into [store], replacing its trails. When [worldFingerprint] is given and differs from the
-     * section's (a patch changed the terrain under the save), the trails no longer fit the ground: the store is
-     * cleared instead (trails are cosmetic). Returns true when trails were restored.
+     * When [worldFingerprint] differs from the section's, the trails no longer fit the ground and the store is cleared
+     * instead (trails are cosmetic). Returns true when restored.
      */
     fun restore(bytes: ByteArray, store: TrailStore, worldFingerprint: Long? = null): Boolean = read(bytes) { input, _, fingerprint ->
         if (worldFingerprint != null && worldFingerprint != fingerprint) {

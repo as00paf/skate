@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-28 tasks 17, 20, 21 and 22 (REN parts). */
 class StreamingPartTwoTest {
     private fun streamedKey() = TerrainKey(1024f, 1f, 32, 30f, TerrainPreset.ROLLING_HILLS.recipe(), emptyList(), 3L, "terrain/S", 0, streamed = true)
     private val direct = java.util.concurrent.Executor { it.run() }
@@ -73,8 +72,8 @@ class StreamingPartTwoTest {
         build.update(0f)
         val ready = stream.prefetch(300f, 50f, physicsOnly = true)
         assertFalse(ready.isDone)
-        // At most 4 loads at a time (the default): a few frames. Stop when ready: with no focus left (no camera, no
-        // StreamingFocus in this scene) later frames would evict the area again; in a game the player's focus keeps it.
+        // At most 4 loads at a time: a few frames. Stop when ready: with no focus left later frames would evict the
+        // area again
         var frames = 0
         while (!ready.isDone && frames < 20) { stream.update(0.016f); frames++ }
         assertTrue(ready.isDone)

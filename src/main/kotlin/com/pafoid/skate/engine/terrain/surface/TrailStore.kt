@@ -3,48 +3,45 @@ package com.pafoid.skate.engine.terrain.surface
 import kotlin.math.floor
 import kotlin.math.sqrt
 
-/** How trails fade (REN-44 §4.2), scene-wide on `EnvironmentComponent.trailDecay`. */
+/** Scene-wide, on `EnvironmentComponent.trailDecay`. */
 enum class TrailDecay {
-    /** Each surface's [SurfaceType.trailRecoverySeconds]: sand fills in, snow keeps its tracks. */
+    /** Sand fills in, snow keeps its tracks. */
     SURFACE,
-    /** Nothing fades. */
     NEVER,
-    /** Every trail fades in [TrailStore.FAST_RECOVERY_SECONDS] (arcade games). */
+    /** Arcade games. */
     FAST,
 }
 
-/** What made a stamp: [SurfaceDeform.PRINT] surfaces take feet and bodies only, [SurfaceDeform.TRAIL] surfaces everything. */
+/** [SurfaceDeform.PRINT] surfaces take feet and bodies only, [SurfaceDeform.TRAIL] surfaces everything. */
 enum class TrailStampKind { WHEEL, FOOT, BODY }
 
-/** The surface at a terrain-local point, for the texels a stamp covers. */
 fun interface TrailSurfaceLookup {
     fun surfaceAtLocal(lx: Float, lz: Float): SurfaceType
 }
 
 /**
- * A 4 m × 4 m trail tile at 5 cm (REN-44 §4.2): depth per texel (16-bit, in [TrailStore.DEPTH_UNIT]s) and the surface
- * it was pressed into (index + 1 in [SurfaceTypes.ALL], 0 = untouched). Texel (i, j) covers terrain-local
- * `[(tx·80 + i)·5 cm, +5 cm)` on X, the same on Z with [tz] and j.
+ * 4 m × 4 m at 5 cm: 16-bit depth per texel in [TrailStore.DEPTH_UNIT]s and the surface it was pressed into (index + 1
+ * in [SurfaceTypes.ALL], 0 = untouched). Texel (i, j) covers terrain-local `[(tx·80 + i)·5 cm, +5 cm)` on X, the same
+ * on Z.
  */
 class TrailTile internal constructor(val tx: Int, val tz: Int) {
     internal val depth = CharArray(TrailStore.TILE_TEXELS * TrailStore.TILE_TEXELS)
     internal val surface = ByteArray(TrailStore.TILE_TEXELS * TrailStore.TILE_TEXELS)
 
-    /** Game time of the last stamp that touched this tile. */
+    /** Game time. */
     var lastStamp = 0f
         internal set
     internal var lastDecay = 0f
 
-    /** [TrailStore.revision] of this tile's last change. */
     var revision = 0L
         internal set
 
     val key: Long get() = TrailStore.tileKey(tx, tz)
 
-    /** Depth in metres of texel ([i], [j]). */
+    /** Metres. */
     fun depthAt(i: Int, j: Int): Float = depth[j * TrailStore.TILE_TEXELS + i].code * TrailStore.DEPTH_UNIT
 
-    /** The surface texel ([i], [j]) was pressed into; null when untouched. */
+    /** Null when untouched. */
     fun surfaceAt(i: Int, j: Int): SurfaceType? {
         val s = surface[j * TrailStore.TILE_TEXELS + i].toInt() and 255
         return SurfaceTypes.byCode(s)
@@ -52,24 +49,22 @@ class TrailTile internal constructor(val tx: Int, val tz: Int) {
 }
 
 /**
- * The trails of one terrain (REN-44 §4.2, human Q2): the CPU source of truth, independent of chunk residency (a chunk
- * unloading or reloading never touches it) and cleared only when the world changes. Sparse 4 m tiles exist only where
- * something pressed the ground. Stamps (wheels, feet, bodies) are max-blended discs or capsules, accepted only by
- * deformable surfaces; [decay] fades them by surface in game time; [enforceBudget] caps memory. The renderer's
- * deformation field is an upload cache of this store, following [revision] ([changesSince]). Main thread; terrain-local
- * metres throughout.
+ * The CPU source of truth, independent of chunk residency and cleared only when the world changes. Sparse 4 m tiles
+ * exist only where something pressed the ground. Stamps are max-blended discs or capsules, accepted only by deformable
+ * surfaces. The renderer's deformation field is an upload cache following [revision]. Main thread; terrain-local
+ * metres.
  */
 class TrailStore(
-    /** Memory cap (REN-44 §4.2 `trailBudgetMB`), independent of quality settings. */
+    /** Independent of quality settings. */
     var budgetBytes: Long = DEFAULT_BUDGET_BYTES,
     private val report: (String) -> Unit = {},
 ) {
     private val tiles = HashMap<Long, TrailTile>()
-    /** Every tile, for round-robin decay. */
+    /** For round-robin decay. */
     private val order = ArrayList<TrailTile>()
     private var cursor = 0
 
-    /** Removed tiles and the revision they went at, for [changesSince]; pruned by forcing a full refresh. */
+    /** Pruned by forcing a full refresh. */
     private val removedKeys = ArrayList<Long>()
     private val removedAt = ArrayList<Long>()
 
@@ -77,7 +72,7 @@ class TrailStore(
     var revision = 0L
         private set
 
-    /** Consumers that saw an older revision than this must refresh everything ([clear], pruned removals). */
+    /** Consumers that saw an older revision must refresh everything. */
     var resetRevision = 0L
         private set
 
@@ -88,14 +83,13 @@ class TrailStore(
 
     val tileCount: Int get() = order.size
 
-    /** Memory used by the tiles. */
     val bytes: Long get() = order.size.toLong() * TILE_BYTES
 
     fun tile(tx: Int, tz: Int): TrailTile? = tiles[tileKey(tx, tz)]
 
     fun forEachTile(action: (TrailTile) -> Unit) { for (t in order) action(t) }
 
-    /** Depth in metres at terrain-local ([lx], [lz]) (nearest texel); 0 where nothing pressed the ground. */
+    /** Nearest texel; 0 where nothing pressed the ground. */
     fun depthAt(lx: Float, lz: Float): Float {
         val gx = floor(lx / TEXEL).toInt()
         val gz = floor(lz / TEXEL).toInt()
@@ -103,7 +97,7 @@ class TrailStore(
         return t.depthAt(Math.floorMod(gx, TILE_TEXELS), Math.floorMod(gz, TILE_TEXELS))
     }
 
-    /** The surface the texel at terrain-local ([lx], [lz]) was pressed into; null when untouched. */
+    /** Null when untouched. */
     fun surfaceAt(lx: Float, lz: Float): SurfaceType? {
         val gx = floor(lx / TEXEL).toInt()
         val gz = floor(lz / TEXEL).toInt()
@@ -112,10 +106,9 @@ class TrailStore(
     }
 
     /**
-     * Presses a capsule from ([ax], [az]) to ([bx], [bz]) of [radius] (a disc when both ends meet) into the ground at
-     * game time [time]: each texel sinks to `strength × sinkDepth × (1 − (d / radius)²)` of the surface [surfaces]
-     * gives there, if deeper than it already is. Surfaces that do not deform, or take only prints ([SurfaceDeform.PRINT])
-     * for a [TrailStampKind.WHEEL], are left alone. Returns true when any texel changed. Allocates only new tiles.
+     * A disc when both ends meet. Each texel sinks to `strength × sinkDepth × (1 − (d / radius)²)` if deeper than it
+     * already is. Surfaces that do not deform, or take only prints for a [TrailStampKind.WHEEL], are left alone.
+     * Returns true when any texel changed; allocates only new tiles.
      */
     fun stamp(
         ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind, time: Float,
@@ -136,7 +129,6 @@ class TrailStore(
         for (gz in gz0..gz1) for (gx in gx0..gx1) {
             val px = (gx + 0.5f) * TEXEL
             val pz = (gz + 0.5f) * TEXEL
-            // Distance to the segment
             val t = if (len2 > 0f) (((px - ax) * abx + (pz - az) * abz) / len2).coerceIn(0f, 1f) else 0f
             val dx = px - (ax + abx * t)
             val dz = pz - (az + abz * t)
@@ -161,7 +153,7 @@ class TrailStore(
         return changed
     }
 
-    /** The tile holding global texel ([gx], [gz]), created when a stamp first writes into it. */
+    /** Created when a stamp first writes into it. */
     private fun tileFor(gx: Int, gz: Int, time: Float): TrailTile {
         val tx = Math.floorDiv(gx, TILE_TEXELS)
         val tz = Math.floorDiv(gz, TILE_TEXELS)
@@ -173,9 +165,8 @@ class TrailStore(
     }
 
     /**
-     * Fades up to [maxTiles] tiles (round-robin) to game time [time] under [mode]: each texel loses
-     * `elapsed × sinkDepth / recovery` of its depth, recovery from its surface (or [FAST_RECOVERY_SECONDS]); a tile is
-     * revisited after [DECAY_INTERVAL] seconds at the earliest, and deleted once flat. Returns the tiles visited.
+     * Round-robin: each texel loses `elapsed × sinkDepth / recovery` of its depth; a tile is revisited after
+     * [DECAY_INTERVAL] seconds at the earliest and deleted once flat. Returns the tiles visited.
      */
     fun decay(time: Float, mode: TrailDecay, maxTiles: Int): Int {
         if (mode == TrailDecay.NEVER || order.isEmpty()) return 0
@@ -211,9 +202,9 @@ class TrailStore(
     }
 
     /**
-     * Keeps [bytes] under [budgetBytes]: drops the least recently stamped tiles first, those farther than
-     * [NEAR_FOCUS_METRES] from every focus (terrain-local x, z pairs in [foci], plus the last stamp) before any near
-     * one. Logs once per store (until [clear]). Returns the tiles dropped. Allocates only when over budget.
+     * Drops the least recently stamped tiles first, far ones (beyond [NEAR_FOCUS_METRES] of every focus in [foci] and
+     * the last stamp) before near ones. Logs once per store. Returns the tiles dropped; allocates only when over
+     * budget.
      */
     fun enforceBudget(foci: FloatArray = EMPTY, focusCount: Int = foci.size / 2): Int {
         if (bytes <= budgetBytes) return 0
@@ -246,10 +237,7 @@ class TrailStore(
         return dropped
     }
 
-    /**
-     * Flattens every trail texel in [surface] (fresh snowfall, REN-65): tiles left flat are deleted, the others marked
-     * changed. Returns the texels cleared.
-     */
+    /** Fresh snowfall: flat tiles are deleted, the others marked changed. Returns the texels cleared. */
     fun clearSurface(surface: SurfaceType): Int {
         val code = SurfaceTypes.code(surface)
         if (code == 0) return 0
@@ -272,7 +260,7 @@ class TrailStore(
         return cleared
     }
 
-    /** Forgets every trail (the world changed: a reseed or recipe edit). */
+    /** The world changed: a reseed or recipe edit. */
     fun clear() {
         tiles.clear(); order.clear(); cursor = 0; cachedTile = null
         removedKeys.clear(); removedAt.clear()
@@ -281,10 +269,7 @@ class TrailStore(
         capLogged = false
     }
 
-    /**
-     * Replaces every trail with [restored] (a loaded save, [TrailStateService.restore]). Consumers such as the
-     * deformation field see a reset and refresh everything.
-     */
+    /** A loaded save. Consumers see a reset and refresh everything. */
     internal fun restore(restored: List<TrailTile>) {
         clear()
         for (t in restored) {
@@ -297,8 +282,8 @@ class TrailStore(
     }
 
     /**
-     * Tiles changed and keys of tiles removed after revision [since], into [changed] and [removed]. False when the
-     * consumer must refresh everything instead (it saw a revision before the last [clear] or pruned removals).
+     * False when the consumer must refresh everything instead (it saw a revision before the last [clear] or pruned
+     * removals).
      */
     fun changesSince(since: Long, changed: MutableList<TrailTile>, removed: MutableList<Long>): Boolean {
         changed.clear(); removed.clear()
@@ -339,26 +324,26 @@ class TrailStore(
     private fun sq(x: Float, z: Float) = x * x + z * z
 
     companion object {
-        /** Texel size of trails and of the deformation field. */
+        /** Also the deformation field's. */
         const val TEXEL = 0.05f
         const val TILE_TEXELS = 80
         const val TILE_METRES = TILE_TEXELS * TEXEL
 
-        /** Deepest trail stored (and the deformation field's range). */
+        /** Also the deformation field's range. */
         const val MAX_DEPTH = 0.25f
         const val MAX_UNITS = 65535
         const val DEPTH_UNIT = MAX_DEPTH / MAX_UNITS
 
-        /** Bytes per tile: 16-bit depth and 8-bit surface per texel, plus the object. */
+        /** 16-bit depth and 8-bit surface per texel, plus the object. */
         const val TILE_BYTES = TILE_TEXELS * TILE_TEXELS * 3L + 64L
         const val DEFAULT_BUDGET_BYTES = 16L * 1024 * 1024
 
         const val FAST_RECOVERY_SECONDS = 10f
 
-        /** A tile fades at most this often (larger steps keep the 16-bit fade exact). */
+        /** Larger steps keep the 16-bit fade exact. */
         const val DECAY_INTERVAL = 0.5f
 
-        /** Tiles this close to a focus are dropped only after every far one. */
+        /** Dropped only after every far one. */
         const val NEAR_FOCUS_METRES = 64f
 
         private const val MAX_REMOVED_KEPT = 4096
