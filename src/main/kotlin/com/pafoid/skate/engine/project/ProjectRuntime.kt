@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.engine.ui.ProjectStrings
 
 /**
  * The part of opening a [Project] that the editor and the exported game share (ECS-48, TLG-12 §6 slice 1), so the game
@@ -66,6 +67,8 @@ class ProjectRuntime(
         // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
         engine.random.reseed(resolveSeed(project.randomSeed))
         assetPaths.projectRoot = if (packed) null else project.getProjectDirectory().absoluteFile
+        // The project's own HUD and menu text; an exported game reads it from the pack with the engine tables.
+        if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
         // INP-11 / SCR-12: set on the InputSystem directly, so the actions work before any scene is loaded.
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
     }
@@ -103,6 +106,7 @@ class ProjectRuntime(
     /** Puts back everything [apply] and [openPackedScene] changed (project closed). */
     fun reset() {
         postProcessConfig.projectDefaults = PostProcessProfile()
+        ProjectStrings.unload(engine.gameStrings)
         Physics3DFactory.defaultBackend = PhysicsBackend.BULLET
         Physics3DFactory.solverIterations = SolverIterations.DEFAULT
         Physics3DFactory.collisionLayers = CollisionLayerTable()

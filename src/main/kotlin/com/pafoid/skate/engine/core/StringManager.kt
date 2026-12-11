@@ -76,6 +76,14 @@ class StringManager(
         return rebuild(source)
     }
 
+    /** Removes the [addStrings] source labelled [label]; returns whether there was one. */
+    @Synchronized
+    fun removeStrings(label: String): Boolean {
+        if (!extras.removeAll { it.label == label }) return false
+        publish(layer())
+        return true
+    }
+
     /**
      * Switches to [locale] (`fr`; regional forms such as `fr-CA` or `fr_CA` use the `fr` tables). Returns whether any
      * source has a translation for it; without one, the default-language text shows.
