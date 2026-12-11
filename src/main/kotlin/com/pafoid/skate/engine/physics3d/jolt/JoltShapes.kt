@@ -21,10 +21,7 @@ import com.pafoid.skate.engine.physics3d.ShapePart
 import org.joml.Vector3f
 import kotlin.math.abs
 
-/**
- * Turns [ColliderShape]s into Jolt shapes. Every function returns a [ShapeRefC] the caller owns and must close once
- * the shape is attached to a body (the body keeps its own reference). Mapping notes are in docs/design/PHY-17.md.
- */
+/** The caller owns each returned [ShapeRefC] and closes it once attached (the body keeps its own reference). */
 internal object JoltShapes {
     private val IDENTITY = Quat(0f, 0f, 0f, 1f)
 
@@ -44,7 +41,7 @@ internal object JoltShapes {
         return scaled(base, scale)
     }
 
-    /** [shape] raised by [height] along Y, so the result's origin is below it (a character's feet, PHY-19e). */
+    /** [shape] raised by [height] along Y, so the result's origin is below it (a character's feet). */
     fun raised(shape: ColliderShape, height: Float): ShapeRefC {
         val base = create(shape)
         return build(RotatedTranslatedShapeSettings(Vec3(0f, height, 0f), IDENTITY, base)).also { base.close() }
@@ -54,8 +51,8 @@ internal object JoltShapes {
         is ColliderShape.Box -> build(
             BoxShapeSettings(vec(shape.halfExtents), JoltConversions.boxConvexRadius(shape.margin, shape.halfExtents))
         )
-        // A near-flat capsule is a ball (PHY-17): Jolt loses the ground contact of a capsule whose segment is a tiny
-        // share of its radius while it tumbles, and the showcase's balls (radius 0.7, height 0.01) sank into the floor
+        // A near-flat capsule is a ball: Jolt loses the ground contact of a capsule whose segment is a tiny share of
+        // its radius while it tumbles, and the showcase's balls (radius 0.7, height 0.01) sank into the floor
         is ColliderShape.Capsule -> if (shape.height <= shape.radius * BALL_CAPSULE_SHARE) build(SphereShapeSettings(shape.radius))
             else alongAxis(build(CapsuleShapeSettings(shape.height / 2f, shape.radius)), shape.axis)
         is ColliderShape.Cylinder -> {
@@ -70,9 +67,8 @@ internal object JoltShapes {
     }
 
     /**
-     * Jolt's height field already has its origin at the corner sample and splits quads along the (x, z)–(x+1, z+1)
-     * diagonal. A sample count that is not a multiple of the block size (65 per terrain chunk) is padded by Jolt with
-     * no-collision samples; heights are quantized per block (a few mm at terrain ranges).
+     * Sample counts off the block size are padded by Jolt with no-collision samples; heights are quantized per block (a
+     * few mm).
      */
     private fun heightfield(shape: ColliderShape.Heightfield): ShapeRefC = build(
         HeightFieldShapeSettings(
@@ -84,8 +80,8 @@ internal object JoltShapes {
         build(ConvexHullShapeSettings(*points.map { vec(it) }.toTypedArray()))
 
     /**
-     * Bullet meshes collide on both faces, Jolt's only on the front during simulation. The mesh is built twice (as is
-     * and with reversed winding) and combined, as two separate meshes so each keeps Jolt's internal-edge detection.
+     * Jolt meshes collide only on the front, Bullet's on both: two meshes, one reversed, each keeping internal-edge
+     * detection.
      */
     private fun mesh(shape: ColliderShape.TriangleMesh): ShapeRefC {
         val vertices = shape.vertices.map { Float3(it.x, it.y, it.z) }.toTypedArray()

@@ -15,11 +15,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Manual benchmark, not part of CI: Bullet vs Jolt `physicsStepTime` on three load scenes. Run with
- * `cmd.exe /c "set SKATE_BENCHMARK=1&& gradlew.bat :test --tests com.pafoid.skate.engine.physics3d.PhysicsBenchmarkTest --rerun"`.
- * Results go to stdout and build/reports/physics-benchmark.md.
- */
+/** Manual, not in CI: set `SKATE_BENCHMARK=1`. Results go to stdout and build/reports/physics-benchmark.md. */
 class PhysicsBenchmarkTest {
     private val dt = 1f / 60f
     private val warmup = 60

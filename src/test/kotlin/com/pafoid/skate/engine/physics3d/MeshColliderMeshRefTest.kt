@@ -36,7 +36,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Base64
 
-/** PHY-24 (AST-17 slice PHY-a): `MeshCollider3D.meshRef` loads its triangles from a model by GUID. */
 class MeshColliderMeshRefTest {
 
     @TempDir
@@ -92,7 +91,6 @@ class MeshColliderMeshRefTest {
             assertEquals(2f, hit!!.point.y, 1e-3f)
             assertNull(world.raycast(Vector3f(15f, 10f, 0f), Vector3f(15f, -10f, 0f)), "outside the model")
 
-            // A box dropped on it comes to rest on the surface
             val box = GameObject("Box").apply {
                 addComponent(Transform(Vector3f(0f, 4f, 0f)))
                 addComponent(RigidBody3D(1f))

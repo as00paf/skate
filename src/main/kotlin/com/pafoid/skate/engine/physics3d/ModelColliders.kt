@@ -18,10 +18,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * The collider a placed model gets from its import settings (PHY-44): BOX is the bounding box, CONVEX a convex hull of
- * the vertices, MESH the exact triangles (static only). NONE, or a model without geometry, gives no collider.
- */
+/** NONE, or a model without geometry, gives no collider; MESH is static only. */
 object ModelColliders {
     fun colliderFor(model: `3dModel`): Collider3D? {
         val mode = model.importSettings.collision
@@ -40,14 +37,12 @@ object ModelColliders {
         }
     }
 
-    /** Vertex positions of one model part. */
     fun points(part: MeshPart): List<Vector3f> =
         List(part.vertices.size / 3) { i -> Vector3f(part.vertices[i * 3], part.vertices[i * 3 + 1], part.vertices[i * 3 + 2]) }
 
     /**
-     * Points for a convex hull of [points] (PHY-33): all distinct points when there are at most [maxPoints], else the
-     * most extreme point along each of [maxPoints] directions spread over the sphere. Those are all hull vertices, so
-     * the hull is the same shape with its fine detail rounded off, and stays within every backend's hull limits.
+     * Above [maxPoints], the extreme points along spread directions: all hull vertices, so the shape stays, only
+     * rounded.
      */
     fun hullPoints(points: List<Vector3f>, maxPoints: Int = MAX_HULL_POINTS): List<Vector3f> {
         val distinct = points.distinct()
@@ -64,10 +59,10 @@ object ModelColliders {
         return picked.map { Vector3f(it) }
     }
 
-    /** One convex hull around every vertex of [model] (PHY-33), or empty when it has no geometry. */
+    /** One convex hull around every vertex of [model], or empty when it has no geometry. */
     fun convexHull(model: `3dModel`): List<Vector3f> = hullPoints(model.mesh.flatMap(::points))
 
-    /** One convex hull per part of [model] with enough points for a hull (PHY-33). */
+    /** One convex hull per part of [model] with enough points for a hull. */
     fun partHulls(model: `3dModel`): List<List<Vector3f>> =
         model.mesh.map { hullPoints(points(it)) }.filter { it.size >= MIN_HULL_POINTS }
 

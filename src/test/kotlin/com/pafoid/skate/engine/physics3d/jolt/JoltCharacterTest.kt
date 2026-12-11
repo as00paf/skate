@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-19e §5.6: `CharacterBody3D` on Jolt is a `CharacterVirtual` with an inner body. */
 class JoltCharacterTest {
 
     private val world = PhysicsBackends.create(PhysicsBackend.JOLT) as JoltPhysics3D

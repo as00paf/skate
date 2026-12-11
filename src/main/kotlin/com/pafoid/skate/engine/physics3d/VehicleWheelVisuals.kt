@@ -13,11 +13,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
 
-/**
- * Places the wheel visuals of a vehicle (PHY-61): each direct child with a [VehicleWheelComponent] gets its local
- * Transform from its wheel's [WheelConfig] and the [WheelState] the last physics step left, on every backend (Bullet
- * and Simple fill the states through `RaycastVehicleSolver`, Jolt natively).
- */
+/** Bullet and Simple fill the wheel states through `RaycastVehicleSolver`, Jolt natively. */
 object VehicleWheelVisuals {
     private val rest = Quaternionf()
     private val rotation = Quaternionf()
@@ -38,10 +34,8 @@ object VehicleWheelVisuals {
     }
 
     /**
-     * Writes into [out] the local pose of [visual] for a wheel [config] in [state], under a parent scaled by
-     * [parentScale]. The wheel centre is the suspension's end: [WheelConfig.suspensionMaxLength] less the compression
-     * below the mount. Steering turns about +Y (a positive, rightward angle turns toward −X); a forward roll spins about
-     * +X.
+     * The wheel centre is the suspension's end below the mount. A positive (rightward) steer angle turns toward −X;
+     * forward roll spins about +X.
      */
     fun pose(config: WheelConfig, state: WheelState, visual: VehicleWheelComponent, parentScale: Vector3f?, out: Transform) {
         val compression = if (visual.followSuspension) state.compression else 0f

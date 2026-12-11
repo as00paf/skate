@@ -20,11 +20,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * PHY-12: every scene body is registered in the physics world exactly once, whatever path loaded the scene.
- * Each editor path reduces to a sequence of [SystemManager.loadScene] calls on scene instances:
- * - new project: the generated in-memory scenes are opened, then the saved files are opened again (fresh copies);
- * - open: one load; scene switch: alternating between two open scenes;
- * - play/stop: the play snapshot restore opens a fresh deserialized copy of the scene.
+ * Once per body whatever path loaded the scene: new project, open, scene switch and play/stop all reduce to
+ * [SystemManager.loadScene] calls on fresh or reopened scene instances.
  */
 class PhysicsBodyRegistrationTest {
 

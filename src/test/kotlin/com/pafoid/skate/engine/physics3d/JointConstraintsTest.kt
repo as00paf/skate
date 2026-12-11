@@ -25,7 +25,6 @@ class JointConstraintsTest {
         physics = PhysicsBackends.create(backend)
     }
 
-    /** Replaces the world with a fresh one on the same backend. */
     private fun fresh() {
         physics.destroy()
         physics = PhysicsBackends.create(backend)
@@ -116,7 +115,7 @@ class JointConstraintsTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
     fun joints_SliderLimits_AreBodyADisplacementAlongItsAxis(backend: PhysicsBackend) {
         use(backend)
-        // BUG-019: [-2, 0] on +Y used to pin the falling block at its start
+        // [-2, 0] on +Y used to pin the falling block at its start
         assertEquals(3f, sliderBlock(-2f, 0f).also { simulate(2f) }.position().y, 0.15f)
         fresh()
 

@@ -32,7 +32,6 @@ internal class DoubleList(capacity: Int = 64) {
 
     fun clear() { size = 0 }
 
-    /** Keeps the first [newSize] values. */
     fun truncate(newSize: Int) {
         require(newSize in 0..size)
         size = newSize
@@ -64,8 +63,8 @@ internal class IntList(capacity: Int = 64) {
 }
 
 /**
- * The mesh runtime fracture works on: welded positions (topology), and per triangle corner a normal and a UV (which
- * stay split at seams). Triangles are counter-clockwise seen from outside.
+ * Positions are welded (topology); normals and UVs are per triangle corner, so they stay split at seams.
+ * Counter-clockwise from outside.
  */
 internal class WorkMesh(
     /** Corner attributes shared by every mesh of one fracture (append-only), [ATTRS] doubles per corner. */
@@ -92,7 +91,6 @@ internal class WorkMesh(
         return posCount - 1
     }
 
-    /** Adds a corner to [pool]; returns its index. */
     fun addCorner(nx: Double, ny: Double, nz: Double, u: Double, v: Double): Int {
         pool.add(nx, ny, nz, u, v)
         return pool.size / ATTRS - 1
@@ -217,8 +215,8 @@ internal fun WorkMesh.islands(): List<WorkMesh> {
 }
 
 /**
- * Open-addressing long → int map (no boxing); lookups only, never iterated, so its order never matters. Clearing is
- * free (each entry carries the clear count it was written in), so one map serves every clip of a fracture.
+ * Never iterated, so its order never matters. Clearing is free (entries carry their clear count), so one map serves
+ * every clip.
  */
 internal class LongIntMap(expected: Int = 16) {
     private var keys = LongArray(capacityFor(expected))
@@ -227,7 +225,6 @@ internal class LongIntMap(expected: Int = 16) {
     private var epoch = 1
     private var size = 0
 
-    /** Removes every entry, keeping the table. */
     fun clear() {
         if (++epoch == Int.MAX_VALUE) {
             written.fill(0)
@@ -285,10 +282,7 @@ internal class LongIntMap(expected: Int = 16) {
     }
 }
 
-/**
- * Open-addressing map from a quantized position (three longs) to a position id, the welding table: lookups and
- * inserts only, never iterated, so its order never matters.
- */
+/** Quantized position to position id (the welding table); never iterated, so its order never matters. */
 internal class PosMap(expected: Int) {
     private var keys = LongArray(capacityFor(expected) * 3)
     private var values = IntArray(keys.size / 3) { -1 }

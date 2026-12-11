@@ -12,13 +12,7 @@ import com.pafoid.skate.engine.render.particles.DustPresets
 import org.joml.Vector3f
 import java.util.concurrent.ConcurrentLinkedQueue
 
-/**
- * Dust, splinters, shards or sparks where a destructible prop breaks (PHY-29 §8, REN-73): on every [Fractured] event
- * a one-shot [ParticleEmitter] burst of the prop's `surface` ([DustPresets]) plays at the break point, stronger for a
- * shatter into many pieces or a hard hit. The bursts are runtime-only objects (never saved, not in the hierarchy),
- * pooled, at most [maxLive] at once (an explosion breaking a row of crates shows the first ones), and recycled once
- * their particles have died. Leaving play mode or changing scenes drops them.
- */
+/** One pooled, runtime-only particle burst per [Fractured] event, at most [maxLive] at once; dropped when play ends. */
 class DestructionDustSystem(eventSystem: EventSystem? = null, private val maxLive: Int = MAX_LIVE) : System() {
 
     private class Burst(val point: Vector3f, val surface: String, val impulse: Float, val pieces: Int)
@@ -30,10 +24,8 @@ class DestructionDustSystem(eventSystem: EventSystem? = null, private val maxLiv
     private var owner: Scene? = null
     private var seed = 0
 
-    /** Bursts playing now (tests, stats). */
     val liveCount: Int get() = live.size
 
-    /** Bursts started since the system was created. */
     var started = 0
         private set
 

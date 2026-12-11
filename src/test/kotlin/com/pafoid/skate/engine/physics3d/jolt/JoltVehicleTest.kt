@@ -30,7 +30,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-19c: [JoltVehicle] maps every VehicleComponent field onto Jolt's settings and frees what it owns. */
 class JoltVehicleTest {
 
     private fun points(curve: LinearCurve) = (0 until curve.countPoints()).map { CurvePoint(curve.getPointX(it), curve.getPointY(it)) }

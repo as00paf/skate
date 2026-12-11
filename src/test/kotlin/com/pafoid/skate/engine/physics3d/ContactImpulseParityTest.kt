@@ -15,7 +15,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import kotlin.math.sqrt
 
-/** PHY-29a: `Collision.impulse` is the same quantity on every backend (`docs/design/PHY-29.md` §5.2). */
 class ContactImpulseParityTest {
     companion object {
         @JvmStatic

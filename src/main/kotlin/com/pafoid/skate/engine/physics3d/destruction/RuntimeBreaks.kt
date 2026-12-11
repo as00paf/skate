@@ -9,10 +9,7 @@ import java.util.concurrent.Executors
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/**
- * Limits of runtime breaks and re-fracture (PHY-29 §6.4.3, §6.4.6). The project physics settings will carry them; the
- * defaults are the design's.
- */
+/** Limits of runtime breaks and re-fracture; the project physics settings will carry them. */
 data class DestructionSettings(
     /** A prop's pieces are depth 1, theirs depth 2; a piece at this depth can't break again (it turns to dust). */
     val maxFractureDepth: Int = 2,
@@ -30,30 +27,29 @@ data class DestructionSettings(
     val cacheEntries: Int = 32,
 )
 
-/** Pure maths of runtime breaks (§6.4.3 – §6.4.6). */
 object RuntimeBreakMath {
-    /** Size of the impact cell, in metres: the impact point is snapped to it, so nearby hits share a result (§6.4.3). */
+    /** Size of the impact cell, in metres: the impact point is snapped to it, so nearby hits share a result. */
     const val IMPACT_CELL = 0.05f
 
-    /** Below this speed (m/s) a dynamic prop with support under it counts as resting, so it keeps a base (§6.4.5). */
+    /** Below this speed (m/s) a dynamic prop with support under it counts as resting, so it keeps a base. */
     const val REST_SPEED = 0.5f
 
-    /** Support must be within this share of the prop's height below its lowest point (§6.4.5). */
+    /** Support must be within this share of the prop's height below its lowest point. */
     const val SUPPORT_GAP_SHARE = 0.05f
 
-    /** The support face is the band within this share of the extent along the support side (§6.4.5). */
+    /** The support face is the band within this share of the extent along the support side. */
     const val SUPPORT_BAND_SHARE = 0.1f
 
-    /** The anchor site is raised by this share of the extent, so its cell covers the support face (§6.4.5). */
+    /** The anchor site is raised by this share of the extent, so its cell covers the support face. */
     const val ANCHOR_RAISE_SHARE = 0.2f
 
-    /** First-break piece count: `clamp(4 + 8 × excess / maxIntegrity, 4, maxPieces)` (§6.4.3). */
+    /** First-break piece count: `clamp(4 + 8 × excess / maxIntegrity, 4, maxPieces)`. */
     fun pieceCount(excessDamage: Float, maxIntegrity: Float, maxPieces: Int): Int {
         val ratio = if (maxIntegrity > 0f && excessDamage.isFinite()) excessDamage.coerceAtLeast(0f) / maxIntegrity else 0f
         return (4f + 8f * ratio).toInt().coerceIn(4, maxOf(4, maxPieces))
     }
 
-    /** Re-fracture piece count: `clamp(2 + 4 × excess / maxIntegrity, 2, 6)` (§6.4.6). */
+    /** Re-fracture piece count: `clamp(2 + 4 × excess / maxIntegrity, 2, 6)`. */
     fun refractureCount(excessDamage: Float, maxIntegrity: Float): Int {
         val ratio = if (maxIntegrity > 0f && excessDamage.isFinite()) excessDamage.coerceAtLeast(0f) / maxIntegrity else 0f
         return (2f + 4f * ratio).toInt().coerceIn(2, 6)
@@ -64,29 +60,23 @@ object RuntimeBreakMath {
 
     private fun snap(v: Float): Float = (floor(v / IMPACT_CELL) + 0.5f) * IMPACT_CELL
 
-    /** A re-fracture's seed: from its parent's seed, its piece index and the break index, so it replays (§6.4.6). */
+    /** A re-fracture's seed: from its parent's seed, its piece index and the break index, so it replays. */
     fun refractureSeed(parentSeed: Long, pieceIndex: Int, breakIndex: Int): Long =
         mix(mix(parentSeed xor (pieceIndex.toLong() * GOLDEN)) xor breakIndex.toLong())
 
     /**
-     * A seed that also carries the piece count in its low 6 bits, so the saved `fractureSeed` alone gives the same cut
-     * again (the count depends on the overkill, which isn't saved). Never 0 for a count of 1 or more.
+     * The piece count rides in the low 6 bits, so the saved `fractureSeed` alone replays the cut (overkill isn't
+     * saved).
      */
     fun packSeed(seed: Long, pieces: Int): Long = (seed and COUNT_MASK.inv()) or (pieces.toLong() and COUNT_MASK)
 
-    /** The piece count [packSeed] put in [seed]. */
     fun piecesOf(seed: Long): Int = (seed and COUNT_MASK).toInt()
 
     private const val COUNT_MASK = 0x3FL
 
-    /** The ECS-14 stream a prop's break draws its seed from (§6.4.4). */
     fun seedStream(guid: String, breakIndex: Int): String = "destruction/$guid/$breakIndex"
 
-    /**
-     * The anchor site of the base piece (§6.4.5), in the mesh's frame: the point of the support band farthest from
-     * [impact], raised by [ANCHOR_RAISE_SHARE] of the extent. [support] is the unit direction towards the support (down,
-     * or towards a static parent). Null for an empty mesh.
-     */
+    /** The point of the support band farthest from [impact], raised by [ANCHOR_RAISE_SHARE]; null for an empty mesh. */
     fun anchor(positions: FloatArray, impact: Vector3f, support: Vector3f): Vector3f? {
         val n = positions.size / 3
         if (n == 0) return null
@@ -151,11 +141,7 @@ object RuntimeBreakMath {
     }
 }
 
-/**
- * What a runtime fracture is cut from and how (§6.4.3 cache key): the mesh source ([source]: a model reference, or a
- * parent piece's key and index), the seed, the impact point (already snapped to [RuntimeBreakMath.IMPACT_CELL]), the
- * piece count and the anchor site. Equal keys give identical pieces.
- */
+/** The cache key of a runtime fracture: equal keys give identical pieces. */
 data class RuntimeFractureKey(
     val source: String,
     val seed: Long,
@@ -175,15 +161,13 @@ data class RuntimeFractureKey(
 }
 
 /**
- * Runs runtime fractures on worker threads (§6.4.3): at most [DestructionSettings.maxJobsInFlight] at once, first breaks
- * (depth 0) before re-fractures, results cached by [RuntimeFractureKey] in an LRU of
- * [DestructionSettings.cacheEntries]. [submit] and [pump] are main-thread calls; the work runs on [executor].
+ * At most [DestructionSettings.maxJobsInFlight] jobs at once, first breaks first, results cached in an LRU. [submit]
+ * and [pump] are main-thread calls; the work runs on [executor].
  */
 class RuntimeFractureService(
     private val settings: () -> DestructionSettings = { DestructionSettings() },
     private val executor: Executor = SHARED_EXECUTOR,
 ) {
-    /** A fracture in progress or done. */
     class Ticket internal constructor(val key: RuntimeFractureKey, internal val depth: Int, internal val work: () -> RuntimeFracture.Result) {
         internal var future: CompletableFuture<RuntimeFracture.Result>? = null
 
@@ -214,16 +198,11 @@ class RuntimeFractureService(
     private val running = ArrayList<Ticket>()
     private val cache = LinkedHashMap<RuntimeFractureKey, RuntimeFracture.Result>(16, 0.75f, true)
 
-    /** Jobs running now (tests, stats). */
     val inFlight: Int get() = running.count { it.future?.isDone == false }
 
-    /** Jobs waiting for a free slot. */
     val queued: Int get() = waiting.size
 
-    /**
-     * A fracture of [key]: from the cache when it was cut before, else queued. [mesh] is read on the worker (it may load a
-     * model); [request] builds the fracture request from it.
-     */
+    /** From the cache when cut before, else queued; [mesh] is read on the worker (it may load a model). */
     fun submit(key: RuntimeFractureKey, depth: Int, mesh: () -> FractureMesh?, request: (FractureMesh) -> RuntimeFracture.Request): Ticket {
         val ticket = Ticket(key, depth) {
             val input = mesh() ?: throw IllegalStateException("mesh unavailable")
@@ -278,7 +257,7 @@ class RuntimeFractureService(
     fun clearCache() = cache.clear()
 
     companion object {
-        /** Two daemon workers, shared by every scene: the §6.4.3 job limit. */
+        /** Two daemon workers, shared by every scene: the job limit. */
         val SHARED_EXECUTOR: Executor by lazy {
             Executors.newFixedThreadPool(2) { r -> Thread(r, "skate-fracture").apply { isDaemon = true } }
         }

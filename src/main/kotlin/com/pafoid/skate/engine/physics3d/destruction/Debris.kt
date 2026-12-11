@@ -9,27 +9,27 @@ import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** Collision layer bits of debris pieces (PHY-29 §7.3): they skip each other, and characters skip them. */
+/** Collision layer bits of debris pieces: they skip each other, and characters skip them. */
 const val DEBRIS_LAYER = 1 shl 30
 
-/** Live debris budgets per quality (§7.1): `DebrisSystem.maxActiveDebris`. */
+/** Live debris budgets per quality: `DebrisSystem.maxActiveDebris`. */
 const val DEBRIS_BUDGET_HIGH = 256
 const val DEBRIS_BUDGET_MEDIUM = 192
 const val DEBRIS_BUDGET_LOW = 96
 
-/** Seconds a piece lives before it shrinks away (§7.1). */
+/** Seconds a piece lives before it shrinks away. */
 const val DEBRIS_LIFETIME = 10f
 
-/** Seconds a piece takes to shrink to nothing before it goes back to the pool (§6.3). */
+/** Seconds a piece takes to shrink to nothing before it goes back to the pool. */
 const val DEBRIS_SHRINK_TIME = 0.4f
 
-/** Seconds of rest after which a piece freezes (kinematic, no solver cost) until it expires (§7.1). */
+/** Seconds of rest after which a piece freezes (kinematic, no solver cost) until it expires. */
 const val DEBRIS_REST_TIME = 1f
 
-/** Pieces farther than this from the camera are returned at once (§7.1), in metres. */
+/** Pieces farther than this from the camera are returned at once, in metres. */
 const val DEBRIS_CULL_DISTANCE = 60f
 
-/** Pieces spawned per break and per fixed step (§7.1, §12); the rest spawn on later steps. */
+/** Pieces spawned per break and per fixed step; the rest spawn on later steps. */
 const val DEBRIS_PIECES_PER_BREAK = 32
 const val DEBRIS_PIECES_PER_STEP = 64
 
@@ -40,9 +40,8 @@ const val DEBRIS_FALLBACK_DENSITY = 500f
 const val DEBRIS_MIN_PIECE_MASS = 0.05f
 
 /**
- * A shattered prop handed to the debris (PHY-29 §5.4, slice 29c): its pose and motion when it broke and the pieces to
- * spawn in its place. All in world space; the pieces' hulls and centres in [fracture] are in the model's frame and are
- * placed with [position], [rotation] and [scale].
+ * All in world space; [fracture]'s hulls and centres are in the model's frame, placed with [position], [rotation],
+ * [scale].
  */
 class ShatterRequest(
     /** The prop that broke (already marked broken); its name names the remains. */
@@ -63,31 +62,27 @@ class ShatterRequest(
     val angularVelocity: Vector3f,
     /** The prop's mass in kilograms; 0 or less uses [DEBRIS_FALLBACK_DENSITY]. */
     val mass: Float,
-    /** World point the pieces fly away from. */
     val point: Vector3f,
     /** Outward speed added to every piece, in m/s (`DestructibleComponent.breakImpulse`, N·s per kg). */
     val breakImpulse: Float,
     val collidesWithCharacters: Boolean,
-    /**
-     * Runtime pieces (slice 29o): each piece's own mesh, in the same frame as [fracture]'s pieces, uploaded as its look
-     * instead of a mesh part of [model]. Null for pre-fractured pieces.
-     */
+    /** Runtime pieces' own meshes, in [fracture]'s frame, uploaded as their looks; null for pre-fractured pieces. */
     val meshes: List<FractureMesh>? = null,
     /** The material of each material slot of [meshes] (the prop's, by name); null for the default material. */
     val slotMaterials: (Int) -> Material? = { null },
-    /** A `DestructibleComponent` for piece i so it can break again (§6.4.6), or null for none. */
+    /** A `DestructibleComponent` for piece i so it can break again, or null for none. */
     val pieceDestructible: ((Int) -> DestructibleComponent?)? = null,
-    /** Spawn only the anchored pieces: the remains of a broken prop rebuilt on load (§9). */
+    /** Spawn only the anchored pieces: the remains of a broken prop rebuilt on load. */
     val anchoredOnly: Boolean = false,
-    /** Anchored pieces are kinematic instead of static (the prop was kinematic, §6.4.5). */
+    /** Anchored pieces are kinematic instead of static (the prop was kinematic). */
     val anchoredKinematic: Boolean = false,
-    /** The original prop the pieces descend from (its GUID), for the family piece budget (§6.4.6). */
+    /** The original prop the pieces descend from (its GUID), for the family piece budget. */
     val family: String = "",
-    /** The original prop's volume in cubic metres, for the re-fracture size limit (§6.4.6). */
+    /** The original prop's volume in cubic metres, for the re-fracture size limit. */
     val familyVolume: Float = 0f,
 )
 
-/** What `DebrisSystem` knows of a piece it spawned, for breaking it again (§6.4.6). */
+/** What `DebrisSystem` knows of a piece it spawned, for breaking it again. */
 class SpawnedPiece(
     /** The piece's own mesh in its prop's frame (runtime pieces), or null (pre-fractured pieces). */
     val mesh: FractureMesh?,
@@ -115,8 +110,7 @@ interface DebrisSpawner {
     fun release(go: GameObject): Boolean = false
 
     /**
-     * Takes the remains (anchored pieces) of [prop]'s break out of the scene, and drops its remains still waiting to
-     * spawn: the broken prop's marker left the scene (a scatter item streamed out, PHY-55). Returns how many went.
+     * Takes [prop]'s remains out of the scene (its marker left, a scatter item streamed out); returns how many went.
      */
     fun releaseRemainsOf(prop: GameObject): Int = 0
 }
@@ -124,9 +118,7 @@ interface DebrisSpawner {
 /** Debris maths, free of the ECS so it can be tested on its own. */
 object DebrisMath {
     /**
-     * World velocity of a piece whose centre is at [center]: the prop's [linear] velocity, plus its [angular] velocity's
-     * share at that point (around [propCenter]), plus [breakImpulse] m/s away from [point] (straight up when the piece
-     * is at the point).
+     * Linear velocity plus the angular share at [center], plus [breakImpulse] m/s away from [point] (up when at it).
      */
     fun pieceVelocity(
         linear: Vector3f,
@@ -159,10 +151,7 @@ object DebrisMath {
         return mass.coerceAtLeast(DEBRIS_MIN_PIECE_MASS)
     }
 
-    /**
-     * Which of [count] live pieces to evict first to make room (§7.1): settled (frozen) pieces before moving ones,
-     * oldest first among settled, smallest first among moving. Returns indices in eviction order.
-     */
+    /** Settled pieces before moving ones, oldest first among settled, smallest first among moving. */
     fun evictionOrder(count: Int, frozen: (Int) -> Boolean, spawnOrder: (Int) -> Long, volume: (Int) -> Float): List<Int> =
         (0 until count).sortedWith(
             compareBy<Int>({ if (frozen(it)) 0 else 1 })

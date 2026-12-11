@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-53 (29h): the editor's fracture generator turns a runtime fracture into an OBJ and its `.skfracture` data. */
 class FractureGeneratorTest {
     /** A 1 m crate, its bottom half in material slot 1 ("Metal"), the rest slot 0 ("Wood"). */
     private val crate: FractureMesh = RuntimeBreakMathTest.centred(RuntimeFractureReference.block(4, 0.25f)).let { m ->

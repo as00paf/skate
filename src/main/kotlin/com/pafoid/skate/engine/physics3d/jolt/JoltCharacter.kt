@@ -23,10 +23,8 @@ import org.joml.Vector3f
 import kotlin.math.max
 
 /**
- * A `CharacterBody3D` on Jolt (PHY-19e): a `CharacterVirtual` standing on its feet (its capsules are raised by their
- * centre height), with an inner kinematic body that rays, shape casts and contacts see ([inner], registered by
- * [JoltPhysics3D]). [update] runs before each physics step: the velocity game code set, gravity, then Jolt's
- * `ExtendedUpdate` (stick to the floor going down, walk up steps to `stepHeight`), filtered by the character's layers.
+ * Its capsules are raised by their centre height, so positions are the feet. The inner kinematic body is what rays,
+ * shape casts and contacts see.
  */
 internal class JoltCharacter private constructor(
     private val system: PhysicsSystem,
@@ -125,10 +123,7 @@ internal class JoltCharacter private constructor(
     /** The capsule in use, standing on its origin (the feet). */
     val currentShape: ShapeRefC get() = if (crouching) crouchingShape else standingShape
 
-    /**
-     * One step of walking (Jolt's `CharacterVirtualTest`): on the ground and not moving away from it, the vertical
-     * velocity follows the ground; then gravity, then `ExtendedUpdate`.
-     */
+    /** As Jolt's `CharacterVirtualTest`: on the ground and not leaving it, vertical velocity follows the ground. */
     fun update(dt: Float, gravity: Vector3f) {
         character.getLinearVelocity(tempV)
         var vx = tempV.x
@@ -138,7 +133,7 @@ internal class JoltCharacter private constructor(
             character.getGroundVelocity(tempV)
             if (vy - tempV.y < MOVING_AWAY_SPEED) vy = tempV.y
         }
-        // Per-character gravity (PHY-60): the walk's gravity and the stick-to-floor / step-down direction both scale
+        // Per-character gravity: the walk's gravity and the stick-to-floor / step-down direction both scale
         val g = gravityScale
         vx += gravity.x * g * dt
         vy += gravity.y * g * dt

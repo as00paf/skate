@@ -14,7 +14,6 @@ data class PhysicsHit(
     val fraction: Float,
 )
 
-/** Receives contact notifications produced while stepping the physics world. */
 interface PhysicsContactListener {
     /** Called once when two non-trigger bodies start touching. */
     fun onCollisionStarted(a: GameObject, b: GameObject, point: Vector3f, normal: Vector3f, impulse: Float)

@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.physics3d.fracture
 
-/**
- * A triangle mesh for runtime fracture (PHY-29 §6.4): the input render mesh on the CPU, and each piece's mesh. All in
- * the prop's frame. Vertices carry a position, a normal and a UV; each triangle a material slot.
- */
+/** All in the prop's frame; each triangle carries a material slot. */
 class FractureMesh(
     /** x, y, z per vertex. */
     val positions: FloatArray,
@@ -13,7 +10,6 @@ class FractureMesh(
     val uvs: FloatArray,
     /** Three vertex indices per triangle, counter-clockwise seen from outside. */
     val indices: IntArray,
-    /** Material slot per triangle. */
     val materials: IntArray,
 ) {
     init {

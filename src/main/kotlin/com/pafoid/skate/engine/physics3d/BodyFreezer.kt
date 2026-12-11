@@ -5,12 +5,8 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 /**
- * Freezes dynamic bodies in place and resumes them later with the velocities they had (PHY-28): a body over a streamed
- * terrain chunk whose collider is not in the world yet must not fall through it. Backend-agnostic: a frozen body is
- * made kinematic with zero velocity and pinned to its frozen pose every [hold], so a controller writing velocities
- * meanwhile does not move it; [unfreeze] makes it dynamic again with the saved velocities.
- *
- * Static and kinematic bodies are never frozen (they do not fall, and unfreezing would make them dynamic).
+ * A body over a terrain chunk whose collider is not loaded yet must not fall through it. A frozen body is kinematic and
+ * pinned every [hold], so controllers writing velocities do not move it. Static and kinematic bodies are never frozen.
  */
 class BodyFreezer {
     private class Frozen(val linear: Vector3f, val angular: Vector3f, val position: Vector3f, val rotation: Quaternionf)
@@ -18,7 +14,6 @@ class BodyFreezer {
     private val frozen = IdentityHashMap<IRigidBodyHandle, Frozen>()
     private val zero = Vector3f()
 
-    /** Bodies currently frozen. */
     val size: Int get() = frozen.size
 
     fun isFrozen(handle: IRigidBodyHandle): Boolean = handle in frozen
@@ -44,10 +39,7 @@ class BodyFreezer {
         return true
     }
 
-    /**
-     * Makes [handle] dynamic again at rest, keeping its current pose: for a body moved on purpose (teleport, respawn),
-     * where the old velocity no longer applies. Returns false when it was not frozen.
-     */
+    /** For teleports and respawns, where the old velocity no longer applies. False when it was not frozen. */
     fun release(handle: IRigidBodyHandle): Boolean {
         frozen.remove(handle) ?: return false
         handle.isKinematic = false
@@ -71,7 +63,6 @@ class BodyFreezer {
         }
     }
 
-    /** Frozen bodies (a copy). */
     fun frozenHandles(): List<IRigidBodyHandle> = frozen.keys.toList()
 
     /** Makes every frozen body dynamic again at rest (the scene stopped: poses are about to be reset). */

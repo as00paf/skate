@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-29a: impact damage, integrity, the break queue, REMOVE and SWAP (`docs/design/PHY-29.md` §5, §13). */
 class DestructionSystemTest {
     private val events = EventSystem()
     private val scene = Scene()

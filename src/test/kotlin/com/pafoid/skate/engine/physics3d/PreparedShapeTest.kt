@@ -10,7 +10,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.util.concurrent.CompletableFuture
 
-/** PHY-28: shapes built on a worker thread make the same bodies, on every backend. */
 class PreparedShapeTest {
     companion object {
         @JvmStatic

@@ -15,12 +15,7 @@ import org.joml.Vector3f
 
 enum class JointType { FIXED, HINGE, CONE_TWIST, SLIDER, SIX_DOF }
 
-/**
- * Connects this object's [RigidBody3D] to another object's rigid body (by [connectedBodyGuid], the GameObject's
- * persistent [com.pafoid.skate.engine.ecs.GameObject.guid]). With no connected body ("") the joint is anchored to a
- * static point in the world.
- * Angles are in radians.
- */
+/** [connectedBodyGuid] "" anchors the joint to a static point in the world. Angles are in radians. */
 @Serializable
 data class JointComponent(
     var jointType: JointType = JointType.FIXED,

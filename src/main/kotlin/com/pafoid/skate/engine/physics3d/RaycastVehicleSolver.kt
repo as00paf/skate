@@ -19,22 +19,10 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * The engine's vehicle simulation for backends without a native one (Bullet, Simple), PHY-19c. It runs Jolt's
- * wheeled-vehicle model (`VehicleConstraint` + `WheeledVehicleController`, Jolt Physics, MIT licence) once per fixed
- * step, before the backend steps:
- *
- * 1. **Wheel contacts:** one ray per wheel from its mount, straight down the chassis, `suspensionMaxLength + radius`
- *    long; slopes steeper than 80° are ignored (`VehicleCollisionTesterRay`).
- * 2. **Anti-roll bars:** the suspension length difference × stiffness, as an impulse bias on both springs.
- * 3. **Drivetrain** (`PostCollide`): wheel slip and friction from the curves, engine torque from its curve, the
- *    clutch / gearbox / differentials solved implicitly with the driven wheels' spin, automatic shifting, brakes.
- * 4. **Constraints:** Jolt's soft suspension springs (stiffness from frequency and the chassis's effective mass at
- *    the wheel), bump stops, and tyre friction limited by the suspension impulse, solved with the same velocity
- *    iterations as the world (`IPhysics3D.solverIterations`, 10 when it has none).
- *
- * The solve runs on a local copy of the chassis velocity (its world inverse inertia comes from the backend); the net
- * impulse is applied to the chassis once, so the backend integrates it with gravity as Jolt does. Not modelled:
- * reaction impulses on dynamic ground bodies, and Jolt's position-level bump stop and pitch/roll corrections.
+ * Jolt's wheeled-vehicle model (`VehicleConstraint` + `WheeledVehicleController`, Jolt Physics, MIT licence) for
+ * backends without native vehicles, once per fixed step before the backend steps. The solve runs on a local copy of the
+ * chassis velocity and applies the net impulse once, so the backend integrates it with gravity as Jolt does. Not
+ * modelled: reaction impulses on dynamic ground, and Jolt's position-level bump stop and pitch/roll corrections.
  */
 class RaycastVehicleSolver(private val physics: IPhysics3D) {
     private val states = IdentityHashMap<VehicleComponent, VehicleSimState>()
@@ -85,16 +73,10 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         readBack(vehicle, state, dt)
     }
 
-    /**
-     * Drops the state of vehicles not stepped since the last call. `PhysicsSystem` calls it once per fixed step,
-     * after stepping every vehicle, so removed vehicles do not linger.
-     */
     fun endStep() {
         if (states.size != seen.size) states.values.retainAll(seen)
         seen.clear()
     }
-
-    // --- 1. wheel contacts (VehicleConstraint::OnStep, VehicleCollisionTesterRay::Collide) ---
 
     private fun findContact(wheel: WheelConfig, w: WheelSim, body: RigidBody3D, handle: IRigidBodyHandle) {
         origin.set(wheel.offset).rotate(rot).add(pos)
@@ -144,8 +126,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         out.normalize()
     }
 
-    // --- 2. anti-roll bars ---
-
     private fun antiRollBars(vehicle: VehicleComponent, state: VehicleSimState, dt: Float) {
         state.wheels.forEach { it.antiRollImpulse = 0f }
         for (bar in vehicle.antiRollBars) {
@@ -158,8 +138,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             }
         }
     }
-
-    // --- 3. drivetrain (WheeledVehicleController::PostCollide) ---
 
     private fun applyManualShifts(vehicle: VehicleComponent, state: VehicleSimState) {
         if (vehicle.transmission.mode == TransmissionMode.MANUAL) {
@@ -292,11 +270,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         w.lateralFriction = sqrt(max(0f, LinearCurves.value(config.lateralFriction, Math.toDegrees(w.lateralSlip.toDouble()).toFloat())) * groundFriction)
     }
 
-    /**
-     * Engine and driven wheel speeds after the clutch couples them, solved implicitly as one linear system (the
-     * system is stiff, explicit steps would be unstable). Brake and last step's ground torque are estimated in the
-     * system and then removed again: the constraint solve applies them for real.
-     */
+    /** Solved implicitly as one linear system: the system is stiff, explicit steps would be unstable. */
     private fun solveDrivetrain(
         vehicle: VehicleComponent,
         state: VehicleSimState,
@@ -346,8 +320,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         state.engineRpm = VehicleDrivetrainModel.clampRpm(vehicle.engine, b[engineRow] * VehicleDrivetrainModel.ANGULAR_VELOCITY_TO_RPM)
         return true
     }
-
-    // --- 4. constraints (VehicleConstraint::SetupVelocityConstraint / SolveVelocityConstraint) ---
 
     private fun solveVelocities(vehicle: VehicleComponent, state: VehicleSimState, handle: IRigidBodyHandle, invMass: Float, dt: Float) {
         physics.getGravity().let { gravity.set(it) }
@@ -497,8 +469,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         totalAngular.add(torque)
     }
 
-    // --- read-back ---
-
     private fun readBack(vehicle: VehicleComponent, state: VehicleSimState, dt: Float) {
         val states = vehicle.ensureWheelStates()
         for (i in states.indices) {
@@ -533,7 +503,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
     }
 }
 
-/** Per-vehicle state the solver keeps between steps. */
 private class VehicleSimState(vehicle: VehicleComponent) {
     val wheels = Array(vehicle.wheels.size) { WheelSim() }
     var engineRpm = vehicle.engine.minRpm

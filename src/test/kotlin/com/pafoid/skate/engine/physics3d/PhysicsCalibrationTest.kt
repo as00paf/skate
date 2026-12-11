@@ -36,11 +36,9 @@ class PhysicsCalibrationTest {
         var totalTime = 0f
         val dt = 1f / 60f
 
-        // Simulate until it hits 0
         while (transform.translation.y > 0 && totalTime < 2.0f) {
             physics.step(dt)
 
-            // Sync transform back from RB
             val loc = rb.rawBody?.getLocation(Vector3f())
             if (loc != null) {
                 transform.translation.set(loc.x, loc.y, loc.z)
@@ -49,8 +47,7 @@ class PhysicsCalibrationTest {
             totalTime += dt
         }
 
-        // It should take approx expectedTime
-        // We might be off by one frame (dt)
+        // Off by up to two frames (dt)
         assertEquals(expectedTime, totalTime.toDouble(), dt.toDouble() * 2.0, "Object should hit the ground in approx 0.45s")
 
         physics.destroy()

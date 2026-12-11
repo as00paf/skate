@@ -6,10 +6,7 @@ import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/**
- * [IRigidBodyHandle] over one Bullet body. [world] tracks bodies with a [gravityScale] other than 1 so they follow later
- * world gravity changes; without it (standalone use) the scale is applied against the body's space when it has one.
- */
+/** [world] tracks bodies with a [gravityScale] other than 1 so they follow later world gravity changes. */
 class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: BulletPhysics3D? = null) : IRigidBodyHandle {
     private val tempVec = JmeVector3f()
     private val tempQuat = com.jme3.math.Quaternion()
@@ -29,7 +26,7 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
     override var collisionMask: Int
         get() = body.collideWithGroups
         set(value) { body.collideWithGroups = value }
-    /** Marked through the body's user object, which the world's contact callback can read (PHY-46). */
+    /** Marked through the body's user object, which the world's contact callback can read. */
     override var usesContactSurfaces: Boolean
         get() = body.userObject === BulletSurfaceBody
         set(value) {
@@ -46,8 +43,7 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
             body.isKinematic = value || kinematicBeforeTrigger
         }
     /**
-     * Bullet gives each body its own gravity, which the space overwrites on add unless protected: a scaled body is
-     * protected and gets the world gravity × scale; scale 1 hands the body back to the space's gravity.
+     * The space overwrites a body's gravity on add unless it is protected; scale 1 hands the body back to the space.
      */
     override var gravityScale: Float = 1f
         set(value) {
@@ -131,9 +127,8 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
     }
 
     /**
-     * Bullet refreshes a static body's broadphase bounds only in a step, so rays and shape queries would miss a static
-     * body placed or moved outside one (terrain and scatter colliders in edit mode, PHY-57). Re-inserting it recomputes
-     * them, as `BulletPhysics3D.teleport` does for scene bodies; bodies held by joints wait for the next step.
+     * Bullet refreshes static bounds only in a step, so queries would miss a static body moved outside one;
+     * re-inserting fixes it.
      */
     private fun refreshBounds() {
         if (!body.isStatic || !body.isInWorld || body.countJoints() != 0) return

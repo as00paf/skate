@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-16: PhysicsSystem floats scene bodies in scene water and publishes water events while the scene runs. */
 class PhysicsSystemWaterTest {
 
     @Test
@@ -63,8 +62,8 @@ class PhysicsSystemWaterTest {
         assertEquals(1f, sample.surfaceY, 1e-5f)
     }
     /**
-     * PHY-58: a crate floats on the ocean; one over land (the mask's east side) and one inside the rectangle of a
-     * bounded water that cuts the ocean (a raised tank, its floor above the sea) fall; entering and leaving publish water events.
+     * A crate floats on the ocean; crates over land and inside a raised tank's rectangle fall; water events are
+     * published.
      */
     @Test
     fun runningScene_FloatsACrateOnTheOcean_NotOnLandNorInACutOut_AndPublishesWaterEvents() {

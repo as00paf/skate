@@ -12,18 +12,13 @@ sealed class ColliderShape {
     /** A concave piece decomposed into convex [hulls], all in the body's local frame. Works on any body type. */
     data class CompoundHull(val hulls: List<List<Vector3f>>) : ColliderShape()
 
-    /**
-     * Triangle soup: [indices] holds three [vertices] indices per triangle. Backends only put it on static bodies
-     * (a body with a triangle mesh is simulated as static whatever its mass or type).
-     */
+    /** A body with a triangle mesh is simulated as static whatever its mass or type. */
     data class TriangleMesh(val vertices: List<Vector3f>, val indices: List<Int>) : ColliderShape()
 
     /**
-     * Terrain height grid (PHY-15, `docs/design/REN-28.md` §8): [samplesPerSide] × [samplesPerSide] heights, row-major
-     * by Z (`heights[z * samplesPerSide + x]`), [spacing] metres apart. The local origin is the corner sample: sample
-     * (x, z) sits at `(x * spacing, heights[z * samplesPerSide + x], z * spacing)`, so neighbouring chunks that share
-     * their edge samples meet exactly. Each quad is split along its (x, z)–(x+1, z+1) diagonal on every backend. It
-     * collides from above and is static only (a heightfield body never moves); rotation and scale are not applied.
+     * Row-major by Z, [spacing] metres apart, origin at the corner sample, so chunks sharing edge samples meet exactly.
+     * Quads split along the (x, z)–(x+1, z+1) diagonal on every backend. Static only; rotation and scale are not
+     * applied.
      */
     class Heightfield(val samplesPerSide: Int, val spacing: Float, val heights: FloatArray) : ColliderShape() {
         init {
