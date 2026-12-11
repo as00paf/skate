@@ -32,8 +32,6 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false # MEASURE-ONLY
 
       # --warning-mode=fail: Gradle deprecations fail CI; Kotlin warnings are errors in build.gradle.kts.
       # kotlin.incremental=false: a clean build gains nothing from building the incremental caches.
