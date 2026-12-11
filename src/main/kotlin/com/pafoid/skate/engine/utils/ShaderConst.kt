@@ -79,7 +79,6 @@ object ShaderConst {
         const val ENTITY_ID = "uEntityId"
         const val SELECTED = "uSelected"
 
-        // Selection outline (REN-58): selection_mask.glsl and selection_outline.glsl
         const val SCENE_DEPTH = "uSceneDepth"
         const val INVERSE_PROJECTION = "uInverseProjection"
         const val INV_TARGET_SIZE = "uInvTargetSize"
@@ -106,7 +105,7 @@ object ShaderConst {
         const val LIGHT_SPACE_MATRIX = "uLightSpaceMatrix"
         const val MODEL_MATRIX = "uModelMatrix"
 
-        /** Cascaded / local shadow uniforms (see `shader_3d_default.glsl`). */
+        /** See `shader_3d_default.glsl`. */
         const val CASCADE_SHADOW_MAP = "uCascadeShadowMap"
         const val LOCAL_SHADOW_MAP = "uLocalShadowMap"
         const val CASCADE_COUNT = "uCascadeCount"
@@ -124,47 +123,28 @@ object ShaderConst {
         const val LOCAL_SHADOW_MATRICES = "uLocalShadowMatrices"
         const val LOCAL_SHADOW_TEXEL_SIZE = "uLocalShadowTexelSize"
 
-        /**
-         * Bloom effect uniforms.
-         */
         const val BLOOM_INTENSITY = "uBloomIntensity"
         const val BLOOM_THRESHOLD = "uBloomThreshold"
 
-        /**
-         * ACES tonemapping exposure uniform.
-         */
         const val ACES_EXPOSURE = "uAcesExposure"
 
-        /**
-         * Gamma correction exponent uniform (linear -> sRGB).
-         */
         const val GAMMA_VALUE = "uGamma"
 
-        /**
-         * FXAA anti-aliasing uniforms (mix factor and sampling texel size).
-         */
         const val FXAA_TEXEL_SIZE = "uTexelSize"
         const val FXAA_STRENGTH = "uFxaaStrength"
         const val FXAA_EDGE_THRESHOLD = "uFxaaEdgeThreshold"
         const val FXAA_EDGE_THRESHOLD_MIN = "uFxaaEdgeThresholdMin"
 
-        /**
-         * SSAO effect uniforms (radius in UV units, strength, depth sampler).
-         */
+        /** Radius in UV units. */
         const val SSAO_RADIUS = "uSsaORadius"
         const val SSAO_INTENSITY = "uSsaOIntensity"
         const val SSAO_DEPTH_TEXTURE = "uDepthTexture"
 
-        /**
-         * Shadow map texture unit for shadow mapping.
-         * Must match the texture unit used when binding the shadow map texture.
-         */
+        /** Must match the unit the shadow map is bound to. */
         const val SHADOW_TEXTURE_UNIT = 5
 
-        /** Texture unit for the spot/point light shadow map array. */
         const val LOCAL_SHADOW_TEXTURE_UNIT = 6
 
-        /** Image-based lighting (REN-27, EnvironmentProbe): enable flag, SH irradiance, sky rotation and strengths. */
         const val ENV_ENABLED = "uEnvEnabled"
         const val ENV_SH = "uEnvSH"
         const val ENV_ROTATION = "uEnvRotation"
@@ -179,27 +159,21 @@ object ShaderConst {
         const val ENV_SKY_UNIT = 8
         const val ENV_BRDF_LUT_UNIT = 9
 
-        /** Wind (REN-29 §5.2, `wind.glsl`): direction (unit XZ), speed, gust (strength, scale), turbulence, clock. */
         const val WIND_DIR = "uWindDir"
         const val WIND_SPEED = "uWindSpeed"
         const val WIND_GUST = "uWindGust"
         const val WIND_TURBULENCE = "uWindTurbulence"
         const val WIND_TIME = "uWindTime"
 
-        /** Per-draw wind response: profile (0 none, 1 grass, 2 tree), (stiffness, flutter), model height range. */
         const val WIND_PROFILE = "uWindProfile"
         const val WIND_BEND = "uWindBend"
         const val WIND_HEIGHT = "uWindHeight"
 
-        /** Vegetation (REN-29 §4.2, INSTANCED variants): grass density falloff (start, end m) and tint variation. */
         const val FOLIAGE_FADE = "uFoliageFade"
         const val FOLIAGE_TINT = "uFoliageTint"
         const val IMPOSTOR_FRAME = "uImpostorFrame"
 
-        /**
-         * Water (REN-29 §6, `water.glsl`/`water_waves.glsl`): up to 4 Gerstner waves as separate uniforms (no arrays,
-         * so every backend maps them the same): `uWaveA<i>` = (dirX, dirZ, k, amplitude), `uWaveB<i>` = (Q, ω, 0, 0).
-         */
+        /** Up to 4 Gerstner waves as separate uniforms so every backend maps them the same: `uWaveA<i>` = (dirX, dirZ, k, amplitude), `uWaveB<i>` = (Q, ω, 0, 0). */
         const val WAVE_COUNT = "uWaveCount"
         val WAVE_A = Array(4) { "uWaveA$it" }
         val WAVE_B = Array(4) { "uWaveB$it" }
@@ -218,7 +192,6 @@ object ShaderConst {
         const val WATER_NORMAL_B = "normalB"
         const val WATER_FOAM = "foam"
 
-        /** The infinite ocean (REN-29 §6.7, `water.glsl` with OCEAN). */
         const val OCEAN_RING = "uOceanRing"
         const val OCEAN_CAMERA = "uOceanCamera"
         const val OCEAN_SEA_LEVEL = "uSeaLevel"
@@ -229,13 +202,11 @@ object ShaderConst {
         val OCEAN_CUT_A = Array(8) { "uOceanCutA[$it]" }
         val OCEAN_CUT_B = Array(8) { "uOceanCutB[$it]" }
 
-        /** Terrain chunks (REN-28 §4, `terrain.glsl`): chunk corner (world), sample spacing, skirt drop, base height. */
         const val TERRAIN_CORNER = "uTerrainCorner"
         const val TERRAIN_SPACING = "uTerrainSpacing"
         const val TERRAIN_SKIRT_DROP = "uSkirtDrop"
         const val TERRAIN_BASE = "uTerrainBase"
 
-        /** Terrain materials (REN-28 §4.2): splat atlas layer of the chunk, the samplers and per-layer settings. */
         const val TERRAIN_SPLAT_LAYER = "uSplatLayer"
         const val TERRAIN_CHUNK_QUADS = "uChunkQuads"
         const val TERRAIN_SPLAT_0 = "uSplat0"
@@ -248,28 +219,28 @@ object ShaderConst {
         const val TERRAIN_TRIPLANAR_A = "uLayerTriplanarA"
         const val TERRAIN_TRIPLANAR_B = "uLayerTriplanarB"
         const val TERRAIN_BIOME_DEBUG = "uBiomeDebug"
-        /** Far field (REN-28 §15.4): 1 = macro-coloured tile, 2 = tile without macro yet, 0 = detail chunk. */
+        /** 1 = macro-coloured tile, 2 = tile without macro yet, 0 = detail chunk. */
         const val TERRAIN_FAR_TILE = "uFarTile"
         const val TERRAIN_MACRO = "uMacro"
-        /** (min x, min z, size) of the macro map in world metres. */
+        /** World metres. */
         const val TERRAIN_MACRO_AREA = "uMacroArea"
         /** Separate uniforms, not an array, so every backend maps them the same. */
         val TERRAIN_BIOME_COLORS = Array(8) { "uBiomeColor$it" }
-        /** Surface debug view (REN-60): 1 tints the terrain by the surface of each layer's colour. */
+        /** 1 tints the terrain by each layer's surface colour. */
         const val TERRAIN_SURFACE_DEBUG = "uSurfaceDebug"
-        /** Global snow cover (REN-65): cover 0..1, the terrain's height scale (m), its snow layer (-1: none), 0. */
+        /** (cover 0..1, height scale m, snow layer or -1, 0). */
         const val TERRAIN_SNOW = "uSnowCover"
         val TERRAIN_SURFACE_COLORS = Array(8) { "uSurfaceColor$it" }
-        /** REN-61: trail depth field (R8, repeating) and its window (min x, min z, side m, max depth m; side 0 = none). */
+        /** Window: (min x, min z, side m, max depth m); side 0 = none. */
         const val TERRAIN_TRAIL_FIELD = "uTrailField"
         const val TERRAIN_TRAIL_WINDOW = "uTrailWindow"
         const val TERRAIN_TRAIL_DISPLACE = "uTrailDisplace"
         const val TERRAIN_TRAIL_PATCH_MODE = "uTrailPatchMode"
         const val TERRAIN_TRAIL_PATCH = "uTrailPatch"
-        /** Mesh surface tint (REN-60): rgb and mix amount, (0, 0, 0, 0) when the surface debug view is off. */
+        /** (0, 0, 0, 0) when the surface debug view is off. */
         const val SURFACE_TINT = "uSurfaceTint"
 
-        /** Texture units of the water pass (after the IBL units). */
+        /** After the IBL units. */
         const val WATER_SCENE_COLOR_UNIT = 10
         const val WATER_SCENE_DEPTH_UNIT = 11
         const val WATER_NORMAL_A_UNIT = 12
