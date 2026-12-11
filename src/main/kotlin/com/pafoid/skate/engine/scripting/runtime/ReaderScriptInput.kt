@@ -44,14 +44,12 @@ class ScriptInputScope(
     private val base: ScriptInput,
     private val stack: InputContextStack?,
     private val owner: String,
-    /** The project's context [ProjectContext] by id, for [pushContext] with only an id. */
     private val projectContext: (String) -> ProjectContext? = { null },
 ) : ScriptInput by base {
 
     private val handles = LinkedHashMap<Int, ContextHandle>()
     private var nextHandle = 1
 
-    /** Contexts this script currently holds. */
     val heldCount: Int get() = handles.size
 
     override fun pushContext(context: String, priority: Int, blocking: String): Int =

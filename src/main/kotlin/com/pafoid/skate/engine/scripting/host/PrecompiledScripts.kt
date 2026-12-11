@@ -11,9 +11,9 @@ import java.lang.reflect.InvocationTargetException
 import java.util.jar.JarInputStream
 
 /**
- * Kotlin scripts compiled at export (TLG-12 §6 slice 9, SCR-19). The pack holds [INDEX_PATH], a table from the SHA-256
+ * Kotlin scripts compiled at export. The pack holds [INDEX_PATH], a table from the SHA-256
  * of a script's source to its script class, and one compiled artifact per script at [artifactPath]: a jar of class
- * files on desktop, a dex file once Android converts them (AND-3). Keyed by source content, so the same text at two
+ * files on desktop, a dex file once Android converts them. Keyed by source content, so the same text at two
  * paths is cooked once and an edited source never runs a stale class.
  */
 object PrecompiledScripts {
@@ -34,14 +34,13 @@ object PrecompiledScripts {
 }
 
 /**
- * The seam between a precompiled script's bytes and its class (TLG-12 §6 slice 9). [JvmScriptLoader] reads the jars
- * the desktop export writes; Android supplies a dex loader (`InMemoryDexClassLoader`, AND-3) reading `.dex` artifacts.
+ * The seam between a precompiled script's bytes and its class. [JvmScriptLoader] reads the jars
+ * the desktop export writes; Android supplies a dex loader (`InMemoryDexClassLoader`) reading `.dex` artifacts.
  */
 interface ScriptLoader {
-    /** Extension of the artifacts this loader reads (`jar`, `dex`). */
     val extension: String
 
-    /** The class [className] from [artifact]; its dependencies resolve against the engine's own classes. */
+    /** Dependencies resolve against the engine's own classes. */
     fun loadClass(artifact: ByteArray, className: String): Class<*>
 }
 
@@ -69,7 +68,7 @@ object JvmScriptLoader : ScriptLoader {
 }
 
 /**
- * Runs `.kts` scripts from the classes an export precompiled (SCR-19): no compiler at run time, the same
+ * Runs `.kts` scripts from the classes an export precompiled: no compiler at run time, the same
  * [SkateScript] instances as [KotlinScriptHost]. [readBytes] reads pack paths (the exported game's `AssetPaths`).
  * A script without a precompiled class (the editor, a project never exported, a source edited after export) goes to
  * [fallback], the runtime compiler on desktop; without one (Android) it fails with an error naming the script.
@@ -87,7 +86,6 @@ class PrecompiledKotlinScriptHost(
     @Volatile
     private var index: Map<String, String>? = null
 
-    /** Scripts this host served from precompiled classes. */
     @Volatile
     var precompiledLoads = 0
         private set
