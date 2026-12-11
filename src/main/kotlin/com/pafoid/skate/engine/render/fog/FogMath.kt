@@ -6,12 +6,9 @@ import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.exp
 
-/**
- * CPU mirror of `shaders/fog.glsl` (REN-09), used by tests and anything that needs the fog amount on the CPU.
- * Fog amount is 0 (clear) to 1 (only fog colour).
- */
+/** CPU mirror of `shaders/fog.glsl`. Fog amount is 0 (clear) to 1 (only fog colour). */
 object FogMath {
-    /** Value of the shader's `uFogMode`: 0 when fog is off or has no effect. */
+    /** 0 when fog is off or has no effect. */
     fun shaderMode(env: EnvironmentComponent?): Int {
         if (env == null || !env.enabled || !env.renderFog) return 0
         return when (env.fogMode) {
@@ -35,20 +32,15 @@ object FogMath {
         return (exp(-falloff * (camera.y - fogHeight)) * ray).coerceIn(0f, 1f)
     }
 
-    /** The shader's `uFogMode` under water (`fog.glsl` mode 4). */
     const val UNDERWATER_MODE = 4
 
-    /**
-     * Under-water fog (mode 4, REN-39): exp with [density] over the part of the ray from [camera] to [world] below the
-     * water plane at [waterY]; the rest of the ray is air.
-     */
+    /** Exp with [density] over the part of the ray below the water plane at [waterY]; the rest of the ray is air. */
     fun underwaterAmount(camera: Vector3f, world: Vector3f, waterY: Float, density: Float): Float {
         var d = camera.distance(world)
         if (world.y > waterY && world.y > camera.y) d *= ((waterY - camera.y) / (world.y - camera.y)).coerceIn(0f, 1f)
         return 1f - exp(-density * d)
     }
 
-    /** Fog amount at [world] seen from [camera] with [env]'s settings (0 when fog is off). */
     fun amount(env: EnvironmentComponent?, camera: Vector3f, world: Vector3f): Float {
         if (shaderMode(env) == 0) return 0f
         env!!

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** REN-29 §5.2: the WIND permutation, and the same displacement in the colour, shadow and picking shaders. */
 class WindShaderTest {
     private fun read(name: String) = File("assets/Shaders/$name").readText()
 
@@ -31,7 +30,6 @@ class WindShaderTest {
         for (name in listOf("shader_3d_default.glsl", "shadow.glsl", "shader_3d_picking.glsl")) {
             val vertex = expand(name, emptySet())
             assertTrue("#ifdef WIND" in vertex && "windDisplacement(" in vertex, name)
-            // The include text itself lands in the source (guarded by the #ifdef)
             assertTrue("vec3 windSample(vec2 p, float t)" in vertex, name)
         }
     }

@@ -6,17 +6,16 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector3f
 
 /**
- * Uploads the `fog.glsl` uniforms from the scene's [EnvironmentComponent]; the one place fog settings reach shaders.
- * While the camera is under water ([underwater], set per frame by `SceneFrame.begin`), every shader gets the water's
- * fog instead (REN-29 §6.6, REN-39), so meshes, terrain, sky, particles and the water itself fog alike.
+ * The one place fog settings reach shaders. While the camera is under water every shader gets the water's fog instead,
+ * so meshes, terrain, sky, particles and the water itself fog alike.
  */
 object FogUniforms {
     private val DEFAULT_COLOR = Vector3f(0.8f, 0.8f, 0.8f)
 
-    /** The water fog of this frame, or null above water. Render thread only; the renderer clears it after each frame. */
+    /** Render thread only; the renderer clears it after each frame. */
     var underwater: UnderwaterFog? = null
 
-    /** Fog of the water the camera is in: display colour, density (1 / absorption distance) and surface height. */
+    /** Density is 1 / absorption distance. */
     class UnderwaterFog {
         val color = Vector3f()
         var density = 0f
