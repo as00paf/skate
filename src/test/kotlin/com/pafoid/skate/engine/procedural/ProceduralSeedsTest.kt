@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** REN-28 §5.1: procedural seeds derive from the ECS-14 project seed and a name, never from a sequential stream. */
 class ProceduralSeedsTest {
 
     @Test
@@ -36,7 +35,6 @@ class ProceduralSeedsTest {
         assertNotEquals(ProceduralSeeds.noiseSeed(1L, "terrain/a", offset = 1), ProceduralSeeds.noiseSeed(1L, "terrain/a", offset = 2))
     }
 
-    /** Drawing from ECS-14 streams (gameplay, other systems) never changes procedural seeds. */
     @Test
     fun seeds_IgnoreSequentialStreamDraws() {
         val before = ProceduralSeeds.noiseSeed(5L, "terrain/a")
@@ -62,7 +60,6 @@ class ProceduralSeedsTest {
         assertNotEquals(a.sample(5f, 9f), ProceduralSeeds.field(s, 10L, "terrain/a/moisture").sample(5f, 9f))
     }
 
-    /** engine/procedural is pure logic shared by render, gameplay and scripts: no GL, editor, ImGui or renderer. */
     @Test
     fun proceduralPackage_HasNoGlEditorOrRenderDependencies() {
         val files = File("src/main/kotlin/com/pafoid/skate/engine/procedural").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()

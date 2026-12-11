@@ -9,9 +9,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * One Gerstner wave (REN-29 §3.4): [directionDeg] it travels towards (0° = +Z, 90° = +X), [wavelength] in metres,
- * [amplitude] in metres and [steepness] 0..1 (crest sharpness). Speed follows deep-water dispersion, so only the
- * shape is authored.
+ * [directionDeg]: 0° = +Z, 90° = +X. [steepness] 0..1 is crest sharpness. Speed follows deep-water dispersion, so only
+ * the shape is authored.
  */
 @Serializable
 data class GerstnerWave(
@@ -22,11 +21,11 @@ data class GerstnerWave(
 )
 
 /**
- * Sum of up to [MAX_WAVES] Gerstner waves (REN-29 §6.1), pure so rendering (`water_waves.glsl` mirrors it, the table
- * test pins both) and buoyancy (PHY-16) see the same surface at the same clock time.
+ * Pure, so rendering (`water_waves.glsl` mirrors it; a table test pins both) and buoyancy see the same surface at the
+ * same clock time.
  *
- * Wave i at grid point p and time t has phase `θ = k (d · p) − ω t` with `k = 2π / λ`, `ω = sqrt(g k)`; it moves the
- * point by `(Q A d.x cos θ, A sin θ, Q A d.z cos θ)`. Steepness is scaled so `Σ Q k A ≤ 1`: crests never loop.
+ * Wave i has phase `θ = k (d · p) − ω t` with `k = 2π / λ`, `ω = sqrt(g k)` and moves p by `(Q A d.x cos θ, A sin θ, Q
+ * A d.z cos θ)`. Steepness is scaled so `Σ Q k A ≤ 1`: crests never loop.
  */
 class WaterWaves {
     var count = 0
@@ -35,16 +34,15 @@ class WaterWaves {
     val dirZ = FloatArray(MAX_WAVES)
     val k = FloatArray(MAX_WAVES)
     val amplitude = FloatArray(MAX_WAVES)
-    /** Normalized steepness Q per wave (horizontal displacement is Q × amplitude). */
+    /** Horizontal displacement is Q × amplitude. */
     val q = FloatArray(MAX_WAVES)
     val omega = FloatArray(MAX_WAVES)
 
-    /** Sum of the amplitudes: the most the surface rises above (or falls below) its rest height. */
+    /** The most the surface rises above (or falls below) its rest height. */
     val totalAmplitude: Float get() = (0 until count).sumOf { amplitude[it].toDouble() }.toFloat()
 
     /**
-     * Loads [waves] (first [MAX_WAVES]). With [windDriven], amplitudes scale by `windSpeed / 3 m/s` (clamped 0..3) and
-     * wave 0 turns to [windDirectionDeg].
+     * With [windDriven], amplitudes scale by `windSpeed / 3 m/s` (clamped 0..3) and wave 0 turns to [windDirectionDeg].
      */
     fun configure(
         waves: List<GerstnerWave>,
@@ -73,12 +71,12 @@ class WaterWaves {
         return this
     }
 
-    /** Sum of `Q k A` after normalization (≤ 1). */
+    /** ≤ 1 after normalization. */
     fun steepnessSum(): Float = (0 until count).sumOf { (q[it] * k[it] * amplitude[it]).toDouble() }.toFloat()
 
     private fun phase(i: Int, x: Float, z: Float, t: Float) = k[i] * (dirX[i] * x + dirZ[i] * z) - omega[i] * t
 
-    /** Displaced surface point of grid point ([x], [z]) at time [t], relative to the rest plane (y = 0). */
+    /** Relative to the rest plane (y = 0). */
     fun displace(x: Float, z: Float, t: Float, out: Vector3f): Vector3f {
         var dx = 0f; var dy = 0f; var dz = 0f
         for (i in 0 until count) {
@@ -92,7 +90,6 @@ class WaterWaves {
         return out.set(x + dx, dy, z + dz)
     }
 
-    /** Unit surface normal at grid point ([x], [z]) and time [t]. */
     fun normalAt(x: Float, z: Float, t: Float, out: Vector3f): Vector3f {
         var nx = 0f; var ny = 1f; var nz = 0f
         for (i in 0 until count) {
@@ -106,10 +103,7 @@ class WaterWaves {
         return out.set(nx, ny, nz).normalize()
     }
 
-    /**
-     * Determinant of the horizontal Jacobian at grid point ([x], [z]): 1 on flat water, falling towards 0 where crests
-     * pinch (crest foam, REN-29 §6.4).
-     */
+    /** Of the horizontal Jacobian: 1 on flat water, towards 0 where crests pinch (crest foam). */
     fun jacobian(x: Float, z: Float, t: Float): Float {
         var jxx = 1f; var jzz = 1f; var jxz = 0f
         for (i in 0 until count) {
@@ -123,8 +117,8 @@ class WaterWaves {
     }
 
     /**
-     * Surface height at world ([x], [z]) and time [t]. Gerstner waves move points sideways, so this first finds the grid
-     * point that lands on ([x], [z]) with [HEIGHT_ITERATIONS] fixed-point steps; exact enough for buoyancy.
+     * Gerstner waves move points sideways, so this first finds the grid point that lands on ([x], [z]) in
+     * [HEIGHT_ITERATIONS] fixed-point steps; exact enough for buoyancy.
      */
     fun heightAt(x: Float, z: Float, t: Float): Float {
         var px = x; var pz = z
@@ -149,7 +143,7 @@ class WaterWaves {
         const val GRAVITY = 9.81f
         const val TAU = (2.0 * PI).toFloat()
         const val HEIGHT_ITERATIONS = 3
-        /** Wind speed at which wind-driven waves have their authored amplitude (a breeze). */
+        /** A breeze. */
         const val WIND_REFERENCE = 3f
         const val MAX_WIND_SCALE = 3f
     }

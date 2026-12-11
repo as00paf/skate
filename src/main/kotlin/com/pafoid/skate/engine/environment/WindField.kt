@@ -6,11 +6,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Scene wind (REN-29 §5.1), pure so gameplay, particles, audio and water can sample it without the renderer.
- * `wind.glsl` evaluates exactly the same function (sines, no noise texture); `WindFieldTest` pins a table of values.
+ * Pure, so gameplay, particles, audio and water sample it without the renderer. `wind.glsl` evaluates exactly the same
+ * function (sines, no noise texture); `WindFieldTest` pins a table of values.
  *
- * The wind blows towards [directionDeg] (yaw: 0° = +Z, 90° = +X) at [speed] m/s. Gust fronts, a sum of 3 sines along
- * the wind with a cross-wind modulation, roll across the world at [speed]: `sample = dir × speed × (1 + gustStrength × gust)`.
+ * Gust fronts, 3 sines along the wind with a cross-wind modulation, roll across the world at [speed]: `sample = dir ×
+ * speed × (1 + gustStrength × gust)`.
  */
 class WindField(
     directionDeg: Float = 45f,
@@ -19,7 +19,7 @@ class WindField(
     var gustScale: Float = 20f,
     var turbulence: Float = 0.3f,
 ) {
-    /** Unit direction on XZ the wind blows towards. */
+    /** Unit, on XZ. */
     var dirX = 0f
         private set
     var dirZ = 0f
@@ -38,9 +38,8 @@ class WindField(
     }
 
     /**
-     * Sets every parameter, clamped to the inspector's ranges (REN-54) so values from a scene file or a script behave
-     * like edited ones: speed 0..[MAX_SPEED], gust strength and turbulence 0..1 (a gust strength above 1 would reverse
-     * the wind), gust scale 0..[MAX_GUST_SCALE]. NaN becomes 0.
+     * Clamped to the inspector's ranges so scene files and scripts behave like edits (a gust strength above 1 would
+     * reverse the wind). NaN becomes 0.
      */
     fun set(directionDeg: Float, speed: Float, gustStrength: Float, gustScale: Float, turbulence: Float): WindField {
         this.directionDeg = if (directionDeg.isFinite()) directionDeg else 0f
@@ -53,7 +52,7 @@ class WindField(
 
     private fun clamp(v: Float, max: Float) = if (v.isNaN()) 0f else v.coerceIn(0f, max)
 
-    /** Gust factor at world ([x], [z]) and time [t], roughly in [-1, 1]; 0 without a gust scale. */
+    /** Roughly in [-1, 1]; 0 without a gust scale. */
     fun gust(x: Float, z: Float, t: Float): Float {
         if (gustScale <= 0f) return 0f
         val along = (x * dirX + z * dirZ) / gustScale - t * speed / gustScale
@@ -62,7 +61,7 @@ class WindField(
         return g * (0.75f + 0.25f * sin(TAU * 0.37f * across + 0.6f))
     }
 
-    /** Wind velocity (m/s, horizontal) at world ([x], [z]) and time [t], written into [out]. */
+    /** m/s, horizontal. */
     fun sample(x: Float, z: Float, t: Float, out: Vector3f): Vector3f {
         if (speed == 0f) return out.zero()
         val s = speed * (1f + gustStrength * gust(x, z, t))
@@ -72,13 +71,13 @@ class WindField(
     companion object {
         const val TAU = (2.0 * PI).toFloat()
 
-        /** Inspector presets (REN-29 §3.1), in m/s. */
+        /** Inspector presets, m/s. */
         const val CALM = 0.5f
         const val BREEZE = 3f
         const val STRONG = 8f
         const val STORM = 16f
 
-        /** Upper bounds of the wind parameters (REN-54), also the inspector's `@Range`s. */
+        /** Also the inspector's `@Range`s. */
         const val MAX_SPEED = 50f
         const val MAX_GUST_SCALE = 500f
         const val MAX_SPEED_D = 50.0

@@ -16,24 +16,19 @@ import java.util.concurrent.ForkJoinPool
 import kotlin.math.ceil
 
 /**
- * Runtime state of an [OceanComponent] (REN-29 §6.7, §8.4), not serialized: its waves and its [OceanMask]. The
- * renderer, the underwater view and physics (task 20) share it, so they all see one sea.
- *
- * [refresh] once per frame (or step) from any of them: cheap when nothing changed. The mask is rebuilt on [executor]
- * when the terrain, its overview version, its position, the sea level or [OceanComponent.shoreMask] change; the
- * previous mask stays in use until the new one is ready. Without a terrain, or with `NONE`, [mask] is null: the sea is
- * everywhere.
+ * Shared by the renderer, the underwater view and physics, so they all see one sea. [refresh] is cheap when nothing
+ * changed. The mask is rebuilt on [executor] when the terrain, its overview, its position, the sea level or the shore
+ * mask mode change; the previous mask stays in use meanwhile. Null [mask]: the sea is everywhere.
  */
 class OceanRuntime {
-    /** The ocean's waves, configured by [refresh]. */
     val waves = WaterWaves()
 
-    /** Where the sea is; null: everywhere. */
+    /** Null: everywhere. */
     @Volatile
     var mask: OceanMask? = null
         private set
 
-    /** Bumped each time [mask] changes, so the renderer re-uploads its texture. */
+    /** So the renderer re-uploads its texture. */
     @Volatile
     var maskVersion = 0L
         private set
@@ -41,7 +36,7 @@ class OceanRuntime {
     var seaLevel = 0f
         private set
 
-    // The mask's inputs, compared field by field so an unchanged frame allocates nothing
+    // Compared field by field so an unchanged frame allocates nothing
     private var hasKey = false
     private var keyTerrain: TerrainRuntime? = null
     private var keyOverview: TerrainOverview? = null
@@ -55,10 +50,7 @@ class OceanRuntime {
     private var generation = 0L
     private var build: CompletableFuture<OceanMask?>? = null
 
-    /**
-     * Configures the waves from [ocean] and [environment], and starts a mask rebuild for [terrain] (a game object with a
-     * [TerrainComponent] and a [Transform], or null) when its inputs changed.
-     */
+    /** Starts a mask rebuild for [terrain] when its inputs changed. */
     fun refresh(ocean: OceanComponent, terrain: GameObject?, environment: EnvironmentComponent?, executor: Executor = ForkJoinPool.commonPool()) {
         seaLevel = ocean.seaLevel
         waves.configure(ocean.waves, ocean.windDrivenWaves, environment?.windSpeed ?: 0f, environment?.windDirection ?: 0f)
@@ -66,7 +58,7 @@ class OceanRuntime {
         val runtime = component?.runtime?.takeIf { it.layout != null }
         val position = terrain?.getComponent<Transform>()?.worldMatrix
         if (runtime == null || position == null) {
-            // Only a mask built from a terrain goes with it (a mask given by useMask stays)
+            // A mask given by useMask stays
             if (!hasKey) return
             hasKey = false; keyTerrain = null; keyOverview = null
             build?.cancel(false); build = null
@@ -92,20 +84,20 @@ class OceanRuntime {
         }, executor).thenApply { m -> if (generation == ticket) publish(m); m }
     }
 
-    /** Waits for the mask being built (tests, a dedicated server's first step). */
+    /** For tests and a dedicated server's first step. */
     fun awaitMask(): OceanMask? {
         build?.join()
         return mask
     }
 
-    /** Surface Y at world ([x], [z]) and time [t] (full waves, as physics sees them), or NaN where there is no sea. */
+    /** Full waves, as physics sees them; NaN where there is no sea. */
     fun surfaceY(x: Float, z: Float, t: Float): Float {
         val m = mask
         if (m != null && !m.isSea(x, z)) return Float.NaN
         return seaLevel + waves.heightAt(x, z, t)
     }
 
-    /** Drops the mask and any pending build (the component was removed or the scene unloaded). */
+    /** The component was removed or the scene unloaded. */
     fun clear() {
         build?.cancel(false); build = null
         hasKey = false; keyTerrain = null; keyOverview = null
@@ -113,7 +105,7 @@ class OceanRuntime {
         publish(null)
     }
 
-    /** Uses a mask built elsewhere (tests); the next [refresh] whose inputs differ replaces it. */
+    /** For tests; the next [refresh] whose inputs differ replaces it. */
     internal fun useMask(m: OceanMask?) = publish(m)
 
     private fun publish(m: OceanMask?) {
@@ -123,8 +115,8 @@ class OceanRuntime {
 
     companion object {
         /**
-         * The mask over a terrain of [layout] at world ([x], [y], [z]): at the overview's spacing (8 m), from the
-         * overview when there is one (streamed terrains), else from [heightAt] (terrain-local heights).
+         * At the overview's spacing (8 m), from the overview when there is one (streamed terrains), else from
+         * [heightAt].
          */
         fun buildMask(
             layout: TerrainLayout, overview: TerrainOverview?, heightAt: (Float, Float) -> Float,
@@ -138,7 +130,7 @@ class OceanRuntime {
             }
         }
 
-        /** The scene's ocean: the first enabled [OceanComponent] under [root], with its game object; null without one. */
+        /** The first enabled one under [root]. */
         fun find(root: GameObject): OceanComponent? {
             root.getComponent<OceanComponent>()?.takeIf { it.enabled }?.let { return it }
             for (child in root.children) find(child)?.let { return it }
@@ -146,9 +138,8 @@ class OceanRuntime {
         }
 
         /**
-         * The terrain the ocean's shore follows: the largest built, enabled terrain object (with a [Transform]) under
-         * [root]; the first one on a tie; null without one. Other terrains are not in the mask: the sea floods under
-         * them and their ground hides it by depth only.
+         * The largest built, enabled terrain under [root], the first on a tie. Other terrains are not in the mask: the
+         * sea floods under them and their ground hides it by depth only.
          */
         fun findTerrain(root: GameObject): GameObject? {
             var best: GameObject? = null

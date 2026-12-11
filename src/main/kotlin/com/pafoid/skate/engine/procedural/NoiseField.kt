@@ -5,12 +5,9 @@ import org.joml.Vector2f
 import org.joml.Vector3f
 
 /**
- * Deterministic noise sampled at world positions (REN-28 §5.2), a thin wrapper over [FastNoiseLite].
- * Same [settings] and [seed] give the same values on every run, thread and machine; nothing depends on the order
- * samples are taken in, so terrain chunks can be generated independently on workers.
- *
- * Sampling allocates nothing and is thread-safe: FastNoiseLite only reads its configuration while sampling, and the
- * domain-warp scratch position is per thread. Build fields once (per recipe change), not per sample.
+ * Same [settings] and [seed] give the same values on every run, thread and machine, whatever the sampling order, so
+ * chunks generate independently on workers. Sampling allocates nothing and is thread-safe (the warp scratch is per
+ * thread). Build fields once per recipe change, not per sample.
  */
 class NoiseField(val settings: NoiseSettings, val seed: Int) {
 
@@ -31,11 +28,11 @@ class NoiseField(val settings: NoiseSettings, val seed: Int) {
         cellularDistanceFunction = settings.cellularDistance.toFnl()
         cellularReturnType = settings.cellularReturn.toFnl()
         cellularJitter = settings.cellularJitter
-        // 3D sampling with Y up: rotate so XZ slices don't show the simplex grid (FastNoiseLite's recommendation)
+        // Rotate so XZ slices don't show the simplex grid (FastNoiseLite's recommendation)
         rotationType3D = FastNoiseLite.RotationType3D.IMPROVE_XZ_PLANES
     }
 
-    /** A second instance for the warp, so it has its own frequency and a seed that differs from the noise's. */
+    /** Its own frequency, and a seed that differs from the noise's. */
     private val warp: FastNoiseLite? = if (settings.warp == WarpKind.NONE) null else FastNoiseLite(seed xor WARP_SEED_SALT).apply {
         domainWarpType = settings.warp.toFnl()
         domainWarpAmp = settings.warpAmplitude
@@ -46,7 +43,7 @@ class NoiseField(val settings: NoiseSettings, val seed: Int) {
     private val scratch2 = ThreadLocal.withInitial { Vector2f() }
     private val scratch3 = ThreadLocal.withInitial { Vector3f() }
 
-    /** Noise at world (x, z), on the ground plane: `amplitude * noise + bias`. */
+    /** `amplitude * noise + bias`. */
     fun sample(x: Float, z: Float): Float {
         val w = warp ?: return settings.amplitude * noise.getNoise(x, z) + settings.bias
         val p = scratch2.get()
@@ -56,7 +53,6 @@ class NoiseField(val settings: NoiseSettings, val seed: Int) {
         return settings.amplitude * noise.getNoise(p.x, p.y) + settings.bias
     }
 
-    /** Noise at world (x, y, z), for volumes (clouds, caves later, 3D masks). */
     fun sample(x: Float, y: Float, z: Float): Float {
         val w = warp ?: return settings.amplitude * noise.getNoise(x, y, z) + settings.bias
         val p = scratch3.get()
@@ -68,9 +64,8 @@ class NoiseField(val settings: NoiseSettings, val seed: Int) {
     }
 
     /**
-     * Fills [out] with a [countX] × [countZ] grid of 2D samples starting at ([originX], [originZ]) every [step] metres,
-     * row by row (index `z * countX + x`). Each value equals [sample] at that point, so neighbouring grids that share an
-     * edge produce identical edge values.
+     * Row by row (index `z * countX + x`). Each value equals [sample] there, so grids sharing an edge produce identical
+     * edge values.
      */
     fun fill(out: FloatArray, originX: Float, originZ: Float, step: Float, countX: Int, countZ: Int, offset: Int = 0) {
         require(countX >= 0 && countZ >= 0) { "Negative grid size" }
