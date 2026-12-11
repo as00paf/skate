@@ -42,36 +42,18 @@ import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
- * Swimming of player characters (GPL-29 slice g1). For each player whose `PlayerController.waterResponse` is
- * [WaterResponse.SWIM] and that has a [SwimComponent], measures how deep its body is in the water ([WaterQueries]) and
- * runs [SwimStep] before on-foot movement. While it swims:
- *
- * - the body's gravity scale is 0 (the previous one comes back when it leaves the water);
- * - the swim's full velocity goes to the [com.pafoid.skate.engine.ecs.components.MotionIntent] (with its vertical
- *   part), so [LocomotionSystem] leaves the character alone and [CharacterMotionSystem] applies it;
- * - the animation is asked for the state's clip, with the `swimSpeed` (0..1) and `swimPitch` (degrees) parameters;
- * - foot IK is suspended;
- * - the breath drains while the head is under water and refills out of it ([SwimBreath], GPL-68), with
- *   [BreathChanged] events; out of breath, the swimmer bails and respawns ([outOfBreath]).
- *
- * - entering and leaving the water (GPL-69): wading in and out uses the gap between the enter and exit shares; a
- *   running jump into deep water dives in along `swim_dive_in`'s root movement ([com.pafoid.skate.engine.gameplay.swim.SwimDive]);
- *   [SwimSurfaced] and [SwimDived] are published once per change, and entering or leaving at `splashSpeed` or more
- *   bursts a [splash] at the surface. Climbing out at an edge is [TraversalSystem]'s (a jump at the surface).
- *
- * A character in a parkour move does not swim. A rider whose feet touch water deep enough to swim in (GPL-72: a board
- * floats, so its rider is never chest deep) is dropped off its mount (`MountRiderComponent.mounted` cleared), which floats where it fell until recalled (GPL-71).
+ * While it swims the body's gravity scale is 0 (the previous one comes back when it leaves the water), and the swim's
+ * full velocity goes to the `MotionIntent` (with its vertical part), so [LocomotionSystem] leaves the character alone.
+ * Wading in and out uses the gap between the enter and exit shares. A rider whose feet touch water deep enough to swim
+ * in is dropped off its mount, which floats where it fell until recalled.
  */
 class SwimSystem(
     private val cameraManager: CameraManager?,
     private val inputSample: InputSampleSystem?,
     private val waterQueries: () -> WaterQueries?,
     private val waveTime: (() -> Float)? = null,
-    /** Where [BreathChanged] goes (the HUD meter, sounds). */
     private val events: EventSystem? = null,
-    /** Bails and respawns a swimmer out of breath whatever its water response ([RespawnSystem.forceBail]). */
     private val outOfBreath: ((GameObject) -> Unit)? = null,
-    /** Bursts water at a point on the surface (the `water_splash` particles) when a body enters or leaves fast. */
     private val splash: ((Vector3f) -> Unit)? = null,
 ) : System(priority = ExecutionPriority.DEFAULT) {
 
@@ -103,7 +85,7 @@ class SwimSystem(
             val swims = c.enabled && controller?.enabled == true && controller.waterResponse == WaterResponse.SWIM &&
                 go.getComponent<TraversalComponent>()?.active != true
             if (swims && rider?.mounted == true) {
-                // GPL-71 (GPL-29 §6B): riding into deep water drops the rider off; the mount floats where it fell.
+                // Riding into deep water drops the rider off; the mount floats where it fell.
                 CharacterBodies.feet(body, ground.footOffset, feet)
                 if (queries != null && queries.sample(feet.x, feet.z, t, sample) &&
                     SwimStep.ridesIntoDeepWater(c, feet.y - sample.surfaceY, sample.surfaceY - sample.floorY)
@@ -116,7 +98,7 @@ class SwimSystem(
             }
 
             measure(queries, body, ground.footOffset, c, t)
-            // GPL-68 (§6A): the head under water drains the breath (a wave over it too), out of it refills it.
+            // The head under water drains the breath (a wave over it too); out of it refills it.
             if (breathe(go, c, water.present && water.headDepth > 0f, dt) <= 0f && allowed) outOfBreath?.invoke(go)
             val character = cameraManager?.let { CharacterInputs.build(input, ground, body, it.camera, inputSample, rider) }
             if (c.diveClip == null) c.diveClip = diveClip(go)
@@ -139,7 +121,6 @@ class SwimSystem(
         }
     }
 
-    /** [SwimSurfaced], [SwimDived] and splashes for a change from [before] to [after]. */
     private fun announce(go: GameObject, c: SwimComponent, before: SwimState, after: SwimState, speed: Float) {
         val wasUnder = before.underwater || before == SwimState.DIVE_IN
         when {
@@ -154,7 +135,6 @@ class SwimSystem(
         }
     }
 
-    /** The dive-in's root movement from the character's `swim_dive_in` clip, if its Animator has one. */
     private fun diveClip(go: GameObject) = AnimationClipSource(
         clips = { go.getComponent<Animator>()?.animations ?: emptyList() },
         root = {
@@ -164,7 +144,6 @@ class SwimSystem(
         scale = { go.getComponent<Transform>()?.scale?.y ?: 1f },
     ).clip(DIVE_IN_CLIP, loop = false)
 
-    /** Advances [c]'s breath and publishes [BreathChanged] when due; returns the share left. */
     private fun breathe(go: GameObject, c: SwimComponent, headUnder: Boolean, dt: Float): Float {
         val fraction = SwimBreath.step(c, headUnder, dt)
         if (SwimBreath.publishes(c.publishedBreath, fraction, c.breathWarning)) {
@@ -230,19 +209,13 @@ class SwimSystem(
         const val SWIM_SPEED = "swimSpeed"
         /** Animation parameter: body pitch in degrees (+ nose up). */
         const val SWIM_PITCH = "swimPitch"
-        /** The particles of a splash (REN-64), a key of `SurfaceParticles`. */
         const val SPLASH_PARTICLES = "water_splash"
 
-        /**
-         * Makes [SPLASH_PARTICLES] a `DustPresets` burst (kept if a game replaced it) and returns its key, for
-         * `DestructionDustSystem.burst`.
-         */
         fun splashPreset(): String {
             SurfaceParticles.of(SPLASH_PARTICLES)?.let { DustPresets.presets.putIfAbsent(SPLASH_PARTICLES, it) }
             return SPLASH_PARTICLES
         }
 
-        /** The clip whose root movement a dive-in follows (GPL-69). */
         const val DIVE_IN_CLIP = "swim_dive_in"
 
         fun gravityScaleOf(body: IPhysicsBody3D): Float? = when (body) {

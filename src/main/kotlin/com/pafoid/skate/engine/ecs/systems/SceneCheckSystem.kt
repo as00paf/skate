@@ -6,11 +6,7 @@ import com.pafoid.skate.engine.ecs.SceneChecks
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 
-/**
- * Reports [SceneChecks] warnings (ECS-45) through [warn]: when a scene loads, and when its structure changes (a
- * component or object added or removed, e.g. through Add Component). Each warning is reported once while it stays;
- * fixing it and making the mistake again reports it again. Runs in the editor, while paused and in the game.
- */
+/** Each warning is reported once while it stays; fixing it and making the mistake again reports it again. */
 class SceneCheckSystem(private val warn: (String) -> Unit) : System(priority = ExecutionPriority.LATE) {
     override val runsWhilePaused: Boolean get() = true
 

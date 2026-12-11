@@ -32,10 +32,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 
-/**
- * GPL-60 (PHY-19 §5.4): the on-foot gameplay systems drive a walker on a [CharacterBody3D], on every backend: the
- * engine's ground probe, locomotion, motion and respawn systems with real physics, as the engine orders them.
- */
 class CharacterBodyGameplayTest {
 
     private val worlds = ArrayList<IPhysics3D>()

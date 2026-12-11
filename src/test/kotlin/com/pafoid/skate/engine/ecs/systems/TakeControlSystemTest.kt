@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-62: taking and giving back control of a character (action, button, script), without GL or a window. */
 class TakeControlSystemTest {
 
     private val dt = 1f / 60f

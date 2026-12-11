@@ -32,16 +32,12 @@ import org.joml.Vector4f
 import java.util.WeakHashMap
 import java.util.logging.Logger
 
-/**
- * Uploads a clothing mesh part whose joints were remapped onto the wearer's skeleton, and frees it when the item is
- * taken off (GPL-24f). The engine uploads to the GPU; tests and headless runs keep the part as it is.
- */
+/** The engine uploads to the GPU; tests and headless runs keep the part as it is. */
 interface ClothingMeshes {
     fun upload(part: MeshPart): MeshPart
     fun delete(part: MeshPart)
 
     companion object {
-        /** No GPU: the remapped part is used as it is (tests, headless). */
         val CPU_ONLY = object : ClothingMeshes {
             override fun upload(part: MeshPart) = part
             override fun delete(part: MeshPart) {}
@@ -50,29 +46,15 @@ interface ClothingMeshes {
 }
 
 /**
- * Shows what characters wear and how their body looks (GPL-24 §6.3–6.5). On [ItemEquipped] it adds a child
- * `Equip:<slot>` with the item's model; on [ItemUnequipped] it removes that child.
- * - a rigid item gets a [BoneAttachment] on the slot's socket;
- * - a skinned item (clothes exported on the body's rig) has its joints remapped by bone name onto the wearer's
- *   skeleton ([JointRemap]) and is skinned by it (the renderer's `SkinSource`); an item whose bones the wearer lacks is
- *   refused with a logged reason and shows nothing;
- * - the item's `materialOverrides` change its own materials by name, and the wearer's mesh parts named in its
- *   `hidesParts` are hidden while it is worn ([RenderComponent.hiddenParts]), shown again when it comes off;
- * - an [AppearanceComponent] tints the wearer's skin material and puts its tattoos on it, baked into a per-character
- *   texture ([TextureComposite]) used through [RenderComponent.materialOverrides]; applied again whenever it changes.
- *
- * The children are runtime-only (never saved); after each scene init (on the first update) they are rebuilt from
- * each character's [EquipmentComponent], replacing any `Equip:*` child an older save kept.
- *
- * [loadModel] loads a model by path (the engine's assets; a fake in tests); a model that fails to load shows nothing.
- * [loadTexture] resolves override textures; [meshes] uploads remapped clothing.
+ * The `Equip:*` children are runtime-only (never saved); after each scene init (on the first update) they are rebuilt
+ * from each character's [EquipmentComponent], replacing any `Equip:*` child an older save kept. An item whose bones the
+ * wearer lacks is refused with a logged reason and shows nothing.
  */
 class AppearanceSystem(
     events: EventSystem,
     private val items: ItemDatabase,
     private val loadTexture: (String) -> Texture? = { null },
     private val meshes: ClothingMeshes = ClothingMeshes.CPU_ONLY,
-    /** Reads a `*.tattoo.json` (the engine's reader by default; a fake in tests). */
     private val readTattoo: (String) -> TattooDef? = { Tattoos.load(it) },
     private val loadModel: (String) -> `3dModel`?,
 ) : System() {
@@ -80,23 +62,17 @@ class AppearanceSystem(
 
     /** What this system did to each wearer, so it undoes only its own changes. */
     private class Wearer {
-        /** Item worn per slot, for the union of hidden parts. */
         val worn = LinkedHashMap<String, EquipDef>()
-        /** Parts this system hid. */
         val hidden = HashSet<String>()
-        /** Body material overrides this system set, with what they were applied from. */
         val bodyKey = HashMap<String, BodyLook>()
-        /** Tattoo composites per body material name. */
         val composites = HashMap<String, TextureComposite>()
         /** Apply the body look again even when unchanged (after a scene init). */
         var stale = false
     }
 
-    /** What a body material override is made from: a tint and the tattoos on it, in order. */
     private data class BodyLook(val tint: Vector4f, val tattoos: List<TattooDef>)
 
     private val wearers = WeakHashMap<GameObject, Wearer>()
-    /** Re-uploaded clothing parts per `Equip:*` child, freed when it is removed. */
     private val uploaded = WeakHashMap<GameObject, List<MeshPart>>()
     private val appearances = query(AppearanceComponent::class, RenderComponent::class)
 
@@ -127,12 +103,10 @@ class AppearanceSystem(
             rebuild(scene)
         }
         appearances.forEach(::applyBody)
-        // A removed AppearanceComponent: put the body's own materials back.
         wearers.entries.filter { (go, w) -> w.bodyKey.isNotEmpty() && go.getComponent<AppearanceComponent>() == null }
             .forEach { (go, _) -> applyBody(go) }
     }
 
-    /** Recreates the `Equip:*` children of every character under [root] from what it wears. */
     fun rebuild(root: GameObject) {
         val characters = mutableListOf<GameObject>()
         fun walk(go: GameObject) {
@@ -171,7 +145,6 @@ class AppearanceSystem(
             .addComponent(BoneAttachment(socket, Vector3f(equip.offset), Vector3f(equip.rotationDeg), Vector3f(equip.scale)))
     }
 
-    /** A child skinned by [owner]'s skeleton, its joints remapped by bone name; null when it cannot be worn. */
     private fun skinnedChild(owner: GameObject, slotId: String, itemId: String, equip: EquipDef): GameObject? {
         val body = owner.getComponent<SkeletonComponent>()?.pose?.skeleton
             ?: return null.also { logger.warning("Skinned item '$itemId' needs a character with a skeleton; '${owner.name}' has none") }
@@ -217,7 +190,6 @@ class AppearanceSystem(
 
     private fun wearer(go: GameObject) = wearers.getOrPut(go) { Wearer() }
 
-    /** Hides on [owner] the parts its worn items cover, and shows again those no item covers any more. */
     private fun refreshHidden(owner: GameObject) {
         val rc = owner.getComponent<RenderComponent>() ?: return
         val w = wearers[owner] ?: return
@@ -228,11 +200,7 @@ class AppearanceSystem(
         w.hidden += covered
     }
 
-    /**
-     * Applies [go]'s [AppearanceComponent] to its body when it changed (or removes it once the component is gone): the
-     * skin tint and the tattoos, composited over the target material's base colour texture ([TextureComposite], baked
-     * by the renderer on its next frame). Tattoos on a material without a base colour texture are skipped (logged).
-     */
+    /** Tattoos on a material without a base colour texture are skipped (logged). */
     private fun applyBody(go: GameObject) {
         val rc = go.getComponent<RenderComponent>() ?: return
         val appearance = go.getComponent<AppearanceComponent>()
@@ -260,7 +228,6 @@ class AppearanceSystem(
         modelOf[go] = rc.model
     }
 
-    /** The look of each body material [appearance] changes: its skin tint, and the tattoos on each material. */
     private fun looksOf(appearance: AppearanceComponent): Map<String, BodyLook> {
         val skin = appearance.skinMaterial
         val tattoos = appearance.tattoos.filter { it.isNotBlank() }.mapNotNull(::tattoo)
@@ -273,7 +240,6 @@ class AppearanceSystem(
         return looks
     }
 
-    /** Tattoo files read once per scene init (null: unreadable, logged once). */
     private val tattooFiles = HashMap<String, TattooDef?>()
 
     private fun tattoo(path: String): TattooDef? = tattooFiles.getOrPut(path) { readTattoo(path) }
@@ -281,10 +247,8 @@ class AppearanceSystem(
     /** The model each body override was made from, so a model swap re-applies it. */
     private val modelOf = WeakHashMap<GameObject, `3dModel`?>()
 
-    /** The material named [name] among [rc]'s model parts, or a fresh one with that name. */
     private fun materialNamed(rc: RenderComponent, name: String): Material =
         rc.model?.mesh?.firstOrNull { it.material.name == name }?.material ?: Material(name = name)
 }
 
-/** Name prefix of the runtime children that show equipped items. */
 const val APPEARANCE_PREFIX = "Equip:"

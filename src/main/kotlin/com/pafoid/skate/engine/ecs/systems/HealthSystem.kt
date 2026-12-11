@@ -11,10 +11,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.getComponent
 
 /**
- * Applies [HitEvent]s to [HealthComponent]s (GPL-24 §4.3). Damage is applied synchronously in the subscriber
- * (decision Q5): `EventSystem.publish` is synchronous, so the order of hits is the order they were published.
- * Resistances add the `resist.<type>` stats of the target's equipment from [items]. Publishes [DamagedEvent] for
- * every hit that lands, then [DiedEvent] once when health reaches 0; hits on a dead target are ignored.
+ * Damage is applied synchronously in the subscriber: `EventSystem.publish` is synchronous, so the order of hits is the
+ * order they were published. Hits on a dead target are ignored.
  */
 class HealthSystem(private val events: EventSystem, private val items: ItemDatabase = ItemDatabase()) : System() {
 

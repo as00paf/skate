@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-24b §4.4: hits through a real [EventSystem] lower health, report damage and death once. */
 class HealthSystemTest {
     private val events = EventSystem()
     private val items = ItemDatabase().apply { register(ItemDef("fire.vest", stats = mapOf("resist.fire" to 0.5f))) }

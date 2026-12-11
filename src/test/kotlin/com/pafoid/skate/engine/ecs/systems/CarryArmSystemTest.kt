@@ -25,11 +25,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * ANI-54 (GPL-29 §6B): through [AnimationSystem], a character carrying its mount ([MountRiderComponent.carried], set
- * by gameplay) holds it with the right arm, walking (a plain clip) and swimming (the humanoid controller); it fades in,
- * and out again when the mount is put down.
- */
 class CarryArmSystemTest {
     private val dt = 1f / 60f
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!

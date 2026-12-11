@@ -29,10 +29,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-24e §6.6: equipping shows rigid items as `Equip:<slot>` children on sockets, at the ECS level with no GL.
- * Skinned clothes, hidden parts, material overrides and the body's appearance: [AppearanceClothesTest].
- */
 class AppearanceSystemTest {
     private val events = EventSystem()
     private val items = ItemDatabase().apply {
@@ -130,7 +126,6 @@ class AppearanceSystemTest {
         // Head bone at 1.6 m; head socket 0.17 m up, 0.02 m forward
         assertTrue(Vector3f(0f, 1.77f, 0.02f).distance(hat.translation) < 1e-4f, "got ${hat.translation}")
 
-        // Animate: the head bone moves; the hat follows on the next frame
         skeleton.pose.globalTransforms[2].translation(0.5f, 1.2f, 0f)
         attachments.update(0f)
         transforms.updateTransform(hero.getComponent<Transform>()!!)

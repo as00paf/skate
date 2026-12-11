@@ -29,10 +29,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-40d: [MountRiderComponent] data, [MountSystem] placing any rider and its mount (no game behavior), and
- * [RespawnSystem] bailing and respawning a plain on-foot player.
- */
 class MountAndRespawnSystemsTest {
 
     private class FakeHandle(location: Vector3f = Vector3f(), yaw: Float = 0f) : IRigidBodyHandle {
@@ -67,8 +63,6 @@ class MountAndRespawnSystemsTest {
     private val offset = Vector3f(0.05f, -0.05f, 0.1f)
 
     private fun body(handle: FakeHandle, mass: Float = 80f) = RigidBody3D(mass).apply { rawBody = handle }
-
-    // --- MountRiderComponent -----------------------------------------------------------------------------------------
 
     @Test
     fun MountRider_SavesTheTuningNotTheLiveState() {
@@ -116,8 +110,6 @@ class MountAndRespawnSystemsTest {
         assertEquals(ComponentType.MOUNT_RIDER, c.type)
         assertTrue(ComponentType.MOUNT_RIDER.instantiate() is MountRiderComponent)
     }
-
-    // --- MountSystem ---------------------------------------------------------------------------------------------------
 
     private class MountRig(val rider: GameObject, val riderHandle: FakeHandle, val board: FakeHandle, val system: MountSystem) {
         val component get() = rider.components.filterIsInstance<MountRiderComponent>().first()
@@ -193,8 +185,6 @@ class MountAndRespawnSystemsTest {
         assertTrue(PhysicsFrameSystem::class in system.runsBefore)
         assertTrue(MountSystem::class in CharacterMotionSystem().runsBefore)
     }
-
-    // --- RespawnSystem -------------------------------------------------------------------------------------------------
 
     @Test
     fun RespawnSystem_PlainPlayerBailsAfterItsDelayAndRespawnsAtTheSpawnPoint() {

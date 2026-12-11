@@ -10,12 +10,8 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import org.joml.Vector3f
 
 /**
- * Probes the ground below each [GroundStateComponent] body after every physics step: surface, slope, tag under the
- * feet and a climbable step ahead. (Foot IK probes its own ground under the animated feet: `FootIkSystem`.)
- *
- * Works on a `RigidBody3D` or a [CharacterBody3D] (GPL-60): the probes skip the character's own body (Jolt's inner
- * body or the fallback capsule), and a native character's standing and ground normal come from its `groundState` and
- * `groundNormal` ([CharacterBodies.nativeGround]); the probe still gives the distance, the tag and the step ahead.
+ * On a native character, standing and ground normal come from its `groundState` and `groundNormal`; the probe still
+ * gives the distance, the tag and the step ahead.
  */
 class GroundProbeSystem(private val queries: GroundQueries) : System() {
     override val phase = SystemPhase.FIXED_UPDATE

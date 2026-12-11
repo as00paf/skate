@@ -32,7 +32,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-40c: LocomotionSystem writes a MotionIntent from the LocomotionComponent; CharacterMotionSystem applies it. */
 class LocomotionSystemTest {
 
     private class FakeHandle : IRigidBodyHandle {
@@ -98,7 +97,7 @@ class LocomotionSystemTest {
 
     @Test
     fun AiWalker_WorldAxesMove_WalksTheSameWayWhateverTheCamera() {
-        // INP-25: an AI's move is in world axes (y along +Z), so turning the camera must not turn the walk.
+        // An AI's move is in world axes (y along +Z), so turning the camera must not turn the walk.
         fun walkWith(camera: CameraComponent): Vector3f {
             val scene = Scene("ai").apply { isRunning = true }
             val manager = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns camera }
@@ -128,7 +127,7 @@ class LocomotionSystemTest {
 
     @Test
     fun Walker_AnimatesThroughItsAnimationComponent() {
-        // GPL-40f: LocomotionSystem only requests; CharacterAnimationSystem plays the clip (added when missing).
+        // LocomotionSystem only requests; CharacterAnimationSystem plays the clip (added when missing).
         val (go, _) = character()
         val animator = com.pafoid.skate.engine.ecs.components.Animator(
             animations = listOf("idle", "walking").map { com.pafoid.skate.engine.assets.data.models.animations.Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList(),
