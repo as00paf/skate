@@ -1,10 +1,9 @@
 package com.pafoid.skate.engine.render.shader
 
 /**
- * Starting points for new project shaders (AST-26 §5.6): the Asset Browser's "New Shader" writes [PBR_MATERIAL] to
- * `Assets/Shaders/<name>.glsl`. It declares what the colour pass uploads (matrices, the PBR material uniforms) and
- * lights through `lighting.glsl` and `fog.glsl`, so it renders like the default mesh shader until you change it. It
- * stays inside the GLSL subset the Vulkan backend supports (docs/shaders.md).
+ * [PBR_MATERIAL] declares what the colour pass uploads and lights through `lighting.glsl` and `fog.glsl`, so it renders
+ * like the default mesh shader until changed. It stays inside the GLSL subset the Vulkan backend supports
+ * (docs/shaders.md).
  */
 object ShaderTemplates {
     val PBR_MATERIAL: String = """

@@ -1,14 +1,11 @@
 package com.pafoid.skate.engine.render.shader
 
 /**
- * Watches the files loaded shaders depend on (AST-26 §5.5) and reports which changed. GL-free: the caller recompiles
- * on its own (GL) thread.
- *
- * Only the [watch]ed ids are checked, each through [fingerprint], which re-resolves the id: an edit, an override
- * appearing or disappearing, or a contract fix all change it. A change is reported once it has been stable for two
- * polls, so a file caught half-written by an editor is not compiled. [folderSignature] covers overrides added where
- * no watched id would see them (a new `.meta` in `Assets/Shaders`): when it changes, [onFolderChanged] runs first
- * (e.g. to drop the override index) and every id is checked again.
+ * GL-free: the caller recompiles on its own (GL) thread. Each [watch]ed id is checked through [fingerprint], which
+ * re-resolves it, so an edit, an override appearing or disappearing, or a contract fix all count. A change is reported
+ * once stable for two polls, so a half-written file is not compiled. [folderSignature] covers overrides added where no
+ * watched id would see them (a new `.meta` in `Assets/Shaders`): when it changes, [onFolderChanged] runs first and
+ * every id is checked again.
  */
 class ShaderHotReloader(
     private val intervalMs: Long = 500,
@@ -23,15 +20,13 @@ class ShaderHotReloader(
     private var folder: String? = null
     private var lastPoll = Long.MIN_VALUE
 
-    /** Ids currently watched. */
     val watched: Set<String> get() = stamps.keys
 
-    /** Starts watching [ids] (their current state is the baseline); ids already watched keep their baseline. */
+    /** Ids already watched keep their baseline. */
     fun watch(ids: Collection<String>) {
         for (id in ids) if (id !in stamps) stamps[id] = fingerprint(id)
     }
 
-    /** Stops watching ids not in [ids] (unloaded shaders). */
     fun retain(ids: Set<String>) {
         stamps.keys.retainAll(ids)
         pending.keys.retainAll(ids)

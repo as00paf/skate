@@ -2,13 +2,13 @@ package com.pafoid.skate.engine.render.ui
 
 import com.pafoid.skate.engine.assets.data.Texture
 
-/** Fixed-cell bitmap font laid out row-major in an atlas, starting at [firstChar]. Minimal path until SDF fonts. */
+/** Fixed cells, row-major, starting at [firstChar]. */
 class GridFont(
     val texture: Texture,
     val columns: Int,
     val rows: Int,
     val firstChar: Int = 32,
-    /** Glyph cell width divided by height, used to derive advance from a font size. */
+    /** Width divided by height. */
     val cellAspect: Float = 0.5f,
 ) : UiFont {
     override fun measure(text: String, size: Float): Float = text.length * size * cellAspect
@@ -18,7 +18,7 @@ class GridFont(
 
     fun hasGlyph(c: Char): Boolean = c.code - firstChar in 0 until columns * rows
 
-    /** UV rect (u0, v0, u1, v1) of [c], or null when the font does not contain it. */
+    /** Null when the font does not contain it. */
     fun uv(c: Char): FloatArray? {
         val i = c.code - firstChar
         if (i !in 0 until columns * rows) return null
@@ -28,7 +28,7 @@ class GridFont(
     }
 }
 
-/** Submits one glyph quad per character; returns the advance (width) used. Unknown characters still advance. */
+/** Returns the advance used. Unknown characters still advance. */
 fun UiDrawList.drawText(
     font: GridFont, text: String, x: Float, y: Float, cellW: Float, cellH: Float,
     r: Float = 1f, g: Float = 1f, b: Float = 1f, a: Float = 1f,
