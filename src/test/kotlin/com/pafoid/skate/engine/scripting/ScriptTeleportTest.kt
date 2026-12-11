@@ -39,7 +39,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** SCR-16: scripts teleport rigid bodies (respawn, checkpoints) the way PhysicsSystem.teleport does. */
 class ScriptTeleportTest {
 
     private class FakeHost(val script: Script) : ScriptHost {

@@ -201,7 +201,6 @@ private fun buildHostAccess(): HostAccess {
     return builder.build()
 }
 
-/** Script failure carrying the script file and line so the script runtime can report it. */
 class ScriptExecutionException(message: String, val file: String, val line: Int?) : RuntimeException(message) {
     init {
         stackTrace = arrayOf(StackTraceElement("script", "run", File(file).name, line ?: -1))
