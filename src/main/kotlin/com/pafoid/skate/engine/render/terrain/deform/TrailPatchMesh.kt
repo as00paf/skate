@@ -11,20 +11,16 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * The trail patch mesh (REN-44 §4.3, Q5, REN-63), pure: a [QUADS]² grid at [STEP] m ([SIDE] m square) under the
- * camera that replaces the 1 m terrain mesh where deep surfaces (snow, mud: sink depth above [DEEP_SINK]) carry
- * trails, so the vertex shader can displace it by the trail depth at 25 cm and tracks get real depth.
+ * A [QUADS]² grid at [STEP] m under the camera that replaces the 1 m terrain mesh where deep surfaces (snow, mud: sink
+ * depth above [DEEP_SINK]) carry trails, so the vertex shader can displace it at 25 cm and tracks get real depth.
  *
- * The patch is split along chunk borders into [Piece]s, one per resident chunk it overlaps: each piece is drawn with
- * its chunk's uniforms (corner, splat layer), and its vertices use the chunk's grid coordinates (fractional), so the
- * terrain shader shades it exactly like the chunk. Heights are interpolated on the chunk's LOD 0 triangles (the
- * (i, j)–(i+1, j+1) diagonal), so the undisplaced patch lies exactly on the terrain surface.
- *
- * Vertex layout matches `VertexLayouts.TERRAIN`: [grid] (i, j, skirt = 0) and [stream] (height, normal x, normal z,
- * biome). All coordinates are terrain-local metres.
+ * Split along chunk borders into [Piece]s drawn with their chunk's uniforms, its vertices in the chunk's (fractional)
+ * grid coordinates, so the terrain shader shades it exactly like the chunk. Heights are interpolated on the chunk's LOD
+ * 0 triangles, so the undisplaced patch lies exactly on the terrain. Layout matches `VertexLayouts.TERRAIN`;
+ * terrain-local metres.
  */
 class TrailPatchMesh {
-    /** The quads of one chunk: indices [firstIndex] until [firstIndex] + [indexCount]. */
+    /** Indices [firstIndex] until [firstIndex] + [indexCount]. */
     class Piece(val cx: Int, val cz: Int, val firstIndex: Int, val indexCount: Int)
 
     var grid = FloatArray(0)
@@ -39,7 +35,7 @@ class TrailPatchMesh {
         private set
     val pieces = ArrayList<Piece>()
 
-    /** Terrain-local corner of the patch; NaN before the first [build]. */
+    /** Terrain-local; NaN before the first [build]. */
     var originX = Float.NaN
         private set
     var originZ = Float.NaN
@@ -51,10 +47,7 @@ class TrailPatchMesh {
     private val n01 = Vector3f()
     private val n11 = Vector3f()
 
-    /**
-     * Builds the pieces of the patch with corner ([originX], [originZ]) over the chunks [chunkAt] returns (null: not
-     * resident, no piece). Returns true when at least one piece exists.
-     */
+    /** [chunkAt] null: not resident, no piece. Returns true when at least one piece exists. */
     fun build(originX: Float, originZ: Float, layout: TerrainLayout, chunkAt: (cx: Int, cz: Int) -> TerrainChunkData?): Boolean {
         this.originX = originX
         this.originZ = originZ
@@ -108,7 +101,7 @@ class TrailPatchMesh {
         pieces += Piece(chunk.cx, chunk.cz, firstIndex, indexCount - firstIndex)
     }
 
-    /** Height on the chunk's LOD 0 triangles, bilinear normal and nearest biome at fractional grid ([gi], [gj]). */
+    /** Height on the chunk's LOD 0 triangles, bilinear normal and nearest biome. */
     private fun sample(chunk: TerrainChunkData, gi: Float, gj: Float, v: Int) {
         val q = chunk.chunkQuads
         val ci = floor(gi).toInt().coerceIn(0, q - 1)
@@ -149,27 +142,26 @@ class TrailPatchMesh {
         const val STEP = 0.25f
         const val SIDE = QUADS * STEP
 
-        /** The patch follows the camera in steps of this many metres (rebuilt only then). */
+        /** Rebuilt only when it moves. */
         const val SNAP = 2f
 
         /** Over this many metres at its border, the patch's displacement blends to the 1 m chunk's, so they meet. */
         const val BORDER_BLEND = 1f
 
-        /** Surfaces sinking deeper than this get the patch (snow 12 cm, mud 8 cm; sand 4 cm stays shading-only). */
+        /** Snow 12 cm and mud 8 cm get the patch; sand 4 cm stays shading-only. */
         const val DEEP_SINK = 0.05f
 
         const val VERTICES = (QUADS + 1) * (QUADS + 1)
         const val STREAM_FLOATS = 4
         private const val EPS = 1e-3f
 
-        /** The patch corner for a camera at terrain-local ([x], [z]): centred on it, snapped to [SNAP]. */
+        /** Centred on the camera, snapped to [SNAP]. */
         fun origin(x: Float, z: Float, out: FloatArray = FloatArray(2)): FloatArray {
             out[0] = floor((x - SIDE * 0.5f) / SNAP) * SNAP
             out[1] = floor((z - SIDE * 0.5f) / SNAP) * SNAP
             return out
         }
 
-        /** True when [tile] holds a trail in a deep surface (one with a sink depth above [DEEP_SINK]). */
         fun hasDeepTrail(tile: TrailTile): Boolean {
             for (j in 0 until TrailStore.TILE_TEXELS) for (i in 0 until TrailStore.TILE_TEXELS) {
                 val s = tile.surfaceAt(i, j) ?: continue
@@ -178,7 +170,6 @@ class TrailPatchMesh {
             return false
         }
 
-        /** Whether [store] has deep trails in the square of side [SIDE] at terrain-local ([originX], [originZ]). */
         fun deepTrailsIn(store: TrailStore, originX: Float, originZ: Float, cache: MutableMap<Long, Pair<Long, Boolean>>): Boolean {
             val t0x = floor(originX / TrailStore.TILE_METRES).toInt()
             val t1x = floor((originX + SIDE) / TrailStore.TILE_METRES).toInt()

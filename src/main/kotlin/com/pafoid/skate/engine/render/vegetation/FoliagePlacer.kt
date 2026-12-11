@@ -18,23 +18,18 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Foliage placement (REN-29 §4.4), pure and deterministic, the same code for every placement mode: a jittered grid at
- * the layer's `minSpacing` over square cells of the patch, each grid point drawing the same random numbers in the same
- * order whatever is rejected, seeded per layer and cell (`"<seedName>/<layer>/<cx>,<cz>"`). A cell therefore places
- * the same plants alone, in any order, on any thread, and other layers or cells never shift it. Where plants stand
- * comes from a [SurfaceProbe] (flat, terrain or physics).
+ * Pure and deterministic: a jittered grid at the layer's `minSpacing`, each point drawing the same random numbers in
+ * the same order whatever is rejected, seeded per layer and cell (`"<seedName>/<layer>/<cx>,<cz>"`). A cell places the
+ * same plants alone, in any order, on any thread, and other layers or cells never shift it.
  */
 object FoliagePlacer {
 
     const val DEFAULT_CELL_SIZE = 16f
 
-    /** Grid points per cell and layer are capped: a tiny spacing widens the grid instead of exploding. */
+    /** A tiny spacing widens the grid instead of exploding. */
     const val MAX_POINTS_PER_CELL = 16384
 
-    /**
-     * What to place: the patch rectangle ([sizeX] × [sizeZ] m, centred on [origin], turned by [yaw] radians around Y),
-     * its layers and seed, and how surfaces are probed ([top]/[bottom] world heights of the rays).
-     */
+    /** The rectangle is centred on [origin], turned by [yaw] radians around Y; rays run from [top] down to [bottom]. */
     class Spec(
         val sizeX: Float,
         val sizeZ: Float,
@@ -50,21 +45,21 @@ object FoliagePlacer {
         val layerMask: Int = -1,
         val mode: SurfaceHitMode = SurfaceHitMode.TOP,
         val cellSize: Float = DEFAULT_CELL_SIZE,
-        /** Painted density per layer (REN-29 §10, null: everywhere), over the patch rectangle. */
+        /** Null: everywhere. */
         val masks: List<DensityMask?> = emptyList(),
     ) {
         val cellsX: Int get() = ceil(sizeX.coerceAtLeast(0f) / cellSize).toInt()
         val cellsZ: Int get() = ceil(sizeZ.coerceAtLeast(0f) / cellSize).toInt()
     }
 
-    /** Every cell of [spec], row by row. */
+    /** Row by row. */
     fun cells(spec: Spec): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>(spec.cellsX * spec.cellsZ)
         for (cz in 0 until spec.cellsZ) for (cx in 0 until spec.cellsX) out += cx to cz
         return out
     }
 
-    /** Places every layer of [spec] in cell ([cx], [cz]); [hits] is scratch space (reused, so probing never allocates). */
+    /** [hits] is reused, so probing never allocates. */
     fun placeCell(spec: Spec, cx: Int, cz: Int, probe: SurfaceProbe, hits: SurfaceHits = SurfaceHits()): FoliageCell {
         val cell = FoliageCell(cx, cz, spec.layers.size)
         val cosY = cos(spec.yaw); val sinY = sin(spec.yaw)
@@ -94,9 +89,8 @@ object FoliagePlacer {
                 val lz = cellZ0 + (gz + jz) * step
                 if (lx < -halfX || lx >= halfX || lz < -halfZ || lz >= halfZ) continue
                 // The mask thins kept points with the keep draw itself (uniform in 0..chance): no extra draw, so
-                // unmasked placement is unchanged and the mask is independent of the other draws
+                // unmasked placement is unchanged
                 if (mask != null && keep / chance >= mask.sample((lx + halfX) / spec.sizeX, (lz + halfZ) / spec.sizeZ)) continue
-                // Patch-local to world: yaw then the patch origin
                 val wx = spec.origin.x + lx * cosY + lz * sinY
                 val wz = spec.origin.z - lx * sinY + lz * cosY
                 probe.castDown(wx, wz, spec.top, spec.bottom, spec.layerMask, spec.mode, hits)
@@ -119,7 +113,7 @@ object FoliagePlacer {
         return cell
     }
 
-    /** Every cell of [spec] (tests, small patches); [FoliageSystem][com.pafoid.skate.engine.ecs.systems.FoliageSystem] places them over frames. */
+    /** Tests and small patches; FoliageSystem places cells over frames. */
     fun placeAll(spec: Spec, probe: SurfaceProbe): List<FoliageCell> {
         val hits = SurfaceHits()
         return cells(spec).map { (cx, cz) -> placeCell(spec, cx, cz, probe, hits) }.filterNot { it.isEmpty }

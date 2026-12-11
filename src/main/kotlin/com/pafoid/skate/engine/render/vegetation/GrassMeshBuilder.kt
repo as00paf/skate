@@ -5,13 +5,10 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The grass clump mesh (REN-29 §3.2), pure: [GrassParams.blades] tapered blades around the origin, roots on y = 0,
- * each 5 vertices (root pair, middle pair, tip) and 3 triangles. Blades lean outwards a little and spread with the
- * golden angle, so a clump reads as a tuft from any side; the material is double-sided.
- *
- * Vertex colours carry the root-to-tip gradient in rgb and the height in the clump (0 root, 1 tip) in alpha, which
- * the `GRASS` wind profile reads (`wind.glsl`). Normals lean up (the usual grass trick) so a patch shades like a lawn
- * instead of a field of cards.
+ * Tapered blades, roots on y = 0, 5 vertices and 3 triangles each, leaning outwards and spread with the golden angle so
+ * a clump reads as a tuft from any side. Vertex colours carry the root-to-tip gradient in rgb and the height (0 root, 1
+ * tip) in alpha for the `GRASS` wind profile. Normals lean up so a patch shades like a lawn instead of a field of
+ * cards.
  */
 object GrassMeshBuilder {
 
@@ -50,7 +47,7 @@ object GrassMeshBuilder {
         var v = 0
         var i = 0
         for (b in 0 until blades) {
-            // Deterministic per blade: where its root sits, which way it faces, how tall and how much it leans
+            // Deterministic per blade: root position, facing, height and lean
             val r = hash(b)
             val angle = b * GOLDEN_ANGLE
             val dist = spread * sqrt((b + 0.5f) / blades)
@@ -60,10 +57,9 @@ object GrassMeshBuilder {
             val ax = cos(facing); val az = sin(facing) // across the blade
             val h = height * (0.75f + 0.5f * hash(b + 101))
             val lean = 0.15f + 0.25f * hash(b + 202)
-            // Leans outwards from the clump centre (or along its normal for the centre blade)
+            // Along its normal for the centre blade
             val ox = if (dist > 1e-4f) rx / dist else -az
             val oz = if (dist > 1e-4f) rz / dist else ax
-            // Face normal: perpendicular to the width, tilted up
             val nx = -az * 0.4f; val ny = 1f; val nz = ax * 0.4f
             val nl = sqrt(nx * nx + ny * ny + nz * nz)
             val base = v
@@ -93,13 +89,13 @@ object GrassMeshBuilder {
         return Mesh(positions, normals, uvs, tangents, colors, indices)
     }
 
-    /** Height of the tallest possible blade (bounds: blades reach 1.25 × [GrassParams.height]). */
+    /** Blades reach 1.25 × [GrassParams.height]. */
     fun maxHeight(params: GrassParams): Float = params.height.coerceAtLeast(0.01f) * 1.25f
 
     private fun colour(c: List<Float>, r: Float, g: Float, b: Float): FloatArray =
         if (c.size >= 3) floatArrayOf(c[0], c[1], c[2]) else floatArrayOf(r, g, b)
 
-    /** A fixed 0..1 value per integer (a mesh is the same on every run, no random stream needed). */
+    /** A mesh is the same on every run, with no random stream. */
     private fun hash(x: Int): Float {
         var h = x * -0x61c88647
         h = h xor (h ushr 15)

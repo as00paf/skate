@@ -14,11 +14,9 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 /**
- * Terrain vegetation (REN-29 §4.5): scatter rules with a `foliageType` (biome vegetation) become one foliage cell per
- * resident terrain chunk, drawn by the [VegetationRenderer] as a patch keyed by the chunk. A chunk's cell is rebuilt
- * when its scatter list or remembered scatter state changes, or the terrain moves; it goes away with the chunk, so
- * terrain foliage streams with the terrain (REN-28 §15). Items with a record (taken, destroyed) are not drawn, like
- * scatter models. Placement is REN-28's `ScatterPlacer`; this only packs the instances.
+ * Scatter rules with a `foliageType` become one foliage cell per resident terrain chunk, a patch keyed by the chunk, so
+ * terrain foliage streams with the terrain. A cell is rebuilt when its scatter list or remembered state changes or the
+ * terrain moves. Items with a record (taken, destroyed) are not drawn.
  */
 class TerrainFoliage {
 
@@ -39,13 +37,13 @@ class TerrainFoliage {
     private val normal = Vector3f()
     private var nextVersion = 1
 
-    /** Chunk cells built since the start (tests, stats). */
+    /** Tests, stats. */
     var builds = 0
         private set
 
     fun beginCollect() { seen.clear() }
 
-    /** Adds a draw per resident chunk of [terrain] (at [position]) holding foliage, building cells as needed. */
+    /** Builds cells as needed. */
     fun collect(go: GameObject, terrain: TerrainComponent, position: Vector3f, out: MutableList<VegetationRenderer.Draw>) {
         val runtime = terrain.runtime
         val entries = runtime.generator?.scatterEntries ?: return
@@ -68,14 +66,14 @@ class TerrainFoliage {
         }
     }
 
-    /** Drops the cells of chunks no longer resident (call after every terrain's [collect]). */
+    /** Call after every terrain's [collect]. */
     fun endCollect() {
         chunks.keys.retainAll(seen)
     }
 
     fun clear() { chunks.clear(); seen.clear() }
 
-    /** The foliage items of [chunk] (terrain-local), one cell layer per rule (rules without a foliage type stay empty). */
+    /** Terrain-local; rules without a foliage type stay empty. */
     fun build(chunk: TerrainChunkData, rules: List<ScatterRule>, hidden: (ScatterInstance) -> Boolean = { false }): FoliageCell {
         val cell = FoliageCell(chunk.cx, chunk.cz, rules.size)
         for (item in chunk.scatter) {
@@ -94,7 +92,7 @@ class TerrainFoliage {
         return cell
     }
 
-    /** Moves a terrain-local [cell] to the terrain at [position] (instance translations and bounds). */
+    /** Instance translations and bounds. */
     private fun offset(cell: FoliageCell, position: Vector3f) {
         for (layer in cell.layers) for (i in 0 until layer.count) {
             val o = i * InstancePacking.FLOATS

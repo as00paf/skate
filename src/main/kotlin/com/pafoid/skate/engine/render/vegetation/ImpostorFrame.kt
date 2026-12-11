@@ -8,17 +8,15 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * How an impostor atlas frames a foliage type (REN-29 §4.3), pure: the baker and the far-LOD shader must agree, so
- * both come from the last mesh LOD's vertices. Each view is a square tile [side] model units wide, centred on the
- * model's Y axis, from [bottom] up. The model fills it with a [MARGIN] on each side, so mipmaps don't bleed between
- * tiles.
+ * The baker and the far-LOD shader must agree, so both derive it from the last mesh LOD's vertices. Each view is a
+ * square tile [side] model units wide, centred on the Y axis, from [bottom] up, with a [MARGIN] so mipmaps don't bleed
+ * between tiles.
  *
- * Atlas layout: [VIEWS] tiles across. The top row is albedo + alpha, the bottom row is object-space normals (0..1),
- * with image rows top-down. View *i* was seen from object-space direction (sin θ, 0, cos θ) with θ = 2π·i / [VIEWS].
+ * [VIEWS] tiles across: albedo + alpha on top, object-space normals (0..1) below, image rows top-down. View *i* is seen
+ * from (sin θ, 0, cos θ), θ = 2π·i / [VIEWS].
  */
 data class ImpostorFrame(val side: Float, val bottom: Float) {
 
-    /** The nearest two views for a camera in object-space direction ([dirX], [dirZ]), and the blend between them. */
     data class Views(val first: Int, val second: Int, val blend: Float)
 
     companion object {
@@ -26,7 +24,7 @@ data class ImpostorFrame(val side: Float, val bottom: Float) {
         const val TILE = 128
         const val MARGIN = 0.04f
 
-        /** The frame of a model given its parts' vertex positions (xyz triples). */
+        /** Vertex positions as xyz triples. */
         fun of(parts: List<FloatArray>): ImpostorFrame {
             var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE; var r2 = 0f
             for (v in parts) for (i in 0 until v.size / 3) {
@@ -40,7 +38,7 @@ data class ImpostorFrame(val side: Float, val bottom: Float) {
             return ImpostorFrame(side, (minY + maxY) * 0.5f - side * 0.5f)
         }
 
-        /** Object-space direction from the model towards the camera of view [i]. */
+        /** From the model towards the camera. */
         fun viewDirection(i: Int): Pair<Float, Float> {
             val theta = 2.0 * PI * i / VIEWS
             return sin(theta).toFloat() to cos(theta).toFloat()
@@ -54,10 +52,7 @@ data class ImpostorFrame(val side: Float, val bottom: Float) {
             return Views(first, (first + 1) % VIEWS, (view - floor(view)).toFloat())
         }
 
-        /**
-         * Spreads the colour of covered texels into the transparent ones next to them, [iterations] times, keeping
-         * alpha: linear filtering and mipmaps then don't pull black into the silhouette. [argb] is row-major.
-         */
+        /** Keeps alpha, so linear filtering and mipmaps don't pull black into the silhouette. */
         fun dilate(argb: IntArray, width: Int, height: Int, iterations: Int = 4) {
             var covered = BooleanArray(argb.size) { (argb[it] ushr 24) != 0 }
             repeat(iterations) {

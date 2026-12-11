@@ -6,33 +6,29 @@ import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.floor
 
-/** One terrain's trails as the field sees them this frame: its store and the world position of its local origin. */
+/** The world position of [store]'s local origin is ([originX], [originZ]). */
 class TrailSource(var store: TrailStore, var originX: Float, var originZ: Float)
 
 /**
- * The camera-centred deformation clipmap (REN-44 §4.1): [size]² texels of [TrailStore.TEXEL] around the camera,
- * holding trail depth (R8, 0..[TrailStore.MAX_DEPTH]) for the terrain shader. It is only an upload cache of the
- * [TrailStore]s, never read back.
+ * The camera-centred deformation clipmap: [size]² texels of trail depth (R8, 0..[TrailStore.MAX_DEPTH]). Only an upload
+ * cache of the [TrailStore]s, never read back.
  *
- * **Toroidal addressing:** world texel (gx, gz) lives at texture texel (gx mod [size], gz mod [size]), so the texture
- * repeats and the shader samples at `world / (size · texel)` without an offset. When the camera moves more than [step]
- * texels from the window's centre, the window moves by whole texels and only the newly exposed strips are filled from
- * the stores; changed and removed tiles ([TrailStore.changesSince]) are patched where they overlap the window. A
- * store that was cleared, a terrain that moved, or a terrain that went away refreshes the whole window.
- *
- * Pure logic: texels reach the GPU through [Target]. Main thread.
+ * **Toroidal addressing:** world texel (gx, gz) lives at texture texel (gx mod [size], gz mod [size]), so the shader
+ * samples at `world / (size · texel)` without an offset. When the camera moves more than [step] texels off centre the
+ * window moves by whole texels and only the newly exposed strips are filled; changed and removed tiles are patched
+ * where they overlap. A cleared store, or a terrain that moved or went away, refreshes the whole window. Main thread.
  */
 class DeformationField(
     val size: Int = DEFAULT_SIZE,
     private val target: Target,
     val step: Int = DEFAULT_STEP,
 ) {
-    /** Receives texel rows: [width] × [height] bytes at texture texel ([x], [y]), row stride [stride] in [data]. */
+    /** Row stride [stride] in [data]. */
     fun interface Target {
         fun write(x: Int, y: Int, width: Int, height: Int, data: ByteArray, offset: Int, stride: Int)
     }
 
-    /** World texel index of the window's first column and row; valid once [update] ran. */
+    /** Valid once [update] ran. */
     var windowX = 0
         private set
     var windowZ = 0
@@ -40,12 +36,12 @@ class DeformationField(
     var valid = false
         private set
 
-    /** World metres of the window: (min x, min z); its side is [size] × [TrailStore.TEXEL]. */
+    /** World metres; its side is [size] × [TrailStore.TEXEL]. */
     val minX: Float get() = windowX * TrailStore.TEXEL
     val minZ: Float get() = windowZ * TrailStore.TEXEL
     val sideMetres: Float get() = size * TrailStore.TEXEL
 
-    /** Texels written by the last [update] (stats, tests). */
+    /** Stats, tests. */
     var texelsWritten = 0L
         private set
 
@@ -57,7 +53,6 @@ class DeformationField(
     private val removed = ArrayList<Long>()
     private var buffer = ByteArray(0)
 
-    /** Follows the camera at world ([cameraX], [cameraZ]) and brings the window in step with [sources]. */
     fun update(cameraX: Float, cameraZ: Float, sources: List<TrailSource>) {
         texelsWritten = 0
         val cx = floor(cameraX / TrailStore.TEXEL).toInt()
@@ -88,7 +83,7 @@ class DeformationField(
         }
     }
 
-    /** Moves the window to start at ([newX], [newZ]) and fills only what came into view. */
+    /** Fills only what came into view. */
     private fun scroll(newX: Int, newZ: Int, sources: List<TrailSource>) {
         val oldX = windowX
         val oldZ = windowZ
@@ -105,7 +100,7 @@ class DeformationField(
         else if (newZ < oldZ) fill(keepX0, newZ, keepX1 - keepX0, oldZ - newZ, sources)
     }
 
-    /** Re-fills the tiles of [s] that changed or went away since the last update, where they overlap the window. */
+    /** Where they overlap the window. */
     private fun patch(s: TrailSource, sources: List<TrailSource>) {
         val v = seen[s.store] ?: return
         if (v.revision == s.store.revision) return
@@ -114,10 +109,9 @@ class DeformationField(
         for (k in removed) fillTile(s, (k shr 32).toInt(), k.toInt(), sources)
     }
 
-    /** Re-fills tile ([tx], [tz]) of [s] where it overlaps the window. */
     private fun fillTile(s: TrailSource, tx: Int, tz: Int, sources: List<TrailSource>) {
         val n = TrailStore.TILE_TEXELS
-        // World texels the tile covers (one texel of margin for an origin off the 5 cm grid)
+        // One texel of margin for an origin off the 5 cm grid
         val x0 = floor((s.originX + tx * TrailStore.TILE_METRES) / TrailStore.TEXEL).toInt() - 1
         val z0 = floor((s.originZ + tz * TrailStore.TILE_METRES) / TrailStore.TEXEL).toInt() - 1
         val ax = maxOf(x0, windowX)
@@ -128,8 +122,7 @@ class DeformationField(
     }
 
     /**
-     * Writes world texels [x0, x0 + w) × [z0, z0 + h) (inside the window) from [sources]: the deepest trail over every
-     * terrain, nearest store texel at each texel centre; then hands the rows to [target], split where they wrap.
+     * The deepest trail over every terrain, nearest store texel at each texel centre; rows are split where they wrap.
      */
     private fun fill(x0: Int, z0: Int, w: Int, h: Int, sources: List<TrailSource>) {
         if (w <= 0 || h <= 0) return
@@ -139,7 +132,6 @@ class DeformationField(
         for (s in sources) {
             if (s.store.tileCount == 0) continue
             s.store.forEachTile { t ->
-                // World texel bounds of this tile, clipped to the region
                 val tMinX = s.originX + t.tx * TrailStore.TILE_METRES
                 val tMinZ = s.originZ + t.tz * TrailStore.TILE_METRES
                 val ax = maxOf(x0, floor(tMinX / texel).toInt())
@@ -161,7 +153,6 @@ class DeformationField(
                 }
             }
         }
-        // Split along the texture's wrap
         var gz = z0
         while (gz < z0 + h) {
             val ty = Math.floorMod(gz, size)
@@ -178,20 +169,19 @@ class DeformationField(
         texelsWritten += w.toLong() * h
     }
 
-    /** Forgets the window and every store: the next [update] refreshes everything (a new texture, a lost context). */
+    /** The next [update] refreshes everything (a new texture, a lost context). */
     fun invalidate() {
         valid = false
         seen.clear()
     }
 
     companion object {
-        /** 2048² texels at 5 cm: 102.4 m around the camera (REN-44 §4.1). */
+        /** 2048² texels at 5 cm: 102.4 m around the camera. */
         const val DEFAULT_SIZE = 2048
 
-        /** The window recentres once the camera is this many texels (1.6 m) off its centre. */
+        /** 1.6 m. */
         const val DEFAULT_STEP = 32
 
-        /** R8 value of [depth] metres. */
         fun encode(depth: Float): Int = (depth / TrailStore.MAX_DEPTH * 255f + 0.5f).toInt().coerceIn(0, 255)
     }
 }
