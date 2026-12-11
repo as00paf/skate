@@ -181,6 +181,9 @@ val testShard: Pair<Int, Int>? = providers.gradleProperty("skate.testShard").orN
     index to count
 }
 
+/** Per-class cost the JUnit XML times leave out (class loading, fork reuse); measured on CI as about 0.35 s. */
+val TEST_CLASS_OVERHEAD_SECONDS = 0.35
+
 fun testShardAssignment(count: Int): (String) -> Int {
     val durations = file(".github/workflows/shards/test-durations.tsv").takeIf { it.isFile }?.readLines().orEmpty()
         .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 }?.let { (name, secs) -> secs.toDoubleOrNull()?.let { name to it } } }
@@ -189,7 +192,7 @@ fun testShardAssignment(count: Int): (String) -> Int {
     val known = HashMap<String, Int>()
     for ((name, secs) in durations) {
         val shard = load.indices.minBy { load[it] }
-        load[shard] += secs
+        load[shard] += secs + TEST_CLASS_OVERHEAD_SECONDS
         known[name] = shard + 1
     }
     return { name -> known[name] ?: (Math.floorMod(name.hashCode(), count) + 1) }

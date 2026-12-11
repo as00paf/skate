@@ -115,12 +115,13 @@ jobs:
 
       # The compile tasks are skipped: their output is the unpacked artifact. testGpu runs in shard 1 only; GitHub sets
       # CI=true, so @GpuTest skips its tests here (no GPU), run them locally.
+      # Three test forks per job: the runner has 4 vCPUs and 16 GB (forks take 2 GB of heap each).
       - name: Test
         shell: bash
         run: |
           tasks="test"
           if [ "${{ matrix.shard }}" = 1 ]; then tasks="test testGpu"; fi
-          bash ./gradlew $tasks -x compileKotlin -x compileTestKotlin "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" \
+          bash ./gradlew $tasks -x compileKotlin -x compileTestKotlin "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" -Pskate.testForks=3 \
             --console=plain --warning-mode=fail
 
       # A JVM crash the JVM does catch (access violation) writes hs_err_pid*.log in the fork's working directory, the
