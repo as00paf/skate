@@ -1,6 +1,6 @@
 id: AST-77
 title: Comment cleanup (AST files, rule 13)
-status: doing
+status: done
 priority: P0
 assignee: skate-assets
 deps: 

@@ -1,8 +1,8 @@
 id: TLG-67
 title: Big Island template: realistic island shape
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-10

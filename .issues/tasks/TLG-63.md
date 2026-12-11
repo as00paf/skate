@@ -1,6 +1,6 @@
 id: TLG-63
 title: Pause menu tailored to each template
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 
