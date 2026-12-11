@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
-/** ANI-23: the blend weights the Animator window previews are the runtime's. */
+/** The blend weights the Animator window previews are the runtime's. */
 class BlendWeightsTest {
     private val still = object : Motion {
         override fun duration(params: AnimParameters) = 1f

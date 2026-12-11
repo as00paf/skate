@@ -68,7 +68,7 @@ class IkTest {
 
     @Test
     fun `TwoBone_SoftReach_UnreachableTargetKeepsTheKneeBent_AndTheBoneLengths`() {
-        // ANI-59: a leg reaching past its length (stairs, the push spot) must not lock straight.
+        // A leg reaching past its length must not lock straight.
         val (_, locals) = leg()
         val l1 = pos(locals, 0).distance(pos(locals, 1))
         val l2 = pos(locals, 1).distance(pos(locals, 2))
@@ -81,7 +81,6 @@ class IkTest {
         assertTrue(ratio < 0.99f && ratio > 0.98f, "the knee stays bent: $ratio of the reach")
         assertEquals(0f, end.x, 1e-3f, "still toward the target")
 
-        // A reachable target is still reached.
         val (_, near) = leg()
         val target = Vector3f(0.3f, 0.35f, 0.2f)
         IkSolvers.solveTwoBone(parents, near, 0, 1, 2, target, softness = 0.05f)
@@ -145,7 +144,6 @@ class IkTest {
         val (skeleton, locals) = leg()
         val animatedEnd = pos(locals, 2)
         val rig = IkRig()
-        // Character stands at x=10; foot pinned at world (10.3, 0.35, 0.2)
         val c = rig.addTwoBone(TwoBoneIkConstraint("hip", "knee", "ankle", Vector3f(10.3f, 0.35f, 0.2f), weight = 0.5f))
         val worldToModel = Matrix4f().translation(10f, 0f, 0f).invert()
 
@@ -172,7 +170,7 @@ class IkTest {
         assertEquals(0, IkPass.apply(rig, skeleton, locals))
     }
 
-    // A spine: four bones, each 0.5 above the last, rooted at the origin.
+    // Four bones, each 0.5 above the last, rooted at the origin.
     private fun spine(): Pair<IntArray, Array<Matrix4f>> {
         val locals = Array(4) { Matrix4f().translation(0f, if (it == 0) 0f else 0.5f, 0f) }
         return intArrayOf(-1, 0, 1, 2) to locals

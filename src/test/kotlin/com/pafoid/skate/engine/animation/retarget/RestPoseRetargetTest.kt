@@ -35,10 +35,7 @@ class RestPoseRetargetTest {
         HumanoidBone.RIGHT_UPPER_LEG to HumanoidBone.RIGHT_LOWER_LEG, HumanoidBone.RIGHT_LOWER_LEG to HumanoidBone.RIGHT_FOOT,
     )
 
-    /**
-     * An A-pose rig built from model-space joint positions, glTF/Blender style: each bone's local Y axis runs along its
-     * segment, so bind locals carry rotations (unlike [TestHumanoid], whose bones are all axis-aligned).
-     */
+    /** Each bone's local Y axis runs along its segment, so bind locals carry rotations (unlike [TestHumanoid]). */
     private fun aPoseRig(hipsHeight: Float = 0.9f): Skeleton {
         val s = hipsHeight / 1f
         val armDown = Vector3f(1f, -1f, 0f).normalize() // 45 degrees below horizontal
@@ -78,7 +75,6 @@ class RestPoseRetargetTest {
 
     private fun deg(d: Float) = Math.toRadians(d.toDouble()).toFloat()
 
-    /** Arms lower and raise, knees bend, the spine twists. */
     private val sourceClip = SkAnimFormat.toAnimation(SkClip(
         name = "wave", duration = 1f,
         tracks = listOf(
@@ -167,7 +163,6 @@ class RestPoseRetargetTest {
             assertTrue(err < 2f, "skater segment directions differ by $err deg at t=$t")
         }
 
-        // The runtime path (Animation.update via ClipMotion) plays the same pose as the pure evaluator.
         val runtime = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
         val pose = Pose(runtime.boneCount).also { ClipMotion.of(result, runtime).evaluate(AnimParameters(), 0.5f, it) }
         val (rig, expected) = globals(james, result, 0.5f)

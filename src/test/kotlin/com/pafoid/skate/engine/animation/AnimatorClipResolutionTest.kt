@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** BUG-021 / ANI-11: clips are re-resolved from disk (absolute or project-relative) and from an exported game's pack. */
+/** Clips are re-resolved from disk (absolute or project-relative) and from an exported game's pack. */
 class AnimatorClipResolutionTest {
     private val logger = LoggerService()
 
