@@ -1,33 +1,107 @@
 name: CI
 
+# One run per change: pull requests run on pull_request only (a push to integration/** no longer runs a second copy),
+# master and main run on push. The coverage job runs nightly and on demand, not on every PR.
 on:
   push:
-    branches: [main, master, "integration/**"]
+    branches: [main, master, "qa-38/**"]
   pull_request:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
 
+# A new push to a PR cancels its older run; master runs are never cancelled, so every merge gets a result.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SHARDS: 4
 
 jobs:
-  build:
+  # Compiles main and test classes once; the test shards reuse them instead of each compiling for ~5 minutes.
+  compile:
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     # Natives are Windows-only (natives-windows, Libbulletjme-Windows64).
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-
       - uses: gradle/actions/setup-gradle@v4
 
-      # QA-34: a test fork that dies with 0xC0000409 (a native __fastfail: abort(), std::terminate, /GS) skips the
-      # JVM's crash handler, so it leaves no hs_err file. Windows Error Reporting still sees it: keep a minidump of
-      # every crashing java.exe (all thread stacks, enough for WinDbg's !analyze -v to name the native module and
-      # function). DumpType 1 = minidump; a full dump of a 2 GB test heap is too big for an artifact.
+      # --warning-mode=fail: Gradle deprecations fail CI; Kotlin warnings are errors in build.gradle.kts.
+      - name: Compile
+        run: .\gradlew.bat testClasses --console=plain --warning-mode=fail
+
+      - name: Pack classes
+        shell: bash
+        run: tar -cf classes.tar build/classes
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classes
+          path: classes.tar
+          retention-days: 1
+
+  # Jars, distributions and the tools modules' own tests, next to the compile job.
+  package:
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble and test tools
+        run: .\gradlew.bat assemble :tools:cli:check :tools:mcp:check --console=plain --warning-mode=fail
+      - name: Upload tools test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-tools
+          path: |
+            tools/*/build/reports/tests
+            tools/*/build/test-results
+          if-no-files-found: ignore
+
+  # The unit tests, split over parallel jobs balanced by measured class durations (-Pskate.testShard, build.gradle.kts).
+  test:
+    needs: compile
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: classes
+
+      - name: Unpack classes
+        shell: bash
+        run: tar -xf classes.tar && rm classes.tar
+
+      # A test fork that dies with 0xC0000409 (a native __fastfail: abort(), std::terminate, /GS) skips the JVM's
+      # crash handler, so it leaves no hs_err file. Windows Error Reporting still sees it: keep a minidump of every
+      # crashing java.exe (all thread stacks, enough for WinDbg's !analyze -v to name the native module and function).
+      # DumpType 1 = minidump; a full dump of a 2 GB test heap is too big for an artifact.
       - name: Keep crash dumps of test JVMs
         shell: pwsh
         run: |
@@ -38,13 +112,16 @@ jobs:
           New-ItemProperty -Path $key -Name DumpFolder -PropertyType ExpandString -Value $dumps -Force | Out-Null
           New-ItemProperty -Path $key -Name DumpType -PropertyType DWord -Value 1 -Force | Out-Null
           New-ItemProperty -Path $key -Name DumpCount -PropertyType DWord -Value 5 -Force | Out-Null
-          Get-ItemProperty -Path $key | Format-List DumpFolder, DumpType, DumpCount
 
-      # --warning-mode=fail: Gradle deprecations fail CI; Kotlin warnings are errors in build.gradle.kts (QA-17).
-      # test: unit tests in parallel forks. testGpu: the @GpuTest tests, serial; GitHub sets CI=true, so they are
-      # skipped here (no GPU), run them locally. jacocoTestReport: naming it turns on the coverage agent (QA-24).
-      - name: Build and test
-        run: .\gradlew.bat build test testGpu jacocoTestReport --console=plain --warning-mode=fail
+      # The compile tasks are skipped: their output is the unpacked artifact. testGpu runs in shard 1 only; GitHub sets
+      # CI=true, so @GpuTest skips its tests here (no GPU), run them locally.
+      - name: Test
+        shell: bash
+        run: |
+          tasks="test"
+          if [ "${{ matrix.shard }}" = 1 ]; then tasks="test testGpu"; fi
+          bash ./gradlew $tasks -x compileKotlin -x compileTestKotlin "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" \
+            --console=plain --warning-mode=fail
 
       # A JVM crash the JVM does catch (access violation) writes hs_err_pid*.log in the fork's working directory, the
       # project root; copy them next to the dumps so the artifact keeps build/ as its root.
@@ -56,8 +133,35 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dumps | Out-Null
           Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter "hs_err_pid*.log" -Recurse -Depth 2 -ErrorAction SilentlyContinue |
             Copy-Item -Destination $dumps
-          Get-ChildItem -Path $dumps | Format-Table Name, Length
 
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-shard-${{ matrix.shard }}
+          path: |
+            build/reports/tests/test
+            build/test-results/test
+            build/reports/tests/testGpu
+            build/test-results/testGpu
+            build/crash-dumps
+          if-no-files-found: ignore
+
+  # The whole suite in one job with the jacoco agent, nightly on master and on demand.
+  coverage:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      # Naming jacocoTestReport turns on the coverage agent.
+      - name: Build, test and coverage
+        run: .\gradlew.bat build test testGpu jacocoTestReport --console=plain --warning-mode=fail
       - name: Upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -66,8 +170,5 @@ jobs:
           path: |
             build/reports/tests/test
             build/test-results/test
-            build/reports/tests/testGpu
-            build/test-results/testGpu
             build/reports/jacoco/test
-            build/crash-dumps
           if-no-files-found: ignore

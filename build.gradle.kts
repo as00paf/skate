@@ -166,6 +166,35 @@ tasks.withType<Test>().configureEach {
     extensions.configure<JacocoTaskExtension> { isEnabled = coverageRequested }
 }
 
+/**
+ * `-Pskate.testShard=k/n` (k from 1) runs only shard k of n of the unit tests, for parallel CI jobs. Classes listed in
+ * the measured durations file are spread longest first onto the least loaded shard; any other class is placed by a
+ * hash of its name. Every class lands in exactly one shard, so the n shards together run the whole suite.
+ */
+val testShard: Pair<Int, Int>? = providers.gradleProperty("skate.testShard").orNull?.let { spec ->
+    val parts = spec.split('/').map { it.trim().toIntOrNull() }
+    val index = parts.getOrNull(0)
+    val count = parts.getOrNull(1)
+    require(parts.size == 2 && index != null && count != null && count >= 1 && index in 1..count) {
+        "skate.testShard must be k/n with 1 <= k <= n, got '$spec'"
+    }
+    index to count
+}
+
+fun testShardAssignment(count: Int): (String) -> Int {
+    val durations = file(".github/workflows/shards/test-durations.tsv").takeIf { it.isFile }?.readLines().orEmpty()
+        .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 }?.let { (name, secs) -> secs.toDoubleOrNull()?.let { name to it } } }
+        .sortedWith(compareByDescending<Pair<String, Double>> { it.second }.thenBy { it.first })
+    val load = DoubleArray(count)
+    val known = HashMap<String, Int>()
+    for ((name, secs) in durations) {
+        val shard = load.indices.minBy { load[it] }
+        load[shard] += secs
+        known[name] = shard + 1
+    }
+    return { name -> known[name] ?: (Math.floorMod(name.hashCode(), count) + 1) }
+}
+
 // QA-24: unit tests run in parallel forks; a fork is replaced after forkEvery classes so long-lived static state and
 // heap growth from earlier tests cannot starve a late test (ProjectCreatorTest ran out of heap in the single fork).
 tasks.test {
@@ -174,6 +203,14 @@ tasks.test {
     maxParallelForks = (findProperty("skate.testForks")?.toString()?.toIntOrNull()
         ?: (Runtime.getRuntime().availableProcessors() / 2)).coerceAtLeast(1)
     forkEvery = 100
+    testShard?.let { (index, count) ->
+        val shardOf = testShardAssignment(count)
+        exclude { element ->
+            val path = element.relativePath.pathString
+            !element.isDirectory && path.endsWith(".class") &&
+                shardOf(path.removeSuffix(".class").substringBefore('$').replace('/', '.')) != index
+        }
+    }
 }
 
 // Tests tagged gpu (@GpuTest: a real OpenGL/Vulkan context) run alone in one fork, after the unit tests. On CI they are
