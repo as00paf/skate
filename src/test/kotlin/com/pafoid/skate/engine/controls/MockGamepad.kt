@@ -17,8 +17,6 @@ class MockGamepad(val jid: Int) {
     }
 
     fun apply() {
-        // Since JoystickListener uses static state, we'll need to mock it in tests
-        // But this class provides a convenient way to hold the mock data
     }
 
     fun getAxes(): FloatArray = axes
