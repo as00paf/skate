@@ -4,7 +4,7 @@ name: CI
 # master and main run on push. The coverage job runs nightly and on demand, not on every PR.
 on:
   push:
-    branches: [main, master, "qa-38/**"]
+    branches: [main, master]
   pull_request:
   schedule:
     - cron: "0 7 * * *"
