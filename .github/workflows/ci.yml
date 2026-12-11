@@ -24,11 +24,39 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # QA-34: a test fork that dies with 0xC0000409 (a native __fastfail: abort(), std::terminate, /GS) skips the
+      # JVM's crash handler, so it leaves no hs_err file. Windows Error Reporting still sees it: keep a minidump of
+      # every crashing java.exe (all thread stacks, enough for WinDbg's !analyze -v to name the native module and
+      # function). DumpType 1 = minidump; a full dump of a 2 GB test heap is too big for an artifact.
+      - name: Keep crash dumps of test JVMs
+        shell: pwsh
+        run: |
+          $dumps = Join-Path $env:GITHUB_WORKSPACE "build\crash-dumps"
+          New-Item -ItemType Directory -Force -Path $dumps | Out-Null
+          $key = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\java.exe"
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpFolder -PropertyType ExpandString -Value $dumps -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpType -PropertyType DWord -Value 1 -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpCount -PropertyType DWord -Value 5 -Force | Out-Null
+          Get-ItemProperty -Path $key | Format-List DumpFolder, DumpType, DumpCount
+
       # --warning-mode=fail: Gradle deprecations fail CI; Kotlin warnings are errors in build.gradle.kts (QA-17).
       # test: unit tests in parallel forks. testGpu: the @GpuTest tests, serial; GitHub sets CI=true, so they are
       # skipped here (no GPU), run them locally. jacocoTestReport: naming it turns on the coverage agent (QA-24).
       - name: Build and test
         run: .\gradlew.bat build test testGpu jacocoTestReport --console=plain --warning-mode=fail
+
+      # A JVM crash the JVM does catch (access violation) writes hs_err_pid*.log in the fork's working directory, the
+      # project root; copy them next to the dumps so the artifact keeps build/ as its root.
+      - name: Collect hs_err files
+        if: always()
+        shell: pwsh
+        run: |
+          $dumps = Join-Path $env:GITHUB_WORKSPACE "build\crash-dumps"
+          New-Item -ItemType Directory -Force -Path $dumps | Out-Null
+          Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter "hs_err_pid*.log" -Recurse -Depth 2 -ErrorAction SilentlyContinue |
+            Copy-Item -Destination $dumps
+          Get-ChildItem -Path $dumps | Format-Table Name, Length
 
       - name: Upload test and coverage reports
         if: always()
@@ -41,4 +69,5 @@ jobs:
             build/reports/tests/testGpu
             build/test-results/testGpu
             build/reports/jacoco/test
+            build/crash-dumps
           if-no-files-found: ignore

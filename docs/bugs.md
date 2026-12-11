@@ -98,6 +98,12 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Fix: the worlds run in a JVM of their own (`JoltLifecycleProbe`, started by the test) with a fixed heap (`-Xms256m -Xmx256m`, serial GC). There the samples are flat (68-76 MB over 50 worlds) and a 32 MB-per-world leak rises by exactly 32 MB per world (90 to 1021 MB). The check (both the lowest and the highest sample must rise) is kept. Tests: `JoltLifecycle_NativeLeakPerWorld_IsDetected` (real native leak through the probe), `NativeGrowth_AllocatorDrainsOnlyInTheEarlyWindow_IsNotALeak` (replay of the recorded false failure plus a leaking copy).
 - Not usable: `Jolt.countNews()`/`countDeletes()` return 0 in the ReleaseSp natives we ship (0 news over 50 worlds); a counting allocator needs `Jolt.registerCustomAllocator` at Jolt start-up (PHY's bootstrap) with a Java upcall per allocation.
 
+### BUG-030 — Test JVM dies with 0xC0000409 (native fast-fail), no hs_err (P3, owner: PHY to confirm) — OPEN, capture in CI (QA-34)
+- Repro: not reproducible on demand. Seen twice: CI run 48243645465 attempt 1 (round 58, `Gradle Test Executor 18` exit -1073740791, rerun passed) and herd builder job `20261208-113521-gameplay-59ce` (QA-30, 4 reruns passed).
+- Where: in the CI crash the dead fork was running `FeatureShowcaseDrivingTest`, inside the window where `ShowcaseVehicle.kts` compiles on a background thread while the test thread steps Bullet (vehicle, 6-DoF joint). Method and evidence: `docs/design/QA-34.md`.
+- Cause: not named. `0xC0000409` is a `__fastfail` (abort, std::terminate, /GS), which skips the JVM's crash handler, so there is never an hs_err file. Candidates (unmeasured): Bullet on the test thread, Jolt's GC cleaner freeing an earlier test's objects, native out-of-memory.
+- Capture: CI keeps a WER minidump of every crashing `java.exe` and any hs_err file in the `reports` artifact (`crash-dumps/`). Next occurrence: `!analyze -v` on the dump names the module; route to its owner.
+
 Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos validation layer by default and says so; without the SDK, run with `SKATE_VK_VALIDATION=0` (docs/testing/VK-01.md). With that, the render GPU tier on Vulkan has no known failures (QA-25, 37 tests).
 
 ## Suspected (from source markers, to verify at runtime)
