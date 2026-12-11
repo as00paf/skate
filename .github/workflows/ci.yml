@@ -16,14 +16,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  SHARDS: 4
+  SHARDS: 5
 
 jobs:
-  # Compiles main and test classes once; the test shards reuse them instead of each compiling for ~5 minutes.
+  # Compiles main and test classes once; the test shards reuse them instead of each compiling for ~4 minutes. Class
+  # files do not depend on the OS, and the Linux runner compiles faster than the Windows one.
   compile:
     if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
-    # Natives are Windows-only (natives-windows, Libbulletjme-Windows64).
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -32,10 +32,13 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # MEASURE-ONLY
 
       # --warning-mode=fail: Gradle deprecations fail CI; Kotlin warnings are errors in build.gradle.kts.
+      # kotlin.incremental=false: a clean build gains nothing from building the incremental caches.
       - name: Compile
-        run: .\gradlew.bat testClasses --console=plain --warning-mode=fail
+        run: bash ./gradlew testClasses -Pkotlin.incremental=false --console=plain --warning-mode=fail
 
       - name: Pack classes
         shell: bash
@@ -79,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -115,13 +118,13 @@ jobs:
 
       # The compile tasks are skipped: their output is the unpacked artifact. testGpu runs in shard 1 only; GitHub sets
       # CI=true, so @GpuTest skips its tests here (no GPU), run them locally.
-      # Three test forks per job: the runner has 4 vCPUs and 16 GB (forks take 2 GB of heap each).
+      # Two test forks per job (the default on 4 vCPUs): a third slowed every class and raced on LWJGL's DLL extraction.
       - name: Test
         shell: bash
         run: |
           tasks="test"
           if [ "${{ matrix.shard }}" = 1 ]; then tasks="test testGpu"; fi
-          bash ./gradlew $tasks -x compileKotlin -x compileTestKotlin "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" -Pskate.testForks=3 \
+          bash ./gradlew $tasks -x compileKotlin -x compileTestKotlin "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" \
             --console=plain --warning-mode=fail
 
       # A JVM crash the JVM does catch (access violation) writes hs_err_pid*.log in the fork's working directory, the
