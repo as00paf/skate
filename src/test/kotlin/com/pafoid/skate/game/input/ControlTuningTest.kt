@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** GPL-35: trick and flick thresholds per control scheme, saved in the project's skater config. */
 class ControlTuningTest {
 
     private val project: File = createTempDirectory("gpl35").toFile()
@@ -37,7 +36,7 @@ class ControlTuningTest {
         project.deleteRecursively()
     }
 
-    /** Edits one leaf of the project's copy of the skater config, as the Properties window's Apply does. */
+    /** As the Properties window's Apply does. */
     private fun editProjectCopy(path: String, value: JsonPrimitive) {
         val logical = EngineDefaults.logicalPath(Skater.CONFIG_PATH)!!
         if (paths.engineDefaults.overrideFile(logical) == null) {

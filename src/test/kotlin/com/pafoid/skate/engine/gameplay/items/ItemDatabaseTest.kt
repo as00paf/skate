@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** GPL-24a §3.4: duplicate ids, unknown ids and lenient decoding of `*.item.json`. */
 class ItemDatabaseTest {
 
     @Test

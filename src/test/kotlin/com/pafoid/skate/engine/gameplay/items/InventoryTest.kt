@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-24a §3.4: stacking, overflow, moves and durability on the pure inventory. */
 class InventoryTest {
     private val wax = ItemDef("wax", maxStack = 5)
     private val cap = ItemDef("cap.red", equip = EquipDef("HEAD"))

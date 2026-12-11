@@ -10,15 +10,11 @@ import kotlin.math.sin
 
 typealias Step = MainSceneInputRig.Controls.() -> Unit
 
-/**
- * GPL-47: the physical input of every action of each control scheme, on the keyboard or the gamepad, as
- * docs/controls.md documents it. Each step sets the controls of one frame of a [MainSceneInputRig].
- */
+/** The physical input of every action of each control scheme, as docs/controls.md documents it. */
 class SchemeGestures(private val device: InputScheme, private val scheme: ControlScheme) {
     private val pad get() = device == InputScheme.GAMEPAD
     private val kb get() = !pad
 
-    /** The trick stick (right stick, IJKL) and the front foot / move stick (left stick, WASD) of one frame. */
     private fun sticks(right: Vector2f = Vector2f(), left: Vector2f = Vector2f(), extra: Step = {}): Step = {
         if (pad) { this.right.set(right); this.left.set(left) } else {
             if (right.x < -KEY_THRESHOLD) keys += 'J'.code
@@ -40,20 +36,18 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
     val jump: Step = { if (pad) buttons += Pad.BUTTON_A else keys += Keys.SPACE }
     val mount: Step = { if (pad) buttons += Pad.BUTTON_Y else keys += Keys.E }
 
-    /** Push held (the scheme's push button), going straight. */
     val push: Step = {
         if (scheme == ControlSchemes.SKATER_XL) { if (pad) buttons += Pad.BUTTON_A else keys += Keys.LEFT_SHIFT }
         else if (pad) leftTrigger = 1f else keys += Keys.LEFT_SHIFT
     }
     val manual: Step = { if (pad) buttons += Pad.BUTTON_LB else keys += Keys.LEFT_CONTROL }
 
-    /** Push by holding the move / front-foot stick forward (W, left stick up): every scheme. */
+    /** Every scheme. */
     val stickPush: Step = sticks(left = Vector2f(0f, 1f))
 
-    /** Brake: the move / front-foot stick held back (S, left stick down). */
     val brake: Step = sticks(left = Vector2f(0f, -1f))
 
-    /** Steer to the right (+1) or left (-1) while rolling. */
+    /** +1 right, -1 left. */
     fun steer(dir: Float): Step = if (scheme.steerWithAction) {
         { if (pad) { if (dir > 0) rightTrigger = 1f else leftTrigger = 1f } else keys += if (dir > 0) 'O'.code else 'U'.code }
     } else sticks(left = Vector2f(dir, 0f))
@@ -63,7 +57,6 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
         Vector2f(cos(a).toFloat(), sin(a).toFloat())
     }
 
-    /** The frames that input [trick] the scheme's way, starting from the centre. */
     fun trick(trick: TrickType): List<Step> = when (scheme.style) {
         TrickStyle.FLICK_IT -> {
             val back = hold(6, sticks(Vector2f(0f, -1f)))
@@ -99,7 +92,7 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
         }
     }
 
-    /** The quick ollie button (Space / A), where the scheme has one. */
+    /** Null where the scheme has no ollie button. */
     val quickOllie: Step? = if (scheme.bindings[SkateActions.OLLIE] != null) {
         { if (pad) buttons += Pad.BUTTON_A else keys += Keys.SPACE }
     } else null

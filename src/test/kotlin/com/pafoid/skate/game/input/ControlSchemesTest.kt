@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** GPL-21: the four scheme definitions. */
 class ControlSchemesTest {
 
     @AfterEach

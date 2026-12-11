@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-32, GPL-40d: bail-and-respawn rules for players entering water; the countdown is the controller's. */
 class WaterRespawnsTest {
 
     private class Bailer(private val delay: Float) {

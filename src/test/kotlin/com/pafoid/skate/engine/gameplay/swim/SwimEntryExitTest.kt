@@ -8,12 +8,11 @@ import org.junit.jupiter.api.Test
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** GPL-69 (GPL-29 g3): wading out, the hop at the surface and the running dive-in, without ECS or GL. */
 class SwimEntryExitTest {
     private val dt = 1f / 60f
     private val c = SwimComponent()
 
-    /** A running jump: 5 m/s forward along +X, falling at 3 m/s. */
+    /** 5 m/s forward along +X, falling at 3 m/s. */
     private val runningJump = SwimInput(bodyVelocity = Vector3f(5f, -3f, 0f))
 
     private fun touching(headDepth: Float = -1.5f, depth: Float = 4f) = SwimWater().set(true, 0.1f, headDepth, depth = depth)
@@ -22,7 +21,7 @@ class SwimEntryExitTest {
     fun WadingUpASlope_ReturnsToLocomotion_WithoutFlicker() {
         c.state = SwimState.TREAD
         val states = ArrayList<SwimState>()
-        // Five seconds walking up a rising floor: the share under water falls from 0.7 to 0.2, with ripples of ±0.06.
+        // Walking up a rising floor: the share under water falls from 0.7 to 0.2, with ripples of ±0.06.
         val frames = 300
         repeat(frames) { i ->
             val fraction = 0.7f - 0.5f * i / frames + 0.06f * sin(i * 0.9f)

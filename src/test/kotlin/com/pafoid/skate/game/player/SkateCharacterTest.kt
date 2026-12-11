@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The riding rules of the former SkateBehavior, ported 1:1 to the skater's components (GPL-40e). */
 class SkateCharacterTest {
     private val cfg = SkateControllerConfig()
     private val dt = 0.016f
@@ -228,7 +227,7 @@ class SkateCharacterTest {
         assertEquals(5f, params.getFloat("landImpact"), 1e-5f)
         assertEquals(0.5f, params.getFloat("turn"))
         assertEquals(0f, params.getFloat("airTime"))
-        // The blend times are the skater's CharacterAnimationComponent's since GPL-40f.
+        // The blend times are the skater's CharacterAnimationComponent's.
         val animation = SkateCharacter.components(cfg).filterIsInstance<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>().single()
         assertEquals(cfg.blendTimes, animation.blendTimes)
     }

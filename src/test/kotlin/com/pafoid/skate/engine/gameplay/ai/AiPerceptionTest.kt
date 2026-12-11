@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Sight (range, view cone, occlusion by chest then head) and hearing, GPL-74 §4.3. */
 class AiPerceptionTest {
 
     private val tuning = AiProfile(sightRange = 20f, fieldOfView = 90f)

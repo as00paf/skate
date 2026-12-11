@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The bake on fake worlds: floors, slopes, headroom, erosion, static only. */
 class NavBakerTest {
 
     private val world = FakeNavWorld()

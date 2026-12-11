@@ -56,11 +56,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * GPL-40h on the human's path: a new project's MainScene is saved at the current scene schema with the Skater as plain
- * ECS components (no behavior id or config path), decoded from disk and played on real Bullet physics. The skater
- * walks from its input state, then gets on the board and pushes off, through the real character systems.
- */
+/** A new project's MainScene saved, decoded from disk and played on real Bullet physics through the real character systems. */
 class MainScenePlayTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("gpl40h").toFile()
@@ -161,7 +157,7 @@ class MainScenePlayTest {
         val scene: Scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
         val skater = scene.children.single { it.name == "Skater" }
 
-        // GPL-46: the pop and trick flicks are saved with the skater, at their defaults, for the inspector to tune.
+        // The flicks are saved with the skater, at their defaults, for the inspector to tune.
         val tricks = skater.getComponent<SkateStateComponent>()!!.tricks
         assertEquals(DEFAULT_POP_FLICK, tricks.popFlick)
         assertEquals(DEFAULT_TRICK_FLICK, tricks.trickFlick)
@@ -209,7 +205,7 @@ class MainScenePlayTest {
         val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
         val chain = CharacterSystemsChain(cameras).init(scene)
         val surfaces = physics.surfaceQueries
-        // GPL-66: wired as SkateGameplay.install wires it.
+        // Wired as SkateGameplay.install wires it.
         val particles = SkateSurfaceParticlesSystem(physics.groundQueries, { hit -> synchronized(surfaces) { surfaces.surfaceOf(hit) } })
             .also { it.init(scene) }
         scene.start()

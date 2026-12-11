@@ -27,11 +27,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * INP-10 step 5 on the real input path (action map, context stack, reader, InputSampleSystem) with a scripted
- * keyboard: on the board the skate context takes Shift/Ctrl/Space over, on foot they are sprint/crouch/jump again,
- * and a ride plays the same states as before INP-10.
- */
+/** The real input path with a scripted keyboard: on the board the skate context takes Shift/Ctrl/Space over. */
 class SkateInputContextTest {
 
     private class FakeRaw : RawInput {
@@ -55,7 +51,6 @@ class SkateInputContextTest {
     private val dt = 1f / 60f
     private val config = SkateControllerConfig()
 
-    /** One player on the engine's input path, as SkateIntentSystem drives it. */
     private inner class Rig {
         val raw = FakeRaw()
         val map = SkateActions.register(CharacterActions.register(UiNavigationActions.register(ActionMap())))
@@ -109,7 +104,6 @@ class SkateInputContextTest {
         val skate = rig.reader.contexts.entries().first { it.context == SkateActions.CONTEXT }
         assertEquals(SkateInputContext.PRIORITY, skate.priority)
         assertEquals(ContextBlocking.CONSUME_BOUND, skate.blocking)
-        // Directly above gameplay, under ui.
         assertEquals(listOf(InputContext.UI, SkateActions.CONTEXT, InputContext.GAMEPLAY), rig.reader.contexts.entries().map { it.context })
 
         assertEquals("PUSH", rig.frame(Keys.LEFT_SHIFT, Keys.W))
@@ -164,7 +158,6 @@ class SkateInputContextTest {
 
     @Test
     fun aRide_PlaysTheSameStatesAsTheKeysDidBeforeInp10() {
-        // Frame -> held keys: push, roll, ollie, roll, manual, push and ollie.
         val script = (0 until 320).map { f ->
             when (f) {
                 in 0 until 60 -> setOf(Keys.LEFT_SHIFT)
@@ -177,7 +170,7 @@ class SkateInputContextTest {
         val rig = Rig().also { it.behavior.mounted = true }
         val now = script.map { keys -> rig.frame(*keys.toIntArray()) }
 
-        // Before INP-10 the rider read Shift as sprint (push), Ctrl as crouch (manual) and the Space edge as jump.
+        // The old rider read Shift as sprint (push), Ctrl as crouch (manual) and the Space edge as jump.
         val legacy = SkateCharacter.standalone(config).also { it.mounted = true }
         var speed = 0f
         var spaceBefore = false

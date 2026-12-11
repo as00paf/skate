@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** GPL-23 §4: the combo chain (no points): link window, manual linking, lost on a bail. Pure logic. */
 class ComboTrackerTest {
     private val kickflip = ComboMove.Air(TrickType.KICKFLIP)
     private val fiftyFifty = ComboMove.Grind(GrindType.FIFTY_FIFTY)

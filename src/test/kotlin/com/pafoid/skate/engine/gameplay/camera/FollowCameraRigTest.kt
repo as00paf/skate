@@ -121,7 +121,6 @@ class FollowCameraRigTest {
         FollowCameraRig.update(cam, target(look = Vector2f(30f, 0f)), dt, null, out)
         val turned = out.rotation.y
 
-        // Standing still: the camera keeps the orbit.
         repeat(120) { FollowCameraRig.update(cam, target(), dt, null, out) }
         assertEquals(turned, out.rotation.y, 1e-4f)
 
@@ -132,7 +131,7 @@ class FollowCameraRigTest {
 
     @Test
     fun FollowCamera_AutoAlign_LeavesTheCameraAlone_WhileTheTargetRunsSidewaysOrTowardIt() {
-        // GPL-80: swinging behind a target running across the view turned camera-relative steering into a spiral.
+        // Swinging behind a target running across the view turned camera-relative steering into a spiral.
         listOf(90f, -90f, 180f).forEach { side ->
             val cam = camera { autoAlign = true; autoAlignDelay = 0.5f; autoAlignSharpness = 6f }
             FollowCameraRig.update(cam, target(), dt, null, out)

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** GPL-47: hints name only the active device's controls (INP-20), and every hint exists in English and French. */
 class ControlHintsTest {
 
     private fun strings(name: String) = Properties().apply {
@@ -23,7 +22,7 @@ class ControlHintsTest {
         assertEquals("hint.foot.gamepad", ControlHints.key(ControlSchemes.EA_SKATE, ControlHints.Situation.FOOT, InputScheme.GAMEPAD, on = true))
         assertEquals("", ControlHints.key(ControlSchemes.THPS, ControlHints.Situation.ROLL, InputScheme.GAMEPAD, on = false))
         assertEquals("", ControlHints.key(ControlSchemes.THPS, null, InputScheme.GAMEPAD, on = true))
-        // GPL-72: swimming is the same in every scheme.
+        // Swimming is the same in every scheme.
         assertEquals("hint.swim.keyboard", ControlHints.key(ControlSchemes.THPS, ControlHints.Situation.SWIM, InputScheme.KEYBOARD_MOUSE, on = true))
         assertEquals("hint.underwater.gamepad", ControlHints.key(ControlSchemes.SESSION, ControlHints.Situation.UNDERWATER, InputScheme.GAMEPAD, on = true))
     }

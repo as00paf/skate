@@ -30,7 +30,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import com.pafoid.skate.engine.input.InputScheme
 import org.junit.jupiter.api.Test
 
-/** GPL-21 / GPL-23: the HUD names tricks, shows the combo chain, hints and the manual meter in the MainScene HUD. */
 class SkateHudSystemTest {
 
     private val dt = 1f / 60f
@@ -92,10 +91,9 @@ class SkateHudSystemTest {
         repeat(36) { frame(grounded = false) }
         frame()
 
-        // GPL-23: no points yet; the event still reports the trick.
+        // No points yet; the event still reports the trick.
         assertEquals(listOf(TrickCompleted(TrickType.KICKFLIP.nameKey, 0, 1f)), completed)
         assertTrue(scene.findFirstByName("ScoreText") == null)
-        // The landed trick stays up briefly, then the text hides.
         repeat(40) { frame() }
         assertEquals("", text(GameUi.TRICK_NAME).key)
     }
@@ -107,7 +105,6 @@ class SkateHudSystemTest {
         assertEquals(HUD_COMBO_KEY, combo.key)
         assertEquals(listOf("[trick.kickflip]", "1"), combo.args)
 
-        // The link window passes: the combo lands and stays up for showSec, in white.
         repeat(25) { frame() }
         assertEquals(listOf("[trick.kickflip]", "1"), combo.args)
         assertEquals(1f, combo.color.y)
@@ -126,7 +123,6 @@ class SkateHudSystemTest {
 
     @Test
     fun aBail_ShowsBailInRed_AndReportsNothing() {
-        // A first trick, linked into a manual, then the manual is lost.
         landKickflip()
         frame(FakeActions(down = setOf(SkateActions.MANUAL)))
         repeat(600) {
@@ -208,7 +204,7 @@ class SkateHudSystemTest {
 
     @Test
     fun aRiderParentedUnderItsBoard_IsFound() {
-        // GPL-25: Skater(skate = board) hangs the skater under the board, so it is not a top-level object.
+        // Skater(skate = board) hangs the skater under the board, so it is not a top-level object.
         val nested = Scene("Nested")
         val board = GameObject("Skateboard")
         val skater = GameObject("Skater").addComponent(PlayerController()).withSkateComponents()
@@ -232,7 +228,6 @@ class SkateHudSystemTest {
 
     @Test
     fun hudTextsAddedLater_AreFound() {
-        // The cached text list is rebuilt when the scene tree changes.
         val extra = PrefabsGeneratorHud.create().also { it.name = "SecondHud" }
         scene.addChild(extra)
         frame()
@@ -245,7 +240,6 @@ class SkateHudSystemTest {
         texts.forEach { assertEquals("hint.thps.ride.keyboard", it.key) }
     }
 
-    /** The MainScene HUD as the project generator builds it. */
     private object PrefabsGeneratorHud {
         fun create(): GameObject = PrefabsGenerator(io.mockk.mockk(relaxed = true)).spawnHud()
     }

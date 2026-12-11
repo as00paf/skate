@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** GPL-66: a landing, a sharp turn and a bail raise the surface's particle preset where the board or body touches. */
 class SkateSurfaceParticlesTest {
     private val dt = 1f / 60f
     private val scene = Scene("S").apply { isRunning = true }
@@ -65,7 +64,7 @@ class SkateSurfaceParticlesTest {
         return system.started.toList()
     }
 
-    /** What [preset] sets on an emitter at [scale] (and [ground]), to compare with a burst's emitter. */
+    /** To compare with a burst's emitter. */
     private fun expected(preset: String, scale: Float, ground: Vector3f? = null) =
         ParticleEmitter().also { SurfaceParticles.of(preset)!!.applyTo(it, scale, 0, ground) }
 

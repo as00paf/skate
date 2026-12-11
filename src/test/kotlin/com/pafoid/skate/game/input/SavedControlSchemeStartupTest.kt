@@ -17,11 +17,7 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
-/**
- * GPL-25: the control scheme saved in `game.settings.json` is the one that runs from the first frame, in both hosts,
- * not only the one the pause menu shows. Wired as `Engine.uiSystems` does: the pause menu reads the game locale's store
- * and is told when it changes.
- */
+/** The scheme saved in `game.settings.json` runs from the first frame in both hosts, not only in the pause menu. */
 class SavedControlSchemeStartupTest {
 
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }

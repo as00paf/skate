@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.sqrt
 
-/** GPL-40c: on-foot rules (moved from `LocomotionBehaviorTest`) on a [LocomotionComponent], no window or GL. */
 class LocomotionStepTest {
     private val dt = 0.016f
     private val step = LocomotionStep()
@@ -72,7 +71,7 @@ class LocomotionStepTest {
         assertEquals(0.1f, launchedAt, dt + 1e-4f)
     }
 
-    /** Peak height of a jump on flat ground, the button held for [holdFor] s, with the step's speeds and simple gravity. */
+    /** On flat ground with simple gravity, the button held for [holdFor] s. */
     private fun apex(holdFor: Float, gravity: Float = STANDARD_GRAVITY): Float {
         var y = 0f
         var vy = 0f
@@ -221,7 +220,6 @@ class LocomotionStepTest {
     }
 }
 
-/** GPL-40c: the pure on-foot rules. */
 class LocomotionMathTest {
     private val c = LocomotionComponent()
 
@@ -254,7 +252,7 @@ class LocomotionMathTest {
 
     @Test
     fun Input_KeysWalk_OnlySprintRuns() {
-        // GPL-47: a key is all or nothing, so its full length must not pick run.
+        // A key is all or nothing, so its full length must not pick run.
         assertFalse(LocomotionMath.wantsRun(1f, false, c, digital = true))
         assertTrue(LocomotionMath.wantsRun(1f, true, c, digital = true))
         assertEquals(c.walkSpeed, LocomotionMath.targetSpeed(LocomotionState.AIR, 1f, false, c, digital = true))
@@ -301,7 +299,6 @@ class LocomotionMathTest {
     }
 }
 
-/** GPL-40c: the component is saved with its tuning only, and presets copy in and out. */
 class LocomotionComponentTest {
 
     @Test

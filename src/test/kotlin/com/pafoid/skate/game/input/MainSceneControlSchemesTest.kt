@@ -18,17 +18,13 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 
-/**
- * GPL-47 acceptance: every action of every skateboarding control scheme, on the keyboard and on the gamepad (INP-20:
- * one device at a time), works in a new project's MainScene through the engine's real input path, input the way
- * docs/controls.md documents it.
- */
+/** One device at a time, input the way docs/controls.md documents it. */
 class MainSceneControlSchemesTest {
 
     private fun MainSceneInputRig.mounted() = skater.mounted
     private fun MainSceneInputRig.state() = skater.skate.state
 
-    /** Back to the spawn on the board, at rest, then [n] frames of [push]. */
+    /** Back to the spawn on the board, at rest. */
     private fun MainSceneInputRig.rollFromSpawn(g: SchemeGestures, n: Int = 40) {
         idle(60)
         placeAt(0f, 0f)

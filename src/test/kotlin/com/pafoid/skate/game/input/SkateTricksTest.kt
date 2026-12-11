@@ -13,26 +13,20 @@ import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * GPL-21 acceptance: every control scheme performs the core trick set. Each trick is input the way its scheme says
- * (scripted sticks and buttons, one frame each), then the skater flies and lands; the trick must count as landed.
- */
+/** Every control scheme performs the core trick set, input the way its scheme says, and lands it. */
 class SkateTricksTest {
 
     private val dt = 1f / 60f
     private val config = SkateControllerConfig()
 
-    /** One frame of input: the skate actions and the character's move stick. */
     private class Frame(val actions: FakeActions, val move: Vector2f = Vector2f())
 
     @AfterEach
     fun resetScheme() = SkateControls.select(ControlSchemes.DEFAULT.id)
 
-    // --- Gestures -----------------------------------------------------------------------------------------------
-
     private fun hold(n: Int, frame: () -> Frame) = List(n) { frame() }
 
-    /** Points on the rim from [fromDeg] to [toDeg] (0 = right, 90 = up), [n] samples. */
+    /** 0 = right, 90 = up. */
     private fun arc(fromDeg: Float, toDeg: Float, n: Int) = List(n) { i ->
         val a = Math.toRadians((fromDeg + (toDeg - fromDeg) * i / (n - 1f)).toDouble())
         Vector2f(cos(a).toFloat(), sin(a).toFloat())
@@ -40,7 +34,6 @@ class SkateTricksTest {
 
     private fun stick(p: Vector2f) = Frame(FakeActions.sticks(p.x, p.y))
 
-    /** Pull back, then flick to ([x], [y]); or turn the trick stick from straight down by [turnDeg] (clockwise). */
     private fun flickIt(trick: TrickType): List<Frame> {
         val back = hold(6) { stick(Vector2f(0f, -1f)) }
         return when (trick) {
@@ -52,7 +45,6 @@ class SkateTricksTest {
         }
     }
 
-    /** Pop with the back foot (trick stick down) and flick the front foot; or scoop the back foot round. */
     private fun feet(trick: TrickType): List<Frame> {
         val pop = hold(3) { Frame(FakeActions.sticks(0f, -1f)) }
         fun front(x: Float, y: Float) = hold(3) { Frame(FakeActions.sticks(0f, -1f, x, y)) }
@@ -65,7 +57,6 @@ class SkateTricksTest {
         }
     }
 
-    /** Ollie button; flip button with a direction. */
     private fun buttons(trick: TrickType): List<Frame> {
         fun flip(x: Float, y: Float) = listOf(Frame(FakeActions(pressed = setOf(SkateActions.FLIP)), Vector2f(x, y)))
         return when (trick) {
@@ -83,14 +74,12 @@ class SkateTricksTest {
         TrickStyle.BUTTONS -> buttons(trick)
     }
 
-    // --- Ride ---------------------------------------------------------------------------------------------------
-
     private fun SkateCharacter.frame(f: Frame, grounded: Boolean = true): String =
         update(CharacterInput(move = f.move, grounded = grounded, horizontalSpeed = 3f, actions = f.actions), dt).state
 
     private val neutral get() = Frame(FakeActions())
 
-    /** Rolls, inputs the [trick] the [scheme]'s way, flies 0.6 s and lands. Returns the landed trick. */
+    /** Returns the landed trick. */
     private fun perform(scheme: ControlScheme, trick: TrickType): TrickType? {
         SkateControls.select(scheme.id)
         val rider = SkateCharacter.standalone(config).also { it.mounted = true }
@@ -113,8 +102,6 @@ class SkateTricksTest {
             }
         }
     }
-
-    // --- Interpreter details ------------------------------------------------------------------------------------
 
     private fun read(scheme: ControlScheme, frames: List<Frame>): List<TrickType?> {
         val input = SkateTrickInput()
@@ -202,8 +189,7 @@ class SkateTricksTest {
         buttons(TrickType.SHOVE_IT).forEach { rider.frame(it) }
         repeat(9) { rider.frame(neutral, grounded = false) }
 
-        // 9 frames of a 0.3 s shove-it: half way, the trick flick's snap (GPL-46) has turned the board past 90 degrees
-        // around the vertical, as far as its timing says (135 degrees at the default snap of 2).
+        // 9 frames of a 0.3 s shove-it: the trick flick's snap has turned the board as far as its timing says (135° at snap 2).
         val turned = 180f * com.pafoid.skate.engine.gameplay.Flick.timing(config.tricks.trickFlick.snap, rider.skate.trickTime / config.tricks.shoveItSec)
         val nose = rider.mountSpin!!.transform(org.joml.Vector3f(0f, 0f, 1f))
         assertEquals(kotlin.math.sin(Math.toRadians(turned.toDouble())).toFloat(), kotlin.math.abs(nose.x), 0.01f)
