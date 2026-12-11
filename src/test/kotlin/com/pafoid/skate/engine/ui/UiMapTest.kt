@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GUI-13: the world <-> map transform, and the map system placing markers from live world positions. */
+/** The world <-> map transform, and the map system placing markers from live world positions. */
 class UiMapTest {
 
     private val eps = 1e-4f
@@ -67,8 +67,6 @@ class UiMapTest {
         assertEquals(0f, t.scale)
         assertEquals(1f, t.toWorldX(50f))
     }
-
-    // --- UiMapSystem ---------------------------------------------------------------------------------------------
 
     private val manager = SystemManager()
     private val scene = Scene("Level")

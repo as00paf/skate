@@ -71,5 +71,4 @@ fun fontImportSettingsFrom(settings: Map<String, String>) = FontImportSettings(
     charset = FontCharset.entries.firstOrNull { it.name.equals(settings[CHARSET_KEY], ignoreCase = true) } ?: FontCharset.LATIN,
 ).sanitized()
 
-/** The settings in [font]'s sidecar; the defaults when it has none. */
 fun readFontImportSettings(font: File): FontImportSettings = fontImportSettingsFrom(AssetMeta.read(font)?.settings.orEmpty())

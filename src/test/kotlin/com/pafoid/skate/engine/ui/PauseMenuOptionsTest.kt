@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** GPL-21: game options (e.g. the control scheme) as pause menu rows, saved in the game settings. */
+/** Game options (e.g. the control scheme) as pause menu rows, saved in the game settings. */
 class PauseMenuOptionsTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("options").toFile()
@@ -64,7 +64,7 @@ class PauseMenuOptionsTest {
     @Test
     fun withoutOptions_TheMenuIsUnchanged_AndOptionsMatchAcrossHosts() {
         assertEquals(PauseMenu.definition(PauseMenu.create()), PauseMenu.definition(menu(GameOptions()).menu))
-        // Editor Play and the exported game install the same options, so their menus stay identical (GUI-12).
+        // Editor Play and the exported game install the same options, so their menus stay identical.
         assertEquals(PauseMenu.definition(menu().menu), PauseMenu.definition(menu().menu))
     }
 
@@ -88,7 +88,7 @@ class PauseMenuOptionsTest {
 
     @Test
     fun storeAttachedAfterSceneLoad_AppliesTheSavedChoice() {
-        // GPL-25, exported game order: the scene loads (and applies options) before game.settings.json is attached.
+        // Exported game order: the scene loads (and applies options) before game.settings.json is attached.
         var attached: GameSettingsStore? = null
         val system = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(mode) }, settings = { attached })
         system.init(Scene("Level"))

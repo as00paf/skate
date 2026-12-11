@@ -19,7 +19,6 @@ import org.joml.Vector4f
 /** Above any gameplay, character or script context. */
 private const val MODAL_PRIORITY = 1_000_000
 
-/** What Restart, Quit, Save and Load do on the current host; everything else in the pause menu is shared. */
 class PauseMenuActions(
     /** Game: reload the scene as it was at launch. Editor: restart Play from the pre-play snapshot. */
     var restart: () -> Unit = {},
@@ -32,10 +31,7 @@ class PauseMenuActions(
     /** False while the host has nowhere to save (no project open): Save and Load are disabled. */
     var savesAvailable: () -> Boolean = { true },
 ) {
-    /**
-     * Save and Load go to [slot] of the [saves] current at each click (the engine's shared `gameSaves`, so scripts'
-     * `ctx.saves` and the menu use the same slots), and are disabled while it is null.
-     */
+    /** Save and Load use [slot] of the engine's shared `gameSaves` (the slots scripts' `ctx.saves` see) current at each click. */
     fun useSaves(slot: String = PauseMenu.SAVE_SLOT, saves: () -> GameSaves?) {
         save = { scene -> checkNotNull(saves()) { "No save game open" }.save(slot, scene) }
         load = { scene -> checkNotNull(saves()) { "No save game open" }.load(slot, scene) }
@@ -104,10 +100,7 @@ object PauseMenu {
         })
     }
 
-    /**
-     * What [menu] shows, in panel order: each entry's name, widget kind, text key and height. Editor Play and the
-     * exported game must produce the same list.
-     */
+    /** Editor Play and the exported game must produce the same list for the same menu. */
     fun definition(menu: GameObject): List<PauseMenuEntry> {
         val panel = find(menu, PANEL) ?: return emptyList()
         return panel.children.map { go ->
@@ -182,16 +175,11 @@ object PauseMenu {
 }
 
 /**
- * Runs the [PauseMenu] in any playing scene, identically in the exported game and in editor Play.
- *
- * The menu object is added to the scene only while it plays (so it never ends up in the editor's pre-play snapshot)
- * and removed when Play stops. Cancel (Esc / gamepad B) that no game canvas handles opens it ([open] is wired to
- * [UiInputSystem.onUnhandledCancel]); cancel or Resume closes it. Opening calls [setFrozen] (true), which pauses the
- * simulation, animation and audio; closing unfreezes. Restart and Quit go through [defer] so the host can run them
- * after the frame, outside the system update (they may switch scenes or stop Play).
- *
- * While open, the menu also holds `ui` on the input context stack from [inputContexts] with [ContextBlocking.ALL],
- * so gameplay, character and script contexts read nothing, and keys held when it closes are not new presses.
+ * Runs the [PauseMenu] identically in the exported game and in editor Play. The menu object joins the scene only while
+ * it plays, so it never ends up in the editor's pre-play snapshot. Restart and Quit go through [defer] because they
+ * may switch scenes or stop Play, which must happen outside the system update. While open, the menu holds `ui` with
+ * [ContextBlocking.ALL], so gameplay, character and script contexts read nothing and keys held when it closes are
+ * not new presses.
  */
 class PauseMenuSystem(
     private val setFrozen: (Boolean) -> Unit,
@@ -234,10 +222,7 @@ class PauseMenuSystem(
 
     private var modalInput: ContextHandle? = null
 
-    /**
-     * Saves the playing scene through [PauseMenuActions.save]; the button then reads "Saved" (or why it failed)
-     * until the menu reopens. Returns true when saved.
-     */
+    /** The button then reads "Saved" (or why it failed) until the menu reopens. */
     fun save(): Boolean {
         val hook = actions.save?.takeIf { actions.savesAvailable() } ?: return false
         val ok = runCatching { hook(scene) }.isSuccess
@@ -245,10 +230,7 @@ class PauseMenuSystem(
         return ok
     }
 
-    /**
-     * Loads the save into the playing scene through [PauseMenuActions.load] and resumes the game. When there is no
-     * save, or it cannot be read, the menu stays open and the button says why. Returns true when loaded.
-     */
+    /** Resumes the game when loaded; otherwise the menu stays open and the button says why. */
     fun load(): Boolean {
         val hook = actions.load?.takeIf { actions.savesAvailable() } ?: return false
         val key = try {
@@ -275,7 +257,6 @@ class PauseMenuSystem(
     private var builtOptions = -1
     private var builtHidden: Set<String>? = null
 
-    /** All registered options but those hidden in the settings. */
     fun shownOptions(): List<GameOption> = options.shown(hidden())
 
     private fun hidden(): Set<String> = settings()?.settings?.hiddenOptions.orEmpty()
@@ -293,19 +274,15 @@ class PauseMenuSystem(
     }
 
     /**
-     * The settings store changed (a project opened or closed, or the exported game attached `game.settings.json`):
-     * applies the values saved there and relabels the rows. Without this, options applied at scene load before the
-     * store was attached kept their defaults while the menu showed the saved values.
+     * Options applied at scene load before the store was attached would otherwise keep their defaults while the
+     * menu shows the saved values.
      */
     fun settingsChanged() {
         applyOptions()
         relabelOptions()
     }
 
-    /**
-     * Rebuilds the option rows when options were registered or hidden since, and applies every option's current
-     * value. Returns true when it did.
-     */
+    /** Returns true when the rows were rebuilt. */
     private fun syncOptions(): Boolean {
         val hidden = hidden()
         if (builtOptions == options.revision && builtHidden == hidden) return false

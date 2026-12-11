@@ -22,7 +22,6 @@ class GameOption(
     /** The value after [value] (wrapping); unknown values go to the first. */
     fun next(value: String): String = values[(values.indexOf(value) + 1).mod(values.size)]
 
-    /** [saved] when it is still a valid value, else [default]. */
     fun valid(saved: String?): String = saved?.takeIf { it in values } ?: default
 }
 

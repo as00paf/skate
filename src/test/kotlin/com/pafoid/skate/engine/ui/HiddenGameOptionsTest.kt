@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** GUI-24: the project chooses which registered game options the pause menu shows. */
+/** The project chooses which registered game options the pause menu shows. */
 class HiddenGameOptionsTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("hidden-options").toFile()
