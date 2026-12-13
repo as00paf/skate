@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** INP-25 (GPL-74 §3.4): an AI writes a character's input in world axes through [InputStateComponent.driveAi]. */
 class InputStateDriveAiTest {
 
     @Test

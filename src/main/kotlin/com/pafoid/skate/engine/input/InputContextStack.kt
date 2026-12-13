@@ -16,11 +16,10 @@ enum class ContextBlocking {
     @SerialName("all") ALL,
 }
 
-/** Opaque token returned by [InputContextStack.push]; pop with it. */
 class ContextHandle internal constructor(internal val entry: InputContextStack.Entry)
 
 /**
- * Prioritized stack of active input contexts (INP-10). Higher [Entry.priority] is on top; equal priorities are
+ * Prioritized stack of active input contexts. Higher [Entry.priority] is on top; equal priorities are
  * ordered by push time (the later push is on top). The same context may be pushed by several owners and stays
  * active until every handle is popped. Pure and not thread safe; mutate from the main thread.
  */
@@ -56,7 +55,7 @@ class InputContextStack {
         return ContextHandle(entry)
     }
 
-    /** Removes exactly the entry of [handle]; false when it was already popped. */
+    /** False when it was already popped. */
     fun pop(handle: ContextHandle): Boolean = stack.remove(handle.entry).also { if (it) revision++ }
 
     /** All entries, top first (including those silenced by an [ContextBlocking.ALL] entry above). */
@@ -100,7 +99,6 @@ class InputContextStack {
          */
         const val UI_PRIORITY = 1000
 
-        /** The engine's base stack: `gameplay` with `ui` on top passing everything through. */
         fun withDefaults(): InputContextStack = InputContextStack().apply {
             push(InputContext.GAMEPLAY, owner = "engine")
             push(InputContext.UI, priority = UI_PRIORITY, blocking = ContextBlocking.NONE, owner = "engine")

@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.input.InputBackend
 
 private const val AXIS_COUNT = 6
 
-/** Gamepads polled through [backend] once per frame: presence and hot-plug, axes, and button edges. */
 class GamepadListener(private val logger: LoggerService, private val backend: InputBackend) {
     private val slots = backend.joystickSlots
     val registry = GamepadRegistry(slots)

@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** INP-24 (TLG-12 §6): every device read of [InputProvider] goes through its [InputBackend]. */
 class InputBackendTest {
 
     private val backend = FakeInputBackend()
