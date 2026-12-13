@@ -11,13 +11,6 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 
-/**
- * Spot cameras that follow a rider: the camera named [SpotCameraTuning.cameraName] stands at the object tagged
- * [SpotCameraTuning.spotTag] nearest the rider (one spot per park zone), then follows the rider from that side
- * ([SpotFollow]) and keeps aiming at them. Entering another zone cuts to its spot. The rider is the first object with
- * a [riderType] component and a [Transform]; [tuningOf] reads its tuning (null: no spot camera). Runs while the scene
- * plays, after the rider has moved.
- */
 class SpotCameraSystem(
     riderType: KClass<out Component>,
     private val tuningOf: (GameObject) -> SpotCameraTuning?,
@@ -31,7 +24,6 @@ class SpotCameraSystem(
     private var spotsVersion = -1L
     private var currentSpot: GameObject? = null
 
-    /** The spot the camera films from now (null before the first frame or without spots). */
     val spot: GameObject? get() = currentSpot
 
     override fun init(scene: Scene) {

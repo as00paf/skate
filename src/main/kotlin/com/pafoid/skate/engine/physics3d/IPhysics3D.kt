@@ -12,18 +12,12 @@ interface IPhysics3D {
     fun setGravity(gravity: Vector3f)
     var contactListener: PhysicsContactListener?
 
-    /**
-     * Surface lookup for contacts with bodies that have [IRigidBodyHandle.usesContactSurfaces] (PHY-46): per-contact
-     * friction and rolling resistance. Null keeps every body's own friction. Backends without support ignore it.
-     */
+    /** Per-contact friction and rolling resistance for [IRigidBodyHandle.usesContactSurfaces] bodies; null: none. */
     var contactSurfaces: ContactSurfaces?
         get() = null
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
-    /**
-     * Constraint solver iterations per step (PHY-40): more iterations make stacks, joints and ragdolls stiffer and
-     * steadier at a CPU cost. 0 means the backend has no iterative solver (Simple), which ignores the setter.
-     */
+    /** More iterations make stacks and joints steadier at a CPU cost; 0: no iterative solver (Simple). */
     var solverIterations: Int
         get() = 0
         set(@Suppress("UNUSED_PARAMETER") value) {}
@@ -44,10 +38,7 @@ interface IPhysics3D {
     /** All hits along the ray, sorted from nearest to farthest. */
     fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int = ALL_LAYERS, excludeBody: IPhysicsBody3D? = null): List<PhysicsHit>
 
-    /**
-     * Sweeps a convex [shape] (box, capsule, cylinder or hull) from [from] to [to] and returns the first hit.
-     * The hit point is the shape's center at the time of impact.
-     */
+    /** The hit point is the shape's centre at impact; [shape] must be convex (box, capsule, cylinder or hull). */
     fun shapeCast(
         shape: ColliderShape,
         from: Vector3f,
@@ -56,11 +47,7 @@ interface IPhysics3D {
         excludeBody: IPhysicsBody3D? = null,
     ): PhysicsHit?
 
-    /**
-     * Scene objects whose colliders touch or penetrate [shape] placed at [position] with [rotation] (PHY-22), nearest
-     * body origin first, each once. Triggers, bodies off [layerMask], [excludeBody] and bodies that belong to no
-     * GameObject (terrain chunks, joint anchors) are left out. [shape] must not be a triangle mesh or heightfield.
-     */
+    /** Nearest first; skips triggers, [excludeBody] and object-less bodies. Not for meshes or heightfields. */
     fun overlap(
         shape: ColliderShape,
         position: Vector3f,
@@ -71,23 +58,15 @@ interface IPhysics3D {
 
     fun add(go: GameObject)
 
-    /**
-     * Moves [go]'s body to its Transform pose (position and rotation) and clears its velocities and forces, for poses
-     * set outside the simulation (editor edits, undo, respawn). Adds the body if it is not in the world yet.
-     * Scale changes need a rebuild: [remove] then [add].
-     */
+    /** For poses set outside the simulation; clears velocities. Scale changes need [remove] then [add]. */
     fun teleport(go: GameObject)
 
-    /** Adds an immovable body at [location] to the world, usable as the fixed end of a joint. */
     fun createStaticAnchor(location: Vector3f): IRigidBodyHandle
 
     /** Creates a standalone body (e.g. a ragdoll bone) that is not tied to a GameObject and adds it to the world. */
     fun createRigidBody(shape: ColliderShape, mass: Float): IRigidBodyHandle
 
-    /**
-     * Builds the backend shape for [shape] ahead of [createRigidBody] (PHY-28). Safe to call from any thread, unlike
-     * the rest of this interface. The default defers the work to [createRigidBody].
-     */
+    /** Safe from any thread, unlike the rest of this interface; the default defers to [createRigidBody]. */
     fun prepareShape(shape: ColliderShape): PreparedShape = PreparedShape(shape)
 
     /** Creates a standalone body from a shape built by [prepareShape] (consuming it) and adds it to the world. */
@@ -96,50 +75,32 @@ interface IPhysics3D {
         return createRigidBody(prepared.shape, mass)
     }
 
-    /** Removes a body created by [createRigidBody] or [createStaticAnchor] from the world. */
     fun removeRigidBody(handle: IRigidBodyHandle)
 
-    /**
-     * Adds a body built from [desc] that belongs to [owner] without a `RigidBody3D` on it (PHY-19e): rays, shape casts,
-     * overlaps, contacts and triggers report [owner]. Remove it with [removeRigidBody]. Null when the backend cannot.
-     */
+    /** Queries, contacts and triggers report [owner]; remove with [removeRigidBody]. Null when unsupported. */
     fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle? = null
 
-    /**
-     * Creates the native character for [owner]'s `CharacterBody3D` (PHY-19e). Null when the backend has none: the
-     * caller then builds a [RigidBodyCharacter] through [addBody]. A native character is moved by [step] (walking,
-     * stairs, sticking to the floor) and removed with [removeCharacter].
-     */
+    /** Null when the backend has none: the caller then builds a [RigidBodyCharacter] through [addBody]. */
     fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? = null
 
-    /** Removes a character made by [createCharacter]. */
     fun removeCharacter(handle: ICharacterHandle) {}
     fun remove(go: GameObject)
     fun addConstraint(constraint: IPhysicsConstraint)
     fun removeConstraint(constraint: IPhysicsConstraint)
 
-    /** Whether [setJointMotorTarget] drives joints on this backend (PHY-19a). */
     val supportsJointMotors: Boolean get() = false
 
-    /**
-     * Drives the motor of [constraint] (a [com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D] with a
-     * motor, added to this world) toward [targetInConstraintSpace]: the rotation of body B's joint frame relative to
-     * body A's. Returns false when the backend, the joint type or a missing motor does not allow it.
-     */
+    /** Target: body B's joint frame relative to A's. False when the backend, joint type or motor does not allow it. */
     fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: Quaternionf): Boolean = false
 
-    /** Turns [constraint]'s motor off until the next [setJointMotorTarget]: the joint is limp again (PHY-19b). */
+    /** Turns [constraint]'s motor off until the next [setJointMotorTarget]: the joint is limp again. */
     fun releaseJointMotor(constraint: IPhysicsConstraint): Boolean = false
 
-    /**
-     * Whether this backend simulates [VehicleComponent]s itself (PHY-19c: Jolt's `VehicleConstraint`). Otherwise
-     * `PhysicsSystem` runs the same model in `RaycastVehicleSolver`.
-     */
+    /** Otherwise `PhysicsSystem` runs the same model in `RaycastVehicleSolver`. */
     val supportsNativeVehicles: Boolean get() = false
 
     /**
-     * Before [step]: builds the native vehicle of [vehicle] on [go]'s chassis body (rebuilt when its settings or body
-     * changed) and passes this step's inputs. Returns false when unsupported or the chassis has no body yet.
+     * Before [step]; rebuilt when its settings or body changed. False when unsupported or the chassis has no body yet.
      */
     fun driveVehicle(go: GameObject, vehicle: VehicleComponent): Boolean = false
 

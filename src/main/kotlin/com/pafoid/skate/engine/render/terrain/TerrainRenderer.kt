@@ -38,20 +38,18 @@ import com.pafoid.skate.engine.terrain.TerrainOverview
 import com.pafoid.skate.engine.terrain.streaming.StreamingUploadQueue
 
 /**
- * GPU side of every [TerrainComponent] (REN-28 §4.1): uploads resident chunks into pooled slots (again when a chunk
- * is replaced or marked dirty), keeps each chunk's world AABB, LOD errors and current LOD, and draws the visible chunks
- * for the colour, picking and shadow passes.
+ * Uploads resident chunks into pooled slots (again when a chunk is replaced or dirty), keeps each chunk's world AABB,
+ * LOD errors and current LOD, and draws the visible chunks for the colour, picking and shadow passes.
  */
 class TerrainRenderer(
     private val device: () -> RhiDevice = RhiContext::require,
-    /** Reads a layer's `.skmat` (null: missing). */
+    /** Null: missing. */
     private val material: (String) -> MaterialAsset? = { null },
-    /** Decodes a layer texture to RGBA8 (null: missing). */
+    /** RGBA8; null: missing. */
     private val decode: (String) -> RgbaImage? = { null },
     private val layerSize: Int = TerrainLayerArrays.DEFAULT_SIZE,
 ) {
 
-    /** One drawable terrain this frame. */
     class Draw(val go: GameObject, val terrain: TerrainComponent, val position: Vector3f)
 
     class GpuChunk(val data: TerrainChunkData, val slot: ChunkBufferPool.Slot, val errors: FloatArray, val splatLayer: Int) {
@@ -62,7 +60,7 @@ class TerrainRenderer(
 
     private class Resident(val pool: ChunkBufferPool, val atlas: SplatAtlas) {
         val chunks = IdentityHashMap<TerrainChunkData, GpuChunk>()
-        /** Uploaded chunks by index `cz * chunksPerSide + cx` (the far field skips them). */
+        /** By `cz * chunksPerSide + cx`; the far field skips them. */
         val byIndex = HashMap<Int, GpuChunk>()
         var far: FarFieldRenderer? = null
         var macroFor: TerrainOverview? = null
@@ -71,14 +69,14 @@ class TerrainRenderer(
         var version = -1L
         var layers: TerrainLayerArrays? = null
         var layersKey: List<TerrainLayer>? = null
-        /** Bumped by every chunk upload: the trail patch rebuilds over the new data. */
+        /** The trail patch rebuilds over the new data. */
         var uploadCount = 0L
         var patch: TrailPatch? = null
     }
 
     /**
-     * The trail patch of one terrain (REN-63) and its GPU buffers: one grid, stream and index buffer for all pieces,
-     * grown when a build needs more. [active] while deep trails lie under it this frame.
+     * One grid, stream and index buffer for all pieces, grown when a build needs more. [active] while deep trails lie
+     * under it this frame.
      */
     private class TrailPatch {
         val mesh = TrailPatchMesh()
@@ -95,7 +93,7 @@ class TerrainRenderer(
         var builtVersion = Long.MIN_VALUE
         var builtUploads = Long.MIN_VALUE
         var active = false
-        /** World rect: min x, min z, max x, max z. */
+        /** Min x, min z, max x, max z. */
         val rect = Vector4f()
 
         fun close() {
@@ -106,7 +104,6 @@ class TerrainRenderer(
         }
     }
 
-    /** Biome colours, layer tilings and flags uploaded per terrain (reused). */
     private val vec4 = Vector4f()
     private val vec3 = Vector3f()
 
@@ -119,10 +116,10 @@ class TerrainRenderer(
     private val corner = Vector3f()
     private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
 
-    /** Trail depth around the camera (REN-44 §4.1), shared by every terrain. */
+    /** Shared by every terrain. */
     private val trails = TrailFieldTexture(device)
 
-    /** Chunks drawn and culled by the last [drawChunks] calls since [resetCounters]. */
+    /** Since [resetCounters]. */
     var chunksDrawn = 0
         private set
     var chunksCulled = 0
@@ -130,7 +127,7 @@ class TerrainRenderer(
 
     fun resetCounters() { chunksDrawn = 0; chunksCulled = 0; patchPiecesDrawn = 0 }
 
-    /** Enabled, rendered terrains whose chunks are built, in scene order. */
+    /** Only terrains whose chunks are built, in scene order. */
     fun collect(root: GameObject, out: MutableList<Draw>) {
         out.clear()
         RenderTraversal.forEachRendered(root) { go ->
@@ -140,7 +137,7 @@ class TerrainRenderer(
         }
     }
 
-    /** Uploads new or dirty chunks of [draw]'s terrain, releases replaced ones and refreshes the world AABBs. */
+    /** Also releases replaced chunks and refreshes the world AABBs. */
     fun sync(draw: Draw): Collection<GpuChunk> {
         val runtime = draw.terrain.runtime
         val chunkLayout = runtime.layout ?: return emptyList()
@@ -171,7 +168,7 @@ class TerrainRenderer(
             for (data in current) {
                 val existing = resident.chunks[data]
                 if (existing != null && !data.dirty) continue
-                // Streamed chunks upload within the frame budget (REN-28 §15.5); the far field covers them meanwhile
+                // Streamed chunks upload within the frame budget; the far field covers them meanwhile
                 if (runtime.streamed) {
                     if (!uploads.contains(Upload(resident, data, chunkLayout.chunksPerSide))) {
                         uploads.add(Upload(resident, data, chunkLayout.chunksPerSide), uploadBytes(resident))
@@ -194,22 +191,20 @@ class TerrainRenderer(
         return resident.chunks.values
     }
 
-    /** One pending chunk upload; equal when it is the same chunk object of the same terrain. */
+    /** Equal when it is the same chunk object of the same terrain. */
     private class Upload(val resident: Resident, val data: TerrainChunkData, val chunksPerSide: Int) {
         override fun equals(other: Any?) = other is Upload && other.resident === resident && other.data === data
         override fun hashCode() = System.identityHashCode(data)
     }
 
-    /** Budgeted chunk uploads of streamed terrains, drained once per frame by [drainUploads]. */
     private val uploads = StreamingUploadQueue<Upload>()
 
-    /** Chunks waiting to upload (stats, tests). */
+    /** Stats, tests. */
     val pendingUploads: Int get() = uploads.size
 
-    /** Sets the per-frame upload budgets (REN-28 §15.5: 1.5 ms, 4 MB). */
     fun setUploadBudget(timeNs: Long, bytes: Long) { uploads.timeBudgetNs = timeNs; uploads.byteBudget = bytes }
 
-    /** Uploads queued chunks within the frame's time and byte budgets; call once per frame before drawing. */
+    /** Call once per frame before drawing. */
     fun drainUploads(): Int {
         val n = uploads.drain { item ->
             // Skip chunks that were evicted or replaced since they were queued
@@ -240,7 +235,7 @@ class TerrainRenderer(
         data.dirty = false
     }
 
-    /** Bakes the far field's macro colours from the overview and biomes on a worker, once per overview. */
+    /** On a worker, once per overview. */
     private fun bakeStreamedMacro(resident: Resident, terrain: TerrainComponent) {
         val runtime = terrain.runtime
         val overview = runtime.overview ?: return
@@ -255,8 +250,8 @@ class TerrainRenderer(
     }
 
     /**
-     * Draws [draw]'s far field (streamed terrains only, once the overview exists) with [shader] (bound): the terrain
-     * colour program ([colour]) or the picking program. Uses the frustum set by [setFrustum].
+     * Streamed terrains only, once the overview exists. [shader] is the bound colour ([colour]) or picking program;
+     * uses the frustum set by [setFrustum].
      */
     fun drawFarField(shader: Shader, draw: Draw, camera: Vector3f, farDistance: Float, colour: Boolean) {
         val runtime = draw.terrain.runtime
@@ -271,7 +266,6 @@ class TerrainRenderer(
         ) { colourPipelines.get(shader, vertexLayout) }
     }
 
-    /** Rebuilds the layer texture arrays when the terrain's layers changed. */
     private fun refreshLayers(resident: Resident, terrain: TerrainComponent) {
         val key = terrain.effectiveLayers()
         if (resident.layers != null && key == resident.layersKey) return
@@ -280,11 +274,7 @@ class TerrainRenderer(
         resident.layersKey = key
     }
 
-    /**
-     * Binds [draw]'s material textures (splat atlas, layer arrays) on units 0–4, points uMacro at [UNIT_MACRO] and uploads the per-terrain material
-     * uniforms (tilings, triplanar flags, biome colours, debug view) to [shader] (bound, colour pass).
-     */
-    /** The scene's global snow cover (REN-65, `EnvironmentComponent.snowCover`), set by the pass each frame. */
+    /** Set by the pass each frame. */
     var snowCover = 0f
     private val snowUniform = Vector4f()
 
@@ -297,7 +287,7 @@ class TerrainRenderer(
         shader.uploadInt(Uniforms.TERRAIN_SPLAT_0, UNIT_SPLAT_0); shader.uploadInt(Uniforms.TERRAIN_SPLAT_1, UNIT_SPLAT_1)
         shader.uploadInt(Uniforms.TERRAIN_ALBEDO, UNIT_ALBEDO); shader.uploadInt(Uniforms.TERRAIN_NORMAL, UNIT_NORMAL)
         shader.uploadInt(Uniforms.TERRAIN_ORM, UNIT_ORM)
-        // The far field binds the macro map; detail chunks still need uMacro off the splat arrays' units (REN-55)
+        // The far field binds the macro map; detail chunks still need uMacro off the splat arrays' units
         shader.uploadInt(Uniforms.TERRAIN_MACRO, UNIT_MACRO)
         shader.uploadFloat(Uniforms.TERRAIN_CHUNK_QUADS, resident.pool.mesh.chunkQuads.toFloat())
         val l = draw.terrain.effectiveLayers()
@@ -312,15 +302,15 @@ class TerrainRenderer(
             val c = draw.terrain.biomes.getOrNull(b)?.debugColor
             shader.uploadVec3f(Uniforms.TERRAIN_BIOME_COLORS[b], if (c != null && c.size >= 3) vec3.set(c[0], c[1], c[2]) else vec3.set(1f, 0f, 1f))
         }
-        // Trails (REN-61): the depth field, or a zero texture with an empty window
+        // The depth field, or a zero texture with an empty window
         cmd.setTexture(UNIT_TRAIL, trails.texture)
         shader.uploadInt(Uniforms.TERRAIN_TRAIL_FIELD, UNIT_TRAIL)
         shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_WINDOW, vec4.set(trails.minX, trails.minZ, trails.sideMetres, TrailFieldTexture.MAX_DEPTH))
-        // Global snow cover (REN-65): SnowCover.weight in the shader, the terrain's snow layer if it has one
+        // SnowCover.weight in the shader, the terrain's snow layer if it has one
         val heightScale = draw.terrain.runtime.key?.heightScale ?: draw.terrain.heightScaleMetres
         val snowLayer = if (snowCover > 0f) l.indices.firstOrNull { i -> i < TerrainWeights.LAYERS && l[i].surfaceType(i).id == SurfaceTypes.SNOW.id } ?: -1 else -1
         shader.uploadVec4f(Uniforms.TERRAIN_SNOW, snowUniform.set(snowCover, heightScale, snowLayer.toFloat(), 0f))
-        // Surface debug view (REN-60): each layer's surface colour; the shader tints by the dominant layer
+        // Surface debug view: the shader tints by the dominant layer
         val surfaces = SurfaceDebugView.enabled
         shader.uploadInt(Uniforms.TERRAIN_SURFACE_DEBUG, if (surfaces) 1 else 0)
         if (surfaces) for (i in 0 until TerrainWeights.LAYERS) {
@@ -329,10 +319,7 @@ class TerrainRenderer(
         }
     }
 
-    /**
-     * Brings the trail field in step with [draws]' trail stores around the camera at [camera] (REN-44 §4.1): uploads
-     * newly exposed strips and changed tiles only. Call once per frame before [bindMaterials].
-     */
+    /** Uploads newly exposed strips and changed tiles only. Call once per frame before [bindMaterials]. */
     fun updateTrails(draws: List<Draw>, camera: Vector3f) {
         trails.begin()
         var tiles = 0
@@ -344,7 +331,7 @@ class TerrainRenderer(
         trails.update(camera.x, camera.z)
     }
 
-    /** Drops GPU data of terrains not passed to [retain] (removed or disabled terrains). */
+    /** Removed or disabled terrains. */
     fun retain(draws: List<Draw>) {
         seen.clear()
         draws.forEach { seen += it.terrain }
@@ -356,9 +343,8 @@ class TerrainRenderer(
     fun setFrustum(viewProjection: Matrix4f) { frustum.set(viewProjection) }
 
     /**
-     * Draws the visible [chunks] of [draw] with [shader] (bound, frame uniforms uploaded). LOD per chunk from the
-     * screen error at its nearest point to [camera], plus [lodBias] (shadows draw one coarser); [fixedLod] forces a
-     * level (picking). [shadow] uses the depth-only pipeline.
+     * [shader] is bound with frame uniforms uploaded. LOD per chunk from the screen error at its nearest point to
+     * [camera]; [fixedLod] forces a level (picking); [shadow] uses the depth-only pipeline.
      */
     fun drawChunks(
         shader: Shader, draw: Draw, chunks: Collection<GpuChunk>, camera: Vector3f, projectionScale: Float,
@@ -371,12 +357,12 @@ class TerrainRenderer(
         val cmd = device().commandList()
         cmd.setPipeline(pipeline)
         shader.uploadFloat(Uniforms.TERRAIN_SPACING, draw.terrain.runtime.layout?.spacing ?: 1f)
-        // Real trail depth (REN-63) in the colour pass only: LOD 0 sinks, the patch replaces deep-trail ground
+        // Real trail depth in the colour pass only: LOD 0 sinks, the patch replaces deep-trail ground
         val colour = !shadow && fixedLod < 0
         val geometry = colour && TerrainDebug.trailGeometry
         val patch = if (geometry) updatePatch(resident, draw, camera) else null
         if (colour) shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 0)
-        val lodSettings = LodSettings.current() // REN-76: project-wide error scale and bias
+        val lodSettings = LodSettings.current() // Project-wide error scale and bias
         for (c in chunks) {
             if (!frustum.testAab(c.min.x, c.min.y - SKIRT_MARGIN, c.min.z, c.max.x, c.max.y, c.max.z)) { chunksCulled++; continue }
             val lod = when {
@@ -408,14 +394,13 @@ class TerrainRenderer(
         }
     }
 
-    /** Trail patch pieces drawn by the last [drawChunks] calls (stats, tests). */
+    /** Stats, tests. */
     var patchPiecesDrawn = 0
         private set
 
     /**
-     * The trail patch of [draw]'s terrain around [camera] (REN-63): active when deep trails (snow, mud) lie in the
-     * 32 m square under the camera; rebuilt when the camera crosses a [TrailPatchMesh.SNAP] step or chunks changed.
-     * Null when there is nothing to draw.
+     * Active when deep trails (snow, mud) lie in the square under the camera; rebuilt when the camera crosses a
+     * [TrailPatchMesh.SNAP] step or chunks changed. Null when there is nothing to draw.
      */
     private fun updatePatch(resident: Resident, draw: Draw, camera: Vector3f): TrailPatch? {
         val runtime = draw.terrain.runtime
@@ -482,7 +467,7 @@ class TerrainRenderer(
         shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 0)
     }
 
-    /** Distance from [camera] to the nearest point of [c]'s box. */
+    /** To the nearest point of [c]'s box. */
     fun distanceTo(c: GpuChunk, camera: Vector3f): Float {
         val dx = maxOf(c.min.x - camera.x, 0f, camera.x - c.max.x)
         val dy = maxOf(c.min.y - camera.y, 0f, camera.y - c.max.y)
@@ -509,7 +494,7 @@ class TerrainRenderer(
     }
 
     companion object {
-        /** Texture units of the terrain colour pass: material slots meshes use, free while terrain draws. */
+        /** Material slots meshes use, free while terrain draws. */
         const val UNIT_SPLAT_0 = 0
         const val UNIT_SPLAT_1 = 1
         const val UNIT_ALBEDO = 2
@@ -517,16 +502,15 @@ class TerrainRenderer(
         const val UNIT_ORM = 4
 
         /**
-         * The far field's macro colour map (sampler2D). Its own unit: a sampler2D sharing a unit with the sampler2DArray
-         * splat and layer maps fails program validation, and strict drivers then drop every chunk draw while the
-         * sampler-free shadow variant still draws (REN-55). Clear of shadows (5, 6) and IBL (7–9).
+         * Its own unit: sharing one with the splat sampler2DArray fails validation, and strict drivers then drop every
+         * chunk draw. Clear of shadows (5, 6) and IBL (7–9).
          */
         const val UNIT_MACRO = 10
 
-        /** The trail depth field (sampler2D, REN-61), on its own unit after the macro map. */
+        /** On its own unit after the macro map. */
         const val UNIT_TRAIL = 11
 
-        /** An empty patch rect: no chunk fragment is under the trail patch. */
+        /** No chunk fragment is under the trail patch. */
         private val NO_PATCH = Vector4f()
 
         /** Skirts hang below the chunk's lowest sample; the culling box extends down by this much. */
@@ -534,12 +518,12 @@ class TerrainRenderer(
     }
 }
 
-/** Terrain debug views (REN-28 §6): the biome view tints chunks by dominant biome; the editor toggles it. */
+/** The editor toggles them. */
 object TerrainDebug {
     @Volatile
     var showBiomes = false
 
-    /** Real trail depth (REN-63): the trail patch and LOD 0 displacement; off leaves shading-only depth (comparisons). */
+    /** Off leaves shading-only depth, for comparisons. */
     @Volatile
     var trailGeometry = true
 }

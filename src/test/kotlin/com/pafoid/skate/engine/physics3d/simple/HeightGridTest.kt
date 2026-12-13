@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-15: SimplePhysics3D's heightfield geometry. */
 class HeightGridTest {
     /** 5 × 5 samples 1 m apart, flat at 1 m, corner at (10, 0, 10). */
     private fun flat(rotation: Quaternionf = Quaternionf()) =

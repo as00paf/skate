@@ -56,7 +56,6 @@ import org.lwjgl.opengl.GL30.GL_TEXTURE_2D_ARRAY
 import org.lwjgl.opengl.GL31.GL_COPY_WRITE_BUFFER
 import org.lwjgl.opengl.GL31.GL_UNIFORM_BUFFER
 
-/** GL enums for RHI descriptors; pure so the mapping is unit-tested. */
 internal object GlFormats {
     fun usage(update: BufferUpdate): Int = when (update) {
         BufferUpdate.STATIC -> GL_STATIC_DRAW
@@ -64,7 +63,7 @@ internal object GlFormats {
         BufferUpdate.STREAM -> GL_STREAM_DRAW
     }
 
-    /** Upload target: never GL_ELEMENT_ARRAY_BUFFER, which is state of the bound VAO. */
+    /** Never GL_ELEMENT_ARRAY_BUFFER, which is state of the bound VAO. */
     fun uploadTarget(usage: BufferUsage): Int = when (usage) {
         BufferUsage.VERTEX, BufferUsage.INSTANCE -> GL_ARRAY_BUFFER
         BufferUsage.INDEX -> GL_COPY_WRITE_BUFFER
@@ -77,7 +76,6 @@ internal object GlFormats {
         TextureType.CUBE -> GL_TEXTURE_CUBE_MAP
     }
 
-    /** (internal format, pixel format, component type) for glTexImage. */
     fun texture(format: PixelFormat): Triple<Int, Int, Int> = when (format) {
         PixelFormat.R8 -> Triple(GL_R8, GL_RED, GL_UNSIGNED_BYTE)
         PixelFormat.RGB8 -> Triple(GL_RGB8, GL_RGB, GL_UNSIGNED_BYTE)

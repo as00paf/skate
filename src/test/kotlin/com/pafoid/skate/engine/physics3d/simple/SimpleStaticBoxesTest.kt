@@ -21,12 +21,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.sqrt
 
-/** PHY-25 (AST-17 PHY-b): SimplePhysics3D static oriented boxes (contacts, rays, shape casts) and its broad phase. */
 class SimpleStaticBoxesTest {
 
     private val dt = 1f / 60f
-
-    // --- OrientedBox geometry ---
 
     @Test
     fun Box_SphereAboveTheTopFace_TouchesWithAnUpNormal() {
@@ -77,8 +74,6 @@ class SimpleStaticBoxesTest {
         assertNull(box.raycast(Vector3f(3f, 10f, 0f), Vector3f(0f, -1f, 0f), 5f), "too short")
         assertEquals(5.5f, box.raycast(Vector3f(3f, 10f, 0f), Vector3f(0f, -1f, 0f), 20f, inflate = 0.5f)!!.distance, 1e-4f)
     }
-
-    // --- World: contacts ---
 
     private fun staticBox(world: SimplePhysics3D, at: Vector3f, half: Vector3f, yawDeg: Float = 0f, name: String = "Box") =
         GameObject(name).apply {
@@ -167,8 +162,6 @@ class SimpleStaticBoxesTest {
         assertEquals(listOf("enter Pad", "exit Pad"), events)
     }
 
-    // --- World: queries ---
-
     @Test
     fun World_RaycastAndShapeCast_HitTheBoxSurfaceNotItsBoundingSphere() {
         val world = SimplePhysics3D()
@@ -183,8 +176,6 @@ class SimpleStaticBoxesTest {
         val cast = world.shapeCast(ColliderShape.Capsule(0.25f, 0f, 1), Vector3f(15f, 10f, 0f), Vector3f(15f, -10f, 0f))!!
         assertEquals(1.35f, cast.point.y, 1e-3f) // centre at impact: top + radius
     }
-
-    // --- Broad phase ---
 
     @Test
     fun BroadPhase_ThousandsOfStaticBoxes_OnlyNearbyOnesAreTested() {
@@ -210,12 +201,11 @@ class SimpleStaticBoxesTest {
         assertNotNull(world.raycast(Vector3f(-1900f, 5f, 1900f), Vector3f(-1900f, -5f, 1900f)))
     }
 
-    // --- A box city (AST-17 Simple fallback) is walkable ---
-
     @Test
     fun BoxCity_AWalkerStaysOnTheGroundAndRoadsAndIsStoppedByBuildings() {
         val world = SimplePhysics3D()
-        // One chunk as AST-17 §4.6 generates it for Simple: a ground box, flat yawed road boxes, one box per building
+        // One chunk as the city generator builds it for Simple: a ground box, flat yawed road boxes, one box per
+        // building
         staticBox(world, Vector3f(0f, -0.05f, 0f), Vector3f(128f, 0.05f, 128f), name = "Ground")
         staticBox(world, Vector3f(0f, 0.05f, 0f), Vector3f(40f, 0.05f, 3f), name = "Road A")
         staticBox(world, Vector3f(30f, 0.05f, 20f), Vector3f(25f, 0.05f, 3f), yawDeg = 60f, name = "Road B")

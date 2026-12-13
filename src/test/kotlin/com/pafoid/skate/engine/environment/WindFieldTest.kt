@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
-/** REN-29 §5.1: the wind function `wind.glsl` mirrors; the table pins it so the GLSL copy can be checked against it. */
+/** Pins the function `wind.glsl` mirrors. */
 class WindFieldTest {
     private val eps = 1e-4f
 

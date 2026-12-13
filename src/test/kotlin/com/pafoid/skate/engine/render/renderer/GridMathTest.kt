@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-25: spacing (LOD), pixel-width anti-aliasing and distance fade of the infinite editor grid. */
 class GridMathTest {
     private val eps = 1e-4f
 

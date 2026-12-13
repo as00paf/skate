@@ -28,10 +28,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/**
- * REN-38 slice 38c (REN-29 task 17): `MESH` foliage stands on static colliders through the real physics world, in edit
- * mode (the scene never starts), bakes again after edits, and loads its placement cache without raycasting.
- */
 class FoliageMeshPlacementTest {
     private val events = EventSystem()
     private val scene = Scene()

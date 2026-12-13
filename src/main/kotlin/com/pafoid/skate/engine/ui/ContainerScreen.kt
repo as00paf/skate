@@ -24,11 +24,10 @@ import com.pafoid.skate.engine.input.InputContextStack
 import org.joml.Vector3f
 import org.joml.Vector4f
 
-/** The two sides of the [ContainerScreen]: the opener's own inventory and the container's. */
 enum class ContainerSide(val prefix: String) { OWN("Own:"), STORED("Stored:") }
 
 /**
- * The runtime container screen (GUI-29, GPL-64): the opener's inventory on the left, the container's on the right.
+ * The opener's inventory on the left, the container's on the right.
  * One click (mouse or gamepad confirm) on a filled slot moves its whole stack to the other side.
  */
 object ContainerScreen {
@@ -93,7 +92,6 @@ object ContainerScreen {
         })
     }
 
-    /** Height of a grid of [capacity] slots. */
     fun gridHeight(capacity: Int): Float {
         val rows = (capacity + COLUMNS - 1) / COLUMNS
         return (rows * (CELL_HEIGHT + SPACING) - SPACING).coerceAtLeast(0f)
@@ -164,7 +162,6 @@ class ContainerScreenSystem(
 
     private fun involved(go: GameObject) = go === opener || go === container
 
-    /** Shows [container]'s inventory next to [who]'s; ignored when not playing or either has no inventory. */
     fun open(who: GameObject, container: GameObject) {
         if (!scene.isRunning || who.getComponent<InventoryComponent>() == null || container.getComponent<InventoryComponent>() == null) return
         if (isOpen) close()

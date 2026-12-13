@@ -24,10 +24,7 @@ const val STAGE_FRAGMENT = 2
 private const val HOST_RING_CHUNK_SIZE = 4L shl 20
 private const val SETS_PER_POOL = 1024
 
-/**
- * One binding of a program's descriptor set, merged from both stages' SPIR-V reflection: [stages] says which stages
- * read it ([STAGE_VERTEX] / [STAGE_FRAGMENT] bits), so Vulkan only makes it visible where it is used.
- */
+/** [stages] holds [STAGE_VERTEX] / [STAGE_FRAGMENT] bits: Vulkan makes the binding visible only where it is read. */
 data class LayoutBinding(
     val binding: Int,
     val kind: SpirvReflection.DescriptorKind,
@@ -36,13 +33,8 @@ data class LayoutBinding(
     val descriptor: SpirvReflection.Descriptor,
 )
 
-/** Builds descriptor set layouts from reflection. Pure Kotlin, unit-tested. */
 object DescriptorLayouts {
-    /**
-     * The program's bindings: the union of both stages, each visible to the stages that declare it. A binding both
-     * stages declare must agree on its kind and count; a uniform block keeps the larger size (each stage's SPIR-V
-     * only sizes up to the members it uses).
-     */
+    /** A uniform block keeps the larger size: each stage's SPIR-V only sizes up to the members it uses. */
     fun merge(vertex: List<SpirvReflection.Descriptor>, fragment: List<SpirvReflection.Descriptor>): List<LayoutBinding> {
         val out = sortedMapOf<Int, LayoutBinding>()
         fun add(d: SpirvReflection.Descriptor, stage: Int) {
@@ -62,40 +54,29 @@ object DescriptorLayouts {
         return out.values.toList()
     }
 
-    /** Layout identity: programs with the same bindings share one `VkDescriptorSetLayout`. */
     fun key(bindings: List<LayoutBinding>): List<Int> =
         bindings.flatMap { listOf(it.binding, it.kind.ordinal, it.count, it.stages) }
 
-    /** Descriptors of each type a set with [bindings] consumes: (uniform buffers, combined image samplers). */
+    /** (uniform buffers, combined image samplers). */
     fun counts(bindings: List<LayoutBinding>): Pair<Int, Int> =
         bindings.filter { it.kind == SpirvReflection.DescriptorKind.UNIFORM_BUFFER }.sumOf { it.count } to
             bindings.filter { it.kind == SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER }.sumOf { it.count }
 }
 
-/**
- * Bookkeeping of a per-frame uniform ring: aligned sub-allocations from a list of chunks, a new (larger)
- * chunk when the current one is full, and [reset] when the frame's GPU work is done. Pure Kotlin, unit-tested; the
- * Vulkan side ([UniformRing]) maps each chunk to a host buffer.
- */
 class RingAllocator(private val alignment: Long, private val chunkSize: Long) {
     init {
         require(alignment > 0 && alignment and (alignment - 1) == 0L) { "Alignment must be a power of two, got $alignment" }
     }
 
-    /** Capacity of each chunk, in creation order. */
     val chunks = ArrayList<Long>()
     private var chunk = -1
     private var offset = 0L
 
-    /** Highest number of bytes used in one frame so far. */
     var peak = 0L
         private set
     private var used = 0L
 
-    /**
-     * Returns (chunk index, byte offset) of [size] fresh bytes. Chunks are only ever appended (indices stay stable for
-     * the buffers behind them); a block too big for the next reused chunk skips to one that fits.
-     */
+    /** Returns (chunk index, offset). Chunks are only appended, so indices stay stable for the buffers behind them. */
     fun allocate(size: Long): Pair<Int, Long> {
         require(size > 0) { "Empty allocation" }
         var start = align(offset)
@@ -112,7 +93,6 @@ class RingAllocator(private val alignment: Long, private val chunkSize: Long) {
         return chunk to start
     }
 
-    /** The frame is done on the GPU: everything can be reused (chunks are kept). */
     fun reset() {
         chunk = -1
         offset = 0
@@ -122,10 +102,6 @@ class RingAllocator(private val alignment: Long, private val chunkSize: Long) {
     private fun align(v: Long) = (v + alignment - 1) and (alignment - 1).inv()
 }
 
-/**
- * A frame's ring of host-visible memory (uniform data, or dynamic vertex/index data): chunks that [RingAllocator]
- * hands out, all with buffer [usage].
- */
 internal class HostRing(
     private val allocator: VkAllocator,
     private val usage: Int,
@@ -134,14 +110,10 @@ internal class HostRing(
     private val ring = RingAllocator(alignment, HOST_RING_CHUNK_SIZE)
     private val buffers = ArrayList<VkAllocBuffer>()
 
-    /** VkBuffer of the last [push] (read right after it; no allocation per draw). */
     var lastBuffer = 0L
         private set
 
-    /**
-     * Copies [size] bytes of [src] from [from] (zero-filled past its end, all zeros when null); returns the offset in
-     * [lastBuffer].
-     */
+    /** Zero-fills past the end of [src], and everything when it is null. */
     fun push(src: ByteBuffer?, from: Int, size: Long): Long {
         val (chunk, offset) = ring.allocate(size)
         while (buffers.size < ring.chunks.size) {
@@ -170,10 +142,7 @@ internal class HostRing(
     override fun close() = buffers.forEach { it.close() }
 }
 
-/**
- * Descriptor pools of one frame in flight: sets are allocated per draw and all freed at once by [reset]. A new pool
- * is added when the current one runs out, so a busy frame never fails.
- */
+/** A new pool is added when the current one runs out, so a busy frame never fails. */
 internal class DescriptorPools(private val core: VkCore) : AutoCloseable {
     private val pools = ArrayList<Long>()
     private var current = 0
@@ -211,7 +180,6 @@ internal class DescriptorPools(private val core: VkCore) : AutoCloseable {
     override fun close() = pools.forEach { vkDestroyDescriptorPool(core.device, it, null) }
 }
 
-/** Shared `VkDescriptorSetLayout`s, one per distinct [DescriptorLayouts.key]. */
 internal class DescriptorLayoutCache(private val core: VkCore) : AutoCloseable {
     private val layouts = HashMap<List<Int>, Long>()
 
@@ -239,13 +207,9 @@ internal fun descriptorType(kind: SpirvReflection.DescriptorKind) = when (kind) 
     SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER -> VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
 }
 
-/**
- * Transient per-frame resources of one frame in flight: a uniform ring, a vertex ring and descriptor pools.
- * [VkFrameResources.beginFrame] resets the slot about to be recorded, once its fence says the GPU is done with it.
- */
 internal class FrameSlot(core: VkCore, allocator: VkAllocator) : AutoCloseable {
     val ring = HostRing(allocator, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, core.minUniformAlignment)
-    /** Versions of dynamic vertex/index buffers written this frame (16-byte aligned: index offsets need 4). */
+    // 16-byte aligned: index offsets need 4
     val vertexRing = HostRing(allocator, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT or VK_BUFFER_USAGE_INDEX_BUFFER_BIT, 16)
     val pools = DescriptorPools(core)
 
@@ -263,9 +227,8 @@ internal class FrameSlot(core: VkCore, allocator: VkAllocator) : AutoCloseable {
 }
 
 /**
- * The per-frame-in-flight transient resources and the per-draw descriptor set: named parameters and uniform blocks
- * are snapshotted into the frame's ring (GL's "value at draw time"), samplers read the texture bound to their unit,
- * and a unit holding nothing usable gets a dummy (opaque black, or far depth for shadow samplers).
+ * Parameters and uniform blocks are snapshotted into the frame's ring (GL's "value at draw time"); a unit holding
+ * nothing usable gets a dummy (opaque black, or far depth for shadow samplers).
  */
 internal class VkFrameResources(
     private val core: VkCore,
@@ -275,30 +238,21 @@ internal class VkFrameResources(
     private val slots = List(framesInFlight) { FrameSlot(core, allocator) }
     private var slot = slots[0]
 
-    /**
-     * Increments every [beginFrame]: a dynamic buffer pushed under an older serial is pushed again, into the current
-     * slot's ring.
-     */
+    /** A dynamic buffer pushed under an older serial is pushed again, into the current slot's ring. */
     var serial = 0L
         private set
 
-    /** Call when frame [frameIndex] (mod [framesInFlight]) starts recording, after its fence was waited on. */
+    /** Only after frame [frameIndex]'s fence was waited on. */
     fun beginFrame(frameIndex: Int) {
         slot = slots[Math.floorMod(frameIndex, framesInFlight)]
         slot.reset()
         serial++
     }
 
-    /** Copies the first [size] bytes of [data] into this frame's vertex ring; returns the offset in [lastVertexBuffer]. */
     fun pushVertexData(data: ByteBuffer, size: Long): Long = slot.vertexRing.push(data, 0, size)
 
-    /** VkBuffer of the last [pushVertexData]. */
     val lastVertexBuffer: Long get() = slot.vertexRing.lastBuffer
 
-    /**
-     * Binds [input]'s vertex buffers (then [extraBuffers], at offset 0) and its index buffer on [cmd]; dynamic buffers
-     * resolve to this frame's version ([VkRhiBuffer.binding]).
-     */
     fun bindVertexInput(cmd: VkCommandBuffer, input: VkRhiVertexInput, extraBuffers: LongArray, indexed: Boolean) = stackPush().use { s ->
         val count = input.vertexBuffers.size + extraBuffers.size
         val buffers = s.mallocLong(count)
@@ -317,19 +271,13 @@ internal class VkFrameResources(
         }
     }
 
-    /** Bytes the busiest frame pushed into its uniform ring. */
     val ringPeak: Long get() = slots.maxOf { it.ring.peak }
 
-    /** Bytes the busiest frame pushed into its vertex ring. */
     val vertexRingPeak: Long get() = slots.maxOf { it.vertexRing.peak }
 
     /**
-     * Allocates and fills this draw's descriptor set for [shader] and binds it on [cmd].
-     *
-     * @param textures Texture per unit ([RhiCommandList.setTexture])
-     * @param uniformBuffers Buffer per engine uniform slot, with [uniformOffsets]
-     * @param target The pass's render target: a unit still holding one of its attachments (GL state left by an earlier
-     *   pass, a feedback loop GL leaves undefined) reads the dummy, since the image is in an attachment layout (VK-07)
+     * @param target a unit still holding one of its attachments (GL state left by an earlier pass, a feedback loop GL
+     *   leaves undefined) reads the dummy, since the image is in an attachment layout
      */
     fun bindDraw(
         cmd: VkCommandBuffer,
@@ -377,15 +325,10 @@ internal class VkFrameResources(
     override fun close() = slots.forEach { it.close() }
 }
 
-/** Whether [t] can be read through sampler [d]; see the pure overload. */
 internal fun samplerCompatible(t: VkRhiTexture, d: SpirvReflection.Descriptor): Boolean =
     samplerCompatible(t.desc.type, t.isDepth, t.sampler.compare != null, d)
 
-/**
- * Same image dimension, and: a shadow sampler ([SpirvReflection.Descriptor.depth]) reads a depth texture; a
- * plain sampler reads a colour texture or a depth texture without depth compare (GL and Vulkan both allow
- * sampling depth values directly, as SSAO does with the scene depth).
- */
+/** A plain sampler may read a depth texture without compare: both APIs allow it, and SSAO reads the scene depth so. */
 internal fun samplerCompatible(type: TextureType, isDepth: Boolean, compares: Boolean, d: SpirvReflection.Descriptor): Boolean {
     val dim = when (type) {
         TextureType.TEXTURE_2D -> SpirvReflection.ImageDim.D2

@@ -11,12 +11,9 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * REN-12: OpenGL belongs in the RHI's GL backend (`engine/render/rhi/opengl/`), strictly (migration complete).
- *
- * A file "uses GL" when its code (comments excluded) references `org.lwjgl.opengl.` or imgui-java's GL3 backend
- * (`imgui.gl3.`). The one exception is the editor's ImGui renderer, which drives imgui-java's own GL3 backend
- * (docs/design/REN-12.md §7, option 1). Outside the backend, only the window (the composition root that creates the
- * device) may name a backend class; everything else goes through `engine/render/rhi/`.
+ * OpenGL (`org.lwjgl.opengl.`, `imgui.gl3.`) belongs in the RHI's GL backend, except the editor's ImGui renderer, which
+ * drives imgui-java's own GL3 backend. Outside the backend, only the window (the composition root that creates the
+ * device) may name a backend class.
  */
 class RhiGlIsolationGuardTest {
 

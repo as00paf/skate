@@ -21,10 +21,6 @@ import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Modifier
 
-/**
- * ECS-21: every inspector edit of a first-person or follow camera reaches the camera Transform (what the Game Viewport
- * renders from) on the next update, in edit mode, in a paused Play and in Play while the camera is easing.
- */
 class CameraEditsReachTransformTest {
 
     enum class Mode { EDIT, PAUSED, PLAY }

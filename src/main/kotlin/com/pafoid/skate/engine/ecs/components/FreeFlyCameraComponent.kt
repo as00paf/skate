@@ -6,12 +6,7 @@ import org.joml.Vector3f
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Free-fly control for a camera while the scene runs (editor Play or the game), like the editor camera: W/S forward
- * and back along the view direction, A/D strafe, E/Q up and down (world), Shift for [fastMultiplier]; hold the right
- * mouse button and drag to look. Frame-rate independent ([CameraMotion]); `CameraControlSystem` reads the input.
- * Uses the camera rotation convention of [Transform.lookAt] (+X pitch looks down, +Y yaw turns right).
- */
+/** Uses the camera rotation convention of [Transform.lookAt] (+X pitch looks down, +Y yaw turns right). */
 @Serializable
 class FreeFlyCameraComponent(
     /** World units per second. */
@@ -21,10 +16,7 @@ class FreeFlyCameraComponent(
     @Range(min = 0.0) var lookSensitivity: Float = 0.1f,
 ) : Component() {
 
-    /**
-     * Moves [transform] for one frame of [dt] seconds; [right], [forward] and [up] are -1..1 inputs.
-     * Returns true if it moved.
-     */
+    /** [right], [forward] and [up] are -1..1 inputs. Returns true if it moved. */
     fun fly(transform: Transform, right: Float, forward: Float, up: Float, fast: Boolean, dt: Float): Boolean {
         if (right == 0f && forward == 0f && up == 0f) return false
         val distance = CameraMotion.step(if (fast) speed * fastMultiplier else speed, dt)
@@ -36,7 +28,6 @@ class FreeFlyCameraComponent(
         return true
     }
 
-    /** Turns [transform] by a mouse drag of [dx], [dy] pixels (right turns right, down looks down). */
     fun look(transform: Transform, dx: Float, dy: Float): Boolean {
         if (dx == 0f && dy == 0f) return false
         transform.rotation.y += dx * lookSensitivity

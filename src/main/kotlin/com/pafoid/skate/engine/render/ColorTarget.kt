@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
 
-/** Colour-only render target (RGBA8, no depth) used as post-processing scratch space. Created lazily by [ensure]. */
+/** RGBA8, no depth: post-processing scratch space. Created lazily by [ensure]. */
 class ColorTarget(
     private val device: () -> RhiDevice = RhiContext::require,
     private val msaaSamples: Int = 0,
@@ -19,10 +19,10 @@ class ColorTarget(
     val width: Int get() = target?.width ?: 0
     val height: Int get() = target?.height ?: 0
 
-    /** Native handle of the color texture, 0 before [ensure]. */
+    /** 0 before [ensure]. */
     val textureId: Int get() = target?.colorTexture()?.nativeHandle?.toInt() ?: 0
 
-    /** (Re)allocates the target when its size changes; no-op otherwise. */
+    /** No-op when the size is unchanged. */
     fun ensure(width: Int, height: Int) {
         val current = target
         if (current == null) target = device().createRenderTarget(desc(width, height))

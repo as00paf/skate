@@ -5,14 +5,10 @@ import com.github.stephengold.joltjni.JoltPhysicsObject
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.physics3d.native.NativeLibrarySpec
 
-/**
- * One-time, process-wide Jolt setup: loads the jolt-jni native, then registers Jolt's allocator, callbacks, factory and
- * types. Worlds ([JoltPhysics3D]) are created only after [ensureLoaded] returned true.
- */
+/** Worlds ([JoltPhysics3D]) are created only after [ensureLoaded] returned true. */
 internal object JoltRuntime {
     private val bootstrap = JoltBootstrap(JoltBootstrap.Steps.REAL)
 
-    /** Why the last [ensureLoaded] failed, or null. */
     val failure: String? get() = bootstrap.failure
 
     /** Loads and initialises Jolt once; returns false (see [failure]) when the native is missing or broken. */
@@ -22,11 +18,7 @@ internal object JoltRuntime {
         }
 }
 
-/**
- * Jolt's initialisation as idempotent, thread-safe steps (PHY-42). Each step runs once per process: a call after a
- * failure resumes at the step that failed, so a retry never repeats a step that must not run twice (a second
- * [Steps.newFactory] returns false while the first factory exists, which made one early failure permanent).
- */
+/** A retry resumes at the failed step: a second [Steps.newFactory] returns false while the first exists. */
 internal class JoltBootstrap(private val steps: Steps) {
     /** The native calls, replaceable in tests. */
     interface Steps {

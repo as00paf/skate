@@ -11,18 +11,16 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** Per-emitter simulation state; not serialized. */
 class ParticleRuntime {
     val pool = ParticlePool()
     var playing = false
 
-    /** Whether the emitter has been started once since the last [reset] (drives `playOnStart`). */
+    /** Drives `playOnStart`. */
     var started = false
 
-    /** Seconds into the current emission cycle. */
     var time = 0f
 
-    /** Fractional particles carried to the next step so low rates still emit. */
+    /** Fractional particles carried over so low rates still emit. */
     var emitDebt = 0f
     var burstDone = false
     var random: Random = Random.Default
@@ -46,21 +44,16 @@ class ParticleRuntime {
         burstDone = false
     }
 
-    /** True when a non-looping emitter has finished emitting and every particle has died. */
     val isFinished: Boolean get() = !playing && pool.count == 0
 }
 
-/** CPU particle simulation step and over-life evaluation. GL-free so it is unit-testable. */
 object ParticleSimulator {
     const val MAX_PARTICLES = 100_000
 
     private val tmpPos = Vector3f()
     private val tmpDir = Vector3f()
 
-    /**
-     * Advances [runtime] by [dt] seconds: ages, integrates and kills live particles, then emits new ones from the
-     * emitter placed at [emitterWorld]. Particles spawned in this step are not integrated until the next one.
-     */
+    /** Particles spawned in this step are not integrated until the next one. */
     fun step(emitter: ParticleEmitter, runtime: ParticleRuntime, dt: Float, emitterWorld: Matrix4f) {
         val pool = runtime.pool
         pool.ensureCapacity(emitter.maxParticles.coerceIn(0, MAX_PARTICLES))
@@ -130,7 +123,6 @@ object ParticleSimulator {
         pool.life[i] = range(rng, emitter.lifetimeMin, emitter.lifetimeMax).coerceAtLeast(MIN_LIFETIME)
     }
 
-    /** Writes a local-space spawn position and unit direction for the emitter's shape. */
     fun shapeSample(emitter: ParticleEmitter, rng: Random, pos: Vector3f, dir: Vector3f) {
         val radius = emitter.shapeRadius.coerceAtLeast(0f)
         when (emitter.shape) {
@@ -173,7 +165,7 @@ object ParticleSimulator {
     fun frameCount(emitter: ParticleEmitter): Int =
         emitter.atlasColumns.coerceAtLeast(1) * emitter.atlasRows.coerceAtLeast(1)
 
-    /** Atlas frame for normalized age [t]; frames run left to right, top to bottom. */
+    /** Frames run left to right, top to bottom. */
     fun frameAt(emitter: ParticleEmitter, t: Float): Int {
         val frames = frameCount(emitter)
         if (frames <= 1 || !emitter.animateFrames) return 0
@@ -181,8 +173,8 @@ object ParticleSimulator {
     }
 
     /**
-     * UV rect of [frame] as (u0, v0, width, height) with v0 at the frame's top edge. Textures are loaded unflipped,
-     * so v = 0 is the image's top row.
+     * (u0, v0, width, height), v0 at the frame's top edge: textures are loaded unflipped, so v = 0 is the image's top
+     * row.
      */
     fun uvRect(emitter: ParticleEmitter, frame: Int, dest: FloatArray, offset: Int = 0): FloatArray {
         val cols = emitter.atlasColumns.coerceAtLeast(1)

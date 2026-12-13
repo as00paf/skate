@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** AUD-22: the listener's underwater test, as the underwater view's: bounded water, then the ocean. */
+/** The same test as the underwater view's: bounded water, then the ocean. */
 class UnderwaterProbeTest {
 
     private val root = GameObject("root")

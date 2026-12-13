@@ -1,23 +1,21 @@
 package com.pafoid.skate.engine.animation.graph
 
-/** Parameter helpers for controllers (ANI-21 §4.1): types, operators and the list inferred from old files. */
 object ControllerParameters {
 
-    /** Condition operators that make sense for a parameter of [type]. */
     fun operatorsFor(type: ParameterType): List<ConditionOp> = when (type) {
         ParameterType.FLOAT -> listOf(ConditionOp.GREATER, ConditionOp.LESS, ConditionOp.EQUALS)
         ParameterType.BOOL -> listOf(ConditionOp.TRUE, ConditionOp.FALSE)
         ParameterType.TRIGGER -> listOf(ConditionOp.TRIGGER)
     }
 
-    /** The type an operator implies for an undeclared parameter. */
+    /** For an undeclared parameter. */
     fun typeOf(op: ConditionOp): ParameterType = when (op) {
         ConditionOp.TRUE, ConditionOp.FALSE -> ParameterType.BOOL
         ConditionOp.TRIGGER -> ParameterType.TRIGGER
         else -> ParameterType.FLOAT
     }
 
-    /** Every parameter name a condition or blend tree of [asset] reads, in first-use order. */
+    /** In first-use order. */
     fun usedNames(asset: AnimationControllerAsset): List<String> {
         val names = LinkedHashSet<String>()
         allTransitions(asset).forEach { t -> t.conditions.forEach { names += it.parameter } }
@@ -26,10 +24,7 @@ object ControllerParameters {
         return names.toList()
     }
 
-    /**
-     * The declared parameters followed by the undeclared ones, inferred from use: a bool for `TRUE`/`FALSE`, a
-     * trigger for `TRIGGER`, a float otherwise (and for blend-tree axes).
-     */
+    /** Undeclared ones are inferred: a bool for `TRUE`/`FALSE`, a trigger for `TRIGGER`, a float otherwise. */
     fun effective(asset: AnimationControllerAsset): List<ParameterDef> {
         val declared = asset.parameters.map { it.name }.toSet()
         val inferred = LinkedHashMap<String, ParameterType>()
@@ -41,7 +36,7 @@ object ControllerParameters {
         return asset.parameters + inferred.map { (name, type) -> ParameterDef(name, type) }
     }
 
-    /** Where [name] is read: "Transition a -> b" and "Motion key" entries (empty when unused). */
+    /** "Transition a -> b" and "Motion key" entries. */
     fun usages(asset: AnimationControllerAsset, name: String): List<String> {
         val out = mutableListOf<String>()
         asset.transitions.filter { t -> t.conditions.any { it.parameter == name } }
@@ -53,7 +48,7 @@ object ControllerParameters {
         return out
     }
 
-    /** Seeds [into] with the declared defaults (floats and bools; triggers start unset). */
+    /** Triggers start unset. */
     fun seed(asset: AnimationControllerAsset, into: AnimParameters) {
         for (p in asset.parameters) when (p.type) {
             ParameterType.FLOAT -> into.setFloat(p.name, p.default)
@@ -62,7 +57,6 @@ object ControllerParameters {
         }
     }
 
-    /** The base transitions, then every layer's (ANI-57). */
     private fun allTransitions(asset: AnimationControllerAsset): List<TransitionDef> =
         asset.transitions + asset.layers.flatMap { it.transitions }
 
@@ -72,7 +66,6 @@ object ControllerParameters {
         is Blend2DDef -> setOf(def.parameterX, def.parameterY) + def.children.flatMap { blendParameters(it.motion) }
     }
 
-    /** [def] with every reference to parameter [old] renamed to [new]. */
     internal fun renameIn(def: MotionDef, old: String, new: String): MotionDef = when (def) {
         is ClipRef -> def
         is Blend1DDef -> def.copy(

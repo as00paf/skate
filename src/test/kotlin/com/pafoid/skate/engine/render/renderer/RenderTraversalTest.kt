@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** REN-20: the geometry, shadow and picking passes share one whole-hierarchy walk. */
 class RenderTraversalTest {
 
     private fun visited(scene: Scene) = mutableListOf<String>().also { out -> RenderTraversal.forEachRendered(scene) { out += it.name } }

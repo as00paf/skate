@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** ANI-54 (GPL-29 §6B): the arm holding a carried board, on James walking and swimming. */
 class CarryArmTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
     private val parents = IkPass.parentsOf(james)
@@ -25,7 +24,7 @@ class CarryArmTest {
 
     private fun index(name: String) = james.getBoneByName(name)!!.index
 
-    /** The clip's pose at [fraction] of [clip], pitched by [pitch] degrees like a swimmer (GPL-29 swimPitch). */
+    /** Pitched by [pitch] degrees like a swimmer. */
     private fun pose(clip: Animation, fraction: Float, pitch: Float = 0f): Array<Matrix4f> {
         clip.update(fraction * clip.duration, james)
         val locals = Array(james.boneCount) { Matrix4f() }
@@ -61,7 +60,7 @@ class CarryArmTest {
         for (i in 0 until 5) assertHolds(pose(walking, i / 5f), CarrySide.LEFT, "walking ${i * 20} %")
     }
 
-    /** The grip sits beside the right hip at the hips' height and moves with them, so the board does not swing. */
+    /** The grip moves with the hips, so the board does not swing. */
     @Test
     fun Grip_IsBesideTheHip_AndFollowsTheHips() {
         for (i in 0 until 10) {
@@ -74,7 +73,7 @@ class CarryArmTest {
         val pitched = pose(swimming, 0f, -40f)
         val a = CarryArm.grip(james, flat, CarrySide.RIGHT)!!.sub(position(flat, "Hips"))
         val b = CarryArm.grip(james, pitched, CarrySide.RIGHT)!!.sub(position(pitched, "Hips"))
-        // The pitch turns about the side axis: the grip's up and forward part turns by it.
+        // The pitch turns about the side axis.
         assertEquals(Math.toRadians(40.0).toFloat(), org.joml.Vector2f(a.y, a.z).angle(org.joml.Vector2f(b.y, b.z)).let { kotlin.math.abs(it) }, 0.05f, "the grip turns with the pitched body")
     }
 

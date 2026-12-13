@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.net.PeerNetwork
  * invoked from [update] on that same thread.
  */
 interface PlatformServices {
-    /** Backend name, e.g. "Steam" or "None". */
     val name: String
 
     /** True when backed by a real platform (false for the local no-op fallback). */
@@ -22,7 +21,7 @@ interface PlatformServices {
     val richPresence: RichPresence
     val lobbies: Lobbies
 
-    /** Peer-to-peer datagrams between platform users (NET-05), or null when the platform has none. */
+    /** Peer-to-peer datagrams between platform users, or null when the platform has none. */
     val peerNetwork: PeerNetwork?
 
     /** Pumps platform callbacks; call once per frame. */

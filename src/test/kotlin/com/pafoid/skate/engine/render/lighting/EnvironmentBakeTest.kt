@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-27: the sky bake (display texels -> radiance -> prefiltered levels + SH) and the BRDF table texture. */
 class EnvironmentBakeTest {
     private val w = EnvironmentBake.BASE_WIDTH
     private val h = EnvironmentBake.BASE_HEIGHT

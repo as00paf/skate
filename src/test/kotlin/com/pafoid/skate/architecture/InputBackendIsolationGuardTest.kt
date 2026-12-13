@@ -11,9 +11,8 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * INP-24 (docs/design/TLG-12.md §6, slice 4): input reaches the platform only through `InputBackend`. In the input
- * code (`engine/input/` and the input system, component and events), LWJGL appears only in the desktop backend
- * (`engine/input/glfw/`), so an Android backend can replace it. Only the engine (the desktop host) names that backend.
+ * Input reaches the platform only through `InputBackend`: LWJGL appears only in the desktop backend
+ * (`engine/input/glfw/`), so an Android backend can replace it, and only the engine names that backend.
  */
 private const val INPUT = "engine/input/"
 private const val GLFW_BACKEND = "engine/input/glfw/"
@@ -34,7 +33,6 @@ class InputBackendIsolationGuardTest {
             .toList()
     }
 
-    /** Code lines: `//` comments and KDoc / block-comment lines dropped. */
     private fun code(text: String) = text.lines()
         .filterNot { it.trimStart().let { l -> l.startsWith("*") || l.startsWith("/*") } }
         .map { it.substringBefore("//") }

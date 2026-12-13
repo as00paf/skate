@@ -9,17 +9,10 @@ import com.pafoid.skate.engine.render.state.PipelineCache
 import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.utils.ShaderConst
 
-/**
- * Specialized renderer for the splash screen.
- * Handles the rendering of a full-screen quad with a splash shader and texture.
- */
 class SplashRenderer(private val vaoLoader: VAOLoader) {
 
     private var quad: MeshPart? = null
 
-    /**
-     * Initializes the splash screen quad.
-     */
     fun initialize() {
         if (quad != null) return
 
@@ -41,14 +34,7 @@ class SplashRenderer(private val vaoLoader: VAOLoader) {
         )
     }
 
-    /**
-     * Renders the splash screen quad.
-     *
-     * @param shader The splash shader
-     * @param texture The splash texture
-     * @param progress The loading progress (0.0 to 1.0)
-     * @param alpha The transparency of the splash screen (0.0 to 1.0)
-     */
+    /** [progress] and [alpha] are 0..1. */
     fun render(shader: Shader, texture: Texture, progress: Float, alpha: Float) {
         val q = quad ?: return
         val input = q.input ?: return
@@ -61,7 +47,6 @@ class SplashRenderer(private val vaoLoader: VAOLoader) {
         cmd.setTexture(0, texture.rhi)
         shader.uploadInt(ShaderConst.Uniforms.TEXTURE, 0)
 
-        // No depth, straight alpha over whatever is on screen ([PipelineStates.SPLASH])
         cmd.setPipeline(pipelines.get(shader, input.layout) ?: return)
         cmd.setVertexInput(input)
         cmd.drawIndexed(q.vertexCount)
@@ -70,9 +55,6 @@ class SplashRenderer(private val vaoLoader: VAOLoader) {
 
     private val pipelines = PipelineCache(PipelineStates.SPLASH)
 
-    /**
-     * Cleans up the splash renderer resources.
-     */
     fun destroy() {
         quad?.let {
             vaoLoader.deleteVAO(it.vaoId)

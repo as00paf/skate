@@ -10,7 +10,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** REN-27: image-based lighting math (encoding, sky mapping, GGX prefilter, BRDF table, SH irradiance). */
 class IblMathTest {
 
     @Test

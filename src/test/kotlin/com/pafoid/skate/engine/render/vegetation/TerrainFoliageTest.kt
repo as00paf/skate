@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-38 (REN-29 task 6): foliage scatter rules on terrain, per resident chunk, and patches standing on terrain. */
 class TerrainFoliageTest {
     private val device = FakeRhiDevice()
     private val loader = VAOLoader { device }

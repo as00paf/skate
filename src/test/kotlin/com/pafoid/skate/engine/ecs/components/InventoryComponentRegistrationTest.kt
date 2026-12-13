@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-24a: the inventory and equipment components are registered and keep their items through serialization. */
 class InventoryComponentRegistrationTest {
     private val serializer = Serializer()
 

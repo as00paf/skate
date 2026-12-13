@@ -14,7 +14,6 @@ class UiNodeRef(
     val interactable: Boolean,
 )
 
-/** Reads the GameObject hierarchy under a canvas. */
 object UiTree {
     /** Visible elements of [canvasGo] in draw order (parents first; siblings by zOrder, then hierarchy order). */
     fun elements(canvasGo: GameObject): List<UiNodeRef> {

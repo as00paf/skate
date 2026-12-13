@@ -1,15 +1,13 @@
 package com.pafoid.skate.engine.render.vegetation
 
-/** Which hits of a vertical ray count (REN-29 §4.6). */
 enum class SurfaceHitMode {
-    /** The first upward-facing hit. */
     TOP,
 
-    /** Every upward-facing hit (multi-level structures). */
+    /** Multi-level structures. */
     ALL,
 }
 
-/** Hits of one vertical ray: world height and normal per hit, reused between rays so probing never allocates. */
+/** Reused between rays so probing never allocates. */
 class SurfaceHits(capacity: Int = 8) {
     var count = 0
         private set
@@ -31,16 +29,11 @@ class SurfaceHits(capacity: Int = 8) {
     fun nz(i: Int) = n[i * 3 + 2]
 }
 
-/**
- * Where vegetation can stand (REN-29 §4.6), pure interface: casts a vertical ray at world ([x], [z]) from [top] down to
- * [bottom] and writes the hits into [out]. The placer is the same code for every placement mode: [FlatSurfaceProbe]
- * (`FLAT`), a height-field probe (`TERRAIN`) and a physics probe (`MESH`); tests use a fake.
- */
+/** Casts a vertical ray at world ([x], [z]) from [top] down to [bottom] into [out]. */
 fun interface SurfaceProbe {
     fun castDown(x: Float, z: Float, top: Float, bottom: Float, layerMask: Int, mode: SurfaceHitMode, out: SurfaceHits)
 }
 
-/** `FLAT` placement: a horizontal plane at [height], everywhere. */
 class FlatSurfaceProbe(var height: Float = 0f) : SurfaceProbe {
     override fun castDown(x: Float, z: Float, top: Float, bottom: Float, layerMask: Int, mode: SurfaceHitMode, out: SurfaceHits) {
         out.clear()

@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-28: bodies over a streamed chunk without a collider freeze, and resume with their velocity once it arrives. */
 class PhysicsSystemStreamedTerrainTest {
     companion object {
         @JvmStatic

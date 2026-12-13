@@ -12,13 +12,13 @@ import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
 /**
- * PHY-21: several JVMs that share one natives folder (parallel worktree test runs, an editor next to an exported game)
- * all load Bullet and Jolt. They start together on an empty folder, and some start while others hold the DLLs loaded.
+ * Parallel worktree runs or an editor beside an exported game: they start together on an empty folder, some while
+ * others hold the DLLs loaded.
  */
 class ConcurrentNativeLoadTest {
 
     // Not @TempDir: the children's DLLs and logs can stay locked for a moment after they exit (Windows, parallel
-    // forks), and JUnit's cleanup fails the test on the first locked file (round 44)
+    // forks), and JUnit's cleanup fails the test on the first locked file
     private val work: File = Files.createTempDirectory("skate-native-load").toFile()
     private val children = mutableListOf<Process>()
 
@@ -77,7 +77,6 @@ class ConcurrentNativeLoadTest {
         natives.listFiles()!!.filter { it.isDirectory }.forEach { assertEquals(1, it.list()!!.size, it.name) }
     }
 
-    /** Child process: waits for the shared start time, loads both natives, calls into each, holds them a moment. */
     object ChildMain {
         @JvmStatic
         fun main(args: Array<String>) {

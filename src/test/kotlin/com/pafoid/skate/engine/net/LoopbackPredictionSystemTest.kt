@@ -98,7 +98,7 @@ class LoopbackPredictionSystemTest {
 
     @Test
     fun LoopbackDemo_FindsViewObjectsAtAnyDepth() {
-        // NET-09: views are object pickers listing every scene object, so a nested view must be mirrored too.
+        // Views are object pickers listing every scene object, so a nested view must be mirrored too.
         val group = GameObject("Views")
         val nested = GameObject("Nested").addComponent(Transform())
         group.addChild(nested)

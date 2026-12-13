@@ -26,7 +26,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** NET-15 (PHY-29 29j): the server breaks a replicated prop; every client breaks its copy and spawns its own debris. */
+/** The server breaks a replicated prop; every client breaks its copy and spawns its own debris. */
 class DestructionReplicationTest {
     private val dt = 1f / 60f
     private val net = InMemoryNetwork()

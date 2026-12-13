@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-64 (REN-44 §7): surface particle presets, their lookup by surface and the macro-colour tint. */
 class SurfaceParticlesTest {
 
     @Test

@@ -6,10 +6,8 @@ import org.junit.jupiter.api.extension.AfterEachCallback
 import org.junit.jupiter.api.extension.ExtensionContext
 
 /**
- * Registered for every test (META-INF/services + `junit-platform.properties`). Fails a test that leaves
- * [Physics3DFactory.defaultBackend] off Bullet, then restores it. Opening a project and the export dialog's backend
- * setting write it, and under parallel forks a leaked SIMPLE or JOLT backend broke later physics tests in the same
- * fork (round 44: PhysicsDebugDrawTest after ProjectManagerCreateTest).
+ * Registered for every test (META-INF/services). Fails a test that leaves [Physics3DFactory.defaultBackend] off Bullet,
+ * then restores it: a leaked backend broke later physics tests in the same fork.
  */
 class GlobalStateGuard : AfterEachCallback {
 

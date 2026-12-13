@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.ui
 
 /**
- * A game-defined setting shown in the pause menu as a button that cycles through [values] (GPL-21; e.g. a control
+ * A game-defined setting shown in the pause menu as a button that cycles through [values] (e.g. a control
  * scheme). The choice is saved in [GameSettings.options] under [id], so it survives restarts in the editor (project
  * settings file) and in the exported game.
  *
@@ -22,7 +22,6 @@ class GameOption(
     /** The value after [value] (wrapping); unknown values go to the first. */
     fun next(value: String): String = values[(values.indexOf(value) + 1).mod(values.size)]
 
-    /** [saved] when it is still a valid value, else [default]. */
     fun valid(saved: String?): String = saved?.takeIf { it in values } ?: default
 }
 

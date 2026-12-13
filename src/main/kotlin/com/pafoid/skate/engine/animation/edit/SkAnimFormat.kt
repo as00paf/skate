@@ -8,7 +8,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** `*.skanim` reading/writing and conversion to and from the runtime [Animation]. Pure: no files, no GL. */
+/** Pure: no files, no GL. */
 object SkAnimFormat {
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
@@ -19,7 +19,7 @@ object SkAnimFormat {
 
     fun isSkAnim(path: String) = path.substringAfterLast('.', "").equals(SKANIM_EXTENSION, ignoreCase = true)
 
-    /** Compact output (no indentation) for large shipped clips (ANI-48); the editor saves indented files. */
+    /** For large shipped clips; the editor saves indented files. */
     private val compactJson = Json(json) { prettyPrint = false }
 
     fun encode(clip: SkClip, compact: Boolean = false): String {
@@ -27,7 +27,7 @@ object SkAnimFormat {
         return (if (compact) compactJson else json).encodeToString(SkClip.serializer(), clip)
     }
 
-    /** Parses and validates a `*.skanim` document; throws [IllegalArgumentException] with the reason when invalid. */
+    /** Throws [IllegalArgumentException] with the reason when invalid. */
     fun decode(text: String): SkClip {
         val clip = try {
             json.decodeFromString(SkClip.serializer(), text)
@@ -72,7 +72,6 @@ object SkAnimFormat {
         }
     }
 
-    /** Builds the runtime sampler for [track]; cubic tracks get tangents from each key's [TangentMode]. */
     fun toSampler(track: SkTrack): AnimationSampler {
         val c = track.components
         val values = Tangents.values(track)
@@ -91,14 +90,14 @@ object SkAnimFormat {
         return AnimationSampler(track.times, flat, track.interpolation, c)
     }
 
-    /** Runtime clip for [clip]; tracks without keys are skipped. [path] is the asset path the clip was loaded from. */
+    /** Tracks without keys are skipped. */
     fun toAnimation(clip: SkClip, path: String): Animation {
         val channels = clip.tracks.filter { it.keys.isNotEmpty() }.map { AnimationChannel(toSampler(it), it.bone, it.path) }
         val ikWeights = clip.ikCurves.mapNotNull { c -> c.toSampler()?.let { c.chain to it } }.toMap()
         return Animation(clip.name, channels, clip.duration, path, ikWeights, warpWindows = clip.warpWindows.map { it.toRuntime() })
     }
 
-    /** Editable copy of a runtime clip. Cubic channels keep their exact tangents ([TangentMode.FREE]). */
+    /** Cubic channels keep their exact tangents ([TangentMode.FREE]). */
     fun fromAnimation(animation: Animation, fps: Float = 30f, loop: Boolean = true): SkClip {
         val tracks = animation.channels.map { ch ->
             val s = ch.sampler

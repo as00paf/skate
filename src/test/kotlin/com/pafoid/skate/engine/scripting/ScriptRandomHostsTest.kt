@@ -19,7 +19,6 @@ import com.pafoid.skate.game.samples.FeatureShowcase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** ECS-14: `ctx.random` behaves the same in Kotlin, Lua and TypeScript scripts. */
 class ScriptRandomHostsTest {
     private val seed = 42L
 

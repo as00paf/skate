@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-38 (REN-29 §4.4): foliage patches are placed in edit mode, over a few frames, and replaced when edited. */
 class FoliageSystemTest {
     private val scene = Scene()
     private val transforms = TransformSystem()
@@ -52,7 +51,6 @@ class FoliageSystemTest {
         assertSame(placed, patch.runtime.cells, "unchanged inputs: nothing placed again")
         assertEquals(0, foliage.placedLastUpdate)
 
-        // Moving the patch places it again; the old cells keep drawing until the new set is complete
         go.getComponent<Transform>()!!.translation.set(10f, 1f, 0f)
         frame()
         assertSame(placed, patch.runtime.cells)
@@ -79,7 +77,6 @@ class FoliageSystemTest {
     }
 }
 
-/** REN-38 slice 38d (AST-65 sidecars): density masks thin a patch, read from `<scene>.foliage/<guid>/<layer>.png`. */
 class FoliageMaskSidecarTest {
     @org.junit.jupiter.api.io.TempDir
     lateinit var project: java.io.File

@@ -11,7 +11,6 @@ import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** PHY-21: natives shared by concurrent processes are versioned, reused and never deleted. */
 class NativeExtractorTest {
 
     @TempDir

@@ -22,7 +22,7 @@ data class SkeletonComponent(
     @Transient
     val matrixPalette = Array(pose.skeleton.boneCount) { Matrix4f() }
 
-    /** Incremented whenever [matrixPalette] changes; the renderer re-uploads only when this differs from what the GPU holds. */
+    /** The renderer re-uploads only when this differs from what the GPU holds. */
     @Transient
     var paletteVersion = 0
         private set
@@ -34,7 +34,7 @@ data class SkeletonComponent(
     @Transient
     private val packed: FloatBuffer = BufferUtils.createFloatBuffer(minOf(pose.skeleton.boneCount, MAX_BONES) * 16)
 
-    /** Model-space bind-pose bounding sphere, used for visibility tests. */
+    /** Model space, bind pose. */
     @Transient
     val boundsCenter = Vector3f()
 
@@ -43,7 +43,6 @@ data class SkeletonComponent(
         private set
 
     init {
-        // Compute initial pose
         SkeletonMath.buildSkinMatrices(pose, matrixPalette)
         markPaletteDirty()
         computeBounds()
@@ -53,7 +52,7 @@ data class SkeletonComponent(
         paletteVersion++
     }
 
-    /** Column-major palette ready for a UBO upload. Repacked only when [paletteVersion] changed. */
+    /** Column-major. Repacked only when [paletteVersion] changed. */
     fun packedPalette(): FloatBuffer {
         if (packedVersion != paletteVersion) {
             val count = packed.capacity() / 16

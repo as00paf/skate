@@ -10,7 +10,7 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 
 /**
- * GUI-15: the exported game reads the project's window and runtime settings.
+ * The exported game reads the project's window and runtime settings.
  * Resolution, window title, fullscreen, vsync, supported languages, startup language
  * and the project physics rate all flow from the project to the running game.
  */
@@ -169,7 +169,6 @@ class ExportedGameSettingsTest {
             startupLanguage = "fr",
         )
 
-        // Write like GameMain does
         val store1 = GameSettingsStore(file, logger)
         store1.update {
             it.copy(
@@ -180,9 +179,7 @@ class ExportedGameSettingsTest {
         }
         assertTrue(file.exists())
 
-        // Re-open (simulating a new game process)
         val store2 = GameSettingsStore(file, logger)
-        // Verify through update: the store should read back the saved values
         var readLocale = ""
         var readStartup = ""
         var readSupported: List<String> = emptyList()
@@ -264,7 +261,6 @@ class ExportedGameSettingsTest {
             startupLanguage = "en",
         )
         // Empty supportedLanguages: the game should not crash.
-        // The guard checks: not in supportedLanguages → fallback to DEFAULT_LOCALE
         val effective = if (project.startupLanguage.isNotEmpty() && project.supportedLanguages.isNotEmpty() && project.startupLanguage in project.supportedLanguages) {
             project.startupLanguage
         } else {

@@ -44,10 +44,9 @@ import org.lwjgl.vulkan.VkVertexInputAttributeDescription
 import org.lwjgl.vulkan.VkVertexInputBindingDescription
 import org.lwjgl.vulkan.VkViewport
 
-/** A pipeline description; its Vulkan pipelines are built per render pass on first draw (formats come from the pass). */
+/** Vulkan pipelines are built per render pass on first draw: the attachment formats come from the pass. */
 internal class VkRhiPipeline(override val desc: PipelineDesc) : RhiPipeline {
     class Built(val handle: Long, val dummyInputs: BooleanArray) {
-        /** Buffers bound for [dummyInputs], resolved on first draw (no per-draw allocation). */
         var dummyBuffers: LongArray? = null
     }
     val built = HashMap<Long, Built>()
@@ -60,10 +59,8 @@ internal class VkRhiPipeline(override val desc: PipelineDesc) : RhiPipeline {
 }
 
 /**
- * Recorded command list. Passes record into the current frame's command buffer ([VkFrameLoop]),
- * submitted once per frame; a null target is the swapchain's back buffer. GL-style immediate state (textures per
- * unit, uniform buffers per slot, named parameters) is resolved into one descriptor set per draw by the frame
- * resources ([VkFrameResources.bindDraw]).
+ * GL-style immediate state (textures per unit, uniform buffers per slot, named parameters) is resolved into one
+ * descriptor set per draw. A null target is the swapchain's back buffer.
  */
 internal class VkCommandList(
     private val core: VkCore,
@@ -73,27 +70,24 @@ internal class VkCommandList(
     private lateinit var frames: VkFrameLoop
     private var cmd: VkCommandBuffer? = null
 
-    /** Per-frame-in-flight uniform/vertex rings and descriptor pools. */
     private val frameResources get() = device.resources.frames
 
     fun attach(frames: VkFrameLoop) {
         this.frames = frames
     }
 
-    /** Fallback texture per sampler descriptor; one function object for every draw. */
     private val dummyFor: (SpirvReflection.Descriptor) -> VkRhiTexture by lazy { device.resources::dummyFor }
 
     private var target: VkRhiRenderTarget? = null
     private var renderPass = VK_NULL_HANDLE
     private var inPass = false
 
-    /** Size and colour attachment count of the current pass (a render target or the back buffer). */
     private var passWidth = 0
     private var passHeight = 0
     private var passColors = 0
     private var passBackbuffer = false
 
-    /** The back buffer pass has no image (minimized window, offscreen device): its draws are dropped. */
+    /** No image (minimized window, offscreen device): the pass's draws are dropped. */
     private var discarding = false
     private var pipeline: VkRhiPipeline? = null
     private var boundPipeline = VK_NULL_HANDLE
@@ -102,9 +96,7 @@ internal class VkCommandList(
     private val uniformBuffers = arrayOfNulls<VkRhiBuffer>(16)
     private val uniformOffsets = LongArray(16)
     private var scissor: IntRect? = null
-    /** Scratch region of [copyDepth] (no allocation per frame). */
     private val depthRegion = IntArray(6)
-    /** Scratch clipped rects of [blit]. */
     private val blitClip = IntArray(8)
 
     override fun beginPass(target: RhiRenderTarget?, layer: Int, clear: ClearValues?, viewport: IntRect?) {
@@ -185,7 +177,6 @@ internal class VkCommandList(
     }
 
     override fun setParams(params: ShaderParams) {
-        // The shader's parameters are read at each draw from its pipeline
     }
 
     override fun setScissor(rect: IntRect?) {
@@ -217,7 +208,6 @@ internal class VkCommandList(
         EngineStats.drawCalls.incrementAndGet()
     }
 
-    /** Binds pipeline, buffers and this draw's descriptor set; false when there is nothing to draw with. */
     private fun prepareDraw(indexed: Boolean): Boolean {
         check(inPass) { "Draw outside a pass" }
         if (discarding) return false
@@ -240,10 +230,8 @@ internal class VkCommandList(
     }
 
     /**
-     * Copies colour attachment 0 of [src] into [dst] or the back buffer with vkCmdBlitImage, and the depth attachment
-     * with [copyDepth] when [mask] asks for it, outside a pass. Rects are bottom-left based (GL). Targets are stored in
-     * GL row order and the back buffer top row first ([VkOrientation]), so a blit to the back buffer mirrors rows and a
-     * target-to-target blit copies them as they are.
+     * Targets are stored in GL row order and the back buffer top row first ([VkOrientation]), so a blit to the back
+     * buffer mirrors rows and a target-to-target blit copies them as they are.
      */
     override fun blit(src: RhiRenderTarget, dst: RhiRenderTarget?, srcRect: IntRect?, dstRect: IntRect?, filter: Filter, mask: BlitMask) {
         check(!inPass) { "blit inside a pass" }
@@ -272,7 +260,7 @@ internal class VkCommandList(
         }
         val sr = srcRect ?: IntRect(0, 0, src.width, src.height)
         val dr = dstRect ?: IntRect(0, 0, dstWidth, dstHeight)
-        // A rect past the destination (a window size that is not the swapchain's yet) is clipped like GL (VK-07)
+        // A rect past the destination (a window size that is not the swapchain's yet) is clipped like GL
         val c = blitClip
         if (!VkOrientation.clipBlit(sr.x, sr.y, sr.width, sr.height, dr.x, dr.y, dr.width, dr.height, dstWidth, dstHeight, c)) return
         from.transition(cmd, from.sampledLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 0, 1)
@@ -302,10 +290,7 @@ internal class VkCommandList(
         }
     }
 
-    /**
-     * Depth half of [blit] (the water pass's scene copy): vkCmdCopyImage, which needs only transfer support of
-     * the depth format (blitting depth is optional in Vulkan). Equal formats and sizes; rows copy as stored.
-     */
+    /** vkCmdCopyImage needs only transfer support of the depth format; blitting depth is optional in Vulkan. */
     private fun copyDepth(src: VkRhiRenderTarget, dst: VkRhiRenderTarget, srcRect: IntRect?, dstRect: IntRect?) {
         val from = checkNotNull(src.depth) { "Depth blit: the source target has no depth" }
         val to = checkNotNull(dst.depth) { "Depth blit: the destination target has no depth" }
@@ -332,16 +317,10 @@ internal class VkCommandList(
     override fun endTimer(timer: RhiTimer) {}
 
     fun destroy() {
-        // Command buffers belong to the frame loop; rings and pools to the resource factory
     }
 }
 
-/** Builds render passes and graphics pipelines for [VulkanDevice] (state translation in [VkTranslate]). */
 internal object VkPipelineBuilder {
-    /**
-     * A render pass over a swapchain image: cleared (from undefined) or loaded from [initialLayout], ending ready to
-     * present ([PRESENT_LAYOUT]). Colour only: the back buffer has no depth.
-     */
     fun backbufferPass(core: VkCore, format: Int, clear: Boolean, initialLayout: Int): Long = stackPush().use { s ->
         val attachments = VkAttachmentDescription.calloc(1, s)
         attachments[0].format(format).samples(VK_SAMPLE_COUNT_1_BIT)
@@ -367,10 +346,7 @@ internal object VkPipelineBuilder {
         p[0]
     }
 
-    /**
-     * A render pass whose attachments rest in their sampled layouts between passes: cleared attachments start
-     * undefined, loaded ones from the resting layout.
-     */
+    /** Attachments rest in their sampled layouts between passes; cleared ones start undefined. */
     fun renderPass(core: VkCore, colorFormats: IntArray, depthFormat: Int?, clearColor: Boolean, clearDepth: Boolean): Long = stackPush().use { s ->
         val count = colorFormats.size + (if (depthFormat != null) 1 else 0)
         val attachments = VkAttachmentDescription.calloc(count, s)
@@ -411,8 +387,8 @@ internal object VkPipelineBuilder {
     }
 
     /**
-     * The graphics pipeline of [pipeline] for [renderPass]. Shader inputs the vertex layout lacks read a zero
-     * stride-0 dummy buffer (GL's disabled-attribute behaviour), appended after the layout's bindings.
+     * Shader inputs the vertex layout lacks read a zero stride-0 dummy buffer (GL's disabled-attribute behaviour),
+     * appended after the layout's bindings.
      */
     fun build(
         core: VkCore,
@@ -421,7 +397,6 @@ internal object VkPipelineBuilder {
         input: VkRhiVertexInput,
         renderPass: Long,
         colorCount: Int,
-        /** The pass draws to the back buffer (flipped viewport) rather than a GL-ordered target. */
         topFirst: Boolean,
     ): VkRhiPipeline.Built = stackPush().use { s ->
         val state = pipeline.desc.state
@@ -433,7 +408,7 @@ internal object VkPipelineBuilder {
         val layout = input.layout.desc
         val provided = layout.bindings.flatMap { b -> b.attributes.map { it.location } }.toSet()
         val missing = compiled.vertexReflection.vertexInputs.filter { it.location !in provided }
-        // Only the attributes the vertex shader reads (VK-07: the others raise a validation performance warning)
+        // Only the attributes the vertex shader reads: the others raise a validation performance warning
         val consumed = compiled.vertexReflection.vertexInputs.map { it.location }.toSet()
         val bindings = VkVertexInputBindingDescription.calloc(layout.bindings.size + missing.size, s)
         val attributeCount = layout.bindings.sumOf { b -> b.attributes.count { it.location in consumed } } + missing.size

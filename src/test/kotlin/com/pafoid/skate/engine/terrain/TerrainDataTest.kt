@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** REN-28 task 3: terrain layout, recipe, chunks with aprons, the height field and the component. */
 class TerrainDataTest {
     private val seed = 1234L
 

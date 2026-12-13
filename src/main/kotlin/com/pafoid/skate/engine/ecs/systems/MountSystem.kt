@@ -17,20 +17,12 @@ import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
- * Places riders and their mounts (GPL-40d), after [CharacterMotionSystem] moved the rider: on the frame a rider gets on
- * (its [MotionIntent.mount] is [MountRequest.MOUNT]) the rider steps onto the deck; then a ridden mount is carried at
- * the rider's feet as a kinematic body that collides with nothing, and a free mount is a normal dynamic body.
- * [MountFollowSystem] places the drawn mount again from the final rider pose.
- *
- * GPL-71 (GPL-29 §6B): the recall action ([InputStateComponent.recallPressed]) brings the mount, wherever it is, into
- * the hand of a rider that neither rides nor carries it ([MountMath.recall]): it is [MountRiderComponent.carried], a
- * kinematic body that collides with nothing and follows the hand ([MountCarry]), with a [puff] at both ends and a
- * [MountRecalled] event. Getting on while carrying drops it under the feet first. A mount neither ridden nor carried is
- * left where it is: in water it floats (its body's buoyancy) until recalled.
+ * A ridden mount is carried at the rider's feet as a kinematic body that collides with nothing, and a free mount is a
+ * normal dynamic body. [MountFollowSystem] places the drawn mount again from the final rider pose. Getting on while
+ * carrying drops the mount under the feet first.
  */
 class MountSystem(
     private val events: EventSystem? = null,
-    /** A small burst at a world point (the engine plays a dust puff), at the mount's old place and in the hand. */
     private val puff: ((Vector3f) -> Unit)? = null,
 ) : System(priority = ExecutionPriority.DEFAULT) {
 
@@ -65,7 +57,6 @@ class MountSystem(
         }
     }
 
-    /** Moves the mount into [go]'s hand at once and marks it carried. */
     private fun recall(go: GameObject, rider: MountRiderComponent, mountObject: GameObject, mount: RigidBody3D) {
         val from = mount.getWorldPosition()
         val to = Vector3f()
@@ -78,14 +69,12 @@ class MountSystem(
         events?.publish(MountRecalled(go, mountObject, from, Vector3f(to)))
     }
 
-    /** Getting on from the hand: the mount goes under the feet with the rider's heading, as if it lay there. */
     private fun dropUnderFeet(rider: MountRiderComponent, mount: RigidBody3D, character: RigidBody3D) {
         val yaw = MotionMath.yawOfRotation(character.getRotation())
         MountCarry.place(mount, MountMath.mountPosition(character.getWorldPosition(), yaw, rider.mountOffset), Quaternionf().rotateY(yaw))
         rider.carried = false
     }
 
-    /** On mount, the rider steps onto the deck: takes the mount's heading and stands so the mount sits at the offset. */
     private fun snapRiderOnto(rider: MountRiderComponent, mount: RigidBody3D, character: RigidBody3D) {
         val yaw = MotionMath.yawOfRotation(mount.getRotation())
         character.rawBody?.setLocation(MountMath.riderFeet(mount.getWorldPosition(), yaw, rider.mountOffset))
@@ -94,10 +83,6 @@ class MountSystem(
         character.angularVelocity = Vector3f()
     }
 
-    /**
-     * Keeps the mount consistent with the character: ridden, it is a kinematic body carried at the feet with the
-     * character's heading that collides with nothing; otherwise it is a normal dynamic body left where it was.
-     */
     private fun syncMount(go: GameObject, rider: MountRiderComponent, mount: RigidBody3D, character: RigidBody3D) {
         mount.collisionLayer = MountMath.MOUNT_LAYER
         val characterMask = MountMath.characterMask(character.collisionMask)
@@ -123,7 +108,6 @@ class MountSystem(
     }
 }
 
-/** The top-level object named [name] other than [self]: the mount a rider refers to (none for a blank name). */
 internal fun findMountObject(scene: GameObject, name: String, self: GameObject): GameObject? =
     if (name.isBlank()) null else scene.children.firstOrNull { it !== self && it.name == name }
 

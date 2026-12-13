@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** GUI-18: the inventory screen moves and equips items with mouse and gamepad, only through inventory requests. */
+/** The inventory screen moves and equips items with mouse and gamepad, only through inventory requests. */
 class InventoryScreenSystemTest {
 
     private val events = EventSystem()

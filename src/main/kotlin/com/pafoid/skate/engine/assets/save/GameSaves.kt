@@ -9,17 +9,13 @@ import com.pafoid.skate.engine.terrain.scatter.TerrainStateService
 import com.pafoid.skate.engine.terrain.surface.TrailStateService
 import java.nio.ByteBuffer
 
-/** Writes and reads its own sections of a save game (use [SaveSections.game] names). */
+/** Use [SaveSections.game] names. */
 interface SaveParticipant {
     fun write(save: SaveGame)
     fun read(save: SaveGame)
 }
 
-/**
- * In-game save and load of a running game (TLG-20 feature C): every terrain's scatter state, trails and game clock, plus the
- * sections of registered [SaveParticipant]s. Saving over a slot keeps the sections this run does not write (other
- * scenes' terrains, newer systems). Callable from the pause menu and scripts.
- */
+/** Saving over a slot keeps the sections this run does not write (other scenes' terrains, newer systems). */
 class GameSaves(val store: SaveGameStore) {
     private val participants = mutableListOf<SaveParticipant>()
 
@@ -27,13 +23,13 @@ class GameSaves(val store: SaveGameStore) {
 
     fun unregister(participant: SaveParticipant) { participants -= participant }
 
-    /** Saves [scene] in [slot]; a slot written by another engine version is replaced. */
+    /** A slot written by another engine version is replaced. */
     fun save(slot: String, scene: Scene) {
         val previous = runCatching { store.load(slot) }.getOrNull() ?: SaveGame()
         store.save(slot, capture(scene, previous))
     }
 
-    /** Loads [slot] into [scene]; false when the slot is empty. Throws [SaveVersionMismatchException]. */
+    /** False when the slot is empty. Throws [SaveVersionMismatchException]. */
     fun load(slot: String, scene: Scene): Boolean {
         val save = store.load(slot) ?: return false
         apply(save, scene)
@@ -45,19 +41,18 @@ class GameSaves(val store: SaveGameStore) {
             val runtime = terrain.runtime
             val key = runtime.key ?: continue
             val id = terrainId(terrain)
-            // Items changed but still on screen are recorded now, not only when their chunk unloads (REN-75)
+            // Items changed but still on screen are recorded now, not only when their chunk unloads.
             runtime.captureScatter()
             val section = TerrainStateService.snapshot(listOf(TerrainStateService.Terrain(id, key.projectSeed, ScatterFingerprint.ofWorld(key), runtime.scatterState)))
             into.put(SaveSections.terrain(id), section.getValue(id))
             into.put(SaveSections.terrainTime(id), ByteBuffer.allocate(Float.SIZE_BYTES).putFloat(runtime.stateTime).array())
-            // Trails (REN-62, `SKTR`), next to the scatter section
             into.put(SaveSections.terrainTrails(id), TrailStateService.snapshot(id, ScatterFingerprint.ofWorld(key), runtime.trails))
         }
         participants.forEach { it.write(into) }
         return into
     }
 
-    /** Restores [save] into [scene]'s terrains (built or not yet) and participants; returns the terrains restored. */
+    /** Terrains are restored whether built yet or not. Returns how many were restored. */
     fun apply(save: SaveGame, scene: Scene): Int {
         var restored = 0
         for (terrain in terrainsOf(scene)) {
@@ -67,11 +62,11 @@ class GameSaves(val store: SaveGameStore) {
             val key = runtime.key
             val terrains = listOf(TerrainStateService.Terrain(id, key?.projectSeed ?: 0L, key?.let(ScatterFingerprint::ofWorld) ?: 0L, runtime.scatterState))
             restored += TerrainStateService.restore(save[SaveSections.terrain(id)]?.let { mapOf(id to it) }.orEmpty(), terrains)
-            // Trails: replaced by the save's, or cleared when the save has none (or the ground changed since)
+            // Cleared when the save has none, or the ground changed since.
             val trails = save[SaveSections.terrainTrails(id)]
             if (trails == null) runtime.trails.clear()
             else TrailStateService.restore(trails, runtime.trails, key?.let(ScatterFingerprint::ofWorld))
-            // Resident chunks: drop records a patch invalidated and let expired items respawn, as when streamed in
+            // Drop records a patch invalidated and let expired items respawn, as when streamed in.
             runtime.chunks.forEach(runtime::applyScatterState)
         }
         participants.forEach { it.read(save) }
@@ -89,5 +84,4 @@ class GameSaves(val store: SaveGameStore) {
     }
 }
 
-/** A terrain's save id: its `.skterrain` GUID, else its seed stream name. */
 fun terrainId(terrain: TerrainComponent): String = terrain.asset.ifEmpty { terrain.resolvedSeedName() }

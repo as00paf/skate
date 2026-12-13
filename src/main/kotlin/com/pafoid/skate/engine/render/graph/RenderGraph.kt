@@ -8,11 +8,8 @@ import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiTimer
 
 /**
- * Ordered list of render passes executed once per frame. Each pass gets its CPU time
- * ([RenderPass.executionTimeNs]) and its GPU time ([RenderPass.gpuTimeNs]) from an [RhiTimer], read a few frames late
- * without stalling (-1 while unknown or when the device has no timer queries).
- *
- * @param device The device timing the passes; null (no device yet, unit tests) skips GPU timing.
+ * GPU times come from an [RhiTimer], read a few frames late without stalling (-1 while unknown or when the device has
+ * no timer queries). A null [device] (unit tests) skips GPU timing.
  */
 class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) {
     private val passes = mutableListOf<RenderPass>()
@@ -34,10 +31,8 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
         val d = device()
         val cmd = d?.commandList()
 
-        // 1. Prepare all enabled nodes
         for (pass in passes) if (pass.isEnabled) pass.prepare()
 
-        // 2. Execute all enabled nodes with CPU and GPU timing
         for (pass in passes) {
             if (!pass.isEnabled) {
                 pass.gpuTimeNs = -1
@@ -52,10 +47,10 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
             }
         }
 
-        // 3. Cleanup all nodes (even disabled ones may need cleanup)
+        // Disabled passes may need cleanup too
         passes.forEach { it.cleanup() }
 
-        // 4. Read finished timings once, after the frame's commands
+        // Read once, after the frame's commands
         for ((pass, timer) in gpuTimers) if (pass.isEnabled) pass.gpuTimeNs = timer.latestNs
     }
 
@@ -66,20 +61,17 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
         structureChanged = true
     }
 
-    // ---- Tool view (EDT-54) ----------------------------------------------------------------------------------------
-
     private var info: RenderGraphInfo? = null
     private var version = 0
     private var structureChanged = true
 
-    /** Enabled bits of every pass and stage, in order: the cached [info] is current while this matches. */
+    /** The cached [info] is current while this matches. */
     private var signature = LongArray(1)
     private var scratch = LongArray(1)
 
     /**
-     * Description of the graph for tools. Cached: rebuilt (with a new version) only when the pass list or any
-     * pass/stage enabled flag changed, whoever changed it (`isEnabled` is a public var, post effects change through
-     * the pass settings). Checking costs one bit per pass and stage and allocates nothing.
+     * Rebuilt (with a new version) only when the pass list or any pass/stage enabled flag changed, whoever changed it
+     * (`isEnabled` is a public var). Checking costs one bit per pass and stage and allocates nothing.
      */
     fun info(): RenderGraphInfo {
         val bits = signatureBits()
@@ -148,9 +140,8 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
     })
 
     /**
-     * Copies the latest timings into [into], indexed like the passes of [info] (whose version it records). Allocates
-     * nothing once [into] is large enough. Disabled passes read -1. On-demand passes stay out of the frame totals;
-     * their [PassTimings.lastMeasuredNs] is the CPU time of the last frame they actually rendered.
+     * Indexed like the passes of [info]. Allocates nothing once [into] is large enough. On-demand passes stay out of
+     * the frame totals.
      */
     fun readTimings(into: PassTimings) {
         into.version = info().version
@@ -180,7 +171,7 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
         into.gpuTimersAvailable = anyGpu
     }
 
-    /** Switches pass [passId] on or off; false when there is no such pass or it is required. */
+    /** False when there is no such pass or it is required. */
     fun setEnabled(passId: String, enabled: Boolean): Boolean {
         val pass = getPassByName(passId) ?: return false
         if (!pass.canDisable) return false
@@ -188,7 +179,6 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
         return true
     }
 
-    /** Switches stage [stageId] of pass [passId] on or off; false when either is unknown or cannot change. */
     fun setStageEnabled(passId: String, stageId: String, enabled: Boolean): Boolean {
         val pass = getPassByName(passId) as? StagedRenderPass ?: return false
         for (s in 0 until pass.stageCount) {

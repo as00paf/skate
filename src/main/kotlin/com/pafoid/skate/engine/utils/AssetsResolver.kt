@@ -12,11 +12,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Reads assets out of an exported `game.bin`. Project files are packed under the absolute path they had at export
- * time; [find] also accepts the same path with other separators or `..` segments, and project-relative paths
- * (`Assets/Materials/rock.skmat`), which is how scenes and `.skmat` files may refer to them.
- */
+/** Entries are packed under their export-time path; [find] also accepts other separators, `..` segments and project-relative paths, as scenes and `.skmat` files use. */
 class AssetsResolver(
     val serializer: Serializer,
     val logger: LoggerService
@@ -28,16 +24,13 @@ class AssetsResolver(
     @Volatile
     var initialized = false
 
-    /** Resolved entries by requested path (null results are not kept): chunk streaming looks the same paths up often. */
+    /** Null results are not kept. Chunk streaming looks the same paths up often. */
     private val found = ConcurrentHashMap<String, AssetInfo>()
 
     fun read(info: AssetInfo): ByteArray =
         PackBuilder.unpack(source.read(info.position.toLong() + headerOffset, info.size), info.compressed)
 
-    /**
-     * [length] bytes at [offset] inside the stored data of [info], read without touching the rest of the pack (AST-40).
-     * Null when the entry is gzipped (it has to be read whole) or the range lies outside it.
-     */
+    /** Null when the entry is gzipped (it has to be read whole) or the range lies outside it. */
     fun readRange(info: AssetInfo, offset: Int, length: Int): ByteArray? {
         if (info.compressed || offset < 0 || length < 0 || offset.toLong() + length > info.size) return null
         return source.read(info.position.toLong() + headerOffset + offset, length)
@@ -45,7 +38,7 @@ class AssetsResolver(
 
     fun initialize(atlas: Atlas, binData: ByteArray, headerOffset: Int) = initialize(atlas, ByteArrayPackSource(binData), headerOffset)
 
-    /** Serves entries from [source], whose entries start [headerOffset] bytes in (after the atlas header). */
+    /** Entries start [headerOffset] bytes into [source], after the atlas header. */
     fun initialize(atlas: Atlas, source: PackSource, headerOffset: Int) {
         this.assetsAtlas = atlas
         this.source = source
@@ -54,7 +47,7 @@ class AssetsResolver(
         initialized = true
     }
 
-    /** The packed entry for [path], or null (also before [initialize]). */
+    /** Null before [initialize] too. */
     fun find(path: String): AssetInfo? {
         if (!initialized || path.isBlank()) return null
         found[path]?.let { return it }
@@ -72,7 +65,7 @@ class AssetsResolver(
         return candidates.filter { normalize(it.path).endsWith(suffix, ignoreCase = true) }.minByOrNull { it.path.length }
     }
 
-    /** Original bytes of the packed asset at [path], or null (logged) when it is not in the pack. */
+    /** Null, logged, when it is not in the pack. */
     fun resolveBytes(path: String): ByteArray? {
         if (!initialized) {
             logger.logEngine("AssetsResolver must be initialized first", LogLevel.ERROR)
@@ -85,7 +78,7 @@ class AssetsResolver(
         return read(info)
     }
 
-    /** Original bytes of every packed entry whose path matches [filter], keyed by path; empty before [initialize]. */
+    /** Empty before [initialize]. */
     fun readAll(filter: (String) -> Boolean): Map<String, ByteArray> {
         if (!initialized) return emptyMap()
         return assetsAtlas.values.flatten().filter { filter(it.path) }.associate { it.path to read(it) }
@@ -96,7 +89,7 @@ class AssetsResolver(
         return serializer.decode<T>(bytes.toString(Charsets.UTF_8))
     }
 
-    /** The asset in native memory; the caller frees it with `NativeMemory.free`. */
+    /** The caller frees it with `NativeMemory.free`. */
     fun resolveData(path: String): ByteBuffer? {
         val bytes = resolveBytes(path) ?: return null
         val data = NativeMemory.alloc(bytes.size)

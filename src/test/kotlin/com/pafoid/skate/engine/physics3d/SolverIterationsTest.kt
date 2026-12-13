@@ -7,7 +7,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.api.Test
 
-/** PHY-40: solver iterations reach each backend's solver, clamped to the factory's range. */
 class SolverIterationsTest {
 
     private val worlds = mutableListOf<IPhysics3D>()

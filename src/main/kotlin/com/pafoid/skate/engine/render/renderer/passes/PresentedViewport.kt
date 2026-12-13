@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.rhi.IntRect
 
 /**
- * Viewport of a pass drawing into the presented target: null (the whole target) for the scene framebuffer, the
- * framebuffer's size when drawing straight to the back buffer. Cached, so a frame allocates nothing.
+ * Null (the whole target) for the scene framebuffer, the framebuffer's size when drawing straight to the back buffer.
+ * Cached, so a frame allocates nothing.
  */
 internal class PresentedViewport {
     private var rect: IntRect? = null

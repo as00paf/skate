@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-29d: `DestructionService.explode` damages destructibles and pushes bodies through a sphere overlap. */
 class DestructionExplosionTest {
     private val events = EventSystem()
     private val scene = Scene()
@@ -68,7 +67,7 @@ class DestructionExplosionTest {
 
     private fun velocityOf(go: GameObject) = go.getComponent<RigidBody3D>()!!.linearVelocity
 
-    /** An explosive barrel (PHY-56): breaks into nothing and sets off an explosion. */
+    /** An explosive barrel: breaks into nothing and sets off an explosion. */
     private fun barrel(name: String, at: Vector3f, integrity: Float = 100f, radius: Float = 4f, damage: Float = 200f, impulse: Float = 8f) =
         box(name, at, 0f, BodyType.Static).also {
             it.addComponent(

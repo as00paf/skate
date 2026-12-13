@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import org.joml.Quaternionf
 import org.junit.jupiter.api.Assertions.assertTrue
 
-/** Small builders shared by the ANI-13 editing tests. */
 internal object EditTestData {
     fun vecTrack(bone: String, vararg keys: Pair<Float, FloatArray>, interpolation: InterpolationType = InterpolationType.LINEAR, path: AnimationPath = AnimationPath.TRANSLATION) =
         SkTrack(bone, path, interpolation, keys.map { SkKey(it.first, it.second.toList()) })

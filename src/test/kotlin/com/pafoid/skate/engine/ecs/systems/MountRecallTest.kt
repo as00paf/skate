@@ -41,7 +41,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-71 (GPL-29 §6B): the board is recalled into the hand, carried, mounted from the hand, dropped by a bail. */
 class MountRecallTest {
 
     private class Handle(at: Vector3f) : IRigidBodyHandle {
@@ -119,7 +118,6 @@ class MountRecallTest {
         recall()
         assertEquals(1, recalled.size, "already carried: nothing more")
 
-        // Walking: the board follows the hand.
         player.getComponent<Transform>()!!.translation.set(3f, 0f, -2f)
         mounts.update(dt)
         assertEquals(0f, boardHandle.location.distance(hand), 1e-5f)

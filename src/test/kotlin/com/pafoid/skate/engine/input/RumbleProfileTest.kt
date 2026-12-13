@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** INP-17: rumble profiles saved with the project's input mappings. */
 class RumbleProfileTest {
     private val hit = RumbleProfile("hit", strong = 1f, weak = 0.2f, duration = 0.15f)
     private val land = RumbleProfile("land", strong = 0.6f, weak = 0.6f, duration = 0.4f, pattern = RumblePattern.RAMP_DOWN)

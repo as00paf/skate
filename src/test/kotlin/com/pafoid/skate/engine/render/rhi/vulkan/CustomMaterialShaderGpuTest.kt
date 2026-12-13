@@ -17,14 +17,8 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * REN-31 (AST-26 §5.6): a material with a custom colour-pass shader (the "New Shader" template, a project file) draws
- * lit like the default shader, so each program gets the frame's camera, lighting, shadow and IBL uniforms; and Vulkan
- * matches OpenGL with it. GPU-only; the Vulkan half is opt-in (`SKATE_RHI=vulkan`). Writes `build/ren31/`.
- */
 class CustomMaterialShaderGpuTest {
 
-    /** The template, optionally tinting its output red (to prove the custom program is the one drawing). */
     private fun source(tinted: Boolean) = if (!tinted) ShaderTemplates.PBR_MATERIAL else ShaderTemplates.PBR_MATERIAL.replace(
         "    color = vec4(applyFog(lit, uCameraPos, fWorldPos), u_AlphaMode == 2 ? albedo.a : 1.0);",
         "    color = vec4(applyFog(lit, uCameraPos, fWorldPos) * vec3(1.0, 0.4, 0.4), u_AlphaMode == 2 ? albedo.a : 1.0);",
@@ -65,7 +59,6 @@ class CustomMaterialShaderGpuTest {
         val same = FrameDiff(gl.getValue("default"), glCustom.getValue("custom"))
         println("REN-31 template vs default shader: ${same.summary()}")
         assertTrue(same.meets(VulkanGeometryParityGpuTest.TOLERANCE), "template vs default shader: ${same.summary()}")
-        // ...and the custom program is really the one drawing: tinting its output changes the frame
         val tinted = FrameDiff(gl.getValue("default"), glTinted.getValue("tinted"))
         println("REN-31 tinted template vs default shader: ${tinted.summary()}")
         assertTrue(tinted.meanPerChannel > 5.0, "tinted custom shader had no effect: ${tinted.summary()}")

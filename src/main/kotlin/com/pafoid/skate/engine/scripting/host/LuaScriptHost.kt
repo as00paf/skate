@@ -110,7 +110,6 @@ class LuaScriptHost : ScriptHost {
 
 private fun chunkName(path: String) = File(path).name
 
-/** Only safe libraries; no io, os, debug, luajava, coroutine-free package loading. */
 private fun newGlobals(): Globals {
     val g = Globals()
     g.load(BaseLib())
@@ -142,7 +141,6 @@ private inline fun <T> guard(path: String, block: () -> T): T = try {
     throw ScriptExecutionException(err.message, path, err.line)
 }
 
-/** Builds the Lua-side `ctx` table out of closures and plain tables; no Java object is exposed to Lua. */
 internal object LuaContextWrapper {
     fun wrap(c: ScriptContext): LuaTable {
         val ctx = LuaTable()
@@ -161,7 +159,6 @@ internal object LuaContextWrapper {
             fn("isActionDown") { a -> bool(c.input.isActionDown(a.checkjstring(1))) }
             fn("wasActionPressed") { a -> bool(c.input.wasActionPressed(a.checkjstring(1))) }
             fn("pushContext") { a ->
-                // Only an id: the project's priority and blocking for it (SCR-10).
                 val handle = if (a.isnil(2) && a.isnil(3)) c.input.pushContext(a.checkjstring(1))
                 else c.input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume"))
                 LuaValue.valueOf(handle)
@@ -278,7 +275,6 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** ruleId and isRecording read only; detach() takes the item out of the terrain (SCR-18). */
     private fun scatterItem(s: ScriptScatterItem): LuaTable = object : LuaTable() {
         init {
             fn("detach") { bool(s.detach()) }
@@ -291,7 +287,7 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** points (1-based list), status, complete and length (GPL-74). */
+    /** points is a 1-based list. */
     private fun navPath(p: ScriptNavPath): LuaTable = LuaTable().apply {
         set("points", list(p.points.map { vectorProxy(it) }))
         set("status", LuaValue.valueOf(p.status))
@@ -299,7 +295,6 @@ internal object LuaContextWrapper {
         set("length", num(p.length.toDouble()))
     }
 
-    /** destination, target, run and speed read and write; setDestination(position, run) and stop() (GPL-74). */
     private fun navAgent(n: ScriptNavAgent): LuaTable = object : LuaTable() {
         init {
             fn("setDestination") { a -> bool(n.setDestination(toVector(a.arg(1)), a.optboolean(2, false))) }
@@ -328,7 +323,6 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** state, stateTime, target, seesTarget, lastKnownPosition read only; faction read and write (GPL-74). */
     private fun ai(ai: ScriptAi): LuaTable = object : LuaTable() {
         init {
             fn("alert") { a -> bool((a.arg(1) as? EntityTable)?.let { ai.alert(it.entity) } ?: false) }
@@ -353,7 +347,6 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** throttle / steering / brake / handBrake read and write; speed, forward, groundedWheels and wheels read only. */
     private fun vehicle(v: ScriptVehicle): LuaTable = object : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "throttle" -> num(v.throttle.toDouble())
@@ -378,7 +371,7 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** A wheel's state after the last physics step, read only (an array element of `vehicle.wheels`, from 1). */
+    /** An element of `vehicle.wheels`, indexed from 1. */
     private fun wheel(w: ScriptWheel): LuaTable = LuaTable().apply {
         set("grounded", bool(w.grounded))
         set("compression", num(w.compression.toDouble()))

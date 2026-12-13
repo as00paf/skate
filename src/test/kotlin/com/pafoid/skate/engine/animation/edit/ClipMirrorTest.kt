@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-15: mirroring a clip left ↔ right. */
 class ClipMirrorTest {
     private val skeleton = TestHumanoid.skeleton()
     private val rig = ClipRig(skeleton)

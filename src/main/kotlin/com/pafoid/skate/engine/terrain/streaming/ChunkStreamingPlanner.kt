@@ -4,39 +4,29 @@ import com.pafoid.skate.engine.terrain.TerrainLayout
 import kotlin.math.sqrt
 
 /**
- * Decides which chunks of one terrain to load and evict (REN-28 §15.3), pure and allocation-free in steady state
- * (arrays reused, sized by the chunk count).
- *
- * - **Wanted:** a chunk within any focus's detail ring (physics ring for the [physicsWanted] flag).
- * - **Load order:** physics-ring chunks first, then by distance to the *predicted* focus position
- *   (`position + velocity × lookahead`), minus a focus priority bonus.
- * - **Evictions:** resident chunks outside every focus's unload radius (`unloadFactor` × detail), farthest first, never
- *   pinned ones.
+ * Allocation-free. Physics-ring chunks load first, then by distance to the *predicted* focus (`position + velocity ×
+ * lookahead`). Evictions: outside every unload radius, farthest first, never pinned ones.
  */
 class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LOOKAHEAD_SECONDS) {
     private val count = layout.chunkCount
 
-    /** Per chunk, after [plan]: inside some detail ring / physics ring / unload radius. */
     val wanted = BooleanArray(count)
     val physicsWanted = BooleanArray(count)
     val keep = BooleanArray(count)
 
-    /** Load requests of the last [plan], best first: chunk indices `cz * chunksPerSide + cx`. */
+    /** Best first: chunk indices `cz * chunksPerSide + cx`. */
     val loads = IntArray(count)
     var loadCount = 0
         private set
 
-    /** Evictions of the last [plan], farthest first. */
+    /** Farthest first. */
     val evictions = IntArray(count)
     var evictionCount = 0
         private set
 
     private val score = FloatArray(count)
 
-    /**
-     * Plans with [focuses] (the first [focusCount]), [rings], and per-chunk [resident] / [inFlight] (loading or queued)
-     * / [pinned] flags (indexed like [loads]).
-     */
+    /** [resident], [inFlight] and [pinned] are indexed like [loads]. */
     fun plan(focuses: List<Focus>, focusCount: Int, rings: StreamingRings, resident: BooleanArray, inFlight: BooleanArray, pinned: BooleanArray) {
         val n = layout.chunksPerSide
         for (k in 0 until count) {
@@ -50,7 +40,6 @@ class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LO
             val px = focus.x + focus.vx * lookahead
             val pz = focus.z + focus.vz * lookahead
             val unload = detail * rings.unloadFactor
-            // Only the chunks a ring can reach
             val c0x = layout.chunkX(focus.x - unload); val c1x = layout.chunkX(focus.x + unload)
             val c0z = layout.chunkZ(focus.z - unload); val c1z = layout.chunkZ(focus.z + unload)
             for (cz in c0z..c1z) for (cx in c0x..c1x) {
@@ -70,7 +59,7 @@ class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LO
         sortBy(loads, loadCount, ascending = true)
         evictionCount = 0
         for (k in 0 until count) if (resident[k] && !keep[k] && !pinned[k]) evictions[evictionCount++] = k
-        // Farthest first: score of evictions = -distance to the nearest focus
+        // Score of evictions = -distance to the nearest focus
         for (i in 0 until evictionCount) {
             val k = evictions[i]
             var nearest = Float.MAX_VALUE
@@ -80,7 +69,7 @@ class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LO
         sortBy(evictions, evictionCount, ascending = true)
     }
 
-    /** Horizontal distance from (x, z) to chunk (cx, cz)'s box, 0 inside. */
+    /** Horizontal, 0 inside. */
     fun distance(cx: Int, cz: Int, x: Float, z: Float): Float {
         val minX = layout.chunkCornerX(cx); val minZ = layout.chunkCornerZ(cz)
         val dx = maxOf(minX - x, 0f, x - (minX + layout.chunkSize))
@@ -88,7 +77,7 @@ class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LO
         return sqrt(dx * dx + dz * dz)
     }
 
-    /** Insertion sort of [a]'s first [size] chunk indices by [score] (no allocation; lists are short in practice). */
+    /** No allocation; lists are short in practice. */
     private fun sortBy(a: IntArray, size: Int, ascending: Boolean) {
         for (i in 1 until size) {
             val v = a[i]; val s = score[v]
@@ -99,9 +88,8 @@ class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LO
     }
 
     companion object {
-        /** Seconds of focus motion the load order looks ahead (a 15 m/s skater: 22 m). */
+        /** A 15 m/s skater: 22 m. */
         const val LOOKAHEAD_SECONDS = 1.5f
-        /** Physics-ring chunks sort before everything else. */
         private const val PHYSICS_FIRST = 1e6f
         /** One focus priority step is worth this many metres of distance. */
         private const val PRIORITY_METRES = 100f

@@ -2,10 +2,10 @@ package com.pafoid.skate.engine.terrain
 
 import java.util.stream.IntStream
 
-/** Builds [TerrainChunkData] from a [TerrainGenerator] (REN-28 §3), alone or all chunks on worker threads. */
+/** Alone or all chunks on worker threads. */
 object TerrainChunkBuilder {
 
-    /** Chunk ([cx], [cz]) with its apron; only the stamps overlapping it are evaluated. */
+    /** Only the stamps overlapping it are evaluated. */
     fun build(generator: TerrainGenerator, cx: Int, cz: Int): TerrainChunkData {
         val layout = generator.layout
         val q = layout.chunkQuads
@@ -27,10 +27,7 @@ object TerrainChunkBuilder {
         return TerrainChunkData(cx, cz, q, spacing, cornerX, cornerZ, heights).also { refreshDerived(generator, it, stamps) }
     }
 
-    /**
-     * Recomputes [chunk]'s splat weights, dominant biome ids and scatter from its current heights (after building, or
-     * after a sculpt edit). No biome setup: weights stay null and the shader shades by height and slope.
-     */
+    /** After building or a sculpt edit. Without biomes weights stay null and the shader shades by height and slope. */
     fun refreshDerived(generator: TerrainGenerator, chunk: TerrainChunkData, stamps: List<TerrainStamp>? = null) {
         val biomes = generator.biomes
         val map = generator.biomeMap
@@ -68,7 +65,7 @@ object TerrainChunkBuilder {
         }
     }
 
-    /** Painted ids blurred over the 3 × 3 samples around (i, j) (soft painted borders, REN-28 §6). */
+    /** Blurred over the 3 × 3 samples around (i, j) for soft painted borders. */
     private fun paintedWeights(ids: ByteArray, n: Int, i: Int, j: Int, out: FloatArray): FloatArray {
         out.fill(0f)
         var count = 0
@@ -81,7 +78,7 @@ object TerrainChunkBuilder {
         return out
     }
 
-    /** Every chunk, built in parallel on the common pool when [parallel]; in (cz, cx) order. */
+    /** In (cz, cx) order. */
     fun buildAll(generator: TerrainGenerator, parallel: Boolean = true): List<TerrainChunkData> {
         val n = generator.layout.chunksPerSide
         val out = arrayOfNulls<TerrainChunkData>(n * n)

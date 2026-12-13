@@ -28,7 +28,7 @@ enum class FontCharset(val chars: IntArray) {
 
 /**
  * Per-font import settings, stored as `font.*` keys in the file's `.meta` sidecar (no `AssetMeta` schema change, like
- * the sound and texture settings). The defaults are what every font used before.
+ * the sound and texture settings).
  */
 data class FontImportSettings(
     /** Pixel size the glyphs are rasterized at; larger stays sharper when text is scaled up, at a bigger atlas. */
@@ -71,5 +71,4 @@ fun fontImportSettingsFrom(settings: Map<String, String>) = FontImportSettings(
     charset = FontCharset.entries.firstOrNull { it.name.equals(settings[CHARSET_KEY], ignoreCase = true) } ?: FontCharset.LATIN,
 ).sanitized()
 
-/** The settings in [font]'s sidecar; the defaults when it has none. */
 fun readFontImportSettings(font: File): FontImportSettings = fontImportSettingsFrom(AssetMeta.read(font)?.settings.orEmpty())

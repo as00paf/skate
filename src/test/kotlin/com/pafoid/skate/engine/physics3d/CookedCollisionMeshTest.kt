@@ -35,7 +35,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Base64
 
-/** PHY-63: mesh colliders read cooked models (AST-72), so an exported game builds them without Assimp. */
 class CookedCollisionMeshTest {
     @TempDir
     lateinit var dir: File

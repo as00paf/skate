@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** GUI-17: the player's frame-rate option overrides the project's target FPS and paces the game loop. */
+/** The player's frame-rate option overrides the project's target FPS and paces the game loop. */
 class FrameRateTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("framerate").toFile()
@@ -19,8 +19,6 @@ class FrameRateTest {
     fun cleanup() {
         runCatching { dir.deleteRecursively() }
     }
-
-    // --- choice -> cap ---
 
     @Test
     fun resolve_ProjectKeepsTheProjectCap_OthersOverrideIt() {
@@ -49,8 +47,6 @@ class FrameRateTest {
     fun values_AreTheV1List() {
         assertEquals(listOf("project", "30", "60", "120", "144", "uncapped"), FrameRateOption.VALUES)
     }
-
-    // --- pause menu: persists and changes the cap ---
 
     @Test
     fun pauseMenuClick_SavesTheChoice_AndChangesTheCap_AndARestartKeepsIt() {
@@ -99,8 +95,6 @@ class FrameRateTest {
             }
         }
     }
-
-    // --- limiter ---
 
     private class FakeClock {
         var now = 1_000_000_000L

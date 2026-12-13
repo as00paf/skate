@@ -7,9 +7,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 
 /**
- * A directional light, normally the scene's sun (REN-26): an entity component, so the light has a place in the
- * hierarchy and the editor draws its arrow there. [com.pafoid.skate.engine.ecs.SceneSun] finds the active one; a
- * [DayNightCycleComponent] drives its [direction], [color] and [intensity].
+ * Normally the scene's sun. [com.pafoid.skate.engine.ecs.SceneSun] finds the active one; a [DayNightCycleComponent]
+ * drives its [direction], [color] and [intensity].
  */
 @Serializable
 data class DirectionalLightComponent(

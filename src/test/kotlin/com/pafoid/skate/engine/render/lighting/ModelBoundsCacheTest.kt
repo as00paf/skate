@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** REN-22: bounds are cached per model instance, never by the data class's value equality. */
 class ModelBoundsCacheTest {
 
     private fun model() = `3dModel`(mesh = listOf(MeshPart(vertices = floatArrayOf(-1f, 0f, 0f, 1f, 2f, 0f))))

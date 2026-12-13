@@ -25,7 +25,7 @@ class LoopbackPredictionSessionTest {
         val session = LoopbackPredictionSession(walker, latencyMs = MAX_LOOPBACK_LATENCY_MS, lossPercent = 0)
         repeat(900) { session.step() }
         val predictor = assertNotNull(session.predicting.predictor)
-        assertTrue(predictor.pendingCount >= 120, "in flight: ${predictor.pendingCount}") // the old fixed buffer was 128
+        assertTrue(predictor.pendingCount >= 120, "in flight: ${predictor.pendingCount}")
         assertEquals(0, predictor.correctionCount, "replays must not diverge (last error ${predictor.lastErrorDistance} m)")
         session.close()
     }

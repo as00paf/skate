@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-19: prefab scatter rules spawn capped, unsaved, hidden children that follow chunk changes. */
 class TerrainScatterEntitySystemTest {
 
     private val prefabPath = "Prefabs/crate.prefab"

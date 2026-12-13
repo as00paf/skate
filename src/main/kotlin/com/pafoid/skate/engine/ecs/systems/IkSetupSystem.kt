@@ -13,10 +13,9 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * Turns each character's [IkSetup] into its [Animator]'s IK constraints (ANI-28 slice b): while playing, and in edit mode
- * for setups with [IkSetup.preview] on (turning it off restores the unsolved pose). Runs after
- * gameplay and physics (which set goals) and before [AnimationSystem] (which solves): it is registered right before
- * it. Target names are looked up in the character's own hierarchy first, then in the scene outside other characters.
+ * Registered right before [AnimationSystem]: after gameplay and physics set goals, before the solve. In edit mode only
+ * setups with [IkSetup.preview] on run. Target names are looked up in the character's own hierarchy first, then in
+ * the scene outside other characters.
  */
 class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
     private val characters = query(IkSetup::class, Animator::class, SkeletonComponent::class, topLevelOnly = true)
@@ -33,10 +32,9 @@ class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
             val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton ?: return@forEach
             seen += setup
             val binder = binders.getOrPut(setup) { IkSetupBinder() to animator }.first
-            // Animation advances after this system, so the state and clip-curve weight is last frame's: one frame behind, like goals.
+            // Animation advances after this system, so the state and clip-curve weight is last frame's, like goals.
             binder.update(setup, skeleton, animator.ik, dt, animator::ikWeight) { name -> worldMatrixOf(go, name) }
         }
-        // A removed setup (or character) takes its constraints with it.
         binders.entries.removeIf { (setup, entry) ->
             (setup !in seen).also { gone -> if (gone) release(setup, entry.first, entry.second) }
         }
@@ -53,10 +51,7 @@ class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
         return target.getComponent<Transform>()?.worldMatrix
     }
 
-    /**
-     * First object named [name] under [root] in hierarchy order. With [skipCharacters], the hierarchies of characters
-     * with their own [IkSetup] are skipped: a character's targets are its own (two skaters never share a "front foot").
-     */
+    /** With [skipCharacters], characters with their own [IkSetup] are skipped: two skaters never share a "front foot". */
     private fun findIn(root: GameObject, name: String, skipCharacters: Boolean): GameObject? {
         for (child in root.children) {
             if (skipCharacters && child.getComponent<IkSetup>() != null) continue
