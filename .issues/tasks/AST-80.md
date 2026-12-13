@@ -1,6 +1,6 @@
 id: AST-80
 title: Load cooked ASTC/ETC2 textures directly when the RHI supports block formats
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: AND-12

@@ -1,9 +1,9 @@
 id: TLG-64
 title: Brief instructions (controls, goal) in every template's game UI
-status: doing
+status: todo
 priority: P2
-assignee: skate-tooling
-deps: 
+assignee: -
+deps: GUI-35, TLG-75
 note: 
 created: 2026-12-10
 updated: 2026-12-13
