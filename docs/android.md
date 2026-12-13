@@ -21,7 +21,8 @@ and warns about 37.
 
 ## The `:android` module
 
-`android/` is the player app (`com.pafoid.skate.player`). Gradle includes it only when the property
+`android/` is the player app (`com.pafoid.skate.player`). It supports Android 16 (API 36) and newer only (`minSdk = 36`, TLG-12 §9 Q6), so the
+code has no `SDK_INT` checks. Gradle includes it only when the property
 `skate.android=true` is set (`settings.gradle`). Then the root build script also adds AGP to its class path. Desktop
 builds, CI and the other agents never configure it and need no SDK. To open it in Android Studio or IntelliJ, put
 `skate.android=true` in `~/.gradle/gradle.properties` and set `ANDROID_HOME` (or `sdk.dir` in `local.properties`,
@@ -40,13 +41,97 @@ Agents never run Gradle, `adb` or the emulator themselves. Everything goes throu
 | `build.sh android test [--tests P]` | `:android:testDebugUnitTest` (JVM) | `android` |
 | `build.sh android clean` | `:android:clean` | `android` |
 | `build.sh android assemble` | `:android:assembleDebug`; the result names the APK | `apk` (one at a time) |
-| `build.sh android device [--tests a.Class[#method]]` | `:android:connectedDebugAndroidTest` | `device` (one at a time, never beside `gpu`) |
+| `build.sh android device [--serial S] [--tests a.Class[#method]]` | `:android:connectedDebugAndroidTest` | `device` (one at a time, never beside `gpu`) |
 
-The builder sets `ANDROID_HOME` and passes `-Pskate.android=true`. A `device` job:
-1. boots `Medium_Phone_API_37.0` headless (`-no-window -gpu host`) when no emulator is online, and leaves it running
-   for the next job (the builder owns it);
-2. reports the device: `android device: emulator-5554, API 37, x86_64, GL ES 3.2 (<SurfaceFlinger's GLES line>)`;
+The builder sets `ANDROID_HOME` and passes `-Pskate.android=true`. adb always comes from the SDK
+(`<SDK>\platform-tools\adb.exe`), never from `PATH`. A `device` job:
+1. picks its target: an online emulator by default, booting `Medium_Phone_API_37.0` headless (`-no-window -gpu
+   host`) when none is online and leaving it running for the next job (the builder owns it). A phone runs only when
+   named: `--serial 37301FDJG004HB` (or `ANDROID_SERIAL` in the builder's environment);
+2. reports the device, e.g. `android device: 37301FDJG004HB (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`. The
+   version is SurfaceFlinger's `GLES:` line when it has one, else `ro.opengles.version`. A phone whose
+   RenderEngine runs on Vulkan, like the Pixel, has no such line;
 3. runs the connected tests on that device (`ANDROID_SERIAL`);
 4. keeps `logcat.txt` and `screenshot.png` in the job directory (paths in the result).
 
 An emulator that does not boot within 300 s is a build host failure (exit 70, retried once).
+
+## GL ES on the emulator (measured 2026-12-09, AND-1)
+
+`build.sh android device` on `Medium_Phone_API_37.0` (`-gpu host`, Intel Arc Pro B390 host GPU) reports
+**GL ES 3.0**: `Android Emulator OpenGL ES Translator (Intel(R) Arc(TM) Pro B390 GPU), OpenGL ES 3.0 (4.5.0 - Build
+32.0.101.8976)`, and `ro.opengles.version` says 3.0 too. The engine needs 3.2 (TLG-12 §9 Q2), so
+`DeviceToolchainTest.glesContext_reportsVersion3_2OrNewer` fails on this emulator by design. The fallbacks are in
+TLG-12 §3: a physical GL ES 3.2 phone as the rendering target, or 3.1 + AEP on the emulator only. The physics
+natives load on the emulator through `NativeLibraryLoader`.
+
+Tried on 2026-12-09 to raise it (the lead's cheap fixes). Every boot reported the same `OpenGL ES 3.0 (4.5.0 - Build
+32.0.101.8976)`, with `ro.opengles.version` = `ro.boot.opengles.version` = 196608:
+
+| Setting | Boot | GL ES |
+|---|---|---|
+| `-gpu host`, AVD `hw.gpu.mode=auto`, no feature override | builder, quick boot | 3.0 |
+| + `~/.android/advancedFeatures.ini`: `GLESDynamicVersion = on`, AVD `hw.gpu.mode=host` | builder, quick boot | 3.0 |
+| + AVD `fastboot.forceColdBoot=yes` | builder, cold boot (uptime 43 s) | 3.0 |
+| + command line `-feature GLESDynamicVersion -no-snapshot-load -verbose` | by hand, cold boot | 3.0 |
+| `-gpu angle_indirect -feature GLESDynamicVersion -no-snapshot-load` | by hand, cold boot | 3.0 (`Google SwiftShader`, `OpenGL ES 3.0 SwiftShader 4.0.0.1`) |
+| `-gpu swiftshader_indirect -feature GLESDynamicVersion -no-snapshot-load` | by hand, cold boot | 3.0 (`Google SwiftShader`, `OpenGL ES 3.0 SwiftShader 4.0.0.1`) |
+
+The verbose log confirms the feature is on (`Feature 'GLESDynamicVersion' (54) is overridden to 'enabled'`,
+`gfxstreamFeature:GlesDynamicVersion = 1`) and still says `Graphics API Version OpenGL ES 3.0 (4.5.0 - Build
+32.0.101.8976)`. No emulator renderer on this host offers more than 3.0: the GL translator over the Intel Arc driver, and
+SwiftShader (which `angle_indirect` also falls back to). Rendering on Android needs a physical GL ES 3.2 device. Left in place:
+`advancedFeatures.ini` (`GLESDynamicVersion = on`) and `hw.gpu.mode=host`; the boot options are back to quick boot.
+
+## Targets that reach GL ES 3.2 (2026-12-09)
+
+| Target | Android | GL ES |
+|---|---|---|
+| Pixel 8 Pro (`husky`, serial `37301FDJG004HB`, USB) | 17, API 37, arm64-v8a | **3.2** (`ro.opengles.version` 196610) |
+| AVD `Medium_Phone_API_37.0` (Google Play image), any `-gpu` mode | API 37, x86_64 | 3.0 |
+| AVD `Pixel_8_Pro` (human's, `android-37.2;google_apis_playstore_ps16k;x86_64`, 16 KB pages), cold boot: `-gpu auto` (SwiftShader) and `-gpu host` + GLESDynamicVersion (Intel Arc translator) | API 37, x86_64 | 3.0 |
+| AVD `Medium_Phone_API_37_GoogleApis` (`system-images;android-37.0;google_apis;x86_64`, installed 2026-12-09), `-gpu host` + GLESDynamicVersion, cold boot | API 37, x86_64 | 3.0 (same Intel Arc translator line) |
+
+Decision (TLG-12 §9 Q2 revised 2026-12-09): the engine supports GL ES 3.0 with fallbacks (AND-10), so the emulator
+is the device lane's default target. `DeviceToolchainTest` checks GL ES 3.0 or newer and logs the tier. The phone
+(3.2, the full renderer) runs with `build.sh android device --serial 37301FDJG004HB`. The emulator's limit is its host renderer, not the
+system image. The `google_apis` image was installed with `cmdline-tools/latest/bin/android.exe sdk install
+system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
+when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.
+
+## The GL ES 3.2 backend (AND-2)
+
+`render/rhi/gles/` implements the RHI over `GlesApi`, an interface of plain GL ES calls. It holds no LWJGL and no
+`android.*`, so the same code runs on the phone (AND-3 binds `GlesApi` to `android.opengl.GLES32`). On the desktop,
+the tests bind it to LWJGL `opengles` on a GLFW ES 3.2 context (`LwjglGlesApi`, `GlesTestContext`, test sources
+only; dependency `lwjgl-opengles`, BSD-3-Clause, test scope).
+
+- **Shaders.** `GlslToGles` rewrites the engine's GLSL 330 to `#version 320 es` and adds highp precision. Without
+  `GL_EXT_depth_clamp`, it adds a `gl_Position.z` clamp behind the `skate_DepthClamp` uniform.
+- **Format fallbacks.** GL ES has no S3TC, so BC1/BC3 textures are stored decompressed as RGBA8 or SRGB8_ALPHA8. An
+  RGB32F attachment becomes RGBA32F. Float textures sample NEAREST without `OES_texture_float_linear`. Readback
+  reads RGBA and repacks it. GPU timers use `EXT_disjoint_timer_query` when it is present, and are off otherwise.
+- **Cooked textures.** Exported packs carry each image cooked twice: `<image>.ktx2` (ASTC 4x4) and
+  `<image>.etc2.ktx2` (ETC2). A texture created with `TextureDesc.blocks` takes each cooked level as it is, through
+  `RhiTexture.uploadBlocks` and `glCompressedTexImage2D`, keeps it on the CPU for context loss, and builds no mips.
+  `RhiCaps.blockFormats` lists what the device reads: ETC2 always (core since GL ES 3.0), ASTC 4x4 only when the
+  driver lists it in `GL_COMPRESSED_TEXTURE_FORMATS` and accepts a probe upload of one block. The probe is needed:
+  the Intel Arc desktop driver lists ASTC and refuses it with `GL_INVALID_ENUM`. The loader picks the file with
+  `TextureCooker.cookedPathFor(path, BlockFormat.ASTC_4X4 in caps.blockFormats)`. Desktop backends list nothing and
+  keep decoding to RGBA8.
+- **Context loss.** `GlesDevice.onContextLost()` drops every GL name. `restore()` rebuilds every live object, in
+  creation order, on the new context:
+  - buffers, from a CPU copy;
+  - textures, from their retained levels;
+  - shaders, which are relinked with their uniforms replayed;
+  - vertex arrays, render targets and timers.
+
+  Render-target contents are not kept: the next frame redraws them. A target read before it is redrawn is logged to
+  `skate.rhi.gles` and listed in `targetsReadWithLostContents`.
+
+  The CPU copies cost about as much RAM as the GPU data they mirror. That is the usual price on Android, where the
+  driver gives no way to read GPU memory back after a loss.
+- **Tests.** `GlesShowcaseParityGpuTest` renders every QA-16 view on GL ES and compares it with GL 3.3. On
+  2026-12-13, every view matched exactly, except on the cube of the colour chart imported as "Compressed": desktop GL
+  compresses it to S3TC, and GL ES keeps it uncompressed. The same test class also checks that
+  frames rendered after a context loss match frames rendered without one. Steps: `docs/testing/AND-2.md`.

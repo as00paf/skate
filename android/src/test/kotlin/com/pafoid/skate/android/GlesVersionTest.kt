@@ -24,9 +24,11 @@ class GlesVersionTest {
 
     @Test
     fun versionsCompareByMajorThenMinor() {
-        assertTrue(GlesVersion(3, 2) >= GlesVersion.REQUIRED)
-        assertFalse(GlesVersion(3, 1) >= GlesVersion.REQUIRED)
+        assertTrue(GlesVersion(3, 0) >= GlesVersion.MINIMUM)
+        assertFalse(GlesVersion(2, 0) >= GlesVersion.MINIMUM)
+        assertTrue(GlesVersion(3, 2) >= GlesVersion.FULL)
+        assertFalse(GlesVersion(3, 1) >= GlesVersion.FULL)
         assertTrue(GlesVersion(4, 0) > GlesVersion(3, 9))
-        assertEquals("3.2", GlesVersion.REQUIRED.toString())
+        assertEquals("3.0", GlesVersion.MINIMUM.toString())
     }
 }
