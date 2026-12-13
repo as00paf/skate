@@ -42,7 +42,7 @@ class SkateHudSystemTest {
 
     init {
         SkateGameplay.register()
-        SkateControls.select(ControlSchemes.THPS.id)
+        SkateControls.select(ControlSchemes.BUTTONS.id)
         events.subscribe<TrickCompleted> { completed += it }
         val skater = GameObject("Skater").addComponent(PlayerController()).withSkateComponents()
         rider = skater.skater.also { it.mounted = true }
@@ -70,9 +70,11 @@ class SkateHudSystemTest {
 
     private fun text(name: String) = scene.findFirstByName(name)!!.getComponent<UITextComponent>()!!
 
+    /** An ollie, then the flip button with left in the air. */
     private fun kickflip() {
         frame()
-        frame(FakeActions(pressed = setOf(SkateActions.FLIP)), Vector2f(-1f, 0f))
+        frame(FakeActions.skate(ollie = true))
+        frame(FakeActions(pressed = setOf(SkateActions.FLIP)), Vector2f(-1f, 0f), grounded = false)
     }
 
     private fun landKickflip() {
@@ -148,10 +150,10 @@ class SkateHudSystemTest {
     @Test
     fun hints_FollowTheSchemeAndSituation_AndTheOptionHidesThem() {
         frame()
-        assertEquals("hint.thps.ride.keyboard", text(GameUi.HINT_NAME).key)
+        assertEquals("hint.skate.ride.keyboard", text(GameUi.HINT_NAME).key)
         kickflip()
         frame(grounded = false)
-        assertEquals("hint.thps.air.keyboard", text(GameUi.HINT_NAME).key)
+        assertEquals("hint.skate.air.keyboard", text(GameUi.HINT_NAME).key)
 
         ControlHints.option().apply(ControlHints.OFF)
         frame(grounded = false)
@@ -163,10 +165,10 @@ class SkateHudSystemTest {
         var device = InputScheme.GAMEPAD
         val padHud = SkateHudSystem(events, showSec = 0.5f, device = { device }).also { it.init(scene) }
         frame(); padHud.update(dt)
-        assertEquals("hint.thps.ride.gamepad", padHud.hintKey)
+        assertEquals("hint.buttons.ride.gamepad", padHud.hintKey)
         device = InputScheme.KEYBOARD_MOUSE
         padHud.update(dt)
-        assertEquals("hint.thps.ride.keyboard", padHud.hintKey)
+        assertEquals("hint.skate.ride.keyboard", padHud.hintKey)
         rider.mounted = false
         padHud.update(dt)
         assertEquals("hint.foot.keyboard", padHud.hintKey)
@@ -220,7 +222,8 @@ class SkateHudSystemTest {
             nestedHud.update(dt)
         }
         step()
-        step(FakeActions(pressed = setOf(SkateActions.FLIP)), Vector2f(-1f, 0f))
+        step(FakeActions.skate(ollie = true))
+        step(FakeActions(pressed = setOf(SkateActions.FLIP)), Vector2f(-1f, 0f), grounded = false)
         step(grounded = false)
 
         assertEquals(listOf(TrickType.KICKFLIP.nameKey), nested.findFirstByName(GameUi.TRICK_NAME)!!.getComponent<UITextComponent>()!!.args)
@@ -237,7 +240,7 @@ class SkateHudSystemTest {
         }
         walk(scene)
         assertEquals(2, texts.size)
-        texts.forEach { assertEquals("hint.thps.ride.keyboard", it.key) }
+        texts.forEach { assertEquals("hint.skate.ride.keyboard", it.key) }
     }
 
     private object PrefabsGeneratorHud {

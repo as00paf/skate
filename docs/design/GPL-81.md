@@ -141,3 +141,13 @@ the brake and B stays pause.
 4. **Pause on Start instead of B,** which frees B for the brake? *Recommended: yes (needs GUI/INP).* The alternative
    is to keep B as pause and brake on X.
 5. **The reference mappings above:** anything I remembered wrong, especially the lines marked (?)?
+
+## Decisions (human, 2026-12-13)
+
+1. Three schemes: Flick-it, Feet, Buttons. Yes.
+2. One keyboard layout for every scheme (Space ollie, J + direction flips). Yes.
+3. Flick-it manual: **not LB**. The half-pulled right stick, as in Skate (back: manual, forward: nose manual). There is
+   no manual button on the gamepad in Flick-it. Feet and Buttons keep LB, and the keyboard keeps Ctrl.
+4. Pause on Start / Esc, and B is the brake. GUI-34 (skate-gameui) adds the pause action. The brake is bound on B now,
+   so until GUI-34 lands, B also opens the pause menu.
+5. The (?) reference mappings: go ahead as written and tune after playtesting.

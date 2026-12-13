@@ -17,14 +17,18 @@ class ControlHintsTest {
 
     @Test
     fun Key_DependsOnSchemeSituationAndDevice() {
-        assertEquals("hint.thps.ride.keyboard", ControlHints.key(ControlSchemes.THPS, ControlHints.Situation.ROLL, InputScheme.KEYBOARD_MOUSE, on = true))
-        assertEquals("hint.session.air.gamepad", ControlHints.key(ControlSchemes.SESSION, ControlHints.Situation.AIR, InputScheme.GAMEPAD, on = true))
-        assertEquals("hint.foot.gamepad", ControlHints.key(ControlSchemes.EA_SKATE, ControlHints.Situation.FOOT, InputScheme.GAMEPAD, on = true))
-        assertEquals("", ControlHints.key(ControlSchemes.THPS, ControlHints.Situation.ROLL, InputScheme.GAMEPAD, on = false))
-        assertEquals("", ControlHints.key(ControlSchemes.THPS, null, InputScheme.GAMEPAD, on = true))
+        assertEquals("hint.buttons.ride.gamepad", ControlHints.key(ControlSchemes.BUTTONS, ControlHints.Situation.ROLL, InputScheme.GAMEPAD, on = true))
+        assertEquals("hint.feet.air.gamepad", ControlHints.key(ControlSchemes.FEET, ControlHints.Situation.AIR, InputScheme.GAMEPAD, on = true))
+        assertEquals("hint.foot.gamepad", ControlHints.key(ControlSchemes.FLICK_IT, ControlHints.Situation.FOOT, InputScheme.GAMEPAD, on = true))
+        assertEquals("", ControlHints.key(ControlSchemes.BUTTONS, ControlHints.Situation.ROLL, InputScheme.GAMEPAD, on = false))
+        assertEquals("", ControlHints.key(ControlSchemes.BUTTONS, null, InputScheme.GAMEPAD, on = true))
+        // The keyboard rides the same in every scheme.
+        for (scheme in ControlSchemes.all) {
+            assertEquals("hint.skate.ride.keyboard", ControlHints.key(scheme, ControlHints.Situation.ROLL, InputScheme.KEYBOARD_MOUSE, on = true))
+        }
         // Swimming is the same in every scheme.
-        assertEquals("hint.swim.keyboard", ControlHints.key(ControlSchemes.THPS, ControlHints.Situation.SWIM, InputScheme.KEYBOARD_MOUSE, on = true))
-        assertEquals("hint.underwater.gamepad", ControlHints.key(ControlSchemes.SESSION, ControlHints.Situation.UNDERWATER, InputScheme.GAMEPAD, on = true))
+        assertEquals("hint.swim.keyboard", ControlHints.key(ControlSchemes.BUTTONS, ControlHints.Situation.SWIM, InputScheme.KEYBOARD_MOUSE, on = true))
+        assertEquals("hint.underwater.gamepad", ControlHints.key(ControlSchemes.FEET, ControlHints.Situation.UNDERWATER, InputScheme.GAMEPAD, on = true))
     }
 
     @Test

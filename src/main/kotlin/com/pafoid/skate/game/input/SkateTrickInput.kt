@@ -3,6 +3,7 @@ package com.pafoid.skate.game.input
 import com.pafoid.skate.engine.gameplay.ActionQuery
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.input.InputHistory
+import com.pafoid.skate.game.player.ManualType
 import com.pafoid.skate.game.player.TrickType
 import kotlinx.serialization.Serializable
 import org.joml.Vector2f
@@ -24,6 +25,14 @@ data class TrickInputSettings(
     val fullTurnDeg: Float = 270f,
     /** Buttons: stick deflection that picks a flip direction. */
     val directionThreshold: Float = 0.5f,
+    /** Flick-it: a trick stick held between this and [preload] (y, 0..1) manuals; forward, a nose manual. */
+    val manualMin: Float = 0.25f,
+    /** Flick-it: how long the stick must stay in the manual band, so a fast pull to the preload does not manual. */
+    val manualHoldSec: Float = 0.12f,
+    /** Holding the ollie button this long before the release pops at full height. */
+    val ollieChargeSec: Float = 0.35f,
+    /** Share of the full pop for a tap of the ollie button. */
+    val ollieMinPop: Float = 0.75f,
 )
 
 /**
@@ -32,8 +41,18 @@ data class TrickInputSettings(
  */
 class SkateTrickInput {
 
-    /** [move] is the stick that steers and leans when the scheme moves it. */
-    data class Frame(val trick: TrickType? = null, val move: Vector2f? = null)
+    /**
+     * @param trick pops when grounded
+     * @param airTrick only turns an ollie in the air into a flip; on the ground it does nothing
+     * @param ollie the ollie button was released this frame, with [popStrength] (0..1) of the full pop
+     */
+    data class Frame(
+        val trick: TrickType? = null,
+        val airTrick: TrickType? = null,
+        val ollie: Boolean = false,
+        val popStrength: Float = 1f,
+        val manual: ManualType? = null,
+    )
 
     private val history = InputHistory(capacity = 64)
     private val recognizer = FlickRecognizer()
@@ -46,11 +65,15 @@ class SkateTrickInput {
     private var backWasDown = false
     private var lastAngle = Float.NaN
     private var turning = false
+    private var ollieSince = Float.NaN
+    private var manualSide = 0f
+    private var manualBandSince = Float.NaN
 
     init {
         history.track(TRICK, { trickStick.x }, { trickStick.y })
     }
 
+    /** [move] is the ride's steer (x) and lean (y), which picks a button flip's direction. */
     fun update(actions: ActionQuery, move: Vector2f, scheme: ControlScheme, dt: Float): Frame {
         val s = scheme.tricks
         recognizer.settings = s.flick
@@ -61,19 +84,48 @@ class SkateTrickInput {
         trackTurning(s)
         // Read every frame, whatever the scheme: the reader tracks press edges from the first query on.
         val flipPressed = actions.wasPressed(SkateActions.FLIP)
+        val olliePressed = actions.wasPressed(SkateActions.OLLIE)
+        val ollieDown = actions.isDown(SkateActions.OLLIE)
 
         val trick = when (scheme.style) {
             TrickStyle.FLICK_IT -> flickIt(s)
             TrickStyle.FEET -> feet(s)
-            TrickStyle.BUTTONS -> if (flipPressed) buttonFlip(move, s) else null
+            TrickStyle.BUTTONS -> null
         }
-        val steer = when {
-            scheme.steerWithAction -> Vector2f(actions.value(SkateActions.STEER), frontStick.y)
-            scheme.frontFootSteers -> Vector2f(frontStick)
-            else -> null
+        val manual = if (scheme.style == TrickStyle.FLICK_IT) halfStickManual(s) else null
+
+        if (olliePressed) ollieSince = time
+        var ollie = false
+        var popStrength = 1f
+        if (!ollieDown && !ollieSince.isNaN()) {
+            ollie = true
+            val charge = if (s.ollieChargeSec > 0f) ((time - ollieSince) / s.ollieChargeSec).coerceIn(0f, 1f) else 1f
+            popStrength = s.ollieMinPop + (1f - s.ollieMinPop) * charge
+            ollieSince = Float.NaN
         }
-        return Frame(trick, steer)
+        val airTrick = if (flipPressed) buttonFlip(move, s) else null
+        return Frame(trick, airTrick, ollie, popStrength, manual)
     }
+
+    /** Held in the half band for [TrickInputSettings.manualHoldSec], then kept while the stick stays on that side. */
+    private fun halfStickManual(s: TrickInputSettings): ManualType? {
+        val y = trickStick.y
+        if (manualSide != 0f) {
+            if (y * manualSide >= s.manualMin) return manualTypeOf(manualSide)
+            manualSide = 0f
+        }
+        val inBand = abs(y) >= s.manualMin && abs(y) < s.preload && abs(trickStick.x) < s.manualMin
+        if (!inBand) {
+            manualBandSince = Float.NaN
+            return null
+        }
+        if (manualBandSince.isNaN()) manualBandSince = time
+        if (time - manualBandSince < s.manualHoldSec) return null
+        manualSide = if (y < 0f) -1f else 1f
+        return manualTypeOf(manualSide)
+    }
+
+    private fun manualTypeOf(side: Float) = if (side > 0f) ManualType.NOSE_MANUAL else ManualType.MANUAL
 
     private fun flickIt(s: TrickInputSettings): TrickType? {
         if (rearm(s, trickStick)) return null

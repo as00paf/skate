@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.gameplay.ActionQuery
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.input.ActionInputReader
+import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.InputContext
@@ -80,7 +81,7 @@ class SkateInputContextTest {
     private fun characterInput(state: InputStateComponent, actions: ActionQuery, speed: Float) = CharacterInput(
         move = Vector2f(state.moveDirection), sprint = state.sprintPressed, crouch = state.crouchPressed,
         jumpPressed = state.jumpPressed, jumpHeld = state.jumpHeld, mountPressed = state.mountPressed,
-        mountDistance = 0.5f, horizontalSpeed = speed, actions = actions,
+        mountDistance = 0.5f, horizontalSpeed = speed, actions = actions, digitalMove = true,
     )
 
     @Test
@@ -106,11 +107,12 @@ class SkateInputContextTest {
         assertEquals(ContextBlocking.CONSUME_BOUND, skate.blocking)
         assertEquals(listOf(InputContext.UI, SkateActions.CONTEXT, InputContext.GAMEPLAY), rig.reader.contexts.entries().map { it.context })
 
-        assertEquals("PUSH", rig.frame(Keys.LEFT_SHIFT, Keys.W))
-        assertFalse(rig.state.sprintPressed, "sprint is consumed by skate.push")
+        assertEquals("PUSH", rig.frame(Keys.W))
+        assertEquals(0f, rig.state.moveDirection.y, "walking forward is consumed by skate.push")
         assertTrue(rig.reader.isActionDown(SkateActions.PUSH))
-        // Sources skate does not bind pass through: steering and the mount toggle still work.
-        assertEquals(1f, rig.state.moveDirection.y)
+        // Sources skate does not bind pass through.
+        rig.frame(Keys.LEFT_SHIFT)
+        assertTrue(rig.state.sprintPressed)
         assertTrue(rig.reader.isContextActive(InputContext.GAMEPLAY))
     }
 
@@ -120,13 +122,13 @@ class SkateInputContextTest {
         rig.frame(Keys.E)
         assertTrue(rig.skateActive)
 
-        // skate.ollie and ui.confirm share gamepad A; skate sits under ui, so the pause menu still gets it.
+        // skate.push and ui.confirm share gamepad A; skate sits under ui, so the pause menu still gets it.
         val top = rig.reader.contexts.entries().first()
         assertEquals(InputContext.UI, top.context)
         assertTrue(rig.reader.isContextActive(InputContext.UI))
         rig.raw.buttons += GamepadConstants.BUTTON_A
         assertTrue(rig.reader.isActionDown(UiNavigationActions.CONFIRM), "A still confirms in menus")
-        assertTrue(rig.reader.isActionDown(SkateActions.OLLIE), "and still ollies")
+        assertTrue(rig.reader.isActionDown(SkateActions.PUSH), "and still pushes")
     }
 
     @Test
@@ -153,32 +155,36 @@ class SkateInputContextTest {
         assertNotEquals("AIR", rig.frame(Keys.SPACE))
         assertNotEquals("AIR", rig.frame(Keys.SPACE))
         rig.frame()
-        assertEquals("AIR", rig.frame(Keys.SPACE))
+        assertNotEquals("AIR", rig.frame(Keys.SPACE), "pressing crouches")
+        assertEquals("AIR", rig.frame(), "the release pops")
     }
 
     @Test
     fun aRide_PlaysTheSameStatesAsTheKeysDidBeforeInp10() {
         val script = (0 until 320).map { f ->
             when (f) {
-                in 0 until 60 -> setOf(Keys.LEFT_SHIFT)
+                in 0 until 60 -> setOf(Keys.W)
                 120, 280 -> setOf(Keys.SPACE)
                 in 181 until 261 -> setOf(Keys.LEFT_CONTROL)
-                in 261 until 320 -> setOf(Keys.LEFT_SHIFT)
+                in 261 until 320 -> setOf(Keys.W)
                 else -> emptySet()
             }
         }
         val rig = Rig().also { it.behavior.mounted = true }
         val now = script.map { keys -> rig.frame(*keys.toIntArray()) }
 
-        // The old rider read Shift as sprint (push), Ctrl as crouch (manual) and the Space edge as jump.
+        // The same ride driven by the skate actions directly: W push, Ctrl manual, Space pressed then released.
         val legacy = SkateCharacter.standalone(config).also { it.mounted = true }
         var speed = 0f
         var spaceBefore = false
         val before = script.map { keys ->
             val space = Keys.SPACE in keys
-            val actions = FakeActions.skate(push = Keys.LEFT_SHIFT in keys, manual = Keys.LEFT_CONTROL in keys, ollie = space && !spaceBefore)
+            val actions = FakeActions(
+                down = setOfNotNull(SkateActions.PUSH.takeIf { Keys.W in keys }, SkateActions.MANUAL.takeIf { Keys.LEFT_CONTROL in keys }),
+                pressed = setOfNotNull(SkateActions.OLLIE.takeIf { space && !spaceBefore }),
+            )
             spaceBefore = space
-            val motion = legacy.update(CharacterInput(horizontalSpeed = speed, actions = actions), dt)
+            val motion = legacy.update(CharacterInput(horizontalSpeed = speed, actions = actions, digitalMove = true), dt)
             speed = motion.horizontalVelocity?.length() ?: speed
             motion.state
         }
@@ -188,16 +194,14 @@ class SkateInputContextTest {
     }
 
     @Test
-    fun skateDefaults_AreTheKeysThatPushedManualledAndOlliedBefore() {
+    fun skateKeys_OllieAndManualOnTheJumpAndCrouchKeys_WAndSPushAndBrake() {
         val map = SkateActions.register(CharacterActions.register(ActionMap()))
-        listOf(
-            SkateActions.PUSH to CharacterActions.SPRINT,
-            SkateActions.MANUAL to CharacterActions.CROUCH,
-            SkateActions.OLLIE to CharacterActions.JUMP,
-        ).forEach { (skate, before) ->
-            assertEquals(map.definition(before)!!.defaults, map.definition(skate)!!.defaults, skate)
-            assertEquals(SkateActions.CONTEXT, map.definition(skate)!!.context)
-        }
+        fun keys(id: String) = map.definition(id)!!.defaults.filterIsInstance<ActionBinding.Key>()
+        assertEquals(keys(CharacterActions.JUMP), keys(SkateActions.OLLIE))
+        assertEquals(keys(CharacterActions.CROUCH), keys(SkateActions.MANUAL))
+        assertEquals(listOf(ActionBinding.Key(Keys.W)), keys(SkateActions.PUSH))
+        assertEquals(listOf(ActionBinding.Key(Keys.S)), keys(SkateActions.BRAKE))
+        SkateActions.ids.forEach { assertEquals(SkateActions.CONTEXT, map.definition(it)!!.context, it) }
     }
 
     @Test

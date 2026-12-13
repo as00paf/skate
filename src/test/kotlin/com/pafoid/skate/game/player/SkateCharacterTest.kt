@@ -95,7 +95,8 @@ class SkateCharacterTest {
         val b = mounted()
         val m = b.update(input(speed = 3f, jump = true), dt)
         assertEquals("AIR", m.state)
-        assertEquals(cfg.air.ollieImpulse, m.impulse!!.y)
+        // A tap pops lowest; holding the button longer pops up to the full impulse.
+        assertEquals(cfg.air.ollieImpulse * b.trickInput.scheme.tricks.ollieMinPop, m.impulse!!.y, 1e-3f)
         assertEquals("AIR", b.step(input(speed = 3f, grounded = true), 0.01f)) // ground probe lag
         assertEquals("RIDE", b.step(input(speed = 3f, grounded = true), 0.2f))
     }

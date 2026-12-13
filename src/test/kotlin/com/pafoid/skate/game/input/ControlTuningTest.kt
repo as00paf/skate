@@ -57,23 +57,23 @@ class ControlTuningTest {
 
     @Test
     fun `a project edit tunes that scheme when the game starts`() {
-        editProjectCopy("controls.ea_skate.flick.windowSec", JsonPrimitive(0.3))
-        editProjectCopy("controls.session.popThreshold", JsonPrimitive(0.65))
+        editProjectCopy("controls.flick_it.flick.windowSec", JsonPrimitive(0.3))
+        editProjectCopy("controls.feet.popThreshold", JsonPrimitive(0.65))
 
-        val ea = SkateTrickInputComponent(schemeId = "ea_skate")
+        val ea = SkateTrickInputComponent(schemeId = "flick_it")
         assertEquals(0.3f, ea.scheme.tricks.flick.windowSec)
-        assertEquals(ControlSchemes.EA_SKATE.tricks.preload, ea.scheme.tricks.preload, "untouched values keep the shipped ones")
-        assertEquals(ControlSchemes.EA_SKATE.bindings, ea.scheme.bindings)
-        assertEquals(0.65f, SkateTrickInputComponent(schemeId = "session").scheme.tricks.popThreshold)
-        assertEquals(ControlSchemes.THPS.tricks, SkateTrickInputComponent(schemeId = "thps").scheme.tricks)
+        assertEquals(ControlSchemes.FLICK_IT.tricks.preload, ea.scheme.tricks.preload, "untouched values keep the shipped ones")
+        assertEquals(ControlSchemes.FLICK_IT.bindings, ea.scheme.bindings)
+        assertEquals(0.65f, SkateTrickInputComponent(schemeId = "feet").scheme.tricks.popThreshold)
+        assertEquals(ControlSchemes.BUTTONS.tricks, SkateTrickInputComponent(schemeId = "buttons").scheme.tricks)
     }
 
     @Test
     fun `the tuning is read once per run and again after a reset`() {
-        val input = SkateTrickInputComponent(schemeId = "ea_skate")
+        val input = SkateTrickInputComponent(schemeId = "flick_it")
         assertEquals(0.45f, input.scheme.tricks.flick.windowSec)
 
-        editProjectCopy("controls.ea_skate.flick.windowSec", JsonPrimitive(0.35))
+        editProjectCopy("controls.flick_it.flick.windowSec", JsonPrimitive(0.35))
         assertEquals(0.45f, input.scheme.tricks.flick.windowSec, "a running game keeps what it started with")
         input.reset()
         assertEquals(0.35f, input.scheme.tricks.flick.windowSec)
@@ -84,10 +84,10 @@ class ControlTuningTest {
         assertEquals(ControlTuning.defaults(), ControlTuning.decode("old", """{ "push": { "acceleration": 3 } }"""))
         assertEquals(ControlTuning.defaults(), ControlTuning.decode("bad", "not json"))
         assertEquals(ControlTuning.defaults(), ControlTuning.decode("none", null))
-        val partial = ControlTuning.decode("partial", """{ "controls": { "thps": { "directionThreshold": 0.3 } } }""")
+        val partial = ControlTuning.decode("partial", """{ "controls": { "buttons": { "directionThreshold": 0.3 } } }""")
         val schemes = ControlTuning.schemes(partial)
-        assertEquals(0.3f, schemes.getValue("thps").tricks.directionThreshold)
-        assertSame(ControlSchemes.EA_SKATE, schemes.getValue("ea_skate"), "a scheme missing from the file is the shipped one")
+        assertEquals(0.3f, schemes.getValue("buttons").tricks.directionThreshold)
+        assertSame(ControlSchemes.FLICK_IT, schemes.getValue("flick_it"), "a scheme missing from the file is the shipped one")
     }
 
     @Test
@@ -96,7 +96,7 @@ class ControlTuningTest {
             flick = FlickSettings(windowSec = -1f, endRadius = 0.1f, deadZone = 0.4f, sectors = 99, quarterCircleDeg = 200f, halfCircleDeg = 100f),
             preload = 2f, popThreshold = -1f, directionThreshold = 5f,
         )
-        val tuned = ControlTuning.schemes(mapOf("ea_skate" to wild)).getValue("ea_skate").tricks
+        val tuned = ControlTuning.schemes(mapOf("flick_it" to wild)).getValue("flick_it").tricks
         assertEquals(1f, tuned.preload)
         assertEquals(0f, tuned.popThreshold)
         assertEquals(1f, tuned.directionThreshold)
@@ -108,7 +108,7 @@ class ControlTuningTest {
 
     @Test
     fun `the controls section round trips through the config file`() {
-        val config = SkateControllerConfig(controls = mapOf("thps" to TrickInputSettings(directionThreshold = 0.7f)))
+        val config = SkateControllerConfig(controls = mapOf("buttons" to TrickInputSettings(directionThreshold = 0.7f)))
         val text = CharacterConfigs.json.encodeToString(config)
         assertEquals(config.controls, CharacterConfigs.json.decodeFromString<SkateControllerConfig>(text).controls)
         assertEquals(config.controls, ControlTuning.decode("x", text))

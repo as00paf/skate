@@ -17,10 +17,6 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
 
     private fun sticks(right: Vector2f = Vector2f(), left: Vector2f = Vector2f(), extra: Step = {}): Step = {
         if (pad) { this.right.set(right); this.left.set(left) } else {
-            if (right.x < -KEY_THRESHOLD) keys += 'J'.code
-            if (right.x > KEY_THRESHOLD) keys += 'L'.code
-            if (right.y > KEY_THRESHOLD) keys += 'I'.code
-            if (right.y < -KEY_THRESHOLD) keys += 'K'.code
             if (left.x < -KEY_THRESHOLD) keys += Keys.A
             if (left.x > KEY_THRESHOLD) keys += Keys.D
             if (left.y > KEY_THRESHOLD) keys += Keys.W
@@ -36,28 +32,67 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
     val jump: Step = { if (pad) buttons += Pad.BUTTON_A else keys += Keys.SPACE }
     val mount: Step = { if (pad) buttons += Pad.BUTTON_Y else keys += Keys.E }
 
-    val push: Step = {
-        if (scheme == ControlSchemes.SKATER_XL) { if (pad) buttons += Pad.BUTTON_A else keys += Keys.LEFT_SHIFT }
-        else if (pad) leftTrigger = 1f else keys += Keys.LEFT_SHIFT
+    private val stickPushBrake get() = pad && scheme.stickPushBrake
+
+    val push: Step = when {
+        kb -> { { keys += Keys.W } }
+        scheme.stickPushBrake -> sticks(left = Vector2f(0f, 1f))
+        else -> { { buttons += Pad.BUTTON_A } }
     }
-    val manual: Step = { if (pad) buttons += Pad.BUTTON_LB else keys += Keys.LEFT_CONTROL }
 
-    /** Every scheme. */
-    val stickPush: Step = sticks(left = Vector2f(0f, 1f))
+    val brake: Step = when {
+        kb -> { { keys += Keys.S } }
+        scheme.stickPushBrake -> sticks(left = Vector2f(0f, -1f))
+        else -> { { buttons += Pad.BUTTON_B } }
+    }
 
-    val brake: Step = sticks(left = Vector2f(0f, -1f))
+    /** Null where the stick does push (or on the keyboard, where W is the push). */
+    val stickForwardWithoutPush: Step? = if (pad && !stickPushBrake) sticks(left = Vector2f(0f, 1f)) else null
+
+    /** Flick-it on the pad: the right stick half pulled back, held. */
+    val manual: Step = when {
+        kb -> { { keys += Keys.LEFT_CONTROL } }
+        scheme.style == TrickStyle.FLICK_IT -> sticks(Vector2f(0f, -0.5f))
+        else -> { { buttons += Pad.BUTTON_LB } }
+    }
 
     /** +1 right, -1 left. */
-    fun steer(dir: Float): Step = if (scheme.steerWithAction) {
-        { if (pad) { if (dir > 0) rightTrigger = 1f else leftTrigger = 1f } else keys += if (dir > 0) 'O'.code else 'U'.code }
-    } else sticks(left = Vector2f(dir, 0f))
+    fun steer(dir: Float): Step = when {
+        kb -> { { keys += if (dir > 0) Keys.D else Keys.A } }
+        scheme.style == TrickStyle.FEET -> { { if (dir > 0) rightTrigger = 1f else leftTrigger = 1f } }
+        else -> sticks(left = Vector2f(dir, 0f))
+    }
 
     private fun arc(fromDeg: Float, toDeg: Float, n: Int) = List(n) { i ->
         val a = Math.toRadians((fromDeg + (toDeg - fromDeg) * i / (n - 1f)).toDouble())
         Vector2f(cos(a).toFloat(), sin(a).toFloat())
     }
 
-    fun trick(trick: TrickType): List<Step> = when (scheme.style) {
+    private val ollieButton: Step = { if (pad) buttons += Pad.BUTTON_A else keys += Keys.SPACE }
+
+    /** Press, then release: the ollie pops on the release. */
+    private val ollieTap: List<Step> = listOf(ollieButton, {}, {})
+
+    /** The flip button with a direction, once airborne. */
+    private fun airFlip(x: Float, y: Float): Step = {
+        if (pad) { left.set(x, y); buttons += Pad.BUTTON_X } else {
+            keys += 'J'.code
+            if (x < 0f) keys += Keys.A
+            if (x > 0f) keys += Keys.D
+            if (y < 0f) keys += Keys.S
+            if (y > 0f) keys += Keys.W
+        }
+    }
+
+    private fun buttonTrick(trick: TrickType): List<Step> = when (trick) {
+        TrickType.OLLIE -> ollieTap
+        TrickType.KICKFLIP -> ollieTap + airFlip(-1f, 0f)
+        TrickType.HEELFLIP -> ollieTap + airFlip(1f, 0f)
+        TrickType.SHOVE_IT -> ollieTap + airFlip(0f, -1f)
+        TrickType.THREE_SIXTY_SHOVE_IT -> ollieTap + airFlip(0f, 1f)
+    }
+
+    fun trick(trick: TrickType): List<Step> = if (kb) buttonTrick(trick) else when (scheme.style) {
         TrickStyle.FLICK_IT -> {
             val back = hold(6, sticks(Vector2f(0f, -1f)))
             when (trick) {
@@ -79,23 +114,11 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
                 TrickType.THREE_SIXTY_SHOVE_IT -> arc(-90f, -450f, 19).map { sticks(it) } + hold(12, sticks(Vector2f(0f, -1f)))
             }
         }
-        TrickStyle.BUTTONS -> {
-            val ollie: Step = { if (pad) buttons += Pad.BUTTON_A else keys += Keys.SPACE }
-            fun flip(x: Float, y: Float): Step = sticks(left = Vector2f(x, y)) { if (pad) buttons += Pad.BUTTON_X else keys += 'J'.code }
-            when (trick) {
-                TrickType.OLLIE -> listOf(ollie)
-                TrickType.KICKFLIP -> listOf(ollie, sticks()) + flip(-1f, 0f)
-                TrickType.HEELFLIP -> listOf(ollie, sticks()) + flip(1f, 0f)
-                TrickType.SHOVE_IT -> listOf(ollie, sticks()) + flip(0f, -1f)
-                TrickType.THREE_SIXTY_SHOVE_IT -> listOf(ollie, sticks()) + flip(0f, 1f)
-            }
-        }
+        TrickStyle.BUTTONS -> buttonTrick(trick)
     }
 
-    /** Null where the scheme has no ollie button. */
-    val quickOllie: Step? = if (scheme.bindings[SkateActions.OLLIE] != null) {
-        { if (pad) buttons += Pad.BUTTON_A else keys += Keys.SPACE }
-    } else null
+    /** Null where the scheme has no ollie button on this device. */
+    val quickOllie: List<Step>? = if (kb || scheme.style == TrickStyle.BUTTONS) ollieTap else null
 
     private companion object {
         const val KEY_THRESHOLD = 0.4f

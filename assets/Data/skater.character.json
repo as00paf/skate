@@ -135,7 +135,7 @@
         "bail": 0.1
     },
     "controls": {
-        "ea_skate": {
+        "flick_it": {
             "flick": {
                 "windowSec": 0.45,
                 "endRadius": 0.8,
@@ -153,9 +153,13 @@
             "shoveGraceSec": 0.1,
             "turningDegPerFrame": 3.0,
             "fullTurnDeg": 270.0,
-            "directionThreshold": 0.5
+            "directionThreshold": 0.5,
+            "manualMin": 0.25,
+            "manualHoldSec": 0.12,
+            "ollieChargeSec": 0.35,
+            "ollieMinPop": 0.75
         },
-        "session": {
+        "feet": {
             "flick": {
                 "windowSec": 0.45,
                 "endRadius": 0.8,
@@ -173,29 +177,13 @@
             "shoveGraceSec": 0.1,
             "turningDegPerFrame": 3.0,
             "fullTurnDeg": 270.0,
-            "directionThreshold": 0.5
+            "directionThreshold": 0.5,
+            "manualMin": 0.25,
+            "manualHoldSec": 0.12,
+            "ollieChargeSec": 0.35,
+            "ollieMinPop": 0.75
         },
-        "skater_xl": {
-            "flick": {
-                "windowSec": 0.45,
-                "endRadius": 0.8,
-                "deadZone": 0.25,
-                "minTravel": 0.6,
-                "minSpeed": 3.0,
-                "sectors": 8,
-                "quarterCircleDeg": 60.0,
-                "halfCircleDeg": 135.0,
-                "maxStepDeg": 100.0
-            },
-            "preload": 0.6,
-            "popThreshold": 0.8,
-            "popWindowSec": 0.3,
-            "shoveGraceSec": 0.1,
-            "turningDegPerFrame": 3.0,
-            "fullTurnDeg": 270.0,
-            "directionThreshold": 0.5
-        },
-        "thps": {
+        "buttons": {
             "flick": {
                 "windowSec": 0.25,
                 "endRadius": 0.8,
@@ -213,7 +201,11 @@
             "shoveGraceSec": 0.1,
             "turningDegPerFrame": 3.0,
             "fullTurnDeg": 270.0,
-            "directionThreshold": 0.5
+            "directionThreshold": 0.5,
+            "manualMin": 0.25,
+            "manualHoldSec": 0.12,
+            "ollieChargeSec": 0.35,
+            "ollieMinPop": 0.75
         }
     },
     "surfaceResponse": {

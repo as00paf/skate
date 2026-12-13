@@ -2,11 +2,13 @@ package com.pafoid.skate.game.input
 
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.game.player.SkateCharacter
+import com.pafoid.skate.game.player.ManualType
 import com.pafoid.skate.game.player.SkateControllerConfig
 import com.pafoid.skate.game.player.TrickType
 import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -57,15 +59,18 @@ class SkateTricksTest {
         }
     }
 
-    private fun buttons(trick: TrickType): List<Frame> {
-        fun flip(x: Float, y: Float) = listOf(Frame(FakeActions(pressed = setOf(SkateActions.FLIP)), Vector2f(x, y)))
-        return when (trick) {
-            TrickType.OLLIE -> listOf(Frame(FakeActions(pressed = setOf(SkateActions.OLLIE))))
-            TrickType.KICKFLIP -> flip(-1f, 0f)
-            TrickType.HEELFLIP -> flip(1f, 0f)
-            TrickType.SHOVE_IT -> flip(0f, -1f)
-            TrickType.THREE_SIXTY_SHOVE_IT -> flip(0f, 1f)
-        }
+    private val ollieTap = listOf(Frame(FakeActions(pressed = setOf(SkateActions.OLLIE))), Frame(FakeActions()))
+
+    private fun airFlip(x: Float, y: Float) =
+        Frame(FakeActions(pressed = setOf(SkateActions.FLIP), values = mapOf(SkateActions.STEER to x, SkateActions.LEAN to y)))
+
+    /** The ollie button pops on release; the flip button and a direction then flip in the air. */
+    private fun buttons(trick: TrickType): List<Frame> = when (trick) {
+        TrickType.OLLIE -> ollieTap
+        TrickType.KICKFLIP -> ollieTap + airFlip(-1f, 0f)
+        TrickType.HEELFLIP -> ollieTap + airFlip(1f, 0f)
+        TrickType.SHOVE_IT -> ollieTap + airFlip(0f, -1f)
+        TrickType.THREE_SIXTY_SHOVE_IT -> ollieTap + airFlip(0f, 1f)
     }
 
     private fun gesture(scheme: ControlScheme, trick: TrickType) = when (scheme.style) {
@@ -79,14 +84,22 @@ class SkateTricksTest {
 
     private val neutral get() = Frame(FakeActions())
 
+    /** Once the rider pops, the rest of the frames happen in the air. Returns the states. */
+    private fun SkateCharacter.play(frames: List<Frame>): List<String> {
+        var airborne = false
+        return frames.map { f -> frame(f, grounded = !airborne).also { if (it == "AIR") airborne = true } }
+    }
+
+    private fun rider(scheme: ControlScheme): SkateCharacter {
+        SkateControls.select(scheme.id)
+        return SkateCharacter.standalone(config).also { it.mounted = true }
+    }
+
     /** Returns the landed trick. */
     private fun perform(scheme: ControlScheme, trick: TrickType): TrickType? {
-        SkateControls.select(scheme.id)
-        val rider = SkateCharacter.standalone(config).also { it.mounted = true }
+        val rider = rider(scheme)
         repeat(5) { rider.frame(neutral) }
-        // Once the rider pops, the rest of the gesture happens in the air.
-        var airborne = false
-        val states = gesture(scheme, trick).map { f -> rider.frame(f, grounded = !airborne).also { if (it == "AIR") airborne = true } }
+        val states = rider.play(gesture(scheme, trick))
         assertEquals("AIR", states.last(), "${scheme.id} $trick: the gesture must pop (states $states)")
         repeat(36) { rider.frame(neutral, grounded = false) }
         repeat(10) { rider.frame(neutral) }
@@ -111,82 +124,142 @@ class SkateTricksTest {
     @Test
     fun flickIt_NeedsThePullBack() {
         val pushedUp = listOf(stick(Vector2f())) + hold(5) { stick(Vector2f(0f, 1f)) }
-        assertEquals(List(6) { null }, read(ControlSchemes.EA_SKATE, pushedUp))
+        assertEquals(List(6) { null }, read(ControlSchemes.FLICK_IT, pushedUp))
     }
 
     @Test
     fun aTrickFiresOnce_UntilTheSticksComeBackToTheCentre() {
         val twice = flickIt(TrickType.OLLIE) + hold(5) { stick(Vector2f(0f, 1f)) } + flickIt(TrickType.OLLIE)
-        assertEquals(1, read(ControlSchemes.EA_SKATE, twice).count { it != null })
+        assertEquals(1, read(ControlSchemes.FLICK_IT, twice).count { it != null })
 
         val again = flickIt(TrickType.OLLIE) + stick(Vector2f()) + flickIt(TrickType.KICKFLIP)
-        assertEquals(listOf(TrickType.OLLIE, TrickType.KICKFLIP), read(ControlSchemes.EA_SKATE, again).filterNotNull())
+        assertEquals(listOf(TrickType.OLLIE, TrickType.KICKFLIP), read(ControlSchemes.FLICK_IT, again).filterNotNull())
     }
 
     @Test
     fun aHalfCircleThatKeepsTurning_IsA360NotAShoveIt() {
-        val tricks = read(ControlSchemes.EA_SKATE, flickIt(TrickType.THREE_SIXTY_SHOVE_IT)).filterNotNull()
+        val tricks = read(ControlSchemes.FLICK_IT, flickIt(TrickType.THREE_SIXTY_SHOVE_IT)).filterNotNull()
         assertEquals(listOf(TrickType.THREE_SIXTY_SHOVE_IT), tricks)
     }
 
     @Test
-    fun keyboardDiagonalFlick_IsAKickflip() {
-        // IJKL keys jump straight from K (down) to I+J (up-left) with no sample in between.
-        val keys = hold(4) { stick(Vector2f(0f, -1f)) } + hold(2) { stick(Vector2f(-1f, 1f)) }
-        assertEquals(listOf(TrickType.KICKFLIP), read(ControlSchemes.EA_SKATE, keys).filterNotNull())
+    fun aStickJumpingStraightToTheDiagonal_IsAKickflip() {
+        val jump = hold(4) { stick(Vector2f(0f, -1f)) } + hold(2) { stick(Vector2f(-1f, 1f)) }
+        assertEquals(listOf(TrickType.KICKFLIP), read(ControlSchemes.FLICK_IT, jump).filterNotNull())
     }
 
     @Test
     fun feet_FrontFootWithoutAPop_IsNoTrick() {
         val lean = hold(6) { Frame(FakeActions.sticks(fx = -0.75f, fy = 0.75f)) }
-        assertEquals(List(6) { null }, read(ControlSchemes.SESSION, lean))
+        assertEquals(List(6) { null }, read(ControlSchemes.FEET, lean))
+    }
+
+    private fun manuals(frames: List<Frame>): List<ManualType?> {
+        val input = SkateTrickInput()
+        return frames.map { input.update(it.actions, Vector2f(), ControlSchemes.FLICK_IT, dt).manual }
     }
 
     @Test
-    fun feetSchemes_SteerWithTheirOwnStick() {
-        val input = SkateTrickInput()
-        val session = input.update(FakeActions.sticks(fx = 0.5f, fy = 0.2f), Vector2f(), ControlSchemes.SESSION, dt)
-        assertEquals(Vector2f(0.5f, 0.2f), session.move)
+    fun flickIt_HalfPulledStick_ManualsAfterAMoment_ForwardIsANoseManual() {
+        val back = manuals(hold(12) { stick(Vector2f(0f, -0.4f)) })
+        assertNull(back.first(), "not at once: a pull to the preload passes the band")
+        assertEquals(ManualType.MANUAL, back.last())
+        assertEquals(ManualType.NOSE_MANUAL, manuals(hold(12) { stick(Vector2f(0f, 0.4f)) }).last())
+    }
 
-        val xl = FakeActions(values = mapOf(SkateActions.STEER to -0.8f, SkateActions.FRONT_Y to 0.3f))
-        assertEquals(Vector2f(-0.8f, 0.3f), input.update(xl, Vector2f(), ControlSchemes.SKATER_XL, dt).move)
-        assertNull(input.update(FakeActions(), Vector2f(1f, 0f), ControlSchemes.EA_SKATE, dt).move)
+    @Test
+    fun flickIt_FastPullToThePreload_IsNoManual_ButAManualStaysWhilePulledFurther() {
+        val fast = listOf(stick(Vector2f(0f, -0.4f))) + hold(10) { stick(Vector2f(0f, -1f)) }
+        assertEquals(List(11) { null }, manuals(fast))
+        val held = hold(12) { stick(Vector2f(0f, -0.4f)) } + hold(3) { stick(Vector2f(0f, -1f)) } + stick(Vector2f())
+        assertEquals(listOf(ManualType.MANUAL, ManualType.MANUAL, ManualType.MANUAL, null), manuals(held).takeLast(4))
+    }
+
+    @Test
+    fun flickIt_HalfPulledStick_RollsIntoAManual() {
+        val rider = rider(ControlSchemes.FLICK_IT)
+        repeat(5) { rider.frame(neutral) }
+        val states = hold(15) { stick(Vector2f(0f, -0.4f)) }.map { rider.frame(it) }
+        assertEquals("MANUAL", states.last())
+        assertEquals("RIDE", rider.frame(neutral), "letting the stick go ends it")
+    }
+
+    @Test
+    fun ollieButton_PopsOnRelease_HigherWhenHeld() {
+        val input = SkateTrickInput()
+        val scheme = ControlSchemes.BUTTONS
+        val press = input.update(FakeActions(pressed = setOf(SkateActions.OLLIE)), Vector2f(), scheme, dt)
+        assertEquals(false, press.ollie, "pressing only crouches")
+        val tap = input.update(FakeActions(), Vector2f(), scheme, dt)
+        assertTrue(tap.ollie)
+        assertEquals(scheme.tricks.ollieMinPop, tap.popStrength, 0.1f)
+
+        input.update(FakeActions(pressed = setOf(SkateActions.OLLIE)), Vector2f(), scheme, dt)
+        repeat(30) { input.update(FakeActions(down = setOf(SkateActions.OLLIE)), Vector2f(), scheme, dt) }
+        assertEquals(1f, input.update(FakeActions(), Vector2f(), scheme, dt).popStrength)
+    }
+
+    @Test
+    fun flipButton_OnTheGround_DoesNotPop() {
+        val rider = rider(ControlSchemes.BUTTONS)
+        repeat(5) { rider.frame(neutral) }
+        assertNotEquals("AIR", rider.frame(airFlip(-1f, 0f)))
+        assertNotEquals("AIR", rider.frame(neutral))
+    }
+
+    @Test
+    fun rideMove_StickOrTriggersOnThePad_PushAndBrakeOnTheKeyboard() {
+        val feet = FakeActions(values = mapOf(SkateActions.STEER to -0.8f, SkateActions.FRONT_Y to 0.3f))
+        assertEquals(Vector2f(-0.8f, 0.3f), SkateIntent.rideMove(feet, keyboard = false))
+        val flickIt = FakeActions(values = mapOf(SkateActions.STEER to 0.5f, SkateActions.LEAN to -0.2f))
+        assertEquals(Vector2f(0.5f, -0.2f), SkateIntent.rideMove(flickIt, keyboard = false))
+        val keys = FakeActions(down = setOf(SkateActions.PUSH), values = mapOf(SkateActions.STEER to 1f))
+        assertEquals(Vector2f(1f, 1f), SkateIntent.rideMove(keys, keyboard = true))
+        assertEquals(Vector2f(0f, -1f), SkateIntent.rideMove(FakeActions(down = setOf(SkateActions.BRAKE)), keyboard = true))
+    }
+
+    @Test
+    fun leftStick_PushesAndBrakes_OnlyInButtonsOnThePad() {
+        fun intent(scheme: ControlScheme, y: Float, keyboard: Boolean = false) =
+            SkateIntent.read(CharacterInput(digitalMove = keyboard, actions = FakeActions()), config.input, scheme, Vector2f(0f, y))
+        assertTrue(intent(ControlSchemes.BUTTONS, 1f).pushHeld)
+        assertTrue(intent(ControlSchemes.BUTTONS, -1f).brakeHeld)
+        assertEquals(false, intent(ControlSchemes.FLICK_IT, 1f).pushHeld, "Flick-it pushes with A")
+        assertEquals(false, intent(ControlSchemes.FLICK_IT, -1f).brakeHeld, "Flick-it brakes with B")
+        assertEquals(false, intent(ControlSchemes.BUTTONS, 1f, keyboard = true).pushHeld, "the keyboard pushes with its own key")
     }
 
     @Test
     fun landingBeforeTheFlipIsDone_IsABail() {
-        SkateControls.select(ControlSchemes.THPS.id)
-        val rider = SkateCharacter.standalone(config).also { it.mounted = true }
+        val rider = rider(ControlSchemes.BUTTONS)
         rider.frame(neutral)
-        buttons(TrickType.KICKFLIP).forEach { rider.frame(it) }
+        rider.play(buttons(TrickType.KICKFLIP))
         // Touch down after 0.2 s: past the minimum air time, before the 0.4 s flip.
-        repeat(12) { rider.frame(neutral, grounded = false) }
+        repeat(11) { rider.frame(neutral, grounded = false) }
 
         assertEquals("BAIL", rider.frame(neutral))
         assertEquals(0, rider.landedTricks)
     }
 
     @Test
-    fun thps_FlipAfterTheOllie_TurnsItIntoAFlipTrick() {
-        SkateControls.select(ControlSchemes.THPS.id)
-        val rider = SkateCharacter.standalone(config).also { it.mounted = true }
+    fun buttons_FlipAfterTheOllie_TurnsItIntoAFlipTrick() {
+        val rider = rider(ControlSchemes.BUTTONS)
         rider.frame(neutral)
-        buttons(TrickType.OLLIE).forEach { rider.frame(it) }
+        rider.play(ollieTap)
         assertEquals(TrickType.OLLIE, rider.trick)
         rider.frame(neutral, grounded = false)
 
-        rider.frame(buttons(TrickType.HEELFLIP).single(), grounded = false)
+        rider.frame(airFlip(1f, 0f), grounded = false)
 
         assertEquals(TrickType.HEELFLIP, rider.trick)
     }
 
     @Test
     fun boardSpinsThroughTheTrick() {
-        SkateControls.select(ControlSchemes.THPS.id)
-        val rider = SkateCharacter.standalone(config).also { it.mounted = true }
+        val rider = rider(ControlSchemes.BUTTONS)
         rider.frame(neutral)
         assertNull(rider.mountSpin)
-        buttons(TrickType.SHOVE_IT).forEach { rider.frame(it) }
+        rider.play(buttons(TrickType.SHOVE_IT))
         repeat(9) { rider.frame(neutral, grounded = false) }
 
         // 9 frames of a 0.3 s shove-it: the trick flick's snap has turned the board as far as its timing says (135° at snap 2).

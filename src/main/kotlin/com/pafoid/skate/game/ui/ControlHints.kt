@@ -7,7 +7,10 @@ import com.pafoid.skate.game.input.ControlScheme
 import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.SkateState
 
-/** On the active device only, never both. On foot and swimming every scheme shares `hint.<situation>.<device>`. */
+/**
+ * On the active device only, never both. On foot and swimming every scheme shares `hint.<situation>.<device>`; the
+ * keyboard rides the same in every scheme, `hint.skate.<situation>.keyboard`.
+ */
 object ControlHints {
     enum class Situation(val id: String, val anyScheme: Boolean = false) {
         FOOT("foot", anyScheme = true), ROLL("ride"), AIR("air"), GRIND("grind"), MANUAL("manual"),
@@ -47,6 +50,7 @@ object ControlHints {
     fun key(scheme: ControlScheme, situation: Situation?, device: InputScheme, on: Boolean = enabled): String = when {
         !on || situation == null -> ""
         situation.anyScheme -> "hint.${situation.id}.${deviceId(device)}"
+        device != InputScheme.GAMEPAD -> "hint.skate.${situation.id}.keyboard"
         else -> "hint.${scheme.id}.${situation.id}.${deviceId(device)}"
     }
 

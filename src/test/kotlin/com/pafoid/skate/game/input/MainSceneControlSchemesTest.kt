@@ -47,9 +47,11 @@ class MainSceneControlSchemesTest {
             assertEquals(SkateState.PUSH, r.state(), "$name: push button")
             assertTrue(r.speed > 2f, "$name: pushing rolls: ${r.speed}")
 
-            r.rollFromSpawn(g, n = 0)
-            r.frames(30, g.stickPush)
-            assertTrue(r.speed > 1f, "$name: stick / W forward pushes: ${r.speed}")
+            g.stickForwardWithoutPush?.let { stick ->
+                r.rollFromSpawn(g, n = 0)
+                r.frames(30, stick)
+                assertTrue(r.speed < 0.5f, "$name: the left stick does not push: ${r.speed}")
+            }
 
             r.rollFromSpawn(g)
             var yaw = r.yaw
@@ -70,8 +72,8 @@ class MainSceneControlSchemesTest {
 
             g.quickOllie?.let { ollie ->
                 r.rollFromSpawn(g)
-                r.frames(1, ollie); r.frames(3)
-                assertEquals(SkateState.AIR, r.state(), "$name: quick ollie")
+                ollie.forEach { r.frames(1, it) }
+                assertEquals(SkateState.AIR, r.state(), "$name: the ollie button pops on release")
             }
 
             for (trick in TrickType.entries) {
@@ -112,13 +114,13 @@ class MainSceneControlSchemesTest {
         MainSceneInputRig(InputScheme.KEYBOARD_MOUSE, ControlSchemes.DEFAULT).use { r ->
             r.frames(1) { keys += Keys.E }; r.idle(5)
             r.frames(40) { leftTrigger = 1f; buttons += Pad.BUTTON_A }
-            assertNotEquals(SkateState.PUSH, r.state(), "keyboard pinned: LT does not push")
+            assertNotEquals(SkateState.PUSH, r.state(), "keyboard pinned: A does not push")
             assertNotEquals(SkateState.AIR, r.state(), "keyboard pinned: A does not ollie")
         }
         MainSceneInputRig(InputScheme.GAMEPAD, ControlSchemes.DEFAULT).use { r ->
             r.frames(1) { buttons += Pad.BUTTON_Y }; r.idle(5)
-            r.frames(40) { keys += Keys.LEFT_SHIFT }
-            assertNotEquals(SkateState.PUSH, r.state(), "gamepad pinned: Shift does not push")
+            r.frames(40) { keys += Keys.W }
+            assertNotEquals(SkateState.PUSH, r.state(), "gamepad pinned: W does not push")
         }
     }
 
@@ -129,13 +131,13 @@ class MainSceneControlSchemesTest {
             r.idle(2)
             r.frames(1) { keys += Keys.E }; r.idle(5)
             assertTrue(r.mounted())
-            r.frames(60) { leftTrigger = 1f }
+            r.frames(60) { buttons += Pad.BUTTON_A }
             assertEquals(InputScheme.GAMEPAD, r.schemes.active, "the pad was used last")
-            assertEquals(SkateState.PUSH, r.state(), "LT pushes once the pad is active")
+            assertEquals(SkateState.PUSH, r.state(), "A pushes once the pad is active")
             r.idle(30)
-            r.frames(30) { keys += Keys.LEFT_SHIFT }
+            r.frames(30) { keys += Keys.W }
             assertEquals(InputScheme.KEYBOARD_MOUSE, r.schemes.active, "back to the keyboard")
-            assertEquals(SkateState.PUSH, r.state(), "Shift pushes")
+            assertEquals(SkateState.PUSH, r.state(), "W pushes")
         }
     }
 
@@ -147,7 +149,7 @@ class MainSceneControlSchemesTest {
             r.frames(1) { buttons += Pad.BUTTON_Y }; r.idle(5)
             assertEquals(InputScheme.GAMEPAD, r.schemes.active)
             assertTrue(r.mounted(), "Y, the first pad input, gets on the board")
-            r.frames(30) { leftTrigger = 1f }
+            r.frames(30) { buttons += Pad.BUTTON_A }
             r.idle(5)
             r.frames(1) { keys += Keys.SPACE }; r.frames(3)
             assertEquals(InputScheme.KEYBOARD_MOUSE, r.schemes.active)

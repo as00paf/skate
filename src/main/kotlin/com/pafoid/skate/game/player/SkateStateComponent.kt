@@ -59,7 +59,12 @@ class SkateStateComponent(
     /** Kept for the animation after the air state ends. */
     @Transient var landingImpact: Float = 0f
     @Transient var pushHeld: Boolean = false
+    @Transient var brakeHeld: Boolean = false
     @Transient var manualHeld: Boolean = false
+    /** Asked by the trick stick on entering a manual; null lets the lean pick. */
+    @Transient var requestedManual: ManualType? = null
+    /** Share of [AirTuning.ollieImpulse] for the next ollie. */
+    @Transient var popStrength: Float = 1f
     @Transient var jumpPressed: Boolean = false
     @Transient var nearGrindable: Boolean = false
     /** Degrees between facing and travel direction (0..180), 0 when unknown. */
@@ -70,7 +75,7 @@ class SkateStateComponent(
     @Transient var spinTurn: Float = 0f
     /** The air turn rate is [TrickTuning.spinTurnRate]. */
     @Transient var spinning: Boolean = false
-    /** Only with the flick-it scheme: the stick picks the flip otherwise. */
+    /** Off where the steering stick picks the flip (buttons). */
     @Transient var spinWithTrick: Boolean = true
     @Transient var grindType: GrindType = GrindType.FIFTY_FIFTY
     @Transient var manualType: ManualType = ManualType.MANUAL
@@ -129,7 +134,10 @@ class SkateStateComponent(
         fallSpeed = 0f
         landingImpact = 0f
         pushHeld = false
+        brakeHeld = false
         manualHeld = false
+        requestedManual = null
+        popStrength = 1f
         jumpPressed = false
         nearGrindable = false
         landingErrorDeg = 0f

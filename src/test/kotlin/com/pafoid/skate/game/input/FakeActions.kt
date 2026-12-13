@@ -3,18 +3,22 @@ package com.pafoid.skate.game.input
 import com.pafoid.skate.engine.gameplay.ActionQuery
 import com.pafoid.skate.engine.gameplay.InputContextRequest
 
-/** [down] actions are held, [pressed] went down this frame, [values] gives analog actions. */
+/**
+ * [down] actions are held, [pressed] went down this frame, [tapped] went down and up again within this frame (an
+ * ollie tap pops at once), [values] gives analog actions.
+ */
 class FakeActions(
     var down: Set<String> = emptySet(),
     var pressed: Set<String> = emptySet(),
     var values: Map<String, Float> = emptyMap(),
+    var tapped: Set<String> = emptySet(),
 ) : ActionQuery {
     /** What the behavior last asked to hold. */
     var held: List<InputContextRequest> = emptyList()
         private set
 
     override fun isDown(action: String) = action in down || action in pressed
-    override fun wasPressed(action: String) = action in pressed
+    override fun wasPressed(action: String) = action in pressed || action in tapped
     override fun value(action: String) = values[action] ?: if (isDown(action)) 1f else 0f
     override fun holdContexts(contexts: List<InputContextRequest>) {
         held = contexts
@@ -23,7 +27,7 @@ class FakeActions(
     companion object {
         fun skate(push: Boolean = false, manual: Boolean = false, ollie: Boolean = false) = FakeActions(
             down = setOfNotNull(SkateActions.PUSH.takeIf { push }, SkateActions.MANUAL.takeIf { manual }),
-            pressed = setOfNotNull(SkateActions.OLLIE.takeIf { ollie }),
+            tapped = setOfNotNull(SkateActions.OLLIE.takeIf { ollie }),
         )
 
         /** Trick stick at ([x], [y]), front foot at ([fx], [fy]). */

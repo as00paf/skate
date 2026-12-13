@@ -121,10 +121,11 @@ class SkateCharacter(
         }
         SkateInputContext.sync(input.actions, riding)
         val scheme = trickInput.scheme
-        val tricks = trickInput.reader.update(input.actions, input.move, scheme, dt)
+        val move = SkateIntent.rideMove(input.actions, input.digitalMove, input.move)
+        val tricks = trickInput.reader.update(input.actions, move, scheme, dt)
         trickInput.frame = tricks
-        skate.spinWithTrick = scheme.style == TrickStyle.FLICK_IT
-        skate.intent = SkateIntent.read(input, skate.input, if (riding) tricks else SkateTrickInput.Frame())
+        skate.spinWithTrick = scheme.style != TrickStyle.BUTTONS
+        skate.intent = SkateIntent.read(input, skate.input, scheme, move, if (riding) tricks else SkateTrickInput.Frame())
         skate.mountRequest = request
     }
 

@@ -33,6 +33,10 @@ fun TrickInputSettings.sanitized(): TrickInputSettings = copy(
     turningDegPerFrame = turningDegPerFrame.coerceAtLeast(0f),
     fullTurnDeg = fullTurnDeg.coerceIn(0f, 720f),
     directionThreshold = directionThreshold.coerceIn(0f, 1f),
+    manualMin = manualMin.coerceIn(0f, 1f),
+    manualHoldSec = manualHoldSec.coerceAtLeast(0f),
+    ollieChargeSec = ollieChargeSec.coerceAtLeast(0f),
+    ollieMinPop = ollieMinPop.coerceIn(0f, 1f),
 )
 
 fun FlickSettings.sanitized(): FlickSettings {

@@ -79,10 +79,13 @@ class SkateStep {
             else -> 0f
         }
         pushHeld = intent.pushHeld
+        brakeHeld = intent.brakeHeld
         manualHeld = intent.manualHeld
-        // A trick from the scheme pops like an ollie; the AIR state then knows which trick it is.
+        requestedManual = intent.manual
+        // A trick from the scheme pops like an ollie; the AIR state then knows which trick it is. An air trick never pops.
         jumpPressed = intent.olliePressed || intent.trick != null
-        requestedTrick = intent.trick
+        popStrength = if (intent.trick != null) 1f else intent.popStrength
+        requestedTrick = intent.trick ?: intent.airTrick
         move.set(intent.move)
         nearGrindable = input.groundTag == PrefabsGenerator.GRINDABLE_TAG
         landingErrorDeg = if (input.velocityYaw.isNaN()) 0f
@@ -131,7 +134,7 @@ class SkateStep {
         val speed = input.horizontalSpeed
         val turnRate = MotionMath.lerpClamped(speed, ride.slowSpeed, ride.fastSpeed, ride.turnRateSlow, ride.turnRateFast)
         val steered = input.yaw - s.move.x * turnRate * dt
-        val impulse = if (s.ollie) Vector3f(0f, s.air.ollieImpulse, 0f) else null
+        val impulse = if (s.ollie) Vector3f(0f, s.air.ollieImpulse * s.popStrength, 0f) else null
         val clip = s.animations[state.name]
         val surface = s.responseSurface
         val response = s.surfaceResponse
@@ -153,9 +156,9 @@ class SkateStep {
                 val pushed = if (state == SkateState.PUSH && SkateSurfaceResponse.canPush(surface)) {
                     MotionMath.approach(speed, s.push.maxSpeed, s.push.acceleration * dt)
                 } else {
-                    // Stick back balances a nose manual instead of braking.
+                    // On the keyboard S both brakes and balances a nose manual; balancing wins.
                     val noseManual = state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
-                    val braking = !noseManual && s.move.y < -s.input.pushStickThreshold
+                    val braking = !noseManual && s.brakeHeld
                     val decel = if (braking) ride.brakeDecel else ride.rollingDrag
                     MotionMath.approach(speed, 0f, decel * dt)
                 }
@@ -188,7 +191,8 @@ class SkateStep {
             }
             onEnter(SkateState.MANUAL) {
                 it.manualAngle = 0f
-                it.manualType = if (it.move.y >= it.tricks.leanThreshold) ManualType.NOSE_MANUAL else ManualType.MANUAL
+                it.manualType = it.requestedManual
+                    ?: if (it.move.y >= it.tricks.leanThreshold) ManualType.NOSE_MANUAL else ManualType.MANUAL
             }
             onEnter(SkateState.GRIND) { it.grindType = GrindType.of(it.move.y, it.landingErrorDeg, it.tricks) }
 

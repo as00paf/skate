@@ -160,7 +160,7 @@ class PauseMenuParityTest {
             PauseMenuEntry(PauseMenu.LANGUAGE, Kind.BUTTON, "pause.language", 80f),
             // Every engine registers the Frame rate row, so editor Play shows it too.
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID, Kind.BUTTON, FrameRateOption.labelKey(FrameRateOption.PROJECT), 80f),
-            PauseMenuEntry(PauseMenu.OPTION_PREFIX + SkateControls.OPTION_ID, Kind.BUTTON, "controls.ea_skate", 80f),
+            PauseMenuEntry(PauseMenu.OPTION_PREFIX + SkateControls.OPTION_ID, Kind.BUTTON, "controls.flick_it", 80f),
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + SkateControls.DEVICE_OPTION_ID, Kind.BUTTON, "input.auto.keyboard", 80f),
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + ControlHints.OPTION_ID, Kind.BUTTON, "hints.on", 80f),
             PauseMenuEntry(PauseMenu.QUIT, Kind.BUTTON, "pause.quit", 80f),
@@ -189,7 +189,7 @@ class PauseMenuParityTest {
         val p = project(
             GameSettings(
                 locale = "fr", localeChosen = true,
-                options = mapOf(SkateControls.OPTION_ID to "thps", FrameRateOption.OPTION_ID to "60"),
+                options = mapOf(SkateControls.OPTION_ID to "buttons", FrameRateOption.OPTION_ID to "60"),
             )
         ) { supportedLanguages = listOf("en", "fr") }
         val editor = editorPlay(p).tracked()
@@ -199,7 +199,7 @@ class PauseMenuParityTest {
 
         assertEquals("fr", game.engine.gameStrings.locale)
         val snapshot = editor.snapshot()
-        assertTrue(snapshot.any { "label=controls.thps" in it }, snapshot.joinToString("\n"))
+        assertTrue(snapshot.any { "label=controls.buttons" in it }, snapshot.joinToString("\n"))
         assertTrue(snapshot.any { "label=frameRate.60" in it }, snapshot.joinToString("\n"))
         assertEquals(snapshot, game.snapshot())
     }
