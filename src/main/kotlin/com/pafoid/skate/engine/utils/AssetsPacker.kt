@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.cooked.CookedFontFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
+import com.pafoid.skate.engine.assets.cooked.CookCache
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.loaders.ModelCooker
 import com.pafoid.skate.engine.assets.pack.PackBuilder
@@ -190,14 +191,15 @@ class AssetsPacker(
             cook(input.relativePath, path, input.path, input.type, cook)
         }
         val defaultFont = cook(DEFAULT_FONT_SOURCE, CookedFontFormat.DEFAULT_PATH, DEFAULT_FONT_SOURCE, FileType.FONT.name) {
-            CookedFontFormat.encode(SdfFont.generate(null))
+            DEFAULT_FONT.getOrCook(DEFAULT_FONT_SOURCE) { CookedFontFormat.encode(SdfFont.generate(null)) }
         }
         return textures + cooked + listOfNotNull(defaultFont)
     }
 
     /** One decode and mip chain for every format. */
     private fun cookedTextures(input: PackInput): List<PackInput> {
-        val cooked = runCatching { TextureCooker.cookAll(File(input.path)) ?: error("not a decodable image") }
+        val file = File(input.path)
+        val cooked = runCatching { COOKED_TEXTURES.getOrCook(CookCache.contentKey("texture", file)) { TextureCooker.cookAll(file) } ?: error("not a decodable image") }
             .onFailure { logger.logEngine("Could not cook ${input.relativePath}: ${it.message}", LoggerService.LogLevel.WARN) }
             .getOrNull() ?: return emptyList()
         return cooked.map { (format, bytes) -> PackInput(input.path, TextureCooker.cookedPath(input.relativePath, format), input.type, bytes) }
@@ -363,6 +365,8 @@ class AssetsPacker(
         const val BUILDS_DIR = ProjectLayout.BUILDS_DIR
         private val MODEL_COMPANIONS = setOf("mtl", "bin")
         private const val DEFAULT_FONT_SOURCE = "default UI font"
+        private val COOKED_TEXTURES = CookCache<Map<TextureCooker.Format, ByteArray>>(256L shl 20) { m -> m.values.sumOf { it.size.toLong() } }
+        private val DEFAULT_FONT = CookCache<ByteArray>(Long.MAX_VALUE) { it.size.toLong() }
         private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION)
 
         /** ODbL: never packed, referenced or not. */
