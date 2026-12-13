@@ -6,9 +6,8 @@ import java.nio.ShortBuffer
 import java.util.ServiceLoader
 
 /**
- * Every AL, ALC and EFX call the engine makes (AUD-25, TLG-12 §6 slice 4), so a platform can supply its own OpenAL:
- * LWJGL's on the desktop ([LwjglAudioDevice]), OpenAL Soft through JNI on Android (AND-5). Parameters and enum values
- * are OpenAL's ([Al]), so any OpenAL binding implements it call for call.
+ * Every AL, ALC and EFX call the engine makes, so a platform can supply its own OpenAL. Parameters and enum values are
+ * OpenAL's ([Al]), so any OpenAL binding implements it call for call.
  *
  * The parts stay separate interfaces so tests can fake one of them ([AudioBackend] puts them back together).
  */
@@ -21,7 +20,6 @@ interface AudioDevice : AlcApi, ListenerApi, SourceApi, EffectsApi, BufferApi
 object AudioDevices {
     val default: AudioDevice by lazy { select(AudioDevices::class.java.classLoader) }
 
-    /** The first [AudioDevice] service [loader] finds, else [SilentAudioDevice]. */
     internal fun select(loader: ClassLoader?): AudioDevice =
         ServiceLoader.load(AudioDevice::class.java, loader).firstOrNull() ?: SilentAudioDevice
 }

@@ -22,8 +22,7 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * REN-72 (PHY-29 29n): a cube built in memory, uploaded through [RuntimeMeshPool.shared] and drawn by a
- * RenderComponent in the main scene, then a second, smaller piece reusing the released buffers. Writes
+ * A cube built in memory and drawn by a RenderComponent, then a smaller piece reusing the released buffers. Writes
  * `build/ren72/<view>.png`.
  */
 @GpuTest
@@ -32,7 +31,7 @@ class RuntimeMeshGpuTest {
     private val added = ArrayList<GameObject>()
     private var reused = false
 
-    /** A 1 m cube scaled by [s]: 24 vertices (flat faces), 12 triangles. */
+    /** 24 vertices (flat faces), 12 triangles. */
     private fun cube(s: Float): Triple<FloatArray, FloatArray, IntArray> {
         val faces = listOf(
             Vector3f(1f, 0f, 0f), Vector3f(-1f, 0f, 0f), Vector3f(0f, 1f, 0f),

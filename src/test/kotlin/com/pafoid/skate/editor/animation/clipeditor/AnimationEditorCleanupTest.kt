@@ -36,10 +36,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.math.sin
 
-/**
- * ANI-15 acceptance: the curve editor and the cleanup tools work on a mocap-like clip (dense, jittery keys on a
- * humanoid rig) through the editor's controller, and every tool is one undo step.
- */
 class AnimationEditorCleanupTest {
     @TempDir lateinit var dir: File
 
@@ -50,10 +46,8 @@ class AnimationEditorCleanupTest {
 
     private fun rot(x: Float, y: Float, z: Float) = Quaternionf().rotationXYZ(Math.toRadians(x.toDouble()).toFloat(), Math.toRadians(y.toDouble()).toFloat(), Math.toRadians(z.toDouble()).toFloat())
     private fun row(q: Quaternionf) = listOf(q.x, q.y, q.z, q.w)
-    /** Deterministic jitter, like pose estimation noise. */
     private fun jitter(i: Int, scale: Float) = sin(i * 12.9898f) * scale
 
-    /** 2 s at 30 fps: hips glide forward, the left leg swings, every key has a little noise. */
     private val mocap: SkClip = run {
         val frames = (0..60).map { it / 30f }
         SkClip(
@@ -79,7 +73,6 @@ class AnimationEditorCleanupTest {
 
     private fun lastAction() = (executed.last() as ClipEditCommand).action
 
-    /** Undoes the last command and checks the clip is back to [before]. */
     private fun assertUndoes(c: AnimationEditorController, before: SkClip) {
         undo.undo()
         assertEquals(before, c.clip, "undo restores the clip")
@@ -157,7 +150,6 @@ class AnimationEditorCleanupTest {
         assertUndoes(c, before)
         undo.undo()
 
-        // Smoothing over a range, limited to the selected bone: keys outside the range and other bones stay.
         c.selectBone("mixamorig:LeftUpLeg")
         c.setRange(0.5f, 1.5f)
         c.smooth(SmoothFilter.GAUSSIAN, 2f)

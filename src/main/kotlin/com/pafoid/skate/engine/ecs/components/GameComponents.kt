@@ -7,10 +7,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.reflect.KClass
 
 /**
- * Components a game defines outside `engine/` (the skater's state, GPL-40e), registered by the game at startup so
- * scenes and prefabs save and load them like engine components. The engine cannot name them (engine/game layering),
- * so the `Serializer` adds every registered one to its polymorphic `Component` module, and rebuilds it when this
- * registry changes ([version]). Registering the same class again does nothing.
+ * The engine cannot name game-defined components (engine/game layering), so the `Serializer` adds every registered one
+ * to its polymorphic `Component` module, and rebuilds it when this registry changes ([version]).
  */
 object GameComponents {
 
@@ -20,7 +18,6 @@ object GameComponents {
 
     private val entries = CopyOnWriteArrayList<Entry<*>>()
 
-    /** Grows by one on each new registration. */
     @Volatile
     var version: Int = 0
         private set
@@ -38,7 +35,6 @@ object GameComponents {
 
     fun isRegistered(type: KClass<out Component>) = entries.any { it.type == type }
 
-    /** Removes [type] again (tests that register a component of their own). */
     @Synchronized
     internal fun unregister(type: KClass<out Component>) {
         if (entries.removeIf { it.type == type }) version++

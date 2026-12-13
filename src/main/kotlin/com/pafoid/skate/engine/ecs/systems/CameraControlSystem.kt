@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.ui.UIButtonComponent
 
-/** One frame of free-fly camera input: move axes in -1..1, Shift, and the look drag in pixels (0 when not looking). */
 data class FlyInput(
     val right: Float = 0f,
     val forward: Float = 0f,
@@ -22,10 +21,7 @@ fun interface FlyInputSource {
     fun read(): FlyInput
 }
 
-/**
- * WASD / E-Q / Shift from [reader]; mouse look while [lookHeld], by default the reader's right button: held for a press
- * that started in the game view, also after the cursor leaves it mid-drag (docs/design/INP-09.md).
- */
+/** Mouse look stays held for a press that started in the game view, also after the cursor leaves it mid-drag. */
 class ReaderFlyInputSource(
     private val reader: InputReader,
     private val lookHeld: () -> Boolean = { reader.isMouseButtonDown(1) },
@@ -46,12 +42,8 @@ class ReaderFlyInputSource(
 }
 
 /**
- * Runtime camera control while the scene runs (editor Play or the game):
- * - binds runtime UI buttons to [CameraFocusComponent] targets by button name, found anywhere in the scene
- *   (buttons need not share a canvas or ancestor with the camera);
- * - advances focus moves;
- * - applies [FreeFlyCameraComponent] input; any fly or look input cancels a focus move, so flying resumes from
- *   wherever the camera is.
+ * Buttons need not share a canvas or ancestor with the camera. Any fly or look input cancels a focus move, so flying
+ * resumes from wherever the camera is.
  */
 class CameraControlSystem(private val input: FlyInputSource) : System() {
 
@@ -79,7 +71,6 @@ class CameraControlSystem(private val input: FlyInputSource) : System() {
         }
     }
 
-    /** Binds every unbound button whose name a focus target names (cheap: only buttons with no handler are looked at). */
     private fun bindButtons() {
         val cameras = focusCameras.entities
         if (cameras.isEmpty()) return

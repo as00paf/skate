@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GUI-18: pick-and-place rules of the inventory screen, without UI or ECS. */
+/** Pick-and-place rules of the inventory screen, without UI or ECS. */
 class InventoryScreenModelTest {
 
     private val model = InventoryScreenModel()

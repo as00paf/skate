@@ -13,11 +13,11 @@ import java.util.IdentityHashMap
 
 /**
  * Holds each [InputContextComponent]'s context on [stack] while its object (and the component) is enabled and the
- * scene plays (INP-15). Disabling or removing the object, stopping play or loading a scene pops it again.
+ * scene plays. Disabling or removing the object, stopping play or loading a scene pops it again.
  */
 class InputContextSystem(
     stack: InputContextStack,
-    /** Project context by id (`ProjectActions.context`), for its priority and blocking; null: built-in defaults. */
+    /** Null: built-in priority and blocking. */
     private val projectContext: (String) -> ProjectContext? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
 

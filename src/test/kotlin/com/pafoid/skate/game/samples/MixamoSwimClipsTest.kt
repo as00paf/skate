@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.math.abs
 
-/** ANI-52 (GPL-29 §6.1): the shipped Mixamo swim clips (built from downloads that are not in the repo). */
 class MixamoSwimClipsTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
 
@@ -46,7 +45,6 @@ class MixamoSwimClipsTest {
         }
     }
 
-    /** The loops play in place (the swim gameplay moves the body); the dive-in carries its run-up and dive arc. */
     @Test
     fun Loops_PlayInPlace_TheDiveInKeepsItsRootMovement() {
         for (name in listOf("swim_tread", "swim_surface", "swim_under", "swim_under_idle")) {
@@ -58,24 +56,18 @@ class MixamoSwimClipsTest {
         assertEquals(-1.68f, dive.y, 0.1f, "and drops 1.7 m: $dive")
     }
 
-    /**
-     * ANI-55: the dive-in starts at the apex of the jump (the run-up and take-off are cut), where gameplay's dive
-     * (GPL-69 [SwimDive]) takes over in the air: its first frame is the clip's highest point, so the dive follows the
-     * clip from its start and lasts the whole clip.
-     */
+    /** Gameplay's dive takes over in the air from the clip's highest point, so that must be its first frame. */
     @Test
     fun DiveIn_StartsAtTheApex_WhereGameplayFollowsIt() {
         val clip = SkAnimFormat.toAnimation(shipped("swim_dive_in"), "swim_dive_in.skanim")
         val path = com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource({ listOf(clip) }, { RootBone.resolve(james) }).clip("swim_dive_in", loop = false)!!
         assertEquals(0f, com.pafoid.skate.engine.gameplay.swim.SwimDive.apexTime(path), 1e-4f, "the apex is the first frame")
         assertEquals(clip.duration, com.pafoid.skate.engine.gameplay.swim.SwimDive.length(path), 1e-3f, "the dive plays the whole clip")
-        // Falling from the first frame on: no rise left after the cut.
         val early = path.at(0.1f * clip.duration)
         assertTrue(early.y < path.at(0f).y, "falling from the start: ${path.at(0f)} -> $early")
         assertTrue(MixamoSwimClips.SPECS.single { it.file == "swim_dive_in.skanim" }.fromApex)
     }
 
-    /** No breaststroke was supplied: the underwater states play the surface clips under their own names. */
     @Test
     fun UnderwaterClips_AreTheSurfaceClips_UnderTheirOwnNames() {
         for ((under, surface) in listOf("swim_under" to "swim_surface", "swim_under_idle" to "swim_tread")) {

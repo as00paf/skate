@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-45 §4: project defaults → per-field scene overrides → quality cap; §4.1 stage edits. */
 class PostProcessResolverTest {
 
     private val allOn = PostProcessProfile(ssaoEnabled = true, tonemappingEnabled = true, gammaEnabled = true)

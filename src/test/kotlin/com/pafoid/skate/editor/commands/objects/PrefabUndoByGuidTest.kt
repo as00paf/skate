@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-34: undo entries made before a Revert rebuilt a prefab instance still apply to the rebuilt instance. */
 class PrefabUndoByGuidTest {
     private val service = PrefabService(Serializer())
     private val asset = service.createAsset(

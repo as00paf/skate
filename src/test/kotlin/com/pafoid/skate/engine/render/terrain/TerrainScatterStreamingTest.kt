@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-28 tasks 18 and 23 (render side): budgeted scatter batch builds, recorded items skipped. */
 class TerrainScatterStreamingTest {
     private val device = FakeRhiDevice()
     @BeforeEach fun setUp() { RhiContext.device = device }

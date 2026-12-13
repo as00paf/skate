@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-30: per-state IK weights in the controller asset, crossfaded over transition durations. */
 class StateIkWeightsTest {
     private fun motion(dur: Float = 1f) = ClipMotion("c", dur) { _, _ -> }
 

@@ -45,11 +45,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/**
- * Enemy AIs in a real fight (GPL-74 §8, 74c): Bullet physics, the Navigation baked at Play, the enemies driven only by
- * their brains through their Nav Agents and the character controller, attacking through the combat and health
- * systems. The player is a dummy: a standing hitbox with a Health.
- */
 class AiFightBulletTest {
 
     private var world: IPhysics3D? = null

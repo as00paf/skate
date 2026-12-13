@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-17 / REN-18: post effects must never sample the texture of the target they draw into. */
 class PostChainTest {
 
     @Test
@@ -18,7 +17,8 @@ class PostChainTest {
 
     @Test
     fun effectsNeverWriteTheSceneTarget() {
-        // SSAO samples the scene depth, and the debug pass depth-tests against it, so the scene FBO is never a destination.
+        // SSAO samples the scene depth, and the debug pass depth-tests against it, so the scene FBO is never a
+        // destination.
         for (n in 1..PostEffect.entries.size) {
             assertTrue(PostChain.plan(n).none { it.destination == Target.SCENE }, "n=$n")
         }

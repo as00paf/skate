@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# GameEngine.md rule 13: rejects staged added lines in .kt/.kts files that are comments naming a task ID or design
+# section, banners, or commented-out code. Removed lines and unchanged context never fail. Patterns:
+# tools/herdr/comment_rules.py (shared with comment-scan.sh). Installed for every worktree by herd.sh (core.hooksPath).
+set -euo pipefail
+top=$(git rev-parse --show-toplevel)
+[[ -f "$top/tools/herdr/comment_rules.py" ]] || exit 0
+if ! python3 -c "" >/dev/null 2>&1; then
+  echo "pre-commit: python3 not found; rule 13 comment check skipped" >&2
+  exit 0
+fi
+exec python3 -I -B - "$top" <<'EOF'
+import re, subprocess, sys
+
+top = sys.argv[1]
+sys.path.insert(0, top + "/tools/herdr")
+from comment_rules import FORBIDDEN, classify
+
+def git(*args):
+    return subprocess.run(["git", "-C", top, *args], check=True, capture_output=True).stdout
+
+LABEL = {"taskid": "task ID or design section", "banner": "banner", "code": "commented-out code"}
+HUNK = re.compile(rb"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+diff = git("diff", "--cached", "-U0", "--find-renames", "--diff-filter=ACMR", "--no-color", "--no-ext-diff",
+           "--src-prefix=a/", "--dst-prefix=b/", "--", "*.kt", "*.kts")
+added = {}
+path, line, in_hunk = None, 0, False
+for raw in diff.splitlines():
+    if raw.startswith(b"diff --git "):
+        path, in_hunk = None, False
+    elif not in_hunk and raw.startswith(b"+++ b/"):
+        path = raw[6:].decode("utf-8")
+        added.setdefault(path, set())
+    elif (m := HUNK.match(raw)) is not None:
+        line, in_hunk = int(m.group(1)), True
+    elif in_hunk and path and raw.startswith(b"+"):
+        added[path].add(line)
+        line += 1
+
+problems = []
+for path, lines in added.items():
+    if not lines:
+        continue
+    staged = git("show", ":" + path).decode("utf-8", errors="ignore").splitlines()
+    for i, kind, text in classify(staged):
+        if i in lines and kind in FORBIDDEN:
+            problems.append(f"  {path}:{i}: {LABEL[kind]}: {text[:120]}")
+
+if problems:
+    print("pre-commit: comments that GameEngine.md rule 13 forbids (task IDs and design sections belong in the commit "
+          "message; delete banners and commented-out code):", file=sys.stderr)
+    print("\n".join(problems), file=sys.stderr)
+    sys.exit(1)
+EOF

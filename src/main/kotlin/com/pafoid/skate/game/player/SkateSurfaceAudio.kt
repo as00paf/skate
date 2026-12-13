@@ -21,32 +21,21 @@ import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.reflect.KClass
 
-/**
- * The board's surface sound events (GPL-52, for AUD-19's `AudioSystem`). Pure: the hit under the board and the skater's
- * motion in, events out.
- */
 object BoardSurfaceEvents {
 
-    /** States in which the wheels roll on the ground (a grind slides on its trucks, the air has no contact). */
+    /** A grind slides on its trucks; the air has no contact. */
     private val ROLLING = setOf(SkateState.IDLE, SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL)
 
-    /** Whether the wheels roll in [state] while [grounded]. */
     fun rolling(state: SkateState, grounded: Boolean): Boolean = grounded && state in ROLLING
 
-    /**
-     * The surface id of [hit] for a mesh (its material's surface, `SurfaceQueries.surfaceOfMesh`); null for terrain or
-     * no object, so `AudioSystem` blends the terrain surfaces at the point.
-     */
+    /** Null for terrain or no object, so `AudioSystem` blends the terrain surfaces at the point. */
     fun surfaceOf(hit: PhysicsHit?): String? {
         val go = hit?.gameObject ?: return null
         if (go.getComponent<TerrainComponent>() != null) return null
         return SurfaceQueries.surfaceOfMesh(go).id
     }
 
-    /**
-     * The wheel contact of [board] this step: [velocity] split along [heading] (roll) and across it (slide), at the
-     * [hit] point (else [origin]); not grounded unless [rolling] and something is under the board.
-     */
+    /** Not grounded unless [rolling] and something is under the board. */
     fun contact(board: GameObject, hit: PhysicsHit?, origin: Vector3f, velocity: Vector3f, heading: Quaternionf, rolling: Boolean): SurfaceContact {
         val forward = heading.transform(Vector3f(0f, 0f, 1f))
         val right = heading.transform(Vector3f(1f, 0f, 0f))
@@ -61,16 +50,13 @@ object BoardSurfaceEvents {
         )
     }
 
-    /** [board] touched down at the [hit] point (else [origin]) at [impactSpeed] m/s. */
     fun landed(board: GameObject, hit: PhysicsHit?, origin: Vector3f, impactSpeed: Float): SurfaceLanded =
         SurfaceLanded(board, Vector3f(hit?.point ?: origin), impactSpeed, surfaceOf(hit))
 }
 
 /**
- * Publishes the board's surface sounds (GPL-52, AUD-19) every fixed step, after [GroundProbeSystem]: for each skater
- * riding its board, a [SurfaceContact] for the board (roll and slide speeds, the surface under it) and, on the step it
- * leaves the AIR state (a landing, a grind lock or a bail), a [SurfaceLanded] with its fall speed. Getting off the board publishes one ungrounded contact,
- * so the roll fades at once.
+ * Runs after [GroundProbeSystem]. Getting off the board publishes one ungrounded contact, so the roll fades at once
+ * rather than after the timeout.
  */
 class SkateSurfaceAudioSystem(
     private val queries: GroundQueries,
@@ -81,7 +67,7 @@ class SkateSurfaceAudioSystem(
 
     private val skaters = query(SkateStateComponent::class, RigidBody3D::class, topLevelOnly = true)
 
-    /** Each riding skater's state at the last step and its board, by identity. */
+    /** By identity. */
     private val last = IdentityHashMap<GameObject, Pair<SkateState, GameObject>>()
 
     override fun fixedUpdate(fixedDt: Float) {
@@ -102,7 +88,6 @@ class SkateSurfaceAudioSystem(
             events.publish(BoardSurfaceEvents.contact(board, hit, origin, body.linearVelocity, body.getRotation(), rolling))
             last[go] = state to board
         }
-        // Off the board (or gone): one ungrounded contact fades the roll now rather than after the timeout.
         last.entries.removeIf { (go, entry) ->
             (go !in riding).also { gone ->
                 if (gone) events.publish(SurfaceContact(entry.second, Vector3f(), 0f, grounded = false))
@@ -111,7 +96,7 @@ class SkateSurfaceAudioSystem(
     }
 
     private companion object {
-        /** The probe starts this far above the board's centre and ends this far below it (m). */
+        /** Metres above and below the board's centre. */
         const val PROBE_UP = 0.3f
         const val PROBE_DOWN = 0.6f
     }

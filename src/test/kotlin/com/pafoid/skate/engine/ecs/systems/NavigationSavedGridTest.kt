@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** A navigation's saved `.nav` asset is used at Play when it was baked from the current level; otherwise Play bakes. */
 class NavigationSavedGridTest {
 
     @TempDir
@@ -64,7 +63,6 @@ class NavigationSavedGridTest {
         system.update(dt)
     }
 
-    /** Bakes at Play, saves the grid as the navigation's `.nav` asset, then stops and drops the in-memory grid. */
     private fun savedBake(): NavGrid {
         play()
         val grid = nav.grid!!

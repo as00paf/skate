@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** REN-60 (REN-44 §3.2–3.3, §10): which surface is where, on terrain, meshes and water. */
 class SurfaceQueriesTest {
     private val queries = SurfaceQueries()
 

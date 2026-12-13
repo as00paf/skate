@@ -10,18 +10,10 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * Mirrors a clip left ↔ right across the rig's YZ plane (model X is the character's side axis, as on Mixamo rigs and
- * the skater). Left and right bones swap motion (names paired by [BoneMirrorUtil]) and every motion is reflected.
- *
- * The mirror is computed in model space, so it does not assume the two sides have mirrored local axes: for bone `b`
- * with mirror `m`, `G'(b) = S·G(m)·S·C(b)` where `S` reflects X and `C(b) = (S·R(m)·S)⁻¹·R(b)` maps the rest pose
- * (`R`, the bind globals) of one side onto the other. The rest pose mirrors onto itself. Locals are then recovered
- * from the mirrored globals and stored in channel space (`bindLocal⁻¹ * local`, see [ClipEvaluator]).
- *
- * Each output track takes its key times, interpolation and tangent modes from the source bone's track (stored
- * handles fall back to AUTO; see [keyTimes] for translations). Scale tracks are swapped as they are; tracks of bones missing from the rig are kept.
- * A side bone without a twin in the rig (Mixamo exports end bones such as `LeftHandThumb4` on one side only) keeps
- * its own local motion, so it stays attached to its mirrored parent.
+ * Model X is the character's side axis. The mirror is computed in model space, so it does not assume the two sides
+ * have mirrored local axes: `G'(b) = S·G(m)·S·C(b)`, where `S` reflects X and `C(b) = (S·R(m)·S)⁻¹·R(b)` maps the
+ * rest pose of one side onto the other. A side bone without a twin in the rig keeps its own local motion, so it
+ * stays attached to its mirrored parent.
  */
 object ClipMirror {
     fun apply(clip: SkClip, skeleton: Skeleton): SkClip {
@@ -37,7 +29,6 @@ object ClipMirror {
         val evaluator = ClipEvaluator(clip, rig)
         val cache = HashMap<Float, Array<Matrix4f>>()
 
-        /** Channel-space transform of every bone in the mirrored clip at [t]. */
         fun mirroredChannels(t: Float): Array<Matrix4f> = cache.getOrPut(t) {
             val locals = evaluator.locals(t)
             val globals = arrayOfNulls<Matrix4f>(n)
@@ -72,7 +63,7 @@ object ClipMirror {
                 val rows = Array(keys.size) { keys[it].value.toFloatArray() }
                 if (track.path == AnimationPath.ROTATION) QuatMath.makeContinuous(rows)
                 val mirroredKeys = keys.mapIndexed { i, k -> k.copy(value = rows[i].toList()) }
-                // Translations keyed at rotation times only to follow an asymmetric rest pose; a constant one stays one key.
+                // A constant translation stays one key.
                 val constant = track.path == AnimationPath.TRANSLATION && track.keys.size == 1 &&
                     rows.all { r -> (0 until 3).all { kotlin.math.abs(r[it] - rows[0][it]) <= CONSTANT_EPSILON } }
                 val interpolation = if (track.keys.size < 2 && mirroredKeys.size > 1) InterpolationType.LINEAR else track.interpolation
@@ -84,8 +75,8 @@ object ClipMirror {
     }
 
     /**
-     * Keys to write for a mirrored [track]. A translation also gets the source's rotation key times: when the rest pose
-     * is not exactly symmetric (a few millimetres on real rigs) the mirrored offset turns with the twin's rotation.
+     * A translation also gets the source's rotation key times: when the rest pose is not exactly symmetric (a few
+     * millimetres on real rigs) the mirrored offset turns with the twin's rotation.
      */
     private fun keyTimes(track: SkTrack, rotationTimes: List<Float>): List<SkKey> {
         if (track.path != AnimationPath.TRANSLATION || rotationTimes.isEmpty()) return track.keys
@@ -95,6 +86,6 @@ object ClipMirror {
         return (track.keys + extra.map { SkKey(it, track.keys.first().value, mode) }).sortedBy { it.time }
     }
 
-    /** Translations closer than this (rig units) count as constant. */
+    /** Rig units. */
     private const val CONSTANT_EPSILON = 1e-6f
 }

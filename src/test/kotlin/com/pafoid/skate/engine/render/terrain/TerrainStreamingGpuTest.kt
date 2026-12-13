@@ -23,9 +23,8 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * REN-28 tasks 14–16 on OpenGL: a 4 km streamed island behind MainScene. Detail chunks stream around the camera and
- * the far field (overview tiles, macro colour) fills the rest out to the horizon without holes. Writes
- * `build/ren37/streamed-{gl,vulkan,diff}.png` ("gl" without the terrain, "vulkan" with it).
+ * A 4 km streamed island: detail chunks stream around the camera and the far field fills the rest to the horizon
+ * without holes. Writes `build/ren37/streamed-{gl,vulkan,diff}.png` ("gl" without the terrain, "vulkan" with it).
  */
 @GpuTest
 class TerrainStreamingGpuTest {

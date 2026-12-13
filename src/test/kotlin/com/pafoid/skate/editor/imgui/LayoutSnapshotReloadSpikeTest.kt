@@ -10,10 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/**
- * EDT-88 step 1: ImGui documents ini loading as a start-up call. This proves that a docking layout saved to memory can
- * be reloaded between frames, after a window was docked elsewhere, and comes back byte for byte.
- */
 class LayoutSnapshotReloadSpikeTest {
 
     private val zones = linkedMapOf(
@@ -54,7 +50,6 @@ class LayoutSnapshotReloadSpikeTest {
 
     @Test
     fun SnapshotReload_RebuildsASplitThatDockingRemoved() {
-        // A window alone in its node: docking it elsewhere deletes the node and merges the split.
         val alone = "Properties###window.properties"
         dock.frames(4)
         val before = ImGui.saveIniSettingsToMemory()

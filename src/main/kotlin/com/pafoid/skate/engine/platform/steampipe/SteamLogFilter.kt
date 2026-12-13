@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.platform.steampipe
 
 /**
- * Redacts steamcmd output before it is shown, logged or saved (docs/design/NET-07.md §5.4): the account name becomes
+ * Redacts steamcmd output before it is shown, logged or saved: the account name becomes
  * its first two characters followed by `***`, and any run of 32 or more token characters (login tokens, hex keys)
  * becomes `[redacted]`. Skate never keeps the raw output.
  */

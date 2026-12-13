@@ -13,9 +13,8 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
 
 /**
- * "Create target here" (ANI-28 §5): adds a child [IkTarget] to the character at the chain's end bone (see
- * [placeIkTarget]), points the chain at it and selects it, so the designer can drag it at once. Undo removes it and
- * gives the chain its old target back.
+ * "Create target here": adds a child [IkTarget] to the character at the chain's end bone (see [placeIkTarget]), points
+ * the chain at it and selects it, so the designer can drag it at once.
  */
 class CreateIkTargetCommand(
     private val setup: IkSetup,

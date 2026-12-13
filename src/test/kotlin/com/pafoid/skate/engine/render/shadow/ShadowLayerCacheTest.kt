@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-22: shadow layers are re-rendered only when their light matrix or casters change. */
 class ShadowLayerCacheTest {
 
     private fun signature(matrix: Matrix4f, vararg casterWorld: Matrix4f): Long {

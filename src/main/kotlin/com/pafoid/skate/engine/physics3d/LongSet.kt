@@ -16,7 +16,6 @@ internal class LongSet(initialCapacity: Int = 16) {
         return false
     }
 
-    /** Returns true when [key] was not present. */
     fun add(key: Long): Boolean {
         require(key != 0L) { "0 is reserved" }
         if ((size + 1) * 2 > table.size) grow()

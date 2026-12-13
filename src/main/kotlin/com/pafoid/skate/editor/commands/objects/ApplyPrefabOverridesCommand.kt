@@ -10,14 +10,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.ecs.prefab.saveChanged
 import kotlinx.serialization.json.JsonElement
 
-/**
- * Writes the overridden properties [keys] of [instance] into its prefab (ECS-23, Apply).
- *
- * Every open instance of the prefab first captures its live changes against [asset] (the prefab as it is now). The
- * new prefab is saved to its `.prefab`, then each instance is rebuilt from it with its own overrides; [instance]
- * drops [keys], which the prefab now holds. Undo writes [asset] back and rebuilds every instance with the overrides
- * it had; if the file cannot be written, undo changes nothing and fails like Apply (ECS-35). Rebuilt instances get new components, so older undo entries about them do nothing (ECS-23 Q3, ECS-34).
- */
 class ApplyPrefabOverridesCommand(
     private val instance: GameObject,
     private val keys: Collection<String>,
@@ -31,7 +23,6 @@ class ApplyPrefabOverridesCommand(
     private var undoFailure: String? = null
     private var captured: Map<GameObject, Map<String, JsonElement>> = emptyMap()
 
-    /** True when none of [keys] is overridden any more. */
     val isNoOp: Boolean get() = service.liveOverrides(instance, asset).keys.none { it in keys }
 
     override fun execute() {
@@ -64,7 +55,7 @@ class ApplyPrefabOverridesCommand(
             undoFailure = "Prefab '${asset.id}' has no file in this project."
             return
         }
-        // ECS-35: a read-only or locked file must not throw out of undo; nothing changes and the error is reported.
+        // A read-only or locked file must not throw out of undo; nothing changes and the error is reported.
         try {
             store.saveChanged(asset, file)
         } catch (e: Exception) {

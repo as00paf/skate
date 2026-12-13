@@ -2,9 +2,9 @@ package com.pafoid.skate.engine.render.renderer.passes
 
 import kotlin.math.abs
 
-/** Sharpness metric for RGBA8 frames (REN-24): a blur lowers it, edge-only anti-aliasing barely changes it. */
+/** A blur lowers it, edge-only anti-aliasing barely changes it. */
 object FrameSharpness {
-    /** Mean absolute luma difference between horizontal and vertical neighbours, in 0..255 units. */
+    /** 0..255 units. */
     fun gradientEnergy(rgba: ByteArray, width: Int, height: Int): Double {
         require(rgba.size == width * height * 4) { "frame is ${rgba.size} bytes, expected ${width * height * 4}" }
         var sum = 0.0

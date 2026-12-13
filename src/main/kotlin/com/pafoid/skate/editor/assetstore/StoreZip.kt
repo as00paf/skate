@@ -4,18 +4,10 @@ import java.io.File
 import java.io.IOException
 import java.util.zip.ZipInputStream
 
-/**
- * Extracts a downloaded archive inside a staging folder (AST-16 §7). Every entry name goes through
- * [StorePaths.safeRelative] (zip-slip), and the entry count and total uncompressed size are capped (zip bomb).
- */
 object StoreZip {
     const val MAX_ENTRIES = 500
     const val MAX_TOTAL_BYTES = 4L * 1024 * 1024 * 1024
 
-    /**
-     * Returns the extracted files relative to [destDir], in archive order. Directories are skipped, and so are entries
-     * whose (sanitised) path [keep] rejects; every entry still counts toward [maxEntries].
-     */
     fun extract(
         zip: File,
         destDir: File,

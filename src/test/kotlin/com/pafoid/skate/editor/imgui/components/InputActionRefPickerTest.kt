@@ -30,10 +30,8 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-119: review of INP-12's input action picker (translated group headers, tooltips, the pick as one undo step). */
 class InputActionRefPickerTest {
 
-    // --- labels ---
 
     @Test
     fun Entries_ShowTheTranslatedContextAndCategory_LikeKeyBindings() {
@@ -56,7 +54,6 @@ class InputActionRefPickerTest {
         assertEquals("unknown_ctx", entries.getValue("other").contextLabel, "nothing known: the id")
     }
 
-    // --- the human's path: open the field's combo in the inspector, click an action, undo ---
 
     private val asserts = mutableListOf<String>()
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
@@ -81,7 +78,6 @@ class InputActionRefPickerTest {
             every { logger } returns this@InputActionRefPickerTest.logger
             every { systemManager.systems } returns listOf(input)
         }
-        // The default skate scene's camera rig (MainScene): its cycle action is the field the human edits.
         val cycle = CameraCycleComponent()
         GameObject("Third Person Camera").addComponent(cycle)
         assertEquals(CameraCycle.ACTION, cycle.actionId)
@@ -128,7 +124,6 @@ class InputActionRefPickerTest {
             val jump = InputActionRefPicker.lastRows["jump"]
             assertNotNull(jump, "the open combo lists the map's actions: ${InputActionRefPicker.lastRows.keys}")
             assertTrue(CameraCycle.ACTION in InputActionRefPicker.lastRows, "and the current one")
-            // Gameplay, then the UI navigation actions every map has; no translation tables are loaded, so the ids.
             assertEquals(listOf("gameplay", "ui"), InputActionRefPicker.lastHeaders)
             click(jump!!)
             frame()

@@ -21,16 +21,9 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * VK-03: the geometry pass on Vulkan matches OpenGL view by view: MainScene (lit, textured, skinned skater, sky dome)
- * and the FeatureShowcase areas the geometry pass draws (point/spot lights with per-object culling, PBR and emissive
- * materials, alpha blending, skinned characters, the HDRI sky, every fog mode). Only the geometry pass runs on either
- * backend. Opt-in (`SKATE_RHI=vulkan`), GPU-only (@GpuTest). Writes `build/vk03/<view>-{gl,vulkan,diff}.png` and
- * `build/vk03/report.txt` ([BackendParityHarness]); the tolerance is [TOLERANCE] (docs/testing/VK-03.md).
- */
 @GpuTest
 class VulkanGeometryParityGpuTest {
-    // Opaque + blended meshes: the geometry pass split its blended draws into TransparentPass (REN-29 task 1)
+    // The geometry pass's blended draws moved into TransparentPass
     private val geometryOnly = { pass: String -> pass == "GeometryPass" || pass == "TransparentPass" }
 
     private fun View(name: String, scene: String, setup: (Engine) -> Unit) = ParityView(name, scene, geometryOnly, setup)
@@ -43,7 +36,6 @@ class VulkanGeometryParityGpuTest {
             e.animate()
         })
         add(View("main-sky", MAIN) { it.look(Vector3f(0f, 1.5f, 0f), Vector3f(10f, 6f, -10f)) })
-        // 2D sprites batched in the geometry pass (dynamic vertex buffers): coloured and textured, two z-indices
         add(View("main-sprites", MAIN) { e ->
             e.look(Vector3f(0f, 1.5f, 6f), Vector3f(0f, 1.5f, 0f))
             val texture = e.anyTexture()
@@ -100,10 +92,7 @@ class VulkanGeometryParityGpuTest {
     }
 
     companion object {
-        /**
-         * Mean channel difference at most 0.25/255 and 99.9% of pixels within 2/255 of OpenGL: allows the drivers'
-         * rounding (blending, filtering, interpolation) on scattered pixels, not a visible difference.
-         */
+        /** Allows the drivers' rounding (blending, filtering, interpolation) on scattered pixels, not a visible difference. */
         val TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.999)
     }
 }

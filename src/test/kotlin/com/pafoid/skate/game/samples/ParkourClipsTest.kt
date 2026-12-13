@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.math.abs
 
-/** ANI-48: the CC0 Quaternius clips load, map onto the humanoid, and their shipped `.skanim` copies move and carry windows and curves. */
 class ParkourClipsTest {
     private val SOURCE_FILE = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(ParkourClips.SOURCE)!!).path
 
@@ -81,7 +80,7 @@ class ParkourClipsTest {
         }
     }
 
-    /** The shipped clips are the build of the committed source onto the current James (it catches a rig change, AST-66). */
+    /** Catches a rig change: the shipped clips must be the build of the committed source onto the current James. */
     @Test
     fun ShippedClips_AreTheBuildOfTheSource_OnTheCurrentJames() {
         val source = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(SOURCE_FILE).skeleton!!

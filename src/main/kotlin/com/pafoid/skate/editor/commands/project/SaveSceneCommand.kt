@@ -25,7 +25,7 @@ class SaveSceneCommand(
         }
         val dir = File(project.getProjectDirectory(), "Scenes")
         val target = scene.prefabSource?.file ?: File(dir, "${scene.name}.scene")
-        // EDT-96: terrain settings edited in the inspector go into the terrain asset, which is applied on reopen
+        // Terrain settings edited in the inspector go into the terrain asset, which is applied on reopen
         val terrainError = runCatching { terrainSave.saveChanged(scene) }.exceptionOrNull()
         failure = when {
             !sceneManager.saveScene(scene, dir.absolutePath) -> target.absolutePath

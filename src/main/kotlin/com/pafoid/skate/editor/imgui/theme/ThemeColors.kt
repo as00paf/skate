@@ -5,8 +5,7 @@ import org.joml.Vector4f
 
 /**
  * The colours of the theme applied to ImGui (set by `ImGuiStyleManager.setupStyle`), for drawing that has no ImGui
- * style slot: status text (success, warning, danger), diff lines, graph lanes (EDT-79). Read it each frame, so a theme
- * switch shows at once.
+ * style slot: status text (success, warning, danger), diff lines, graph lanes.
  */
 object ThemeColors {
     @Volatile

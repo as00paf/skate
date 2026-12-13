@@ -155,7 +155,6 @@ class VcsActionHandlerTest {
         verify(exactly = 2) { manager.executeCommand(any()) }
     }
 
-    // --- EDT-60 phase 2: remotes and sign-in ---
 
     @Test
     fun SetRemote_MovesUrlCredentialsToTheStoreAndWritesNoSecretUnderTheProject() {

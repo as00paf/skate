@@ -19,10 +19,9 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * REN-60: the surface debug view tints the terrain by its layers' surfaces and meshes by their material's surface, on
- * the Feature Showcase's Terrain and Materials areas. The Hills' layers are all set to `water` (blue) and the textured
- * cube's material to `carpet` (crimson), so the tint is told apart from the scene's own colours by counting pixels
- * of that hue with the view off and on.
+ * On the Feature Showcase, the Hills' layers are set to `water` (blue) and the textured cube's material to `carpet`
+ * (crimson), so the tint is told apart from the scene's colours by counting pixels of that hue with the view off and
+ * on.
  */
 @GpuTest
 class SurfaceDebugViewGpuTest {

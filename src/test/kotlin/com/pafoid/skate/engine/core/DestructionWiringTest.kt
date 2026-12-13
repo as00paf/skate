@@ -38,10 +38,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * ECS-40: the destruction system as [Engine] registers it ([EngineWiring.destruction]): contacts from the physics step
- * break props, explosions find props through the physics queries, and a SWAP prop's broken prefab loads from its file.
- */
 class DestructionWiringTest {
     @TempDir
     lateinit var project: File
@@ -60,7 +56,6 @@ class DestructionWiringTest {
         addComponent(BoxCollider3D(Vector3f(half)))
     }.also { scene.addChild(it) }
 
-    /** `Prefabs/crate_broken.prefab`: what a broken crate turns into. */
     private fun brokenPrefab(): String {
         val serializer = Serializer()
         val broken = GameObject("CrateBroken").addComponent(Transform())
@@ -123,7 +118,6 @@ class DestructionWiringTest {
         assertTrue(barrel in scene.children)
     }
 
-    /** [count] cube pieces in a row along X, as a `.skfracture` would hold them. */
     private fun shards(count: Int) = FractureData(
         model = "",
         pieces = (0 until count).map { i ->

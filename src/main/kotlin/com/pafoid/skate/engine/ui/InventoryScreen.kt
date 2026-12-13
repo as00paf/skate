@@ -27,19 +27,14 @@ import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import org.joml.Vector4f
 
-/** A slot the inventory screen shows: an inventory slot by index, or an equipment slot by its id (e.g. `HEAD`). */
 sealed interface InventoryTarget {
     data class Slot(val index: Int) : InventoryTarget
     data class Equip(val slotId: String) : InventoryTarget
 }
 
-/** What one click (mouse or gamepad confirm) on a slot does; see [InventoryScreenModel.click]. */
 sealed interface InventoryClick {
-    /** Nothing to pick up. */
     data object None : InventoryClick
-    /** The slot's item is now held, waiting for where it goes. */
     data class Pick(val target: InventoryTarget) : InventoryClick
-    /** The held item was put back where it was. */
     data object Drop : InventoryClick
     data class Move(val from: Int, val to: Int) : InventoryClick
     data class Equip(val slot: Int) : InventoryClick
@@ -49,18 +44,12 @@ sealed interface InventoryClick {
     data class Refuse(val reason: String) : InventoryClick
 }
 
-/**
- * Pick-and-place on the inventory screen (GUI-18), pure: the first click on a filled slot holds its item, the second
- * click says where it goes. The same two clicks work with the mouse and with gamepad confirm.
- */
+/** Pure pick-and-place: the first click on a filled slot holds its item, the second says where it goes. */
 class InventoryScreenModel {
     var held: InventoryTarget? = null
         private set
 
-    /**
-     * Applies a click on [target]. [hasItem] says whether a slot holds an item; [equipSlotOf] gives the equip slot id of
-     * the item in an inventory slot (null when it cannot be equipped). A refusal keeps the held item.
-     */
+    /** [equipSlotOf] is null for an item that cannot be equipped. A refusal keeps the held item. */
     fun click(target: InventoryTarget, hasItem: (InventoryTarget) -> Boolean, equipSlotOf: (Int) -> String?): InventoryClick {
         val from = held
         if (from == null) {
@@ -91,7 +80,6 @@ class InventoryScreenModel {
         return result
     }
 
-    /** Lets go of the held item without moving it; true when one was held. */
     fun cancel(): Boolean = (held != null).also { held = null }
 
     companion object {
@@ -101,10 +89,6 @@ class InventoryScreenModel {
     }
 }
 
-/**
- * The runtime inventory and equipment screen (GUI-18, GPL-24 §8): a modal canvas with the owner's equipment slots,
- * the inventory grid, the hovered item's name, count and durability, and a status line for refusals.
- */
 object InventoryScreen {
     const val NAME = "InventoryScreen"
     const val PANEL = "Panel"
@@ -119,7 +103,6 @@ object InventoryScreen {
     const val SLOT_PREFIX = "Slot:"
     const val EQUIP_PREFIX = "Equip:"
 
-    /** Children of a slot button: the stack count and the durability bar. */
     const val COUNT = "Count"
     const val WEAR = "Wear"
 
@@ -134,14 +117,10 @@ object InventoryScreen {
     /** Panel height without the grid: padding, titles, equipment row, details, status, Close and the spacing between. */
     const val PANEL_BASE_HEIGHT = 670f
 
-    /** Background of the slot whose item is held. */
     val HELD_COLOR = Vector4f(0.75f, 0.5f, 0.1f, 0.95f)
     private val SLOT_COLOR = UIButtonComponent().normalColor
 
-    /**
-     * Adds [ACTION] to [map] when it is missing. B and d-pad down are free in the gameplay context (I is a skate
-     * trick, Tab is UI next, Back cycles cameras). Players can rebind it.
-     */
+    /** B and d-pad down are free in the gameplay context (I is a skate trick, Tab is UI next, Back cycles cameras). */
     fun bindDefaults(map: ActionMap) {
         if (map.definition(ACTION) != null) return
         map.define(ActionDefinition(ACTION, InputContext.GAMEPLAY, "Actions", defaults = listOf(
@@ -186,7 +165,6 @@ object InventoryScreen {
         })
     }
 
-    /** One slot button: the item's name as its label, the stack count in the corner and a durability bar along the bottom. */
     fun slotButton(name: String): GameObject = GameObject(name).apply {
         addComponent(UIElementComponent(width = CELL_WIDTH, height = CELL_HEIGHT))
         addComponent(UIButtonComponent(fontSize = 24f))
@@ -232,15 +210,9 @@ object InventoryScreen {
 }
 
 /**
- * Runs the [InventoryScreen] for the player (the character under control with an [InventoryComponent], GPL-65: with
- * several characters, never one waiting for Take Control)
- * while the scene plays, in editor Play and in the exported game alike. The `inventory` action opens it; cancel (Esc /
- * gamepad B) lets go of a held item, else closes it, as does Close. While open the game is frozen and the UI input
- * context blocks gameplay input, as for the pause menu.
- *
- * The screen never changes an inventory itself: every move goes out as an [InventoryRequest] (`InventorySystem` applies
- * it) and refusals come back as [InventoryRefused] / [InventoryFull], shown on the status line. The slots are redrawn
- * from the components each frame while open.
+ * Runs the [InventoryScreen] for the controlled character; with several characters, never one waiting for Take
+ * Control. The screen never changes an inventory itself: every move goes out as an [InventoryRequest] and refusals
+ * come back as [InventoryRefused] / [InventoryFull] on the status line.
  *
  * @param slotsOf the equip slots the owner offers (its skeleton config); null: the slots of what it wears and carries
  * @param nameOf resolves an item's name key for the details line (text args are inserted as they are)
@@ -265,13 +237,11 @@ class InventoryScreenSystem(
     private val players = query(PlayerController::class, InventoryComponent::class)
     private var modalInput: ContextHandle? = null
 
-    /** Whose inventory is shown; null while closed. */
     var owner: GameObject? = null
         private set
 
     val isOpen: Boolean get() = canvas.visible
 
-    /** The held slot, for tests and the highlight. */
     val held: InventoryTarget? get() = model.held
 
     init {
@@ -283,7 +253,7 @@ class InventoryScreenSystem(
 
     private fun button(name: String) = InventoryScreen.find(screen, name)!!.getComponent<UIButtonComponent>()!!
 
-    /** Opens the screen on [who] (by default the controlled character) and freezes the game; ignored when not playing or no owner. */
+    /** Ignored when not playing or [who] has no inventory. */
     fun open(who: GameObject? = players.entities.firstOrNull(::isControlledCharacter)) {
         if (isOpen || !scene.isRunning || who?.getComponent<InventoryComponent>() == null) return
         owner = who
@@ -308,7 +278,6 @@ class InventoryScreenSystem(
         setFrozen(false)
     }
 
-    /** A click on [target], as from the mouse or gamepad confirm. */
     fun click(target: InventoryTarget) {
         val who = owner ?: return
         val inventory = who.getComponent<InventoryComponent>()?.inventory ?: return
@@ -354,7 +323,6 @@ class InventoryScreenSystem(
         return (worn + carried).distinct()
     }
 
-    /** Rebuilds the slot buttons when their number changed and redraws every slot from the owner's components. */
     private fun sync() {
         val who = owner ?: return
         val inventory = who.getComponent<InventoryComponent>()?.inventory ?: return

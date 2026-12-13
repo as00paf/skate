@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-72 (GPL-29 g6): the skater swims by default, and MainScene has a basin to swim in and climb out of. */
 class SkaterSwimDefaultsTest {
 
     private val prefabs = PrefabsGenerator(mockk(relaxed = true), loadAssets = false)

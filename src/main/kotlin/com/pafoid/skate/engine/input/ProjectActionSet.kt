@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** A context declared by the project (INP-11). [priority] and [blocking] are used when it is pushed by id. */
+/** [priority] and [blocking] are used when it is pushed by id. */
 @Serializable
 data class ProjectContext(
     val id: String,
@@ -16,7 +16,7 @@ data class ProjectContext(
     val activeAtStart: Boolean = false,
 )
 
-/** An action declared by the project (INP-11); maps 1:1 to an [ActionDefinition] with [ActionOrigin.PROJECT]. */
+/** Maps 1:1 to an [ActionDefinition] with [ActionOrigin.PROJECT]. */
 @Serializable
 data class ProjectAction(
     val id: String,
@@ -25,7 +25,6 @@ data class ProjectAction(
     val category: String = "",
     val kind: ActionKind = ActionKind.BUTTON,
     val defaults: List<ActionBinding> = emptyList(),
-    /** Publish an `ActionEvent` on each press and release. */
     val events: Boolean = false,
 ) {
     fun toDefinition(): ActionDefinition = ActionDefinition(
@@ -40,12 +39,8 @@ data class ProjectAction(
     )
 }
 
-/** Why a project action or context was skipped. */
 enum class ProjectActionProblem {
-    /** The id does not match [ProjectActionSet.ID_PATTERN]. */
     INVALID_ID,
-
-    /** Another entry of the file already uses the id. */
     DUPLICATE_ID,
 
     /** Engine or game code already defines an action with this id; code wins. */
@@ -60,12 +55,11 @@ data class ProjectActionIssue(val id: String, val problem: ProjectActionProblem,
         "${if (isContext) "Input context" else "Input action"} '$id' skipped: ${problem.name.lowercase().replace('_', ' ')}"
 }
 
-/** Result of [ProjectActionSet.validate]: the entries that load, and the ones that were skipped. */
 data class ProjectActionValidation(val valid: ProjectActionSet, val issues: List<ProjectActionIssue>)
 
 /**
- * The project's own input actions and contexts (INP-11), stored as JSON in a project asset
- * ([DEFAULT_PATH] by default). Pure data; [ProjectActions] applies it to an [ActionMap].
+ * The project's own input actions and contexts, stored as JSON in a project asset ([DEFAULT_PATH] by default).
+ * Pure data; [ProjectActions] applies it to an [ActionMap].
  */
 @Serializable
 data class ProjectActionSet(
@@ -73,13 +67,11 @@ data class ProjectActionSet(
     val contexts: List<ProjectContext> = emptyList(),
     val actions: List<ProjectAction> = emptyList(),
 ) {
-    /** Serializes with [json], the engine's shared [engineJson] by default. */
     fun toJson(json: Json = engineJson): String = json.encodeToString(this)
 
     fun action(id: String): ProjectAction? = actions.firstOrNull { it.id == id }
     fun context(id: String): ProjectContext? = contexts.firstOrNull { it.id == id }
 
-    /** Copy with [action] replacing the action of the same id, or appended when there is none. */
     fun withAction(action: ProjectAction): ProjectActionSet {
         val at = actions.indexOfFirst { it.id == action.id }
         return copy(actions = if (at < 0) actions + action else actions.toMutableList().also { it[at] = action })

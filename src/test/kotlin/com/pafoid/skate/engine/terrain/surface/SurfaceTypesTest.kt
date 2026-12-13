@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** REN-60 (REN-44 §3.1, §10): the built-in surface registry and its defaults. */
 class SurfaceTypesTest {
     @Test
     fun Registry_Has13GeneralAnd6SkateSurfaces_WithUniqueIds() {

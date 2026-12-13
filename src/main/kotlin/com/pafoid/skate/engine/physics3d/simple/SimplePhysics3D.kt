@@ -30,16 +30,10 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * PHY-05 spike: a dependency-free second [IPhysics3D] backend. Moving bodies are approximated by their bounding sphere.
- * It integrates gravity and damping, resolves contacts (restitution, layer masks), reports collision and trigger
- * events, and answers ray queries. Joints, friction, rotation dynamics and CCD are not supported, with one exception:
- * contacts on surface bodies such as terrain take Coulomb friction and rolling resistance from [contactSurfaces]
- * (PHY-46). Elsewhere bodies stay frictionless: with no rotation, friction would make every round body slide like a box.
- *
- * PHY-25 (AST-17 box fallback): a **static** body whose only collider is a box keeps its real oriented box (position,
- * rotation, scale and collider offset) for contacts, rays and shape casts, so a city made of boxes is walkable. Static
- * bodies sit in a grid broad phase ([StaticGrid]); moving bodies test each other pairwise and the static bodies near
- * them.
+ * A dependency-free backend: moving bodies are bounding spheres, without joints, rotation dynamics or CCD. Bodies stay
+ * frictionless (with no rotation, friction would make round bodies slide like boxes), except on surface bodies such as
+ * terrain, which take friction from [contactSurfaces]. A static box keeps its real oriented box, so a city of boxes is
+ * walkable.
  */
 class SimplePhysics3D : IPhysics3D {
     override var debugEnabled = false
@@ -48,7 +42,7 @@ class SimplePhysics3D : IPhysics3D {
 
     private val contactSurface = ContactSurface()
 
-    /** Highest rolling resistance each moving body touched during the step (PHY-46). */
+    /** Highest rolling resistance each moving body touched during the step. */
     private val rolling = java.util.IdentityHashMap<SimpleBody, Float>()
 
     private var gravity = Vector3f(0f, -9.81f, 0f)
@@ -109,7 +103,7 @@ class SimplePhysics3D : IPhysics3D {
         register(body)
     }
 
-    /** PHY-19e: a scene body for [owner] without a RigidBody3D (the fallback character capsule), as its bounding sphere. */
+    /** A scene body for [owner] without a RigidBody3D (the fallback character capsule), as its bounding sphere. */
     override fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle {
         val radius = if (desc.parts.isEmpty()) 1f else desc.parts.maxOf { boundingRadius(it.shape) + it.offset.length() }
         val body = SimpleBody(
@@ -343,10 +337,7 @@ class SimplePhysics3D : IPhysics3D {
     override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? =
         sweep(boundingRadius(shape), from, to, layerMask, excludeBody).minByOrNull { it.fraction }
 
-    /**
-     * Overlap as this backend sees bodies: moving bodies are spheres, static ones their box or heightfield. A box query
-     * is tested as that oriented box against moving bodies; every other test uses the query's bounding sphere.
-     */
+    /** Moving bodies are spheres here, static ones their box or heightfield; only a box query is tested as a box. */
     override fun overlap(
         shape: ColliderShape,
         position: Vector3f,
@@ -428,11 +419,7 @@ class SimplePhysics3D : IPhysics3D {
     }
 }
 
-/**
- * A SimplePhysics3D body: a sphere of [radius], or, when static with a [surface], that oriented box (PHY-25) or
- * heightfield (PHY-15).
- * [onLayoutChange] tells the world that the static broad phase must be rebuilt.
- */
+/** A sphere of [radius], or, when static with a [surface], that oriented box or heightfield. */
 internal class SimpleBody(override val mass: Float, val radius: Float, private val surface: StaticSurface? = null) : IRigidBodyHandle {
     var owner: GameObject? = null
     override var gravityScale = 1f
@@ -468,7 +455,6 @@ internal class SimpleBody(override val mass: Float, val radius: Float, private v
     /** The real geometry used for contacts and queries; only while the body is static. */
     val staticSurface: StaticSurface? get() = surface?.takeIf { isStatic }
 
-    /** World-space bounds for the broad phase. */
     fun bounds(min: Vector3f, max: Vector3f) {
         staticSurface?.let { return it.bounds(min, max) }
         min.set(position).sub(radius, radius, radius)

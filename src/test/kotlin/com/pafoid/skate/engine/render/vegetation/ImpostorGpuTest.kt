@@ -26,11 +26,9 @@ import javax.imageio.ImageIO
 import kotlin.math.abs
 
 /**
- * REN-38 slice 38d (REN-29 task 11, §4.3) and the AST-65 tint fix, in the main scene with the GL backend:
- * - the bundled round tree (TREE wind weights in its vertex colours) draws lit, not black;
- * - `ImpostorBaker` (registered as `FoliageImpostors.baker`) bakes its atlas: 8 views of albedo + alpha over normals;
- * - a patch whose only LOD is that impostor draws camera-facing trees.
- * Writes `build/ren38/<view>.png` and `build/ren38/tree_round.impostor.png`.
+ * The bundled round tree draws lit, not black; its baked atlas has 8 views of albedo + alpha over normals; a patch
+ * whose only LOD is that impostor draws camera-facing trees. Writes `build/ren38/<view>.png` and
+ * `build/ren38/tree_round.impostor.png`.
  */
 @GpuTest
 class ImpostorGpuTest {

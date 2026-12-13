@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-32 (GPL-24 §6.4): tattoo layers are placed in the base texture's UV space and baked once per change. */
 class TextureCompositorTest {
     private val device = FakeRhiDevice()
 

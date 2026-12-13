@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** ANI-15: the curve editor's pure core (curve view, value drag, tangent modes, handles). */
 class CurveEditingTest {
     private val ramp = vecTrack("Hips", 0f to floatArrayOf(0f, 0f, 0f), 1f to floatArrayOf(1f, 2f, 0f), 2f to floatArrayOf(0f, 0f, 0f))
 
@@ -60,7 +59,6 @@ class CurveEditingTest {
         assertEquals(InterpolationType.CUBIC_SPLINE, flat.interpolation)
         assertEquals(TangentMode.FLAT, flat.keys[1].tangentMode)
         assertEquals(TangentMode.LINEAR, flat.keys[0].tangentMode)
-        // The key value holds and the curve eases into it: flatter than the straight line just before the key.
         assertEquals(1f, KeyEditing.sample(flat, 1f)[0], 1e-5f)
         assertTrue(KeyEditing.sample(flat, 0.9f)[0] > KeyEditing.sample(ramp, 0.9f)[0])
         assertEquals(CurveTangent.FLAT, CurveEditing.currentTangent(flat, setOf(1)))
@@ -93,7 +91,6 @@ class CurveEditingTest {
         assertEquals(TangentMode.BROKEN, corner.keys[1].tangentMode)
         assertEquals(3f, corner.keys[1].inTangent!![0], "in handle kept")
         assertEquals(-2f, corner.keys[1].outTangent!![0])
-        // A stored slope shows up in the played curve: just after the key the value falls.
         assertTrue(KeyEditing.sample(corner, 1.05f)[0] < 1f)
         SkAnimFormat.decode(SkAnimFormat.encode(SkClip(name = "c", duration = 2f, tracks = listOf(corner)))).also {
             assertEquals(TangentMode.BROKEN, it.tracks[0].keys[1].tangentMode, "BROKEN round-trips through .skanim")

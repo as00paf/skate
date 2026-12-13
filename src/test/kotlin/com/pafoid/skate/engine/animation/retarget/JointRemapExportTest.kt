@@ -29,10 +29,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * ANI-58: in an exported game the skinned jacket is remapped onto James from the pack's cooked `.skmodel` files, with
- * no Assimp, and gives the same joints as the editor's Assimp load.
- */
+/** In an exported game the jacket is remapped from the pack's cooked `.skmodel` files, with no Assimp, as in the editor. */
 class JointRemapExportTest {
     @TempDir
     lateinit var dir: File
@@ -51,9 +48,8 @@ class JointRemapExportTest {
         RhiContext.device = previous
     }
 
-    // Packed under a folder the repository does not have: the test runs in the repository, where a relative
-    // "Assets/Models/james.glb" would find the source file (case-insensitive on Windows) instead of the pack.
-    /** The project packed as an exported game; returns the game's paths (reading the pack) after the project is gone. */
+    // Packed under a folder the repository does not have: a relative "Assets/Models/james.glb" would find the source file
+    // (case-insensitive on Windows) instead of the pack.
     private fun exportedGame(): AssetPaths {
         File(JAMES).copyTo(File(project, "Assets/Packed/body.glb"))
         File(JACKET).copyTo(File(project, "Assets/Packed/jacket.glb"))
@@ -77,7 +73,7 @@ class JointRemapExportTest {
         return (result as JointRemapResult.Remapped).joints
     }
 
-    /** The editor's way: Assimp reads both files (the VAO loader hands back the arrays it was given). */
+    /** The VAO loader hands back the arrays it was given. */
     private fun editorJoints(): List<IntArray> {
         val vao = mockk<VAOLoader> {
             every { loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
@@ -103,7 +99,6 @@ class JointRemapExportTest {
         assertEquals(editor.size, game.size)
         editor.indices.forEach { assertTrue(editor[it].contentEquals(game[it]), "part $it joints differ from the editor's") }
 
-        // The same from the cooked model data alone, before any upload.
         val cooked = CookedModels.readFile(paths.localPath("Assets/Packed/jacket.glb"))!!
         val fromData = joints(JointRemap.remap(CookedModels.model(cooked, "Assets/Packed/jacket.glb"), james.skeleton!!))
         game.indices.forEach { assertTrue(game[it].contentEquals(fromData[it]), "part $it") }

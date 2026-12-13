@@ -46,36 +46,24 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * VK-06: the passes drawn over the geometry (runtime UI, instanced particles, debug lines) match OpenGL on Vulkan.
- * Each view renders the geometry pass plus the pass under test, with the same scene state on both backends (seeded
- * particles stepped the same way, no Play-time systems). Opt-in (`SKATE_RHI=vulkan`), GPU-only (@GpuTest). Writes
- * `build/vk06/<view>-{gl,vulkan,diff}.png` and `build/vk06/report.txt`; the tolerance is [TOLERANCE], or
- * [DEBUG_TOLERANCE] for views with debug geometry (docs/design/VK-06.md). Needs the VK-05 orientation convention.
- */
 @GpuTest
 class VulkanOverlayParityGpuTest {
     private val width = 1280
     private val height = 720
     private val out = File("build/vk06").apply { mkdirs() }
 
-    /** A camera and scene setup plus the passes to run (besides the geometry pass). */
     private class View(val name: String, val passes: Set<String>, val setup: (Engine) -> Unit)
 
     private val views: List<View> = listOf(
-        // Showcase legend canvas: panels, buttons, SDF text (CONSTANT and scaled canvases)
         View("ui-showcase", setOf(UI)) { it.focus(FeatureShowcase.overviewTarget()) },
-        // Pause menu over the scene: 60% black dim (straight alpha, target kept opaque), panel, buttons, title, slider
         View("ui-pause-menu", setOf(UI)) { e ->
             e.focus(FeatureShowcase.overviewTarget())
             e.scene().addChild(PauseMenu.create().also { it.getComponent<UICanvasComponent>()!!.visible = true })
         },
-        // A scrolled list clips its rows with the scissor; a translucent image overlaps the clip edge
         View("ui-scissor-list", setOf(UI)) { e ->
             e.focus(FeatureShowcase.overviewTarget())
             e.scene().addChild(listCanvas())
         },
-        // Every showcase emitter (alpha and additive, textured and flat), seeded and stepped identically
         View("particles-area", setOf(PARTICLES)) { e ->
             e.focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "particles" }))
             e.simulateParticles()
@@ -86,17 +74,14 @@ class VulkanOverlayParityGpuTest {
             e.look(Vector3f(at).add(0.8f, 1.2f, 2.4f), Vector3f(at).add(0f, 0.9f, 0f))
             e.simulateParticles()
         },
-        // Editor grid with the REN-19 per-fragment depth pull, seen from above and at a grazing angle
         View("debug-grid", setOf(DEBUG)) { it.look(Vector3f(4f, 6f, 9f), Vector3f(0f, 0f, 0f)) },
-        // From high above the origin axes are short (axis length shrinks with height) and entirely in front of the camera
+        // From high above the axes are entirely in front of the camera: no near-plane clipping (see DEBUG_TOLERANCE)
         View("debug-grid-above", setOf(DEBUG)) { it.look(Vector3f(3f, 30f, 12f), Vector3f(0f, 0f, 0f)) },
         View("debug-grid-grazing", setOf(DEBUG)) { it.look(Vector3f(0f, 0.35f, 6f), Vector3f(0f, 0.2f, -30f)) },
-        // Physics collider wireframes (debug lines and triangles, depth-tested against the scene)
         View("debug-physics", setOf(DEBUG)) { e ->
             e.focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "physics" }))
             e.scene().getComponent<ScenePhysicsComponent>()?.debugEnabled = true
         },
-        // Everything at once, in frame order: particles, debug, UI
         View("all-overlays", setOf(PARTICLES, DEBUG, UI)) { e ->
             e.focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "particles" }))
             e.simulateParticles()
@@ -115,10 +100,7 @@ class VulkanOverlayParityGpuTest {
         cameraManager.transform.rotation.set(target.rotation)
     }
 
-    /**
-     * Seeds every emitter, then steps only the particle system with the scene marked running (no cameras, physics or
-     * scripts), so both backends draw the same particles. The system is then disabled: in edit mode it would clear them.
-     */
+    /** The particle system is then disabled: in edit mode it would clear the particles. */
     private fun Engine.simulateParticles() {
         val scene = scene()
         scene.getAllComponents<ParticleEmitter>().forEachIndexed { i, emitter -> emitter.seed = 1000 + i }
@@ -147,7 +129,6 @@ class VulkanOverlayParityGpuTest {
         })
     }
 
-    /** Renders every view with one backend; returns RGBA8 frames in GL row order, by view name. */
     private fun renderAll(createDevice: () -> RhiDevice, gl: Boolean): Map<String, ByteArray> {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
@@ -191,7 +172,6 @@ class VulkanOverlayParityGpuTest {
         }
     }
 
-    /** Undoes a view's setup: added canvases, the paused particle system (re-enabled, it clears the particles), physics lines. */
     private fun reset(engine: Engine) {
         val scene = engine.scene()
         scene.children.filter { it.name == PauseMenu.NAME || it.name.startsWith("[VK-06]") }.forEach { scene.removeChild(it) }
@@ -231,7 +211,6 @@ class VulkanOverlayParityGpuTest {
         assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 
-    /** Saves GL-order rows (bottom first) as an upright PNG. */
     private fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
         for (row in 0 until height) flipped.put((height - 1 - row) * width * 4, rgba, row * width * 4, width * 4)
@@ -243,15 +222,13 @@ class VulkanOverlayParityGpuTest {
         private const val PARTICLES = "ParticlePass"
         private const val DEBUG = "DebugPass"
 
-        /** Same budget as VK-03: driver rounding on scattered pixels (blending, filtering), nothing visible. */
+        /** Driver rounding on scattered pixels (blending, filtering), nothing visible. */
         val TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.999)
 
         /**
-         * Views with debug geometry: 99.8% within 2/255. The editor's X/Z axes are 100 m ribbons a few centimetres
-         * wide; when one end is behind the camera, the drivers clip them at the near plane with different rounding,
-         * and the ribbon edge moves by a pixel or two along its length (about 0.14% of the frame in `debug-grid`).
-         * Seen from where the axes do not cross the near plane (`debug-grid-above`), parity is 99.999%. A missing
-         * grid, axis or collider wireframe still fails by far.
+         * The editor's X/Z axes are 100 m ribbons a few centimetres wide; when one end is behind the camera, the drivers
+         * clip them at the near plane with different rounding, and the ribbon edge moves by a pixel or two (about 0.14%
+         * of the frame). A missing grid, axis or collider wireframe still fails by far.
          */
         val DEBUG_TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.998)
     }

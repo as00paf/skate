@@ -11,7 +11,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** Scene queries over axis-aligned boxes, for rays in any direction; counts the rays cast. */
+/** Boxes answering rays in any direction; counts the rays cast. */
 class SightWorld : ScenePhysicsQueries {
     class Box(val go: GameObject, val min: Vector3f, val max: Vector3f)
 
@@ -34,7 +34,7 @@ class SightWorld : ScenePhysicsQueries {
 
     override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?): List<GameObject> = emptyList()
 
-    /** Fraction (0..1) along [d] from [o] where the segment enters [b]; null when it misses. */
+    /** Null when it misses. */
     private fun enter(o: Vector3f, d: Vector3f, b: Box): Float? {
         var t0 = 0f
         var t1 = 1f

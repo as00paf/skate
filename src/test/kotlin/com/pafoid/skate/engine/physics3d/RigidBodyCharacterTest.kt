@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-19e §5.6: on Bullet a `CharacterBody3D` is a dynamic capsule that does not rotate ([RigidBodyCharacter]). */
 class RigidBodyCharacterTest {
 
     private val world = PhysicsBackends.create(PhysicsBackend.BULLET)

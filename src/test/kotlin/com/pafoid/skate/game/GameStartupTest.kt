@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
-/** GUI-20: GameMain's start-up steps that shape the pause menu. */
 class GameStartupTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("startup").toFile()
@@ -98,7 +97,6 @@ class GameStartupTest {
         assertEquals(90, limiter.targetFps, "Game default is the project's cap")
     }
 
-    /** NET-13: the exported game starts the platform services from its project's Steam settings. */
     @Test
     fun startPlatform_CreatesTheServicesFromTheProjectsSteamSettings() {
         project.steam = SteamSettings(enabled = true, appId = 480, achievements = listOf(SteamAchievement("FIRST_KICKFLIP")))

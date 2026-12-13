@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** ANI-10: the real `skate riding` clip on the james rig, through the bundled skater controller. */
 class SkateRidingClipTest {
     private val skeleton: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
     private val clip: Animation = AnimationLoader().loadAnimations(RIDING)[0]

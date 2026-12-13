@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.platform.host
 
 /**
- * What runs the game on a platform (ECS-50, TLG-12 §6 slice 4): the frame loop and its clock, the drawing surface, the
- * app's lifecycle and the back button. The desktop's is `DesktopPlatformHost` (a GLFW window); Android's comes with
- * AND-2. Runtime code reaches the platform through this, not through GLFW.
+ * What runs the game on a platform: the frame loop and its clock, the drawing surface, the app's lifecycle and the
+ * back button. The desktop's is `DesktopPlatformHost` (a GLFW window). Runtime code reaches the platform through
+ * this, not through GLFW.
  */
 interface PlatformHost {
     /** Seconds since the host started; never goes back. */
@@ -33,13 +33,11 @@ interface HostApp {
     /** The app left the foreground (Android: the activity paused); no frames come until [resumed]. */
     fun paused() {}
 
-    /** The app is back in the foreground; frames follow. */
     fun resumed() {}
 
     /** The platform's back button (Android); the desktop has none. */
     fun backPressed() {}
 
-    /** The host is closing; the graphics device is still alive. */
     fun closing() {}
 }
 

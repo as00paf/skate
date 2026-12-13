@@ -49,11 +49,9 @@ data class SteamCmdInstallResult(val install: SteamCmdInstall?, val failure: Ste
 enum class SteamCmdInstallFailure { DOWNLOAD_FAILED, ARCHIVE_INVALID, EXECUTABLE_MISSING, SELF_UPDATE_FAILED, CANCELLED }
 
 /**
- * The managed steamcmd install (docs/design/NET-07.md §4, Q2): downloads Valve's `steamcmd.zip` into [managedDir],
- * unzips it (refusing entries that escape the folder), then runs `steamcmd +quit` once so steamcmd updates itself.
- *
- * Call [install] only after the user confirmed the download from Valve in the UI (Q2). Skate never bundles
- * steamcmd (§6).
+ * The managed steamcmd install: downloads Valve's `steamcmd.zip` into [managedDir], unzips it, then runs
+ * `steamcmd +quit` once so steamcmd updates itself. Call [install] only after the user confirmed the download from
+ * Valve: Skate never bundles steamcmd.
  */
 class SteamCmdInstaller(
     private val managedDir: File,
@@ -94,7 +92,7 @@ class SteamCmdInstaller(
             onStep(SteamCmdInstallStep.UPDATING, 0f)
             val run = runner.run(listOf(exe.absolutePath, "+quit"), managedDir, cancel, onLine)
             if (run.cancelled) return SteamCmdInstallResult(null, SteamCmdInstallFailure.CANCELLED)
-            // steamcmd exits with 7 after a self-update on first run (⚠ UNVERIFIED, NET-07a); a rerun must give 0.
+            // steamcmd exits with 7 after a self-update on first run (not verified); a rerun must give 0.
             if (run.exitCode != 0) {
                 val again = runner.run(listOf(exe.absolutePath, "+quit"), managedDir, cancel, onLine)
                 if (again.cancelled) return SteamCmdInstallResult(null, SteamCmdInstallFailure.CANCELLED)
@@ -113,7 +111,7 @@ class SteamCmdInstaller(
     private class CancelledException : RuntimeException()
 }
 
-/** Valve's public steamcmd download for Windows (⚠ UNVERIFIED still current, NET-07a). */
+/** Valve's public steamcmd download for Windows (not verified to be still current). */
 const val STEAMCMD_DOWNLOAD_URL = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip"
 private const val ARCHIVE = "steamcmd.zip"
 

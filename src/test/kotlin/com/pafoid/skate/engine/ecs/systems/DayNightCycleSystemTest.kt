@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.asin
 import kotlin.math.abs
 
-/** REN-26: the day/night cycle drives the Sun entity and the environment's ambient light. */
 class DayNightCycleSystemTest {
     private val eps = 1e-4f
 

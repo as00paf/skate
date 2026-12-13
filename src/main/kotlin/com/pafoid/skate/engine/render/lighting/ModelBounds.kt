@@ -8,11 +8,11 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * Local-space bounding sphere of a model (centre of the AABB, radius to the farthest vertex), cached per model
- * instance. The cache is identity-keyed: `3dModel` is a data class, so hashing it walked every vertex array.
+ * Centre of the AABB, radius to the farthest vertex. Cached by identity: `3dModel` is a data class, so hashing it
+ * walked every vertex array.
  */
 class ModelBounds(val center: Vector3f, val radius: Float) {
-    /** World-space sphere for light culling; the radius follows the largest axis scale of [world]. */
+    /** The radius follows the largest axis scale of [world]. */
     fun toWorld(world: Matrix4f, outCenter: Vector3f): Float {
         world.transformPosition(center, outCenter)
         val sx = sqrt(world.m00() * world.m00() + world.m01() * world.m01() + world.m02() * world.m02())

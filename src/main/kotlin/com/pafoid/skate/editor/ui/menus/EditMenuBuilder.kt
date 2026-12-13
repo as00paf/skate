@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.SceneManager
 
-/** Edit: undo/redo, clipboard, Duplicate and Delete on the selection, and Search Anywhere (EDT-51 §2.7). */
 class EditMenuBuilder(
     private val stringManager: StringManager,
     private val sceneManager: SceneManager,

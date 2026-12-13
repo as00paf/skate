@@ -10,7 +10,6 @@ data class ViewRect(val x: Float = 0f, val y: Float = 0f, val width: Float = 0f,
 
 /** Where the pointer is, in the same space as the [ViewRect] it is compared with. */
 fun interface PointerSource {
-    /** Writes the pointer position into [out] (x, y). */
     fun read(out: FloatArray)
 }
 

@@ -6,14 +6,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** VK-01 frame-in-flight bookkeeping, without a device: fences are simulated. */
 class FrameRingTest {
     private val tracker = SubmissionTracker()
     private val waited = ArrayList<Int>()
 
     private fun ring(n: Int) = FrameRing(n, tracker) { waited += it }
 
-    /** One frame the way VkFrameLoop runs it. */
     private fun FrameRing.frame(): Int {
         val slot = begin()
         tracker.recording = true

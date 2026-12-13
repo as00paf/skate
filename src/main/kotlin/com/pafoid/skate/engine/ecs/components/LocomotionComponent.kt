@@ -7,11 +7,6 @@ import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/**
- * On-foot movement of a character (GPL-40 §2.1): idle, walk, run and jump with a wind-up. The serialized fields are
- * the tuning, edited in the inspector (or copied from a `*.character.json` preset); `LocomotionSystem` (or the
- * character's behavior while it walks) writes the `@Transient` state each frame.
- */
 @Serializable
 class LocomotionComponent(
     @Range(min = 0.0) var walkSpeed: Float = 2.5f,
@@ -22,13 +17,19 @@ class LocomotionComponent(
     @Range(min = 0.0, max = 1.0) var moveDeadZone: Float = 0.15f,
     /** Stick deflection (0..1) from which the character runs. */
     @Range(min = 0.0, max = 1.0) var runInputThreshold: Float = 0.65f,
-    @Range(min = 0.0) var jumpImpulse: Float = 300f,
-    @Range(min = 0.0) var takeOffTime: Float = 0.9f,
-    @Range(min = 0.0) var coyoteTime: Float = 0.1f,
+    /** Height of a held jump's apex above the take-off point (m), whatever the mass. */
+    @Range(min = 0.0) var jumpHeight: Float = 1f,
+    /** Wind-up between the jump press and leaving the ground (s). */
+    @Range(min = 0.0) var takeOffTime: Float = 0f,
+    /** After walking off an edge, a jump still takes off for this long (s). */
+    @Range(min = 0.0) var coyoteTime: Float = 0.12f,
+    /** A jump pressed this long before landing takes off on landing (s). */
+    @Range(min = 0.0) var jumpBufferTime: Float = 0.15f,
+    /** Share of the rising speed kept when jump is released early (1: every jump reaches [jumpHeight]). */
+    @Range(min = 0.0, max = 1.0) var jumpReleaseScale: Float = 0.5f,
     @Range(min = 0.0) var minAirTime: Float = 0.15f,
-    /** Share of ground steering kept in the air (0: none, 1: full). */
-    @Range(min = 0.0, max = 1.0) var airControl: Float = 0.2f,
-    /** Share of the walk and run speeds while crouched (a `CharacterBody3D` in its crouching capsule, GPL-60). */
+    /** Share of ground acceleration kept in the air (0: none, 1: full). */
+    @Range(min = 0.0, max = 1.0) var airControl: Float = 0.3f,
     @Range(min = 0.0, max = 1.0) var crouchSpeedScale: Float = 0.5f,
     /** How far AIs hear each running stride (m; 0: silent). */
     @Range(min = 0.0, max = 100.0) var runNoise: Float = 6f,
@@ -36,18 +37,16 @@ class LocomotionComponent(
     @Range(min = 0.0, max = 100.0) var landNoise: Float = 8f,
     var lookStickSensitivity: Float = 2.0f,
     var lookMouseSensitivity: Float = 0.1f,
-    /** Animation clip per [LocomotionState] name. Each component holds its own copy (GPL-51), never a shared map. */
+    /** Each component holds its own copy, never a shared map. */
     var animations: Map<String, String> = LinkedHashMap(LocomotionConfig.DEFAULT_ANIMATIONS),
 ) : Component() {
 
     @Transient
     var state: LocomotionState = LocomotionState.IDLE
 
-    /** Seconds spent in [state]. */
     @Transient
     var stateTime: Float = 0f
 
-    /** The state before the last change (null: none yet). */
     @Transient
     var previousState: LocomotionState? = null
 
@@ -55,21 +54,25 @@ class LocomotionComponent(
     @Transient
     var speed: Float = 0f
 
-    /** Seconds until the next running stride is heard. */
     @Transient
     var strideNoiseIn: Float = 0f
 
-    /** Seconds since the feet left the ground (0 while grounded). */
     @Transient
     var airborneTime: Float = 0f
 
-    /** Share of the walk and run speeds reachable now (GPL-49: deep snow is slower), set by the game each frame. */
+    /** Seconds the last jump press stays buffered. */
+    @Transient
+    var jumpBuffer: Float = 0f
+
+    /** Rising from a jump that releasing the button may still cut short. */
+    @Transient
+    var jumpRising: Boolean = false
+
     @Transient
     var speedScale: Float = 1f
 
     val look: LookTuning get() = LookTuning(lookStickSensitivity, lookMouseSensitivity)
 
-    /** Copies the tuning of a preset (its ground part goes to `GroundStateComponent`). */
     fun applyPreset(config: LocomotionConfig) {
         walkSpeed = config.walkSpeed
         runSpeed = config.runSpeed
@@ -77,9 +80,11 @@ class LocomotionComponent(
         rotationSpeed = config.rotationSpeed
         moveDeadZone = config.moveDeadZone
         runInputThreshold = config.runInputThreshold
-        jumpImpulse = config.jumpImpulse
+        jumpHeight = config.jumpHeight
         takeOffTime = config.takeOffTime
         coyoteTime = config.coyoteTime
+        jumpBufferTime = config.jumpBufferTime
+        jumpReleaseScale = config.jumpReleaseScale
         minAirTime = config.minAirTime
         airControl = config.airControl
         lookStickSensitivity = config.look.stickSensitivity
@@ -87,19 +92,19 @@ class LocomotionComponent(
         animations = LinkedHashMap(config.animations)
     }
 
-    /** The tuning as a preset, with [ground] for its ground section. */
     fun toPreset(ground: GroundConfig = GroundConfig()): LocomotionConfig = LocomotionConfig(
-        walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpImpulse, takeOffTime,
-        coyoteTime, minAirTime, airControl, ground, look, LinkedHashMap(animations),
+        walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpHeight, takeOffTime,
+        coyoteTime, jumpBufferTime, jumpReleaseScale, minAirTime, airControl, ground, look, LinkedHashMap(animations),
     )
 
-    /** Standing still in IDLE (respawn, Play start). */
     override fun reset() {
         state = LocomotionState.IDLE
         stateTime = 0f
         previousState = null
         speed = 0f
         airborneTime = 0f
+        jumpBuffer = 0f
+        jumpRising = false
         speedScale = 1f
     }
 }

@@ -10,9 +10,8 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.project.Project
 
 /**
- * The export dialog's Summary (EDT-91, AST-15 §3): asset count, estimated size, the icon and splash that will ship
- * and the warnings, computed on a worker whenever an input changes (the files are read there, never on the main
- * thread). [runAsync] runs the computation off the main thread and [runOnMain] publishes it back; no ImGui here.
+ * The export dialog's Summary: asset count, estimated size, the icon and splash that will ship and the warnings,
+ * computed on a worker whenever an input changes (the files are read there, never on the main thread).
  */
 class ExportSummary(
     private val runAsync: (() -> Unit) -> Unit,
@@ -25,7 +24,6 @@ class ExportSummary(
     /** One computed summary; [staleJar] is the game jar when it is older than the editor build. */
     data class Snapshot(val art: ExportArt, val estimate: PackEstimate, val warnings: List<ExportNotice>)
 
-    /** What the summary depends on: a different key starts a new computation. */
     private data class Key(
         val projectPath: String, val iconPath: String, val splashPath: String, val splashSeconds: Float,
         val physicsBackend: String, val options: ExportOptions, val staleJar: String?,
@@ -35,7 +33,6 @@ class ExportSummary(
     var snapshot: Snapshot? = null
         private set
 
-    /** True while a computation for the current inputs runs. */
     @Volatile
     var computing: Boolean = false
         private set
@@ -43,7 +40,6 @@ class ExportSummary(
     private var requested: Key? = null
     private var running: Key? = null
 
-    /** Called every frame: starts a computation when [project] or [options] changed since the last one. */
     fun refresh(project: Project, options: ExportOptions, staleJar: File?) {
         val key = Key(project.projectPath, project.iconPath, project.splashPath, project.splashSeconds,
             project.physicsBackend.name, options, staleJar?.path)
@@ -53,7 +49,6 @@ class ExportSummary(
         start(project, options, staleJar, key)
     }
 
-    /** Forgets the summary (another project, or after an export). */
     fun clear() {
         snapshot = null
         requested = null

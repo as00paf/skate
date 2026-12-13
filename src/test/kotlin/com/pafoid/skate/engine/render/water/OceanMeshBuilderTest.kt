@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.random.Random
 
-/** REN-39 (REN-29 §6.7): the ocean clipmap meshes and ring placement. */
 class OceanMeshBuilderTest {
     @Test
     fun patch_IsTheFullGrid_SplitInQuadrants() {
@@ -65,6 +64,19 @@ class OceanMeshBuilderTest {
                     assertEquals(1f, OceanMeshBuilder.morph(inner, cx, cz, ring.originX + s * hole, cz), 1e-4f)
                     assertEquals(1f, OceanMeshBuilder.morph(inner, cx, cz, cx, ring.originZ + s * hole), 1e-4f)
                 }
+                // ...while ring r has not morphed at all there, so both draw the same vertices (no crack)
+                for (s in listOf(-1f, 1f)) {
+                    var x = ring.originX + s * hole
+                    while (abs(x - inner.originX) <= inner.halfExtent + 1e-3f) {
+                        assertEquals(0f, OceanMeshBuilder.morph(ring, cx, cz, x, cz), "ring $r at x $x")
+                        x += s * ring.quadSize
+                    }
+                    var z = ring.originZ + s * hole
+                    while (abs(z - inner.originZ) <= inner.halfExtent + 1e-3f) {
+                        assertEquals(0f, OceanMeshBuilder.morph(ring, cx, cz, cx, z), "ring $r at z $z")
+                        z += s * ring.quadSize
+                    }
+                }
             }
             assertEquals(0f, OceanMeshBuilder.morph(out.rings[0], cx, cz, cx + 3f, cz), "no morph near the camera")
             assertEquals(out.last.halfExtent - out.last.quadSize, out.skirtInner)
@@ -83,6 +95,13 @@ class OceanMeshBuilderTest {
         assertTrue(out.rings[0].patch)
         OceanMeshBuilder.place(0f, -10f, 0f, 0f, 0.5f, out)
         assertEquals(OceanMeshBuilder.RINGS, out.count, "under water: the height counts from below too")
+    }
+
+    @Test
+    fun morph_TheOceanVertexShaderUsesTheSameWindow() {
+        val glsl = checkNotNull(javaClass.getResource("/shaders/water.glsl")).readText()
+        val formula = "/ (32.0 * q) - ${OceanMeshBuilder.MORPH_START}) / ${OceanMeshBuilder.MORPH_RANGE}, 0.0, 1.0)"
+        assertTrue(formula in glsl, "water.glsl morphs with $formula")
     }
 
     @Test

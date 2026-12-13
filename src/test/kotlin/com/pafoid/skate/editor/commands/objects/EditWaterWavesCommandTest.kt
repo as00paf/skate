@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-90: water presets and wave edits are one undo step each. */
 class EditWaterWavesCommandTest {
 
     @Test
@@ -33,7 +32,6 @@ class EditWaterWavesCommandTest {
     fun liveEditedWaves_UndoToTheStateBeforeTheGesture() {
         val water = WaterComponent()
         val before = WaterWaveSettings.of(water)
-        // The inspector writes into the wave while dragging
         water.waves[0].amplitude = 0.4f
         val command = EditWaterWavesCommand(water, before, WaterWaveSettings.of(water))
 

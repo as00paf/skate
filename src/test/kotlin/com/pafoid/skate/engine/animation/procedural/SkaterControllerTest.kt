@@ -31,7 +31,7 @@ class SkaterControllerTest {
             controllerPath = Skater.CONTROLLER_PATH
         }
 
-    /** An engine default (`engine:Data/...`, GPL-26) or a plain path, read like the game reads it. */
+    /** Read like the game reads it. */
     private fun resource(path: String) = com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(path)!!
 
     @Test
@@ -57,7 +57,7 @@ class SkaterControllerTest {
 
         assertEquals(emptyList<String>(), requested.filter { it !in states })
         listOf("push", "ollie", "land", "grind", "manual").forEach { assertTrue(it in asset.poses, "missing pose slot $it") }
-        // The controller's own clips (ANI-51 skate, ANI-53 swim) are named after their files.
+        // The controller's own clips are named after their files.
         assertEquals(emptyList<String>(), asset.issues(onFootClips.toSet() + asset.clips.map { java.io.File(it).nameWithoutExtension }))
     }
 

@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-72 (PHY-29 29n): runtime meshes (fracture pieces) upload as MeshParts, draw, and go back to a pool. */
 class RuntimeMeshPoolTest {
     private val device = FakeRhiDevice()
     private val pool = RuntimeMeshPool({ device })
@@ -26,7 +25,6 @@ class RuntimeMeshPoolTest {
     @BeforeEach fun setUp() { RhiContext.device = device }
     @AfterEach fun tearDown() { RhiContext.device = null }
 
-    /** A box of [n] triangles' worth of indices over 8 corners. */
     private class Mesh(val positions: FloatArray, val normals: FloatArray, val uvs: FloatArray, val indices: IntArray)
 
     private fun mesh(vertices: Int = 8, triangles: Int = 12) = Mesh(
@@ -44,7 +42,6 @@ class RuntimeMeshPoolTest {
         assertTrue(part.vaoId >= RuntimeMeshPool.FIRST_ID)
         assertEquals(6, pool.buffersCreated, "positions, uvs, normals, tangents, colours, indices")
 
-        // Drawn by a RenderComponent like an imported model
         val model = pool.model(listOf(part))
         assertEquals("", model.path, "never saved")
         device.events.clear()
@@ -63,7 +60,6 @@ class RuntimeMeshPoolTest {
         pool.release(again)
         pool.release(again) // twice: ignored
 
-        // A bigger piece needs a bigger class
         val big = upload(mesh(vertices = 300, triangles = 500))
         assertEquals(12, pool.buffersCreated)
 

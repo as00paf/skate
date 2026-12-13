@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-28 task 16: streaming focus and the driving system. */
 class TerrainStreamingSystemTest {
     private val direct = java.util.concurrent.Executor { it.run() }
 

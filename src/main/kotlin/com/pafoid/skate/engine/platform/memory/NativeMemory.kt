@@ -24,12 +24,9 @@ interface NativeAllocator {
 }
 
 /**
- * Off-heap memory for runtime code (ECS-49, TLG-12 §6 slice 3), in place of LWJGL's `MemoryUtil`
- * heap helpers, which do not exist on Android. Free what you allocate here with [free], as with `memAlloc`/`memFree`.
- *
- * The allocator is chosen once, at first use: the first [NativeAllocator] registered as a `java.util.ServiceLoader`
- * service, else [DirectBufferAllocator]. The desktop registers `LwjglNativeAllocator` (`memAlloc`/`memFree`, as
- * before), so a buffer from code not migrated yet can still be freed here, and the other way round.
+ * Off-heap memory for runtime code, in place of LWJGL's `MemoryUtil`, which does not exist on Android. The allocator
+ * is the first [NativeAllocator] `ServiceLoader` service, else [DirectBufferAllocator]; the desktop registers
+ * `LwjglNativeAllocator`, so buffers from LWJGL's `memAlloc` can be freed here and the other way round.
  */
 object NativeMemory {
     val allocator: NativeAllocator by lazy { select(NativeMemory::class.java.classLoader) }
@@ -49,7 +46,6 @@ object NativeMemory {
         if (buffer != null) allocator.free(buffer)
     }
 
-    /** The first [NativeAllocator] service [loader] finds, else [DirectBufferAllocator]. */
     internal fun select(loader: ClassLoader?): NativeAllocator =
         ServiceLoader.load(NativeAllocator::class.java, loader).firstOrNull() ?: DirectBufferAllocator
 
@@ -60,8 +56,7 @@ object NativeMemory {
 }
 
 /**
- * Pure-JVM allocator (Android, and wherever no other one is registered): `ByteBuffer.allocateDirect`, zeroed by the
- * JVM; [free] does nothing and the garbage collector reclaims the memory.
+ * Pure-JVM allocator: `ByteBuffer.allocateDirect`; [free] does nothing and the garbage collector reclaims the memory.
  */
 object DirectBufferAllocator : NativeAllocator {
     override fun alloc(bytes: Int): ByteBuffer = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder())

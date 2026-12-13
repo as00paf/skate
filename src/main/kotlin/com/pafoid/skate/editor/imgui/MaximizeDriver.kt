@@ -7,21 +7,12 @@ import imgui.internal.ImGuiWindow
 import imgui.internal.ImGui as Internal
 
 /**
- * Runs [WindowMaximize]'s layout changes at safe points of the frame (EDT-88, docs/design/EDT-88.md §3, §4, §8).
- * `ImGuiLayer` calls it in this order each frame:
- * 1. [beforeFrame], before `newFrame`: reloads a layout snapshot and switches ImGui's autosave;
- * 2. [dockSpaceFlags] for the dock space, then [afterDockSpace] with its central node: fixes the node's flags and
- *    docks a window over the viewport;
- * 3. the windows draw ([MaximizeSession.drawsWhileMaximized]);
- * 4. [afterWindows]: focus, this frame's requests, and the close / play rules.
+ * Runs [WindowMaximize]'s layout changes at safe points of the frame. `ImGuiLayer` calls it in this order each frame:
  */
 class MaximizeDriver(
     private val windowOf: (String) -> EditorWindow?,
-    /** [EditorWindow.title] with the given ImGui id. */
     private val titleOf: (EditorWindow, String) -> String,
-    /** Writes the layout and the open-window list to disk. */
     private val saveLayout: () -> Unit,
-    /** Turns ImGui's ini autosave on or off. */
     private val setAutosave: (Boolean) -> Unit,
 ) : MaximizeLayout {
     val model = WindowMaximize(this)
@@ -77,7 +68,6 @@ class MaximizeDriver(
         pendingDocks.clear()
     }
 
-    /** [playing] is the game's Play state this frame. */
     fun afterWindows(playing: Boolean) {
         pendingFocus.forEach { name ->
             val window = windowOf(name)?.takeIf { it.isOpen.get() } ?: return@forEach
@@ -92,7 +82,6 @@ class MaximizeDriver(
         wasPlaying = playing
     }
 
-    /** Reset Layout: drop the state and anything queued; the layout is rebuilt anyway. */
     fun onResetLayout() {
         model.onResetLayout()
         pendingReload = null
@@ -100,11 +89,6 @@ class MaximizeDriver(
         pendingFocus.clear()
     }
 
-    /**
-     * The editor is closing. Returns the ini text to save instead of the layout on screen (the layout from before
-     * maximizing over the viewport), or null to save the layout as usual. Autosave stays off in the first case, so
-     * ImGui's own save at shutdown does not overwrite it.
-     */
     fun onExit(): String? {
         pendingReload = null
         pendingDocks.clear()

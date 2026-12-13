@@ -15,13 +15,11 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-45: the Ocean is in the component registry, and a second enabled Ocean in a scene is warned about once. */
 class SceneCheckSystemTest {
     private val warnings = mutableListOf<String>()
     private val scene = Scene("Island")
     private val manager = SystemManager().apply { addSystem(SceneCheckSystem { warnings += it }) }
 
-    /** An object with an Ocean added through the registry, as Add Component does. */
     private fun sea(name: String, parent: GameObject = scene) = GameObject(name).also { go ->
         go.addComponent(ComponentType.OCEAN.instantiate()!!)
         parent.addChild(go)

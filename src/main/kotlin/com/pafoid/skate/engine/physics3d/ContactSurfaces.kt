@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.physics3d
 
 import kotlin.math.max
 
-/** A surface's response at one contact point (PHY-46): what [ContactSurfaces.lookup] fills. */
+/** A surface's response at one contact point: what [ContactSurfaces.lookup] fills. */
 class ContactSurface {
     /** Coulomb friction of the surface; the contact's friction is this times the other body's friction. */
     var friction = 0f
@@ -12,12 +12,8 @@ class ContactSurface {
 }
 
 /**
- * Per-contact surface lookup (PHY-46, REN-44 Q6). Contacts with a body whose handle has
- * [IRigidBodyHandle.usesContactSurfaces] (terrain chunks) ask it for the surface at the contact point: the contact's
- * friction becomes the other body's friction × the surface's, and the other body loses speed to the surface's rolling
- * resistance. Returning false keeps the surface body's own friction and no drag.
- *
- * Called while the world steps: on the stepping thread, or on Jolt's worker threads one call at a time.
+ * The contact's friction becomes the other body's friction × the surface's. Called on the stepping thread or on Jolt's
+ * workers, one call at a time.
  */
 fun interface ContactSurfaces {
     fun lookup(x: Float, y: Float, z: Float, out: ContactSurface): Boolean

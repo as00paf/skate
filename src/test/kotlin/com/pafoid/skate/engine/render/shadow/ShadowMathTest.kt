@@ -17,8 +17,6 @@ import kotlin.test.assertTrue
 
 class ShadowMathTest {
 
-    // --- Cascade splits -------------------------------------------------------------------------------------------
-
     @Test
     fun CascadeSplits_EndsAtNearAndFarAndIncreases() {
         val s = CascadeSplits.compute(0.1f, 100f, 4)
@@ -53,8 +51,6 @@ class ShadowMathTest {
         assertFailsWith<IllegalArgumentException> { CascadeSplits.compute(0.1f, 50f, 5) }
         assertFailsWith<IllegalArgumentException> { CascadeSplits.compute(10f, 5f, 2) }
     }
-
-    // --- Cascade fitting ------------------------------------------------------------------------------------------
 
     private fun cameraInverseView(eye: Vector3f, yawDeg: Float, pitchDeg: Float = -20f): Matrix4f =
         Matrix4f().rotateX(Math.toRadians(-pitchDeg.toDouble()).toFloat())
@@ -128,8 +124,6 @@ class ShadowMathTest {
         assertTrue(fit.matrix.isFinite)
     }
 
-    // --- Bias --------------------------------------------------------------------------------------------------
-
     @Test
     fun ShadowBias_ScalesWithTexelSizeKernelAndDepthRange() {
         assertEquals(0.01f, ShadowBias.normalOffset(0.01f, 0), 1e-6f)
@@ -140,8 +134,6 @@ class ShadowMathTest {
         assertEquals(ShadowBias.BASE_DEPTH_BIAS_WORLD / 50f, ShadowBias.depthBias(50f), 1e-9f)
         assertEquals(0f, ShadowBias.depthBias(0f))
     }
-
-    // --- Quality ------------------------------------------------------------------------------------------------
 
     @Test
     fun ShadowQuality_TiersIncreaseAndMapFromSettingNames() {
@@ -170,8 +162,6 @@ class ShadowMathTest {
             ShadowSettings.quality = before
         }
     }
-
-    // --- Local shadows ------------------------------------------------------------------------------------------
 
     private fun light(type: LightType, x: Float, cosOuter: Float = cos(Math.toRadians(30.0)).toFloat()) =
         LightData(type, Vector3f(x, 0f, 0f), Vector3f(0f, -1f, 0f), Vector3f(1f), 1f, 0.1f, 0.032f, 0.95f, cosOuter)
@@ -227,8 +217,6 @@ class ShadowMathTest {
         assertTrue(abs(v.x) < 1f && abs(v.y) < 1f && v.z in -1f..1f, "cone edge outside spot map: $v")
         assertEquals(2f * 4f * kotlin.math.tan(fov / 2f) / 512f, LocalShadows.texelWorldSize(4f, kotlin.math.tan(fov / 2f), 512), 1e-6f)
     }
-
-    // --- Culling ------------------------------------------------------------------------------------------------
 
     @Test
     fun ShadowCulling_RejectsCastersOutsideCascadeAndLight() {

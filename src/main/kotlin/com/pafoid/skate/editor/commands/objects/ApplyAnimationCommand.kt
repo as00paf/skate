@@ -12,11 +12,6 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
 
-/**
- * Adds [newAnimation] to the object's Animator, creating the Animator when there is none. Undo removes the clip, and
- * the Animator too when this command created it (EDT-10). A refused clip (no skeleton, incompatible, already there)
- * is not recorded in the history.
- */
 class ApplyAnimationCommand(
     private val gameObject: GameObject,
     private val newAnimation: Animation,

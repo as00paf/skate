@@ -32,7 +32,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** PHY-13: compound-hull and static triangle-mesh colliders. */
 class CompoundAndMeshColliderTest {
 
     private val debug = mockk<DebugRenderer>(relaxed = true)
@@ -59,8 +58,6 @@ class CompoundAndMeshColliderTest {
         }
 
     private fun shapeOf(go: GameObject) = world.bodyShape(BodyDescription.parts(go.components.filterIsInstance<Collider3D>()))
-
-    // --- components ---
 
     @Test
     fun compoundHull_DropsHullsWithTooFewPoints_AndFallsBackToABox() {
@@ -101,8 +98,6 @@ class CompoundAndMeshColliderTest {
         assertEquals(mesh.indices, meshBack.indices)
         assertEquals(mesh.offset, meshBack.offset)
     }
-
-    // --- Bullet shape building ---
 
     @Test
     fun bullet_LoneCompoundHull_IsOneCompoundWithAChildPerHull() {
@@ -200,8 +195,6 @@ class CompoundAndMeshColliderTest {
         assertEquals(null, world.raycast(Vector3f(30f, 5f, 0f), Vector3f(30f, -5f, 0f)))
     }
 
-    // --- same collision as one CustomCollider3D per hull ---
-
     @Test
     fun bowlAndHalfPipe_CompoundHull_CollidesLikeOneCustomColliderPerHull() {
         listOf(PrefabType.BOWL, PrefabType.HALF_PIPE).forEach { type ->
@@ -216,8 +209,6 @@ class CompoundAndMeshColliderTest {
             world = BulletPhysics3D(debug)
         }
     }
-
-    // --- debug draw ---
 
     @Test
     fun debugDraw_HullAndMesh_DrawFeatureEdges() {

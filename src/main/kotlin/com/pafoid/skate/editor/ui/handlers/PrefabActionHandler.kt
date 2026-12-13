@@ -11,8 +11,8 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 
 /**
- * Runs the prefab instance inspector's actions (ECS-28 Revert, ECS-23 Apply and Revert all) as undoable commands, and
- * opens `.prefab` files in a prefab stage (ECS-23).
+ * Runs the prefab instance inspector's actions (Revert, Apply and Revert all) as undoable commands, and
+ * opens `.prefab` files in a prefab stage.
  */
 class PrefabActionHandler(eventSystem: EventSystem, undoRedoManager: UndoRedoManager, serializer: Serializer, sceneManager: SceneManager) {
     private val service = PrefabService(serializer)

@@ -29,9 +29,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * One layer of a [TextureComposite] (a tattoo, GPL-24 §6.4): an RGBA image with a transparent background, placed in
- * the base texture's UV space. Its [0, 1]² square is scaled by [uvScale], turned by [rotationDeg] (counter-clockwise)
- * about its centre, and its lower-left corner (before turning) sits at [uvOffset]. [opacity] scales its alpha.
+ * An RGBA image placed in the base texture's UV space: its [0, 1]² square is scaled by [uvScale], turned by
+ * [rotationDeg] (counter-clockwise) about its centre, and its lower-left corner (before turning) sits at [uvOffset].
  */
 data class CompositeLayer(
     val texture: Texture,
@@ -41,9 +40,8 @@ data class CompositeLayer(
     val opacity: Float = 1f,
 ) {
     /**
-     * The affine map from base UV to this layer's UV, as two rows (`u = r[0]·x + r[1]·y + r[2]`,
-     * `v = r[3]·x + r[4]·y + r[5]`), written into [out]. Inverse of placing the layer: `base = c + R(θ)·((l − ½)·s)`
-     * with `c = offset + s/2`, so `l = R(−θ)·(base − c) / s + ½`.
+     * Two rows (`u = r[0]·x + r[1]·y + r[2]`, `v = r[3]·x + r[4]·y + r[5]`). Inverse of placing the layer: `base = c +
+     * R(θ)·((l − ½)·s)` with `c = offset + s/2`, so `l = R(−θ)·(base − c) / s + ½`.
      */
     fun baseToLayer(out: FloatArray = FloatArray(6)): FloatArray {
         val sx = if (uvScale.x == 0f) 1e-6f else uvScale.x
@@ -61,16 +59,11 @@ data class CompositeLayer(
 }
 
 /**
- * A per-character texture: a base colour texture with [CompositeLayer]s drawn over it in order (GPL-24 §6.4, REN-32,
- * human decision 4: tattoos applied live, baked once per change). [set] queues a bake that [TextureCompositor] runs at
- * the start of the next rendered frame; [texture] then holds the result (same size as the base, its alpha kept) and
- * can be used as a material's base colour texture, typically through `RenderComponent.materialOverrides`.
- *
- * The [texture] object stays the same across re-bakes, so a material pointing at it picks up every change. Call
- * [release] when the character goes away. Safe to call from any thread.
+ * Baked at the start of the next rendered frame. [texture] stays the same object across re-bakes, so a material
+ * pointing at it picks up every change. Thread-safe.
  */
 class TextureComposite {
-    /** The composited texture; its `rhi` is null until the first bake. */
+    /** Its `rhi` is null until the first bake. */
     val texture = Texture()
 
     @Volatile
@@ -80,7 +73,6 @@ class TextureComposite {
     internal var layers: List<CompositeLayer> = emptyList()
         private set
 
-    /** Bumped by [set]; [bakedVersion] catches up when the bake ran. */
     @Volatile
     var version = 0L
         private set
@@ -88,14 +80,12 @@ class TextureComposite {
     var bakedVersion = 0L
         internal set
 
-    /** True once the latest [set] has been baked. */
     val ready: Boolean get() = version != 0L && bakedVersion == version
 
     internal var target: RhiRenderTarget? = null
     @Volatile
     internal var released = false
 
-    /** Composites [layers] over [base] on the next frame. */
     fun set(base: Texture, layers: List<CompositeLayer>) {
         this.base = base
         this.layers = layers.toList()
@@ -104,7 +94,6 @@ class TextureComposite {
         TextureCompositor.requests.add(this)
     }
 
-    /** Frees the GPU texture on the next frame. */
     fun release() {
         released = true
         TextureCompositor.requests.add(this)
@@ -112,10 +101,8 @@ class TextureComposite {
 }
 
 /**
- * Runs queued [TextureComposite] bakes (REN-32), at most [budget] per frame, outside any render pass: one draw copies
- * the base, then one blended draw per layer. The colour blends "over" while the target alpha stays the base's.
- *
- * @param shader `texture_composite.glsl`; null (tests without shaders, missing asset) leaves the requests queued.
+ * At most [budget] bakes per frame, outside any render pass: one draw copies the base, then one blended draw per layer.
+ * A null [shader] (tests, missing asset) leaves the requests queued.
  */
 class TextureCompositor(
     private val shader: () -> Shader?,
@@ -128,7 +115,6 @@ class TextureCompositor(
     private var quad: RhiVertexInput? = null
     private val transform = FloatArray(6)
 
-    /** Bakes up to [budget] queued composites; returns how many were baked. */
     fun process(): Int {
         if (requests.isEmpty()) return 0
         val d = device() ?: return 0
@@ -158,7 +144,6 @@ class TextureCompositor(
         cmd.beginPass(target)
         program.start()
         program.uploadInt(TEXTURE, 0)
-        // The base, copied as is
         IDENTITY.copyInto(transform)
         draw(cmd, program, input, copyPipelines, base, transform, 1f, clip = false)
         for (layer in c.layers) {
@@ -212,7 +197,6 @@ class TextureCompositor(
     }
 
     companion object {
-        /** Composites waiting for a frame; [TextureComposite.set] and [TextureComposite.release] add to it. */
         internal val requests = ConcurrentLinkedQueue<TextureComposite>()
 
         const val TEXTURE = "uTexture"
@@ -221,7 +205,7 @@ class TextureCompositor(
         const val OPACITY = "uOpacity"
         const val CLIP = "uClip"
 
-        /** Colour "over", target alpha kept (the base's: a skin texture's alpha stays as authored). */
+        /** Target alpha kept: a skin texture's alpha stays as authored. */
         val LAYER_STATE: PipelineState = PipelineStates.FULLSCREEN.copy(
             blend = BlendState(true, BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE),
         )

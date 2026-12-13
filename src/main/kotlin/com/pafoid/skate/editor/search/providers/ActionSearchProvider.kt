@@ -172,7 +172,7 @@ class ActionSearchProvider(
             icon = Icons.TRASH,
             execute = { deleteScene() }
         ),
-        // EDT-79: the Git workflow, also reachable from the status-bar branch button.
+        // The Git workflow, also reachable from the status-bar branch button.
         EditorAction(
             actionId = "vcs_commit",
             displayNameKey = "search.action.vcs_commit",
@@ -189,7 +189,7 @@ class ActionSearchProvider(
             icon = Icons.HISTORY,
             execute = { eventSystem.publish(WindowAction.Show(VcsWindows.LOG)) }
         ),
-        // EDT-88: the last focused tool window, in the mode set in Editor Settings > Interface.
+        // The last focused tool window, in the mode set in Editor Settings > Interface.
         EditorAction(
             actionId = "maximize_window",
             displayNameKey = "search.action.maximize_window",
@@ -308,7 +308,7 @@ class ActionSearchProvider(
     // Scene-related actions
     private fun renameScene() {
         val scene = sceneManager.currentScene ?: return
-        // EDT-141: the scene tab bar asks for the new name.
+        // The scene tab bar asks for the new name.
         eventSystem.publish(EditorEvent.RenameScenePrompt(scene))
         logger.logEditor("Scene rename requested")
     }

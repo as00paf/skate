@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.shell
 
-/** Scrollback of the shell panel: keeps the newest [maxLines] lines (Gradle can print thousands). */
 class ShellOutputBuffer(private val maxLines: Int = 5000) {
     private val lines = ArrayDeque<ShellLine>()
 

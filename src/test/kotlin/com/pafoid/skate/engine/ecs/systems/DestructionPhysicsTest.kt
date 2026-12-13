@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-29a end to end: real contacts from [PhysicsSystem] break props through [DestructionSystem]. */
 class DestructionPhysicsTest {
     private val events = EventSystem()
     private val scene = Scene()

@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-169: a controller layer's own states and transitions edited in the Animator graph, undoable. */
 class LayerGraphEditingTest {
     @TempDir lateinit var project: File
 
@@ -86,7 +85,6 @@ class LayerGraphEditingTest {
         assertEquals(3, layer(w).states.size)
         assertEquals(2, layer(w).transitions.size)
 
-        // Saved and read back, the layer keeps its new state, transition and box
         assertTrue(w.save())
         val read = animationControllerFromJson(file.readText())
         assertEquals(layer(w), read.layers.single())

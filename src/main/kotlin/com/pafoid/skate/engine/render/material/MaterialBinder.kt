@@ -4,12 +4,8 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
 
 /**
- * Uploads a [Material] through its [MaterialSchema]. Per bind it fills a reusable snapshot (no allocation)
- * and skips parameter/sampler uploads when the same sink (shader) already holds an identical snapshot,
- * which is the common case for consecutive draws after sorting. Textures always go through [bindTexture]
- * (the backend's binding cache dedupes those).
- *
- * Assumes only this binder writes material uniforms on a given shader.
+ * Skips parameter and sampler uploads when the same sink already holds an identical snapshot, the common case after
+ * sorting. Assumes only this binder writes material uniforms on a given shader.
  */
 class MaterialBinder(
     private val schema: MaterialSchema = MaterialSchema.PBR,
@@ -32,8 +28,8 @@ class MaterialBinder(
     }
 
     /**
-     * Fills [target] from [material]; missing textures get id 0. A texture is present when it has a GPU texture: its
-     * native handle is not a usable flag (a Vulkan image handle truncated to an Int can be negative, REN-13). Pure.
+     * A texture is present when it has a GPU texture: its native handle is not a usable flag (a Vulkan image handle
+     * truncated to an Int can be negative).
      */
     private fun fill(material: Material, target: Snapshot) {
         var offset = 0
@@ -46,7 +42,6 @@ class MaterialBinder(
         }
     }
 
-    /** Non-zero identity of an uploaded texture, 0 when it has none. */
     private fun textureKey(texture: Texture): Int {
         val rhi = texture.rhi
         val key = if (rhi != null) System.identityHashCode(rhi) else texture.texId.takeIf { it > 0 } ?: return 0
@@ -91,7 +86,6 @@ class MaterialBinder(
         }
     }
 
-    /** Forget cached uniform state, e.g. after a shader is recompiled. */
     fun invalidate() {
         lastSink = null
     }

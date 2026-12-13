@@ -34,10 +34,7 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
-/**
- * AST-09: saved scenes reference assets relative to the project, so projects can move and be exported. These guards
- * check the default project's scenes and keep [AssetPaths.PATH_KEYS] in sync with the serializable path fields.
- */
+/** Saved scenes reference assets relative to the project, so projects can move and be exported. */
 class ProjectRelativePathsGuardTest {
     @TempDir
     lateinit var dir: File
@@ -125,19 +122,13 @@ class ProjectRelativePathsGuardTest {
     companion object {
         private val STRING_FIELD = Regex("""(?:var|val)\s+(\w+)\s*:\s*(?:String\??|(?:Mutable)?List<String>)""")
 
-        /** Whole camel-case words that make a saved String field a path: `profile` or `filed` are not one. */
         private val PATH_WORDS = setOf("path", "paths", "file", "files", "folder", "folders", "clips")
 
         private val ASSET_REF = Regex("""@(?:field:)?AssetRef\b""")
 
-        /** The words of a camel-case name, lower case: `soundFilePath` is sound, file, path. */
         private fun words(name: String) = name.split(Regex("""(?<=[a-z0-9])(?=[A-Z])|_""")).map { it.lowercase() }
 
-        /**
-         * Saved String fields of [source] whose name holds a path word, except `@Transient` and private ones and
-         * `@AssetRef` fields (an asset GUID, or a path the inspector resolves: QA-33). An annotation on the line above
-         * the field counts.
-         */
+        /** `@AssetRef` fields hold an asset GUID or a path the inspector resolves, so they are not flagged. */
         fun pathFields(source: String): List<String> {
             val lines = source.lines()
             return lines.indices.mapNotNull { i ->

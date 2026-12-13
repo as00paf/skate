@@ -19,7 +19,6 @@ class SkeletonJointTest {
             println("Bones in ${filePath}:")
             printBone(skeleton.rootBone, 0)
         } catch (e: RuntimeException) {
-            // If the file doesn't exist, skip the test gracefully
             println("Skipping test: File not found $filePath")
         }
     }

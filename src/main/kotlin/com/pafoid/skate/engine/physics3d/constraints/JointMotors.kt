@@ -4,7 +4,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.PI
 
-/** Backend-neutral maths for [JointMotor]s (PHY-19 §3.3): spring gains and per-axis servo angles. */
+/** Backend-neutral maths for [JointMotor]s: spring gains and per-axis servo angles. */
 object JointMotors {
     private const val TWO_PI = (2.0 * PI).toFloat()
 
@@ -23,8 +23,8 @@ object JointMotors {
     fun torque(motor: JointMotor): Float = motor.maxTorque.coerceIn(0f, TORQUE_CAP)
 
     /**
-     * [target] as XYZ Euler angles (R = Rx·Ry·Rz, the order of a `RotationOrder.XYZ` 6-DOF joint), one servo target
-     * per rotation axis. The middle (Y) angle is within ±π/2, which ragdoll swing spans stay well inside.
+     * Euler order Rx·Ry·Rz, as a `RotationOrder.XYZ` 6-DOF joint; Y stays within ±π/2, which ragdoll swings stay well
+     * inside.
      */
     fun servoAngles(target: Quaternionf, out: Vector3f = Vector3f()): Vector3f = Quaternionf(target).normalize().getEulerAnglesXYZ(out)
 }

@@ -1,15 +1,11 @@
 package com.pafoid.skate.engine.terrain.scatter
 
 /**
- * Remembered scatter state of one terrain (REN-28 §15.10.4): chunk → [ChunkStateDelta]. Untouched items cost nothing
- * (regenerated from the seed); only differences are stored. Deltas are **never evicted** with their chunk, so a broken
- * crate stays broken however far the player goes. Main thread only; [snapshot] hands workers an immutable copy.
- *
- * Each change bumps [version] and the chunk's own version ([chunkVersion]), so instance batches and spawns of that
- * chunk refresh.
+ * Only differences from the seed, **never evicted** with their chunk, so a broken crate stays broken however far the
+ * player goes. [snapshot] hands workers an immutable copy.
  */
 class ScatterStateStore(
-    /** Gameplay data: never shrinks with quality (REN-28 §15.10.4, 8 MB). */
+    /** Gameplay data: never shrinks with quality. */
     var budgetBytes: Long = 8L * 1024 * 1024,
     private val warn: (String) -> Unit = {},
 ) {
@@ -23,8 +19,8 @@ class ScatterStateStore(
     val chunkCount: Int get() = chunks.size
 
     /**
-     * Bumped when the whole state is replaced ([restore] a save, [clear] for a new world): live scatter entities from
-     * an older generation no longer match it and must be respawned from the new state, never captured into it.
+     * Bumped when the whole state is replaced (a restored save, a new world): live scatter entities of an older
+     * generation must be respawned from the new state, never captured into it.
      */
     var generation = 0L
         private set
@@ -33,19 +29,15 @@ class ScatterStateStore(
 
     fun chunkVersion(cx: Int, cz: Int): Int = chunkVersions[pack(cx, cz)] ?: 0
 
-    /** The delta of chunk ([cx], [cz]), or null when it has no change. */
+    /** Null when it has no change. */
     fun delta(cx: Int, cz: Int): ChunkStateDelta? = chunks[pack(cx, cz)]
 
-    /** Every chunk with a change, by packed (cx, cz). */
+    /** By packed (cx, cz). */
     fun deltas(): Map<Long, ChunkStateDelta> = chunks
 
-    /** The record of an item, if any. */
     fun record(key: ScatterItemKey): ScatterRecord? = chunks[pack(key.cx, key.cz)]?.records?.get(key.ruleId)?.get(key.ordinal)
 
-    /**
-     * True when the placed item [key] must not appear from placement (destroyed, taken, moved away, or changed: a changed
-     * item comes back from its record instead). Instance batches and fresh spawns skip these.
-     */
+    /** Destroyed, taken, moved away, or changed (a changed item comes back from its record instead). */
     fun hidesPlaced(key: ScatterItemKey): Boolean = record(key) != null
 
     fun destroy(key: ScatterItemKey, originX: Float, originZ: Float, time: Float = 0f) =
@@ -54,15 +46,15 @@ class ScatterStateStore(
     fun take(key: ScatterItemKey, originX: Float, originZ: Float, time: Float = 0f) =
         put(key, ScatterRecord(ScatterRecordKind.TAKEN, originX, originZ, time))
 
-    /** The item is still in its chunk but moved and/or changed state; an untouched capture clears its record. */
+    /** Still in its chunk but moved and/or changed; an untouched capture clears its record. */
     fun change(key: ScatterItemKey, originX: Float, originZ: Float, transform: FloatArray?, overrides: Map<String, String>, time: Float = 0f) {
         if (transform == null && overrides.isEmpty()) { clearRecord(key); return }
         put(key, ScatterRecord(ScatterRecordKind.CHANGED, originX, originZ, time, transform, overrides))
     }
 
     /**
-     * The item now rests in chunk ([toCx], [toCz]) (thrown, carried): `MOVED_OUT` in its origin chunk and a
-     * [ForeignItem] where it is. Moving back home normalises to `CHANGED` (§15.10.3).
+     * Thrown or carried: `MOVED_OUT` in its origin chunk and a [ForeignItem] where it is. Moving back home normalises
+     * to `CHANGED`.
      */
     fun move(key: ScatterItemKey, prefab: String, originX: Float, originZ: Float, toCx: Int, toCz: Int, transform: FloatArray, overrides: Map<String, String>, time: Float = 0f) {
         // Wherever it rested before as a foreign item, it is gone from there
@@ -76,7 +68,7 @@ class ScatterStateStore(
         checkBudget()
     }
 
-    /** A foreign item ([key]) resting in ([cx], [cz]) was destroyed or taken: it leaves that chunk for good. */
+    /** Destroyed or taken: it leaves that chunk for good. */
     fun removeForeign(cx: Int, cz: Int, key: ScatterItemKey) {
         val packed = pack(cx, cz)
         if (chunks[packed]?.foreign?.removeAll { it.key == key } == true) touch(packed)
@@ -88,17 +80,14 @@ class ScatterStateStore(
         if (d.records[key.ruleId]?.remove(key.ordinal) != null) touch(packed)
     }
 
-    /** Sets the placement fingerprint a chunk's records of [ruleId] were made against. */
     fun setFingerprint(cx: Int, cz: Int, ruleId: String, fingerprint: Long) {
         val d = chunks[pack(cx, cz)] ?: return
         d.fingerprints[ruleId] = fingerprint
     }
 
     /**
-     * Checks chunk ([cx], [cz]) against its current placement (REN-28 §15.10.4): for each rule whose [fingerprints]
-     * differ from the stored one, records are kept only if an item with the same ordinal is placed within
-     * [MATCH_DISTANCE] of the record's origin ([placedOrigin] gives it, null when no such item). Foreign items always
-     * stay. Returns the number of records dropped.
+     * For each rule whose fingerprint differs, records are kept only if an item with the same ordinal is placed within
+     * [MATCH_DISTANCE] of the record's origin. Foreign items always stay. Returns the number dropped.
      */
     fun validate(cx: Int, cz: Int, fingerprints: Map<String, Long>, placedOrigin: (ruleId: String, ordinal: Int) -> FloatArray?): Int {
         val packed = pack(cx, cz)
@@ -120,9 +109,8 @@ class ScatterStateStore(
     }
 
     /**
-     * Respawn (REN-28 §17): drops `DESTROYED` records of chunk ([cx], [cz]) older than their rule's respawn time
-     * ([respawnAfter] by rule id, 0 = never) at game time [now]. Returns how many came back. A `TAKEN` item never
-     * comes back (lead decision, GPL-57): the player has it.
+     * Drops `DESTROYED` records older than their rule's respawn time (0 = never). A `TAKEN` item never comes back: the
+     * player has it. Returns how many came back.
      */
     fun expire(cx: Int, cz: Int, now: Float, respawnAfter: (ruleId: String) -> Float): Int {
         val packed = pack(cx, cz)
@@ -138,7 +126,7 @@ class ScatterStateStore(
         return back
     }
 
-    /** A different world (runtime reseed, recipe or rule edit in Play): every record is meaningless. */
+    /** A different world: every record is meaningless. */
     fun clear() {
         if (chunks.isEmpty()) return
         generation++
@@ -147,12 +135,12 @@ class ScatterStateStore(
         chunks.clear(); version++
     }
 
-    /** Immutable copy for workers and saving. */
+    /** For workers and saving. */
     fun snapshot(): Map<Long, ChunkStateDelta> = chunks.mapValues { it.value.copy() }
 
     /**
-     * Replaces everything with [deltas] (a loaded save game). Every chunk that had or now has a delta gets a newer
-     * [chunkVersion] (never reset), so resident chunks rebuild their batches and spawns (AST-60).
+     * A loaded save. Every chunk that had or now has a delta gets a newer [chunkVersion] (never reset), so resident
+     * chunks rebuild their batches and spawns.
      */
     fun restore(deltas: Map<Long, ChunkStateDelta>) {
         generation++
@@ -177,7 +165,7 @@ class ScatterStateStore(
         version++
     }
 
-    /** Over budget: warn once, never drop (it is gameplay state). */
+    /** Warn once, never drop: it is gameplay state. */
     private fun checkBudget() {
         if (warned) return
         val b = bytes()

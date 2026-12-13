@@ -18,7 +18,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.Properties
 
-/** NET-11: Project Settings > Steam. */
 class SteamSettingsCommandTest {
     @TempDir
     lateinit var dir: File

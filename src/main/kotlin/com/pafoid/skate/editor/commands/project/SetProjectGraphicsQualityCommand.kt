@@ -5,9 +5,6 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.settings.graphicsSettings
 import com.pafoid.skate.engine.settings.GraphicsQuality
 
-/**
- * Sets the overall graphics quality preset for [project] (REN-30); undo restores the previous one.
- */
 class SetProjectGraphicsQualityCommand(private val project: Project, private val quality: GraphicsQuality) : Command {
     private val before = project.graphicsQuality
 

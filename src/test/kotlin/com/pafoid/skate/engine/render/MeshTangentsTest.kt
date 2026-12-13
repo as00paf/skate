@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import kotlin.math.sqrt
 
-/** REN-72: tangents of runtime meshes follow +u, stay perpendicular to the normal and are never zero. */
 class MeshTangentsTest {
     @Test
     fun Tangents_FollowU_AndFallBackWhenUvsAreDegenerate() {

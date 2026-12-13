@@ -6,13 +6,10 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.roundToInt
 
-/**
- * Curve cleanup for mocap and baked clips. Filters change key values only (times are kept); rotations are filtered
- * component-wise on hemisphere-aligned quaternions and renormalised.
- */
+/** Times are kept. Rotations are filtered component-wise on hemisphere-aligned quaternions and renormalised. */
 object Filters {
 
-    /** Samples [track] every `1/fps` seconds from 0 to [duration] (inclusive). Resampled keys use AUTO tangents. */
+    /** 0 to [duration] inclusive. Resampled keys use AUTO tangents. */
     fun resample(track: SkTrack, fps: Float, duration: Float): SkTrack {
         require(fps > 0f && duration >= 0f) { "Resample needs fps > 0 and duration >= 0" }
         if (track.keys.isEmpty()) return track
@@ -27,7 +24,7 @@ object Filters {
 
     fun resample(clip: SkClip, fps: Float = clip.fps): SkClip = clip.mapTracks { resample(it, fps, clip.duration) }.copy(fps = fps)
 
-    /** Gaussian smoothing with standard deviation [sigmaSeconds]; works on uneven key spacing. */
+    /** Works on uneven key spacing. */
     fun gaussian(track: SkTrack, sigmaSeconds: Float): SkTrack {
         if (sigmaSeconds <= 0f || track.keys.size < 3) return track
         val values = Tangents.values(track)
@@ -50,10 +47,7 @@ object Filters {
         return withValues(track, out)
     }
 
-    /**
-     * One-Euro filter (Casiez et al. 2012): strong smoothing when the value moves slowly, little lag when it moves fast.
-     * [minCutoffHz] lowers jitter, [beta] lowers lag on fast motion.
-     */
+    /** Casiez et al. 2012. [minCutoffHz] lowers jitter, [beta] lowers lag on fast motion. */
     fun oneEuro(track: SkTrack, minCutoffHz: Float = 1f, beta: Float = 0f, derivativeCutoffHz: Float = 1f): SkTrack {
         if (track.keys.size < 2) return track
         val values = Tangents.values(track)

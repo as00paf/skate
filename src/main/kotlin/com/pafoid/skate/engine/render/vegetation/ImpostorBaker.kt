@@ -22,11 +22,9 @@ import java.nio.ByteBuffer
 import javax.imageio.ImageIO
 
 /**
- * Bakes a `MESH` foliage type's impostor atlas (REN-29 §4.3): its last LOD seen from [ImpostorFrame.VIEWS] angles
- * around Y, orthographic and unlit, once for albedo + alpha and once for object-space normals, read back and saved as
- * a PNG ([ImpostorFrame] gives the layout). Registered as AST-65's [com.pafoid.skate.engine.assets.foliage.FoliageImpostors.baker]:
- * it runs on the main thread when a `.skfoliage` is first used in the editor or changes. GL only for now (an offscreen
- * pass, like `ThumbnailRenderer`).
+ * The last LOD from [ImpostorFrame.VIEWS] angles around Y, orthographic and unlit, for albedo + alpha and for
+ * object-space normals, saved as a PNG. Runs on the main thread when a `.skfoliage` is first used in the editor or
+ * changes. GL only for now.
  */
 class ImpostorBaker(
     private val modelRenderer: ModelRenderer,
@@ -44,7 +42,7 @@ class ImpostorBaker(
         return ImageIO.write(image, "png", out)
     }
 
-    /** The atlas of [model] (null when the bake shader is missing). TREE models' vertex colours are wind weights. */
+    /** Null when the bake shader is missing. TREE models' vertex colours are wind weights. */
     fun bakeImage(model: `3dModel`, vertexColorTint: Boolean): BufferedImage? {
         val program = shader() ?: return null
         val frame = ImpostorFrame.of(model.mesh.map { it.vertices })

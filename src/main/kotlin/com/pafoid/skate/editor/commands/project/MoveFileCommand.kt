@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.core.LoggerService
 import java.io.File
 
-/** Moves a file or folder into [targetDir], keeping its `.meta` sidecar and GUID. */
 class MoveFileCommand(
     sourcePath: String,
     targetDirPath: String,

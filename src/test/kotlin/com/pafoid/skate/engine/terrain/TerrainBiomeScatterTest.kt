@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** REN-28 tasks 6 and 7: biome map, layer weights and splat packing, macro colours, scatter placement. */
 class TerrainBiomeScatterTest {
     private val seed = 42L
     private val biomes = BiomePresets.defaults()

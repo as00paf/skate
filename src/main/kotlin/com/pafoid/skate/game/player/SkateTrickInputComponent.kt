@@ -12,33 +12,23 @@ import com.pafoid.skate.game.input.SkateTrickInput
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/**
- * How the skater's tricks are read from input (GPL-21, GPL-40e): the control scheme, and the trick reader's state
- * (stick history, flick recognizer, press edges) with this frame's result. `SkateIntentSystem` runs the reader; the
- * frame goes into the skater's intent. Nothing but [schemeId] and [controlsPath] is saved.
- */
+/** Nothing but [schemeId] and [controlsPath] is saved. */
 @Serializable
 class SkateTrickInputComponent(
-    /** Control scheme id (`ControlSchemes`); blank = the scheme the player picked in the pause menu. */
+    /** Blank = the scheme the player picked in the pause menu. */
     var schemeId: String = "",
-    /**
-     * Character config whose `controls` section tunes each scheme's trick and flick thresholds (GPL-35): by default
-     * the skater config, so the project's copy applies. Read when the game starts. Its picker offers only
-     * `.character.json` files (GPL-58).
-     */
+    /** Its `controls` section tunes each scheme's thresholds; by default the skater config, so the project's copy applies. */
     @AssetRef(AssetFolder.DATA, endsWith = ".character.json") var controlsPath: String = Skater.CONFIG_PATH,
 ) : Component() {
 
-    /** Reader state: the recent stick history and the gesture in progress. */
     @Transient var reader: SkateTrickInput = SkateTrickInput()
 
-    /** This frame's trick request and the stick the scheme steers with. */
     @Transient var frame: SkateTrickInput.Frame = SkateTrickInput.Frame()
 
-    /** The shipped schemes with this project's thresholds ([controlsPath]), loaded on first use after a reset. */
+    /** Loaded on first use after a reset. */
     @Transient private var tuned: Map<String, ControlScheme>? = null
 
-    /** The scheme in use: [schemeId] when it names one, else the pause menu's choice, with the tuned thresholds. */
+    /** [schemeId] when it names one, else the pause menu's choice. */
     val scheme: ControlScheme
         get() {
             val base = schemeId.takeIf { it.isNotBlank() }?.let(ControlSchemes::byId) ?: SkateControls.scheme

@@ -3,13 +3,9 @@ package com.pafoid.skate.engine.gameplay.ai
 import com.pafoid.skate.engine.assets.ai.PatrolMode
 import kotlin.random.Random
 
-/** The next patrol point, pure. */
 object AiPatrol {
 
-    /**
-     * The point after [current] of [count], walking in [direction] (1 or -1): LOOP wraps round, PING_PONG turns back at
-     * either end, RANDOM picks another point. Returns the point and the direction to keep.
-     */
+    /** [direction] 1 or -1. Returns the point and the direction to keep. */
     fun next(mode: PatrolMode, count: Int, current: Int, direction: Int, random: Random): Pair<Int, Int> {
         if (count <= 1) return 0 to 1
         return when (mode) {

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-84: a button (or shortcut) opens, focuses or closes its window; a moved button is saved and re-docks. */
 class ToolWindowBarsControllerTest {
 
     private class W(name: String) : EditorWindow(name) {
@@ -77,7 +76,6 @@ class ToolWindowBarsControllerTest {
         docks.record("window.hierarchy", 7) // LEFT zone, but its button stays on LEFT_TOP
         c.move("window.hierarchy", BarSection.RIGHT_BOTTOM, 0)
         c.move("window.project", BarSection.RIGHT_BOTTOM, 0)
-        // Project's new neighbours: Hierarchy (docked at 7) is now in RIGHT_BOTTOM.
         assertEquals(7, windows.getValue("window.project").dockRequest)
 
         val fresh = controller()

@@ -22,10 +22,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * PHY-31 through the editor's path: [GizmoSystem.update] each frame with the mouse over the viewport, the Move tool
- * active, and a selected object with a box collider (at x = 2, scaled 2x along X).
- */
 class ColliderGizmoTest {
     private val debug = mockk<DebugRenderer>(relaxed = true)
     private var ray = Ray(Vector3f(0f, 0f, 10f), Vector3f(0f, 0f, -1f))
@@ -72,7 +68,6 @@ class ColliderGizmoTest {
         }
     }
 
-    /** One editor frame with the pointer on the ray from the camera through [target]. */
     private fun frame(target: Vector3f, mouseDown: Boolean, press: Boolean = false) {
         ray = Ray(Vector3f(camera.transform.translation), Vector3f(target).sub(camera.transform.translation).normalize())
         down = mouseDown

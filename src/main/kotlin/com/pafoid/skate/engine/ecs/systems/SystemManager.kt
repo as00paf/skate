@@ -17,7 +17,6 @@ class SystemManager {
 
     val systems: List<System> get() = _systems
 
-    /** Seeded random streams of this engine (ECS-14); every system reads its own through [System.random]. */
     val random = RandomService()
     private var sceneWasRunning = false
 
@@ -86,7 +85,6 @@ class SystemManager {
         _systems.forEach { it.fixedStepAlpha = alpha }
     }
 
-    /** Runs the [SystemPhase.RENDER] systems; [alpha] is the fixed-step interpolation factor. */
     fun render() {
         sortSystemsIfNeeded()
         val alpha = if (fixedTimeStep > 0f) (accumulator / fixedTimeStep).coerceIn(0f, 1f) else 0f

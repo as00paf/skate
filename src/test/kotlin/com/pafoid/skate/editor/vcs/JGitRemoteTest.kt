@@ -10,7 +10,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-60 phase 2: remotes, fetch, pull, push and clone, against a local bare repository as `file://` (no network). */
 class JGitRemoteTest {
     @TempDir
     lateinit var tmp: File
@@ -23,7 +22,6 @@ class JGitRemoteTest {
 
     private fun write(root: File, path: String, text: String) = File(root, path).apply { parentFile.mkdirs(); writeText(text) }
 
-    /** Alice's project, pushed to [bare]. */
     private fun published(): Pair<File, JGitVcsService> {
         val root = File(tmp, "alice").apply { mkdirs() }
         write(root, "Game.skateproject", "{}\n")
@@ -83,7 +81,6 @@ class JGitRemoteTest {
         aliceVcs.push(null)
         bobVcs.fetch(null)
         assertEquals(1, bobVcs.branches().tracking?.behind)
-        // Fetch never touches the working tree.
         assertEquals("{\n  \"x\": 1\n}\n", File(bobRoot, "Scenes/Main.scene").readText())
     }
 
@@ -108,7 +105,6 @@ class JGitRemoteTest {
         assertEquals(MergeOutcome.FAST_FORWARD, bobVcs.pull(null, bob))
         assertEquals("{\n  \"x\": 2\n}\n", File(bobRoot, "Scenes/Main.scene").readText())
 
-        // Both sides commit different files: a merge commit by Bob.
         write(aliceRoot, "Assets/a.txt", "a\n")
         aliceVcs.commit("a", listOf("Assets/a.txt"), alice)
         aliceVcs.push(null)
@@ -158,7 +154,7 @@ class JGitRemoteTest {
         assertEquals(MergeOutcome.CONFLICTS, bobVcs.pull(null, bob))
         val conflicted = bobVcs.status().filter { it.kind == ChangeKind.CONFLICTING }.map { it.path }
         assertEquals(listOf("Assets/notes.txt", "Scenes/Main.scene"), conflicted)
-        // §7.2: the scene holds no markers (ours); a plain text file keeps them for the Script Editor.
+        // The scene holds no markers (ours); a plain text file keeps them for the Script Editor.
         assertEquals("{\n  \"x\": 3\n}\n", File(bobRoot, "Scenes/Main.scene").readText())
         assertTrue(ConflictMarkers.hasMarkers(File(bobRoot, "Assets/notes.txt").readText()))
 

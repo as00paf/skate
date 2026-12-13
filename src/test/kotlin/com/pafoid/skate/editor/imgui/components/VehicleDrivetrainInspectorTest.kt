@@ -18,16 +18,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-152 (PHY-19d): the vehicle inspector's drivetrain sections. Each edit is checked as the inspector makes it,
- * then undone and redone through [EditComponentFieldsCommand]: the engine, differential and anti-roll bar edits are
- * written in place and recorded by [InspectorEditTracker]; wheel edits are commands of their own.
- */
 class VehicleDrivetrainInspectorTest {
     private var clock = 0L
     private val tracker = InspectorEditTracker { clock }
 
-    /** Runs [edit] as an inspector frame and returns the undo step the tracker makes of it. */
     private fun tracked(vehicle: VehicleComponent, edit: () -> Unit): EditComponentFieldsCommand {
         tracker.track(vehicle, edit)
         return EditComponentFieldsCommand(vehicle, tracker.settle(anyItemActive = false).single().changes)
@@ -36,7 +30,6 @@ class VehicleDrivetrainInspectorTest {
     private fun bars(v: VehicleComponent) = v.antiRollBars.map { it.leftWheel to it.rightWheel }
     private fun diffs(v: VehicleComponent) = v.differentials.map { Triple(it.leftWheel, it.rightWheel, it.engineTorqueRatio) }
 
-    // --- Curves ---
 
     @Test
     fun curvePoints_StayBetweenTheirNeighbours_AndACurveKeepsTwoPoints() {
@@ -67,7 +60,6 @@ class VehicleDrivetrainInspectorTest {
             val next = VehicleEdits.addPoint(vehicle.engine.torqueCurve, VehicleEdits.TORQUE)
             vehicle.engine.torqueCurve.clear(); vehicle.engine.torqueCurve.addAll(next)
             vehicle.engine.maxTorque = 900f
-            // The generic Transmission section edits its ratio list in place too
             vehicle.transmission.gearRatios[0] = 3f
         }
         val after = vehicle.engine.torqueCurve.toList()
@@ -82,7 +74,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(3f, vehicle.transmission.gearRatios[0])
     }
 
-    // --- Differentials and anti-roll bars ---
 
     @Test
     fun addDifferential_StartsFromTheDerivedOnes_AndSharesTorqueEvenly() {
@@ -99,7 +90,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(listOf(Triple(0, 1, 1f)), removed.map { Triple(it.leftWheel, it.rightWheel, it.engineTorqueRatio) })
         assertTrue(VehicleEdits.sharesOff(listOf(VehicleDifferential(0, 1, engineTorqueRatio = 0.4f))))
 
-        // Back to the state the first Add left, then its undo step
         vehicle.differentials.removeAt(1)
         vehicle.differentials[0].engineTorqueRatio = 1f
         command.undo()
@@ -136,7 +126,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(listOf(0, 1, 2), VehicleEdits.wheelChoices(3, allowNone = false))
     }
 
-    // --- Wheels ---
 
     @Test
     fun removingAWheel_RenumbersBarsAndDifferentials_InOneUndoStep() {
@@ -147,7 +136,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(listOf(1 to 2), bars(vehicle), "the front bar was on the removed wheel; the rear one moves down")
         assertEquals(listOf(Triple(0, -1, 0.5f), Triple(1, 2, 0.5f)), diffs(vehicle))
 
-        // The inspector edits these lists in place; the undo step keeps its own saved copy
         vehicle.antiRollBars[0].stiffness = 1f
         command.undo()
         assertEquals(4, vehicle.wheels.size)
@@ -204,7 +192,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(before, vehicle.wheels)
     }
 
-    // --- Text ---
 
     @Test
     fun everySectionLabel_HasEnglishAndFrenchText() {

@@ -4,7 +4,6 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** PHY-29c: piece velocity, mass and eviction order of shattered props. */
 class DebrisMathTest {
 
     private fun assertVector(expected: Vector3f, actual: Vector3f) {

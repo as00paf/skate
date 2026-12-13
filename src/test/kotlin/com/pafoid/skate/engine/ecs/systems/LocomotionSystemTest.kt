@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -26,13 +27,13 @@ import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.sqrt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-40c: LocomotionSystem writes a MotionIntent from the LocomotionComponent; CharacterMotionSystem applies it. */
 class LocomotionSystemTest {
 
     private class FakeHandle : IRigidBodyHandle {
@@ -98,7 +99,7 @@ class LocomotionSystemTest {
 
     @Test
     fun AiWalker_WorldAxesMove_WalksTheSameWayWhateverTheCamera() {
-        // INP-25: an AI's move is in world axes (y along +Z), so turning the camera must not turn the walk.
+        // An AI's move is in world axes (y along +Z), so turning the camera must not turn the walk.
         fun walkWith(camera: CameraComponent): Vector3f {
             val scene = Scene("ai").apply { isRunning = true }
             val manager = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns camera }
@@ -128,7 +129,7 @@ class LocomotionSystemTest {
 
     @Test
     fun Walker_AnimatesThroughItsAnimationComponent() {
-        // GPL-40f: LocomotionSystem only requests; CharacterAnimationSystem plays the clip (added when missing).
+        // LocomotionSystem only requests; CharacterAnimationSystem plays the clip (added when missing).
         val (go, _) = character()
         val animator = com.pafoid.skate.engine.ecs.components.Animator(
             animations = listOf("idle", "walking").map { com.pafoid.skate.engine.assets.data.models.animations.Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList(),
@@ -144,16 +145,18 @@ class LocomotionSystemTest {
     }
 
     @Test
-    fun Walker_JumpAppliesTheImpulseOnceAfterTheWindUp() {
-        val (go, body) = character(locomotion = LocomotionComponent(takeOffTime = 0.1f, jumpImpulse = 123f))
+    fun Walker_JumpLeavesAtTheSpeedForItsHeight_UnderTheScenesGravity_WithNoImpulse() {
+        scene.addComponent(ScenePhysicsComponent(gravity = Vector3f(0f, -20f, 0f)))
+        val (go, body) = character(locomotion = LocomotionComponent(jumpHeight = 1.25f))
         chain.init(scene)
         val input = go.getComponent<InputStateComponent>()!!
         input.jumpPressed = true
+        input.jumpHeld = true
         chain.update(dt)
         input.jumpPressed = false
-        repeat(20) { chain.update(dt) }
-        assertEquals(1, body.impulses.size)
-        assertEquals(123f, body.impulses[0].y)
+        repeat(3) { chain.update(dt) }
+        assertEquals(sqrt(2f * 20f * 1.25f), body.linearVelocity.y, 1e-3f)
+        assertTrue(body.impulses.isEmpty())
     }
 
     @Test

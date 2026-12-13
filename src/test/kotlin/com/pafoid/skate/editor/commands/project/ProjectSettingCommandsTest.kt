@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-57: Project Settings changes are undoable commands. */
 class ProjectSettingCommandsTest {
     private fun project() = Project(
         name = "P", projectPath = "C:/p/P.skateproject", defaultScene = "C:/p/Scenes/MainScene.scene",

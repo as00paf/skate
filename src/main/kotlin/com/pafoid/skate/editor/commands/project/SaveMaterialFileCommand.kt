@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.commands.ReportsFailure
 import java.io.File
 
 /**
- * Applies the `.skmat` file inspector's edits: writes [text] to [file], then [reload]s the objects linked to
- * it, on execute and on undo, so the scene always shows what the file holds. A failed write opens the error dialog.
+ * Applies the `.skmat` file inspector's edits: writes [text] to [file], then [reload]s the objects linked to it, on
+ * execute and on undo, so the scene always shows what the file holds.
  */
 class SaveMaterialFileCommand(
     private val file: File,

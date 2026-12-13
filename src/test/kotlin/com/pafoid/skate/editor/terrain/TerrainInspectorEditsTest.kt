@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-51: list edits of the terrain inspector keep layer and biome references pointing at the same items. */
 class TerrainInspectorEditsTest {
     private val sand = TerrainLayer(material = "sand.skmat")
     private val grass = TerrainLayer(material = "grass.skmat")

@@ -30,9 +30,8 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * REN-39 (REN-29 task 19) on OpenGL: the OCEAN variants compile, and an island terrain away from MainScene's floor gets
- * a sea around it, while a basin stamped 6 m below sea level in its middle stays dry (only areas connected to the sea
- * flood). Writes `build/ren39/island-{dry,sea}.png`.
+ * An island terrain gets a sea around it, while a basin stamped 6 m below sea level in its middle stays dry (only areas
+ * connected to the sea flood). Writes `build/ren39/island-{dry,sea}.png`.
  */
 @GpuTest
 class OceanGpuTest {
@@ -76,7 +75,7 @@ class OceanGpuTest {
             ParityView("island-dry", MAIN, passes) { it.addIsland(); it.look(eye, at) },
             ParityView("island-sea", MAIN, passes) { it.addOcean(); it.look(eye, at) },
             ParityView("probe", MAIN, passes) { draws = it.renderer.renderResources.renderPasses.water.ocean.drawsIssued },
-            // Task 12: 3 m under the open sea, beyond the island
+            // 3 m under the open sea, beyond the island
             ParityView("under-ahead", MAIN, passes) { it.look(Vector3f(1150f, -3f, 0f), Vector3f(1250f, -3f, 0f)) },
             ParityView("under-up", MAIN, passes) { it.look(Vector3f(1150f, -3f, 0f), Vector3f(1150f, 10f, 0.01f)) },
         )

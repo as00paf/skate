@@ -14,7 +14,7 @@ import imgui.flag.ImGuiWindowFlags
 
 /**
  * The bottom status bar: FPS, memory and the latest toast on the left; the scene name and, as the last item, the Git
- * branch button (EDT-79 Q1) on the right. The VCS confirmation modals are drawn after it, once per frame.
+ * branch button on the right.
  */
 class EditorStatusBar(
     engine: Engine,
@@ -76,7 +76,7 @@ class EditorStatusBar(
                 ImGui.textColored(0.95f, 0.8f, 0.35f, 1f, compiling)
             }
 
-            // Latest notice, e.g. where a screenshot was saved (EDT-42).
+            // Latest notice, e.g. where a screenshot was saved.
             EditorToast.current()?.let { notice ->
                 ImGui.sameLine()
                 ImGui.textDisabled(" | ")
@@ -105,8 +105,7 @@ class EditorStatusBar(
     }
 
     /**
-     * EDT-88: "<window> maximized" and a Restore button, always reachable even when the window's own header has
-     * scrolled away.
+     * "<window> maximized" and a Restore button, always reachable even when the window's own header has scrolled away.
      */
     private fun maximizedStatus() {
         val window = MaximizeSession.model?.window ?: return

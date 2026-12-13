@@ -12,56 +12,45 @@ import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.acos
 
-/** What is ahead of a moving character (ANI-33 §4.4). */
 enum class TraversalMove { NONE, STEP, VAULT, LEDGE }
 
-/** Why an obstacle ahead was not offered as a move. */
 enum class TraversalRefusal {
-    /** Its top is above every band (or between them). */
+    /** Its top is above every band, or between them. */
     HEIGHT,
 
-    /** Too near or too far from where the move's clip makes contact (outside ± [TraversalBands.distanceTolerance]). */
+    /** Outside ± [TraversalBands.distanceTolerance] of where the move's clip makes contact. */
     DISTANCE,
 
-    /** Approached too far off square to its face (more than [TraversalBands.maxYawDegrees]). */
+    /** More than [TraversalBands.maxYawDegrees] off square to its face. */
     YAW,
 
-    /** Vault height, but too deep to clear: its top goes on past [TraversalBands.vaultMaxDepth]. */
+    /** Vault height, but its top goes on past [TraversalBands.vaultMaxDepth]. */
     DEPTH,
 
-    /** A vault with no ground to land on behind it. */
     NO_LANDING,
 }
 
-/**
- * The height and distance bands of [TraversalSensor] (ANI-33 §4.4, §6), in metres above and in front of the probe
- * origin (the feet). Serializable, so a `TraversalComponent` can carry and edit them.
- */
+/** Metres above and in front of the feet. */
 @Serializable
 data class TraversalBands(
-    /** How far ahead the sensor looks for an edge. */
     var reach: Float = 1.2f,
-    /** A rise ahead lower than this is flat ground. */
+    /** Lower rises are flat ground. */
     var stepMinHeight: Float = 0.1f,
-    /** Highest step; above it an obstacle is a vault or a ledge. */
     var stepMaxHeight: Float = 0.45f,
-    /** Where the step probe looks for the tread, ahead of the origin. */
+    /** Where the step probe looks for the tread. */
     var stepReach: Float = 0.5f,
-    /** Highest vault; from [stepMaxHeight] up to here is vaultable. */
     var vaultMaxHeight: Float = 1.2f,
-    /** Deepest obstacle that can be vaulted over. */
     var vaultMaxDepth: Float = 1f,
-    /** Distance from the feet to the obstacle's face at the vault clip's hand plant. */
+    /** Feet to the obstacle's face at the vault clip's hand plant. */
     var vaultContactDistance: Float = 0.8f,
-    /** How far behind the obstacle's far side the vault lands. */
+    /** Behind the obstacle's far side. */
     var vaultLandingDistance: Float = 0.4f,
-    /** Highest ledge that can be grabbed; from [vaultMaxHeight] up to here is a ledge. */
     var ledgeMaxHeight: Float = 2.2f,
-    /** Distance from the feet to the wall at the ledge grab clip's contact. */
+    /** Feet to the wall at the ledge grab clip's contact. */
     var ledgeContactDistance: Float = 0.4f,
-    /** Accepted distance error, as a fraction of the clip's contact distance (0.3: ± 30 %). */
+    /** Fraction of the clip's contact distance (0.3: ± 30 %). */
     var distanceTolerance: Float = 0.3f,
-    /** Largest angle between the facing and the obstacle's face normal, in degrees. */
+    /** Degrees between the facing and the face normal. */
     var maxYawDegrees: Float = 45f,
     /** Calls a found move is kept after the probe loses it. */
     var holdFrames: Int = 3,
@@ -73,10 +62,7 @@ data class TraversalBands(
         require(vaultMaxDepth > 0f && distanceTolerance >= 0f && holdFrames >= 0) { "depth, tolerance and hold must not be negative" }
     }
 
-    /**
-     * These bands made valid (an inspector edit can break the order): positive reaches, steps under vaults under
-     * ledges, no negative depth, tolerance or hold.
-     */
+    /** An inspector edit can break the band order: positive reaches, steps under vaults under ledges, nothing negative. */
     fun sanitized(): TraversalBands {
         val stepMax = stepMaxHeight.coerceAtLeast(MIN_BAND)
         val vaultMax = vaultMaxHeight.coerceAtLeast(stepMax + MIN_BAND)
@@ -90,32 +76,25 @@ data class TraversalBands(
         )
     }
 
-    /** The ledge search covering the vault and ledge bands. */
     fun ledgeSearch(): LedgeSearch = LedgeSearch(reach = reach, minHeight = stepMaxHeight, maxHeight = ledgeMaxHeight)
 
     private companion object {
-        /** Smallest reach, band height or depth (m). */
+        /** Metres. */
         const val MIN_BAND = 0.01f
     }
 }
 
-/**
- * One reading of [TraversalSensor]. For a [TraversalMove.NONE] reading, [refusal] says why an obstacle ahead was not
- * offered (null: nothing ahead), and the points describe that obstacle when there was one.
- */
+/** For NONE, [refusal] says why an obstacle ahead was not offered (null: nothing ahead). */
 data class TraversalResult(
     val move: TraversalMove,
     /** STEP: the tread contact. VAULT / LEDGE: the point on the top edge facing the character. */
     val edge: Vector3f,
-    /** The face's normal, pointing back at the character (up for a step). */
+    /** Toward the character (up for a step). */
     val wallNormal: Vector3f,
-    /** Height of [edge] above the origin. */
     val height: Float,
-    /** Distance from the origin to the face, square to it (along the step direction for a step). */
+    /** Square to the face (along the step direction for a step). */
     val distance: Float,
-    /** VAULT: how deep the obstacle is; 0 otherwise. */
     val depth: Float = 0f,
-    /** VAULT: where the feet land behind the obstacle. */
     val landing: Vector3f? = null,
     val gameObject: GameObject? = null,
     val refusal: TraversalRefusal? = null,
@@ -126,20 +105,9 @@ data class TraversalResult(
 }
 
 /**
- * Classifies what is ahead of a character into STEP, VAULT, LEDGE or NONE (ANI-33 §4.4, slice i4), over PHY-35's
- * [IkProbes], so it runs on every backend and on a fake in tests. Game-agnostic: a traversal system asks it each step
- * and starts the move.
- *
- * - An edge between [TraversalBands.stepMaxHeight] and [TraversalBands.vaultMaxHeight] is a VAULT when the obstacle is
- *   at most [TraversalBands.vaultMaxDepth] deep and there is ground behind it; from there to
- *   [TraversalBands.ledgeMaxHeight] it is a LEDGE to grab.
- * - Without such an edge, a rise between [TraversalBands.stepMinHeight] and [TraversalBands.stepMaxHeight] at
- *   [TraversalBands.stepReach] is a STEP.
- * - A vault or ledge is only offered near its clip's authored contact (ANI-33 §6: ± 30 % in distance, ± 45° in yaw),
- *   so the motion warp never stretches a clip visibly.
- *
- * [sense] keeps the last move for [TraversalBands.holdFrames] calls when it flickers out, so a missed probe does not
- * cancel a move.
+ * Runs over [IkProbes], so it works on every backend and on a fake in tests. A vault or ledge is only offered near
+ * its clip's authored contact, so the motion warp never stretches a clip visibly. [sense] holds the last move for
+ * [TraversalBands.holdFrames] calls so a missed probe does not cancel it.
  */
 class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = TraversalBands()) {
 
@@ -151,11 +119,11 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
 
     private var hold = ProbeHold<TraversalResult>(bands.holdFrames)
 
-    /** The latest unheld reading, refusals included (for debug drawing). */
+    /** Refusals included, for debug drawing. */
     var lastReading: TraversalResult = TraversalResult.NOTHING
         private set
 
-    /** The move ahead now, or the last one while it is held; null when there is none. */
+    /** Null when there is none. */
     fun sense(
         origin: Vector3f,
         forward: Vector3f,
@@ -172,7 +140,7 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         lastReading = TraversalResult.NOTHING
     }
 
-    /** One reading, without the hold. */
+    /** Without the hold. */
     fun classify(
         origin: Vector3f,
         forward: Vector3f,
@@ -211,7 +179,6 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         return base.copy(move = move, depth = depth, landing = Vector3f(ground.point))
     }
 
-    /** A tread between the step bands at [TraversalBands.stepReach] ahead, or nothing. */
     private fun step(origin: Vector3f, f: Vector3f, u: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): TraversalResult {
         val ahead = Vector3f(origin).fma(bands.stepReach, f)
         val ground = probes.groundNormal(ahead, u, above = bands.stepMaxHeight + STEP_TOP_GAP, below = bands.stepMinHeight, maxSlopeDegrees = STEP_MAX_SLOPE, layerMask = layerMask, exclude = exclude)
@@ -222,10 +189,7 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         return if (rise <= bands.stepMaxHeight) result else result.copy(move = TraversalMove.NONE, refusal = TraversalRefusal.HEIGHT)
     }
 
-    /**
-     * How deep the obstacle under [edge] is along [inward]: downward rays stepping over its top find where it ends.
-     * Null when it goes on past [TraversalBands.vaultMaxDepth].
-     */
+    /** Downward rays stepping over the top find where it ends; null past [TraversalBands.vaultMaxDepth]. */
     private fun depthOf(edge: Vector3f, inward: Vector3f, u: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): Float? {
         var d = DEPTH_STEP
         while (d <= bands.vaultMaxDepth + DEPTH_STEP + EPSILON) {
@@ -241,24 +205,19 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
 
     private companion object {
         const val EPSILON = 1e-4f
-        /** Spacing of the rays that measure an obstacle's depth. */
         const val DEPTH_STEP = 0.1f
-        /** Those rays run from this far above the edge to this far below it. */
+        /** The depth rays run from this far above the edge to this far below it. */
         const val DEPTH_PROBE = 0.1f
-        /** The step probe starts this far above the highest step, so a tread at the limit is still hit. */
+        /** So a tread at the step limit is still hit. */
         const val STEP_TOP_GAP = 0.05f
-        /** The landing probe starts this far under the obstacle's top, clear of it. */
+        /** Starts under the obstacle's top, clear of it. */
         const val LAND_TOP_GAP = 0.05f
-        /** Steepest tread that counts as a step. */
+        /** Degrees. */
         const val STEP_MAX_SLOPE = 35f
     }
 }
 
-/**
- * Debug lines for a [TraversalResult] (shown with the IK debug toggle, ANI-31): the line from the feet to the edge,
- * a cross on the edge in the move's colour, the face normal, and the landing point of a vault. A refused obstacle is
- * drawn in grey.
- */
+/** A refused obstacle is drawn in grey. */
 object TraversalDebugDraw {
     val STEP = Vector3f(0.3f, 0.8f, 1f)
     val VAULT = Vector3f(1f, 0.6f, 0.1f)

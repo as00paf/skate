@@ -10,7 +10,6 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
-/** SCR-17: the engine owns one GameSaves per open project, and the scripts' services hand out that instance. */
 class EngineGameSavesTest {
     private val engine = Engine()
 
