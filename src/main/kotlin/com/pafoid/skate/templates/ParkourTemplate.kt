@@ -165,7 +165,6 @@ object ParkourTemplate : ProjectTemplate {
     val POOL_SURFACE: Float get() = -POOL_FREEBOARD
     val POOL_BOTTOM: Float get() = POOL_SURFACE - POOL_DEPTH
 
-    /** Every solid piece of the course. */
     val COURSE: List<CourseBox> = buildList {
         add(CourseBox("Floor", Vector3f(-HALF_WIDTH, -0.5f, POOL_NEAR_Z), Vector3f(HALF_WIDTH, 0f, FLOOR_START_Z), FLOOR))
         add(CourseBox("Floor beyond the pool", Vector3f(-HALF_WIDTH, -0.5f, FLOOR_END_Z), Vector3f(HALF_WIDTH, 0f, POOL_FAR_Z), FLOOR))

@@ -39,11 +39,6 @@ private const val Z = 90
 private const val COLS = TetrisTemplate.COLS
 private const val ROWS = TetrisTemplate.ROWS
 
-/**
- * TLG-03, TLG-30: the generated Tetris project, loaded from disk, with its real script driven by keyboard presses.
- * [Tetris_AFullGameIsPlayableWithTheKeyboard] plays a whole game the way a player does: it only presses keys and reads
- * what is on screen (the cube positions and the texts).
- */
 class TetrisTemplateTest {
 
     private class FakeInput : ScriptInput {
@@ -99,7 +94,7 @@ class TetrisTemplateTest {
         dir.deleteRecursively()
     }
 
-    // --- Driving the game: one call is one frame at 60 fps ---
+    // One call is one frame at 60 fps
 
     private fun frame(vararg keys: Int) {
         input.pressed.clear()
@@ -114,7 +109,6 @@ class TetrisTemplateTest {
         input.down -= key
     }
 
-    // --- Reading the screen ---
 
     private fun named(prefix: String) = scene.children.filter { it.name.startsWith(prefix) }
         .sortedBy { it.name.substringAfter('_').toInt() }
@@ -145,7 +139,6 @@ class TetrisTemplateTest {
     private fun visible(name: String) = text(name).gameObject!!.getComponent<UIElementComponent>()!!.visible
     private fun number(name: String) = text(name).args.first().toInt()
 
-    // --- A simple player: tries every rotation and column, keeps the flattest result ---
 
     private fun fits(board: Array<BooleanArray>, cells: List<Pair<Int, Int>>) =
         cells.all { (c, r) -> c in 0 until COLS && r < ROWS && (r < 0 || !board[r][c]) }
@@ -167,7 +160,6 @@ class TetrisTemplateTest {
 
     private fun playOnePiece() {
         val board = lockedBoard()
-        // Look at the four orientations by rotating once per frame (back to the start after four turns)
         val orientations = (0 until 4).map { piece().also { frame(UP) } }
         var best = 0 to 0
         var bestScore = Double.NEGATIVE_INFINITY
@@ -195,7 +187,6 @@ class TetrisTemplateTest {
         frame()
     }
 
-    // --- Tests ---
 
     @Test
     fun Tetris_PoolScriptsSoundsAndOverlayAreGenerated() {
@@ -203,7 +194,7 @@ class TetrisTemplateTest {
         assertEquals(4, named("Ghost_").size)
         assertEquals(4, named("Next_").size)
         assertTrue(File(component.path).isFile)
-        // The generated script is the one the template ships (a stale classpath copy once shadowed it)
+        // A stale classpath copy once shadowed the shipped script
         assertEquals(TetrisTemplate::class.java.getResource(TetrisTemplate.SCRIPT_RESOURCE)!!.readText(), File(component.path).readText())
         assertTrue("Ghost_" in File(component.path).readText(), "the generated tetris.kts is not the TLG-30 script")
         val sfx = scene.children.filter { it.name.startsWith("Sfx") }.map { it.name to it.getComponent<AudioComponent>()!! }
@@ -245,7 +236,6 @@ class TetrisTemplateTest {
         assertTrue(number("LevelText") >= 3, "level ${number("LevelText")}")
         assertTrue(scene.children.first { it.name == "SfxClear" }.getComponent<AudioComponent>()!!.playRequested)
 
-        // Stack up in the middle until the game is over
         var drops = 0
         while (!logs.any { "gameover" in it } && drops < 100) { frame(SPACE); frame(); drops++ }
         assertTrue(logs.any { "gameover" in it }, logs.takeLast(5).toString())
@@ -261,7 +251,6 @@ class TetrisTemplateTest {
         repeat(80) { frame() }
         assertEquals(listOf("GameOver"), switcher.requested)
 
-        // R starts a new game: empty board, score 0, overlay hidden, best score kept
         val best = number("BestText")
         frame(R)
         assertEquals(4, shownCells().size)

@@ -53,7 +53,6 @@ import org.junit.jupiter.api.Test
 class ParkourTemplateTest {
 
     private val dt = 1f / 60f
-    /** Down the course. */
     private val forward = Vector3f(0f, 0f, -1f)
     /** Facing -Z, the runner's right is +X. */
     private val right = Vector3f(1f, 0f, 0f)
