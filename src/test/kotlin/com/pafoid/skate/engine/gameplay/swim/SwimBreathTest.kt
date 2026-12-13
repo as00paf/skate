@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-68 (GPL-29 §6A): breath rules, without ECS. */
 class SwimBreathTest {
     private val c = SwimComponent(breathSeconds = 10f, breathRefillRate = 5f, breathWarning = 0.3f)
 

@@ -15,15 +15,10 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 import java.util.logging.Logger
 
-/**
- * Loads/saves standalone controller config files (`*.character.json`). A path is read through [reader] when one is
- * installed (the engine's asset paths: project files, the exported game's pack and `engine:` references with their
- * project override, GPL-26), then as a file, then as a classpath resource. An `engine:` reference without a reader
- * resolves to the engine's own file ([EngineDefaultResolver]).
- */
+/** A path is read through [reader] when installed, then as a file, then as a classpath resource. */
 object CharacterConfigs {
 
-    /** Reads a path through the running engine's assets (`AssetsManager.readText`); null outside an engine (tests). */
+    /** Null outside an engine (tests). */
     @Volatile
     var reader: ((String) -> String?)? = null
 
@@ -65,13 +60,9 @@ object CharacterConfigs {
     fun report(message: String) = logger.warning(message)
 }
 
-/**
- * Flat property view of a config so an inspector can list and edit every tuning value generically. Paths are dotted;
- * an array element is its index (`states.0.loop`), so animator controllers can be edited the same way (GPL-26).
- */
+/** Dotted paths; an array element is its index (`states.0.loop`). */
 object ConfigProperties {
 
-    /** Dotted path -> primitive for every leaf (numbers, booleans, strings) of [element], in document order. */
     fun flatten(element: JsonElement, prefix: String = ""): Map<String, JsonPrimitive> {
         val out = linkedMapOf<String, JsonPrimitive>()
         fun child(key: String) = if (prefix.isEmpty()) key else "$prefix.$key"
@@ -84,7 +75,7 @@ object ConfigProperties {
         return out
     }
 
-    /** Returns a copy of [root] with the leaf at dotted [path] replaced by [value]; unknown paths are ignored. */
+    /** Unknown paths are ignored. */
     fun set(root: JsonObject, path: String, value: JsonPrimitive): JsonObject = (setIn(root, path, value) as? JsonObject) ?: root
 
     private fun setIn(node: JsonElement, path: String, value: JsonPrimitive): JsonElement? {

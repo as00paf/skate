@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
+import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
@@ -30,6 +31,7 @@ internal object CharacterInputs {
         inputSample: InputSampleSystem?,
         rider: MountRiderComponent? = null,
         faceYaw: Float = Float.NaN,
+        gravity: Float = STANDARD_GRAVITY,
     ): CharacterInput {
         val velocity = CharacterBodies.velocity(body)
         val speed = Vector2f(velocity.x, velocity.z).length()
@@ -46,6 +48,8 @@ internal object CharacterInputs {
             grounded = MountMath.grounded(ground.ground, rider?.mounted == true, rider?.hoverHeight ?: 0f, ground.groundedDistance),
             horizontalSpeed = speed,
             verticalSpeed = velocity.y,
+            horizontalVelocity = Vector2f(velocity.x, velocity.z),
+            gravity = gravity,
             groundTag = ground.groundTag,
             velocityYaw = if (speed > MIN_HEADING_SPEED) kotlin.math.atan2(velocity.x, velocity.z) else Float.NaN,
             yaw = MotionMath.yawOfRotation(body.getRotation()),

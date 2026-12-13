@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** GPL-61: a move's root movement, read from a clip or built in, placed in the world and warped by its windows. */
 class MoveClipTest {
 
     private fun near(expected: Vector3f, actual: Vector3f, message: String = "") =

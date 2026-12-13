@@ -28,17 +28,14 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * ECS-44: the exported game points the foliage system at its scene ([GameStartup.useScenePath]), so the density masks
- * packed beside the scene thin its patches as in the editor.
- */
+/** The density masks packed beside the scene thin its patches as in the editor. */
 class GameFoliageMasksTest {
     @TempDir
     lateinit var dir: File
 
     private val projectDir by lazy { File(dir, "Game").also { ProjectLayout.create(it) } }
 
-    /** Packs a project whose default scene has a 16 m meadow with its left half painted out; returns the output folder. */
+    /** The meadow is 16 m with its left half painted out; returns the output folder. */
     private fun packedMeadow(): File {
         val editor = AssetPaths().apply { projectRoot = projectDir.absoluteFile; engineDefaults = EngineDefaultResolver() }
         val meadow = GameObject("Meadow").addComponent(Transform()).addComponent(
@@ -66,7 +63,7 @@ class GameFoliageMasksTest {
             pack = AssetsResolver(Serializer(), LoggerService()).apply { initialize(atlas, bin, headerSize) }
             engineDefaults = EngineDefaultResolver(File(dir, "no-engine"))
         }
-        // As GameMain: the project from the pack, then its default scene by the path the project names
+        // As GameMain: the project from the pack, then its default scene by the path the project names.
         val project = checkNotNull(loadProjectAndIcon(bin, atlas, headerSize).first) { "no project in the pack" }
         val scene = Serializer(game).decodeFile<Scene>(FileKind.SCENE, checkNotNull(game.readText(project.defaultScene)) { "scene ${project.defaultScene} not packed" })
         scene.linkChildren()

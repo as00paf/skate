@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** GPL-46: the board's pop and trick flick, their tuning, and how the mount and the feet take them. */
 class BoardFlickTest {
 
     private val dt = 1f / 60f
@@ -28,7 +27,7 @@ class BoardFlickTest {
     private fun rider(config: SkateControllerConfig = SkateControllerConfig()) =
         SkateCharacter.standalone(config).also { it.mounted = true }
 
-    /** Pops, then flies [frames] frames; returns the highest board lift and pitch (degrees) seen. */
+    /** Returns the highest board lift and pitch (degrees) seen. */
     private fun SkateCharacter.popAndFly(frames: Int): Pair<Float, Float> {
         update(input(jump = true), dt)
         var lift = 0f
@@ -91,7 +90,6 @@ class BoardFlickTest {
         assertEquals(360f * Flick.timing(tricks.trickFlick.snap, 0.25f), rolled, 0.5f)
         assertTrue(rolled > 90f)
 
-        // An ollie has no trick flick, and the full flip ends level.
         r.skate.trick = TrickType.OLLIE
         r.boardFlick(offset, Quaternionf())
         assertEquals(0f, offset.length(), 1e-6f)

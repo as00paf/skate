@@ -9,12 +9,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.tan
 
-/** Ray caster over an analytic world: ground height as a function of (x, z) plus optional wall boxes. */
+/** Ground height is a function of (x, z), plus optional wall boxes. */
 private class FakeWorld(
     val height: (Float, Float) -> Float = { _, _ -> 0f },
     val walls: List<Wall> = emptyList(),
 ) : RayCaster {
-    /** Axis aligned solid from [minX]..[maxX] in x, spanning y 0..[top], any z. */
+    /** Spans y 0..[top], any z. */
     class Wall(val minX: Float, val maxX: Float, val top: Float)
 
     override fun cast(from: Vector3f, to: Vector3f): Float? {
@@ -48,7 +48,7 @@ class GroundMathTest {
 
     @Test
     fun GroundMath_VerticalOnSlopeFollowsSurface() {
-        // 45 degree slope rising along +x: normal tilts toward -x
+        // 45 degree slope rising along +x: the normal tilts toward -x.
         val n = Vector3f(-1f, 1f, 0f).normalize()
         assertEquals(1f, GroundMath.verticalOnSlope(1f, 0f, n), 1e-5f) // uphill climbs
         assertEquals(-1f, GroundMath.verticalOnSlope(-1f, 0f, n), 1e-5f) // downhill descends

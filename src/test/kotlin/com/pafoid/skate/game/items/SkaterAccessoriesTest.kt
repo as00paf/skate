@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** GPL-27 acceptance (GPL-24e): the skater wears the bundled hat and glasses on its head, and can take them off. */
 class SkaterAccessoriesTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb")
 
@@ -86,7 +85,7 @@ class SkaterAccessoriesTest {
         assertEquals("head", hat.getComponent<BoneAttachment>()!!.socket)
         assertEquals("eyes", glasses.getComponent<BoneAttachment>()!!.socket)
 
-        // In the skater's own space (the prefab stands 0.15 m up), where the bone matrices are
+        // In the skater's own space (the prefab stands 0.15 m up), where the bone matrices are.
         val toSkater = w.skater.getComponent<Transform>()!!.worldMatrix.invert(org.joml.Matrix4f())
         val hatAt = toSkater.transformPosition(hat.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()))
         val glassesAt = toSkater.transformPosition(glasses.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()))

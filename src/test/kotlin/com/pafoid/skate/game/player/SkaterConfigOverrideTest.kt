@@ -21,11 +21,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * GPL-26: the skater configs are engine defaults (`engine:Data/skater.character.json`,
- * `engine:Animations/skater.controller.json`). A project copy (made at project creation, edited in the editor)
- * overrides them; without one the engine's file is used. Reads go through the engine's [AssetPaths], as in the editor.
- */
+/** A project copy of the engine's skater configs overrides them; without one the engine's file is used. */
 class SkaterConfigOverrideTest {
 
     private val project: File = createTempDirectory("gpl26").toFile()
@@ -42,10 +38,9 @@ class SkaterConfigOverrideTest {
         project.deleteRecursively()
     }
 
-    /** The preset the Skater prefab fills its components from. */
     private fun skaterConfig(): SkateControllerConfig = skaterPreset()
 
-    /** Edits the project copy of [reference] as the editor's config inspector does (one leaf, saved as JSON). */
+    /** As the editor's config inspector does: one leaf, saved as JSON. */
     private fun editCopy(reference: String, path: String, value: JsonPrimitive): File {
         val copy = paths.engineDefaults.overrideFile(EngineDefaults.logicalPath(reference)!!)!!
         val edited = ConfigProperties.set(Json.parseToJsonElement(copy.readText()).jsonObject, path, value)
@@ -93,7 +88,7 @@ class SkaterConfigOverrideTest {
 
     @Test
     fun theJarHoldsAClasspathCopyForExportsAndNoProject() {
-        // build.gradle.kts copies the engine files to /configs/ (EngineDefaults.classpathResource).
+        // build.gradle.kts copies the engine files to /configs/.
         listOf(Skater.CONFIG_PATH, Skater.CONTROLLER_PATH).forEach { ref ->
             val resource = EngineDefaults.classpathResource(EngineDefaults.logicalPath(ref)!!)
             assertNotNull(resource, ref)

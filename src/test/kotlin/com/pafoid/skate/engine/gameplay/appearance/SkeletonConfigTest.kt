@@ -13,10 +13,9 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-24e §6.6: one humanoid config fits several rigs; slots are a dynamic list with defaults. */
 class SkeletonConfigTest {
 
-    /** hips -> spine -> neck -> head with Mixamo names, plus a leftover end bone. */
+    /** Mixamo names, plus a leftover end bone. */
     private fun mixamoRig(withHead: Boolean = true): Skeleton {
         val hips = Bone(0, "mixamorig:Hips")
         val spine = Bone(1, "mixamorig:Spine").also(hips::addChild)

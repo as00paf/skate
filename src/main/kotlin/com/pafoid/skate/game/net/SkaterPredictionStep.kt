@@ -14,9 +14,9 @@ import com.pafoid.skate.game.player.RideTuning
 import com.pafoid.skate.game.player.SkateState
 import com.pafoid.skate.game.player.SkateStateComponent
 
-/** One fixed step of skater input on the wire: `steer:i8 buttons:u8`. */
+/** On the wire: `steer:i8 buttons:u8`. */
 data class SkaterNetInput(
-    /** -1 (left) .. 1 (right), like the stick's x axis. */
+    /** -1 (left) .. 1 (right). */
     val steer: Float = 0f,
     val push: Boolean = false,
     val brake: Boolean = false,
@@ -33,7 +33,7 @@ data class SkaterNetInput(
         const val OLLIE = 4
         private const val STEER_SCALE = 127f
 
-        /** Missing bytes read as no input, so a short or empty payload is harmless. */
+        /** A short or empty payload is harmless. */
         fun decode(payload: ByteArray): SkaterNetInput {
             val buttons = payload.getOrElse(1) { 0 }.toInt()
             return SkaterNetInput(
@@ -45,15 +45,9 @@ data class SkaterNetInput(
 }
 
 /**
- * Kinematic skater for networked play (GPL-17): push, roll, brake, carve and ollie on flat ground, using the same
- * tuning as the skater's [SkateStateComponent] (read from the stepped object when it has one, else the model's
- * config) but no Bullet. It reads and writes only replicated state,
- * the `Transform` (position, yaw) and the [NetState] slots below, and quantizes every value it writes to the
- * replication grid. So the server (stepping its object in place) and a client (replaying from decoded snapshots)
- * compute bit-identical states from the same inputs. Trigonometry uses `StrictMath` for the same result on every JVM.
- *
- * Ground is flat at [com.pafoid.skate.game.player.PredictionTuning.groundY]; grinds, manuals and bails need world
- * geometry and stay local to the skater's `SkateStateSystem` for now.
+ * No Bullet: it reads and writes only replicated state and quantizes every value it writes, so the server and a
+ * client replaying snapshots compute bit-identical states. Trigonometry uses `StrictMath` for the same result on
+ * every JVM. Ground is flat; grinds, manuals and bails stay local to `SkateStateSystem`.
  */
 class SkaterPredictionStep(private val config: SkateControllerConfig = SkateControllerConfig()) : PredictionStep {
 
@@ -61,7 +55,7 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         val transform = go.getComponent<Transform>() ?: return
         val values = go.getComponent<NetState>()?.values ?: return
         val cmd = SkaterNetInput.decode(input)
-        // The skater's own components when it has them (GPL-40e), else the config the model was made with.
+        // The skater's own components when it has them, else the config the model was made with.
         val skate = go.getComponent<SkateStateComponent>()
         val tuning = skate?.prediction ?: config.prediction
         val ride = skate?.ride ?: config.ride

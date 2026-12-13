@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.gameplay.navigation
 
-/** Binary min-heap of spans keyed by a float (duplicates allowed; stale entries are skipped by the caller). */
+/** Duplicates allowed; the caller skips stale entries. */
 internal class SpanHeap {
     private var spans = IntArray(64)
     private var keys = FloatArray(64)

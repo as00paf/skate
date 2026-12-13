@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** INP-18: the editor reads which actions each preset defines, without touching the live map. */
 class ActionPresetsTest {
     private var variant = "a"
 

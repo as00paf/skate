@@ -2,11 +2,10 @@ package com.pafoid.skate.engine.gameplay.ai
 
 import com.pafoid.skate.engine.assets.ai.AiProfile
 
-/** The tuning an AI uses: its profile, except where the component's own value was changed. */
 object AiTuning {
     private val DEFAULT = AiProfile()
 
-    /** [own] where it differs from the defaults, else [profile]'s value; [own] alone without a profile. */
+    /** [own] where it differs from the defaults, else [profile]'s value. */
     fun resolve(profile: AiProfile?, own: AiProfile): AiProfile {
         if (profile == null) return own.copy()
         val d = DEFAULT

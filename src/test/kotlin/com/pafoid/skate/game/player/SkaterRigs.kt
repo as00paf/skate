@@ -13,13 +13,9 @@ import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.game.prefabs.Skater
 
-/** The bundled skater preset, as the Skater prefab loads it. */
 internal fun skaterPreset(): SkateControllerConfig = CharacterConfigs.load(Skater.CONFIG_PATH) { SkateControllerConfig() }
 
-/**
- * Test rigs (GPL-40e): adds the components a skater needs, filled from [config], to this object (the on-foot and
- * mount components only when missing), as the Skater prefab does.
- */
+/** As the Skater prefab does; the on-foot and mount components only when missing. */
 internal fun GameObject.withSkateComponents(config: SkateControllerConfig = skaterPreset()): GameObject {
     if (getComponent<LocomotionComponent>() == null) addComponent(locomotionOf(config.onFoot))
     if (getComponent<MountRiderComponent>() == null) addComponent(config.mountRider())
@@ -30,13 +26,9 @@ internal fun GameObject.withSkateComponents(config: SkateControllerConfig = skat
     return this
 }
 
-/** This object's skater view; fails when a component is missing. */
 internal val GameObject.skater: SkateCharacter get() = requireNotNull(SkateCharacter.of(this)) { "$name is no skater" }
 
-/**
- * One frame of a skater's animation the way the systems run it (GPL-40f): `SkateStateSystem` requests [motion] and
- * writes the parameters on [animation], then `CharacterAnimationSystem` applies them to [animator].
- */
+/** As `SkateStateSystem` then `CharacterAnimationSystem` run it. */
 internal fun SkateCharacter.animate(motion: CharacterMotion, animation: CharacterAnimationComponent, animator: Animator?) {
     animation.request(motion)
     writeAnimationParameters(animation::setFloat)

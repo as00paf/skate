@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
@@ -42,6 +43,7 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -103,10 +105,19 @@ class ParkourTemplateTest {
         val scene = scene()
         val runner = scene.children.single { it.name == ParkourTemplate.RUNNER }
         assertEquals(InputSource.LOCAL, runner.getComponent<InputStateComponent>()!!.source, "the player drives the runner")
-        listOf(PlayerController::class, LocomotionComponent::class, TraversalComponent::class, FootIkComponent::class, BoxCollider3D::class, SwimComponent::class)
+        listOf(PlayerController::class, LocomotionComponent::class, TraversalComponent::class, FootIkComponent::class, CharacterBody3D::class, SwimComponent::class)
             .forEach { type -> assertTrue(runner.components.any { type.isInstance(it) }, "the runner has ${type.simpleName}") }
         assertEquals(WaterResponse.SWIM, runner.getComponent<PlayerController>()!!.waterResponse, "the runner swims the pool")
-        assertEquals(BodyType.Dynamic, runner.getComponent<RigidBody3D>()!!.bodyType)
+        // An upright capsule, not a box rigid body (it tipped, caught on edges and stuck to walls).
+        assertNull(runner.getComponent<RigidBody3D>())
+        assertNull(runner.getComponent<BoxCollider3D>())
+        val body = runner.getComponent<CharacterBody3D>()!!
+        assertEquals(ParkourTemplate.RUNNER_HEIGHT, body.height + 2f * body.radius, 1e-4f)
+        assertTrue(ParkourTemplate.STAIRS_RISER <= body.stepHeight, "walks up the stairs")
+        val locomotion = runner.getComponent<LocomotionComponent>()!!
+        assertEquals(0f, locomotion.takeOffTime, "the jump leaves at once")
+        assertTrue(locomotion.coyoteTime > 0f && locomotion.jumpBufferTime > 0f)
+        assertTrue(runner.getComponent<TraversalComponent>()!!.airGrab)
         val traversal = runner.getComponent<TraversalComponent>()!!
         assertTrue(traversal.vault && traversal.autoVault && traversal.ledge && traversal.stepUp && traversal.wallRun && traversal.climb && traversal.climbOut)
         val camera = scene.children.single { it.name == ParkourTemplate.CAMERA }
@@ -182,6 +193,19 @@ class ParkourTemplateTest {
         assertEquals(TraversalState.STEP_UP, c.state)
         assertEquals(TraversalEvent.FINISHED, play(c, b, 300).last())
         assertEquals(ParkourTemplate.STEP_UP_HEIGHT, b.position.y, 1e-3f, "on the step")
+    }
+
+    @Test
+    fun Ledge_AJumpShortOfTheWall_CatchesItsEdgeInTheAir() {
+        // A jump from 1 m out does not reach on the ground; rising past the face, the edge is caught.
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, 0f, ParkourTemplate.LEDGE_Z + 1.4f), Vector3f(0f, 0f, -3f))
+        assertEquals(TraversalEvent.NONE, step.update(c, b, input(b, jump = true), dt), "too far to grab from the ground")
+        b.position.y = 0.5f
+        val events = (1..30).map { step.update(c, b, input(b), dt).also { b.integrate(dt) } }
+        assertTrue(TraversalEvent.STARTED in events, "caught in the air (${c.lastReading}, ${c.lastLedgeRefusal})")
+        repeat(120) { if (c.state == TraversalState.GRAB) step.update(c, b, input(b), dt) }
+        assertEquals(TraversalState.HANG, c.state)
     }
 
     @Test

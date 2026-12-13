@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.gameplay.LocomotionPresets
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** GPL-40c: the skater's character config is the on-foot preset its LocomotionComponent starts from. */
 class SkaterLocomotionPresetTest {
 
     @Test
