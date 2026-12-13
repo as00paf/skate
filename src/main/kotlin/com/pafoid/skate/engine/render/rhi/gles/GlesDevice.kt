@@ -37,10 +37,13 @@ class GlesDevice private constructor(
     internal val api: GlesApi,
     private val withoutExtensions: Set<String>,
 ) : RhiDevice {
-    override var caps: RhiCaps = readCaps()
+    internal val staging = GlesStaging()
+
+    /** Read with [caps]. */
+    var features: GlesFeatures = GlesFeatures.NONE
         private set
 
-    var features: GlesFeatures = readFeatures()
+    override var caps: RhiCaps = readCaps()
         private set
 
     var isContextLost = false
@@ -57,7 +60,6 @@ class GlesDevice private constructor(
         onStateChange = { EngineStats.stateChanges.incrementAndGet() },
     )
     internal val programs = GlesPrograms(api)
-    internal val staging = GlesStaging()
     private val commands = GlesCommandList(this)
     private val objects = LinkedHashSet<GlesObject>()
 
@@ -133,7 +135,6 @@ class GlesDevice private constructor(
         onContextLost()
         lostContentReports.clear()
         caps = readCaps()
-        features = readFeatures()
         setInitialState()
         isContextLost = false
         commands.reset()
@@ -179,7 +180,27 @@ class GlesDevice private constructor(
     private fun readFeatures(): GlesFeatures {
         val count = api.getInteger(Gles.NUM_EXTENSIONS)
         val extensions = (0 until count).mapNotNullTo(HashSet()) { api.getStringi(Gles.EXTENSIONS, it) } - withoutExtensions
-        return GlesFeatures.of(extensions)
+        val listed = api.getIntegers(Gles.COMPRESSED_TEXTURE_FORMATS, api.getInteger(Gles.NUM_COMPRESSED_TEXTURE_FORMATS)).toSet()
+        val astc = GlesFeatures.ASTC_LDR !in withoutExtensions && ASTC_FORMATS.all { it in listed && accepts(it) }
+        return GlesFeatures.of(extensions, astc)
+    }
+
+    /**
+     * Uploads one zero block: a driver may list a format and still refuse it (the Intel Arc desktop driver answers
+     * GL_INVALID_ENUM to ASTC). The refusal is expected, so it stays out of the debug output.
+     */
+    private fun accepts(blockFormat: Int): Boolean {
+        for (i in 0 until MAX_PENDING_ERRORS) if (api.getError() == Gles.NO_ERROR) break
+        val debug = api.isEnabled(Gles.DEBUG_OUTPUT)
+        if (debug) api.disable(Gles.DEBUG_OUTPUT)
+        val texture = api.genTexture()
+        api.bindTexture(Gles.TEXTURE_2D, texture)
+        api.compressedTexImage2D(Gles.TEXTURE_2D, 0, blockFormat, 4, 4, staging.take(PROBE_BLOCK_BYTES).also { it.put(ByteArray(PROBE_BLOCK_BYTES)).flip() })
+        val accepted = api.getError() == Gles.NO_ERROR
+        api.bindTexture(Gles.TEXTURE_2D, 0)
+        api.deleteTexture(texture)
+        if (debug) api.enable(Gles.DEBUG_OUTPUT)
+        return accepted
     }
 
     private fun readCaps(): RhiCaps {
@@ -187,6 +208,7 @@ class GlesDevice private constructor(
         val (major, minor) = parseGlesVersion(version) ?: error("Not an OpenGL ES context: '$version'")
         check(major > 3 || (major == 3 && minor >= 2)) { "The GL ES backend needs OpenGL ES 3.2, got '$version'" }
         val f = readFeatures()
+        features = f
         return RhiCaps(
             backend = BACKEND,
             renderer = api.getString(Gles.RENDERER).orEmpty(),
@@ -196,6 +218,7 @@ class GlesDevice private constructor(
             maxAnisotropy = if (f.anisotropy) api.getFloat(Gles.MAX_TEXTURE_MAX_ANISOTROPY_EXT) else 1f,
             timerQueries = f.timerQueries,
             blockCompression = false,
+            blockFormats = GlesFormats.blockFormats(f),
         )
     }
 
@@ -209,6 +232,10 @@ class GlesDevice private constructor(
         internal const val KIND_2D_ARRAY = 1
         internal const val KIND_CUBE = 2
         private val TEXTURE_TARGETS = intArrayOf(Gles.TEXTURE_2D, Gles.TEXTURE_2D_ARRAY, Gles.TEXTURE_CUBE_MAP)
+
+        private val ASTC_FORMATS = intArrayOf(Gles.COMPRESSED_RGBA_ASTC_4x4, Gles.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4)
+        private const val PROBE_BLOCK_BYTES = 16
+        private const val MAX_PENDING_ERRORS = 8
 
         /** Also sets [RhiContext.device]. [withoutExtensions] are treated as absent, to exercise the fallbacks. */
         fun create(api: GlesApi, withoutExtensions: Set<String> = emptySet()): GlesDevice =

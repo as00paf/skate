@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.BlendFactor
+import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.CompareFunc
@@ -46,6 +47,17 @@ object GlesFormats {
         PixelFormat.RGBA16F -> GlesTexFormat(Gles.RGBA16F, Gles.RGBA, Gles.FLOAT)
         PixelFormat.DEPTH32F -> GlesTexFormat(Gles.DEPTH_COMPONENT32F, Gles.DEPTH_COMPONENT, Gles.FLOAT)
     }
+
+    /** The compressed internal format of cooked [blocks]; [srgb] decodes to linear on sampling. */
+    fun blocks(blocks: BlockFormat, srgb: Boolean): Int = when (blocks) {
+        BlockFormat.ASTC_4X4 -> if (srgb) Gles.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4 else Gles.COMPRESSED_RGBA_ASTC_4x4
+        BlockFormat.ETC2_RGB8 -> if (srgb) Gles.COMPRESSED_SRGB8_ETC2 else Gles.COMPRESSED_RGB8_ETC2
+        BlockFormat.ETC2_RGBA8 -> if (srgb) Gles.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC else Gles.COMPRESSED_RGBA8_ETC2_EAC
+    }
+
+    /** ETC2 is core since GL ES 3.0; ASTC needs [GlesFeatures.astc]. */
+    fun blockFormats(features: GlesFeatures): Set<BlockFormat> =
+        if (features.astc) BlockFormat.entries.toSet() else setOf(BlockFormat.ETC2_RGB8, BlockFormat.ETC2_RGBA8)
 
     /**
      * The filter GL ES can apply to [format]: a depth texture read without compare, or a 32-bit float texture without

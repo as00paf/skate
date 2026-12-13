@@ -21,6 +21,7 @@ internal class GlesTexture(
         private set
     private val target = GlesFormats.textureTarget(desc.type)
     private val format = GlesFormats.texture(desc.format, attachment)
+    private val blockFormat = desc.blocks?.let { GlesFormats.blocks(it, desc.format.isSrgb) }
 
     private val allocated = BooleanArray(desc.mipLevels)
 
@@ -38,10 +39,12 @@ internal class GlesTexture(
     override val nativeHandle: Long get() = id.toLong()
 
     init {
+        desc.blocks?.let { require(it in device.caps.blockFormats) { "This GL ES device does not read $it blocks: ${device.caps.renderer}" } }
         configure()
     }
 
     override fun upload(level: Int, layer: Int, data: ByteBuffer?) {
+        require(desc.blocks == null) { "A ${desc.blocks} texture takes uploadBlocks: $desc" }
         require(level in 0 until desc.mipLevels) { "Level $level outside 0..${desc.mipLevels - 1}" }
         require(layer in 0 until desc.layers) { "Layer $layer outside 0..${desc.layers - 1}" }
         if (retainContents) {
@@ -51,8 +54,17 @@ internal class GlesTexture(
         withBound { specify(level, layer, data?.let(::direct)) }
     }
 
+    override fun uploadBlocks(level: Int, data: ByteBuffer) {
+        val blocks = requireNotNull(desc.blocks) { "Not a block texture: $desc" }
+        require(level in 0 until desc.mipLevels) { "Level $level outside 0..${desc.mipLevels - 1}" }
+        val size = blocks.size(levelWidth(level), levelHeight(level))
+        require(data.remaining() == size) { "Level $level of $desc needs $size bytes of $blocks, got ${data.remaining()}" }
+        if (retainContents) contents[level][0] = ByteArray(size).also { data.duplicate().get(it) }
+        withBound { specifyBlocks(level, direct(data)) }
+    }
+
     override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
-        require(desc.type == TextureType.TEXTURE_2D) { "Region uploads need a 2D texture: $desc" }
+        require(desc.type == TextureType.TEXTURE_2D && desc.blocks == null) { "Region uploads need an uncompressed 2D texture: $desc" }
         require(x >= 0 && y >= 0 && x + width <= desc.width && y + height <= desc.height) { "Region $x,$y ${width}x$height outside $desc" }
         if (width <= 0 || height <= 0) return
         if (retainContents) patchLevel0(x, y, width, height, data)
@@ -65,6 +77,7 @@ internal class GlesTexture(
     }
 
     override fun generateMips() {
+        require(desc.blocks == null) { "GL ES builds no mips of ${desc.blocks} blocks: upload every level" }
         for (level in 1 until desc.mipLevels) {
             generated[level] = true
             contents[level].fill(null)
@@ -110,13 +123,27 @@ internal class GlesTexture(
 
     private fun respecify(level: Int) {
         if (!allocated[level]) return
+        if (blockFormat != null) {
+            contents[level][0]?.let { specifyBlocks(level, staged(it)) }
+            return
+        }
         for (layer in 0 until desc.layers) specify(level, layer, contents[level][layer]?.let(::staged), restoring = true)
     }
 
+    /** Needs the texture bound. */
+    private fun specifyBlocks(level: Int, data: ByteBuffer) {
+        api.compressedTexImage2D(Gles.TEXTURE_2D, level, blockFormat!!, levelWidth(level), levelHeight(level), data)
+        allocated[level] = true
+    }
+
+    private fun levelWidth(level: Int) = maxOf(1, desc.width shr level)
+
+    private fun levelHeight(level: Int) = maxOf(1, desc.height shr level)
+
     /** Needs the texture bound; null [data] allocates storage only. */
     private fun specify(level: Int, layer: Int, data: ByteBuffer?, restoring: Boolean = false) {
-        val w = maxOf(1, desc.width shr level)
-        val h = maxOf(1, desc.height shr level)
+        val w = levelWidth(level)
+        val h = levelHeight(level)
         when (desc.type) {
             TextureType.TEXTURE_2D -> api.texImage2D(Gles.TEXTURE_2D, level, format.internal, w, h, format.format, format.type, data)
             TextureType.CUBE ->

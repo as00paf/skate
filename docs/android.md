@@ -111,6 +111,14 @@ only; dependency `lwjgl-opengles`, BSD-3-Clause, test scope).
 - **Format fallbacks.** GL ES has no S3TC, so BC1/BC3 textures are stored decompressed as RGBA8 or SRGB8_ALPHA8. An
   RGB32F attachment becomes RGBA32F. Float textures sample NEAREST without `OES_texture_float_linear`. Readback
   reads RGBA and repacks it. GPU timers use `EXT_disjoint_timer_query` when it is present, and are off otherwise.
+- **Cooked textures.** Exported packs carry each image cooked twice: `<image>.ktx2` (ASTC 4x4) and
+  `<image>.etc2.ktx2` (ETC2). A texture created with `TextureDesc.blocks` takes each cooked level as it is, through
+  `RhiTexture.uploadBlocks` and `glCompressedTexImage2D`, keeps it on the CPU for context loss, and builds no mips.
+  `RhiCaps.blockFormats` lists what the device reads: ETC2 always (core since GL ES 3.0), ASTC 4x4 only when the
+  driver lists it in `GL_COMPRESSED_TEXTURE_FORMATS` and accepts a probe upload of one block. The probe is needed:
+  the Intel Arc desktop driver lists ASTC and refuses it with `GL_INVALID_ENUM`. The loader picks the file with
+  `TextureCooker.cookedPathFor(path, BlockFormat.ASTC_4X4 in caps.blockFormats)`. Desktop backends list nothing and
+  keep decoding to RGBA8.
 - **Context loss.** `GlesDevice.onContextLost()` drops every GL name. `restore()` rebuilds every live object, in
   creation order, on the new context:
   - buffers, from a CPU copy;

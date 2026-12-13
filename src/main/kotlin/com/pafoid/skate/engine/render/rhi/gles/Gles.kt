@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 
 object Gles {
     const val NO_ERROR = 0
+    const val INVALID_ENUM = 0x0500
     const val NONE = 0
     const val FALSE = 0
 
@@ -34,6 +35,7 @@ object Gles {
     const val CULL_FACE = 0x0B44
     const val DEPTH_TEST = 0x0B71
     const val BLEND = 0x0BE2
+    const val DEBUG_OUTPUT = 0x92E0
     const val SCISSOR_TEST = 0x0C11
     const val POLYGON_OFFSET_FILL = 0x8037
     /** EXT_depth_clamp (same value as desktop GL_DEPTH_CLAMP). */
@@ -50,6 +52,8 @@ object Gles {
     const val VERSION = 0x1F02
     const val EXTENSIONS = 0x1F03
     const val NUM_EXTENSIONS = 0x821D
+    const val NUM_COMPRESSED_TEXTURE_FORMATS = 0x86A2
+    const val COMPRESSED_TEXTURE_FORMATS = 0x86A3
 
     const val UNSIGNED_BYTE = 0x1401
     const val INT = 0x1404
@@ -64,6 +68,12 @@ object Gles {
     const val RGB8 = 0x8051
     const val RGBA8 = 0x8058
     const val SRGB8_ALPHA8 = 0x8C43
+    const val COMPRESSED_RGB8_ETC2 = 0x9274
+    const val COMPRESSED_SRGB8_ETC2 = 0x9275
+    const val COMPRESSED_RGBA8_ETC2_EAC = 0x9278
+    const val COMPRESSED_SRGB8_ALPHA8_ETC2_EAC = 0x9279
+    const val COMPRESSED_RGBA_ASTC_4x4 = 0x93B0
+    const val COMPRESSED_SRGB8_ALPHA8_ASTC_4x4 = 0x93D0
     const val RGB32F = 0x8815
     const val RGBA32F = 0x8814
     const val RGBA16F = 0x881A

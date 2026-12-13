@@ -57,10 +57,12 @@ dependencies {
 }
 
 // Until the engine runtime is a module this app can depend on, the instrumented tests compile the engine's native
-// loader from its sources.
+// loader and its cooked-texture codecs (KTX2, ASTC, ETC2; no dependencies) from their sources.
 val engineNativeLoaderSources = tasks.register<Sync>("engineNativeLoaderSources") {
     from(rootProject.file("src/main/kotlin")) {
         include("com/pafoid/skate/engine/physics3d/native/**", "com/pafoid/skate/engine/utils/Hashing.kt")
+        include("com/pafoid/skate/engine/assets/cooked/Ktx2.kt", "com/pafoid/skate/engine/assets/cooked/Astc.kt")
+        include("com/pafoid/skate/engine/assets/cooked/Etc2.kt")
     }
     into(layout.buildDirectory.dir("generated/engineNativeLoader"))
 }

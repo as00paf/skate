@@ -6,7 +6,12 @@ import java.nio.ByteBuffer
 class FakeGlesApi(
     private val version: String = "OpenGL ES 3.2 Fake",
     private val extensions: List<String> = emptyList(),
+    private val driverFormats: List<Int> = ALL_BLOCK_FORMATS,
+    /** Listed but answered with GL_INVALID_ENUM, like the Intel Arc driver's ASTC. */
+    private val refusedFormats: Set<Int> = emptySet(),
 ) : GlesApi {
+    private var error = Gles.NO_ERROR
+
     private var nextName = 1
     private val names = HashMap<Int, String>()
 
@@ -17,6 +22,9 @@ class FakeGlesApi(
 
     /** (texture, image target, level, layer) -> bytes; null for storage without contents. */
     val images = HashMap<List<Int>, ByteArray?>()
+
+    /** (texture, level) -> compressed internal format. */
+    val compressedFormats = HashMap<List<Int>, Int>()
     val mipmapsGenerated = ArrayList<Int>()
     private val boundTexture = HashMap<Int, Int>()
     val textureParameters = HashMap<Pair<Int, Int>, Number>()
@@ -43,7 +51,7 @@ class FakeGlesApi(
 
     fun loseContext() {
         names.clear()
-        buffers.clear(); boundBuffer.clear(); images.clear(); boundTexture.clear(); textureParameters.clear()
+        buffers.clear(); boundBuffer.clear(); images.clear(); compressedFormats.clear(); boundTexture.clear(); textureParameters.clear()
         vertexArrays.clear(); elementBuffers.clear(); framebuffers.clear(); sources.clear(); uniforms.clear(); blockBindings.clear()
         boundVertexArray = 0; boundFramebuffer = 0; currentProgram = 0
     }
@@ -63,15 +71,19 @@ class FakeGlesApi(
 
     private fun bytes(data: ByteBuffer?): ByteArray? = data?.let { ByteArray(it.remaining()).also { a -> it.duplicate().get(a) } }
 
-    override fun getError() = Gles.NO_ERROR
+    override fun getError() = error.also { error = Gles.NO_ERROR }
+    override fun isEnabled(cap: Int) = false
     override fun getString(name: Int): String? = when (name) {
         Gles.VERSION -> version
         Gles.RENDERER -> "Fake"
         else -> null
     }
     override fun getStringi(name: Int, index: Int): String? = extensions.getOrNull(index)
+    override fun getIntegers(pname: Int, count: Int): IntArray =
+        if (pname == Gles.COMPRESSED_TEXTURE_FORMATS) driverFormats.take(count).toIntArray() else IntArray(count)
     override fun getInteger(pname: Int) = when (pname) {
         Gles.NUM_EXTENSIONS -> extensions.size
+        Gles.NUM_COMPRESSED_TEXTURE_FORMATS -> driverFormats.size
         Gles.MAX_TEXTURE_SIZE -> 4096
         Gles.MAX_ARRAY_TEXTURE_LAYERS -> 256
         Gles.FRAMEBUFFER -> boundFramebuffer
@@ -130,6 +142,14 @@ class FakeGlesApi(
     private fun bound2D(target: Int) = boundTexture.getValue(if (target in CUBE_FACES) Gles.TEXTURE_CUBE_MAP else target)
     override fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?) {
         images[listOf(bound2D(target), target, level, 0)] = bytes(data)
+    }
+    override fun compressedTexImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer) {
+        if (internalFormat in refusedFormats || internalFormat !in driverFormats) {
+            error = Gles.INVALID_ENUM
+            return
+        }
+        images[listOf(bound2D(target), target, level, 0)] = bytes(data)
+        compressedFormats[listOf(bound2D(target), level)] = internalFormat
     }
     override fun texImage3D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer?) {
         for (layer in 0 until depth) images[listOf(boundTexture.getValue(target), target, level, layer)] = null
@@ -194,7 +214,13 @@ class FakeGlesApi(
     override fun endQuery(target: Int) {}
     override fun getQueryObjectui(query: Int, pname: Int): Int { use("query", query); return if (pname == Gles.QUERY_RESULT) -1 else 1 }
 
-    private companion object {
-        val CUBE_FACES = Gles.TEXTURE_CUBE_MAP_POSITIVE_X until Gles.TEXTURE_CUBE_MAP_POSITIVE_X + 6
+    companion object {
+        private val CUBE_FACES = Gles.TEXTURE_CUBE_MAP_POSITIVE_X until Gles.TEXTURE_CUBE_MAP_POSITIVE_X + 6
+
+        /** A driver that reads every cooked format. */
+        val ALL_BLOCK_FORMATS = listOf(
+            Gles.COMPRESSED_RGB8_ETC2, Gles.COMPRESSED_SRGB8_ETC2, Gles.COMPRESSED_RGBA8_ETC2_EAC, Gles.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC,
+            Gles.COMPRESSED_RGBA_ASTC_4x4, Gles.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4,
+        )
     }
 }
