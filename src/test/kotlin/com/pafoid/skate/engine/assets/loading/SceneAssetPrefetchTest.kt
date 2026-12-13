@@ -31,7 +31,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.Executors
 
-/** AST-47: opening a scene decodes its assets on a worker; the main thread only uploads. */
 class SceneAssetPrefetchTest {
     @TempDir
     lateinit var project: File

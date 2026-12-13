@@ -7,10 +7,7 @@ import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
-/**
- * A pack carried inside the game jar (AST-43, `docs/design/AST-43.md`). `game.bin` is a STORED entry, so its bytes
- * sit unchanged at [Index.binOffset] in the jar and are read in place, as a loose `game.bin` is (AST-40).
- */
+/** A pack inside the game jar. `game.bin` is a STORED entry, so its bytes sit unchanged at [Index.binOffset] and are read in place. */
 object EmbeddedPack {
     const val DIR = "skate-pack/"
     const val BIN = DIR + "game.bin"
@@ -20,7 +17,7 @@ object EmbeddedPack {
     const val INDEX = DIR + "index.json"
     const val SCHEMA = 1
 
-    /** Where `game.bin` lies in the jar; [debug] is set by a Debug export, which cannot pass `-Dskate.debug` to a jar. */
+    /** [debug] is set by a Debug export, which cannot pass `-Dskate.debug` to a jar. */
     @Serializable
     data class Index(val schema: Int = SCHEMA, val binOffset: Long, val binLength: Long, val debug: Boolean = false)
 
@@ -28,7 +25,7 @@ object EmbeddedPack {
 
     fun encode(index: Index): ByteArray = json.encodeToString(Index.serializer(), index).toByteArray(Charsets.UTF_8)
 
-    /** The index of the pack in [jar], or null when [jar] is not a zip or carries no pack. Throws on a broken index. */
+    /** Null when [jar] is not a zip or carries no pack. Throws on a broken index. */
     fun index(jar: File): Index? {
         if (!jar.isFile) return null
         val zip = runCatching { ZipFile(jar) }.getOrNull() ?: return null
@@ -40,10 +37,7 @@ object EmbeddedPack {
         }
     }
 
-    /**
-     * Opens the pack in [jar] at [index]. Checks that `game.bin` is a STORED entry of the indexed length and that the
-     * bytes at the offset are its first bytes, so a wrong offset fails here rather than as garbled assets.
-     */
+    /** Checks the entry and its first bytes, so a wrong offset fails here rather than as garbled assets. */
     fun open(jar: File, index: Index): FileChannelPackSource {
         val head = ZipFile(jar).use { zip ->
             val entry = zip.getEntry(BIN) ?: throw IOException("${jar.name} has no $BIN")
@@ -60,7 +54,6 @@ object EmbeddedPack {
         return source
     }
 
-    /** The raw bytes of [name] in [jar], or null when absent. */
     fun entry(jar: File, name: String): ByteArray? = runCatching {
         ZipFile(jar).use { zip -> zip.getEntry(name)?.let { e -> zip.getInputStream(e).use { it.readBytes() } } }
     }.getOrNull()

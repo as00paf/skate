@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.assets.simplify
 
-/** Symmetric 4x4 error quadric (Garland and Heckbert): the sum of squared distances to a set of weighted planes. */
+/** Garland and Heckbert: the sum of squared distances to a set of weighted planes. */
 internal class Quadric {
     private val m = DoubleArray(10)
 

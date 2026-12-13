@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** ShaderLoader builds its programs through the RHI device (REN-12 step 5). */
 class ShaderLoaderRhiTest {
     private val device = FakeRhiDevice()
     private val logger = mockk<LoggerService>(relaxed = true)
@@ -22,7 +21,7 @@ class ShaderLoaderRhiTest {
     fun LoadShader_PassesThePreprocessedStagesToTheDevice() {
         val shader = loader.loadShader("/shaders/post_gamma.glsl", setOf("TEST_DEFINE"))
         val desc = device.shaders.single().desc
-        assertEquals("engine:Shaders/post_gamma.glsl", desc.name) // canonical reference (REN-31)
+        assertEquals("engine:Shaders/post_gamma.glsl", desc.name) // canonical reference
         assertTrue(desc.vertexSource.trimStart().startsWith("#version"))
         assertTrue(desc.fragmentSource.contains("#define TEST_DEFINE"))
         assertEquals(device.shaders.single(), shader.rhi)
@@ -31,7 +30,7 @@ class ShaderLoaderRhiTest {
     @Test
     fun CompileError_IsLoggedWithTheDriverLogAndRethrown() {
         device.shaderError = ShaderCompileError(ShaderStage.FRAGMENT, "0:12 syntax error")
-        // REN-31: wrapped with the files the load read, so hot reload can retry once one of them changes
+        // Wrapped with the files the load read, so hot reload can retry once one of them changes.
         val e = assertThrows<ShaderLoadException> { loader.loadShader("/shaders/post_gamma.glsl") }
         assertTrue(e.cause is ShaderCompileException)
         assertEquals("engine:Shaders/post_gamma.glsl" in e.dependencies, true)

@@ -9,14 +9,13 @@ import org.joml.Matrix4f
 data class SkeletonPose(
     val skeleton: Skeleton
 ) {
-    /** Runtime pose (ANI-35): not saved; rebuilt at the bind pose on load. */
+    /** Not saved; rebuilt at the bind pose on load. */
     @Transient
     val localTransforms: Array<@Contextual Matrix4f> = Array(skeleton.boneCount) { Matrix4f() }
     @Transient
     val globalTransforms: Array<@Contextual Matrix4f> = Array(skeleton.boneCount) { Matrix4f() }
 
     init {
-        // Initialize with bind pose
         populateBindPose(skeleton.rootBone)
     }
 

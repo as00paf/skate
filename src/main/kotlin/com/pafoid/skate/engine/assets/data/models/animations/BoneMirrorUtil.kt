@@ -1,10 +1,8 @@
 package com.pafoid.skate.engine.assets.data.models.animations
 
 /**
- * Left/right bone name swapping for mirroring clips (ANI-15). Recognises the side as a word (`LeftUpLeg`,
- * `mixamorig:RightHand`, `upperarm_left`), a one-letter prefix (`L_Foot`, `r.hand`) or a one-letter suffix
- * (`Thigh_L`, `hand.r`). Letters inside words are left alone (`Small_Toe`, `Upper_Arm`). A name without a side
- * comes back unchanged.
+ * Recognises the side as a word (`LeftUpLeg`, `upperarm_left`), a one-letter prefix (`L_Foot`, `r.hand`) or suffix
+ * (`Thigh_L`). Letters inside words are left alone (`Small_Toe`).
  */
 object BoneMirrorUtil {
     private val word = Regex("Left|Right|LEFT|RIGHT|left|right")

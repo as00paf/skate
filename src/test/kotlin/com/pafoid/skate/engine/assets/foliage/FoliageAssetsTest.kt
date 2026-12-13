@@ -35,7 +35,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-65: `.skfoliage` assets by GUID, hot reload, impostor bake hook, and packing with masks and models. */
 class FoliageAssetsTest {
     @TempDir
     lateinit var dir: File

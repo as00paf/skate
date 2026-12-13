@@ -12,19 +12,14 @@ import java.nio.ByteBuffer
 
 object FrameCapture {
 
-    /**
-     * Captures color attachment 0 of [target] (null: the window's back buffer) and saves it to a PNG file.
-     * @param width The width of the captured area.
-     * @param height The height of the captured area.
-     * @param filePath The path to save the PNG file.
-     */
+    /** Null [target] is the window's back buffer. */
     fun capture(width: Int, height: Int, filePath: String, target: RhiRenderTarget? = null, device: RhiDevice = RhiContext.require()) {
         val components = 4 // RGBA
         val buffer: ByteBuffer = NativeMemory.alloc(width * height * components)
         
         device.readPixels(target, 0, IntRect(0, 0, width, height), PixelFormat.RGBA8, buffer)
         
-        // Flip the image vertically because OpenGL's origin is at the bottom-left
+        // OpenGL's origin is at the bottom-left.
         val flippedBuffer: ByteBuffer = NativeMemory.alloc(width * height * components)
         for (y in 0 until height) {
             for (x in 0 until width) {

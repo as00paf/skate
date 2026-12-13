@@ -71,7 +71,7 @@ class MeshNormalsTest {
 
     @Test
     fun AssimpObj_WithoutNormals_GetsThemFromTheImportFlags() {
-        // REN-27's sphere.obj: no `vn` lines. The file paths imported without GenSmoothNormals and got none.
+        // An OBJ with no `vn` lines: imported without GenSmoothNormals it got no normals.
         val obj = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3\nf 1 3 4\n"
         val withoutFlag = importObj(obj, AssimpLoader.IMPORT_FLAGS and aiProcess_GenSmoothNormals.inv())
         assertTrue(MeshNormals.needsRegeneration(withoutFlag.normals), "without the flag: ${withoutFlag.normals.toList()}")

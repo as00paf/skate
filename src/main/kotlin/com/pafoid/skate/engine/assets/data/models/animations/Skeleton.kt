@@ -8,7 +8,7 @@ class Skeleton(
     val rootBone: Bone,
     val boneCount: Int,
 ) {
-    /** Index lookup built from [rootBone]; not saved (it would duplicate every bone). */
+    /** Not saved: it would duplicate every bone. */
     @Transient
     val bones = arrayOfNulls<Bone>(boneCount)
 
