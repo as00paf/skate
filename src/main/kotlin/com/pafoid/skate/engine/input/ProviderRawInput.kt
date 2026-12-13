@@ -1,8 +1,7 @@
 package com.pafoid.skate.engine.input
 
 /**
- * [RawInput] backed by the GLFW listeners in [InputProvider], following the pointer contract in
- * docs/design/INP-09.md: positions in render-target pixels, mouse buttons owned by the game view, deltas in cursor units.
+ * Pointer contract: positions in render-target pixels, mouse buttons owned by the game view, deltas in cursor units.
  */
 class ProviderRawInput(private val provider: InputProvider) : RawInput {
     private fun jid(pad: Int) = provider.joystickForPad(pad)

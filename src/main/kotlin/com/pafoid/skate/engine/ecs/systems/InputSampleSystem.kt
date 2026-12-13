@@ -23,10 +23,10 @@ import com.pafoid.skate.engine.input.ProjectContext
 import java.util.IdentityHashMap
 
 /**
- * The one writer of [InputStateComponent] (GPL-40 §3, decision §11.2). Every frame of a running scene it fills each
- * enabled top-level [InputSource.LOCAL] state from [reader]: the built-in [CharacterActions] fields, and
- * [InputStateComponent.actions] for the state's action ids (INP-11 project actions included). [InputSource.NONE]
- * states are kept neutral; [InputSource.NETWORK] and [InputSource.AI] states are not touched (their driver writes them).
+ * The one writer of [InputStateComponent]. Every frame of a running scene it fills each enabled top-level
+ * [InputSource.LOCAL] state from [reader]: the built-in [CharacterActions] fields, and [InputStateComponent.actions]
+ * for the state's action ids. [InputSource.NONE] states are kept neutral; [InputSource.NETWORK] and [InputSource.AI]
+ * states are not touched (their driver writes them).
  *
  * Contexts: each LOCAL state's [InputStateComponent.contexts] are held on [contexts] while its object is enabled and
  * the scene plays; [holdContexts] adds what a system wants for a state while some gameplay state lasts (riding).
@@ -38,9 +38,9 @@ class InputSampleSystem(
     private val reader: InputReader,
     contexts: InputContextStack? = null,
     private val actionMap: ActionMap? = null,
-    /** Project context by id (`ProjectActions.context`), for its priority and blocking; null: built-in defaults. */
+    /** Null: built-in priority and blocking. */
     private val projectContext: (String) -> ProjectContext? = { null },
-    /** The device family that drives the actions (INP-20), or null when the reader reads every device. */
+    /** Null when the reader reads every device. */
     private val activeScheme: () -> InputScheme? = { (reader as? ActionInputReader)?.schemes?.active },
 ) : System(priority = ExecutionPriority.EARLY) {
 
@@ -93,14 +93,14 @@ class InputSampleSystem(
             }
             when (state.source) {
                 InputSource.LOCAL -> {
-                    // The character's look tuning (GPL-40c); objects without locomotion get the defaults.
+                    // Objects without locomotion get the default look tuning.
                     val look = go.getComponent<LocomotionComponent>()?.look ?: LookTuning()
                     sample(state, look)
                     if (leases != null) owners.getOrPut(state, ::Owners).look = look
                     active += state
                 }
                 InputSource.NONE -> state.reset()
-                InputSource.NETWORK, InputSource.AI -> Unit // handled above
+                InputSource.NETWORK, InputSource.AI -> Unit
             }
         }
         syncLeases()
@@ -122,11 +122,11 @@ class InputSampleSystem(
         sample(state, o.look, resample = true)
     }
 
-    /** [state]'s actions as a behavior reads them; its context wishes go to [holdContexts]. */
+    /** Context wishes go to [holdContexts]. */
     fun actionsFor(state: InputStateComponent): ActionQuery = StateActions(state) { holdContexts(state, it) }
 
     companion object {
-        /** [state]'s actions with no context holding (tests, replays). */
+        /** No context holding (tests, replays). */
         fun readOnlyActions(state: InputStateComponent): ActionQuery = StateActions(state) {}
     }
 
@@ -198,7 +198,6 @@ class InputSampleSystem(
         active.clear()
     }
 
-    /** Reads a state's [InputStateComponent.actions]; never the device. */
     private class StateActions(
         private val state: InputStateComponent,
         private val hold: (List<InputContextRequest>) -> Unit,

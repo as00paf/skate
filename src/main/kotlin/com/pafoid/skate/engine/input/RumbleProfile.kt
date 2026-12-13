@@ -6,7 +6,7 @@ const val RUMBLE_MIN_DURATION = 0.05f
 const val RUMBLE_MAX_DURATION = 5f
 
 /**
- * A named rumble effect saved with the project (INP-17), in [InputMappings.rumbleProfiles]. Games play it by id
+ * A named rumble effect saved with the project, in [InputMappings.rumbleProfiles]. Games play it by id
  * through `InputSystem.playRumble`, so feel can be tuned in the editor without touching code.
  */
 @Serializable
@@ -28,16 +28,12 @@ data class RumbleProfile(
     )
 }
 
-/** Why a rumble profile id cannot be saved. */
 enum class RumbleProfileProblem {
     /** The id does not match [ProjectActionSet.ID_PATTERN] (lower case, digits, `_` and `.`). */
     INVALID_ID,
-
-    /** Another profile already uses the id. */
     DUPLICATE_ID,
 }
 
-/** The profile [id], or null. */
 fun List<RumbleProfile>.profile(id: String): RumbleProfile? = firstOrNull { it.id == id }
 
 /**

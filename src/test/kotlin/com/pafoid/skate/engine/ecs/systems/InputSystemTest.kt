@@ -53,7 +53,6 @@ class InputSystemTest {
         )
     }
 
-    /** GUI-09: while the pause menu is open Esc still reaches the UI. */
     @Test
     fun InputSystem_PausedStillReadsUiCancel() {
         scene.isPaused = true
@@ -151,7 +150,7 @@ class InputSystemTest {
         inputSystem.update(0.016f)
     }
 
-    /** INP-19: ApplyMappings applies with no scene loaded (the editor start screen). */
+    /** The editor start screen has no scene loaded. */
     @Test
     fun InputSystem_ApplyMappingsBeforeAnySceneLoad() {
         val events = EventSystem()
@@ -163,7 +162,6 @@ class InputSystemTest {
         assertSame(mappings, system.mappings)
     }
 
-    /** INP-19: init runs on every scene load; the ApplyMappings listener must not be added again each time. */
     @Test
     fun InputSystem_ApplyMappingsListenerNotDuplicatedBySceneLoads() {
         val events = EventSystem()
@@ -176,7 +174,6 @@ class InputSystemTest {
         assertEquals(listOf("Input/actions.json"), reads, "the mappings are applied once per event")
     }
 
-    /** INP-19: gamepad init and the hot-plug listener run once, however many scenes load. */
     @Test
     fun InputSystem_GamepadListenerNotDuplicatedBySceneLoads() {
         val registry = GamepadRegistry()
