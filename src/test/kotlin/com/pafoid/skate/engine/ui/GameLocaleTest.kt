@@ -41,7 +41,7 @@ class GameLocaleTest {
     private val scene = Scene("Level")
 
     private fun play() {
-        val input = UiInputSystem { frame }.also { it.onUnhandledCancel = pause::open }
+        val input = UiInputSystem { frame }.also { it.onPause = pause::open }
         listOf(pause, UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }), input).forEach { manager.addSystem(it) }
         manager.start()
         manager.loadScene(scene)
@@ -55,7 +55,7 @@ class GameLocaleTest {
     }
 
     private fun clickLanguage() {
-        step(UiInputFrame(cancel = true))
+        step(UiInputFrame(cancel = true, pause = true))
         val go = PauseMenu.find(pause.menu, PauseMenu.LANGUAGE)!!
         val r = go.getComponent<UIElementComponent>()!!.rect
         val s = pause.menu.getComponent<UICanvasComponent>()!!.scale
